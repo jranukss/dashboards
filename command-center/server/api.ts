@@ -6,11 +6,12 @@
  * - POST /api/chat          one turn of a general task's conversation (`claude -p`, read-only tools)
  * - POST /api/run           start Claude on a task in the project folder (background, desktop app or terminal)
  * - POST /api/reply         answer a background session (`claude -p --resume`)
- * - GET  /api/sessions?ids  status of sessions, read from ~/.claude (live registry + transcripts)
+ * - POST /api/open          show a session in the Claude desktop app
+ * - POST /api/sessions      status of sessions, read from ~/.claude (live registry + transcripts)
  */
 import { spawn } from 'node:child_process'
 import type { ChildProcess } from 'node:child_process'
-import { existsSync, promises as fs, realpathSync, statSync } from 'node:fs'
+import { existsSync, promises as fs, readdirSync, realpathSync, statSync } from 'node:fs'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import os from 'node:os'
 import path from 'node:path'
@@ -114,10 +115,69 @@ function startTerminal(sessionId: string, cwd: string, prompt: string) {
  */
 function startDesktop(sessionId: string, cwd: string, prompt: string) {
   if (process.platform !== 'win32') throw new Error('Desktop mode is only wired up for Windows in this POC')
-  const url = `claude://code/new?q=${encodeURIComponent(prompt)}&folder=${encodeURIComponent(cwd)}`
+  openUrl(`claude://code/new?q=${encodeURIComponent(prompt)}&folder=${encodeURIComponent(cwd)}`)
+  runs.set(sessionId, { mode: 'desktop', cwd, startedAt: Date.now() })
+}
+
+/**
+ * Where the desktop app keeps one record per Code session (local_<uuid>.json, pairing its own id with
+ * the CLI transcript id). Classic install: %APPDATA%\Claude. Microsoft Store (MSIX) install: redirected
+ * into Packages\Claude_*\LocalCache\Roaming\Claude. Same lookup as bot-crossing's claude-code adapter.
+ */
+function desktopSessionsDir(): string | undefined {
+  const roaming = path.join(process.env.APPDATA ?? path.join(os.homedir(), 'AppData', 'Roaming'), 'Claude')
+  const packages = path.join(process.env.LOCALAPPDATA ?? path.join(os.homedir(), 'AppData', 'Local'), 'Packages')
+  const candidates = [roaming]
+  try {
+    for (const e of readdirSync(packages, { withFileTypes: true })) {
+      if (e.isDirectory() && e.name.startsWith('Claude_')) candidates.push(path.join(packages, e.name, 'LocalCache', 'Roaming', 'Claude'))
+    }
+  } catch {
+    /* no Store apps */
+  }
+  return candidates.map((d) => path.join(d, 'claude-code-sessions')).find((d) => existsSync(d))
+}
+
+interface DesktopRecord {
+  sessionId: string
+  cliSessionId?: string
+  cwd?: string
+  createdAt?: number
+  title?: string
+}
+
+/** Every desktop session record (the folder nests them by account and organization). */
+async function desktopRecords(): Promise<DesktopRecord[]> {
+  const root = desktopSessionsDir()
+  if (!root) return []
+  const out: DesktopRecord[] = []
+  const walk = async (dir: string, depth: number) => {
+    for (const e of await fs.readdir(dir, { withFileTypes: true }).catch(() => [])) {
+      const p = path.join(dir, e.name)
+      if (e.isDirectory() && depth < 4) await walk(p, depth + 1)
+      else if (e.name.startsWith('local_') && e.name.endsWith('.json')) {
+        try {
+          out.push(JSON.parse(await fs.readFile(p, 'utf8')))
+        } catch {
+          /* being written */
+        }
+      }
+    }
+  }
+  await walk(root, 0)
+  return out
+}
+
+/** URL that shows this session in the desktop app: navigate to its own thread, or import the CLI transcript. */
+async function desktopUrlFor(cliSessionId: string): Promise<{ url: string; via: 'thread' | 'import' }> {
+  const rec = (await desktopRecords()).find((r) => r.cliSessionId === cliSessionId && /^local_[0-9a-f-]{36}$/i.test(r.sessionId))
+  if (rec) return { url: `claude://claude.ai/epitaxy/${rec.sessionId}`, via: 'thread' }
+  return { url: `claude://resume?session=${cliSessionId}`, via: 'import' }
+}
+
+function openUrl(url: string) {
   // FileProtocolHandler opens the URL with its registered app, with no shell parsing of '&'.
   spawn('rundll32.exe', ['url.dll,FileProtocolHandler', url], { detached: true, stdio: 'ignore' }).unref()
-  runs.set(sessionId, { mode: 'desktop', cwd, startedAt: Date.now() })
 }
 
 const samePath = (a?: string, b?: string) => !!a && !!b && path.resolve(a).toLowerCase() === path.resolve(b).toLowerCase()
@@ -125,6 +185,12 @@ const samePath = (a?: string, b?: string) => !!a && !!b && path.resolve(a).toLow
 /** The desktop transcript started for this run: same folder, created after the launch, not linked to another run. */
 async function findDesktopSession(run: Run): Promise<string | undefined> {
   const taken = new Set([...runs.values()].map((r) => r.linkedId).filter(Boolean))
+  // Best source: the desktop app's own record for a session created in this folder after the launch.
+  const rec = (await desktopRecords())
+    .filter((r) => r.cliSessionId && !taken.has(r.cliSessionId) && samePath(r.cwd, run.cwd) && (r.createdAt ?? 0) >= run.startedAt - 2000)
+    .sort((a, b) => (a.createdAt ?? 0) - (b.createdAt ?? 0))[0]
+  if (rec?.cliSessionId) return rec.cliSessionId
+  // Fallback: the first desktop transcript for the folder that appeared after the launch.
   const root = path.join(CLAUDE_HOME, 'projects')
   let best: { id: string; born: number } | undefined
   for (const dir of await fs.readdir(root).catch(() => [] as string[])) {
@@ -365,9 +431,24 @@ export function commandCenterApi(root: string): Plugin {
               return send(res, 200, { ok: true })
             }
 
-            case 'GET /api/sessions': {
-              const ids = (url.searchParams.get('ids') ?? '').split(',').filter(Boolean)
-              return send(res, 200, await Promise.all(ids.map(sessionInfo)))
+            case 'POST /api/open': {
+              // "Open in Claude": show the session in the desktop app.
+              const { sessionId } = await body<{ sessionId: string }>(req)
+              const id = runs.get(sessionId)?.linkedId ?? sessionId
+              if (!/^[0-9a-f-]{36}$/i.test(id) || !(await findTranscript(id))) return send(res, 404, { error: 'Claude hasn’t saved this session yet' })
+              const target = await desktopUrlFor(id)
+              openUrl(target.url)
+              return send(res, 200, target)
+            }
+
+            case 'POST /api/sessions': {
+              // The board says how each run was launched, so desktop runs survive a server restart.
+              const list = await body<{ id: string; mode?: Run['mode']; folder?: string; startedAt?: number }[]>(req)
+              for (const s of list) {
+                const cwd = s.mode === 'desktop' && !runs.has(s.id) ? resolveDir(s.folder) : undefined
+                if (cwd) runs.set(s.id, { mode: 'desktop', cwd, startedAt: s.startedAt ?? Date.now() })
+              }
+              return send(res, 200, await Promise.all(list.map((s) => sessionInfo(s.id))))
             }
           }
           return send(res, 404, { error: 'Not found' })

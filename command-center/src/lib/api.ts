@@ -51,5 +51,7 @@ export const api = {
   chat: (sessionId: string, text: string, resume: boolean) => call<{ text: string; isError: boolean }>('POST', '/api/chat', { sessionId, text, resume }),
   run: (sessionId: string, folder: string | undefined, prompt: string, mode: RunMode) => call<void>('POST', '/api/run', { sessionId, folder, prompt, mode }),
   reply: (sessionId: string, folder: string | undefined, text: string) => call<void>('POST', '/api/reply', { sessionId, folder, text }),
-  sessions: (ids: string[]) => call<SessionInfo[]>('GET', `/api/sessions?ids=${ids.map(encodeURIComponent).join(',')}`),
+  /** Shows the session in the Claude desktop app: its own thread, or an imported copy of a CLI session. */
+  open: (sessionId: string) => call<{ url: string; via: 'thread' | 'import' }>('POST', '/api/open', { sessionId }),
+  sessions: (list: { id: string; mode: RunMode; folder?: string; startedAt: number }[]) => call<SessionInfo[]>('POST', '/api/sessions', list),
 }

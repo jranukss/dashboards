@@ -581,7 +581,8 @@ function useStoreValue() {
     const iv = setInterval(async () => {
       const running = dataRef.current.tasks.filter((t) => t.session?.real && t.status === 'in_progress')
       if (!running.length) return
-      const infos = await api.sessions(running.map((t) => t.session!.id)).catch(() => [])
+      const folderOf = (t: Task) => dataRef.current.projects.find((p) => p.id === t.projectId)?.folder
+      const infos = await api.sessions(running.map((t) => ({ id: t.session!.id, mode: t.session!.mode, folder: folderOf(t), startedAt: t.session!.startedAt }))).catch(() => [])
       const n = Date.now()
       for (const info of infos) {
         const t = running.find((x) => x.session!.id === info.id)
@@ -768,6 +769,19 @@ function useStoreValue() {
           dispatch({ type: 'sessionSync', id, info: { id: t.session!.id, state: 'error', error: e.message }, now: Date.now() })
           toast(`Couldn’t send your reply: ${e.message}`, 'warn')
         })
+      },
+      /** "Open in Claude": show the task's session in the Claude desktop app. */
+      openInClaude(id: string) {
+        const session = dataRef.current.tasks.find((x) => x.id === id)?.session
+        if (!session) return
+        if (!liveRef.current || !session.real) {
+          toast(`Opening session ${session.id.slice(0, 8)}… in Claude (simulated)`, 'info')
+          return
+        }
+        api
+          .open(session.id)
+          .then((r) => toast(r.via === 'thread' ? 'Opened in Claude desktop' : 'Opened in Claude desktop as a copy of this session', 'info'))
+          .catch((e: Error) => toast(`Couldn’t open it in Claude: ${e.message}`, 'warn'))
       },
       markViewed(id: string) {
         dispatch({ type: 'viewed', id })

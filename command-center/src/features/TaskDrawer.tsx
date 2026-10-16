@@ -161,7 +161,7 @@ export function TaskDrawer({ taskId }: { taskId: string }) {
             />
             <div className="flex flex-wrap items-center gap-2">
               <Button variant="primary" onClick={sendReply} disabled={!reply.trim()}>Send reply</Button>
-              <Button onClick={() => s.toast(`Opening session ${session.id.slice(0, 8)}… in Claude`, 'info')}>Open in Claude</Button>
+              <Button onClick={() => s.openInClaude(task.id)}>Open in Claude</Button>
               {!session.viewed && (
                 <Button variant="ghost" onClick={() => s.markViewed(task.id)}>Mark viewed</Button>
               )}
@@ -192,7 +192,7 @@ export function TaskDrawer({ taskId }: { taskId: string }) {
           <section aria-labelledby="sess-h" className="flex flex-col gap-2.5">
             <div className="flex items-center gap-2">
               <h2 id="sess-h" className="m-0 flex-1 text-sm font-bold">Linked Claude session</h2>
-              <Button size="sm" className="min-h-9" onClick={() => s.toast(`Opening session ${session.id.slice(0, 8)}… in Claude`, 'info')}>
+              <Button size="sm" className="min-h-9" onClick={() => s.openInClaude(task.id)}>
                 <Icon name="external" size={13} />
                 Open in Claude
               </Button>
