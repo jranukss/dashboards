@@ -90,6 +90,10 @@ export interface ClaudeSession {
   viewed?: boolean
   startedAt: number
   lastActivityAt: number
+  /** A real `claude` process started through the local API; its status comes from ~/.claude, not the simulator. */
+  real?: boolean
+  /** Claude's final message when the session finished (real sessions). */
+  lastText?: string
   /** Simulation only: when the current turn ends. */
   turnEndsAt?: number
   /** Simulation only: how many questions Claude has asked in this session. */

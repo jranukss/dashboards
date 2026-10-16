@@ -142,7 +142,7 @@ export function TaskDrawer({ taskId }: { taskId: string }) {
               <span className="text-xs text-muted">{ago(task.updatedAt, s.now)}</span>
               {session.viewed && <span className="ml-auto text-xs text-muted">Viewed</span>}
             </div>
-            <p className="m-0 text-sm leading-relaxed text-[#2A2D35]">{session.question}</p>
+            <p className="m-0 max-h-72 overflow-y-auto text-sm leading-relaxed whitespace-pre-wrap text-[#2A2D35]">{session.question}</p>
             <label htmlFor="d-reply" className="text-[13px] font-semibold">Quick reply</label>
             <textarea
               id="d-reply"
@@ -200,6 +200,12 @@ export function TaskDrawer({ taskId }: { taskId: string }) {
                   {session.activity} · {ago(session.lastActivityAt, s.now)}
                 </div>
               ))}
+            {session.lastText && (task.status === 'review' || task.status === 'done') && (
+              <div className="flex flex-col gap-1 rounded-lg border border-line bg-surface px-3 py-2.5">
+                <span className="text-xs font-semibold text-muted">Claude’s final message</span>
+                <p className="m-0 max-h-72 overflow-y-auto text-[13px] leading-relaxed whitespace-pre-wrap">{session.lastText}</p>
+              </div>
+            )}
             <dl className="m-0 grid grid-cols-[110px_1fr] gap-x-3 gap-y-2 text-[13px]">
               <dt className="text-muted">Session</dt>
               <dd className="m-0 font-mono">{session.id.slice(0, 8)}…{session.id.slice(-4)}</dd>

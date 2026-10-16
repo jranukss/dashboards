@@ -135,8 +135,8 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
 
       <div className="mt-auto flex flex-col gap-2 border-t border-line pt-3 text-xs text-muted">
         <div className="flex items-center gap-2 px-2">
-          <span className="size-2 rounded-full bg-[#1C8A57]" aria-hidden="true" />
-          Claude CLI connected
+          <span className={`size-2 rounded-full ${s.live ? 'bg-[#1C8A57]' : 'bg-line-2'}`} aria-hidden="true" />
+          {s.live ? 'Claude CLI connected · saving to data/' : 'Simulated Claude · saved in this browser'}
         </div>
         <div className="flex items-center gap-2 px-2">
           <span className="size-2 rounded-full bg-[#1C8A57]" aria-hidden="true" />

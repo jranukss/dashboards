@@ -9,6 +9,8 @@ import { uid } from '../lib/util'
 import { simulateReply } from '../lib/chatSim'
 import { byOrder, orderBetween, topOrder } from '../lib/order'
 import { folderName, sha } from '../lib/folders'
+import { api } from '../lib/api'
+import type { SessionInfo } from '../lib/api'
 
 /* ------------------------------------------------------------------ data */
 
@@ -45,7 +47,8 @@ type Action =
   | { type: 'placeTask'; id: string; status: Status; prevId?: string; nextId?: string; now: number }
   | { type: 'chatSend'; id: string; text: string; now: number; sessionId: string }
   | { type: 'chatReply'; id: string; text: string; now: number }
-  | { type: 'startClaude'; id: string; opts: RunOptions; now: number }
+  | { type: 'startClaude'; id: string; opts: RunOptions; now: number; sessionId: string; real: boolean }
+  | { type: 'sessionSync'; id: string; info: SessionInfo; now: number }
   | { type: 'reply'; id: string; text: string; now: number }
   | { type: 'viewed'; id: string }
   | { type: 'createPr'; taskId: string; now: number }
@@ -60,32 +63,43 @@ function freshData(): Data {
   return { projects: seedProjects(), tasks: seedTasks(), git: seedGit(), notebooks: seedNotebooks() }
 }
 
+/** Brings data saved by an older version up to date. Undefined when it is not usable. */
+function migrate(d: Data | undefined): Data | undefined {
+  if (!d || !Array.isArray(d.projects) || !Array.isArray(d.tasks) || !d.git) return undefined
+  // Old purpose-based notes were removed (2026-10-15).
+  delete (d as Data & { notes?: unknown }).notes
+  // Saves from before notebooks existed get the sample notebook.
+  if (!Array.isArray(d.notebooks)) d.notebooks = seedNotebooks()
+  d.notebooks = d.notebooks.map((nb) => (nb.chat?.replying ? { ...nb, chat: { ...nb.chat, replying: false } } : nb))
+  // A reply that was in flight when the page closed will not arrive; the real app re-reads the transcript.
+  d.tasks = d.tasks.map((t) => (t.chat?.replying ? { ...t, chat: { ...t.chat, replying: false } } : t))
+  // Older saves kept a "project brief"; it now lives in the folder's CLAUDE.md.
+  d.projects = d.projects.map((p) => {
+    const { context, ...rest } = p as typeof p & { context?: string }
+    return context && rest.claudeMd === undefined ? { ...rest, claudeMd: context } : rest
+  })
+  return d
+}
+
 function loadData(): Data {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
-    if (raw) {
-      const d = JSON.parse(raw) as Data
-      if (Array.isArray(d.projects) && Array.isArray(d.tasks) && d.git) {
-        // Old purpose-based notes were removed (2026-10-15).
-        delete (d as Data & { notes?: unknown }).notes
-        // Saves from before notebooks existed get the sample notebook.
-        if (!Array.isArray(d.notebooks)) d.notebooks = seedNotebooks()
-        d.notebooks = d.notebooks.map((nb) => (nb.chat?.replying ? { ...nb, chat: { ...nb.chat, replying: false } } : nb))
-        // A reply that was in flight when the page closed will not arrive; the real app re-reads the transcript.
-        d.tasks = d.tasks.map((t) => (t.chat?.replying ? { ...t, chat: { ...t.chat, replying: false } } : t))
-        // Older saves kept a "project brief"; it now lives in the folder's CLAUDE.md.
-        d.projects = d.projects.map((p) => {
-          const { context, ...rest } = p as typeof p & { context?: string }
-          return context && rest.claudeMd === undefined ? { ...rest, claudeMd: context } : rest
-        })
-        return d
-      }
-    }
+    const d = raw ? migrate(JSON.parse(raw) as Data) : undefined
+    if (d) return d
   } catch {
     /* storage unavailable: fall back to sample data */
   }
   return freshData()
 }
+
+/** Background runs end with this line when Claude needs you (see server/api.ts). */
+const NEEDS_INPUT = '[NEEDS INPUT]'
+/**
+ * Claude handed the turn back with a question, so the task waits for you instead of going to review:
+ * the explicit marker, or failing that a question near the end of its last message.
+ */
+const asksSomething = (text?: string) => !!text && (text.includes(NEEDS_INPUT) || text.slice(-300).includes('?'))
+const withoutMarker = (text?: string) => text?.replace(NEEDS_INPUT, '').trim()
 
 const ACTIVITIES = ['Reading the codebase', 'Planning the change', 'Editing {file}', 'Running tests', 'Fixing a type error', 'Editing {file}', 'Running the linter', 'Writing tests']
 
@@ -253,7 +267,8 @@ function reducer(state: Data, a: Action): Data {
       const branch = repo ? a.opts.newBranch || g!.currentBranch : ''
       const worktree = repo && a.opts.newBranch && a.opts.worktree && project?.folder ? `${project.folder}-wt\\${a.opts.newBranch.split('/').pop()}` : undefined
       const session: ClaudeSession = {
-        id: Math.random().toString(16).slice(2, 10) + Math.random().toString(16).slice(2, 6),
+        id: a.sessionId,
+        real: a.real || undefined,
         branch,
         worktree,
         openPr: repo && a.opts.openPr && branch !== g!.defaultBranch,
@@ -263,7 +278,7 @@ function reducer(state: Data, a: Action): Data {
         activity: 'Starting Claude',
         startedAt: a.now,
         lastActivityAt: a.now,
-        turnEndsAt: a.now + turnLength(),
+        turnEndsAt: a.real ? undefined : a.now + turnLength(),
         asked: 0,
         turns: 0,
         transcriptKb: 4,
@@ -286,8 +301,38 @@ function reducer(state: Data, a: Action): Data {
         ...state,
         tasks: state.tasks.map((t) => {
           if (t.id !== a.id || !t.session) return t
-          const session = { ...t.session, question: undefined, viewed: false, activity: 'Reading your answer', lastActivityAt: a.now, turnEndsAt: a.now + turnLength(), turns: t.session.turns + 1 }
+          const session = { ...t.session, question: undefined, viewed: false, activity: 'Reading your answer', lastActivityAt: a.now, turnEndsAt: t.session.real ? undefined : a.now + turnLength(), turns: t.session.turns + 1 }
           return withHistory({ ...t, session }, 'in_progress', `You replied: “${a.text.trim().slice(0, 80)}”`, a.now)
+        }),
+      }
+    case 'sessionSync':
+      // Status of a real session, read from ~/.claude by the local API.
+      return {
+        ...state,
+        tasks: state.tasks.map((t) => {
+          if (t.id !== a.id || !t.session?.real) return t
+          const i = a.info
+          const session: ClaudeSession = {
+            ...t.session,
+            activity: i.activity ?? t.session.activity,
+            lastActivityAt: i.lastActivityAt ? Math.round(i.lastActivityAt) : t.session.lastActivityAt,
+            turns: i.turns ?? t.session.turns,
+            transcriptKb: i.transcriptKb ?? t.session.transcriptKb,
+          }
+          if (t.status !== 'in_progress') return { ...t, session }
+          if (i.state === 'error') {
+            const question = `Claude stopped with an error: ${i.error ?? 'unknown error'}. Reply to try again.`
+            return withHistory({ ...t, session: { ...session, question, viewed: false, activity: 'Stopped' } }, 'waiting', 'Claude stopped with an error', a.now)
+          }
+          // A terminal session that is idle has handed the turn back to you.
+          if (i.state === 'idle' || (i.state === 'finished' && asksSomething(i.lastText))) {
+            const question = withoutMarker(i.lastText)?.slice(-600) || 'Claude is waiting for you in the terminal.'
+            return withHistory({ ...t, session: { ...session, question, viewed: false, asked: session.asked + 1, activity: 'Waiting for your answer' } }, 'waiting', 'Claude finished its turn with a question', a.now)
+          }
+          if (i.state === 'finished') {
+            return withHistory({ ...t, session: { ...session, question: undefined, activity: 'Finished', lastText: withoutMarker(i.lastText) } }, 'review', 'Claude finished. Ready for your review', a.now)
+          }
+          return { ...t, session }
         }),
       }
     case 'viewed':
@@ -344,7 +389,7 @@ function reducer(state: Data, a: Action): Data {
       const closed = new Set(state.projects.filter((p) => p.closedAt).map((p) => p.id))
       for (const t of state.tasks) {
         const s = t.session
-        if (t.status !== 'in_progress' || !s || closed.has(t.projectId ?? '')) continue
+        if (t.status !== 'in_progress' || !s || s.real || closed.has(t.projectId ?? '')) continue
         if (s.turnEndsAt && a.now >= s.turnEndsAt) {
           changed = true
           if (s.asked === 0) {
@@ -439,6 +484,32 @@ function useStoreValue() {
   const [systemNotes, setSystemNotes] = useState<SystemNote[]>([])
   const [simulate, setSimulate] = useState(true)
 
+  const toast = useCallback((text: string, tone: Toast['tone'] = 'ok', action?: Toast['action']) => {
+    const id = uid('toast')
+    setToasts((ts) => [...ts.slice(-2), { id, text, tone, action }])
+    setTimeout(() => setToasts((ts) => ts.filter((x) => x.id !== id)), action ? 6000 : 3500)
+  }, [])
+
+  // The local API is running (npm run dev): data lives in data/store.json and Claude is real.
+  const [live, setLive] = useState(false)
+  const liveRef = useRef(live)
+  liveRef.current = live
+
+  // Load from the local API when it is there; the single-file build keeps localStorage only.
+  useEffect(() => {
+    let cancelled = false
+    api.available().then(async (ok) => {
+      if (!ok || cancelled) return
+      const d = migrate(await api.load<Data>().catch(() => undefined))
+      if (cancelled) return
+      if (d) dispatch({ type: 'reset', data: d })
+      setLive(true)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
   // Persist.
   useEffect(() => {
     try {
@@ -446,7 +517,26 @@ function useStoreValue() {
     } catch {
       /* ignore */
     }
-  }, [data])
+    if (!live) return
+    const t = setTimeout(() => api.save(data).catch(() => toast('Couldn’t save to data/store.json', 'warn')), 400)
+    return () => clearTimeout(t)
+  }, [data, live]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Follow real Claude sessions through ~/.claude.
+  useEffect(() => {
+    if (!live) return
+    const iv = setInterval(async () => {
+      const running = dataRef.current.tasks.filter((t) => t.session?.real && t.status === 'in_progress')
+      if (!running.length) return
+      const infos = await api.sessions(running.map((t) => t.session!.id)).catch(() => [])
+      const n = Date.now()
+      for (const info of infos) {
+        const t = running.find((x) => x.session!.id === info.id)
+        if (t) dispatch({ type: 'sessionSync', id: t.id, info, now: n })
+      }
+    }, 3000)
+    return () => clearInterval(iv)
+  }, [live])
 
   // Clock + simulated Claude sessions. In the real app this is the 15 s poll of ~/.claude and the repos.
   useEffect(() => {
@@ -457,12 +547,6 @@ function useStoreValue() {
     }, 1000)
     return () => clearInterval(iv)
   }, [simulate])
-
-  const toast = useCallback((text: string, tone: Toast['tone'] = 'ok', action?: Toast['action']) => {
-    const id = uid('toast')
-    setToasts((ts) => [...ts.slice(-2), { id, text, tone, action }])
-    setTimeout(() => setToasts((ts) => ts.filter((x) => x.id !== id)), action ? 6000 : 3500)
-  }, [])
 
   const dismissSystem = useCallback((id: string) => setSystemNotes((s) => s.filter((x) => x.id !== id)), [])
   const notify = useCallback(
@@ -581,7 +665,23 @@ function useStoreValue() {
       /** Send a message in a task's conversation with Claude, starting the conversation if needed. */
       sendChat(id: string, text: string) {
         const n = Date.now()
-        dispatch({ type: 'chatSend', id, text: text.trim(), now: n, sessionId: crypto.randomUUID() })
+        const before = dataRef.current.tasks.find((x) => x.id === id)
+        const sessionId = before?.chat?.sessionId ?? crypto.randomUUID()
+        dispatch({ type: 'chatSend', id, text: text.trim(), now: n, sessionId })
+        if (liveRef.current) {
+          // The session exists on disk once Claude has answered at least once.
+          const resume = !!before?.chat?.messages.some((m) => m.role === 'claude' && !m.text.startsWith('⚠'))
+          api
+            .chat(sessionId, text.trim(), resume)
+            .then((r) => r.text)
+            .catch((e: Error) => `⚠ Claude couldn’t answer: ${e.message}`)
+            .then((reply) => {
+              dispatch({ type: 'chatReply', id, text: reply, now: Date.now() })
+              const t = dataRef.current.tasks.find((x) => x.id === id)
+              if (taskIdRef.current !== id && t) toast(`Claude replied about “${t.title}”`, 'info', { label: 'Open', run: () => openTask(id) })
+            })
+          return
+        }
         window.setTimeout(() => {
           const t = dataRef.current.tasks.find((x) => x.id === id)
           if (!t?.chat) return
@@ -590,10 +690,26 @@ function useStoreValue() {
         }, 1400 + Math.random() * 1400)
       },
       startClaude(id: string, opts: RunOptions) {
-        dispatch({ type: 'startClaude', id, opts, now: Date.now() })
+        const real = liveRef.current
+        const sessionId = crypto.randomUUID()
+        dispatch({ type: 'startClaude', id, opts, now: Date.now(), sessionId, real })
+        if (!real) return
+        const t = dataRef.current.tasks.find((x) => x.id === id)
+        const folder = dataRef.current.projects.find((p) => p.id === t?.projectId)?.folder
+        api.run(sessionId, folder, opts.prompt, opts.mode).catch((e: Error) => {
+          dispatch({ type: 'sessionSync', id, info: { id: sessionId, state: 'error', error: e.message }, now: Date.now() })
+          toast(`Couldn’t start Claude: ${e.message}`, 'warn')
+        })
       },
       reply(id: string, text: string) {
         dispatch({ type: 'reply', id, text, now: Date.now() })
+        const t = dataRef.current.tasks.find((x) => x.id === id)
+        if (!liveRef.current || !t?.session?.real) return
+        const folder = dataRef.current.projects.find((p) => p.id === t.projectId)?.folder
+        api.reply(t.session.id, folder, text).catch((e: Error) => {
+          dispatch({ type: 'sessionSync', id, info: { id: t.session!.id, state: 'error', error: e.message }, now: Date.now() })
+          toast(`Couldn’t send your reply: ${e.message}`, 'warn')
+        })
       },
       markViewed(id: string) {
         dispatch({ type: 'viewed', id })
@@ -647,6 +763,7 @@ function useStoreValue() {
     dismissSystem,
     simulate,
     setSimulate,
+    live,
     folderName,
     ...actions,
   }

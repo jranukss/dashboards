@@ -9,6 +9,20 @@ session files the same way, but shows them as a dashboard instead of a 3D world.
   middleware, so `npm run dev` starts everything.
 - Binds to `127.0.0.1` only. The data stays on this PC.
 
+### POC status (branch `poc`, 2026-10-16)
+Real Claude end-to-end works through `server/api.ts` (a Vite plugin):
+- Data is saved to `command-center/data/store.json` (git-ignored); the single-file build still uses
+  localStorage and the simulator.
+- **Run with Claude** starts a real `claude -p` in the project folder (background:
+  `--permission-mode acceptEdits`, so edits are allowed and anything else needing approval is denied)
+  or an interactive `claude` in a new Windows Terminal tab.
+- Status is polled every 3 s from `~/.claude` (live registry + transcript): activity on the card,
+  then Waiting (Claude asked; background runs end with a `[NEEDS INPUT]` line) or In review with
+  Claude's final message. Replying from the drawer resumes the same session.
+- General-task conversations are real (`claude -p --session-id/--resume`, read-only tools).
+- Still simulated: branches/worktrees/PRs (Claude runs on the folder's current branch), notebook
+  assistant, calendar, folder picker. Two open tabs overwrite each other's saves (last write wins).
+
 ## Data (own local store)
 - One JSON (or SQLite) file under `data/`. The app writes nothing else anywhere.
 - **Project**: `id, name, color, folder, closedAt?`. Claude's instructions are not stored here; they

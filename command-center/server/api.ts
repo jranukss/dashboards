@@ -1,0 +1,304 @@
+/**
+ * Command Center's local API, served by the Vite dev server (see vite.config.ts), so `npm run dev`
+ * starts everything. Binds wherever Vite binds (localhost by default). POC scope:
+ *
+ * - GET/PUT /api/data       the app's data as one JSON file, data/store.json
+ * - POST /api/chat          one turn of a general task's conversation (`claude -p`, read-only tools)
+ * - POST /api/run           start Claude on a task in the project folder (background or new terminal)
+ * - POST /api/reply         answer a background session (`claude -p --resume`)
+ * - GET  /api/sessions?ids  status of sessions, read from ~/.claude (live registry + transcripts)
+ */
+import { spawn } from 'node:child_process'
+import type { ChildProcess } from 'node:child_process'
+import { existsSync, promises as fs, realpathSync, statSync } from 'node:fs'
+import type { IncomingMessage, ServerResponse } from 'node:http'
+import os from 'node:os'
+import path from 'node:path'
+import type { Plugin } from 'vite'
+
+const CLAUDE = process.platform === 'win32' ? 'claude.exe' : 'claude'
+const CLAUDE_HOME = path.join(os.homedir(), '.claude')
+/** Tools for general-task conversations: read and search only, never edits. */
+const CHAT_TOOLS = ['Read', 'Glob', 'Grep', 'WebSearch', 'WebFetch']
+/** Background runs may edit files in the project folder; anything else needing approval is denied. */
+const RUN_PERMISSION_MODE = 'acceptEdits'
+/** Marker Claude ends a background turn with when it needs the user; the dashboard moves the task to Waiting. */
+export const NEEDS_INPUT = '[NEEDS INPUT]'
+const RUN_SYSTEM_PROMPT = `You are running unattended from a task dashboard; nobody sees your output until your turn ends. If you need a decision or information from the user before you can continue, ask it in your final message and end that message with a line containing exactly ${NEEDS_INPUT}. Do not use that marker otherwise.`
+
+type SessionState = 'starting' | 'running' | 'idle' | 'finished' | 'error' | 'unknown'
+
+interface Run {
+  proc?: ChildProcess
+  mode: 'background' | 'terminal'
+  cwd: string
+  startedAt: number
+  exited?: boolean
+  error?: string
+}
+
+export interface SessionInfo {
+  id: string
+  state: SessionState
+  activity?: string
+  lastActivityAt?: number
+  lastText?: string
+  turns?: number
+  transcriptKb?: number
+  error?: string
+}
+
+const runs = new Map<string, Run>()
+const transcriptPaths = new Map<string, string>()
+
+/** Child env without the markers of the Claude Code session that may have started this dev server. */
+function childEnv() {
+  const env = { ...process.env }
+  delete env.CLAUDECODE
+  delete env.CLAUDE_CODE_ENTRYPOINT
+  delete env.CLAUDE_CODE_SSE_PORT
+  return env
+}
+
+/** Runs `claude -p` to completion with the prompt on stdin and returns its JSON result. */
+function claudePrint(args: string[], cwd: string, prompt: string): Promise<{ text: string; isError: boolean }> {
+  return new Promise((resolve, reject) => {
+    const proc = spawn(CLAUDE, ['-p', '--output-format', 'json', ...args], { cwd, env: childEnv(), windowsHide: true })
+    let out = ''
+    let err = ''
+    proc.stdout.on('data', (d) => (out += d))
+    proc.stderr.on('data', (d) => (err += d))
+    proc.on('error', reject)
+    proc.on('close', (code) => {
+      try {
+        const res = JSON.parse(out.trim().split('\n').pop() ?? '')
+        resolve({ text: String(res.result ?? ''), isError: !!res.is_error })
+      } catch {
+        reject(new Error(err.trim() || `claude exited with code ${code}`))
+      }
+    })
+    proc.stdin.end(prompt)
+  })
+}
+
+/** Starts a background `claude -p` turn that the dashboard follows through the transcript. */
+function startBackground(sessionId: string, cwd: string, prompt: string, resume: boolean) {
+  const args = ['-p', '--output-format', 'json', '--permission-mode', RUN_PERMISSION_MODE, '--append-system-prompt', RUN_SYSTEM_PROMPT, resume ? '--resume' : '--session-id', sessionId]
+  const proc = spawn(CLAUDE, args, { cwd, env: childEnv(), windowsHide: true })
+  const run: Run = { proc, mode: 'background', cwd, startedAt: Date.now() }
+  let err = ''
+  proc.stderr.on('data', (d) => (err += d))
+  proc.on('error', (e) => Object.assign(run, { exited: true, error: e.message }))
+  proc.on('close', (code) => Object.assign(run, { exited: true, error: code ? err.trim() || `claude exited with code ${code}` : undefined }))
+  proc.stdout.resume()
+  proc.stdin.end(prompt)
+  runs.set(sessionId, run)
+}
+
+/** Opens an interactive Claude session in a new terminal window. */
+function startTerminal(sessionId: string, cwd: string, prompt: string) {
+  if (process.platform !== 'win32') throw new Error('Terminal mode is only wired up for Windows in this POC')
+  // Windows Terminal treats ';' as a command separator.
+  const proc = spawn('wt.exe', ['-d', cwd, CLAUDE, '--session-id', sessionId, prompt.replace(/;/g, '\\;')], { detached: true, stdio: 'ignore', env: childEnv() })
+  proc.unref()
+  runs.set(sessionId, { mode: 'terminal', cwd, startedAt: Date.now() })
+}
+
+async function findTranscript(id: string): Promise<string | undefined> {
+  const cached = transcriptPaths.get(id)
+  if (cached && existsSync(cached)) return cached
+  const root = path.join(CLAUDE_HOME, 'projects')
+  for (const dir of await fs.readdir(root).catch(() => [] as string[])) {
+    const p = path.join(root, dir, `${id}.jsonl`)
+    if (existsSync(p)) {
+      transcriptPaths.set(id, p)
+      return p
+    }
+  }
+}
+
+/** Live interactive sessions register themselves in ~/.claude/sessions/<pid>.json with busy/idle. */
+async function liveStatus(id: string): Promise<'busy' | 'idle' | undefined> {
+  const dir = path.join(CLAUDE_HOME, 'sessions')
+  for (const f of await fs.readdir(dir).catch(() => [] as string[])) {
+    if (!f.endsWith('.json')) continue
+    try {
+      const s = JSON.parse(await fs.readFile(path.join(dir, f), 'utf8'))
+      if (s.sessionId !== id) continue
+      try {
+        process.kill(s.pid, 0)
+      } catch {
+        return undefined // stale file from a process that is gone
+      }
+      return s.status === 'busy' ? 'busy' : 'idle'
+    } catch {
+      /* file being written */
+    }
+  }
+}
+
+function describeTool(name: string, input: Record<string, unknown> = {}): string {
+  const file = typeof input.file_path === 'string' ? path.basename(input.file_path) : undefined
+  switch (name) {
+    case 'Read':
+      return `Reading ${file ?? 'a file'}`
+    case 'Edit':
+    case 'MultiEdit':
+    case 'Write':
+      return `Editing ${file ?? 'a file'}`
+    case 'Bash':
+    case 'PowerShell':
+      return `Running ${String(input.command ?? '').split('\n')[0].slice(0, 48)}`
+    case 'Grep':
+    case 'Glob':
+      return `Searching for ${String(input.pattern ?? '').slice(0, 40)}`
+    case 'WebSearch':
+    case 'WebFetch':
+      return 'Searching the web'
+    default:
+      return `Using ${name}`
+  }
+}
+
+/** Reads the end of a transcript: latest activity, last text Claude wrote, and size. */
+async function readTranscript(p: string) {
+  const st = statSync(p)
+  const fh = await fs.open(p, 'r')
+  const len = Math.min(st.size, 512 * 1024)
+  const buf = Buffer.alloc(len)
+  await fh.read(buf, 0, len, st.size - len)
+  await fh.close()
+  let activity: string | undefined
+  let lastText: string | undefined
+  let turns = 0
+  for (const line of buf.toString('utf8').split('\n')) {
+    let e
+    try {
+      e = JSON.parse(line)
+    } catch {
+      continue
+    }
+    if (e.type !== 'assistant' || !Array.isArray(e.message?.content)) continue
+    for (const c of e.message.content) {
+      if (c.type === 'tool_use') {
+        turns++
+        activity = describeTool(c.name, c.input)
+      } else if (c.type === 'text' && c.text?.trim()) {
+        lastText = c.text.trim()
+        activity = 'Writing a reply'
+      }
+    }
+  }
+  return { activity, lastText, turns, lastActivityAt: st.mtimeMs, transcriptKb: Math.round(st.size / 1024) }
+}
+
+async function sessionInfo(id: string): Promise<SessionInfo> {
+  const run = runs.get(id)
+  const p = await findTranscript(id)
+  const t = p ? await readTranscript(p) : undefined
+  let state: SessionState
+  if (run?.mode === 'background') {
+    state = !run.exited ? (t ? 'running' : 'starting') : run.error ? 'error' : 'finished'
+  } else {
+    const live = await liveStatus(id)
+    state = live === 'busy' ? 'running' : live === 'idle' ? 'idle' : t ? 'finished' : run ? 'starting' : 'unknown'
+    // A new terminal takes a few seconds to register; don't call it finished before then.
+    if (state === 'finished' && run && Date.now() - run.startedAt < 15_000) state = 'starting'
+  }
+  return { id, state, ...t, error: run?.error }
+}
+
+/* --------------------------------------------------------------- plumbing */
+
+async function body<T>(req: IncomingMessage): Promise<T> {
+  let raw = ''
+  for await (const chunk of req) raw += chunk
+  return JSON.parse(raw || '{}') as T
+}
+
+function send(res: ServerResponse, status: number, data?: unknown) {
+  res.statusCode = status
+  if (data === undefined) return res.end()
+  res.setHeader('content-type', 'application/json')
+  res.end(JSON.stringify(data))
+}
+
+/**
+ * The folder as a full, canonical path, or undefined when it is not a directory. Claude Code treats
+ * Windows 8.3 short paths (C:\Users\JUANRA~1\…) as suspicious and outside the working folder.
+ */
+function resolveDir(p?: string) {
+  try {
+    return p && statSync(p).isDirectory() ? realpathSync.native(p) : undefined
+  } catch {
+    return undefined
+  }
+}
+
+export function commandCenterApi(root: string): Plugin {
+  const dataDir = path.join(root, 'data')
+  const storeFile = path.join(dataDir, 'store.json')
+  const conversations = path.join(dataDir, 'conversations')
+
+  return {
+    name: 'command-center-api',
+    configureServer(server) {
+      server.middlewares.use(async (req, res, next) => {
+        const url = new URL(req.url ?? '/', 'http://localhost')
+        if (!url.pathname.startsWith('/api/')) return next()
+        try {
+          switch (`${req.method} ${url.pathname}`) {
+            case 'GET /api/health':
+              return send(res, 200, { ok: true })
+
+            case 'GET /api/data':
+              if (!existsSync(storeFile)) return send(res, 204)
+              res.setHeader('content-type', 'application/json')
+              return res.end(await fs.readFile(storeFile, 'utf8'))
+
+            case 'PUT /api/data': {
+              const raw = JSON.stringify(await body(req), null, 1)
+              await fs.mkdir(dataDir, { recursive: true })
+              await fs.writeFile(storeFile + '.tmp', raw)
+              await fs.rename(storeFile + '.tmp', storeFile)
+              return send(res, 204)
+            }
+
+            case 'POST /api/chat': {
+              const { sessionId, text, resume } = await body<{ sessionId: string; text: string; resume: boolean }>(req)
+              await fs.mkdir(conversations, { recursive: true })
+              const r = await claudePrint([resume ? '--resume' : '--session-id', sessionId, '--allowedTools', ...CHAT_TOOLS], conversations, text)
+              return send(res, 200, r)
+            }
+
+            case 'POST /api/run': {
+              const { sessionId, folder, prompt, mode } = await body<{ sessionId: string; folder?: string; prompt: string; mode: 'background' | 'terminal' }>(req)
+              const cwd = resolveDir(folder)
+              if (!cwd) return send(res, 400, { error: folder ? `Folder not found: ${folder}` : 'This project has no folder yet' })
+              if (mode === 'terminal') startTerminal(sessionId, cwd, prompt)
+              else startBackground(sessionId, cwd, prompt, false)
+              return send(res, 200, { ok: true })
+            }
+
+            case 'POST /api/reply': {
+              const { sessionId, folder, text } = await body<{ sessionId: string; folder?: string; text: string }>(req)
+              const cwd = runs.get(sessionId)?.cwd ?? resolveDir(folder)
+              if (!cwd) return send(res, 400, { error: 'Folder not found for this session' })
+              if (runs.get(sessionId)?.proc && !runs.get(sessionId)!.exited) return send(res, 409, { error: 'Claude is still working on this session' })
+              startBackground(sessionId, cwd, text, true)
+              return send(res, 200, { ok: true })
+            }
+
+            case 'GET /api/sessions': {
+              const ids = (url.searchParams.get('ids') ?? '').split(',').filter(Boolean)
+              return send(res, 200, await Promise.all(ids.map(sessionInfo)))
+            }
+          }
+          return send(res, 404, { error: 'Not found' })
+        } catch (e) {
+          return send(res, 500, { error: e instanceof Error ? e.message : String(e) })
+        }
+      })
+    },
+  }
+}
