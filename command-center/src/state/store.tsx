@@ -1,0 +1,668 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
+import type { ClaudeSession, GitState, Meeting, Notebook, NotebookEntry, Project, PullRequest, RunMode, Status, Task } from './types'
+import { STATUS_LABEL } from './types'
+import { seedGit, seedMeetings, seedNotebooks, seedProjects, seedTasks } from './seed'
+import { agentTurn } from '../lib/notebookAgent'
+import { cycleEnd } from '../lib/cycle'
+import { uid } from '../lib/util'
+import { simulateReply } from '../lib/chatSim'
+import { byOrder, orderBetween, topOrder } from '../lib/order'
+import { folderName, sha } from '../lib/folders'
+
+/* ------------------------------------------------------------------ data */
+
+interface Data {
+  projects: Project[]
+  tasks: Task[]
+  git: Record<string, GitState>
+  notebooks: Notebook[]
+}
+
+export interface RunOptions {
+  prompt: string
+  mode: RunMode
+  /** New branch to create. Empty: work on the folder's current branch. */
+  newBranch?: string
+  worktree: boolean
+  openPr: boolean
+}
+
+type Action =
+  | { type: 'reset'; data: Data }
+  | { type: 'addProject'; project: Project; git: GitState }
+  | { type: 'updateProject'; id: string; patch: Partial<Project>; git?: GitState }
+  | { type: 'deleteProject'; id: string }
+  | { type: 'initGit'; projectId: string; now: number }
+  | { type: 'addTask'; task: Task }
+  | { type: 'updateTask'; id: string; patch: Partial<Task> }
+  | { type: 'moveTask'; id: string; status: Status; text: string; now: number }
+  | { type: 'deleteTask'; id: string }
+  | { type: 'nbSend'; id: string; text: string; now: number; cycle: string; sessionId: string }
+  | { type: 'nbReply'; id: string; text: string; now: number; entries: NotebookEntry[]; pending: string[] }
+  | { type: 'nbUpdate'; id: string; patch: Partial<Notebook> }
+  | { type: 'nbEntries'; id: string; fn: (entries: NotebookEntry[]) => NotebookEntry[] }
+  | { type: 'placeTask'; id: string; status: Status; prevId?: string; nextId?: string; now: number }
+  | { type: 'chatSend'; id: string; text: string; now: number; sessionId: string }
+  | { type: 'chatReply'; id: string; text: string; now: number }
+  | { type: 'startClaude'; id: string; opts: RunOptions; now: number }
+  | { type: 'reply'; id: string; text: string; now: number }
+  | { type: 'viewed'; id: string }
+  | { type: 'createPr'; taskId: string; now: number }
+  | { type: 'mergePr'; projectId: string; number: number; now: number }
+  | { type: 'closePr'; projectId: string; number: number; now: number }
+  | { type: 'fixChecks'; taskId: string; now: number }
+  | { type: 'tick'; now: number }
+
+const STORAGE_KEY = 'command-center:v2'
+
+function freshData(): Data {
+  return { projects: seedProjects(), tasks: seedTasks(), git: seedGit(), notebooks: seedNotebooks() }
+}
+
+function loadData(): Data {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY)
+    if (raw) {
+      const d = JSON.parse(raw) as Data
+      if (Array.isArray(d.projects) && Array.isArray(d.tasks) && d.git) {
+        // Old purpose-based notes were removed (2026-10-15).
+        delete (d as Data & { notes?: unknown }).notes
+        // Saves from before notebooks existed get the sample notebook.
+        if (!Array.isArray(d.notebooks)) d.notebooks = seedNotebooks()
+        d.notebooks = d.notebooks.map((nb) => (nb.chat?.replying ? { ...nb, chat: { ...nb.chat, replying: false } } : nb))
+        // A reply that was in flight when the page closed will not arrive; the real app re-reads the transcript.
+        d.tasks = d.tasks.map((t) => (t.chat?.replying ? { ...t, chat: { ...t.chat, replying: false } } : t))
+        // Older saves kept a "project brief"; it now lives in the folder's CLAUDE.md.
+        d.projects = d.projects.map((p) => {
+          const { context, ...rest } = p as typeof p & { context?: string }
+          return context && rest.claudeMd === undefined ? { ...rest, claudeMd: context } : rest
+        })
+        return d
+      }
+    }
+  } catch {
+    /* storage unavailable: fall back to sample data */
+  }
+  return freshData()
+}
+
+const ACTIVITIES = ['Reading the codebase', 'Planning the change', 'Editing {file}', 'Running tests', 'Fixing a type error', 'Editing {file}', 'Running the linter', 'Writing tests']
+
+const QUESTIONS = [
+  'I can do this two ways: a small change in the existing component, or a new component with its own tests. Which do you prefer?',
+  'The spec does not say what should happen when the list is empty. Show an empty state with a button, or hide the section?',
+  'Two tests were already failing before my change. Should I fix them as part of this task or leave them?',
+  'Should this be behind a setting, or always on?',
+]
+
+const hash = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7)
+const fileFor = (title: string) =>
+  title.replace(/[^A-Za-z ]/g, '').split(' ').filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase() + w.slice(1).toLowerCase()).join('') + '.tsx'
+const turnLength = () => 18_000 + Math.random() * 14_000
+const CHECKS_MS = 12_000
+
+/** Status change. The task goes to the top of its new column. */
+function withHistory(t: Task, status: Status, text: string, now: number): Task {
+  return { ...t, status, order: topOrder(now), updatedAt: now, history: [...t.history, { at: now, status, text }] }
+}
+
+function withGit(state: Data, projectId: string, fn: (g: GitState) => GitState): Data {
+  const g = state.git[projectId]
+  return g ? { ...state, git: { ...state.git, [projectId]: fn(g) } } : state
+}
+
+function openPr(state: Data, task: Task, now: number): { state: Data; number?: number } {
+  const g = state.git[task.projectId ?? '']
+  const s = task.session
+  if (!g?.isRepo || !s?.branch || s.branch === g.defaultBranch) return { state }
+  const number = Math.max(0, ...g.prs.map((p) => p.number)) + 1
+  const pr: PullRequest = {
+    number, title: task.title, branch: s.branch, base: g.defaultBranch, taskId: task.id, state: 'open',
+    checks: 'running', checksDoneAt: now + CHECKS_MS, review: 'pending', createdAt: now, updatedAt: now,
+    additions: 40 + Math.round(Math.random() * 220), deletions: Math.round(Math.random() * 40), files: 2 + Math.round(Math.random() * 7),
+  }
+  return { state: withGit(state, task.projectId!, (x) => ({ ...x, prs: [pr, ...x.prs] })), number }
+}
+
+function addCommits(state: Data, task: Task, now: number): Data {
+  const branch = task.session?.branch
+  if (!branch) return state
+  return withGit(state, task.projectId!, (g) => ({
+    ...g,
+    branches: g.branches.map((b) => (b.name === branch ? { ...b, ahead: b.ahead + 1, updatedAt: now } : b)),
+    commits: [{ sha: sha(), message: task.title, at: now, branch, author: 'claude' }, ...g.commits],
+  }))
+}
+
+function reducer(state: Data, a: Action): Data {
+  switch (a.type) {
+    case 'reset':
+      return a.data
+    case 'addProject':
+      return { ...state, projects: [...state.projects, a.project], git: { ...state.git, [a.project.id]: a.git } }
+    case 'updateProject':
+      return {
+        ...state,
+        projects: state.projects.map((p) => (p.id === a.id ? { ...p, ...a.patch } : p)),
+        git: a.git ? { ...state.git, [a.id]: a.git } : state.git,
+      }
+    case 'deleteProject': {
+      const git = { ...state.git }
+      delete git[a.id]
+      return { ...state, projects: state.projects.filter((p) => p.id !== a.id), tasks: state.tasks.filter((t) => t.projectId !== a.id), git }
+    }
+    case 'initGit':
+      return withGit(state, a.projectId, (g) => ({
+        ...g, isRepo: true, defaultBranch: 'main', currentBranch: 'main',
+        branches: [{ name: 'main', ahead: 0, behind: 0, updatedAt: a.now }],
+        commits: [{ sha: sha(), message: 'Initial commit', at: a.now, branch: 'main', author: 'you' }],
+      }))
+    case 'addTask':
+      return { ...state, tasks: [...state.tasks, a.task] }
+    case 'updateTask':
+      return { ...state, tasks: state.tasks.map((t) => (t.id === a.id ? { ...t, ...a.patch, updatedAt: Date.now() } : t)) }
+    case 'moveTask':
+      return {
+        ...state,
+        tasks: state.tasks.map((t) => {
+          if (t.id !== a.id || t.status === a.status) return t
+          const moved = withHistory(t, a.status, a.text, a.now)
+          // Moving a Claude task by hand stops the simulated turn.
+          if (moved.session && a.status !== 'in_progress') moved.session = { ...moved.session, turnEndsAt: undefined }
+          return moved
+        }),
+      }
+    case 'placeTask': {
+      // Drag and drop: put the task between two neighbours in a column, changing status if needed.
+      const t = state.tasks.find((x) => x.id === a.id)
+      if (!t) return state
+      let tasks = state.tasks
+      const find = (id?: string) => (id ? tasks.find((x) => x.id === id) : undefined)
+      let order = orderBetween(find(a.prevId), find(a.nextId), a.now)
+      if (order === null) {
+        // Gap used up after many drags in the same spot: space the column out again.
+        const column = tasks.filter((x) => x.projectId === t.projectId && x.status === a.status && x.id !== t.id).sort(byOrder)
+        const spaced = new Map(column.map((x, i) => [x.id, (i + 1) * 1024]))
+        tasks = tasks.map((x) => (spaced.has(x.id) ? { ...x, order: spaced.get(x.id) } : x))
+        order = orderBetween(find(a.prevId), find(a.nextId), a.now)!
+      }
+      return {
+        ...state,
+        tasks: tasks.map((x) => {
+          if (x.id !== a.id) return x
+          if (x.status === a.status) return { ...x, order }
+          const moved = withHistory(x, a.status, `Moved to ${STATUS_LABEL[a.status]}`, a.now)
+          if (moved.session && a.status !== 'in_progress') moved.session = { ...moved.session, turnEndsAt: undefined }
+          return { ...moved, order }
+        }),
+      }
+    }
+    case 'nbSend':
+      return {
+        ...state,
+        notebooks: state.notebooks.map((nb) => {
+          if (nb.id !== a.id) return nb
+          // Each cycle gets a fresh assistant session.
+          const chat = nb.chat?.cycle === a.cycle ? nb.chat : { cycle: a.cycle, sessionId: a.sessionId, messages: [] }
+          return { ...nb, chat: { ...chat, replying: true, messages: [...chat.messages, { role: 'you', text: a.text, at: a.now }] } }
+        }),
+      }
+    case 'nbReply':
+      return {
+        ...state,
+        notebooks: state.notebooks.map((nb) =>
+          nb.id !== a.id || !nb.chat
+            ? nb
+            : {
+                ...nb,
+                entries: [...nb.entries, ...a.entries],
+                chat: { ...nb.chat, replying: false, pending: a.pending, messages: [...nb.chat.messages, { role: 'claude', text: a.text, at: a.now, filed: a.entries.length ? a.entries.map((e) => e.id) : undefined }] },
+              },
+        ),
+      }
+    case 'nbUpdate':
+      return { ...state, notebooks: state.notebooks.map((nb) => (nb.id === a.id ? { ...nb, ...a.patch } : nb)) }
+    case 'nbEntries':
+      return { ...state, notebooks: state.notebooks.map((nb) => (nb.id === a.id ? { ...nb, entries: a.fn(nb.entries) } : nb)) }
+    case 'chatSend':
+      return {
+        ...state,
+        tasks: state.tasks.map((t) => {
+          if (t.id !== a.id) return t
+          const chat = t.chat ?? { sessionId: a.sessionId, messages: [], startedAt: a.now }
+          const started = !t.chat ? { history: [...t.history, { at: a.now, status: t.status, text: 'Started a conversation with Claude' }] } : {}
+          return { ...t, ...started, updatedAt: a.now, chat: { ...chat, replying: true, messages: [...chat.messages, { role: 'you', text: a.text, at: a.now }] } }
+        }),
+      }
+    case 'chatReply':
+      return {
+        ...state,
+        tasks: state.tasks.map((t) =>
+          t.id === a.id && t.chat ? { ...t, updatedAt: a.now, chat: { ...t.chat, replying: false, messages: [...t.chat.messages, { role: 'claude', text: a.text, at: a.now }] } } : t,
+        ),
+      }
+    case 'deleteTask':
+      return { ...state, tasks: state.tasks.filter((t) => t.id !== a.id) }
+    case 'startClaude': {
+      const t = state.tasks.find((x) => x.id === a.id)
+      if (!t) return state
+      const project = state.projects.find((p) => p.id === t.projectId)
+      const g = state.git[t.projectId ?? '']
+      const repo = !!g?.isRepo
+      const branch = repo ? a.opts.newBranch || g!.currentBranch : ''
+      const worktree = repo && a.opts.newBranch && a.opts.worktree && project?.folder ? `${project.folder}-wt\\${a.opts.newBranch.split('/').pop()}` : undefined
+      const session: ClaudeSession = {
+        id: Math.random().toString(16).slice(2, 10) + Math.random().toString(16).slice(2, 6),
+        branch,
+        worktree,
+        openPr: repo && a.opts.openPr && branch !== g!.defaultBranch,
+        model: 'Opus 5.5',
+        mode: a.opts.mode,
+        prompt: a.opts.prompt,
+        activity: 'Starting Claude',
+        startedAt: a.now,
+        lastActivityAt: a.now,
+        turnEndsAt: a.now + turnLength(),
+        asked: 0,
+        turns: 0,
+        transcriptKb: 4,
+      }
+      const where = a.opts.mode === 'terminal' ? 'in a new terminal' : 'in the background'
+      const on = repo ? (a.opts.newBranch ? ` on new branch ${branch}${worktree ? ' (worktree)' : ''}` : ` on ${branch}`) : ''
+      let next: Data = {
+        ...state,
+        tasks: state.tasks.map((x) =>
+          x.id === a.id ? withHistory({ ...x, owner: 'claude', description: x.description || a.opts.prompt, session }, 'in_progress', `Started ${where}${on}`, a.now) : x,
+        ),
+      }
+      if (repo && a.opts.newBranch && !g!.branches.some((b) => b.name === a.opts.newBranch)) {
+        next = withGit(next, t.projectId!, (x) => ({ ...x, branches: [...x.branches, { name: a.opts.newBranch!, taskId: t.id, ahead: 0, behind: 0, updatedAt: a.now, worktree }] }))
+      }
+      return next
+    }
+    case 'reply':
+      return {
+        ...state,
+        tasks: state.tasks.map((t) => {
+          if (t.id !== a.id || !t.session) return t
+          const session = { ...t.session, question: undefined, viewed: false, activity: 'Reading your answer', lastActivityAt: a.now, turnEndsAt: a.now + turnLength(), turns: t.session.turns + 1 }
+          return withHistory({ ...t, session }, 'in_progress', `You replied: “${a.text.trim().slice(0, 80)}”`, a.now)
+        }),
+      }
+    case 'viewed':
+      return { ...state, tasks: state.tasks.map((t) => (t.id === a.id && t.session ? { ...t, session: { ...t.session, viewed: true } } : t)) }
+    case 'createPr': {
+      const t = state.tasks.find((x) => x.id === a.taskId)
+      if (!t || t.pr) return state
+      const res = openPr(state, t, a.now)
+      if (!res.number) return state
+      return { ...res.state, tasks: res.state.tasks.map((x) => (x.id === t.id ? { ...withHistory(x, x.status, `Opened pull request #${res.number}`, a.now), pr: res.number } : x)) }
+    }
+    case 'mergePr': {
+      const g = state.git[a.projectId]
+      const pr = g?.prs.find((p) => p.number === a.number)
+      if (!g || !pr) return state
+      const next = withGit(state, a.projectId, (x) => ({
+        ...x,
+        prs: x.prs.map((p) => (p.number === a.number ? { ...p, state: 'merged', updatedAt: a.now } : p)),
+        branches: x.branches.filter((b) => b.name !== pr.branch).map((b) => (b.name !== x.defaultBranch ? { ...b, behind: b.behind + 1 } : b)),
+        commits: [{ sha: sha(), message: `Merge pull request #${pr.number} from ${pr.branch}`, at: a.now, branch: x.defaultBranch, author: 'you' }, ...x.commits],
+      }))
+      return {
+        ...next,
+        tasks: next.tasks.map((t) =>
+          t.id === pr.taskId ? withHistory({ ...t, session: t.session ? { ...t.session, worktree: undefined, turnEndsAt: undefined } : t.session }, 'done', `Pull request #${pr.number} merged into ${pr.base}`, a.now) : t,
+        ),
+      }
+    }
+    case 'closePr':
+      return withGit(state, a.projectId, (x) => ({ ...x, prs: x.prs.map((p) => (p.number === a.number ? { ...p, state: 'closed', updatedAt: a.now } : p)) }))
+    case 'fixChecks': {
+      const t = state.tasks.find((x) => x.id === a.taskId)
+      if (!t?.session) return state
+      return {
+        ...state,
+        tasks: state.tasks.map((x) =>
+          x.id === t.id ? withHistory({ ...x, session: { ...x.session!, asked: 1, activity: 'Reading the failing checks', lastActivityAt: a.now, turnEndsAt: a.now + turnLength() } }, 'in_progress', `Asked Claude to fix the failing checks on #${t.pr}`, a.now) : x,
+        ),
+      }
+    }
+    case 'tick': {
+      let next = state
+      let changed = false
+
+      // Pull request checks finish.
+      for (const [pid, g] of Object.entries(state.git)) {
+        if (g.prs.some((p) => p.state === 'open' && p.checks === 'running' && p.checksDoneAt && a.now >= p.checksDoneAt)) {
+          changed = true
+          next = withGit(next, pid, (x) => ({ ...x, prs: x.prs.map((p) => (p.state === 'open' && p.checks === 'running' && p.checksDoneAt && a.now >= p.checksDoneAt ? { ...p, checks: 'passing', checksDoneAt: undefined, updatedAt: a.now } : p)) }))
+        }
+      }
+
+      // Claude sessions in closed projects are paused until the project is reopened.
+      const closed = new Set(state.projects.filter((p) => p.closedAt).map((p) => p.id))
+      for (const t of state.tasks) {
+        const s = t.session
+        if (t.status !== 'in_progress' || !s || closed.has(t.projectId ?? '')) continue
+        if (s.turnEndsAt && a.now >= s.turnEndsAt) {
+          changed = true
+          if (s.asked === 0) {
+            const question = QUESTIONS[hash(t.id) % QUESTIONS.length]
+            next = { ...next, tasks: next.tasks.map((x) => (x.id === t.id ? withHistory({ ...x, session: { ...s, question, viewed: false, asked: 1, activity: 'Waiting for your answer', lastActivityAt: a.now, turnEndsAt: undefined } }, 'waiting', 'Claude finished its turn with a question', a.now) : x)) }
+            continue
+          }
+          // Finished: commit, then open a PR or re-run checks on the existing one.
+          next = addCommits(next, t, a.now)
+          const finished = { ...t, session: { ...s, activity: 'Finished', lastActivityAt: a.now, turnEndsAt: undefined } }
+          let text = 'Claude finished. Ready for your review'
+          let pr = t.pr
+          if (t.pr) {
+            next = withGit(next, t.projectId!, (x) => ({ ...x, prs: x.prs.map((p) => (p.number === t.pr ? { ...p, checks: 'running', checksDoneAt: a.now + CHECKS_MS, updatedAt: a.now } : p)) }))
+            text = `Claude pushed fixes to #${t.pr}. Checks are running`
+          } else if (s.openPr) {
+            const res = openPr(next, finished, a.now)
+            next = res.state
+            if (res.number) {
+              pr = res.number
+              text = `Claude finished and opened pull request #${res.number}`
+            }
+          }
+          next = { ...next, tasks: next.tasks.map((x) => (x.id === t.id ? { ...withHistory(finished, 'review', text, a.now), pr } : x)) }
+          continue
+        }
+        if (a.now - s.lastActivityAt > 6_000) {
+          changed = true
+          const i = (ACTIVITIES.indexOf(s.activity.replace(fileFor(t.title), '{file}')) + 1) % ACTIVITIES.length
+          const session = { ...s, activity: ACTIVITIES[i].replace('{file}', fileFor(t.title)), lastActivityAt: a.now, turns: s.turns + 1, transcriptKb: s.transcriptKb + Math.round(4 + Math.random() * 18) }
+          next = { ...next, tasks: next.tasks.map((x) => (x.id === t.id ? { ...x, session } : x)) }
+        }
+      }
+      return changed ? next : state
+    }
+  }
+}
+
+/* -------------------------------------------------------------- ui state */
+
+export type View = { name: 'home' } | { name: 'general' } | { name: 'notebook'; notebookId: string } | { name: 'project'; projectId: string; tab?: ProjectTab } | { name: 'due' }
+export type ProjectTab = 'board' | 'code' | 'context'
+
+export interface AddTaskPreset {
+  title?: string
+  /** Start with "No project" selected. */
+  general?: boolean
+  projectId?: string
+  description?: string
+  owner?: 'you' | 'claude'
+  due?: string
+  priority?: Task['priority']
+  status?: Status
+  startNow?: boolean
+}
+
+export type Dialog =
+  | { type: 'addTask'; preset?: AddTaskPreset }
+  | { type: 'run'; taskId?: string; prompt?: string }
+  | { type: 'command'; text?: string }
+  | { type: 'project' }
+  | null
+
+export interface Toast {
+  id: string
+  text: string
+  tone?: 'ok' | 'info' | 'warn'
+  action?: { label: string; run: () => void }
+}
+
+export interface SystemNote {
+  id: string
+  title: string
+  body: string
+  taskId?: string
+}
+
+/* ----------------------------------------------------------------- store */
+
+function useStoreValue() {
+  const [data, dispatch] = useReducer(reducer, undefined, loadData)
+  const [meetings] = useState<Meeting[]>(() => seedMeetings())
+  const [now, setNow] = useState(() => Date.now())
+  const [view, setView] = useState<View>({ name: 'home' })
+  const [dialog, setDialog] = useState<Dialog>(null)
+  const [taskId, openTask] = useState<string | null>(null)
+  const dataRef = useRef(data)
+  dataRef.current = data
+  const taskIdRef = useRef(taskId)
+  taskIdRef.current = taskId
+  const [toasts, setToasts] = useState<Toast[]>([])
+  const [systemNotes, setSystemNotes] = useState<SystemNote[]>([])
+  const [simulate, setSimulate] = useState(true)
+
+  // Persist.
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data))
+    } catch {
+      /* ignore */
+    }
+  }, [data])
+
+  // Clock + simulated Claude sessions. In the real app this is the 15 s poll of ~/.claude and the repos.
+  useEffect(() => {
+    const iv = setInterval(() => {
+      const n = Date.now()
+      setNow(n)
+      if (simulate) dispatch({ type: 'tick', now: n })
+    }, 1000)
+    return () => clearInterval(iv)
+  }, [simulate])
+
+  const toast = useCallback((text: string, tone: Toast['tone'] = 'ok', action?: Toast['action']) => {
+    const id = uid('toast')
+    setToasts((ts) => [...ts.slice(-2), { id, text, tone, action }])
+    setTimeout(() => setToasts((ts) => ts.filter((x) => x.id !== id)), action ? 6000 : 3500)
+  }, [])
+
+  const dismissSystem = useCallback((id: string) => setSystemNotes((s) => s.filter((x) => x.id !== id)), [])
+  const notify = useCallback(
+    (title: string, body: string, taskId?: string) => {
+      const id = uid('sys')
+      setSystemNotes((s) => [...s.slice(-1), { id, title, body, taskId }])
+      setTimeout(() => dismissSystem(id), 9000)
+    },
+    [dismissSystem],
+  )
+
+  // Notify when a Claude task starts waiting or finishes, and when PR checks finish.
+  const prev = useRef<Map<string, Status>>(new Map())
+  const prevChecks = useRef<Map<string, string>>(new Map())
+  useEffect(() => {
+    const before = prev.current
+    const projectName = (id?: string) => data.projects.find((p) => p.id === id)?.name ?? ''
+    if (before.size) {
+      for (const t of data.tasks) {
+        const was = before.get(t.id)
+        if (!was || was === t.status || t.owner !== 'claude') continue
+        if (t.status === 'waiting' && t.session?.question) {
+          const q = t.session.question
+          notify(`Claude needs you · ${projectName(t.projectId)}`, `${t.title}: “${q.slice(0, 110)}${q.length > 110 ? '…' : ''}”`, t.id)
+        } else if (t.status === 'review' && was === 'in_progress') {
+          toast(t.pr ? `Claude finished “${t.title}”. Pull request #${t.pr} is open.` : `Claude finished “${t.title}”. It is ready for review.`, 'info')
+        }
+      }
+    }
+    prev.current = new Map(data.tasks.map((t) => [t.id, t.status]))
+
+    const checksBefore = prevChecks.current
+    const nextChecks = new Map<string, string>()
+    for (const [pid, g] of Object.entries(data.git)) {
+      for (const p of g.prs) {
+        const key = `${pid}#${p.number}`
+        nextChecks.set(key, p.checks)
+        if (checksBefore.get(key) === 'running' && p.checks === 'passing' && p.state === 'open') {
+          notify(`Checks passed · ${projectName(pid)}`, `#${p.number} ${p.title} is ready to merge.`, p.taskId)
+        }
+      }
+    }
+    prevChecks.current = nextChecks
+  }, [data.tasks, data.projects, data.git, toast, notify])
+
+  const actions = useMemo(
+    () => ({
+      addProject(p: Omit<Project, 'id'>, git: GitState) {
+        const project = { ...p, id: uid('p') }
+        dispatch({ type: 'addProject', project, git })
+        return project.id
+      },
+      updateProject(id: string, patch: Partial<Project>, git?: GitState) {
+        dispatch({ type: 'updateProject', id, patch, git })
+      },
+      closeProject(id: string) {
+        dispatch({ type: 'updateProject', id, patch: { closedAt: Date.now() } })
+      },
+      reopenProject(id: string) {
+        dispatch({ type: 'updateProject', id, patch: { closedAt: undefined } })
+      },
+      deleteProject(id: string) {
+        dispatch({ type: 'deleteProject', id })
+      },
+      initGit(projectId: string) {
+        dispatch({ type: 'initGit', projectId, now: Date.now() })
+      },
+      addTask(t: Omit<Task, 'id' | 'createdAt' | 'updatedAt' | 'history'>, origin = 'Created') {
+        const n = Date.now()
+        const task: Task = { ...t, id: uid('t'), createdAt: n, updatedAt: n, history: [{ at: n, status: t.status, text: origin }] }
+        dispatch({ type: 'addTask', task })
+        return task.id
+      },
+      updateTask(id: string, patch: Partial<Task>) {
+        dispatch({ type: 'updateTask', id, patch })
+      },
+      moveTask(id: string, status: Status) {
+        dispatch({ type: 'moveTask', id, status, text: `Moved to ${STATUS_LABEL[status]}`, now: Date.now() })
+      },
+      deleteTask(id: string) {
+        dispatch({ type: 'deleteTask', id })
+      },
+      /** Tell a notebook's assistant something. It files notes, or asks when something is missing. */
+      notebookSend(id: string, text: string) {
+        const nb0 = dataRef.current.notebooks.find((n) => n.id === id)
+        if (!nb0 || !text.trim()) return
+        const n = Date.now()
+        const cycle = cycleEnd(n, nb0.dueWeekday)
+        dispatch({ type: 'nbSend', id, text: text.trim(), now: n, cycle, sessionId: crypto.randomUUID() })
+        window.setTimeout(() => {
+          const nb = dataRef.current.notebooks.find((x) => x.id === id)
+          if (!nb?.chat) return
+          const pending = nb.chat.cycle === cycle ? (nb.chat.pending ?? []) : []
+          const turn = agentTurn(text, nb.clients, pending)
+          const at = Date.now()
+          const entries: NotebookEntry[] = turn.add.map((x) => ({ id: uid('ne'), clientId: x.clientId, text: x.text, raw: x.raw, at, cycle }))
+          dispatch({ type: 'nbReply', id, text: turn.reply, now: at, entries, pending: turn.pending })
+        }, 900 + Math.random() * 900)
+      },
+      updateNotebook(id: string, patch: Partial<Notebook>) {
+        dispatch({ type: 'nbUpdate', id, patch })
+      },
+      updateEntry(id: string, entryId: string, patch: Partial<NotebookEntry>) {
+        dispatch({ type: 'nbEntries', id, fn: (es) => es.map((e) => (e.id === entryId ? { ...e, ...patch } : e)) })
+      },
+      deleteEntries(id: string, entryIds: string[]) {
+        dispatch({ type: 'nbEntries', id, fn: (es) => es.filter((e) => !entryIds.includes(e.id)) })
+      },
+      restoreEntries(id: string, entries: NotebookEntry[]) {
+        dispatch({ type: 'nbEntries', id, fn: (es) => [...es.filter((e) => !entries.some((x) => x.id === e.id)), ...entries] })
+      },
+      /** Drop a task into a column between two neighbours (ids of the cards above and below it). */
+      placeTask(id: string, status: Status, prevId?: string, nextId?: string) {
+        dispatch({ type: 'placeTask', id, status, prevId, nextId, now: Date.now() })
+      },
+      /** Send a message in a task's conversation with Claude, starting the conversation if needed. */
+      sendChat(id: string, text: string) {
+        const n = Date.now()
+        dispatch({ type: 'chatSend', id, text: text.trim(), now: n, sessionId: crypto.randomUUID() })
+        window.setTimeout(() => {
+          const t = dataRef.current.tasks.find((x) => x.id === id)
+          if (!t?.chat) return
+          dispatch({ type: 'chatReply', id, text: simulateReply(t, t.chat.messages), now: Date.now() })
+          if (taskIdRef.current !== id) toast(`Claude replied about “${t.title}”`, 'info', { label: 'Open', run: () => openTask(id) })
+        }, 1400 + Math.random() * 1400)
+      },
+      startClaude(id: string, opts: RunOptions) {
+        dispatch({ type: 'startClaude', id, opts, now: Date.now() })
+      },
+      reply(id: string, text: string) {
+        dispatch({ type: 'reply', id, text, now: Date.now() })
+      },
+      markViewed(id: string) {
+        dispatch({ type: 'viewed', id })
+      },
+      createPr(taskId: string) {
+        dispatch({ type: 'createPr', taskId, now: Date.now() })
+      },
+      mergePr(projectId: string, number: number) {
+        dispatch({ type: 'mergePr', projectId, number, now: Date.now() })
+      },
+      closePr(projectId: string, number: number) {
+        dispatch({ type: 'closePr', projectId, number, now: Date.now() })
+      },
+      fixChecks(taskId: string) {
+        dispatch({ type: 'fixChecks', taskId, now: Date.now() })
+      },
+      resetDemo() {
+        dispatch({ type: 'reset', data: freshData() })
+        prev.current = new Map()
+        prevChecks.current = new Map()
+      },
+    }),
+    [],
+  )
+
+  // Closed projects and their tasks stay in the data but drop out of lists, counts and pickers.
+  const activeProjects = useMemo(() => data.projects.filter((p) => !p.closedAt), [data.projects])
+  const closedProjects = useMemo(() => data.projects.filter((p) => p.closedAt).sort((a, b) => b.closedAt! - a.closedAt!), [data.projects])
+  const activeTasks = useMemo(() => {
+    const open = new Set(activeProjects.map((p) => p.id))
+    // General tasks (no project) are always active.
+    return data.tasks.filter((t) => !t.projectId || open.has(t.projectId))
+  }, [data.tasks, activeProjects])
+
+  return {
+    ...data,
+    activeProjects,
+    closedProjects,
+    activeTasks,
+    meetings,
+    now,
+    view,
+    setView,
+    dialog,
+    setDialog,
+    taskId,
+    openTask,
+    toasts,
+    toast,
+    systemNotes,
+    dismissSystem,
+    simulate,
+    setSimulate,
+    folderName,
+    ...actions,
+  }
+}
+
+export type Store = ReturnType<typeof useStoreValue>
+const Ctx = createContext<Store | null>(null)
+
+export function StoreProvider({ children }: { children: ReactNode }) {
+  const value = useStoreValue()
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>
+}
+
+// eslint-disable-next-line react-refresh/only-export-components
+export function useStore(): Store {
+  const s = useContext(Ctx)
+  if (!s) throw new Error('useStore outside StoreProvider')
+  return s
+}

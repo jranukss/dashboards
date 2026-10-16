@@ -1,0 +1,4 @@
+# QA screenshots, browser logs and recordings
+.playwright-mcp/
+*.png
+*.mp4
