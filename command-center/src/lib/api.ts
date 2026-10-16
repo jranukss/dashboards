@@ -2,6 +2,7 @@
  * Client for the local API in server/api.ts. When it is not there (the single-file build), the app
  * falls back to localStorage and the simulated Claude.
  */
+import type { RunMode } from '../state/types'
 
 export interface SessionInfo {
   id: string
@@ -12,6 +13,8 @@ export interface SessionInfo {
   turns?: number
   transcriptKb?: number
   error?: string
+  /** Desktop app: the real session id, once its transcript was found. */
+  linkedId?: string
 }
 
 /** The data changed since this tab loaded it (another tab, or an edit on disk). Carries the current version. */
@@ -46,7 +49,7 @@ export const api = {
   /** Saves on top of `baseRev`; throws StaleData when the file changed since. Returns the new version. */
   save: (data: unknown, baseRev: string) => call<{ rev: string }>('PUT', '/api/data', { data, baseRev }).then((r) => r.rev),
   chat: (sessionId: string, text: string, resume: boolean) => call<{ text: string; isError: boolean }>('POST', '/api/chat', { sessionId, text, resume }),
-  run: (sessionId: string, folder: string | undefined, prompt: string, mode: 'background' | 'terminal') => call<void>('POST', '/api/run', { sessionId, folder, prompt, mode }),
+  run: (sessionId: string, folder: string | undefined, prompt: string, mode: RunMode) => call<void>('POST', '/api/run', { sessionId, folder, prompt, mode }),
   reply: (sessionId: string, folder: string | undefined, text: string) => call<void>('POST', '/api/reply', { sessionId, folder, text }),
   sessions: (ids: string[]) => call<SessionInfo[]>('GET', `/api/sessions?ids=${ids.map(encodeURIComponent).join(',')}`),
 }

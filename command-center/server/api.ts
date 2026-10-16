@@ -4,7 +4,7 @@
  *
  * - GET/PUT /api/data       the app's data as one JSON file, data/store.json
  * - POST /api/chat          one turn of a general task's conversation (`claude -p`, read-only tools)
- * - POST /api/run           start Claude on a task in the project folder (background or new terminal)
+ * - POST /api/run           start Claude on a task in the project folder (background, desktop app or terminal)
  * - POST /api/reply         answer a background session (`claude -p --resume`)
  * - GET  /api/sessions?ids  status of sessions, read from ~/.claude (live registry + transcripts)
  */
@@ -30,11 +30,13 @@ type SessionState = 'starting' | 'running' | 'idle' | 'finished' | 'error' | 'un
 
 interface Run {
   proc?: ChildProcess
-  mode: 'background' | 'terminal'
+  mode: 'background' | 'terminal' | 'desktop'
   cwd: string
   startedAt: number
   exited?: boolean
   error?: string
+  /** Desktop app: the session id it chose, found by matching the new transcript to this run. */
+  linkedId?: string
 }
 
 export interface SessionInfo {
@@ -46,6 +48,8 @@ export interface SessionInfo {
   turns?: number
   transcriptKb?: number
   error?: string
+  /** Desktop app: the real session id, once the transcript was found. */
+  linkedId?: string
 }
 
 const runs = new Map<string, Run>()
@@ -102,6 +106,48 @@ function startTerminal(sessionId: string, cwd: string, prompt: string) {
   const proc = spawn('wt.exe', ['-d', cwd, CLAUDE, '--session-id', sessionId, prompt.replace(/;/g, '\\;')], { detached: true, stdio: 'ignore', env: childEnv() })
   proc.unref()
   runs.set(sessionId, { mode: 'terminal', cwd, startedAt: Date.now() })
+}
+
+/**
+ * Opens a new Claude Code session in the Claude desktop app with the prompt prefilled. The app asks
+ * you to confirm the folder and you press send; it picks its own session id, linked later by findDesktopSession.
+ */
+function startDesktop(sessionId: string, cwd: string, prompt: string) {
+  if (process.platform !== 'win32') throw new Error('Desktop mode is only wired up for Windows in this POC')
+  const url = `claude://code/new?q=${encodeURIComponent(prompt)}&folder=${encodeURIComponent(cwd)}`
+  // FileProtocolHandler opens the URL with its registered app, with no shell parsing of '&'.
+  spawn('rundll32.exe', ['url.dll,FileProtocolHandler', url], { detached: true, stdio: 'ignore' }).unref()
+  runs.set(sessionId, { mode: 'desktop', cwd, startedAt: Date.now() })
+}
+
+const samePath = (a?: string, b?: string) => !!a && !!b && path.resolve(a).toLowerCase() === path.resolve(b).toLowerCase()
+
+/** The desktop transcript started for this run: same folder, created after the launch, not linked to another run. */
+async function findDesktopSession(run: Run): Promise<string | undefined> {
+  const taken = new Set([...runs.values()].map((r) => r.linkedId).filter(Boolean))
+  const root = path.join(CLAUDE_HOME, 'projects')
+  let best: { id: string; born: number } | undefined
+  for (const dir of await fs.readdir(root).catch(() => [] as string[])) {
+    for (const f of await fs.readdir(path.join(root, dir)).catch(() => [] as string[])) {
+      if (!f.endsWith('.jsonl')) continue
+      const p = path.join(root, dir, f)
+      const st = statSync(p)
+      const born = Math.min(st.birthtimeMs, st.mtimeMs)
+      if (born < run.startedAt - 2000 || taken.has(f.slice(0, -6))) continue
+      const head = (await fs.readFile(p, 'utf8')).slice(0, 64 * 1024).split('\n')
+      const desktop = head.some((l) => {
+        if (!l.includes('"entrypoint":"claude-desktop"')) return false
+        try {
+          return samePath(JSON.parse(l).cwd, run.cwd)
+        } catch {
+          return false // last line still being written
+        }
+      })
+      if (desktop && (!best || born < best.born)) best = { id: f.slice(0, -6), born }
+    }
+  }
+  if (best) transcriptPaths.delete(best.id)
+  return best?.id
 }
 
 async function findTranscript(id: string): Promise<string | undefined> {
@@ -171,6 +217,9 @@ async function readTranscript(p: string) {
   let activity: string | undefined
   let lastText: string | undefined
   let turns = 0
+  let desktop = false
+  // Claude ended its turn: its last message is text with no tool call after it, and nothing came in since.
+  let endedTurn = false
   for (const line of buf.toString('utf8').split('\n')) {
     let e
     try {
@@ -178,24 +227,46 @@ async function readTranscript(p: string) {
     } catch {
       continue
     }
+    if (e.entrypoint === 'claude-desktop') desktop = true
+    if (e.type === 'user' && !e.isMeta) endedTurn = false
     if (e.type !== 'assistant' || !Array.isArray(e.message?.content)) continue
     for (const c of e.message.content) {
       if (c.type === 'tool_use') {
         turns++
         activity = describeTool(c.name, c.input)
+        endedTurn = false
       } else if (c.type === 'text' && c.text?.trim()) {
         lastText = c.text.trim()
         activity = 'Writing a reply'
+        endedTurn = true
       }
     }
   }
-  return { activity, lastText, turns, lastActivityAt: st.mtimeMs, transcriptKb: Math.round(st.size / 1024) }
+  return { activity, lastText, turns, desktop, endedTurn, lastActivityAt: st.mtimeMs, transcriptKb: Math.round(st.size / 1024) }
+}
+
+/** How long a desktop transcript can stay quiet mid-turn before we assume Claude is waiting on you (e.g. a permission prompt). */
+const DESKTOP_STALL_MS = 45_000
+
+/** Desktop sessions are not in the live registry, so their state comes from the transcript alone. */
+function desktopState(t: Awaited<ReturnType<typeof readTranscript>>): { state: SessionState; activity?: string; lastText?: string } {
+  if (t.endedTurn) return { state: 'finished' }
+  if (Date.now() - t.lastActivityAt > DESKTOP_STALL_MS) {
+    return { state: 'idle', activity: 'Waiting in Claude desktop', lastText: 'Claude has been quiet in the desktop app for a while. It may be waiting for you to approve a step there.' }
+  }
+  return { state: 'running' }
 }
 
 async function sessionInfo(id: string): Promise<SessionInfo> {
   const run = runs.get(id)
-  const p = await findTranscript(id)
+  if (run?.mode === 'desktop' && !run.linkedId) {
+    run.linkedId = await findDesktopSession(run)
+    if (!run.linkedId) return { id, state: 'starting', activity: 'Opened in Claude desktop · confirm the folder and press send' }
+  }
+  const realId = run?.linkedId ?? id
+  const p = await findTranscript(realId)
   const t = p ? await readTranscript(p) : undefined
+  if (t?.desktop) return { id, ...t, ...desktopState(t), linkedId: realId !== id ? realId : undefined }
   let state: SessionState
   if (run?.mode === 'background') {
     state = !run.exited ? (t ? 'running' : 'starting') : run.error ? 'error' : 'finished'
@@ -276,10 +347,11 @@ export function commandCenterApi(root: string): Plugin {
             }
 
             case 'POST /api/run': {
-              const { sessionId, folder, prompt, mode } = await body<{ sessionId: string; folder?: string; prompt: string; mode: 'background' | 'terminal' }>(req)
+              const { sessionId, folder, prompt, mode } = await body<{ sessionId: string; folder?: string; prompt: string; mode: 'background' | 'terminal' | 'desktop' }>(req)
               const cwd = resolveDir(folder)
               if (!cwd) return send(res, 400, { error: folder ? `Folder not found: ${folder}` : 'This project has no folder yet' })
-              if (mode === 'terminal') startTerminal(sessionId, cwd, prompt)
+              if (mode === 'desktop') startDesktop(sessionId, cwd, prompt)
+              else if (mode === 'terminal') startTerminal(sessionId, cwd, prompt)
               else startBackground(sessionId, cwd, prompt, false)
               return send(res, 200, { ok: true })
             }

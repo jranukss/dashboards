@@ -283,7 +283,7 @@ function reducer(state: Data, a: Action): Data {
         turns: 0,
         transcriptKb: 4,
       }
-      const where = a.opts.mode === 'terminal' ? 'in a new terminal' : 'in the background'
+      const where = a.opts.mode === 'desktop' ? 'in Claude desktop' : a.opts.mode === 'terminal' ? 'in a new terminal' : 'in the background'
       const on = repo ? (a.opts.newBranch ? ` on new branch ${branch}${worktree ? ' (worktree)' : ''}` : ` on ${branch}`) : ''
       let next: Data = {
         ...state,
@@ -314,6 +314,8 @@ function reducer(state: Data, a: Action): Data {
           const i = a.info
           const session: ClaudeSession = {
             ...t.session,
+            // The desktop app picks its own session id; follow that one from now on.
+            id: i.linkedId ?? t.session.id,
             activity: i.activity ?? t.session.activity,
             lastActivityAt: i.lastActivityAt ? Math.round(i.lastActivityAt) : t.session.lastActivityAt,
             turns: i.turns ?? t.session.turns,
@@ -753,8 +755,13 @@ function useStoreValue() {
         })
       },
       reply(id: string, text: string) {
-        dispatch({ type: 'reply', id, text, now: Date.now() })
         const t = dataRef.current.tasks.find((x) => x.id === id)
+        // The desktop app owns its session; answering from here would run a second Claude on it.
+        if (t?.session?.real && t.session.mode === 'desktop') {
+          toast('Answer Claude in the desktop app. This card follows along.', 'info')
+          return
+        }
+        dispatch({ type: 'reply', id, text, now: Date.now() })
         if (!liveRef.current || !t?.session?.real) return
         const folder = dataRef.current.projects.find((p) => p.id === t.projectId)?.folder
         api.reply(t.session.id, folder, text).catch((e: Error) => {

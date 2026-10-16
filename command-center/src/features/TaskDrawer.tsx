@@ -143,6 +143,10 @@ export function TaskDrawer({ taskId }: { taskId: string }) {
               {session.viewed && <span className="ml-auto text-xs text-muted">Viewed</span>}
             </div>
             <p className="m-0 max-h-72 overflow-y-auto text-sm leading-relaxed whitespace-pre-wrap text-[#2A2D35]">{session.question}</p>
+            {session.real && session.mode === 'desktop' ? (
+              <p className="m-0 text-[13px] text-ink-2">Answer in the Claude desktop app. This card moves on its own when Claude continues.</p>
+            ) : (
+            <>
             <label htmlFor="d-reply" className="text-[13px] font-semibold">Quick reply</label>
             <textarea
               id="d-reply"
@@ -163,6 +167,8 @@ export function TaskDrawer({ taskId }: { taskId: string }) {
               )}
               <span className="text-xs text-muted">Ctrl+Enter sends</span>
             </div>
+            </>
+            )}
           </section>
         )}
 
@@ -214,7 +220,7 @@ export function TaskDrawer({ taskId }: { taskId: string }) {
               <dt className="text-muted">Model</dt>
               <dd className="m-0">{session.model}</dd>
               <dt className="text-muted">Started</dt>
-              <dd className="m-0">{clock(session.startedAt)} · {session.mode === 'terminal' ? 'in a terminal' : 'in the background'}</dd>
+              <dd className="m-0">{clock(session.startedAt)} · {session.mode === 'desktop' ? 'in Claude desktop' : session.mode === 'terminal' ? 'in a terminal' : 'in the background'}</dd>
               <dt className="text-muted">Transcript</dt>
               <dd className="m-0">{session.transcriptKb} KB · {session.turns} turns</dd>
               <dt className="text-muted">Process</dt>

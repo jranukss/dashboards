@@ -1,7 +1,7 @@
 export type Status = 'pending' | 'in_progress' | 'waiting' | 'review' | 'done'
 export type Owner = 'you' | 'claude'
 export type Priority = 'low' | 'medium' | 'high'
-export type RunMode = 'terminal' | 'background'
+export type RunMode = 'desktop' | 'terminal' | 'background'
 
 export interface Project {
   id: string

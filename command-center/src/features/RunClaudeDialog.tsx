@@ -19,7 +19,7 @@ export function RunClaudeDialog({ taskId, prompt: presetPrompt }: { taskId?: str
   const othersRunning = s.tasks.some((t) => t.projectId === task?.projectId && t.id !== task?.id && t.status === 'in_progress')
 
   const [prompt, setPrompt] = useState(presetPrompt ?? (task ? task.description || task.title : ''))
-  const [mode, setMode] = useState<RunMode>('terminal')
+  const [mode, setMode] = useState<RunMode>('desktop')
   const [branchMode, setBranchMode] = useState<'new' | 'current'>('new')
   const [branch, setBranch] = useState(task ? task.session?.branch && task.session.branch !== g?.defaultBranch ? task.session.branch : branchFor(task.title) : '')
   const [worktree, setWorktree] = useState(!!g && (g.dirtyFiles > 0 || othersRunning))
@@ -41,7 +41,11 @@ export function RunClaudeDialog({ taskId, prompt: presetPrompt }: { taskId?: str
     const useNew = !!g?.isRepo && branchMode === 'new'
     s.startClaude(task.id, { prompt: prompt.trim() || task.title, mode, newBranch: useNew ? branch.trim() || branchFor(task.title) : undefined, worktree: useNew && worktree, openPr: useNew && openPr })
     close()
-    s.toast(mode === 'terminal' ? `Claude started in a new terminal · ${project?.name}` : `Claude is working in the background · ${project?.name}`, 'info', { label: 'Open task', run: () => s.openTask(task.id) })
+    s.toast(
+      mode === 'desktop' ? 'Opening Claude desktop: confirm the folder, then press send' : mode === 'terminal' ? `Claude started in a new terminal · ${project?.name}` : `Claude is working in the background · ${project?.name}`,
+      'info',
+      { label: 'Open task', run: () => s.openTask(task.id) },
+    )
   }
 
   return (
@@ -156,7 +160,7 @@ export function RunClaudeDialog({ taskId, prompt: presetPrompt }: { taskId?: str
               value={mode}
               onChange={setMode}
               options={[
-                { value: 'terminal', label: 'New terminal', hint: 'Watch it and answer right there' },
+                { value: 'desktop', label: 'Claude desktop app', hint: 'Opens a new Code session; confirm the folder and press send' },
                 { value: 'background', label: 'In the background', hint: 'Only the board shows progress' },
               ]}
             />
