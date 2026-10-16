@@ -17,6 +17,16 @@ export interface SessionInfo {
   linkedId?: string
 }
 
+export interface ClaudeProject {
+  folder: string
+  name: string
+  sessions: number
+  lastActivityAt: number
+  isRepo: boolean
+  branch?: string
+  claudeMd?: string
+}
+
 /** The data changed since this tab loaded it (another tab, or an edit on disk). Carries the current version. */
 export class StaleData<T> extends Error {
   data: T | null
@@ -53,5 +63,7 @@ export const api = {
   reply: (sessionId: string, folder: string | undefined, text: string) => call<void>('POST', '/api/reply', { sessionId, folder, text }),
   /** Shows the session in the Claude desktop app: its own thread, or an imported copy of a CLI session. */
   open: (sessionId: string) => call<{ url: string; via: 'thread' | 'import' }>('POST', '/api/open', { sessionId }),
+  /** Folders Claude Code has worked in on this machine, most recent first. */
+  claudeProjects: () => call<ClaudeProject[]>('GET', '/api/claude-projects'),
   sessions: (list: { id: string; mode: RunMode; folder?: string; startedAt: number }[]) => call<SessionInfo[]>('POST', '/api/sessions', list),
 }

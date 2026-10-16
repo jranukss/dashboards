@@ -7,11 +7,12 @@
  * - POST /api/run           start Claude on a task in the project folder (background, desktop app or terminal)
  * - POST /api/reply         answer a background session (`claude -p --resume`)
  * - POST /api/open          show a session in the Claude desktop app
+ * - GET  /api/claude-projects  folders Claude Code has worked in (transcripts + desktop records)
  * - POST /api/sessions      status of sessions, read from ~/.claude (live registry + transcripts)
  */
 import { spawn } from 'node:child_process'
 import type { ChildProcess } from 'node:child_process'
-import { existsSync, promises as fs, readdirSync, realpathSync, statSync } from 'node:fs'
+import { existsSync, promises as fs, readFileSync, readdirSync, realpathSync, statSync } from 'node:fs'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import os from 'node:os'
 import path from 'node:path'
@@ -345,6 +346,80 @@ async function sessionInfo(id: string): Promise<SessionInfo> {
   return { id, state, ...t, error: run?.error }
 }
 
+/* ------------------------------------------------------- claude projects */
+
+export interface ClaudeProject {
+  folder: string
+  name: string
+  sessions: number
+  lastActivityAt: number
+  isRepo: boolean
+  branch?: string
+  claudeMd?: string
+}
+
+/** Folders that are not projects: temp and scratch space, app data, the home folder itself. */
+function isScratch(folder: string, excluded: string[]) {
+  const f = folder.toLowerCase()
+  const home = os.homedir().toLowerCase()
+  if (f === home || excluded.some((x) => f === x || f.startsWith(x + path.sep))) return true
+  return /[\\/](appdata|temp|tmp|scratchpad)([\\/]|$)/i.test(folder)
+}
+
+function gitInfo(folder: string): { isRepo: boolean; branch?: string } {
+  try {
+    const head = readFileSync(path.join(folder, '.git', 'HEAD'), 'utf8').trim()
+    return { isRepo: true, branch: head.startsWith('ref: refs/heads/') ? head.slice(16) : head.slice(0, 7) }
+  } catch {
+    return { isRepo: existsSync(path.join(folder, '.git')) } // a worktree's .git is a file
+  }
+}
+
+/**
+ * Every folder Claude Code has worked in on this machine, like bot-crossing's colony: the `cwd` of
+ * each CLI transcript in ~/.claude/projects plus each desktop app session record. Read-only.
+ */
+async function claudeProjects(excluded: string[]): Promise<ClaudeProject[]> {
+  const byFolder = new Map<string, { folder: string; sessions: number; last: number }>()
+  const add = (cwd: string | undefined, at: number) => {
+    if (!cwd) return
+    const key = path.resolve(cwd).toLowerCase()
+    const e = byFolder.get(key) ?? { folder: path.resolve(cwd), sessions: 0, last: 0 }
+    e.sessions++
+    e.last = Math.max(e.last, at)
+    byFolder.set(key, e)
+  }
+  const root = path.join(CLAUDE_HOME, 'projects')
+  for (const dir of await fs.readdir(root).catch(() => [] as string[])) {
+    for (const f of await fs.readdir(path.join(root, dir)).catch(() => [] as string[])) {
+      if (!f.endsWith('.jsonl')) continue
+      const p = path.join(root, dir, f)
+      const fh = await fs.open(p, 'r').catch(() => undefined)
+      if (!fh) continue
+      const buf = Buffer.alloc(32 * 1024)
+      const { bytesRead } = await fh.read(buf, 0, buf.length, 0)
+      await fh.close()
+      const m = /"cwd":"((?:[^"\\]|\\.)*)"/.exec(buf.toString('utf8', 0, bytesRead))
+      if (m) add(JSON.parse(`"${m[1]}"`), statSync(p).mtimeMs)
+    }
+  }
+  for (const r of await desktopRecords()) add(r.cwd, (r as DesktopRecord & { lastActivityAt?: number }).lastActivityAt ?? r.createdAt ?? 0)
+
+  const out: ClaudeProject[] = []
+  for (const e of byFolder.values()) {
+    const folder = resolveDir(e.folder)
+    if (!folder || isScratch(folder, excluded)) continue
+    let claudeMd: string | undefined
+    try {
+      claudeMd = readFileSync(path.join(folder, 'CLAUDE.md'), 'utf8').slice(0, 50_000)
+    } catch {
+      /* no CLAUDE.md */
+    }
+    out.push({ folder, name: path.basename(folder), sessions: e.sessions, lastActivityAt: Math.round(e.last), claudeMd, ...gitInfo(folder) })
+  }
+  return out.sort((a, b) => b.lastActivityAt - a.lastActivityAt)
+}
+
 /* --------------------------------------------------------------- plumbing */
 
 async function body<T>(req: IncomingMessage): Promise<T> {
@@ -430,6 +505,10 @@ export function commandCenterApi(root: string): Plugin {
               startBackground(sessionId, cwd, text, true)
               return send(res, 200, { ok: true })
             }
+
+            case 'GET /api/claude-projects':
+              // Our own conversations folder is Claude's workspace for general tasks, not a project.
+              return send(res, 200, await claudeProjects([conversations.toLowerCase(), (resolveDir(conversations) ?? '').toLowerCase()].filter(Boolean)))
 
             case 'POST /api/open': {
               // "Open in Claude": show the session in the desktop app.

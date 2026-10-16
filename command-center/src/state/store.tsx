@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useReducer,
 import type { ReactNode } from 'react'
 import type { ClaudeSession, GitState, Meeting, Notebook, NotebookEntry, Project, PullRequest, RunMode, Status, Task } from './types'
 import { STATUS_LABEL } from './types'
-import { seedGit, seedMeetings, seedNotebooks, seedProjects, seedTasks } from './seed'
+import { PROJECT_COLORS, seedGit, seedMeetings, seedNotebooks, seedProjects, seedTasks } from './seed'
 import { agentTurn } from '../lib/notebookAgent'
 import { cycleEnd } from '../lib/cycle'
 import { uid } from '../lib/util'
@@ -10,7 +10,7 @@ import { simulateReply } from '../lib/chatSim'
 import { byOrder, orderBetween, topOrder } from '../lib/order'
 import { folderName, sha } from '../lib/folders'
 import { StaleData, api } from '../lib/api'
-import type { SessionInfo } from '../lib/api'
+import type { ClaudeProject, SessionInfo } from '../lib/api'
 
 /* ------------------------------------------------------------------ data */
 
@@ -19,6 +19,24 @@ interface Data {
   tasks: Task[]
   git: Record<string, GitState>
   notebooks: Notebook[]
+  /** Claude folders you deleted as projects; they are not imported again. Lower-case paths. */
+  ignoredFolders?: string[]
+}
+
+const folderKey = (f: string) => f.replace(/[\\/]+$/, '').toLowerCase()
+
+/** Git state for a folder imported from Claude: real repo flag and branch, no simulated history. */
+function importedGit(p: ClaudeProject): GitState {
+  return {
+    isRepo: p.isRepo,
+    defaultBranch: p.isRepo ? 'main' : '',
+    currentBranch: p.branch ?? '',
+    dirtyFiles: 0,
+    contextFiles: p.claudeMd !== undefined ? ['CLAUDE.md'] : [],
+    branches: p.branch ? [{ name: p.branch, ahead: 0, behind: 0, updatedAt: p.lastActivityAt }] : [],
+    prs: [],
+    commits: [],
+  }
 }
 
 export interface RunOptions {
@@ -35,6 +53,7 @@ type Action =
   | { type: 'addProject'; project: Project; git: GitState }
   | { type: 'updateProject'; id: string; patch: Partial<Project>; git?: GitState }
   | { type: 'deleteProject'; id: string }
+  | { type: 'importProjects'; found: ClaudeProject[] }
   | { type: 'initGit'; projectId: string; now: number }
   | { type: 'addTask'; task: Task }
   | { type: 'updateTask'; id: string; patch: Partial<Task> }
@@ -164,7 +183,24 @@ function reducer(state: Data, a: Action): Data {
     case 'deleteProject': {
       const git = { ...state.git }
       delete git[a.id]
-      return { ...state, projects: state.projects.filter((p) => p.id !== a.id), tasks: state.tasks.filter((t) => t.projectId !== a.id), git }
+      const folder = state.projects.find((p) => p.id === a.id)?.folder
+      // Deleting a Claude folder's project means "don't show it", so it is not imported again.
+      const ignoredFolders = folder ? [...new Set([...(state.ignoredFolders ?? []), folderKey(folder)])] : state.ignoredFolders
+      return { ...state, ignoredFolders, projects: state.projects.filter((p) => p.id !== a.id), tasks: state.tasks.filter((t) => t.projectId !== a.id), git }
+    }
+    case 'importProjects': {
+      // Folders Claude has worked in become projects, like bot-crossing's colony. Existing ones are left alone.
+      const known = new Set([...state.projects.map((p) => (p.folder ? folderKey(p.folder) : '')), ...(state.ignoredFolders ?? [])])
+      const fresh = a.found.filter((f) => !known.has(folderKey(f.folder)))
+      if (!fresh.length) return state
+      const projects = [...state.projects]
+      const git = { ...state.git }
+      for (const f of fresh) {
+        const id = uid('p')
+        projects.push({ id, name: f.name, color: PROJECT_COLORS[projects.length % PROJECT_COLORS.length], folder: f.folder, claudeMd: f.claudeMd })
+        git[id] = importedGit(f)
+      }
+      return { ...state, projects, git }
     }
     case 'initGit':
       return withGit(state, a.projectId, (g) => ({
@@ -575,6 +611,24 @@ function useStoreValue() {
     return () => clearTimeout(t)
   }, [data, live]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Folders Claude has worked in: imported as projects, and offered by the folder picker.
+  // Checked on load and every 2 minutes, so a folder you start Claude in shows up on its own.
+  const [claudeFolders, setClaudeFolders] = useState<ClaudeProject[]>([])
+  useEffect(() => {
+    if (!live) return
+    const sync = () =>
+      api
+        .claudeProjects()
+        .then((found) => {
+          setClaudeFolders(found)
+          dispatch({ type: 'importProjects', found })
+        })
+        .catch(() => {})
+    sync()
+    const iv = setInterval(sync, 120_000)
+    return () => clearInterval(iv)
+  }, [live])
+
   // Follow real Claude sessions through ~/.claude.
   useEffect(() => {
     if (!live) return
@@ -836,6 +890,7 @@ function useStoreValue() {
     simulate,
     setSimulate,
     live,
+    claudeFolders,
     folderName,
     ...actions,
   }

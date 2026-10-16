@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { ChecksState, GitState, PullRequest } from '../state/types'
 import { RECENT_FOLDERS, inspectFolder } from '../lib/folders'
 import { Icon, inputClass } from './ui'
+import { useStore } from '../state/store'
 import { cx } from '../lib/util'
 
 const checksStyle: Record<ChecksState, string> = {
@@ -92,6 +93,9 @@ export function FolderSummary({ git }: { git: GitState }) {
  */
 export function FolderPicker({ id, value, onChange, onInspected }: { id: string; value: string; onChange: (v: string) => void; onInspected?: (g: GitState | null) => void }) {
   const [open, setOpen] = useState(false)
+  // Real folders from ~/.claude when the local API is running; sample folders otherwise.
+  const { claudeFolders } = useStore()
+  const recent = claudeFolders.length ? claudeFolders.map((f) => f.folder) : RECENT_FOLDERS
   const [git, setGit] = useState<GitState | null>(null)
   const [checking, setChecking] = useState(false)
 
@@ -124,7 +128,7 @@ export function FolderPicker({ id, value, onChange, onInspected }: { id: string;
       {open && (
         <div className="cc-in flex flex-col rounded-[10px] border border-line bg-surface p-1.5 shadow-sm">
           <span className="px-2 py-1 text-xs text-muted">Folders you have used with Claude</span>
-          {RECENT_FOLDERS.map((f) => (
+          {recent.map((f) => (
             <button
               key={f}
               type="button"
