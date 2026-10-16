@@ -326,7 +326,8 @@ function reducer(state: Data, a: Action): Data {
           }
           // A terminal session that is idle has handed the turn back to you.
           if (i.state === 'idle' || (i.state === 'finished' && asksSomething(i.lastText))) {
-            const question = withoutMarker(i.lastText)?.slice(-600) || 'Claude is waiting for you in the terminal.'
+            // Whole message: the drawer scrolls it, and the card shortens it.
+            const question = withoutMarker(i.lastText) || 'Claude is waiting for you in the terminal.'
             return withHistory({ ...t, session: { ...session, question, viewed: false, asked: session.asked + 1, activity: 'Waiting for your answer' } }, 'waiting', 'Claude finished its turn with a question', a.now)
           }
           if (i.state === 'finished') {
