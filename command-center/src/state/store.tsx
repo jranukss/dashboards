@@ -9,7 +9,7 @@ import { uid } from '../lib/util'
 import { simulateReply } from '../lib/chatSim'
 import { byOrder, orderBetween, topOrder } from '../lib/order'
 import { folderName, sha } from '../lib/folders'
-import { api } from '../lib/api'
+import { StaleData, api } from '../lib/api'
 import type { SessionInfo } from '../lib/api'
 
 /* ------------------------------------------------------------------ data */
@@ -496,20 +496,54 @@ function useStoreValue() {
   const liveRef = useRef(live)
   liveRef.current = live
 
+  // Sync with data/store.json. Each save is made on top of the version this tab last saw (`rev`), so a
+  // tab with old data can never overwrite newer data: the server refuses and the tab adopts the newer data.
+  const rev = useRef('')
+  const fromServer = useRef<Data | null>(null) // the data object last loaded from or saved to the server
+  const generation = useRef(0) // bumped whenever server data is adopted; queued saves from before are dropped
+  const queue = useRef<Promise<void>>(Promise.resolve())
+  const adopt = useCallback((d: Data | null, r: string) => {
+    rev.current = r
+    generation.current++
+    const m = migrate(d ?? undefined)
+    if (m) {
+      fromServer.current = m
+      dispatch({ type: 'reset', data: m })
+    }
+  }, [])
+
   // Load from the local API when it is there; the single-file build keeps localStorage only.
   useEffect(() => {
     let cancelled = false
     api.available().then(async (ok) => {
       if (!ok || cancelled) return
-      const d = migrate(await api.load<Data>().catch(() => undefined))
-      if (cancelled) return
-      if (d) dispatch({ type: 'reset', data: d })
+      const r = await api.load<Data>().catch(() => undefined)
+      if (cancelled || !r) return
+      adopt(r.data, r.rev)
       setLive(true)
     })
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [adopt])
+
+  // Coming back to the tab: pick up anything saved elsewhere in the meantime.
+  useEffect(() => {
+    if (!live) return
+    const check = () => {
+      if (document.visibilityState !== 'visible') return
+      queue.current = queue.current.then(async () => {
+        const r = await api.load<Data>().catch(() => undefined)
+        if (r && r.rev !== rev.current) adopt(r.data, r.rev)
+      })
+    }
+    window.addEventListener('focus', check)
+    document.addEventListener('visibilitychange', check)
+    return () => {
+      window.removeEventListener('focus', check)
+      document.removeEventListener('visibilitychange', check)
+    }
+  }, [live, adopt])
 
   // Persist.
   useEffect(() => {
@@ -518,8 +552,24 @@ function useStoreValue() {
     } catch {
       /* ignore */
     }
-    if (!live) return
-    const t = setTimeout(() => api.save(data).catch(() => toast('Couldn’t save to data/store.json', 'warn')), 400)
+    if (!live || data === fromServer.current) return
+    const gen = generation.current
+    const t = setTimeout(() => {
+      queue.current = queue.current.then(async () => {
+        if (gen !== generation.current) return
+        try {
+          rev.current = await api.save(data, rev.current)
+          fromServer.current = data
+        } catch (e) {
+          if (e instanceof StaleData) {
+            adopt(e.data as Data | null, e.rev)
+            toast('Loaded newer data saved in another tab or on disk. Your last change here was not saved.', 'warn')
+          } else {
+            toast('Couldn’t save to data/store.json', 'warn')
+          }
+        }
+      })
+    }, 400)
     return () => clearTimeout(t)
   }, [data, live]) // eslint-disable-line react-hooks/exhaustive-deps
 

@@ -239,6 +239,8 @@ export function commandCenterApi(root: string): Plugin {
   const dataDir = path.join(root, 'data')
   const storeFile = path.join(dataDir, 'store.json')
   const conversations = path.join(dataDir, 'conversations')
+  /** Version of store.json: its modification time. Empty when there is no file yet. */
+  const rev = () => (existsSync(storeFile) ? String(statSync(storeFile).mtimeMs) : '')
 
   return {
     name: 'command-center-api',
@@ -252,16 +254,18 @@ export function commandCenterApi(root: string): Plugin {
               return send(res, 200, { ok: true })
 
             case 'GET /api/data':
-              if (!existsSync(storeFile)) return send(res, 204)
-              res.setHeader('content-type', 'application/json')
-              return res.end(await fs.readFile(storeFile, 'utf8'))
+              if (!existsSync(storeFile)) return send(res, 200, { data: null, rev: '' })
+              return send(res, 200, { data: JSON.parse(await fs.readFile(storeFile, 'utf8')), rev: rev() })
 
             case 'PUT /api/data': {
-              const raw = JSON.stringify(await body(req), null, 1)
+              // Optimistic concurrency: a tab saves on top of the version it loaded. If the file changed
+              // since (another tab, or an edit on disk), refuse and hand back the current data instead.
+              const { data, baseRev } = await body<{ data: unknown; baseRev: string }>(req)
+              if (rev() !== baseRev) return send(res, 409, { data: existsSync(storeFile) ? JSON.parse(await fs.readFile(storeFile, 'utf8')) : null, rev: rev() })
               await fs.mkdir(dataDir, { recursive: true })
-              await fs.writeFile(storeFile + '.tmp', raw)
+              await fs.writeFile(storeFile + '.tmp', JSON.stringify(data, null, 1))
               await fs.rename(storeFile + '.tmp', storeFile)
-              return send(res, 204)
+              return send(res, 200, { rev: rev() })
             }
 
             case 'POST /api/chat': {

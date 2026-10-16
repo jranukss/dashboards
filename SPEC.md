@@ -21,7 +21,9 @@ Real Claude end-to-end works through `server/api.ts` (a Vite plugin):
   Claude's final message. Replying from the drawer resumes the same session.
 - General-task conversations are real (`claude -p --session-id/--resume`, read-only tools).
 - Still simulated: branches/worktrees/PRs (Claude runs on the folder's current branch), notebook
-  assistant, calendar, folder picker. Two open tabs overwrite each other's saves (last write wins).
+  assistant, calendar, folder picker.
+- Saves are versioned: a tab with old data is refused (409) and loads the newer data instead of
+  overwriting it; tabs also refresh when they regain focus.
 
 ## Data (own local store)
 - One JSON (or SQLite) file under `data/`. The app writes nothing else anywhere.

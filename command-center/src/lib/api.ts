@@ -14,10 +14,22 @@ export interface SessionInfo {
   error?: string
 }
 
+/** The data changed since this tab loaded it (another tab, or an edit on disk). Carries the current version. */
+export class StaleData<T> extends Error {
+  data: T | null
+  rev: string
+  constructor(data: T | null, rev: string) {
+    super('The data changed somewhere else')
+    this.data = data
+    this.rev = rev
+  }
+}
+
 async function call<T>(method: string, url: string, data?: unknown): Promise<T> {
   const res = await fetch(url, { method, headers: data ? { 'content-type': 'application/json' } : undefined, body: data ? JSON.stringify(data) : undefined })
   if (res.status === 204) return undefined as T
   const json = await res.json().catch(() => ({}))
+  if (res.status === 409 && 'rev' in json) throw new StaleData(json.data, json.rev)
   if (!res.ok) throw new Error(json.error ?? `${res.status} ${res.statusText}`)
   return json as T
 }
@@ -30,8 +42,9 @@ export const api = {
       return false
     }
   },
-  load: <T>() => call<T | undefined>('GET', '/api/data'),
-  save: (data: unknown) => call<void>('PUT', '/api/data', data),
+  load: <T>() => call<{ data: T | null; rev: string }>('GET', '/api/data'),
+  /** Saves on top of `baseRev`; throws StaleData when the file changed since. Returns the new version. */
+  save: (data: unknown, baseRev: string) => call<{ rev: string }>('PUT', '/api/data', { data, baseRev }).then((r) => r.rev),
   chat: (sessionId: string, text: string, resume: boolean) => call<{ text: string; isError: boolean }>('POST', '/api/chat', { sessionId, text, resume }),
   run: (sessionId: string, folder: string | undefined, prompt: string, mode: 'background' | 'terminal') => call<void>('POST', '/api/run', { sessionId, folder, prompt, mode }),
   reply: (sessionId: string, folder: string | undefined, text: string) => call<void>('POST', '/api/reply', { sessionId, folder, text }),
