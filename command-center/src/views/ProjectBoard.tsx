@@ -11,7 +11,6 @@ import { STATUS_LABEL, STATUS_ORDER } from '../state/types'
 import { Button, Dot, Icon, OwnerTag, Pulse, StatusChip } from '../components/ui'
 import { BranchTag, PrBadge } from '../components/git'
 import { QuickActions } from './Home'
-import { ProjectCode } from './ProjectCode'
 import { ProjectContext } from './ProjectContext'
 import { CloseProjectButton } from '../features/CloseProject'
 import { byOrder } from '../lib/order'
@@ -61,7 +60,7 @@ function TaskCardBody({ task, readOnly, handle }: { task: Task; readOnly: boolea
           Claude is replying…
         </span>
       )}
-      {task.status === 'in_progress' && task.session && readOnly &&<span className="text-xs text-muted">Claude is paused · project closed</span>}
+      {task.status === 'in_progress' && task.session && readOnly &&<span className="text-xs text-muted">Claude is paused · project archived</span>}
       {task.status === 'in_progress' && task.session && !readOnly && (
         <span className="flex items-center gap-1.5 text-xs text-accent-ink">
           <Pulse />
@@ -302,7 +301,7 @@ export function Board({ projectId, statuses = STATUS_ORDER }: { projectId?: stri
     <>
       <div className="flex flex-wrap items-center gap-3">
         <span className="ml-auto text-xs text-muted">
-          {readOnly ? 'Read-only while the project is closed' : general ? 'Drag cards to reorder or move them' : 'Drag cards to reorder or move them · tasks with a Claude conversation move on their own'}
+          {readOnly ? 'Read-only while the project is archived' : general ? 'Drag cards to reorder or move them' : 'Drag cards to reorder or move them · tasks with a Claude conversation move on their own'}
         </span>
       </div>
       <DndContext
@@ -360,12 +359,9 @@ export function ProjectBoard({ projectId, tab = 'board' }: { projectId: string; 
   const s = useStore()
   const project = s.projects.find((p) => p.id === projectId)
   if (!project) return <p className="p-8">This project no longer exists.</p>
-  const g = s.git[projectId]
-  const openPrs = g?.prs.filter((p) => p.state === 'open') ?? []
   const setTab = (t: ProjectTab) => s.setView({ name: 'project', projectId, tab: t })
   const tabs: { id: ProjectTab; label: string; count?: number }[] = [
     { id: 'board', label: 'Board' },
-    { id: 'code', label: g?.isRepo ? 'Code' : 'Code', count: g?.isRepo ? openPrs.length : undefined },
     { id: 'context', label: 'Context' },
   ]
 
@@ -404,14 +400,6 @@ export function ProjectBoard({ projectId, tab = 'board' }: { projectId: string; 
                 {project.claudeMd !== undefined ? 'CLAUDE.md' : '+ CLAUDE.md'}
               </button>
             )}
-            {g?.isRepo && (
-              <>
-                <BranchTag name={g.currentBranch} />
-                {g.dirtyFiles > 0 && <span className="text-xs text-muted">{g.dirtyFiles} uncommitted {g.dirtyFiles === 1 ? 'change' : 'changes'}</span>}
-                {g.remote && <span className="font-mono text-xs text-muted">{g.remote}</span>}
-              </>
-            )}
-            {g && !g.isRepo && <span className="text-xs text-muted">Plain folder, no Git</span>}
           </div>
         </div>
         {project.closedAt ? null : (
@@ -425,16 +413,16 @@ export function ProjectBoard({ projectId, tab = 'board' }: { projectId: string; 
       {project.closedAt && (
         <div role="status" className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-line-2 bg-surface px-4 py-3">
           <span className="min-w-0 flex-[1_1_320px] text-sm text-ink-2">
-            <b className="text-ink">Closed {new Date(project.closedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}.</b> Hidden from the sidebar, Home and Due dates. Claude sessions here are paused.
+            <b className="text-ink">Archived {new Date(project.closedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}.</b> Hidden from the sidebar, Home and Due dates. Claude sessions here are paused.
           </span>
           <Button
             variant="primary"
             onClick={() => {
               s.reopenProject(projectId)
-              s.toast(`Reopened ${project.name}`)
+              s.toast(`Unarchived ${project.name}`)
             }}
           >
-            Reopen project
+            Unarchive project
           </Button>
         </div>
       )}
@@ -455,9 +443,7 @@ export function ProjectBoard({ projectId, tab = 'board' }: { projectId: string; 
         ))}
       </div>
 
-      {tab === 'board' && <Board projectId={projectId} />}
-      {tab === 'code' && <ProjectCode projectId={projectId} />}
-      {tab === 'context' && <ProjectContext projectId={projectId} />}
+      {tab === 'context' ? <ProjectContext projectId={projectId} /> : <Board projectId={projectId} />}
     </div>
   )
 }

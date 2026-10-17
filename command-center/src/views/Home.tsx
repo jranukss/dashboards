@@ -297,7 +297,7 @@ function PullRequests() {
           <div key={projectId + pr.number} className="flex items-center gap-3 border-t border-[#EEF0F3] py-2.5 first:border-t-0">
             <button
               type="button"
-              onClick={() => (pr.taskId ? s.openTask(pr.taskId) : s.setView({ name: 'project', projectId, tab: 'code' }))}
+              onClick={() => (pr.taskId ? s.openTask(pr.taskId) : s.setView({ name: 'project', projectId }))}
               className="flex min-w-0 flex-1 flex-col gap-1 text-left cursor-pointer"
             >
               <span className="truncate text-sm font-semibold hover:underline">{pr.title}</span>

@@ -108,7 +108,7 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
               <span aria-hidden="true" className={cx('inline-block w-4 text-center transition-transform', closedOpen && 'rotate-90')}>
                 ›
               </span>
-              Closed projects
+              Archived projects
               <span className="ml-auto font-mono font-normal">{s.closedProjects.length}</span>
             </button>
             {closedOpen &&

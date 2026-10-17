@@ -107,7 +107,7 @@ export function ProjectContext({ projectId }: { projectId: string }) {
           </fieldset>
           {!project.closedAt && (
             <div className="flex flex-col gap-2 border-t border-line pt-3">
-              <p className="m-0 text-[13px] text-muted">Finished with it? Closing hides it and keeps everything. Delete removes it for good.</p>
+              <p className="m-0 text-[13px] text-muted">Finished with it? Archiving hides it and keeps everything. Delete removes it for good.</p>
               <CloseProjectButton projectId={projectId} className="self-start" />
             </div>
           )}

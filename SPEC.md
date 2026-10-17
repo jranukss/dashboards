@@ -38,11 +38,9 @@ Real Claude end-to-end works through `server/api.ts` (a Vite plugin):
 - Every project points at a folder. Claude runs there, and the folder holds the project's files.
 - New project: pick the folder (suggestions come from folders in `~/.claude/projects`). The name comes
   from the folder.
-- If the folder is a Git repo (`git rev-parse`), Command Center also shows:
-  - the current branch, default branch, remote and uncommitted changes (`git status`)
-  - branches with ahead/behind counts, and recent commits
-  - pull requests with checks and review state (`gh pr list` / `gh pr view`)
-- If it is not a repo, Claude edits files in place, and the Code tab offers `git init`.
+- If it is not a Git repo, Claude edits files in place.
+- There is no Code tab and the project page shows no branch or Git info (removed 2026-10-17): a
+  project is just its shared folder, with Board and Context tabs.
 
 ## CLAUDE.md (instructions per project)
 - Each project folder can have a `CLAUDE.md`. Claude Code loads it automatically at the start of
@@ -70,14 +68,15 @@ Real Claude end-to-end works through `server/api.ts` (a Vite plugin):
   removes the worktree.
 - All Git and `gh` commands run inside the project's folder. Nothing outside it is touched.
 
-## Closing projects
-- **Close project** (project header, or the Context tab) archives a project: `closedAt` is set and
+## Archiving projects
+- **Archive project** (project header, or the Context tab) archives a project: `closedAt` is set and
   nothing is deleted. It leaves the sidebar, Home, Due dates, Waiting for you, the PR card, the
   command bar and the project pickers.
-- A closed project opens read-only from **Closed projects** in the sidebar, with a Reopen button.
-  Closing shows an Undo toast.
+- An archived project opens read-only from **Archived projects** in the sidebar, with an
+  **Unarchive project** button. Archiving shows an Undo toast. (Called Close/Reopen until 2026-10-17;
+  the data field is still `closedAt`.)
 - Running Claude sessions in it are paused (the real app stops the process and keeps the session
-  id, so `claude --resume` continues after reopening). Open PRs stay open on GitHub.
+  id, so `claude --resume` continues after unarchiving). Open PRs stay open on GitHub.
 - Delete stays separate and removes the project from Command Center (never the folder on disk).
 
 ## Notebooks (weekly sync notes)

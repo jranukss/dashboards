@@ -129,9 +129,9 @@ program, so the rest of the code stays platform-free.
 | R-PROJ-2 | **MUST** skip folders that are not projects: anything under temp/AppData/scratchpad, the home folder itself, the app's own `data/` folders, and folders that no longer exist. |
 | R-PROJ-3 | **MUST** remember deleted projects (by folder) and never re-import them. Closing is not deleting. |
 | R-PROJ-4 | **MUST** let the user add a project by picking a folder: a real folder browser plus the list from R-PROJ-1. The name defaults to the folder name. |
-| R-PROJ-5 | **MUST** show real Git state for repo folders: current branch, default branch, remote, uncommitted changes, ahead/behind, recent commits (from `git`). Non-repos show "Plain folder" and offer `git init`. |
+| R-PROJ-5 | ~~Show Git state on the project page.~~ **Removed 2026-10-17:** a project is just its shared folder. The project page has Board and Context tabs and shows no branch, remote or uncommitted-change info. |
 | R-PROJ-6 | **MUST** edit the folder's `CLAUDE.md` from the Context tab: read and write the real file, keep line endings, warn before overwriting if it changed on disk since opened (mtime), never commit it. |
-| R-PROJ-7 | **MUST** support close/reopen (read-only while closed, hidden from lists) and delete (removes from Command Center only; never touches the folder). |
+| R-PROJ-7 | **MUST** support archive/unarchive, listed under "Archived projects" in the sidebar (read-only while archived, hidden from lists) and delete (removes from Command Center only; never touches the folder). |
 
 **Check:** start a Claude session in a brand-new folder; within 2 minutes it is a project. Delete it; it does not come back. A temp-folder session never becomes a project.
 

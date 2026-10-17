@@ -196,7 +196,7 @@ export function TaskDrawer({ taskId }: { taskId: string }) {
             </div>
             {task.status === 'in_progress' &&
               (project?.closedAt ? (
-                <div className="rounded-lg bg-app px-3 py-2 text-[13px] text-ink-2">Paused while the project is closed. It continues when you reopen the project.</div>
+                <div className="rounded-lg bg-app px-3 py-2 text-[13px] text-ink-2">Paused while the project is archived. It continues when you unarchive the project.</div>
               ) : (
                 <div className="flex items-center gap-2 rounded-lg bg-accent-tint px-3 py-2 text-[13px] text-accent-ink">
                   <Pulse />

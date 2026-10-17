@@ -147,7 +147,7 @@ export function RunClaudeDialog({ taskId, prompt: presetPrompt }: { taskId?: str
               )}
             </fieldset>
           ) : g ? (
-            <p className="m-0 rounded-lg bg-app px-3 py-2.5 text-xs leading-snug text-ink-2">This folder is not a Git repository, so Claude edits files in place. Initialize Git from the project's Code tab to get branches and pull requests.</p>
+            <p className="m-0 rounded-lg bg-app px-3 py-2.5 text-xs leading-snug text-ink-2">This folder is not a Git repository, so Claude edits files in place.</p>
           ) : null}
 
           <Field label="Prompt" htmlFor="r-prompt">

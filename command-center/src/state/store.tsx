@@ -476,7 +476,7 @@ function reducer(state: Data, a: Action): Data {
 /* -------------------------------------------------------------- ui state */
 
 export type View = { name: 'home' } | { name: 'general' } | { name: 'notebook'; notebookId: string } | { name: 'project'; projectId: string; tab?: ProjectTab } | { name: 'due' }
-export type ProjectTab = 'board' | 'code' | 'context'
+export type ProjectTab = 'board' | 'context'
 
 export interface AddTaskPreset {
   title?: string
