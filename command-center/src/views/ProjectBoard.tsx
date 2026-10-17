@@ -8,7 +8,7 @@ import { useStore } from '../state/store'
 import type { ProjectTab } from '../state/store'
 import type { Status, Task } from '../state/types'
 import { STATUS_LABEL, STATUS_ORDER } from '../state/types'
-import { Button, Dot, Icon, OwnerTag, Pulse, Segmented, StatusChip } from '../components/ui'
+import { Button, Dot, Icon, OwnerTag, Pulse, StatusChip } from '../components/ui'
 import { BranchTag, PrBadge } from '../components/git'
 import { QuickActions } from './Home'
 import { ProjectCode } from './ProjectCode'
@@ -17,7 +17,6 @@ import { CloseProjectButton } from '../features/CloseProject'
 import { byOrder } from '../lib/order'
 import { ago, cx, daysUntil, formatDue } from '../lib/util'
 
-type Filter = 'all' | 'claude' | 'you'
 type Columns = Record<Status, string[]>
 
 const colId = (st: Status) => `col:${st}`
@@ -63,17 +62,6 @@ function TaskCardBody({ task, readOnly, handle }: { task: Task; readOnly: boolea
         </span>
       )}
       {task.status === 'in_progress' && task.session && readOnly &&<span className="text-xs text-muted">Claude is paused · project closed</span>}
-      {waiting && task.session && !readOnly && (
-        <Button
-          variant="primary"
-          size="sm"
-          className="relative z-10 self-start"
-          onClick={() => (task.session?.real && task.session.mode === 'desktop' ? s.openInClaude(task.id) : s.openTask(task.id))}
-        >
-          <Icon name="chat" size={12} />
-          Respond
-        </Button>
-      )}
       {task.status === 'in_progress' && task.session && !readOnly && (
         <span className="flex items-center gap-1.5 text-xs text-accent-ink">
           <Pulse />
@@ -82,17 +70,24 @@ function TaskCardBody({ task, readOnly, handle }: { task: Task; readOnly: boolea
       )}
       {pr ? <PrBadge pr={pr} /> : branch && task.status !== 'done' ? <BranchTag name={branch} className="self-start" /> : null}
       <span className="flex flex-wrap items-center gap-1.5 text-xs text-muted">
-        <OwnerTag owner={task.owner} />
+        {task.session && <OwnerTag owner="claude" />}
         {task.priority === 'high' && <span className="rounded-md border border-line-2 px-1.5 text-ink-2">High</span>}
         {task.chat && <Icon name="chat" size={12} className="text-accent-ink" />}
         <span className={cx('ml-auto', task.status !== 'done' && task.due && daysUntil(task.due) < 0 && 'font-medium text-danger')}>
           {task.status === 'done' ? ago(task.updatedAt, s.now) : formatDue(task.due)}
         </span>
       </span>
-      {!readOnly && task.status === 'pending' && task.owner === 'claude' && (
-        <Button variant="primary" size="sm" className="relative z-10 self-start" onClick={() => s.setDialog({ type: 'run', taskId: task.id })}>
+      {/* One Claude action per card: start a conversation, or open the one it has. */}
+      {!readOnly && task.projectId && !task.session && task.status !== 'done' && (
+        <Button size="sm" className="relative z-10 self-start" onClick={() => s.startInClaude(task.id)}>
           <Icon name="play" size={12} />
-          Run with Claude
+          Start in Claude
+        </Button>
+      )}
+      {!readOnly && task.session && (
+        <Button variant={waiting ? 'primary' : 'secondary'} size="sm" className="relative z-10 self-start" onClick={() => s.openConversation(task.id)}>
+          <Icon name="chat" size={12} />
+          {waiting ? 'Respond' : 'Open conversation'}
         </Button>
       )}
       {!readOnly && pr?.state === 'open' && pr.checks === 'passing' && task.status === 'review' && (
@@ -180,13 +175,12 @@ function Column({ status, tasks, readOnly, active, children }: { status: Status;
 export function Board({ projectId, statuses = STATUS_ORDER }: { projectId?: string; statuses?: Status[] }) {
   const s = useStore()
   const general = !projectId
-  const [filter, setFilter] = useState<Filter>('all')
   // While dragging, the board shows this local arrangement; the store is updated once, on drop.
   const [drag, setDrag] = useState<{ id: string; from: Status; columns: Columns } | null>(null)
   // A closed project is read-only until it is reopened.
   const readOnly = !general && !!s.projects.find((p) => p.id === projectId)?.closedAt
 
-  const visible = s.tasks.filter((t) => t.projectId === projectId && (filter === 'all' || t.owner === filter))
+  const visible = s.tasks.filter((t) => t.projectId === projectId)
   const stored = useMemo(() => {
     const cols = {} as Columns
     for (const st of statuses) cols[st] = visible.filter((t) => t.status === st).sort(byOrder).map((t) => t.id)
@@ -283,10 +277,6 @@ export function Board({ projectId, statuses = STATUS_ORDER }: { projectId?: stri
     const prevId = list[i - 1]
     const nextId = list[i + 1]
     if (to === t.status && stored[to].indexOf(t.id) === i) return
-    if (to === 'in_progress' && t.status !== 'in_progress' && t.owner === 'claude' && !t.session) {
-      s.setDialog({ type: 'run', taskId: t.id })
-      return
-    }
     s.placeTask(t.id, to, prevId, nextId)
     if (to !== t.status) s.toast(`Moved “${t.title}” to ${STATUS_LABEL[to]}`)
   }
@@ -311,21 +301,8 @@ export function Board({ projectId, statuses = STATUS_ORDER }: { projectId?: stri
   return (
     <>
       <div className="flex flex-wrap items-center gap-3">
-        {!general && (
-          <Segmented
-            pill
-            label="Filter by owner"
-            value={filter}
-            onChange={setFilter}
-            options={[
-              { value: 'all', label: 'All tasks' },
-              { value: 'claude', label: 'Claude' },
-              { value: 'you', label: 'Me' },
-            ]}
-          />
-        )}
         <span className="ml-auto text-xs text-muted">
-          {readOnly ? 'Read-only while the project is closed' : general ? 'Drag cards to reorder or move them' : 'Drag cards to reorder or move them · Claude tasks also move on their own'}
+          {readOnly ? 'Read-only while the project is closed' : general ? 'Drag cards to reorder or move them' : 'Drag cards to reorder or move them · tasks with a Claude conversation move on their own'}
         </span>
       </div>
       <DndContext

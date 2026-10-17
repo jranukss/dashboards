@@ -141,11 +141,11 @@ program, so the rest of the code stays platform-free.
 
 | ID | Requirement |
 |---|---|
-| R-TASK-1 | **MUST** have tasks with: title, description, status, owner (me / Claude), optional due date, optional priority, project (or none = general task), order, history, linked Claude session. |
+| R-TASK-1 | **MUST** have tasks with: title, description, status, optional due date, optional priority, project (or none = general task), order, history, and an optional linked Claude conversation. There is no owner: any project task can have a Claude conversation (user decision, 2026-10-16). |
 | R-TASK-2 | **MUST** use the five columns `Pending → In progress → Waiting for you → In review → Done` on project boards, and `Pending → In progress → Done` on the General tasks board. |
-| R-TASK-3 | **MUST** add tasks only through the Add task dialog (title, project, due, priority, details, who handles it, "Start Claude now"). Same dialog everywhere. |
+| R-TASK-3 | **MUST** add tasks only through the Add task dialog (title, project, due, priority, details, and a "Start a Claude conversation for this task" checkbox on project tasks). Same dialog everywhere. |
 | R-TASK-4 | **MUST** meet the drag-and-drop hard requirement from `SPEC.md`: reorder within a column and move between columns at a chosen position, by mouse, touch and keyboard, with screen-reader announcements. Tested with real mouse drags. |
-| R-TASK-5 | **MUST** fix the drag bugs found in review before release: (a) a drop must not undo the "below" slot chosen while dragging; (b) the drag must use live task data, not a snapshot from drag start; (c) the side effect inside the `setDrag` updater must move out (StrictMode safe); (d) the last-hovered target must reset between drags; (e) with the owner filter on, the new order must account for hidden tasks; (f) dropping a Review card with an open PR into Done must ask whether to merge or close the PR. |
+| R-TASK-5 | **MUST** fix the drag bugs found in review before release: (a) a drop must not undo the "below" slot chosen while dragging; (b) the drag must use live task data, not a snapshot from drag start; (c) the side effect inside the `setDrag` updater must move out (StrictMode safe); (d) the last-hovered target must reset between drags; (e) any future board filter must place a dropped card correctly among hidden tasks; (f) dropping a Review card with an open PR into Done must ask whether to merge or close the PR. |
 | R-TASK-6 | **MUST** show due dates on cards (red when overdue) and on the Due dates page (Overdue, Today, Tomorrow, Next 7 days, Later, No due date). |
 | R-TASK-7 | **MUST** keep the General tasks board and its per-task Claude conversation (read-only tools, saved with the task). |
 
@@ -162,7 +162,7 @@ Claude → come back to the project and see the task tracking that session → R
 
 | ID | Requirement |
 |---|---|
-| R-CL-1 | **MUST** start Claude from a task (card button, drawer, Add task "Start Claude now", or dropping a Claude task onto In progress). |
+| R-CL-1 | **MUST** start a Claude conversation from any project task in one click: **Start in Claude** on the card and in the drawer, or the checkbox in Add task. No owner choice and no dialog: it opens the desktop app with the task. Branch, worktree, pull request and background runs sit behind **More options**. Dropping a card on In progress just moves it. |
 | R-CL-2 | **MUST** use the task as the prompt: title, a blank line, then the description. Editable before starting. |
 | R-CL-3 | **MUST** offer two ways to run, default **Claude desktop app**: (a) **Desktop app**: open `claude://code/new?q=<prompt>&folder=<folder>`; the app shows the prompt and the user confirms the folder and presses send. (b) **Background**: `claude -p --session-id <uuid>` in the folder, no window. |
 | R-CL-4 | **MUST** tell the user, on the card, what the desktop app is waiting for ("Opened in Claude desktop · confirm the folder and press send") until the session appears. |
@@ -198,7 +198,7 @@ Claude → come back to the project and see the task tracking that session → R
 
 | ID | Requirement |
 |---|---|
-| R-CL-30 | **MUST** show a **Respond** button on every Waiting card and in the drawer. Desktop session → opens the desktop app at that conversation (`claude://claude.ai/epitaxy/<local_id>`). Background session → opens the drawer's reply box; the reply runs `claude -p --resume <id>` in the same folder. |
+| R-CL-30 | **MUST** show **Open conversation** on every card that has a Claude conversation, highlighted as **Respond** while Claude is waiting, and the same in the drawer. Desktop session → opens the desktop app at that conversation (`claude://claude.ai/epitaxy/<local_id>`). Background session → opens the drawer's reply box; the reply runs `claude -p --resume <id>` in the same folder. |
 | R-CL-31 | **MUST** have **Open in Claude** on any task with a session: desktop session → `epitaxy/<local_id>`; CLI/background session the app has never seen → `claude://resume?session=<id>` (imports a copy; the UI says "copy"). |
 | R-CL-32 | **MUST NOT** run a second Claude process on a session the desktop app owns. Replies to desktop sessions happen in the desktop app. |
 | R-CL-33 | **MUST** show the conversation so far in the drawer, read from the transcript: user prompts, Claude's messages, and tool steps collapsed to one line each ("Edited calc.py"). Updates while open. |

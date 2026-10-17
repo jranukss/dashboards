@@ -5,7 +5,7 @@ import { STATUS_LABEL } from './types'
 import { PROJECT_COLORS, seedGit, seedMeetings, seedNotebooks, seedProjects, seedTasks } from './seed'
 import { agentTurn } from '../lib/notebookAgent'
 import { cycleEnd } from '../lib/cycle'
-import { uid } from '../lib/util'
+import { taskPrompt, uid } from '../lib/util'
 import { simulateReply } from '../lib/chatSim'
 import { byOrder, orderBetween, topOrder } from '../lib/order'
 import { folderName, sha } from '../lib/folders'
@@ -803,13 +803,14 @@ function useStoreValue() {
           if (taskIdRef.current !== id) toast(`Claude replied about “${t.title}”`, 'info', { label: 'Open', run: () => openTask(id) })
         }, 1400 + Math.random() * 1400)
       },
-      startClaude(id: string, opts: RunOptions) {
+      /** `projectId` is for a task created in this same event, before it reaches dataRef. */
+      startClaude(id: string, opts: RunOptions, projectId?: string) {
         const real = liveRef.current
         const sessionId = crypto.randomUUID()
         dispatch({ type: 'startClaude', id, opts, now: Date.now(), sessionId, real })
         if (!real) return
         const t = dataRef.current.tasks.find((x) => x.id === id)
-        const folder = dataRef.current.projects.find((p) => p.id === t?.projectId)?.folder
+        const folder = dataRef.current.projects.find((p) => p.id === (projectId ?? t?.projectId))?.folder
         api.run(sessionId, folder, opts.prompt, opts.mode).catch((e: Error) => {
           dispatch({ type: 'sessionSync', id, info: { id: sessionId, state: 'error', error: e.message }, now: Date.now() })
           toast(`Couldn’t start Claude: ${e.message}`, 'warn')
@@ -829,6 +830,28 @@ function useStoreValue() {
           dispatch({ type: 'sessionSync', id, info: { id: t.session!.id, state: 'error', error: e.message }, now: Date.now() })
           toast(`Couldn’t send your reply: ${e.message}`, 'warn')
         })
+      },
+      /**
+       * One click from a task to a Claude conversation: the desktop app opens with the task as the
+       * prompt, in the project folder, on the current branch. Branch, worktree and PR options live
+       * behind "More options" (the Run dialog). Pass `task` for one created in this same event.
+       */
+      startInClaude(id: string, task?: { title: string; description: string; projectId?: string }) {
+        const t = task ?? dataRef.current.tasks.find((x) => x.id === id)
+        if (!t) return
+        const project = dataRef.current.projects.find((p) => p.id === t.projectId)
+        if (!project?.folder) {
+          toast(project ? `${project.name} has no folder yet. Choose one in the Context tab.` : 'Only tasks in a project can start a Claude conversation.', 'warn')
+          return
+        }
+        actions.startClaude(id, { prompt: taskPrompt(t.title, t.description), mode: 'desktop', worktree: false, openPr: false }, t.projectId)
+        toast(liveRef.current ? 'Opening Claude desktop with this task. Press send there.' : 'Claude started on this task (simulated).', 'info')
+      },
+      /** "Open conversation" / "Respond": the desktop app at that conversation, or the task drawer. */
+      openConversation(id: string) {
+        const session = dataRef.current.tasks.find((x) => x.id === id)?.session
+        if (liveRef.current && session?.real && session.mode === 'desktop') actions.openInClaude(id)
+        else openTask(id)
       },
       /** "Open in Claude": show the task's session in the Claude desktop app. */
       openInClaude(id: string) {

@@ -1,9 +1,8 @@
 import { useState } from 'react'
 import type { AddTaskPreset } from '../state/store'
 import { useStore } from '../state/store'
-import type { Owner, Priority } from '../state/types'
-import { Button, Field, Modal, Segmented, inputClass, textareaClass } from '../components/ui'
-import { taskPrompt } from '../lib/util'
+import type { Priority } from '../state/types'
+import { Button, Field, Modal, inputClass, textareaClass } from '../components/ui'
 
 export function AddTaskDialog({ preset = {} }: { preset?: AddTaskPreset }) {
   const s = useStore()
@@ -17,7 +16,6 @@ export function AddTaskDialog({ preset = {} }: { preset?: AddTaskPreset }) {
   const [due, setDue] = useState(preset.due ?? '')
   const [priority, setPriority] = useState<Priority | ''>(preset.priority ?? '')
   const [description, setDescription] = useState(preset.description ?? '')
-  const [owner, setOwner] = useState<Owner>(preset.owner ?? 'you')
   const [startNow, setStartNow] = useState(preset.startNow ?? false)
   const [error, setError] = useState('')
   const project = s.projects.find((p) => p.id === projectId)
@@ -27,12 +25,14 @@ export function AddTaskDialog({ preset = {} }: { preset?: AddTaskPreset }) {
       setError('Give the task a title.')
       return
     }
-    const id = s.addTask({ projectId: projectId || undefined, title: title.trim(), description: description.trim(), status: 'pending', owner: general ? 'you' : owner, due: due || undefined, priority: priority || undefined })
+    const fields = { title: title.trim(), description: description.trim(), projectId: projectId || undefined }
+    const id = s.addTask({ ...fields, status: 'pending', owner: 'you', due: due || undefined, priority: priority || undefined })
     if (general) {
       close()
       s.toast('General task added', 'ok', s.view.name === 'general' ? undefined : { label: 'View', run: () => s.setView({ name: 'general' }) })
-    } else if (owner === 'claude' && startNow) {
-      s.setDialog({ type: 'run', taskId: id, prompt: taskPrompt(title, description) })
+    } else if (startNow) {
+      close()
+      s.startInClaude(id, fields)
     } else {
       close()
       s.toast(`Task added to ${project?.name ?? 'project'} · Pending`, 'ok', s.view.name === 'project' && s.view.projectId === projectId ? undefined : { label: 'View', run: () => s.setView({ name: 'project', projectId }) })
@@ -47,7 +47,7 @@ export function AddTaskDialog({ preset = {} }: { preset?: AddTaskPreset }) {
         <>
           <Button onClick={close}>Cancel</Button>
           <Button variant="primary" onClick={create}>
-            {!general && owner === 'claude' && startNow ? 'Create and set up Claude' : 'Create task'}
+            {!general && startNow ? 'Create and start in Claude' : 'Create task'}
           </Button>
         </>
       }
@@ -101,7 +101,7 @@ export function AddTaskDialog({ preset = {} }: { preset?: AddTaskPreset }) {
             </select>
           </Field>
         </div>
-        <Field label="Details" htmlFor="t-desc" hint={!general && owner === 'claude' ? "this becomes Claude's prompt" : undefined}>
+        <Field label="Details" htmlFor="t-desc" hint={!general && startNow ? 'Claude gets the title and these details' : undefined}>
           <textarea id="t-desc" rows={4} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Anything that helps whoever picks this up" className={textareaClass} />
         </Field>
         {general ? (
@@ -109,24 +109,17 @@ export function AddTaskDialog({ preset = {} }: { preset?: AddTaskPreset }) {
             A general task, not part of any project. It goes to <b>General tasks</b>. You can talk it through with Claude from the task, and the conversation is saved.
           </p>
         ) : (
-        <fieldset className="m-0 flex flex-col gap-1.5 border-0 p-0">
-          <legend className="mb-1.5 text-[13px] font-semibold">Who handles it</legend>
-          <Segmented
-            label="Who handles it"
-            value={owner}
-            onChange={setOwner}
-            options={[
-              { value: 'you', label: 'Me', hint: 'You move it on the board' },
-              { value: 'claude', label: 'Claude', hint: 'Status updates on its own' },
-            ]}
-          />
-        </fieldset>
-        )}
-        {!general && owner === 'claude' && (
-          <label className="flex min-h-11 items-center gap-2.5 text-sm">
-            <input type="checkbox" checked={startNow} onChange={(e) => setStartNow(e.target.checked)} className="size-[18px] accent-accent" />
-            <span>
-              Start Claude now {project?.folder ? <>in <span className="font-mono text-[13px]">{project.folder.split(/[\\/]/).slice(-2).join('/')}</span></> : '(this project has no folder)'}
+          <label className="flex min-h-11 items-start gap-2.5 text-sm">
+            <input id="t-start" type="checkbox" checked={startNow} onChange={(e) => setStartNow(e.target.checked)} className="mt-0.5 size-[18px] accent-accent" />
+            <span className="flex flex-col gap-0.5">
+              <span>Start a Claude conversation for this task</span>
+              <span className="text-[13px] text-muted">
+                {project?.folder ? (
+                  <>Opens Claude desktop in <span className="font-mono text-[12px]">{project.folder.split(/[\\/]/).slice(-2).join('/')}</span> with the task. The card follows the conversation.</>
+                ) : (
+                  'This project has no folder yet, so Claude can’t start here.'
+                )}
+              </span>
             </span>
           </label>
         )}

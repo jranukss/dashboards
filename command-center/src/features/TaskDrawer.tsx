@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useStore } from '../state/store'
-import type { Owner, Priority, Status } from '../state/types'
+import type { Priority, Status } from '../state/types'
 import { STATUS_LABEL, STATUS_ORDER } from '../state/types'
 import { Button, Dot, Drawer, Icon, IconButton, Pulse, StatusChip, inputClass, statusChipClass, textareaClass } from '../components/ui'
 import { ago, clock, cx, formatDue } from '../lib/util'
@@ -33,10 +33,6 @@ export function TaskDrawer({ taskId }: { taskId: string }) {
   }
 
   const move = (st: Status) => {
-    if (st === 'in_progress' && task.owner === 'claude' && !session) {
-      s.setDialog({ type: 'run', taskId: task.id })
-      return
-    }
     s.moveTask(task.id, st)
     s.toast(`Moved to ${STATUS_LABEL[st]}`)
   }
@@ -88,7 +84,7 @@ export function TaskDrawer({ taskId }: { taskId: string }) {
               {task.description ? <p className="m-0 text-sm leading-relaxed text-ink-2">{task.description}</p> : <p className="m-0 text-sm text-muted">No details yet.</p>}
             </>
           )}
-          <div className="grid grid-cols-3 gap-2">
+          <div className={cx('grid gap-2', general ? 'grid-cols-3' : 'grid-cols-2')}>
             {general ? (
               <div className="flex flex-col gap-1">
                 <label htmlFor="d-project" className="text-xs text-muted">Project</label>
@@ -109,15 +105,7 @@ export function TaskDrawer({ taskId }: { taskId: string }) {
                   ))}
                 </select>
               </div>
-            ) : (
-              <div className="flex flex-col gap-1">
-                <label htmlFor="d-owner" className="text-xs text-muted">Owner</label>
-                <select id="d-owner" value={task.owner} onChange={(e) => s.updateTask(task.id, { owner: e.target.value as Owner })} className={inputClass + ' min-h-9 text-[13px]'}>
-                  <option value="you">You</option>
-                  <option value="claude">Claude</option>
-                </select>
-              </div>
-            )}
+            ) : null}
             <div className="flex flex-col gap-1">
               <label htmlFor="d-priority" className="text-xs text-muted">Priority</label>
               <select id="d-priority" value={task.priority ?? ''} onChange={(e) => s.updateTask(task.id, { priority: (e.target.value || undefined) as Priority | undefined })} className={inputClass + ' min-h-9 text-[13px]'}>
@@ -180,11 +168,17 @@ export function TaskDrawer({ taskId }: { taskId: string }) {
         {/* Run with Claude */}
         {!general && !session && task.status !== 'done' && (
           <section className="flex flex-col gap-2 rounded-xl border border-dashed border-line-2 p-4">
-            <span className="text-sm text-ink-2">{task.owner === 'claude' ? 'Claude has not started this task yet.' : 'You own this task. Hand it to Claude if you like.'}</span>
-            <Button variant="primary" className="self-start" onClick={() => s.setDialog({ type: 'run', taskId: task.id })}>
-              <Icon name="play" size={14} />
-              Run with Claude
-            </Button>
+            <span className="text-sm text-ink-2">No Claude conversation yet. Start one and Claude gets this task’s title and details; this card then follows it.</span>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button variant="primary" onClick={() => s.startInClaude(task.id)}>
+                <Icon name="play" size={14} />
+                Start in Claude
+              </Button>
+              <Button variant="ghost" onClick={() => s.setDialog({ type: 'run', taskId: task.id })}>
+                More options
+              </Button>
+              <span className="text-xs text-muted">Branch, worktree, pull request, or run in the background</span>
+            </div>
           </section>
         )}
 
@@ -194,10 +188,10 @@ export function TaskDrawer({ taskId }: { taskId: string }) {
         {session && (
           <section aria-labelledby="sess-h" className="flex flex-col gap-2.5">
             <div className="flex items-center gap-2">
-              <h2 id="sess-h" className="m-0 flex-1 text-sm font-bold">Linked Claude session</h2>
+              <h2 id="sess-h" className="m-0 flex-1 text-sm font-bold">Claude conversation</h2>
               <Button size="sm" className="min-h-9" onClick={() => s.openInClaude(task.id)}>
                 <Icon name="external" size={13} />
-                Open in Claude
+                Open conversation
               </Button>
             </div>
             {task.status === 'in_progress' &&
