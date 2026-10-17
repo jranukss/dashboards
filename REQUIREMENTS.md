@@ -15,13 +15,92 @@ POC (branch `poc`, 2026-10-16) proved or broke, into requirements.
 | ID | Requirement |
 |---|---|
 | R-RUN-1 | **MUST** be a local web app (React + Vite + Tailwind) whose API runs inside the same Node process. One command starts everything (`npm run dev` for development, `npm start` for daily use). |
-| R-RUN-2 | **MUST** bind to `127.0.0.1` only and refuse requests whose `Origin` is not the app's own page. Any state-changing request with no `Origin` is refused. |
+| R-RUN-2 | **MUST** bind to `127.0.0.1` only and answer only its own page: refuse any request whose `Host` is not `localhost`/`127.0.0.1`/`[::1]` (stops DNS rebinding), any request whose `Origin` is another site (stops CSRF), and any state-changing request with no `Origin` at all. Request bodies are capped (4 MB). Same guard as bot-crossing's `isLocalRequest`. |
 | R-RUN-3 | **MUST** run on Windows 11 first (the user's machine). Paths, process launch and deep links are written for Windows; macOS/Linux are LATER. |
 | R-RUN-4 | **MUST** declare and check the Node version it needs at startup, with a clear message. (Lesson: bot-crossing needed Node 22.13 for `node:sqlite`; the machine has 22.12.) |
-| R-RUN-5 | **MUST** start only processes it needs (`claude`, `git`, `gh`, the OS URL opener) with argument arrays, never a shell string. URLs are opened with `rundll32 url.dll,FileProtocolHandler` (not `cmd /c start` or `explorer`, which mangle `&` and `%`). |
+| R-RUN-5 | **MUST** start only processes it needs (`claude`, `git`, `gh`, the OS opener, a terminal) with argument arrays, never a shell string. How each is found and launched is in [section 1b](#1b-the-host-machine-os-folders-opening-things-and-processes). |
 | R-RUN-6 | **MUST** canonicalize every folder path to its long form before use (`realpath`). Windows 8.3 short paths (`C:\Users\JUANRA~1\…`) make Claude Code refuse to read files. |
 
-**Check:** a request from another origin gets 403; `npm start` on a fresh clone serves the app; a project whose folder was given as an 8.3 path still runs Claude successfully.
+**Check:** a request from another origin gets 403; a request with `Host: evil.example` gets 403; a POST with no `Origin` gets 403; `npm start` on a fresh clone serves the app; a project whose folder was given as an 8.3 path still runs Claude successfully.
+
+---
+
+## 1b. The host machine: OS folders, opening things, and processes
+
+Copied from how bot-crossing handles the machine (`server/harnesses/claude-code.mjs`,
+`server/lib/{fsutil,win-terminal,windows,xdg,terminal}.mjs`, `server/api.mjs`). One module,
+`server/host/`, owns all of it. Nothing else in the app knows a platform path or spawns an OS
+program, so the rest of the code stays platform-free.
+
+### Where things live
+
+| ID | Requirement |
+|---|---|
+| R-OS-1 | **MUST** resolve **Claude CLI's home** as `CLAUDE_CONFIG_DIR` if set, else `~/.claude`. Transcripts: `<home>/projects/<encoded-cwd>/<id>.jsonl`. Live sessions: `<home>/sessions/<pid>.json`. A shell that moves the CLI's home moves where the app looks too. |
+| R-OS-2 | **MUST** resolve the **Claude desktop app's data folder** per OS, picking the candidate that actually contains `claude-code-sessions`: **Windows**, `%APPDATA%\Claude` (classic installer) *or* `%LOCALAPPDATA%\Packages\Claude_*\LocalCache\Roaming\Claude` (Microsoft Store/MSIX, which redirects `%APPDATA%`; the `Claude_*` suffix is globbed, never hard-coded). **macOS**, `~/Library/Application Support/Claude-3p` or `…/Claude`. **Linux**, `$XDG_CONFIG_HOME/Claude` or `~/.config/Claude`. When none has records, the desktop app counts as "not installed" (not an error). |
+| R-OS-3 | **MUST** find the **`claude` executable** on `PATH` first, then its installers' locations (`~/.local/bin`, `~/.claude/local`, `/opt/homebrew/bin`, `/usr/local/bin`, `/usr/bin`; on Windows, `claude.exe` in those plus `PATH`). A candidate counts only if it is a file and executable. Never run a binary from inside an app bundle. Same lookup for `git`, `gh`, `wt.exe`. |
+| R-OS-4 | **MUST** let every one of these locations be overridden by an environment variable (`CC_CLAUDE_HOME`, `CC_CLAUDE_DESKTOP`, `CC_DATA`, plus the standard `CLAUDE_CONFIG_DIR`). This is how tests point at fixture folders instead of the user's real ones (R-Q-3). |
+| R-OS-5 | **MUST** resolve these locations once at startup and report them on a **Settings → Machine** page (each path, found / not found, and why). Installing the desktop app while running needs a restart; the page says so. |
+| R-OS-6 | **MUST** report a location that exists but can't be read ("found the desktop app, but can't read its sessions: …") instead of quietly showing nothing. |
+
+### Validating a folder before using it
+
+| ID | Requirement |
+|---|---|
+| R-OS-10 | **MUST** pass every folder that came from the page or from data through one `resolveFolder` check before any use: it is a string, absolute (`path.isAbsolute`, not "starts with /"), exists, is a directory, can be entered, and is returned in canonical long form (`realpath`, R-RUN-6). No fallback to the server's own working directory, ever. |
+| R-OS-11 | **MUST** give the specific reason when a folder fails: "not on this machine any more", "is not a folder", "can't be entered". |
+| R-OS-12 | **MUST** compare folders case-insensitively on Windows and macOS, case-sensitively on Linux, after resolving. |
+
+### Opening things for the user
+
+| ID | Requirement |
+|---|---|
+| R-OS-20 | **MUST** open URLs and folders with the OS opener, given the target as one argument: **Windows** `rundll32 url.dll,FileProtocolHandler <target>` (not `explorer.exe <url>`, which drops URLs with a query string, nor `cmd /c start`, which expands the `%` escapes). **macOS** `open <target>`. **Linux** `xdg-open <target>`. |
+| R-OS-21 | **MUST** spawn the opener detached with no stdio, handle its `error` event (a missing opener must never crash the server), and fail quietly to the caller with a reason. |
+| R-OS-22 | **MUST** on Linux check that something handles a URL scheme (`xdg-mime query default x-scheme-handler/<scheme>`) before opening it, and fall back to the terminal (R-OS-30) when nothing does, instead of reporting "Opened" when nothing happened. |
+| R-OS-23 | **MUST** offer **Reveal folder** (opens the project folder in Explorer/Finder/the file manager via R-OS-20) and **Copy path** on every project. |
+| R-OS-24 | **MUST** start a new desktop session in a folder with `claude://code/new?folder=<folder>` (plus `q=<prompt>` from a task). Every value URL-encoded; the prompt capped below the app's ~14,000-character limit with a note when cut. |
+
+### Opening a terminal
+
+| ID | Requirement |
+|---|---|
+| R-OS-30 | **MUST** open a terminal running a command in a folder, trying in order: **Windows**, `wt.exe -d <folder> <argv…>`, then `cmd.exe /c start "" cmd.exe /k <argv…>` (the empty title argument is required; `/k` keeps the window open so errors stay visible). **macOS**, a named terminal only (`$TERMINAL` / setting). **Linux**, `$TERMINAL`, then the desktop's own terminal, then installed ones. |
+| R-OS-31 | **MUST** let the user choose the terminal in Settings (`CC_TERMINAL` env override), and choose whether **Open in Claude** prefers the desktop app or a terminal. |
+| R-OS-32 | **MUST** treat a terminal launch as successful only if the process is still alive ~120 ms after spawning; an immediate failure moves on to the next terminal, and the final error names what was tried ("No terminal found: install Windows Terminal, or check cmd.exe is on PATH"). |
+| R-OS-33 | **MUST** validate the command before launching: non-empty argv, the executable an absolute path from R-OS-3, the folder from R-OS-10. |
+| R-OS-34 | **MUST** refuse "resume in terminal" for a session with no folder on record, rather than opening a terminal that prints "No conversation found" and closes (`claude --resume` only finds a session from the folder it ran in). |
+
+### Live processes and windows
+
+| ID | Requirement |
+|---|---|
+| R-OS-40 | **MUST** treat a `~/.claude/sessions/<pid>.json` entry as live only if its pid exists (`process.kill(pid, 0)`, which only tests existence; never sends a real signal). Files outlive their processes. |
+| R-OS-41 | **SHOULD** (Windows) when the user opens a session that is running in a terminal right now, bring that terminal's window to the front instead of importing a second copy into the desktop app: walk up the parent processes from the session's pid to the first one with a window, skip the Claude desktop app and Explorer, restore it if minimized, then focus it (with the transient Alt key press Windows requires before a background process may change focus). PowerShell via `-EncodedCommand` (no quoting issues), 8 s timeout, and on any failure fall back to the deep link. |
+| R-OS-42 | **MUST** keep processes the app starts (background `claude -p`) as children it can stop (R-CL-34), and start terminals and the opener detached and `unref`'d so they outlive the request and never keep the server running. |
+
+### Reading other programs' files
+
+| ID | Requirement |
+|---|---|
+| R-OS-50 | **MUST** read large files (transcripts) only from the start or the end (`readHead` / `readTail`, e.g. 192 KB), dropping a partial line at the cut so JSON parsing never sees half a record. This applies to project import too (R-PROJ-1). |
+| R-OS-51 | **MUST** open any other program's SQLite database read-only (`{ readOnly: true }`), if one is ever read. |
+| R-OS-52 | **MUST** tolerate files being written while read: skip a line or record that doesn't parse and try again on the next poll, never fail the whole scan. |
+
+### Writing our own files
+
+| ID | Requirement |
+|---|---|
+| R-OS-60 | **MUST** write `data/` files through a temp file with a unique name per write (`<file>.<pid>.<n>.tmp`) and then rename, removing the temp file on failure. A shared temp name lets two saves race on the rename. |
+| R-OS-61 | **MUST** keep every write inside `data/` or, for `CLAUDE.md` edits, inside a validated project folder (R-OS-10). |
+
+### Exposing it to the network (opt-in only)
+
+| ID | Requirement |
+|---|---|
+| R-OS-70 | **LATER** allow binding to another address (`CC_HOST=0.0.0.0`) to watch from another device, **only** with a startup warning that anyone who can reach the port sees every project, task, prompt and folder and can start Claude sessions, since R-RUN-2 stops web pages, not other devices. Not on by default, ever. |
+
+**Check:** with `CC_CLAUDE_HOME` and `CC_CLAUDE_DESKTOP` pointing at fixture folders, the app imports only the fixture projects and sessions; Settings → Machine lists every path and whether it was found; on a Store-installed Claude desktop app the sessions are found under `Packages\Claude_*`; Reveal folder opens Explorer on the project; with Windows Terminal uninstalled (or renamed), "resume in terminal" opens `cmd.exe` instead; killing the opener binary returns an error toast and the server stays up.
 
 ---
 
@@ -173,7 +252,7 @@ Claude → come back to the project and see the task tracking that session → R
 |---|---|
 | R-Q-1 | **MUST** have unit tests for: status mapping (R-CL-22), question detection (R-CL-23), session linking (R-CL-11, using fixture records and transcripts), order math, data migration, the 409 save path. |
 | R-Q-2 | **MUST** have Playwright tests for drag and drop (real mouse events), Add task, and the background Claude loop against a stubbed `claude` binary. |
-| R-Q-3 | **MUST** never run tests against the user's real `data/` or real project folders: tests use a temp data dir and a sandbox folder with a long path. |
+| R-Q-3 | **MUST** never run tests against the user's real `data/`, `~/.claude` or real project folders: tests use a temp data dir, fixture Claude folders through the R-OS-4 overrides, and a sandbox folder with a long path. |
 | R-Q-4 | **MUST** keep the UI responsive with 500 tasks and 50 projects: no O(cards × tasks) lookups per render; status polling reads only the end of each transcript. |
 | R-Q-5 | **MUST** meet WCAG 2.2 AA basics: keyboard reachable, visible focus, 44 px targets, labelled controls, column labels use the human status names. |
 | R-Q-6 | **MUST** typecheck and lint clean (no new warnings) in CI. |
