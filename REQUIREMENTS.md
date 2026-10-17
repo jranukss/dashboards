@@ -277,5 +277,5 @@ These need the user's answer before or during the build.
 2. **Background permissions (R-CL-40).** Keep `acceptEdits` (Claude can't run tests or commands), or allow `auto` per project? Recommendation: `acceptEdits` default, `auto` opt-in per project.
 3. **Terminal mode.** Dropped from the run dialog in the POC. Bring it back as a third option? Recommendation: no; Background + Desktop cover it, and Open in Claude falls back to a terminal (R-CL-43).
 4. **Storage.** One JSON file (POC) or SQLite? Recommendation: JSON until it is slow; the versioned save (R-DATA-3) works for both.
-5. **Sample data.** Remove the prototype's sample projects/tasks from the user's current data when moving to the real build? Recommendation: yes, after a backup.
+5. ~~**Sample data.**~~ **Decided 2026-10-16:** removed from the live data (backup in `data/backups/`). The live app now holds only the user's real projects.
 6. **Desktop launch timeout (R-CL-5).** 15 minutes is a guess; confirm.
