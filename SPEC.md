@@ -106,6 +106,8 @@ Real Claude end-to-end works through `server/api.ts` (a Vite plugin):
   - Each message is sent with the client list and today's date, plus
     `--json-schema {reply, add: [{client, text}]}`. The dashboard files `add` and shows `reply`.
   - Tools are disabled, so the assistant can only answer.
+- **Re-tested 2026-10-16 (CLI 2.1.302), feasible.** Four turns: fixed typos, filed clear notes, resolved "next Thursday" to a date, asked which client an SSO note was for, remembered the answer on the next turn (`--resume`), asked for a missing discount amount and whether to add an unknown client, then filed both. **Cost depends on context, not just the model:** the default setup loads ~53K tokens per call (the user's MCP connectors, skills, Claude Code's own prompt), about $0.45/message on Opus. The **lean** setup `--tools "" --strict-mcp-config --disable-slash-commands --system-prompt <instructions>` loads ~1.9K tokens: Opus ~$0.03, Sonnet ~$0.015, Haiku ~$0.001 per message, 5–7 s. Haiku misattributed a note once; Sonnet and Opus were correct. Use lean + Opus (or Sonnet to save cost). Not `--bare` (it skips the keychain login).
+- A client the assistant adds ("yes add Hooli") must be created by the app: the schema gets `newClients: string[]`, and the app adds those before filing `add`.
 - Later, maybe: a reminder on Monday. No polished report: the user wants plain bullets.
 
 ## General tasks and conversations

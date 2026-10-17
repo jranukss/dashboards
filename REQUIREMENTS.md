@@ -239,7 +239,8 @@ Claude → come back to the project and see the task tracking that session → R
 
 | ID | Requirement |
 |---|---|
-| R-NB-1 | **MUST** make the Weekly sync notes assistant real as specified in `SPEC.md` (folder `data/notebooks/<id>/` whose `CLAUDE.md` is the instructions; one session per week; `--json-schema {reply, add[{client, text}]}`; no tools). |
+| R-NB-1 | **MUST** make the Weekly sync notes assistant real as specified in `SPEC.md`: folder `data/notebooks/<id>/` holding the instructions; one session per week (`--session-id`, then `--resume`); each message carries today's date and the client list; `--json-schema {reply, add[{client, text}], newClients[]}`. **Run lean** so a message costs cents, not dollars: `--tools "" --strict-mcp-config --disable-slash-commands --system-prompt <instructions>` (~1.9K tokens instead of ~53K; Opus ~$0.03, Sonnet ~$0.015 per message, tested 2026-10-16). Model is a setting, default Opus. |
+| R-NB-3 | **MUST** create clients the assistant was told to add (`newClients`) before filing its notes, and show each filed note in the reply with Undo. |
 | R-NB-2 | **MUST** keep the report plain: client name, then one `- ` bullet per note; no title. |
 | R-MEET-1 | **MUST** show today's remaining meetings from Google Calendar via `claude -p` with only the calendar tools allowed, cached in `data/`, refreshed every 10 min and on demand, with "last updated" when stale. |
 | R-CMD-1 | **MUST** make the command bar real: plain English through `claude -p` with a JSON schema of allowed actions (add task, start Claude, note, open project); the app performs the action, never Claude directly. |
