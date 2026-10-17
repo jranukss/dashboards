@@ -4,7 +4,34 @@ import { DAY, HOUR, MIN, todayISO } from '../lib/util'
 
 export const PROJECT_COLORS = ['#2B59D9', '#7A4FD6', '#1C8A57', '#E07A12', '#C2417A', '#0E8A9A']
 
+/**
+ * Prototype build only (`vite build --mode single`): a snapshot of the folders Claude has worked in on
+ * this machine, taken from the local API (`GET /api/claude-projects` → data/claude-projects.json).
+ * The prototype can't read ~/.claude itself, so it starts from this snapshot instead of made-up projects.
+ */
+declare const __CLAUDE_PROJECTS__: { folder: string; name: string; isRepo: boolean; branch?: string; claudeMd?: string; lastActivityAt: number }[] | undefined
+const SNAPSHOT = typeof __CLAUDE_PROJECTS__ !== 'undefined' ? __CLAUDE_PROJECTS__ : undefined
+/** The example tasks hang off these ids; real projects take them over in this order (dashboards first). */
+const SLOTS = ['p_dash', 'p_portal', 'p_site', 'p_personal']
+
+function realProjects(): (Project & { isRepo: boolean; branch?: string; lastActivityAt: number })[] | undefined {
+  if (!SNAPSHOT?.length) return undefined
+  const ordered = [...SNAPSHOT].sort((a, b) => Number(b.name === 'dashboards') - Number(a.name === 'dashboards') || Number(b.isRepo) - Number(a.isRepo))
+  return ordered.map((p, i) => ({
+    id: SLOTS[i] ?? `p_real${i}`,
+    name: p.name,
+    color: PROJECT_COLORS[i % PROJECT_COLORS.length],
+    folder: p.folder,
+    claudeMd: p.claudeMd,
+    isRepo: p.isRepo,
+    branch: p.branch,
+    lastActivityAt: p.lastActivityAt,
+  }))
+}
+
 export function seedProjects(): Project[] {
+  const real = realProjects()
+  if (real) return real.map(({ id, name, color, folder, claudeMd }) => ({ id, name, color, folder, claudeMd }))
   return [
     {
       id: 'p_dash', name: 'Dashboards', color: '#2B59D9', folder: 'C:\\Users\\Juan Ramirez\\Documents\\dashboards',
@@ -237,7 +264,7 @@ export function seedMeetings(now = Date.now()): Meeting[] {
 /** Git state per project folder. In the real app this comes from `git` and `gh` run in each folder. */
 export function seedGit(now = Date.now()): Record<string, GitState> {
   const c = (message: string, agoMin: number, branch = 'main', author: 'you' | 'claude' = 'you') => ({ sha: Math.random().toString(16).slice(2, 9), message, at: now - agoMin * MIN, branch, author })
-  return {
+  const git: Record<string, GitState> = {
     p_dash: {
       isRepo: true, defaultBranch: 'main', currentBranch: 'main', remote: 'github.com/juanramirez/dashboards', dirtyFiles: 1,
       contextFiles: ['CLAUDE.md', 'SPEC.md', 'README.md', 'package.json'],
@@ -292,6 +319,20 @@ export function seedGit(now = Date.now()): Record<string, GitState> {
     },
     p_personal: { isRepo: false, defaultBranch: '', currentBranch: '', dirtyFiles: 0, contextFiles: ['todo.md', 'README.md'], branches: [], prs: [], commits: [] },
   }
+  // Prototype snapshot: real projects past the four example slots start with their real Git basics.
+  for (const p of realProjects() ?? []) {
+    if (git[p.id]) {
+      // Keep the example branches and PRs the example tasks point at, but not a made-up remote.
+      git[p.id] = { ...git[p.id], remote: undefined }
+      continue
+    }
+    git[p.id] = {
+      isRepo: p.isRepo, defaultBranch: p.isRepo ? 'main' : '', currentBranch: p.branch ?? '', dirtyFiles: 0,
+      contextFiles: p.claudeMd !== undefined ? ['CLAUDE.md'] : [],
+      branches: p.branch ? [{ name: p.branch, ahead: 0, behind: 0, updatedAt: p.lastActivityAt }] : [], prs: [], commits: [],
+    }
+  }
+  return git
 }
 
 export const DEFAULT_SYNC_INSTRUCTIONS = `# Weekly sync notes assistant

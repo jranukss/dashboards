@@ -76,7 +76,8 @@ type Action =
   | { type: 'fixChecks'; taskId: string; now: number }
   | { type: 'tick'; now: number }
 
-const STORAGE_KEY = 'command-center:v2'
+// v3: the prototype starts from the real Claude projects snapshot, so older browser saves are dropped.
+const STORAGE_KEY = 'command-center:v3'
 
 function freshData(): Data {
   return { projects: seedProjects(), tasks: seedTasks(), git: seedGit(), notebooks: seedNotebooks() }
