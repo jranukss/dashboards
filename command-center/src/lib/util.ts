@@ -65,6 +65,9 @@ export const parseISODate = (iso: string) => {
 /** Whole days from today until the date: 0 today, 1 tomorrow, negative when overdue. */
 export const daysUntil = (iso: string) => Math.round((parseISODate(iso).getTime() - new Date(new Date().toDateString()).getTime()) / DAY)
 
+/** What Claude is asked when it starts on a task: the title, then the description when there is one. */
+export const taskPrompt = (title: string, description?: string) => (description?.trim() ? `${title.trim()}\n\n${description.trim()}` : title.trim())
+
 export function formatDue(iso?: string): string {
   if (!iso) return ''
   const date = parseISODate(iso)

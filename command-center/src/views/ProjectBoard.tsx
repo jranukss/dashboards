@@ -63,6 +63,17 @@ function TaskCardBody({ task, readOnly, handle }: { task: Task; readOnly: boolea
         </span>
       )}
       {task.status === 'in_progress' && task.session && readOnly &&<span className="text-xs text-muted">Claude is paused · project closed</span>}
+      {waiting && task.session && !readOnly && (
+        <Button
+          variant="primary"
+          size="sm"
+          className="relative z-10 self-start"
+          onClick={() => (task.session?.real && task.session.mode === 'desktop' ? s.openInClaude(task.id) : s.openTask(task.id))}
+        >
+          <Icon name="chat" size={12} />
+          Respond
+        </Button>
+      )}
       {task.status === 'in_progress' && task.session && !readOnly && (
         <span className="flex items-center gap-1.5 text-xs text-accent-ink">
           <Pulse />

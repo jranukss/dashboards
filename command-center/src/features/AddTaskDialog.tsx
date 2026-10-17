@@ -3,6 +3,7 @@ import type { AddTaskPreset } from '../state/store'
 import { useStore } from '../state/store'
 import type { Owner, Priority } from '../state/types'
 import { Button, Field, Modal, Segmented, inputClass, textareaClass } from '../components/ui'
+import { taskPrompt } from '../lib/util'
 
 export function AddTaskDialog({ preset = {} }: { preset?: AddTaskPreset }) {
   const s = useStore()
@@ -31,7 +32,7 @@ export function AddTaskDialog({ preset = {} }: { preset?: AddTaskPreset }) {
       close()
       s.toast('General task added', 'ok', s.view.name === 'general' ? undefined : { label: 'View', run: () => s.setView({ name: 'general' }) })
     } else if (owner === 'claude' && startNow) {
-      s.setDialog({ type: 'run', taskId: id, prompt: description.trim() || title.trim() })
+      s.setDialog({ type: 'run', taskId: id, prompt: taskPrompt(title, description) })
     } else {
       close()
       s.toast(`Task added to ${project?.name ?? 'project'} · Pending`, 'ok', s.view.name === 'project' && s.view.projectId === projectId ? undefined : { label: 'View', run: () => s.setView({ name: 'project', projectId }) })

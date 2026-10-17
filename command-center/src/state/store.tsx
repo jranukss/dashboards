@@ -357,6 +357,11 @@ function reducer(state: Data, a: Action): Data {
             turns: i.turns ?? t.session.turns,
             transcriptKb: i.transcriptKb ?? t.session.transcriptKb,
           }
+          // Waiting or in review, and Claude is working again: you answered it (e.g. in the desktop app).
+          if (t.status === 'waiting' || t.status === 'review') {
+            if (i.state !== 'running') return { ...t, session }
+            return withHistory({ ...t, session: { ...session, question: undefined, viewed: false } }, 'in_progress', 'Claude is working again', a.now)
+          }
           if (t.status !== 'in_progress') return { ...t, session }
           if (i.state === 'error') {
             const question = `Claude stopped with an error: ${i.error ?? 'unknown error'}. Reply to try again.`
@@ -633,7 +638,8 @@ function useStoreValue() {
   useEffect(() => {
     if (!live) return
     const iv = setInterval(async () => {
-      const running = dataRef.current.tasks.filter((t) => t.session?.real && t.status === 'in_progress')
+      // Waiting and in-review sessions too: you may answer them in Claude, and then they move on.
+      const running = dataRef.current.tasks.filter((t) => t.session?.real && (t.status === 'in_progress' || t.status === 'waiting' || t.status === 'review'))
       if (!running.length) return
       const folderOf = (t: Task) => dataRef.current.projects.find((p) => p.id === t.projectId)?.folder
       const infos = await api.sessions(running.map((t) => ({ id: t.session!.id, mode: t.session!.mode, folder: folderOf(t), startedAt: t.session!.startedAt }))).catch(() => [])

@@ -144,7 +144,10 @@ export function TaskDrawer({ taskId }: { taskId: string }) {
             </div>
             <p className="m-0 max-h-72 overflow-y-auto text-sm leading-relaxed whitespace-pre-wrap text-[#2A2D35]">{session.question}</p>
             {session.real && session.mode === 'desktop' ? (
-              <p className="m-0 text-[13px] text-ink-2">Answer in the Claude desktop app. This card moves on its own when Claude continues.</p>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button variant="primary" onClick={() => s.openInClaude(task.id)}>Respond in Claude</Button>
+                <span className="text-[13px] text-ink-2">Opens this conversation in the desktop app. The card moves on its own once Claude continues.</span>
+              </div>
             ) : (
             <>
             <label htmlFor="d-reply" className="text-[13px] font-semibold">Quick reply</label>

@@ -4,7 +4,7 @@ import type { RunMode } from '../state/types'
 import { Button, Dot, Field, Icon, Modal, Segmented, inputClass, textareaClass } from '../components/ui'
 import { BranchTag } from '../components/git'
 import { branchFor } from '../lib/folders'
-import { cx } from '../lib/util'
+import { cx, taskPrompt } from '../lib/util'
 
 export function RunClaudeDialog({ taskId, prompt: presetPrompt }: { taskId?: string; prompt?: string }) {
   const s = useStore()
@@ -18,7 +18,7 @@ export function RunClaudeDialog({ taskId, prompt: presetPrompt }: { taskId?: str
   const g = task ? s.git[task.projectId ?? ''] : undefined
   const othersRunning = s.tasks.some((t) => t.projectId === task?.projectId && t.id !== task?.id && t.status === 'in_progress')
 
-  const [prompt, setPrompt] = useState(presetPrompt ?? (task ? task.description || task.title : ''))
+  const [prompt, setPrompt] = useState(presetPrompt ?? (task ? taskPrompt(task.title, task.description) : ''))
   const [mode, setMode] = useState<RunMode>('desktop')
   const [branchMode, setBranchMode] = useState<'new' | 'current'>('new')
   const [branch, setBranch] = useState(task ? task.session?.branch && task.session.branch !== g?.defaultBranch ? task.session.branch : branchFor(task.title) : '')
@@ -29,7 +29,7 @@ export function RunClaudeDialog({ taskId, prompt: presetPrompt }: { taskId?: str
     setSelected(id)
     const t = s.tasks.find((x) => x.id === id)
     if (!t) return
-    setPrompt(t.description || t.title)
+    setPrompt(taskPrompt(t.title, t.description))
     setBranch(branchFor(t.title))
     const ng = s.git[t.projectId ?? '']
     setOpenPr(!!ng?.remote)
