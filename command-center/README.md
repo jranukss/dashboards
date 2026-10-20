@@ -5,11 +5,25 @@ Local dashboard for projects, tasks (yours and Claude's), notebooks (weekly sync
 **Status: UI prototype.** It runs on sample data with a simulated Claude. Nothing reads `~/.claude`,
 calls `claude`, or reads your calendar yet.
 
+Needs Node 22.12 or newer.
+
 ```bash
 npm install
+npx playwright install chromium   # once per machine, for npm run e2e and npm run shots
 npm run dev          # http://localhost:5280
 npm run build        # production build in dist/
 npx vite build --mode single --outDir dist-single   # one self-contained HTML file
+```
+
+## Checks
+
+```bash
+npm run typecheck    # tsc -b
+npm run lint         # oxlint, warnings fail
+npm test             # Vitest: node project (shared/, server/) and jsdom project (src/)
+npm run e2e          # Playwright on Chromium; starts the dev server on a free port (or CC_PORT)
+npm run verify       # all four; every ticket runs it
+npm run shots -- <route> [--dark] [--narrow]   # screenshot to test-results/shots/
 ```
 
 ## Where things are

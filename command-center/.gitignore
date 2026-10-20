@@ -26,3 +26,7 @@ dist-single
 
 # Local data written by the API (store, conversations)
 data
+
+# Test output (Vitest, Playwright, npm run shots)
+test-results/
+playwright-report/
