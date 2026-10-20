@@ -98,3 +98,12 @@ Format:
 - Evidence: the "Note on the Evidence" in the T02.01 ticket's QA round 1
 - Suggested severity: minor (test coverage; the code is correct today)
 - Status: open
+
+### BUG-010 · In dark, `body` keeps the light `--color-app` background
+- Found on: T03.02 (QA round 1)
+- Steps: 1. `npm run dev -- --port 5292`, open `http://127.0.0.1:5292/__ds` with localStorage cleared. 2. `browser_emulate_media` colorScheme `dark` (or pick Dark in the gallery's Theme control). 3. In the console, run `getComputedStyle(document.body).backgroundColor` and `getComputedStyle(document.documentElement).getPropertyValue('--bg')`.
+- Expected: `body` uses the theme background (`--bg`, #0c0f14 in dark), so nothing light shows behind the app: not before React paints, not on overscroll, not on a page shorter than the window.
+- Actual: `--bg` is #0c0f14, but body is rgb(244, 245, 247). src/index.css:96 sets `body { background: var(--color-app) }`, and `--color-app` is hard-coded `#F4F5F7` (src/index.css:77, from the POC/Tailwind theme) with no dark value. The gallery paints its own dark background, so it is not visible there today, but a light flash or strip can show in dark.
+- Evidence: values read in the browser during T03.02 QA round 1 (see the ticket's QA section); full-page dark shot test-results/qa/T03.02/07-gallery-dark.png (in the T03.02 worktree) looks correct only because the gallery covers the body.
+- Suggested severity: minor
+- Status: open
