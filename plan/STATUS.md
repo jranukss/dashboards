@@ -1,6 +1,6 @@
 # Status
 
-2026-10-20 · 79 tickets in 13 epics · todo 77 · in-progress 0 · in-code-review 0 · in-qa 0 · in-review 0 · blocked 0 · done 2 · open bugs 7
+2026-10-20 · 79 tickets in 13 epics · todo 74 · in-progress 3 · in-code-review 0 · in-qa 0 · in-review 0 · blocked 0 · done 2 · open bugs 7
 
 Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done. Rules in `README.md`. The ticket files are the source of truth; rebuild this file from their `status:` lines when they disagree.
 
@@ -11,6 +11,7 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 ## In progress (senior-engineer)
 - [T02.01](epics/E02-data-store/T02.01-shared-model.md) Shared model types and pure helpers · `ticket/T02.01`
 - [T01.03](epics/E01-foundations-runtime/T01.03-request-guard.md) Localhost request guard and JSON bodies · `ticket/T01.03`
+- [T03.01](epics/E03-design-system-port/T03.01-tokens-styles-fonts-theme.md) Tokens, styles, fonts and theme · `ticket/T03.01`
 
 ## In code review (code-reviewer)
 - None.
