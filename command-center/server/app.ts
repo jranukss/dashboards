@@ -451,8 +451,6 @@ export function listeningPort(server: Pick<Server, 'address'> | null | undefined
   return address.port
 }
 
-export type { RequestHandler }
-
 export function createApp(config: AppConfig): RequestHandler {
   const { dataDir } = config
   const storeFile = path.join(dataDir, 'store.json')
