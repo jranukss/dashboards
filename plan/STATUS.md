@@ -1,6 +1,6 @@
 # Status
 
-2026-10-20 · 79 tickets in 13 epics · todo 72 · in-progress 3 · in-code-review 1 · in-qa 1 · in-review 0 · blocked 0 · done 2 · open bugs 7
+2026-10-20 · 79 tickets in 13 epics · todo 72 · in-progress 2 · in-code-review 2 · in-qa 1 · in-review 0 · blocked 0 · done 2 · open bugs 7
 
 Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done. Rules in `README.md`. The ticket files are the source of truth; rebuild this file from their `status:` lines when they disagree.
 
@@ -10,10 +10,10 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 ## In progress (senior-engineer)
 - [T01.05](epics/E01-foundations-runtime/T01.05-resolve-folder-and-files.md) Folder validation and safe file helpers · `ticket/T01.05`
 - [T01.04](epics/E01-foundations-runtime/T01.04-host-paths-and-machine-report.md) Where Claude lives: paths, executables and the machine report · `ticket/T01.04`
-- [T03.01](epics/E03-design-system-port/T03.01-tokens-styles-fonts-theme.md) Tokens, styles, fonts and theme · `ticket/T03.01`
 
 ## In code review (code-reviewer)
 - [T01.03](epics/E01-foundations-runtime/T01.03-request-guard.md) Localhost request guard and JSON bodies · `ticket/T01.03`
+- [T03.01](epics/E03-design-system-port/T03.01-tokens-styles-fonts-theme.md) Tokens, styles, fonts and theme · `ticket/T03.01`
 
 ## In QA (qa-engineer)
 - [T02.01](epics/E02-data-store/T02.01-shared-model.md) Shared model types and pure helpers · `ticket/T02.01`
@@ -63,7 +63,7 @@ Questions and requests:
 
 | Ticket | Title | Status | Rounds | Depends on | Updated |
 | --- | --- | --- | --- | --- | --- |
-| [T03.01](epics/E03-design-system-port/T03.01-tokens-styles-fonts-theme.md) | Tokens, styles, fonts and theme | in-progress | 0 | T01.01 | 2026-10-20 |
+| [T03.01](epics/E03-design-system-port/T03.01-tokens-styles-fonts-theme.md) | Tokens, styles, fonts and theme | in-code-review | 0 | T01.01 | 2026-10-20 |
 | [T03.02](epics/E03-design-system-port/T03.02-atoms-1.md) | Atoms: Icon, Button, IconButton, StatusBadge, Tag, ColorDot, LiveDot, Kbd | todo | 0 | T03.01 | 2026-10-19 |
 | [T03.03](epics/E03-design-system-port/T03.03-atoms-2.md) | Atoms: TextInput, TextArea, Select, Swatch, DateInput, Skeleton | todo | 0 | T03.01 | 2026-10-19 |
 | [T03.04](epics/E03-design-system-port/T03.04-molecules-1.md) | Molecules: Field, Segmented, SwatchGroup, Combobox, Menu, Tabs, NavItem | todo | 0 | T03.02, T03.03 | 2026-10-19 |
