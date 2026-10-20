@@ -53,3 +53,30 @@ Format:
 - Evidence: the command output in the T01.01 ticket's QA round 2 table
 - Suggested severity: cosmetic
 - Status: open
+
+### BUG-005 · `npm start` crashes when a static file disappears between the check and the read
+- Found on: T01.02 (QA round 1); same as code review finding CR01.02-01
+- Steps: 1. `npm run build`, then `CC_PORT=5293 node dist-server/main.js` (temp CC_DATA and home). 2. In Git Bash, rename `dist/assets/index-*.js` away and back 400 times in a loop while sending 400 parallel `curl http://127.0.0.1:5293/assets/index-*.js`. The same happens if `npm run build` empties `dist/` while `npm start` is serving.
+- Expected: that request fails (404 or a closed connection) and the server keeps running.
+- Actual: `Error: ENOENT … open '…\dist\assets\index-QYBGA-aO.js'`, "Unhandled 'error' event" on a ReadStream (main.ts `createReadStream(file).pipe(res)` has no error listener), and the process exits with code 1. Juan's daily server goes down.
+- Evidence: the server log quoted in the T01.02 ticket's QA round 1 (Exploration)
+- Suggested severity: minor (needs a race; only during a rebuild)
+- Status: open
+
+### BUG-006 · An invalid CC_PORT is silently replaced by 5280, or fails with a raw RangeError
+- Found on: T01.02 (QA round 1); same as code review finding CR01.02-02
+- Steps: 1. In `command-center/` with dist-server built, run `CC_PORT=abc node dist-server/main.js`, then `CC_PORT=0 …`, `CC_PORT=70000 …` and `CC_PORT=5293.5 …`.
+- Expected: a clear message such as "CC_PORT must be a whole number from 1 to 65535; it is abc" and exit 1, like the Node version check.
+- Actual: `abc` and `0` print `Command Center listening on http://127.0.0.1:5280` with no warning. `70000` and `5293.5` print `options.port should be >= 0 and < 65536. Received type number (70000).` and exit 1.
+- Evidence: the command output in the T01.02 ticket's QA round 1 (Exploration)
+- Suggested severity: minor
+- Status: open
+
+### BUG-007 · An empty CC_DATA gets filled from the browser's localStorage, so "isolated" test runs can copy real data
+- Found on: T01.02 (QA round 1); POC client behaviour in `src/state/store.tsx` (loadData reads localStorage, then the persist effect PUTs it when `/api/data` is null). Not code from this ticket.
+- Steps: 1. In a browser profile that once opened Command Center on http://127.0.0.1:5280 with real data, start `npm start` with CC_DATA set to an empty temp folder. 2. Open http://127.0.0.1:5280/.
+- Expected: an isolated CC_DATA starts empty or with sample data (R-Q-3). The client does not push data from another session into it.
+- Actual: the page showed Juan's real projects, and `PUT /api/data` wrote a `store.json` byte-identical (md5 75863b1f…) to `dashboards/command-center/data/store.json` into the temp CC_DATA. Juan's real file was not changed. QA cleared localStorage (`command-center:v3`) on that origin and deleted the copy.
+- Evidence: the network log and md5 comparison in the T01.02 ticket's QA round 1
+- Suggested severity: minor (a test-isolation hazard for every QA run on 5280; probably resolved when T02.06/T04.01 replace the POC store, but QA and E2E should clear storage or use a fresh browser context until then)
+- Status: open
