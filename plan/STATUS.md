@@ -1,6 +1,6 @@
 # Status
 
-2026-10-20 · 79 tickets in 13 epics · todo 69 · in-progress 2 · in-code-review 0 · in-qa 1 · in-review 1 · blocked 0 · done 6 · open bugs 9
+2026-10-20 · 79 tickets in 13 epics · todo 69 · in-progress 2 · in-code-review 0 · in-qa 1 · in-review 0 · blocked 0 · done 7 · open bugs 9
 
 Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done. Rules in `README.md`. The ticket files are the source of truth; rebuild this file from their `status:` lines when they disagree.
 
@@ -19,7 +19,7 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 
 ## Waiting for Juan
 In review (approve, then the main thread merges `ticket/<id>` into `v1`):
-- [T02.07](epics/E02-data-store/T02.07-selectors-and-counts.md) Counts and selectors that agree everywhere · `ticket/T02.07` · QA passed
+- None.
 
 Questions and requests:
 - Open questions: none (TQ-001 to TQ-003 answered 2026-10-19).
@@ -55,7 +55,7 @@ Questions and requests:
 | [T02.04](epics/E02-data-store/T02.04-task-commands.md) | Task commands with conflict checks | todo | 0 | T02.02 | 2026-10-19 |
 | [T02.05](epics/E02-data-store/T02.05-project-notebook-settings-commands.md) | Project, notebook and settings commands | todo | 0 | T02.04 | 2026-10-19 |
 | [T02.06](epics/E02-data-store/T02.06-sse-and-client-cache.md) | Live updates and the client data cache | todo | 0 | T02.05 | 2026-10-19 |
-| [T02.07](epics/E02-data-store/T02.07-selectors-and-counts.md) | Counts and selectors that agree everywhere | in-review | 0 | T02.01 | 2026-10-20 |
+| [T02.07](epics/E02-data-store/T02.07-selectors-and-counts.md) | Counts and selectors that agree everywhere | done | 0 | T02.01 | 2026-10-20 |
 | [T02.08](epics/E02-data-store/T02.08-fixture-stores.md) | Named fixture stores for the engineer and QA | todo | 0 | T02.03, T01.07 | 2026-10-19 |
 
 ## E03 · Design system port
