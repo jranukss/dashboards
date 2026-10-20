@@ -5,13 +5,14 @@ Local dashboard for projects, tasks (yours and Claude's), notebooks (weekly sync
 **Status: UI prototype.** It runs on sample data with a simulated Claude. Nothing reads `~/.claude`,
 calls `claude`, or reads your calendar yet.
 
-Needs Node 22.12 or newer.
+Needs Node 22.12 or newer. `CC_DATA` moves the data folder (default `data/`), `CC_PORT` the port.
 
 ```bash
 npm install
 npx playwright install chromium   # once per machine, for npm run e2e and npm run shots
-npm run dev          # http://localhost:5280
-npm run build        # production build in dist/
+npm run dev          # http://127.0.0.1:5280 (CC_PORT, or npm run dev -- --port N; a taken port fails)
+npm run build        # app in dist/, server in dist-server/
+npm start            # daily use: http://127.0.0.1:5280 (builds first if dist-server/ is missing)
 npx vite build --mode single --outDir dist-single   # one self-contained HTML file
 ```
 

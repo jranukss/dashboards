@@ -112,7 +112,7 @@ function loadData(): Data {
   return freshData()
 }
 
-/** Background runs end with this line when Claude needs you (see server/api.ts). */
+/** Background runs end with this line when Claude needs you (see server/app.ts). */
 const NEEDS_INPUT = '[NEEDS INPUT]'
 /**
  * Claude handed the turn back with a question, so the task waits for you instead of going to review:

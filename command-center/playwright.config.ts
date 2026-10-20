@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test'
+import { isolatedEnv } from './tests/isolated-env.ts'
 import { runPort } from './tests/port.ts'
 
 // Each run picks its own free port (unless CC_PORT says otherwise), so parallel worktrees never collide.
@@ -17,5 +18,6 @@ export default defineConfig({
     url: baseURL,
     reuseExistingServer: false,
     timeout: 60_000,
+    env: isolatedEnv(),
   },
 })
