@@ -10,7 +10,7 @@ Status: accepted · 2026-10-19 · Expertise: quality
   - The `node` environment for `shared/` and `server/`, `jsdom` for `src/`.
   - Plus `@testing-library/react`, `@testing-library/user-event` and `vitest-axe`.
 - **End-to-end tests:** `@playwright/test` on Chromium, with `@axe-core/playwright`.
-  - The `webServer` setting starts the built server with fixture settings: `CC_DATA` in a temp folder, `CC_CLAUDE_HOME` and `CC_CLAUDE_DESKTOP` as temp copies of the fixtures, `CC_CLAUDE_BIN=tests/fixtures/stub-claude.mjs`, `CC_OPENER_LOG`, and a free `CC_PORT`.
+  - The `webServer` setting starts the **dev server** (`npm run dev -- --port <free>`; changed 2026-10-19 while answering T01.02: both entries share `createApp`, and building on every e2e run would cost every ticket 10 to 20 s). `tests/e2e/server.spec.ts` builds and spawns the built server itself to prove `npm start` serves the same routes. The webServer runs with fixture settings: `CC_DATA` in a temp folder, `CC_CLAUDE_HOME` and `CC_CLAUDE_DESKTOP` as temp copies of the fixtures, `CC_CLAUDE_BIN=tests/fixtures/stub-claude.mjs`, `CC_OPENER_LOG`, and a free `CC_PORT`.
 - **Drag tests:** `page.mouse.down`, `move` and `up` with intermediate steps, so real pointer events fire. Keyboard and touch are covered with Playwright's keyboard and touch emulation.
 - **The stub `claude`:** the prompt picks a scenario (for example `#scenario:ask`). The stub writes a realistic transcript into the fixture home and prints `--output-format json` output. Scenarios: ask, finish, slow, error.
 - **Scripts:**

@@ -34,6 +34,14 @@ Tech-lead decisions made to support the pipeline:
   - The shots script starts its own server when none answers; there is a shared `tests/port.ts`.
   - `/api/**` is aborted in the smoke spec and in shots.
 
+## 2026-10-19 · Answers to T01.02's engineer
+- E2E tests that hit POC routes isolate `USERPROFILE`, `HOME`, `APPDATA` and `LOCALAPPDATA` in empty temp folders until fixtures exist (R-Q-3).
+- ADR-011 amended:
+  - Playwright's shared `webServer` is the dev server.
+  - Only `server.spec.ts` builds and spawns the built server.
+  - Reason: dev and start share `createApp`, so a build on every e2e run (10 to 20 s per ticket) buys little.
+- `AppConfig.port` is a function, filled from `server.address()` by each entry. It lands in T01.02 with a test; T01.03's guard reads it.
+
 ## 2026-10-19 · Juan's answers to TQ-001 to TQ-003
 
 | Question | Answer | What it settles | Changed |
