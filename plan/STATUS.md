@@ -1,15 +1,15 @@
 # Status
 
-2026-10-19 · 78 tickets in 13 epics · todo 78 · in-progress 0 · blocked 0 · in-review 0 · done 0
+2026-10-19 · 78 tickets in 13 epics · todo 77 · in-progress 1 · blocked 0 · in-review 0 · done 0
 
 Rebuild this file from the ticket files when they disagree (the ticket file is the source of truth): `grep -r "^status:" plan/epics`.
 
 ## Next up
-- [T01.01](epics/E01-foundations-runtime/T01.01-test-tooling.md) Test and verify tooling
+- None (T01.01 in progress).
 - After T01.01: T01.02, then in parallel T01.03, T01.04, T01.05, T02.01, T03.01.
 
 ## In progress
-- None.
+- [T01.01](epics/E01-foundations-runtime/T01.01-test-tooling.md) Test and verify tooling · senior-engineer · `ticket/T01.01`
 
 ## Blocked
 - None.
@@ -24,7 +24,7 @@ Rebuild this file from the ticket files when they disagree (the ticket file is t
 
 | Ticket | Title | Status | Depends on | Updated |
 | --- | --- | --- | --- | --- |
-| [T01.01](epics/E01-foundations-runtime/T01.01-test-tooling.md) | Test and verify tooling | todo | — | 2026-10-19 |
+| [T01.01](epics/E01-foundations-runtime/T01.01-test-tooling.md) | Test and verify tooling | in-progress | — | 2026-10-19 |
 | [T01.02](epics/E01-foundations-runtime/T01.02-server-split.md) | One request handler for dev and `npm start` | todo | T01.01 | 2026-10-19 |
 | [T01.03](epics/E01-foundations-runtime/T01.03-request-guard.md) | Localhost request guard and JSON bodies | todo | T01.02 | 2026-10-19 |
 | [T01.04](epics/E01-foundations-runtime/T01.04-host-paths-and-machine-report.md) | Where Claude lives: paths, executables and the machine report | todo | T01.02 | 2026-10-19 |
