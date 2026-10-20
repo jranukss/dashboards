@@ -1,0 +1,12 @@
+<!-- @dsCard group="Organisms" height=460 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>AgendaPanel — preview</title></head>
+<body style="margin:0">
+<div id="root" class="cc-root" style="padding:16px;background:var(--bg);min-height:100vh"></div>
+<script>
+  var C = window.CC, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:12,alignItems:'start'}},h(C.AgendaPanel,{source:'From Google Calendar · updated 4 min ago · refreshes every 10 min',meetings:[{next:true,now:true,startsIn:'Now',time:'14:30',end:'15:00',title:'Client Portal sync',meta:'4 attendees · Google Meet',joinUrl:'https://meet.google.com'},{time:'17:30',title:'Design review',meta:'30 min · Google Meet',joinUrl:'https://meet.google.com'}]}),h(C.AgendaPanel,{state:'stale',source:'Couldn\u2019t refresh from Google Calendar · last updated 09:40',meetings:[{time:'17:30',title:'Design review',meta:'30 min · Google Meet'}]})));
+</script>
+</body>
+</html>

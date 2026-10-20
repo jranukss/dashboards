@@ -1,0 +1,27 @@
+# Design changelog
+
+## 2026-10-19 · UX review (ux-designer)
+- DS 1792457762-c004, then 1792459563-db41. F-005, F-009, F-012, F-014 to F-025, F-031 to F-046, F-060 to F-065, F-076, F-077, F-082, F-084, F-085.
+  - Files: components/bundle.js, bundle.css, index.d.ts, tokens.json (`line-control` light #7d8696, `mono-xs` sample), README.md, 31 component READMEs, 23 previews.
+  - New components: ClaudeWorkingPanel, DateInput, Skeleton, SwatchGroup, Combobox, Menu.
+  - New icons: settings, stop, alert.
+- Canvas 1792459635-87c1. F-001 to F-004, F-006 to F-008, F-010, F-011, F-013, F-028, F-030 (option D drawn), F-066 to F-075, F-083.
+  - Edited: v2-Home, v2-Board, v2-Context, v2-Archived, v2-General, v2-Weekly, v2-Due, v2-Task-drawer, v2-Dialogs, parts-Atoms, parts-Molecules, parts-Organisms.
+  - New: v2-Settings, v2-Drawer-states, v2-Dialogs-more, v2-States, v2-Home-narrow, v2-Board-narrow.
+  - Updated: ds/cc copy refreshed; designSystems record set to 1792459563-db41.
+- DS 1792460000-c12f: filled danger button in dialog footers (F-077); `.cc-home` layout so the DOM order is the Q-018 narrow order (F-087).
+- Canvas 1792459801-21c7: drawer state #7 (In review). Canvas 1792460025-2d04: v2-Home uses `.cc-home`; ds/cc refreshed; designSystems record set to 1792460000-c12f.
+
+## 2026-10-19 · Juan's answers (Q-046 to Q-049, DQ-005) and assumed Q-050 / Q-051
+- DS 1792460760-4753, then 1792460871-f248. F-030, F-051, F-052, F-053, F-083.
+  - bundle.js: TaskCard grip opens the Move menu (Space still drags), Board `onMove` builds it, Menu trigger hooks, Toast `shortcut`, LiveDot `pulse` with pass-through props.
+  - bundle.css: the pulse is off by default; `.cc-live--pulse` runs 3 × 1.6 s, then a steady ring.
+  - Also: index.d.ts, the DS README (principles, motion), READMEs for LiveDot, Toast, TaskCard, Board, Menu and Drawer, previews for Toast, Board and LiveDot.
+- Canvas 1792460890-ff28.
+  - Board and General pass `onMove`; one Board card shows the menu open.
+  - New artboard "Project · Archived · Context" (v2-Context-archived); the archived Context tab links to it.
+  - Prompt-cut note (R-OS-24): a More options variant and a toast on "More dialogs and command bar states".
+  - Toasts: merged question toast, an Undo toast with Ctrl Z, and a caption with the region rules.
+  - UI parts › Molecules label updated; ds/cc refreshed; designSystems record set to 1792460871-f248.
+- Canvas 1792466428-2036: Windows notifications row in Settings → Claude (TR-002/TR-003, F-089; Tweak `notifications`).
+- Canvas 1792467819-c984: Settings section 4 becomes "Claude model" with caption and read-only 7-day cost line (CR-017, Q-052, Q-053; Tweak `claudeCalls`).

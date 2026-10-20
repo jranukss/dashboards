@@ -1,5 +1,14 @@
 # Command Center — Spec
 
+> **Historical, not current (note added 2026-10-19 by the tech lead).** This file records the
+> early product idea and the POC. Where it differs from the sources below, they win, and some lines
+> here are stale (owner field, branches and pull requests, "paused" sessions, the Run task with
+> Claude button, 15 s polling). The current sources are:
+> - `product/`: what the product does (start with `product/README.md` and `product/decisions.md`).
+> - `handoff/`: how it looks and behaves (start with `handoff/README.md`).
+> - `REQUIREMENTS.md`: the technical requirements.
+> - `plan/`: the build plan and its status (start with `plan/STATUS.md`).
+
 A local dashboard for projects and tasks, Claude Code activity and today's meetings.
 Inspired by [bot-crossing](https://github.com/jarrenrocks/bot-crossing): it reads Claude's local
 session files the same way, but shows them as a dashboard instead of a 3D world.

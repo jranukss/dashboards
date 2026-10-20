@@ -1,0 +1,46 @@
+<!-- @dsCard height=288 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Command Center — cover</title>
+<style>
+  body { margin: 0; }
+  .cover { position: relative; width: 960px; height: 288px; overflow: hidden; background: var(--bg); }
+  .cover svg { position: absolute; inset: 0; }
+  .accent { fill: var(--accent); }
+  .ink { fill: var(--claude); }
+  .wait { fill: var(--status-waiting); }
+  .review { fill: var(--status-review); }
+  .lane { fill: var(--line-control); }
+  .dot { fill: var(--accent); }
+  .b { rx: var(--radius-lg); }
+  .text { position: absolute; left: 40px; bottom: 32px; width: 440px; display: flex; flex-direction: column; gap: 12px; }
+  .name { margin: 0; font-family: var(--font-display); font-size: 96px; line-height: .95; font-weight: 700; letter-spacing: -0.03em; color: var(--ink); }
+  .tag { margin: 0; font-family: var(--font-sans); font-size: 14px; line-height: 20px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="cover">
+  <svg width="960" height="288" viewBox="0 0 960 288" aria-hidden="true">
+    <!--
+      blocks: accent 440x96, claude(ink) 360x72, status-waiting 64x72, status-review 200x56, line-control 224x56 — rails cut at space-4/space-6 steps, corners radius-lg
+      arrangement: unequal horizontal bands stacked like the StatusBar, bleeding off the right edge and the bottom
+      pattern: dot grid at a 24px (space-6) pitch inside the ink band — "a calm instrument panel": precise, technical, mono counts
+      steps and radii: space-4 (16) gaps between bands, space-6 (24) dot pitch, radius-lg (14) corners
+    -->
+    <rect class="accent b" x="520" y="32" width="456" height="96"></rect>
+    <rect class="wait b" x="520" y="144" width="64" height="72"></rect>
+    <rect class="ink b" x="600" y="144" width="376" height="72"></rect>
+    <rect class="review b" x="520" y="232" width="200" height="72"></rect>
+    <rect class="lane b" x="736" y="232" width="240" height="72"></rect>
+    <g>
+      <circle class="dot" cx="628" cy="168" r="3"></circle><circle class="dot" cx="652" cy="168" r="3"></circle><circle class="dot" cx="676" cy="168" r="3"></circle><circle class="dot" cx="700" cy="168" r="3"></circle><circle class="dot" cx="724" cy="168" r="3"></circle><circle class="dot" cx="748" cy="168" r="3"></circle><circle class="dot" cx="772" cy="168" r="3"></circle><circle class="dot" cx="796" cy="168" r="3"></circle><circle class="dot" cx="820" cy="168" r="3"></circle><circle class="dot" cx="844" cy="168" r="3"></circle><circle class="dot" cx="868" cy="168" r="3"></circle><circle class="dot" cx="892" cy="168" r="3"></circle><circle class="dot" cx="916" cy="168" r="3"></circle><circle class="dot" cx="940" cy="168" r="3"></circle>
+      <circle class="dot" cx="628" cy="192" r="3"></circle><circle class="dot" cx="652" cy="192" r="3"></circle><circle class="dot" cx="676" cy="192" r="3"></circle><circle class="dot" cx="700" cy="192" r="3"></circle><circle class="dot" cx="724" cy="192" r="3"></circle><circle class="dot" cx="748" cy="192" r="3"></circle><circle class="dot" cx="772" cy="192" r="3"></circle><circle class="dot" cx="796" cy="192" r="3"></circle><circle class="dot" cx="820" cy="192" r="3"></circle><circle class="dot" cx="844" cy="192" r="3"></circle><circle class="dot" cx="868" cy="192" r="3"></circle><circle class="dot" cx="892" cy="192" r="3"></circle><circle class="dot" cx="916" cy="192" r="3"></circle><circle class="dot" cx="940" cy="192" r="3"></circle>
+    </g>
+  </svg>
+  <div class="text">
+    <h1 class="name">Command Center</h1>
+    <p class="tag">A calm instrument panel for projects, Claude sessions and today’s meetings.</p>
+  </div>
+</div>
+</body>
+</html>

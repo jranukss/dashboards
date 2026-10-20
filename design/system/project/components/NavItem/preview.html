@@ -1,0 +1,12 @@
+<!-- @dsCard group="Molecules" height=180 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>NavItem — preview</title></head>
+<body style="margin:0">
+<div id="root" class="cc-root" style="padding:16px;background:var(--bg);min-height:100vh"></div>
+<script>
+  var C = window.CC, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{maxWidth:260,display:'flex',flexDirection:'column',gap:2,background:'var(--surface)',padding:8,borderRadius:14}},h(C.NavItem,{icon:'home',label:'Home',active:true}),h(C.NavItem,{icon:'calendar',label:'Due dates',meta:'2 today'}),h(C.NavItem,{color:'green',label:'Playground',meta:5}),h(C.NavItem,{color:'cobalt',faded:true,label:'command-center'})));
+</script>
+</body>
+</html>

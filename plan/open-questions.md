@@ -1,0 +1,44 @@
+# Open questions for Juan (tech lead)
+
+All questions so far (TQ-001 to TQ-003) were answered by Juan on 2026-10-19; nothing is open. Numbered TQ-###, never reused. A question marked **[blocking]** stops work until Juan answers it. A **[non-blocking]** question is planned with the recommendation and marked "assumed, pending TQ-###" where it applies.
+
+## Blocking
+
+### TQ-001 · Which branch does the v1 build go on? [blocking]
+- Affects: every ticket's commit (plan/README.md step 9), T01.01 (blocked on this), ADR-002.
+- Why it matters:
+  - The plan rebuilds the app and deletes the prototype UI in T04.01. If that happens on `poc`, Juan's working POC is gone until E05 to E07 land.
+  - `product/`, `design/`, `handoff/`, `.claude/` and now `plan/` are untracked. They should be committed before the first ticket's commit, so tickets can link to them.
+- Options:
+  A. Commit the planning folders on `poc`, then create a new branch `v1` from `poc` for all ticket work. The POC stays usable on `poc`. v1 keeps its data in `data/cc-store.json` and imports the POC's `data/store.json` without changing it (ADR-002), so both can run (not at the same time, they share port 5280).
+  B. Build on `poc` directly. Simpler history, but the POC breaks from T04.01 until the pages are rebuilt.
+  C. Build on `main` (it holds the UI prototype tag `prototype-v1`). It loses the POC's server work, which v1 reuses.
+- Recommendation: A. It keeps a working tool while v1 is built, and costs one `git switch -c v1`.
+- Status: answered 2026-10-19: **A** (see decisions.md). T01.01 is unblocked.
+
+## Non-blocking
+
+### TQ-002 · Which model do the command bar and the calendar use? [non-blocking]
+- Affects: ADR-006, T09.03 (spike), T09.04, T11.01; Juan's token cost.
+- Why it matters:
+  - Settings only sets the Assistant's model (default Opus).
+  - The command bar parses one sentence. It needs speed under the 20 s limit, and it runs with the lean setup (about 2K tokens).
+  - The calendar call can't use the lean setup, because the Google Calendar connector comes from the claude.ai account. It loads Juan's connectors, about 50K tokens per call by the 2026-10-16 measurement. At every 10 minutes for 10 hours that is 60 calls a day: roughly $25 a day on Opus without caching, about $3 on Haiku. Caching may cut this a lot, which the spike measures.
+- Options:
+  A. Command bar on Sonnet; calendar on Haiku. Both fixed in config, not in Settings. The calendar extraction is simple; Haiku once misfiled a note, but here it only copies events.
+  B. Both use the Assistant's model from Settings. One knob, but Opus makes the calendar the largest cost in the app.
+  C. Both on Haiku. Cheapest, but the command bar may misread more often.
+- Recommendation: A. Spike T09.03 would measure real cost and accuracy with Juan before T09.04 is built.
+- Status: answered 2026-10-19: **B**, not the recommendation. One knob: the command bar and the calendar use the model chosen in Settings. The T09.03 spike keeps measuring the cost per model, and Settings shows the 7-day spend (T12.06, TR-004).
+
+### TQ-003 · Keep publishing the prototype artifact? [non-blocking]
+- Affects: T13.05 (release cleanup), `vite.config.ts` (`--mode single`, `__CLAUDE_PROJECTS__`), the `vite-plugin-singlefile` dependency.
+- Why it matters:
+  - The memory describes a pipeline that rebuilds the shared prototype artifact (https://claude.ai/artifact/PNwffYB9PUUHeYAQPSjS6n) from the app.
+  - Since 2026-10-17 the design lives on the Claude Design canvas instead.
+  - v1 has a real server, so a single-file build would only show empty pages.
+- Options:
+  A. Remove the single-file build and the snapshot injection in T13.05. The old prototype artifact stays as it is.
+  B. Keep it, and add a demo data mode so the artifact still works. That takes extra work and goes against "no sample data" (R-DATA-8).
+- Recommendation: A. The canvas replaced the prototype as the place to iterate on the UI.
+- Status: answered 2026-10-19: **A** (T13.05 removes the single-file build).

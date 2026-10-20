@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Project context</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/cc/tokens.css">
+<link rel="stylesheet" href="ds/cc/components/bundle.css">
+<script src="ds/cc/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&amp;family=Geist:wght@400..700&amp;family=Geist+Mono:wght@400..600&amp;display=swap">
+<style>
+body{margin:0}
+a{color:var(--accent)}a:hover{color:var(--accent-hover)}
+</style>
+</helmet>
+<div class="cc-root cc-shell" data-theme="{{theme}}">
+  <a href="#cc-main" class="cc-skip cc-focus">Skip to content</a>
+  <div class="cc-shell__top">
+    <x-import component-from-global-scope="CC.IconButton" icon="menu" label="Menu" variant="ghost"></x-import>
+    <span class="cc-side__name">Command Center</span>
+  </div>
+  <div class="cc-shell__side">
+    <x-import component-from-global-scope="CC.Sidebar" active="playground" nav="{{nav}}" notebooks="{{notebooks}}" projects="{{projects}}" archived="{{archived}}" status="{{conn}}" settings-href="v2-Settings.dc.html" style="width: 100%"></x-import>
+  </div>
+  <main id="cc-main" class="cc-shell__main">
+    <header class="cc-head">
+      <div class="cc-head__main">
+        <nav class="cc-head__crumb small" aria-label="Breadcrumb">
+          <a href="v2-Home.dc.html">Home</a>
+          <span aria-hidden="true">/</span>
+          <span>Projects</span>
+        </nav>
+        <h1 class="cc-head__title display">
+          <span class="cc-head__mark" style="background: var(--project-green)"></span>
+          Playground
+        </h1>
+        <div class="cc-head__meta small">
+          <span class="mono" style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">C:\Users\Juan Ramirez\Documents\command-center-playground</span>
+          <a href="#claude-md" aria-label="CLAUDE.md, open in Context" style="text-decoration: none; display: inline-flex">
+            <x-import component-from-global-scope="CC.Tag" tone="outline" mono="{{yes}}">CLAUDE.md</x-import>
+          </a>
+        </div>
+      </div>
+      <div class="cc-head__actions">
+        <x-import component-from-global-scope="CC.Button" variant="primary" icon="plus">Add task</x-import>
+                <x-import component-from-global-scope="CC.Button" icon="archive" href="v2-Dialogs.dc.html">Archive project</x-import>
+      </div>
+    </header>
+
+    <x-import component-from-global-scope="CC.Tabs" label="Project sections" active="context" tabs="{{tabs}}"></x-import>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+      <div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 24px">
+        <section id="claude-md" class="cc-card cc-panel" aria-labelledby="ctx-md-h">
+          <div class="cc-panel__head" style="align-items: baseline; flex-wrap: wrap">
+            <h2 id="ctx-md-h" class="cc-panel__title mono" style="font-size: 16px; font-weight: 600; flex: none">CLAUDE.md</h2>
+            <span class="caption" style="color: var(--muted); flex: 1 1 280px">Instructions Claude reads at the start of every conversation in this project: tasks you run from here and sessions you open in a terminal.</span>
+          </div>
+          <sc-if value="{{hasFile}}" hint-placeholder-val="{{yes}}">
+            <label class="cc-sr" for="ctx-md">CLAUDE.md</label>
+            <x-import component-from-global-scope="CC.TextArea" id="ctx-md" class="mono" rows="{{fourteen}}" aria-describedby="ctx-md-note" default-value="{{md}}" style="font-family: var(--font-mono); font-size: 13px; min-height: 320px"></x-import>
+            <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+              <x-import component-from-global-scope="CC.Button" variant="primary" icon="check">Save</x-import>
+              <x-import component-from-global-scope="CC.Button" variant="ghost">Discard</x-import>
+              <span class="caption" style="color: var(--muted); display: inline-flex; align-items: center; gap: 6px"><x-import component-from-global-scope="CC.Kbd">Ctrl S</x-import> saves</span>
+              <span class="caption" style="color: var(--ink-2); margin-left: auto">Unsaved changes</span>
+            </div>
+            <p id="ctx-md-note" class="caption" style="margin: 0; color: var(--muted)">Changes apply to the next conversation. Running sessions keep the version they started with.</p>
+          </sc-if>
+          <sc-if value="{{noFile}}" hint-placeholder-val="{{no}}">
+            <x-import component-from-global-scope="CC.EmptyState" icon="notes" title="This folder has no CLAUDE.md yet" action="Create CLAUDE.md">Add one to tell Claude what the project is, how to work in it, and what to avoid. It starts from a short template.</x-import>
+          </sc-if>
+        </section>
+
+        <section class="cc-card cc-panel" aria-labelledby="ctx-other-h">
+          <div class="cc-panel__head">
+            <h2 id="ctx-other-h" class="cc-panel__title heading">Other files Claude reads here</h2>
+          </div>
+          <p class="small" style="margin: 0; color: var(--ink-2)">CLAUDE.md is loaded automatically. Claude opens other files when it needs them, and reads the rest of the folder as it works.</p>
+        </section>
+      </div>
+
+      <aside style="flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 24px">
+        <section class="cc-card cc-panel" aria-labelledby="ctx-folder-h">
+          <div class="cc-panel__head">
+            <x-import component-from-global-scope="CC.Icon" name="folder" size="{{eighteen}}"></x-import>
+            <h2 id="ctx-folder-h" class="cc-panel__title heading">Folder</h2>
+          </div>
+          <span class="mono" style="color: var(--ink-2); word-break: break-all">C:\Users\Juan Ramirez\Documents\command-center-playground</span>
+          <span class="small" style="color: var(--muted)">Claude reads and edits the files in this folder.</span>
+          <div style="display: flex; flex-wrap: wrap; gap: 8px">
+            <x-import component-from-global-scope="CC.Button" icon="folder">Open folder</x-import>
+            <x-import component-from-global-scope="CC.Button" icon="copy">Copy path</x-import>
+            <x-import component-from-global-scope="CC.Button" variant="ghost">Change folder</x-import>
+          </div>
+        </section>
+
+        <section class="cc-card cc-panel" aria-labelledby="ctx-project-h">
+          <div class="cc-panel__head">
+            <h2 id="ctx-project-h" class="cc-panel__title heading">Project</h2>
+            <span class="caption" style="color: var(--muted)">Changes save when you leave a field</span>
+          </div>
+          <x-import component-from-global-scope="CC.Field" label="Name" html-for="ctx-name">
+            <x-import component-from-global-scope="CC.TextInput" id="ctx-name" default-value="Playground" maxlength="60"></x-import>
+          </x-import>
+          <x-import component-from-global-scope="CC.SwatchGroup" default-value="green"></x-import>
+          <div style="display: flex; flex-direction: column; gap: 8px">
+            <span class="small" style="font-weight: 600">Background runs</span>
+            <x-import component-from-global-scope="CC.Segmented" label="Background runs" default-value="default" options="{{modes}}"></x-import>
+            <span class="caption" style="color: var(--muted)">Accept edits: Claude can edit files; anything else that needs approval is refused. Allow commands: Claude can run commands in this folder without asking.</span>
+          </div>
+        </section>
+
+        <section class="cc-card cc-panel" aria-labelledby="ctx-danger-h">
+          <div class="cc-panel__head">
+            <h2 id="ctx-danger-h" class="cc-panel__title heading">Archive or delete</h2>
+          </div>
+          <p class="small" style="margin: 0; color: var(--ink-2)">Finished with it? Archiving hides it and keeps everything. Delete removes it from Command Center for good; the folder stays on disk.</p>
+          <div style="display: flex; flex-wrap: wrap; gap: 8px">
+            <x-import component-from-global-scope="CC.Button" icon="archive" href="v2-Dialogs.dc.html">Archive project</x-import>
+            <x-import component-from-global-scope="CC.Button" variant="danger" icon="trash" href="v2-Dialogs-more.dc.html">Delete project</x-import>
+          </div>
+        </section>
+      </aside>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"claudeMd":{"editor":"enum","options":["exists","missing"],"default":"exists"},"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      yes: true,
+      no: false,
+      eighteen: 18,
+      fourteen: 14,
+      hasFile: (this.props.claudeMd ?? 'exists') === 'exists',
+      noFile: (this.props.claudeMd ?? 'exists') === 'missing',
+      md: '# Playground\n\n## About\nA scratch project for trying Command Center against real Claude sessions.\n\n## How to work here\n- Python 3.12, no dependencies.\n- Run python -m pytest before you finish.\n\n## Don\u2019t\n- Don\u2019t touch data/ or anything outside this folder.',
+      modes: [{ value: 'default', label: 'Accept edits (default)' }, { value: 'auto', label: 'Allow commands' }],
+      theme: this.props.theme ?? 'light',
+      nav: [
+        { id: 'home', label: 'Home', icon: 'home', href: 'v2-Home.dc.html' },
+        { id: 'due', label: 'Due dates', icon: 'calendar', meta: 0, href: 'v2-Due.dc.html' },
+        { id: 'general', label: 'General tasks', icon: 'list', meta: 2, href: 'v2-General.dc.html' }
+      ],
+      notebooks: [{ id: 'sync', label: 'Weekly sync notes', meta: 'due Tue', href: 'v2-Weekly.dc.html' }],
+      projects: [
+        { id: 'dashboards', name: 'Dashboards', color: 'cobalt', count: 2, href: 'v2-Board.dc.html' },
+        { id: 'playground', name: 'Playground', color: 'green', count: 5, href: 'v2-Board.dc.html' },
+        { id: 'countit', name: 'countit', color: 'teal', count: 0, href: 'v2-Board.dc.html' },
+        { id: 'factory', name: 'factory', color: 'cobalt', count: 0, href: 'v2-Board.dc.html' },
+        { id: 'jobreservas', name: 'JobReservas Fisio', color: 'violet', count: 0, href: 'v2-Board.dc.html' },
+        { id: 'repos', name: 'repos', color: 'green', count: 0, href: 'v2-Board.dc.html' }
+      ],
+      archived: [{ id: 'command-center', name: 'command-center', color: 'cobalt', href: 'v2-Archived.dc.html' }],
+      conn: [{ label: 'Claude CLI connected · saving to data/', href: 'v2-Settings.dc.html' }, { label: 'Google Calendar via connector', href: 'v2-Settings.dc.html' }],
+      tabs: [{ id: 'board', label: 'Board', count: 5, href: 'v2-Board.dc.html' }, { id: 'context', label: 'Context', href: 'v2-Context.dc.html' }]
+    };
+  }
+}
+</script>
+</body>
+</html>

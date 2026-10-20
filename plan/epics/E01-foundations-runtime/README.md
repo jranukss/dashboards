@@ -1,0 +1,25 @@
+# E01 · Foundations: tooling and local runtime
+
+Status: todo
+
+## Goal
+Command Center runs as one local Node process for dev and daily use, behind the localhost guard, with test tooling, OS helpers and fixture Claude folders ready for every later ticket.
+
+## What Juan can verify when it is done
+- `npm start` serves the app at http://127.0.0.1:5280 and `npm run dev` still works.
+- `npm run verify` runs typecheck, lint, unit and end-to-end tests and passes.
+- A request from another site or with a foreign Host header gets 403 (try `curl -H "Host: evil.example" http://127.0.0.1:5280/api/health`).
+- `GET /api/machine` lists where Command Center found the Claude CLI, its home, the desktop app data and a terminal.
+
+## Tickets, in order
+
+| Ticket | Title | Depends on | Mode | Size | Parallel |
+| --- | --- | --- | --- | --- | --- |
+| [T01.01](T01.01-test-tooling.md) | Test and verify tooling | — | agent | S | no |
+| [T01.02](T01.02-server-split.md) | One request handler for dev and `npm start` | T01.01 | agent | M | no |
+| [T01.03](T01.03-request-guard.md) | Localhost request guard and JSON bodies | T01.02 | agent | S | yes |
+| [T01.04](T01.04-host-paths-and-machine-report.md) | Where Claude lives: paths, executables and the machine report | T01.02 | agent | M | yes |
+| [T01.05](T01.05-resolve-folder-and-files.md) | Folder validation and safe file helpers | T01.02 | agent | S | yes |
+| [T01.06](T01.06-opener-terminal-processes.md) | Opening URLs, folders and terminals; starting processes | T01.04, T01.05 | agent | M | no |
+| [T01.07](T01.07-fixtures-and-stub-claude.md) | Fixture Claude folders and a stub `claude` for tests | T01.01, T01.04 | agent | M | yes |
+| [T01.08](T01.08-claude-cli-helper.md) | One helper for `claude -p` calls, with timeouts and a cost log | T01.06, T01.07 | agent | S | yes |

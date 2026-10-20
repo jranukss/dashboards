@@ -1,0 +1,12 @@
+<!-- @dsCard group="Organisms" height=520 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Board — preview</title></head>
+<body style="margin:0">
+<div id="root" class="cc-root" style="padding:16px;background:var(--bg);min-height:100vh"></div>
+<script>
+  var C = window.CC, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h(C.Board,{onMove:function(){},addLabel:'Add task to Playground',columns:[{status:'pending',tasks:[]},{status:'progress',tasks:[{title:'Make average() safe for empty lists',claude:true,live:'Editing calc.py · 6 min',action:'open'}]},{status:'done',tasks:[{title:'Add a multiply function',claude:true,action:'open'}],olderCount:6}],empty:h(C.EmptyState,{compact:true,title:'No tasks in Playground yet',action:'Add task'})}));
+</script>
+</body>
+</html>

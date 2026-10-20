@@ -1,0 +1,26 @@
+# E03 · Design system port
+
+Status: todo
+
+## Goal
+The 44 CC design-system components exist as typed React 19 components in `src/ds/`, matching the handoff version, in light and dark, with their accessibility contracts tested.
+
+## What Juan can verify when it is done
+- Open http://127.0.0.1:5280/__ds (dev only): every component in every state, light and dark.
+- Fonts load with no network (Bricolage Grotesque, Geist, Geist Mono).
+- Switching Windows to dark mode switches the gallery live.
+
+## Tickets, in order
+
+| Ticket | Title | Depends on | Mode | Size | Parallel |
+| --- | --- | --- | --- | --- | --- |
+| [T03.01](T03.01-tokens-styles-fonts-theme.md) | Tokens, styles, fonts and theme | T01.01 | agent | M | yes |
+| [T03.02](T03.02-atoms-1.md) | Atoms: Icon, Button, IconButton, StatusBadge, Tag, ColorDot, LiveDot, Kbd | T03.01 | agent | M | no |
+| [T03.03](T03.03-atoms-2.md) | Atoms: TextInput, TextArea, Select, Swatch, DateInput, Skeleton | T03.01 | agent | S | yes |
+| [T03.04](T03.04-molecules-1.md) | Molecules: Field, Segmented, SwatchGroup, Combobox, Menu, Tabs, NavItem | T03.02, T03.03 | agent | M | no |
+| [T03.05](T03.05-molecules-2.md) | Molecules: StatTile, StatusBar, MeetingRow, DueRow, EmptyState, CommandTrigger | T03.04 | agent | S | no |
+| [T03.06](T03.06-molecules-3.md) | Molecules: TaskCard, ChatMessage, Toast | T03.04 | agent | M | yes |
+| [T03.07](T03.07-organisms-1.md) | Organisms: Sidebar, PageHeader, ProjectCard, Banner | T03.05 | agent | M | no |
+| [T03.08](T03.08-organisms-board.md) | Organisms: BoardColumn and Board | T03.06 | agent | S | yes |
+| [T03.09](T03.09-organisms-panels.md) | Organisms: AgendaPanel, AttentionPanel, ClaudeWorkingPanel, ChatPanel, ClientNotes | T03.05, T03.06 | agent | M | no |
+| [T03.10](T03.10-organisms-overlays-shell.md) | Organisms and template: Dialog, Drawer, AppShell | T03.07 | agent | M | yes |

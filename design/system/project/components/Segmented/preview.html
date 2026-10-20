@@ -1,0 +1,12 @@
+<!-- @dsCard group="Molecules" height=120 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Segmented — preview</title></head>
+<body style="margin:0">
+<div id="root" class="cc-root" style="padding:16px;background:var(--bg);min-height:100vh"></div>
+<script>
+  var C = window.CC, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{display:'flex',flexDirection:'column',gap:12}},h(C.Segmented,{label:'Priority',defaultValue:'medium',options:[{value:'none',label:'None'},{value:'low',label:'Low'},{value:'medium',label:'Medium'},{value:'high',label:'High'}]}),h(C.Segmented,{label:'Runs in',defaultValue:'desktop',options:[{value:'desktop',label:'Claude desktop app'},{value:'background',label:'In the background'}]})));
+</script>
+</body>
+</html>

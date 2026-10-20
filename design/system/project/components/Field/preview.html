@@ -1,0 +1,12 @@
+<!-- @dsCard group="Molecules" height=220 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Field — preview</title></head>
+<body style="margin:0">
+<div id="root" class="cc-root" style="padding:16px;background:var(--bg);min-height:100vh"></div>
+<script>
+  var C = window.CC, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:16,maxWidth:640}},h(C.Field,{label:'Title',htmlFor:'p-title',error:'Give the task a title.'},h(C.TextInput,{id:'p-title',placeholder:'What needs to happen?'})),h(C.Field,{label:'Due',hint:'optional',htmlFor:'p-due'},h(C.DateInput,{id:'p-due',defaultValue:'2026-10-23',onClear:function(){}}))));
+</script>
+</body>
+</html>

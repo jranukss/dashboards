@@ -1,0 +1,12 @@
+<!-- @dsCard group="Organisms" height=320 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>BoardColumn — preview</title></head>
+<body style="margin:0">
+<div id="root" class="cc-root" style="padding:16px;background:var(--bg);min-height:100vh"></div>
+<script>
+  var C = window.CC, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{maxWidth:300}},h(C.BoardColumn,{status:'review',count:2},h(C.TaskCard,{title:'Fix the add function in calc.py',status:'review',claude:true,action:'open'}),h(C.TaskCard,{title:'Add a multiply function',status:'review',claude:true,action:'open'}))));
+</script>
+</body>
+</html>

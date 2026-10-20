@@ -1,0 +1,15 @@
+# Segmented
+
+A one-of-few choice shown as joined buttons.
+
+**Level:** Molecule
+
+**Use:** Priority (None · Low · Medium · High, Q-012), Runs in, Open in Claude uses, Theme. Up to four options.
+
+**Avoid:** More than four options: use `Select`.
+
+**You provide:** `options` `[{value, label}]`, `value` or `defaultValue`, `onChange`, `label` for the group, `disabled`.
+
+**States:** Default, hover, focus, selected (raised, with a check), disabled, light and dark; under 400px it fills the width.
+
+**Accessibility:** `role="radiogroup"` named by `label`; one tab stop, arrow keys move and select (roving tabindex); each option 44px tall.

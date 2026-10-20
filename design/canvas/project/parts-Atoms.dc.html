@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Atoms and foundations</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/cc/tokens.css">
+<link rel="stylesheet" href="ds/cc/components/bundle.css">
+<script src="ds/cc/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&amp;family=Geist:wght@400..700&amp;family=Geist+Mono:wght@400..600&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="cc-root" data-theme="{{theme}}" style="width: 1440px; height: 980px; box-sizing: border-box; padding: 48px; display: flex; flex-direction: column; gap: 28px; background: var(--bg)">
+  <header style="display: flex; align-items: baseline; gap: 16px">
+    <h1 class="display" style="margin: 0">Atoms</h1>
+    <span class="small" style="color: var(--muted)">Foundations and single elements. Everything else is built from these.</span>
+  </header>
+
+  <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px">
+    <section class="cc-card cc-panel">
+      <h2 class="overline" style="margin: 0; color: var(--muted)">Colour · signal and status</h2>
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+        <sc-for list="{{swatches}}" as="s" hint-placeholder-count="9">
+          <div style="display: flex; flex-direction: column; gap: 6px">
+            <span style="height: 44px; border-radius: 10px; border: 1px solid var(--line); background: {{s.css}}"></span>
+            <span class="mono-xs" style="color: var(--ink-2)">{{s.name}}</span>
+          </div>
+        </sc-for>
+      </div>
+    </section>
+
+    <section class="cc-card cc-panel">
+      <h2 class="overline" style="margin: 0; color: var(--muted)">Type</h2>
+      <div style="display: flex; flex-direction: column; gap: 10px">
+        <span class="display" style="color: var(--ink)">Playground</span>
+        <span class="title" style="color: var(--ink)">Archive Playground?</span>
+        <span class="heading" style="color: var(--ink)">Rest of today</span>
+        <span class="body" style="color: var(--ink-2)">When a Claude session stops to ask you something, it shows up here.</span>
+        <span class="caption" style="color: var(--muted)">From Google Calendar · updated 4 min ago</span>
+        <span class="overline" style="color: var(--muted)">Projects</span>
+        <span class="mono" style="color: var(--ink-2)">C:\Users\Juan Ramirez\Documents</span>
+      </div>
+    </section>
+
+    <section class="cc-card cc-panel">
+      <h2 class="overline" style="margin: 0; color: var(--muted)">Icons</h2>
+      <div style="display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 14px; color: var(--ink)">
+        <sc-for list="{{icons}}" as="i" hint-placeholder-count="29">
+          <span title="{{i}}" style="display: inline-flex; justify-content: center">
+            <x-import component-from-global-scope="CC.Icon" name="{{i}}" size="{{twenty}}"></x-import>
+          </span>
+        </sc-for>
+      </div>
+    </section>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px">
+    <section class="cc-card cc-panel">
+      <h2 class="overline" style="margin: 0; color: var(--muted)">Button · IconButton</h2>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px">
+        <x-import component-from-global-scope="CC.Button" variant="primary" icon="plus">Add task</x-import>
+        <x-import component-from-global-scope="CC.Button" icon="archive">Archive project</x-import>
+        <x-import component-from-global-scope="CC.Button" variant="ghost">Cancel</x-import>
+        <x-import component-from-global-scope="CC.Button" variant="danger" icon="trash">Delete project</x-import>
+        <x-import component-from-global-scope="CC.Button" icon="play" loading="{{yes}}">Start in Claude</x-import>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+        <x-import component-from-global-scope="CC.Button" size="sm" variant="primary" icon="chat">Respond</x-import>
+        <x-import component-from-global-scope="CC.Button" size="sm" icon="chat">Open conversation</x-import>
+        <x-import component-from-global-scope="CC.Button" size="sm" icon="play">Start in Claude</x-import>
+        <x-import component-from-global-scope="CC.IconButton" icon="close" label="Close" variant="ghost"></x-import>
+        <x-import component-from-global-scope="CC.IconButton" icon="refresh" label="Refresh"></x-import>
+        <x-import component-from-global-scope="CC.IconButton" icon="settings" label="Settings"></x-import>
+      </div>
+    </section>
+
+    <section class="cc-card cc-panel">
+      <h2 class="overline" style="margin: 0; color: var(--muted)">StatusBadge · Tag · ColorDot · LiveDot · Kbd</h2>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px">
+        <x-import component-from-global-scope="CC.StatusBadge" status="pending"></x-import>
+        <x-import component-from-global-scope="CC.StatusBadge" status="progress"></x-import>
+        <x-import component-from-global-scope="CC.StatusBadge" status="waiting"></x-import>
+        <x-import component-from-global-scope="CC.StatusBadge" status="review"></x-import>
+        <x-import component-from-global-scope="CC.StatusBadge" status="done"></x-import>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center">
+        <x-import component-from-global-scope="CC.Tag" tone="claude">Claude</x-import>
+        <x-import component-from-global-scope="CC.Tag" tone="outline" mono="{{yes}}">CLAUDE.md</x-import>
+        <x-import component-from-global-scope="CC.Tag" tone="accent" icon="clock">Due Tuesday</x-import>
+        <x-import component-from-global-scope="CC.ColorDot" color="cobalt" size="{{twelve}}"></x-import>
+        <x-import component-from-global-scope="CC.ColorDot" color="violet" size="{{twelve}}"></x-import>
+        <x-import component-from-global-scope="CC.ColorDot" color="green" size="{{twelve}}"></x-import>
+        <x-import component-from-global-scope="CC.ColorDot" color="amber" size="{{twelve}}"></x-import>
+        <x-import component-from-global-scope="CC.ColorDot" color="rose" size="{{twelve}}"></x-import>
+        <x-import component-from-global-scope="CC.ColorDot" color="teal" size="{{twelve}}"></x-import>
+        <x-import component-from-global-scope="CC.LiveDot" tone="progress"></x-import>
+        <x-import component-from-global-scope="CC.LiveDot" tone="waiting"></x-import>
+        <x-import component-from-global-scope="CC.Kbd">Ctrl K</x-import>
+      </div>
+    </section>
+  </div>
+
+  <section class="cc-card cc-panel">
+    <h2 class="overline" style="margin: 0; color: var(--muted)">TextInput (invalid) · TextArea · Select · DateInput · SwatchGroup</h2>
+    <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; align-items: start">
+      <x-import component-from-global-scope="CC.Field" label="Title" html-for="a-title" error="Give the task a title."><x-import component-from-global-scope="CC.TextInput" id="a-title" placeholder="What needs to happen?"></x-import></x-import>
+      <x-import component-from-global-scope="CC.TextArea" aria-label="Details" rows="{{two}}" placeholder="Anything that helps whoever picks this up"></x-import>
+      <x-import component-from-global-scope="CC.Select" aria-label="Project" options="{{projectNames}}"></x-import>
+      <div style="display: flex; flex-direction: column; gap: 12px">
+        <x-import component-from-global-scope="CC.DateInput" aria-label="Due" default-value="2026-10-23"></x-import>
+        <x-import component-from-global-scope="CC.SwatchGroup" default-value="green"></x-import>
+      </div>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":980}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const names = ['accent', 'ink', 'bg', 'status-pending', 'status-progress', 'status-waiting', 'status-review', 'status-done', 'danger'];
+    return {
+      yes: true,
+      two: 2,
+      twelve: 12,
+      twenty: 20,
+      theme: this.props.theme ?? 'light',
+      swatches: names.map((n) => ({ name: n, css: 'var(--' + n + ')' })),
+      icons: (window.CC && window.CC.icons) || ['home', 'plus', 'play', 'spark', 'calendar', 'folder', 'check', 'trash', 'chat', 'archive'],
+      projectNames: ['Dashboards', 'Playground', 'countit']
+    };
+  }
+}
+</script>
+</body>
+</html>

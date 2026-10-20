@@ -1,0 +1,12 @@
+<!-- @dsCard group="Templates" height=420 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>AppShell — preview</title></head>
+<body style="margin:0">
+<div id="root" class="cc-root" style="padding:16px;background:var(--bg);min-height:100vh"></div>
+<script>
+  var C = window.CC, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{height:380,overflow:'hidden',borderRadius:14,border:'1px solid var(--line)'}},h(C.AppShell,{sidebar:h(C.Sidebar,{active:'home',projects:[{id:'p1',name:'Dashboards',color:'cobalt',count:1},{id:'p2',name:'Playground',color:'green',count:5}]})},h(C.PageHeader,{eyebrow:'Saturday, October 17',title:'Good afternoon, Juan',actions:h(C.Button,{variant:'primary',icon:'plus'},'Add task')}),h(C.CommandTrigger,{}))));
+</script>
+</body>
+</html>

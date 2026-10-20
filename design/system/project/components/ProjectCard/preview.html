@@ -1,0 +1,12 @@
+<!-- @dsCard group="Organisms" height=200 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>ProjectCard — preview</title></head>
+<body style="margin:0">
+<div id="root" class="cc-root" style="padding:16px;background:var(--bg);min-height:100vh"></div>
+<script>
+  var C = window.CC, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{display:'grid',gridTemplateColumns:'repeat(3,minmax(0,1fr))',gap:12}},h(C.ProjectCard,{name:'Playground',color:'green',path:'Documents/command-center-playground',counts:{progress:1,review:4}}),h(C.ProjectCard,{name:'countit',color:'teal',path:'Finance/repos/countit',counts:{}}),h(C.ProjectCard,{name:'factory',color:'violet',path:'deep-agents/factory',counts:{done:3},hadTasks:true})));
+</script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+<!-- @dsCard group="Organisms" height=360 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>AttentionPanel — preview</title></head>
+<body style="margin:0">
+<div id="root" class="cc-root" style="padding:16px;background:var(--bg);min-height:100vh"></div>
+<script>
+  var C = window.CC, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:12,alignItems:'start'}},h(C.AttentionPanel,{items:[{title:'Wire Google Calendar through the connector',project:{name:'Dashboards',color:'cobalt'},question:'Which calendar should I read for the agenda: your work calendar or the personal one?',asked:'Asked 4 min ago'}]}),h(C.AttentionPanel,{items:[]})));
+</script>
+</body>
+</html>

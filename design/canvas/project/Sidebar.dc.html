@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Command Center · Sidebar</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<nav aria-label="Main" style="box-sizing: border-box; width: 100%; min-height: 900px; padding: 20px 16px; display: flex; flex-direction: column; gap: 4px; background: #FFFFFF; font-family: 'IBM Plex Sans', system-ui, sans-serif; color: #15171C">
+  <div style="display: flex; align-items: center; gap: 10px; padding: 0 8px 20px">
+    <span style="width: 28px; height: 28px; border-radius: 8px; background: #15171C; color: #FFFFFF; display: grid; place-items: center; font: 700 12px 'IBM Plex Sans', sans-serif">CC</span>
+    <span style="font-size: 16px; font-weight: 700">Command Center</span>
+  </div>
+
+  <sc-for list="{{nav}}" as="n" hint-placeholder-count="3">
+    <a href="{{n.href}}" aria-current="{{n.current}}" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 8px; border-radius: 8px; font-size: 14px; text-decoration: none; color: {{n.ink}}; background: {{n.bg}}; font-weight: {{n.weight}}">
+      <span style="flex: 1; min-width: 0">{{n.label}}</span>
+      <span style="font: 12px 'IBM Plex Mono', monospace; color: #5B616E">{{n.count}}</span>
+    </a>
+  </sc-for>
+
+  <div style="margin: 20px 8px 6px; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #5B616E">Notebooks</div>
+  <a href="WeeklySync.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 8px; border-radius: 8px; font-size: 14px; text-decoration: none; color: {{sync.ink}}; background: {{sync.bg}}; font-weight: {{sync.weight}}">
+    <span style="flex: 1; min-width: 0">Weekly sync notes</span>
+    <span style="font-size: 12px; color: #5B616E">due Tue</span>
+  </a>
+
+  <div style="margin: 20px 8px 6px; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #5B616E">Projects</div>
+  <sc-for list="{{projects}}" as="p" hint-placeholder-count="6">
+    <a href="ProjectBoard.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 8px; border-radius: 8px; font-size: 14px; text-decoration: none; color: #15171C; background: {{p.bg}}; font-weight: {{p.weight}}">
+      <span style="width: 9px; height: 9px; border-radius: 3px; flex: none; background: {{p.color}}"></span>
+      <span style="flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{p.name}}</span>
+      <span style="font: 12px 'IBM Plex Mono', monospace; color: #5B616E">{{p.count}}</span>
+    </a>
+  </sc-for>
+  <button type="button" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 8px; border: 0; border-radius: 8px; background: transparent; font: 14px 'IBM Plex Sans', sans-serif; color: #5B616E; text-align: left; cursor: pointer">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+    New project
+  </button>
+
+  <a href="ProjectArchived.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 40px; margin-top: 4px; padding: 0 8px; border-radius: 8px; font-size: 12px; font-weight: 600; text-decoration: none; color: #3D434F">
+    <span aria-hidden="true">{{archivedChevron}}</span>
+    <span style="flex: 1">Archived projects</span>
+    <span style="font: 12px 'IBM Plex Mono', monospace; font-weight: 400">1</span>
+  </a>
+  <sc-if value="{{archivedOpen}}" hint-placeholder-val="{{false}}">
+    <a href="ProjectArchived.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 8px; border-radius: 8px; font-size: 14px; font-weight: 600; text-decoration: none; color: #3D434F; background: #EEF2FD">
+      <span style="width: 9px; height: 9px; border-radius: 3px; flex: none; background: #2B59D9; opacity: 0.5"></span>
+      <span style="flex: 1">command-center</span>
+    </a>
+  </sc-if>
+
+  <div style="flex: 1"></div>
+  <div style="border-top: 1px solid #E2E4E9; padding: 12px 8px 0; display: flex; flex-direction: column; gap: 8px; font-size: 12px; color: #5B616E">
+    <span style="display: flex; align-items: center; gap: 8px"><span style="width: 8px; height: 8px; border-radius: 50%; background: #1C8A57"></span>Claude CLI connected · saving to data/</span>
+    <span style="display: flex; align-items: center; gap: 8px"><span style="width: 8px; height: 8px; border-radius: 50%; background: #1C8A57"></span>Google Calendar via connector</span>
+  </div>
+</nav>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"active":{"editor":"enum","options":["home","due","general","sync","project","archived"],"default":"home"},"$preview":{"width":248,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const active = this.props.active ?? 'home';
+    const on = { bg: '#EEF2FD', ink: '#1F44B0', weight: '600', current: 'page' };
+    const off = { bg: 'transparent', ink: '#15171C', weight: '400', current: 'false' };
+    const nav = [
+      { id: 'home', label: 'Home', count: '', href: 'Main.dc.html' },
+      { id: 'due', label: 'Due dates', count: '', href: 'DueDates.dc.html' },
+      { id: 'general', label: 'General tasks', count: '0', href: 'GeneralTasks.dc.html' }
+    ].map((n) => ({ ...n, ...(n.id === active ? on : off) }));
+    const projects = [
+      { name: 'Dashboards', color: '#2B59D9', count: '1' },
+      { name: 'Playground', color: '#1C8A57', count: '5' },
+      { name: 'countit', color: '#0E8A9A', count: '0' },
+      { name: 'factory', color: '#2B59D9', count: '0' },
+      { name: 'JobReservas Fisio', color: '#7A4FD6', count: '0' },
+      { name: 'repos', color: '#1C8A57', count: '0' }
+    ].map((p) => ({ ...p, bg: active === 'project' && p.name === 'Playground' ? '#EEF2FD' : 'transparent', weight: active === 'project' && p.name === 'Playground' ? '600' : '400' }));
+    return {
+      nav,
+      projects,
+      sync: active === 'sync' ? on : off,
+      archivedOpen: active === 'archived',
+      archivedChevron: active === 'archived' ? '⌄' : '›'
+    };
+  }
+}
+</script>
+</body>
+</html>

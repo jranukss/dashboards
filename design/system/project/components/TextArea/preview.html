@@ -1,0 +1,12 @@
+<!-- @dsCard group="Atoms" height=130 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>TextArea — preview</title></head>
+<body style="margin:0">
+<div id="root" class="cc-root" style="padding:16px;background:var(--bg);min-height:100vh"></div>
+<script>
+  var C = window.CC, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{maxWidth:420}},h(C.TextArea,{id:'p2','aria-label':'Details',rows:3,placeholder:'Anything that helps whoever picks this up'})));
+</script>
+</body>
+</html>

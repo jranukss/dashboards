@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dialogs and toasts</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/cc/tokens.css">
+<link rel="stylesheet" href="ds/cc/components/bundle.css">
+<script src="ds/cc/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&amp;family=Geist:wght@400..700&amp;family=Geist+Mono:wght@400..600&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="cc-root" data-theme="{{theme}}" style="width: 1440px; min-height: 1400px; box-sizing: border-box; padding: 48px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; align-items: start; background: var(--scrim)">
+
+  <div class="cc-dialog" role="dialog" aria-modal="true" aria-labelledby="at-h">
+    <div class="cc-dialog__head">
+      <div style="flex: 1; min-width: 0"><h2 id="at-h" class="cc-dialog__title title">Add task</h2></div>
+      <x-import component-from-global-scope="CC.IconButton" icon="close" label="Close" variant="ghost"></x-import>
+    </div>
+    <div class="cc-dialog__body">
+      <x-import component-from-global-scope="CC.Field" label="Title" html-for="at-title">
+        <x-import component-from-global-scope="CC.TextInput" id="at-title" placeholder="What needs to happen?"></x-import>
+      </x-import>
+      <x-import component-from-global-scope="CC.Field" label="Details" hint="optional" html-for="at-details">
+        <x-import component-from-global-scope="CC.TextArea" id="at-details" rows="{{three}}" placeholder="Anything that helps whoever picks this up"></x-import>
+      </x-import>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+        <x-import component-from-global-scope="CC.Field" label="Project" html-for="at-project">
+          <x-import component-from-global-scope="CC.Select" id="at-project" options="{{projectNames}}" default-value="Dashboards"></x-import>
+        </x-import>
+        <x-import component-from-global-scope="CC.Field" label="Due" hint="optional" html-for="at-due">
+          <x-import component-from-global-scope="CC.DateInput" id="at-due"></x-import>
+        </x-import>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <span class="small" style="font-weight: 600">Priority</span>
+        <x-import component-from-global-scope="CC.Segmented" label="Priority" default-value="none" options="{{priorities}}"></x-import>
+      </div>
+      <label for="at-claude" class="small" style="display: flex; gap: 12px; align-items: center; min-height: 44px; padding: 12px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-2); cursor: pointer">
+        <input id="at-claude" type="checkbox" style="width: 20px; height: 20px; flex: none; accent-color: var(--accent)">
+        <span><b style="color: var(--ink)">Start a Claude conversation for this task</b><br>Opens Claude desktop in the dashboards folder.</span>
+      </label>
+    </div>
+    <div class="cc-dialog__foot">
+      <x-import component-from-global-scope="CC.Button" variant="ghost">Cancel</x-import>
+      <x-import component-from-global-scope="CC.Button" variant="primary" icon="plus">Add task</x-import>
+    </div>
+  </div>
+
+  <div class="cc-dialog" role="dialog" aria-modal="true" aria-labelledby="np-h" aria-describedby="np-desc">
+    <div class="cc-dialog__head">
+      <div style="flex: 1; min-width: 0">
+        <h2 id="np-h" class="cc-dialog__title title">New project</h2>
+        <p id="np-desc" class="cc-dialog__desc small">A project is a folder. Claude runs there and reads its CLAUDE.md.</p>
+      </div>
+      <x-import component-from-global-scope="CC.IconButton" icon="close" label="Close" variant="ghost"></x-import>
+    </div>
+    <div class="cc-dialog__body">
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <div style="display: flex; gap: 8px; align-items: flex-end">
+          <x-import component-from-global-scope="CC.Field" label="Folder" hint="where the work lives" html-for="np-folder" style="flex: 1; min-width: 0">
+            <x-import component-from-global-scope="CC.TextInput" id="np-folder" default-value="C:\Users\Juan Ramirez\Documents\deep-agents\factory" class="mono"></x-import>
+          </x-import>
+          <x-import component-from-global-scope="CC.Button" icon="folder">Browse</x-import>
+        </div>
+        <span class="caption" style="color: var(--muted)">Folders Claude has worked in</span>
+        <div role="list" style="display: flex; flex-direction: column; gap: 2px">
+          <button type="button" role="listitem" class="cc-nav cc-focus mono" style="font-size: 12px">Documents\deep-agents\factory</button>
+          <button type="button" role="listitem" class="cc-nav cc-focus mono" style="font-size: 12px">Documents\JobReservas Fisio\api</button>
+        </div>
+      </div>
+      <x-import component-from-global-scope="CC.Field" label="Name" html-for="np-name">
+        <x-import component-from-global-scope="CC.TextInput" id="np-name" default-value="factory" placeholder="Taken from the folder name" maxlength="60"></x-import>
+      </x-import>
+      <x-import component-from-global-scope="CC.SwatchGroup" default-value="amber"></x-import>
+      <x-import component-from-global-scope="CC.Field" label="Instructions for Claude" hint="optional, saved as CLAUDE.md" html-for="np-claude">
+        <x-import component-from-global-scope="CC.TextArea" id="np-claude" rows="{{three}}" placeholder="What this project is, how to work in it, what to avoid"></x-import>
+      </x-import>
+    </div>
+    <div class="cc-dialog__foot">
+      <x-import component-from-global-scope="CC.Button" variant="ghost">Cancel</x-import>
+      <x-import component-from-global-scope="CC.Button" variant="primary">Create project</x-import>
+    </div>
+  </div>
+
+  <div class="cc-dialog" role="dialog" aria-modal="true" aria-labelledby="mo-title" aria-describedby="mo-desc">
+    <div class="cc-dialog__head">
+      <div style="flex: 1; min-width: 0">
+        <h2 id="mo-title" class="cc-dialog__title title">Start “Add a multiply function” in Claude</h2>
+        <p id="mo-desc" class="cc-dialog__desc small">Claude reads this folder’s CLAUDE.md first.</p>
+      </div>
+      <x-import component-from-global-scope="CC.IconButton" icon="close" label="Close" variant="ghost"></x-import>
+    </div>
+    <div class="cc-dialog__body">
+      <x-import component-from-global-scope="CC.Field" label="Prompt" hint="the task's title and details; edit it if you like" html-for="mo-prompt">
+        <x-import component-from-global-scope="CC.TextArea" id="mo-prompt" rows="{{four}}" default-value="{{prompt}}"></x-import>
+      </x-import>
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <span class="small" style="font-weight: 600">Runs in</span>
+        <x-import component-from-global-scope="CC.Segmented" label="Runs in" default-value="background" options="{{where}}"></x-import>
+      </div>
+      <div class="small" style="display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); color: var(--ink-2)">
+        <span style="display: flex; gap: 10px; align-items: center"><x-import component-from-global-scope="CC.Icon" name="folder"></x-import><span class="mono" style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">Documents\command-center-playground</span></span>
+        <span><b style="color: var(--ink)">Accept edits:</b> Claude can edit files; anything else that needs approval is refused.</span>
+      </div>
+    </div>
+    <div class="cc-dialog__foot">
+      <x-import component-from-global-scope="CC.Button" variant="ghost">Cancel</x-import>
+      <x-import component-from-global-scope="CC.Button" variant="primary" icon="play">Start in Claude</x-import>
+    </div>
+  </div>
+
+  <div class="cc-dialog" role="dialog" aria-modal="true" aria-labelledby="ar-title" aria-describedby="ar-desc">
+    <div class="cc-dialog__head">
+      <div style="flex: 1; min-width: 0">
+        <h2 id="ar-title" class="cc-dialog__title title">Archive Playground?</h2>
+        <p id="ar-desc" class="cc-dialog__desc small">It leaves the sidebar, Home and Due dates. Nothing is deleted, and you can unarchive it from Archived projects.</p>
+      </div>
+      <x-import component-from-global-scope="CC.IconButton" icon="close" label="Close" variant="ghost"></x-import>
+    </div>
+    <div class="cc-dialog__body">
+      <ul class="small" style="margin: 0; padding: 12px 12px 12px 32px; border-radius: 10px; background: var(--surface-2); color: var(--ink-2); display: flex; flex-direction: column; gap: 4px">
+        <li>5 open tasks stay as they are</li>
+        <li>1 background run stops now; its conversation is kept.</li>
+        <li>1 conversation in the Claude desktop app keeps running there.</li>
+        <li>1 task is due in the next 7 days and leaves Due dates.</li>
+      </ul>
+    </div>
+    <div class="cc-dialog__foot">
+      <x-import component-from-global-scope="CC.Button" variant="ghost">Cancel</x-import>
+      <x-import component-from-global-scope="CC.Button" variant="primary" icon="archive">Archive project</x-import>
+    </div>
+  </div>
+
+  <div class="cc-dialog" role="dialog" aria-modal="true" aria-label="Command bar">
+    <div style="display: flex; align-items: center; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--line)">
+      <span style="color: var(--accent); display: inline-flex">
+        <x-import component-from-global-scope="CC.Icon" name="spark" size="{{eighteen}}"></x-import>
+      </span>
+      <label class="cc-sr" for="cmd-input">Tell Claude what to do</label>
+      <input id="cmd-input" class="cc-focus" value="add a task to Dashboards: hook up calendar, due Friday" style="flex: 1; min-width: 0; min-height: 44px; border: 0; border-radius: 8px; background: transparent; color: var(--ink); font: 500 15px var(--font-sans)">
+      <x-import component-from-global-scope="CC.Kbd">Esc</x-import>
+    </div>
+    <div class="cc-dialog__body" style="gap: 12px">
+      <span class="overline" style="color: var(--muted)">Claude understood</span>
+      <dl class="small" style="margin: 0; display: grid; grid-template-columns: 80px 1fr; gap: 10px 12px; align-items: center">
+        <dt style="color: var(--muted)">Command</dt>
+        <dd style="margin: 0"><x-import component-from-global-scope="CC.Tag" tone="accent" icon="plus">Add task</x-import></dd>
+        <dt style="color: var(--muted)">Title</dt>
+        <dd style="margin: 0; color: var(--ink); font-weight: 600">Hook up calendar</dd>
+        <dt style="color: var(--muted)">Project</dt>
+        <dd style="margin: 0; display: flex; align-items: center; gap: 8px; color: var(--ink)"><x-import component-from-global-scope="CC.ColorDot" color="cobalt" size="{{eight}}"></x-import>Dashboards</dd>
+        <dt style="color: var(--muted)">Due</dt>
+        <dd class="cc-mono" style="margin: 0; color: var(--ink)">Fri, Oct 23</dd>
+      </dl>
+    </div>
+    <div class="cc-dialog__foot" style="justify-content: space-between; align-items: center">
+      <span class="caption" style="color: var(--muted); display: flex; align-items: center; gap: 6px"><x-import component-from-global-scope="CC.Kbd">Enter</x-import> to add task</span>
+      <x-import component-from-global-scope="CC.Button" variant="primary" icon="plus">Add task</x-import>
+    </div>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 12px">
+    <span class="overline" style="color: var(--on-claude); opacity: .8">Toasts</span>
+    <x-import component-from-global-scope="CC.Toast" tone="success" action="Undo">Archived Playground</x-import>
+    <x-import component-from-global-scope="CC.Toast" tone="success" action="View">Task added to Dashboards · Pending</x-import>
+    <x-import component-from-global-scope="CC.Toast" tone="success">Saved CLAUDE.md</x-import>
+    <x-import component-from-global-scope="CC.Toast" tone="info">Loaded newer data saved in another tab</x-import>
+    <x-import component-from-global-scope="CC.Toast" tone="warning" action="Respond">Claude needs an answer in Dashboards</x-import>
+    <x-import component-from-global-scope="CC.Toast" tone="warning" action="Respond">Claude needs answers in 3 tasks</x-import>
+    <x-import component-from-global-scope="CC.Toast" tone="success" action="Undo" shortcut="Ctrl Z">Deleted “1:1 with Kevin”</x-import>
+    <p class="caption" style="margin: 0; color: var(--on-claude); opacity: .85">One at a time. Toasts with an action stay until closed or replaced (Ctrl+Z runs Undo). The question toast steps aside for short toasts and comes back, waits behind toasts that have an action, and merges with other questions (Q-046, Q-047, Q-050).</p>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":1400}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      yes: true,
+      three: 3,
+      four: 4,
+      eight: 8,
+      eighteen: 18,
+      theme: this.props.theme ?? 'light',
+      projectNames: ['No project (general)', 'countit', 'Dashboards', 'factory', 'JobReservas Fisio', 'Playground', 'repos'],
+      priorities: [{ value: 'none', label: 'None' }, { value: 'low', label: 'Low' }, { value: 'medium', label: 'Medium' }, { value: 'high', label: 'High' }],
+      prompt: 'Add a multiply function\n\nMirror add() in calc.py and cover it with tests.',
+      where: [{ value: 'desktop', label: 'Claude desktop app' }, { value: 'background', label: 'In the background' }]
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+<!-- @dsCard group="Molecules" height=150 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>StatTile — preview</title></head>
+<body style="margin:0">
+<div id="root" class="cc-root" style="padding:16px;background:var(--bg);min-height:100vh"></div>
+<script>
+  var C = window.CC, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{display:'grid',gridTemplateColumns:'repeat(5,minmax(0,1fr))',gap:12}},h(C.StatTile,{status:'pending',count:2}),h(C.StatTile,{status:'progress',count:2}),h(C.StatTile,{status:'waiting',count:1}),h(C.StatTile,{status:'review',count:4}),h(C.StatTile,{status:'done',count:0,label:'Done · 7 days',srLabel:'Done in the last 7 days'})));
+</script>
+</body>
+</html>

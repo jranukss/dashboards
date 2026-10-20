@@ -1,0 +1,12 @@
+<!-- @dsCard group="Molecules" height=240 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>MeetingRow — preview</title></head>
+<body style="margin:0">
+<div id="root" class="cc-root" style="padding:16px;background:var(--bg);min-height:100vh"></div>
+<script>
+  var C = window.CC, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{maxWidth:380,display:'flex',flexDirection:'column',gap:12}},h(C.MeetingRow,{next:true,startsIn:'in 25 min',time:'14:30',end:'15:00',title:'Client Portal sync',meta:'4 attendees · Google Meet',joinUrl:'https://meet.google.com'}),h('div',null,h(C.MeetingRow,{time:'17:30',title:'Design review',meta:'30 min · Google Meet',joinUrl:'https://meet.google.com'}),h(C.MeetingRow,{time:'21:30',title:'Sprint planning',meta:'1 h · Room 2B'}))));
+</script>
+</body>
+</html>

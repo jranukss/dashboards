@@ -1,0 +1,12 @@
+<!-- @dsCard group="Organisms" height=180 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>PageHeader — preview</title></head>
+<body style="margin:0">
+<div id="root" class="cc-root" style="padding:16px;background:var(--bg);min-height:100vh"></div>
+<script>
+  var C = window.CC, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h(C.PageHeader,{crumbs:[{label:'Home',href:'#'},{label:'Projects'}],title:'Playground',color:'green',meta:h(React.Fragment,null,h('span',{className:'mono'},'C:\\Users\\Juan Ramirez\\Documents\\command-center-playground'),h(C.Tag,{tone:'outline',mono:true,icon:'plus'},'CLAUDE.md')),actions:h(React.Fragment,null,h(C.Button,{variant:'primary',icon:'plus'},'Add task'),h(C.Button,{icon:'play'},'Run task with Claude'),h(C.Button,{icon:'archive'},'Archive'))}));
+</script>
+</body>
+</html>

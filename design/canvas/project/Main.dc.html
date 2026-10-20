@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Command Center · Home</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#F4F5F7}
+a{color:#2B59D9}a:hover{color:#1F44B0}
+</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; align-items: stretch; min-height: 100vh; background: #F4F5F7; font-family: 'IBM Plex Sans', system-ui, sans-serif; color: #15171C">
+  <div style="flex: 1 1 248px; max-width: 100%; background: #FFFFFF; border-right: 1px solid #E2E4E9">
+    <dc-import name="Sidebar" active="home" hint-size="248px,900px"></dc-import>
+  </div>
+
+  <main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 28px 32px; display: flex; flex-direction: column; gap: 20px">
+    <header style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px">
+      <div style="flex: 1 1 280px; display: flex; flex-direction: column; gap: 6px">
+        <div style="font-size: 13px; color: #5B616E">Saturday, October 17 · 14:05</div>
+        <h1 style="margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -0.01em">Good afternoon, Juan</h1>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px">
+        <button type="button" style="display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px; border: 0; border-radius: 10px; background: #2B59D9; color: #FFFFFF; font: 600 14px 'IBM Plex Sans', sans-serif; cursor: pointer">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          Add task
+        </button>
+        <button type="button" style="display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px; border: 1px solid #D5D8DF; border-radius: 10px; background: #FFFFFF; color: #15171C; font: 600 14px 'IBM Plex Sans', sans-serif; cursor: pointer">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M7 5l12 7-12 7z"/></svg>
+          Run task with Claude
+        </button>
+      </div>
+    </header>
+
+    <button type="button" style="display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 16px; border: 1px solid #D5D8DF; border-radius: 12px; background: #FFFFFF; color: #3D434F; font: 400 15px 'IBM Plex Sans', sans-serif; text-align: left; cursor: pointer">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2B59D9" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8"/></svg>
+      <span style="flex: 1; min-width: 0">Tell Claude what to do: “add a task to Dashboards: hook up calendar, due Friday”</span>
+      <kbd style="border: 1px solid #D5D8DF; border-radius: 6px; padding: 2px 6px; font: 12px 'IBM Plex Mono', monospace; color: #5B616E">Ctrl K</kbd>
+    </button>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+      <div style="flex: 999 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 24px">
+        <section style="background: #FFFFFF; border: 1px solid #E2E4E9; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 14px">
+          <div style="display: flex; align-items: baseline; gap: 10px">
+            <span style="width: 10px; height: 10px; border-radius: 50%; background: #E07A12; align-self: center"></span>
+            <h2 style="margin: 0; font-size: 16px; font-weight: 700">Waiting for you</h2>
+            <span style="font-size: 13px; color: #5B616E">Nothing needs you right now</span>
+          </div>
+          <p style="margin: 0; background: #F4F5F7; border-radius: 10px; padding: 12px 16px; font-size: 14px; line-height: 1.5; color: #3D434F">When a Claude session stops to ask you something, it shows up here and you get a notification.</p>
+        </section>
+
+        <section style="display: flex; flex-direction: column; gap: 12px">
+          <h2 style="margin: 0; font-size: 16px; font-weight: 700">All tasks</h2>
+          <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
+            <sc-for list="{{stats}}" as="st" hint-placeholder-count="5">
+              <div style="background: #FFFFFF; border: 1px solid #E2E4E9; border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px">
+                <span style="align-self: flex-start; border-radius: 6px; padding: 2px 8px; font-size: 12px; font-weight: 600; background: {{st.bg}}; color: {{st.ink}}">{{st.label}}</span>
+                <span style="font: 500 30px 'IBM Plex Mono', monospace">{{st.n}}</span>
+              </div>
+            </sc-for>
+          </div>
+        </section>
+
+        <section style="display: flex; flex-direction: column; gap: 12px">
+          <div style="display: flex; align-items: baseline; gap: 10px">
+            <h2 style="margin: 0; font-size: 16px; font-weight: 700">Projects</h2>
+            <span style="font-size: 13px; color: #5B616E">Bars show tasks by status</span>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+            <sc-for list="{{projects}}" as="p" hint-placeholder-count="6">
+              <a href="ProjectBoard.dc.html" style="display: flex; flex-direction: column; gap: 12px; background: #FFFFFF; border: 1px solid #E2E4E9; border-radius: 14px; padding: 16px; color: #15171C; text-decoration: none">
+                <span style="display: flex; align-items: center; gap: 10px; min-width: 0">
+                  <span style="width: 10px; height: 10px; border-radius: 3px; flex: none; background: {{p.color}}"></span>
+                  <span style="font-weight: 700; font-size: 15px">{{p.name}}</span>
+                  <span style="margin-left: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 12px 'IBM Plex Mono', monospace; color: #5B616E">{{p.path}}</span>
+                </span>
+                <span style="display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: #EBEDF1">
+                  <span style="width: {{p.progress}}; background: #2B59D9"></span>
+                  <span style="width: {{p.review}}; background: #7A4FD6"></span>
+                  <span style="width: {{p.pending}}; background: #B9BEC8"></span>
+                </span>
+                <span style="font-size: 13px; color: #3D434F">{{p.summary}}</span>
+              </a>
+            </sc-for>
+          </div>
+        </section>
+      </div>
+
+      <aside style="flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 24px">
+        <section style="background: #FFFFFF; border: 1px solid #E2E4E9; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 14px">
+          <div style="display: flex; align-items: center; gap: 10px">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+            <h2 style="margin: 0; flex: 1; font-size: 16px; font-weight: 700">Rest of today</h2>
+            <button type="button" aria-label="Refresh calendar" style="width: 44px; height: 44px; border: 1px solid #D5D8DF; border-radius: 10px; background: #FFFFFF; display: grid; place-items: center; cursor: pointer">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#15171C" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg>
+            </button>
+          </div>
+          <div style="background: #15171C; color: #FFFFFF; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+            <div style="display: flex; align-items: center; gap: 10px">
+              <span style="background: #2B59D9; border-radius: 6px; padding: 2px 8px; font-size: 13px; font-weight: 600">in 25 min</span>
+              <span style="font: 14px 'IBM Plex Mono', monospace; color: #D5D8DF">14:30 – 15:00</span>
+            </div>
+            <div style="font-size: 18px; font-weight: 700">Client Portal sync</div>
+            <div style="font-size: 13px; color: #D5D8DF">4 attendees · Google Meet</div>
+            <a href="https://meet.google.com" style="align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 10px; background: #FFFFFF; color: #15171C; font-weight: 600; font-size: 14px; text-decoration: none">Join</a>
+          </div>
+          <sc-for list="{{meetings}}" as="m" hint-placeholder-count="3">
+            <div style="display: flex; align-items: center; gap: 16px; border-top: 1px solid #EEF0F3; padding-top: 12px">
+              <span style="font: 14px 'IBM Plex Mono', monospace; color: #3D434F">{{m.time}}</span>
+              <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+                <span style="font-size: 14px; font-weight: 600">{{m.title}}</span>
+                <span style="font-size: 12px; color: #5B616E">{{m.meta}}</span>
+              </span>
+              <sc-if value="{{m.join}}" hint-placeholder-val="{{true}}">
+                <a href="https://meet.google.com" style="font-size: 14px; font-weight: 600; color: #2B59D9; text-decoration: none; padding: 10px 4px">Join</a>
+              </sc-if>
+            </div>
+          </sc-for>
+          <div style="font-size: 12px; color: #5B616E">From Google Calendar · updated 4 min ago · refreshes every 10 min</div>
+        </section>
+
+        <section style="background: #FFFFFF; border: 1px solid #E2E4E9; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 10px">
+          <h2 style="margin: 0; font-size: 16px; font-weight: 700">Pull requests</h2>
+          <p style="margin: 0; font-size: 14px; color: #3D434F">No open pull requests.</p>
+        </section>
+
+        <section style="background: #FFFFFF; border: 1px solid #E2E4E9; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 12px">
+          <div style="display: flex; align-items: center; gap: 10px">
+            <span style="width: 10px; height: 10px; border-radius: 50%; background: #2B59D9; box-shadow: 0 0 0 4px #E3EBFF"></span>
+            <h2 style="margin: 0; font-size: 16px; font-weight: 700">Claude is working on</h2>
+          </div>
+          <div style="border-top: 1px solid #EEF0F3; padding-top: 12px; display: flex; flex-direction: column; gap: 4px">
+            <span style="font-size: 14px; font-weight: 600">Make average() safe for empty lists</span>
+            <span style="font-size: 12px; color: #5B616E">Playground · Starting Claude · 1 d ago</span>
+          </div>
+        </section>
+      </aside>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1180}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      stats: [
+        { label: 'Pending', n: 1, bg: '#EEF0F3', ink: '#3D434F' },
+        { label: 'In progress', n: 1, bg: '#E3EBFF', ink: '#1F44B0' },
+        { label: 'Waiting for you', n: 0, bg: '#FFE9D1', ink: '#8A4300' },
+        { label: 'In review', n: 4, bg: '#EFE6FF', ink: '#5B2DB0' },
+        { label: 'Done', n: 0, bg: '#E1F3EA', ink: '#1C6B45' }
+      ],
+      projects: [
+        { name: 'Dashboards', color: '#2B59D9', path: 'Documents/dashboards', progress: '0%', review: '0%', pending: '100%', summary: '1 pending' },
+        { name: 'Playground', color: '#1C8A57', path: 'Documents/command-center-playground', progress: '20%', review: '80%', pending: '0%', summary: '1 in progress · 4 in review' },
+        { name: 'countit', color: '#0E8A9A', path: 'repos/countit', progress: '0%', review: '0%', pending: '0%', summary: 'All done' },
+        { name: 'factory', color: '#2B59D9', path: 'deep-agents/factory', progress: '0%', review: '0%', pending: '0%', summary: 'All done' },
+        { name: 'JobReservas Fisio', color: '#7A4FD6', path: 'Documents/JobReservas Fisio', progress: '0%', review: '0%', pending: '0%', summary: 'All done' },
+        { name: 'repos', color: '#1C8A57', path: 'Finance/repos', progress: '0%', review: '0%', pending: '0%', summary: 'All done' }
+      ],
+      meetings: [
+        { time: '17:30', title: 'Design review', meta: '30 min · Google Meet', join: true },
+        { time: '20:00', title: '1:1 with [MANAGER]', meta: '30 min · Google Meet', join: true },
+        { time: '21:30', title: 'Sprint planning', meta: '1 h · Room 2B', join: false }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

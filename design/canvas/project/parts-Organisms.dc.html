@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Organisms</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/cc/tokens.css">
+<link rel="stylesheet" href="ds/cc/components/bundle.css">
+<script src="ds/cc/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&amp;family=Geist:wght@400..700&amp;family=Geist+Mono:wght@400..600&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="cc-root" data-theme="{{theme}}" style="width: 1440px; height: 1500px; box-sizing: border-box; padding: 48px; display: flex; flex-direction: column; gap: 28px; background: var(--bg)">
+  <header style="display: flex; align-items: baseline; gap: 16px">
+    <h1 class="display" style="margin: 0">Organisms</h1>
+    <span class="small" style="color: var(--muted)">Self-contained regions of a screen. Pages are made of these.</span>
+  </header>
+
+  <div style="display: flex; gap: 24px; align-items: flex-start">
+    <div style="flex: none; width: 264px; height: 660px; display: flex; border-radius: 14px; overflow: hidden; border: 1px solid var(--line)">
+      <x-import component-from-global-scope="CC.Sidebar" active="playground" archived-open="{{yes}}" nav="{{nav}}" notebooks="{{notebooks}}" projects="{{projects}}" archived="{{archived}}" status="{{conn}}" style="width: 100%"></x-import>
+    </div>
+
+    <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+      <x-import component-from-global-scope="CC.PageHeader" crumbs="{{crumbs}}" title="Playground" color="green"></x-import>
+      <x-import component-from-global-scope="CC.Banner" title="Archived Oct 17." icon="archive">Hidden from the sidebar, Home and Due dates. Nothing was deleted.</x-import>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+        <x-import component-from-global-scope="CC.ProjectCard" name="Playground" color="green" path="Documents/command-center-playground" counts="{{c1}}"></x-import>
+        <x-import component-from-global-scope="CC.ProjectCard" name="Dashboards" color="cobalt" path="Documents/dashboards" counts="{{c2}}"></x-import>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start">
+        <x-import component-from-global-scope="CC.AttentionPanel" items="{{waiting}}"></x-import>
+        <x-import component-from-global-scope="CC.AttentionPanel" items="{{none}}"></x-import>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start">
+        <x-import component-from-global-scope="CC.ClientNotes" client="Acme Corp" notes="{{acme}}"></x-import>
+        <x-import component-from-global-scope="CC.ClientNotes" client="Umbrella Health" notes="{{none}}"></x-import>
+      </div>
+    </div>
+
+    <div style="flex: none; width: 380px; display: flex; flex-direction: column; gap: 20px">
+      <x-import component-from-global-scope="CC.AgendaPanel" meetings="{{meetings}}" source="From Google Calendar · updated 4 min ago"></x-import>
+      <x-import component-from-global-scope="CC.ClaudeWorkingPanel" items="{{working}}"></x-import>
+      <x-import component-from-global-scope="CC.ClaudeWorkingPanel" items="{{none}}"></x-import>
+    </div>
+  </div>
+
+  <div style="display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 20px; align-items: start">
+    <div style="min-width: 0; display: flex; flex-direction: column; gap: 10px">
+      <h2 class="overline" style="margin: 0; color: var(--muted)">Board · BoardColumn</h2>
+      <x-import component-from-global-scope="CC.Board" columns="{{columns}}"></x-import>
+    </div>
+    <div style="min-width: 0; display: flex; flex-direction: column; gap: 10px">
+      <h2 class="overline" style="margin: 0; color: var(--muted)">ChatPanel</h2>
+      <x-import component-from-global-scope="CC.ChatPanel" title="Assistant" placeholder="What happened?" input-id="o-chat" messages="{{messages}}"></x-import>
+    </div>
+    <div style="min-width: 0; display: flex; flex-direction: column; gap: 10px">
+      <h2 class="overline" style="margin: 0; color: var(--muted)">Dialog · Drawer</h2>
+      <x-import component-from-global-scope="CC.Dialog" inline="{{yes}}" title="Archive Playground?" description="Nothing is deleted. Unarchive it any time from Archived projects."></x-import>
+      <x-import component-from-global-scope="CC.Drawer" inline="{{yes}}" title="Make average() safe for empty lists">
+        <p class="small" style="margin: 0; color: var(--ink-2)">The task drawer holds details, the Claude conversation, session and history. Its states are on the Redesign page (Task drawer states).</p>
+      </x-import>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":1500}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      yes: true,
+      theme: this.props.theme ?? 'light',
+      nav: [
+        { id: 'home', label: 'Home', icon: 'home' },
+        { id: 'due', label: 'Due dates', icon: 'calendar', meta: 1, metaTone: 'danger' },
+        { id: 'general', label: 'General tasks', icon: 'list', meta: 2 }
+      ],
+      notebooks: [{ id: 'sync', label: 'Weekly sync notes', meta: 'due Tue' }],
+      projects: [
+        { id: 'dashboards', name: 'Dashboards', color: 'cobalt', count: 2 },
+        { id: 'playground', name: 'Playground', color: 'green', count: 5 },
+        { id: 'countit', name: 'countit', color: 'teal', count: 0 },
+        { id: 'jobreservas', name: 'JobReservas Fisio', color: 'violet', count: 0 }
+      ],
+      archived: [{ id: 'command-center', name: 'command-center', color: 'cobalt' }],
+      conn: [{ label: 'Claude CLI connected', href: 'v2-Settings.dc.html' }, { label: 'Google Calendar via connector', href: 'v2-Settings.dc.html' }],
+      crumbs: [{ label: 'Home', href: '#' }, { label: 'Projects' }],
+      c1: { progress: 1, review: 4 },
+      c2: { pending: 1, waiting: 1 },
+      waiting: [{ title: 'Wire Google Calendar through the connector', project: { name: 'Dashboards', color: 'cobalt' }, question: 'Which calendar should I read: work or personal?', asked: 'Asked 4 min ago' }],
+      none: [],
+      acme: [{ text: 'Requires a new authentication method on the system: SSO with Okta.', date: 'Fri, Oct 16' }],
+      working: [{ title: 'Make average() safe for empty lists', project: 'Playground', color: 'green', activity: 'Editing calc.py · 6 min' }],
+      meetings: [
+        { next: true, startsIn: 'in 25 min', time: '14:30', end: '15:00', title: 'Client Portal sync', meta: '4 attendees · Google Meet', joinUrl: 'https://meet.google.com' },
+        { time: '17:30', title: 'Design review', meta: '30 min · Google Meet', joinUrl: 'https://meet.google.com' },
+        { time: '21:30', title: 'Sprint planning', meta: '1 h · Room 2B' }
+      ],
+      columns: [
+        { status: 'pending', tasks: [{ title: '1:1 with Kevin', due: 'Oct 24', action: 'start' }] },
+        { status: 'waiting', tasks: [{ title: 'Wire Google Calendar through the connector', claude: true, live: 'Asked 4 min ago', action: 'respond' }] }
+      ],
+      messages: [
+        { from: 'you', time: '10:28', text: 'acme' },
+        { from: 'assistant', time: '10:29', text: 'Filed under Acme Corp.', filed: { client: 'Acme Corp', text: 'Requires SSO with Okta.' } }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+<!-- @dsCard group="Molecules" height=72 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>StatusBar — preview</title></head>
+<body style="margin:0">
+<div id="root" class="cc-root" style="padding:16px;background:var(--bg);min-height:100vh"></div>
+<script>
+  var C = window.CC, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{display:'flex',flexDirection:'column',gap:12,maxWidth:420}},h(C.StatusBar,{counts:{progress:1,review:4}}),h(C.StatusBar,{counts:{pending:2,progress:2,waiting:1,review:2,done:3},size:'lg'}),h(C.StatusBar,{counts:{}})));
+</script>
+</body>
+</html>

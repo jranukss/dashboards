@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Task drawer</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/cc/tokens.css">
+<link rel="stylesheet" href="ds/cc/components/bundle.css">
+<script src="ds/cc/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&amp;family=Geist:wght@400..700&amp;family=Geist+Mono:wght@400..600&amp;display=swap">
+<style>
+body{margin:0}
+a{color:var(--accent)}a:hover{color:var(--accent-hover)}
+</style>
+</helmet>
+<div class="cc-root" style="position: relative; min-height: 1000px">
+  <dc-import name="v2-Board" hint-size="100%,1000px"></dc-import>
+
+  <div class="cc-drawer-scrim" style="position: absolute">
+    <aside class="cc-drawer" role="dialog" aria-modal="true" aria-labelledby="td-title">
+      <div class="cc-drawer__head">
+        <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+          <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+            <x-import component-from-global-scope="CC.StatusBadge" status="progress"></x-import>
+            <x-import component-from-global-scope="CC.Tag" tone="claude">Claude</x-import>
+            <a href="v2-Board.dc.html" class="caption" style="display: inline-flex; align-items: center; gap: 6px; color: var(--ink-2)">
+              <x-import component-from-global-scope="CC.ColorDot" color="green" size="{{eight}}"></x-import>
+              Playground
+            </a>
+          </div>
+          <div class="cc-drawer__titlerow">
+            <h2 id="td-title" class="cc-drawer__title title" tabindex="-1">Make average() safe for empty lists</h2>
+            <x-import component-from-global-scope="CC.IconButton" icon="pen" label="Edit title" variant="ghost" size="sm"></x-import>
+          </div>
+        </div>
+        <x-import component-from-global-scope="CC.IconButton" icon="close" label="Close" variant="ghost"></x-import>
+      </div>
+
+      <div class="cc-drawer__body">
+        <section aria-label="Claude" style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; background: var(--accent-soft); color: var(--accent-ink)">
+          <x-import component-from-global-scope="CC.LiveDot" tone="progress"></x-import>
+          <span class="small" style="flex: 1 1 260px; min-width: 0"><b>Claude is working.</b> Editing calc.py, started 6 min ago in the Claude desktop app.</span>
+          <x-import component-from-global-scope="CC.Button" icon="external">Open in Claude</x-import>
+        </section>
+
+        <x-import component-from-global-scope="CC.Field" label="Details" html-for="td-details">
+          <x-import component-from-global-scope="CC.TextArea" id="td-details" rows="{{three}}" placeholder="Anything that helps whoever picks this up" default-value="average([]) raises ZeroDivisionError. Return None for an empty list and add a test."></x-import>
+        </x-import>
+
+        <section style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 16px">
+          <x-import component-from-global-scope="CC.Field" label="Move to" html-for="td-status">
+            <x-import component-from-global-scope="CC.Select" id="td-status" options="{{statuses}}" default-value="progress"></x-import>
+          </x-import>
+          <x-import component-from-global-scope="CC.Field" label="Project" hint="Linked to a Claude session in command-center-playground" html-for="td-project">
+            <x-import component-from-global-scope="CC.Select" id="td-project" options="{{projectNames}}" default-value="Playground" disabled="{{yes}}"></x-import>
+          </x-import>
+          <x-import component-from-global-scope="CC.Field" label="Due" hint="optional" html-for="td-due">
+            <x-import component-from-global-scope="CC.DateInput" id="td-due"></x-import>
+          </x-import>
+          <div style="display: flex; flex-direction: column; gap: 6px">
+            <span class="small" style="font-weight: 600">Priority</span>
+            <x-import component-from-global-scope="CC.Segmented" label="Priority" default-value="none" options="{{priorities}}"></x-import>
+          </div>
+        </section>
+
+        <section aria-labelledby="td-conv-h" style="display: flex; flex-direction: column; gap: 10px">
+          <h3 id="td-conv-h" class="overline" style="margin: 0; color: var(--muted)">Conversation</h3>
+          <div role="log" aria-label="Conversation" style="display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line)">
+            <x-import component-from-global-scope="CC.ChatMessage" from="you" time="13:59">Make average() safe for empty lists
+
+average([]) raises ZeroDivisionError. Return None for an empty list and add a test.</x-import>
+            <x-import component-from-global-scope="CC.ChatMessage" from="tool" time="14:00">Read calc.py</x-import>
+            <x-import component-from-global-scope="CC.ChatMessage" from="claude" time="14:01">average() divides by len(values) without a check. I'll return None when the list is empty and add test_average_empty.</x-import>
+            <x-import component-from-global-scope="CC.ChatMessage" from="tool" time="14:04">Editing calc.py</x-import>
+          </div>
+        </section>
+
+        <section aria-labelledby="td-session-h" style="display: flex; flex-direction: column; gap: 10px">
+          <h3 id="td-session-h" class="overline" style="margin: 0; color: var(--muted)">Session</h3>
+          <dl class="small" style="margin: 0; display: grid; grid-template-columns: 96px 1fr; gap: 8px 16px; color: var(--ink-2)">
+            <dt style="color: var(--muted)">Folder</dt>
+            <dd class="mono" style="margin: 0; word-break: break-all">C:\Users\Juan Ramirez\Documents\command-center-playground</dd>
+            <dt style="color: var(--muted)">Runs in</dt>
+            <dd style="margin: 0">Claude desktop app</dd>
+            <dt style="color: var(--muted)">Model</dt>
+            <dd style="margin: 0">Default</dd>
+            <dt style="color: var(--muted)">Started</dt>
+            <dd class="cc-mono" style="margin: 0">Oct 16 · 13:59</dd>
+          </dl>
+        </section>
+
+        <section aria-labelledby="td-hist-h" style="display: flex; flex-direction: column; gap: 10px">
+          <h3 id="td-hist-h" class="overline" style="margin: 0; color: var(--muted)">History</h3>
+          <ol class="small" style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; color: var(--ink-2)">
+            <li style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px"><span class="cc-mono" style="color: var(--muted); width: 104px">Oct 16 · 13:59</span><x-import component-from-global-scope="CC.StatusBadge" status="progress"></x-import>Started in the Claude desktop app</li>
+            <li style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px"><span class="cc-mono" style="color: var(--muted); width: 104px">Oct 16 · 13:58</span><x-import component-from-global-scope="CC.StatusBadge" status="pending"></x-import>Created</li>
+          </ol>
+        </section>
+      </div>
+
+      <div class="cc-drawer__foot">
+        <span style="flex: 1"></span>
+        <x-import component-from-global-scope="CC.Button" variant="danger" icon="trash">Delete task</x-import>
+      </div>
+    </aside>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      yes: true,
+      eight: 8,
+      three: 3,
+      statuses: [
+        { value: 'pending', label: 'Pending' },
+        { value: 'progress', label: 'In progress' },
+        { value: 'waiting', label: 'Waiting for you' },
+        { value: 'review', label: 'In review' },
+        { value: 'done', label: 'Done' }
+      ],
+      projectNames: ['No project (general)', 'countit', 'Dashboards', 'factory', 'JobReservas Fisio', 'Playground', 'repos'],
+      priorities: [{ value: 'none', label: 'None' }, { value: 'low', label: 'Low' }, { value: 'medium', label: 'Medium' }, { value: 'high', label: 'High' }]
+    };
+  }
+}
+</script>
+</body>
+</html>

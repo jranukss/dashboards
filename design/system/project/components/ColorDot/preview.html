@@ -1,0 +1,12 @@
+<!-- @dsCard group="Atoms" height=56 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>ColorDot — preview</title></head>
+<body style="margin:0">
+<div id="root" class="cc-root" style="padding:16px;background:var(--bg);min-height:100vh"></div>
+<script>
+  var C = window.CC, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{display:'flex',gap:12,alignItems:'center'}},C.projectColors.map(function(c){return h(C.ColorDot,{key:c,color:c,size:14})}),h(C.ColorDot,{color:'cobalt',size:14,faded:true})));
+</script>
+</body>
+</html>

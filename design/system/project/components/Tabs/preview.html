@@ -1,0 +1,12 @@
+<!-- @dsCard group="Molecules" height=72 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Tabs — preview</title></head>
+<body style="margin:0">
+<div id="root" class="cc-root" style="padding:16px;background:var(--bg);min-height:100vh"></div>
+<script>
+  var C = window.CC, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h(C.Tabs,{label:'Project sections',active:'board',tabs:[{id:'board',label:'Board',count:5},{id:'context',label:'Context'}]}));
+</script>
+</body>
+</html>

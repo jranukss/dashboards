@@ -1,0 +1,12 @@
+<!-- @dsCard group="Atoms" height=140 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Skeleton — preview</title></head>
+<body style="margin:0">
+<div id="root" class="cc-root" style="padding:16px;background:var(--bg);min-height:100vh"></div>
+<script>
+  var C = window.CC, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{display:'grid',gridTemplateColumns:'repeat(3,minmax(0,1fr))',gap:12}},h(C.StatTile,{status:'pending',loading:true}),h(C.TaskCard,{loading:true,title:''}),h('div',{className:'cc-card cc-panel'},h(C.Skeleton,{lines:3,height:14}))));
+</script>
+</body>
+</html>

@@ -1,0 +1,310 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-10-17T22:58:00Z"
+  },
+  "title": "Command Center redesign",
+  "launch": {
+    "view": "canvas",
+    "page": "redesign"
+  },
+  "pages": [
+    {
+      "id": "redesign",
+      "name": "Redesign"
+    },
+    {
+      "id": "parts",
+      "name": "UI parts"
+    },
+    {
+      "id": "current",
+      "name": "Current prototype"
+    }
+  ],
+  "boards": {
+    "v2-Home.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 1260,
+      "title": "Home",
+      "expand": "fill",
+      "page": "redesign"
+    },
+    "v2-Home-dark.dc.html": {
+      "x": 1520,
+      "y": 0,
+      "w": 1440,
+      "h": 1260,
+      "title": "Home · dark",
+      "expand": "fill",
+      "page": "redesign"
+    },
+    "v2-Board.dc.html": {
+      "x": 0,
+      "y": 1380,
+      "w": 1440,
+      "h": 1000,
+      "title": "Project · Board",
+      "expand": "fill",
+      "page": "redesign"
+    },
+    "v2-Task-drawer.dc.html": {
+      "x": 1520,
+      "y": 1380,
+      "w": 1440,
+      "h": 1000,
+      "title": "Task drawer",
+      "expand": "fill",
+      "page": "redesign"
+    },
+    "v2-Archived.dc.html": {
+      "x": 3040,
+      "y": 1380,
+      "w": 1440,
+      "h": 1000,
+      "title": "Project · Archived",
+      "expand": "fill",
+      "page": "redesign"
+    },
+    "v2-Context.dc.html": {
+      "x": 0,
+      "y": 2500,
+      "w": 1440,
+      "h": 1000,
+      "title": "Project · Context",
+      "expand": "fill",
+      "page": "redesign"
+    },
+    "v2-General.dc.html": {
+      "x": 1520,
+      "y": 2500,
+      "w": 1440,
+      "h": 1000,
+      "title": "General tasks",
+      "expand": "fill",
+      "page": "redesign"
+    },
+    "v2-Weekly.dc.html": {
+      "x": 3040,
+      "y": 2500,
+      "w": 1440,
+      "h": 1000,
+      "title": "Weekly sync notes",
+      "expand": "fill",
+      "page": "redesign"
+    },
+    "v2-Due.dc.html": {
+      "x": 0,
+      "y": 3620,
+      "w": 1440,
+      "h": 900,
+      "title": "Due dates",
+      "expand": "fill",
+      "page": "redesign"
+    },
+    "v2-Dialogs.dc.html": {
+      "x": 1520,
+      "y": 3620,
+      "w": 1440,
+      "h": 1400,
+      "title": "Dialogs and toasts",
+      "page": "redesign"
+    },
+    "parts-Atoms.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 980,
+      "title": "Atoms",
+      "page": "parts"
+    },
+    "parts-Molecules.dc.html": {
+      "x": 1520,
+      "y": 0,
+      "w": 1440,
+      "h": 1720,
+      "title": "Molecules",
+      "page": "parts"
+    },
+    "parts-Organisms.dc.html": {
+      "x": 3040,
+      "y": 0,
+      "w": 1440,
+      "h": 1500,
+      "title": "Organisms",
+      "page": "parts"
+    },
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 1180,
+      "title": "Home",
+      "expand": "fill",
+      "page": "current"
+    },
+    "ProjectBoard.dc.html": {
+      "x": 1520,
+      "y": 0,
+      "w": 1440,
+      "h": 920,
+      "title": "Project · Board",
+      "expand": "fill",
+      "page": "current"
+    },
+    "ProjectArchived.dc.html": {
+      "x": 3040,
+      "y": 0,
+      "w": 1440,
+      "h": 920,
+      "title": "Project · Archived",
+      "expand": "fill",
+      "page": "current"
+    },
+    "ProjectContext.dc.html": {
+      "x": 0,
+      "y": 1300,
+      "w": 1440,
+      "h": 860,
+      "title": "Project · Context",
+      "expand": "fill",
+      "page": "current"
+    },
+    "GeneralTasks.dc.html": {
+      "x": 1520,
+      "y": 1300,
+      "w": 1440,
+      "h": 760,
+      "title": "General tasks",
+      "expand": "fill",
+      "page": "current"
+    },
+    "WeeklySync.dc.html": {
+      "x": 3040,
+      "y": 1300,
+      "w": 1440,
+      "h": 820,
+      "title": "Weekly sync notes",
+      "expand": "fill",
+      "page": "current"
+    },
+    "DueDates.dc.html": {
+      "x": 0,
+      "y": 2280,
+      "w": 1440,
+      "h": 640,
+      "title": "Due dates",
+      "expand": "fill",
+      "page": "current"
+    },
+    "Sidebar.dc.html": {
+      "x": 1520,
+      "y": 2280,
+      "w": 248,
+      "h": 900,
+      "title": "Sidebar (shared component)",
+      "page": "current"
+    },
+    "v2-Dialogs-more.dc.html": {
+      "x": 3040,
+      "y": 3620,
+      "w": 1440,
+      "h": 2100,
+      "title": "More dialogs and command bar states",
+      "page": "redesign"
+    },
+    "v2-Settings.dc.html": {
+      "x": 0,
+      "y": 5440,
+      "w": 1440,
+      "h": 1640,
+      "title": "Settings",
+      "expand": "fill",
+      "page": "redesign"
+    },
+    "v2-Drawer-states.dc.html": {
+      "x": 1520,
+      "y": 5440,
+      "w": 1240,
+      "h": 2900,
+      "title": "Task drawer states",
+      "page": "redesign"
+    },
+    "v2-States.dc.html": {
+      "x": 2840,
+      "y": 5440,
+      "w": 1440,
+      "h": 2100,
+      "title": "Page states (banners, loading, empty, errors)",
+      "page": "redesign"
+    },
+    "v2-Home-narrow.dc.html": {
+      "x": 0,
+      "y": 8460,
+      "w": 360,
+      "h": 2600,
+      "title": "Home · 360px",
+      "page": "redesign"
+    },
+    "v2-Board-narrow.dc.html": {
+      "x": 440,
+      "y": 8460,
+      "w": 360,
+      "h": 1500,
+      "title": "Project board · 360px",
+      "page": "redesign"
+    },
+    "v2-Context-archived.dc.html": {
+      "x": 4560,
+      "y": 1380,
+      "w": 1440,
+      "h": 1000,
+      "title": "Project · Archived · Context",
+      "expand": "fill",
+      "page": "redesign"
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "ProjectBoard.dc.html",
+    "ProjectArchived.dc.html",
+    "ProjectContext.dc.html",
+    "GeneralTasks.dc.html",
+    "WeeklySync.dc.html",
+    "DueDates.dc.html",
+    "Sidebar.dc.html",
+    "v2-Home.dc.html",
+    "v2-Home-dark.dc.html",
+    "v2-Board.dc.html",
+    "v2-Task-drawer.dc.html",
+    "v2-Archived.dc.html",
+    "v2-Context.dc.html",
+    "v2-General.dc.html",
+    "v2-Weekly.dc.html",
+    "v2-Due.dc.html",
+    "v2-Dialogs.dc.html",
+    "v2-Dialogs-more.dc.html",
+    "v2-Settings.dc.html",
+    "v2-Drawer-states.dc.html",
+    "v2-States.dc.html",
+    "v2-Home-narrow.dc.html",
+    "v2-Board-narrow.dc.html",
+    "v2-Context-archived.dc.html",
+    "parts-Atoms.dc.html",
+    "parts-Molecules.dc.html",
+    "parts-Organisms.dc.html"
+  ],
+  "notes": {},
+  "designSystems": [
+    {
+      "title": "Command Center",
+      "namespace": "cc",
+      "artifact": "https://claude.ai/artifact/3TquFiAHpDG2xh7CQkQwSc",
+      "version": "1792460871-f248",
+      "copiedAt": "2026-10-19T21:22:00Z"
+    }
+  ]
+}

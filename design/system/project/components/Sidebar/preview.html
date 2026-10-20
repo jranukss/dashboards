@@ -1,0 +1,12 @@
+<!-- @dsCard group="Organisms" height=760 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Sidebar — preview</title></head>
+<body style="margin:0">
+<div id="root" class="cc-root" style="padding:16px;background:var(--bg);min-height:100vh"></div>
+<script>
+  var C = window.CC, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{width:264,height:720,display:'flex',border:'1px solid var(--line)',borderRadius:14,overflow:'hidden'}},h(C.Sidebar,{active:'playground',archivedOpen:true,nav:[{id:'home',label:'Home',icon:'home'},{id:'due',label:'Due dates',icon:'calendar',meta:2,metaTone:'danger'},{id:'general',label:'General tasks',icon:'list',meta:2}],notebooks:[{id:'sync',label:'Weekly sync notes',meta:'due Tue'}],projects:[{id:'dashboards',name:'Dashboards',color:'cobalt',count:2},{id:'playground',name:'Playground',color:'green',count:5},{id:'countit',name:'countit',color:'teal',count:0}],archived:[{id:'cc',name:'command-center',color:'cobalt'}],status:[{label:'Claude CLI connected · saving to data/',href:'#'},{label:'Google Calendar via connector',href:'#'}]})));
+</script>
+</body>
+</html>

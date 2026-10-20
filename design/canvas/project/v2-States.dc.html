@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Page states</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/cc/tokens.css">
+<link rel="stylesheet" href="ds/cc/components/bundle.css">
+<script src="ds/cc/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&amp;family=Geist:wght@400..700&amp;family=Geist+Mono:wght@400..600&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="cc-root" data-theme="{{theme}}" style="width: 1440px; box-sizing: border-box; padding: 48px; display: flex; flex-direction: column; gap: 36px; background: var(--bg)">
+  <header style="display: flex; align-items: baseline; gap: 16px">
+    <h1 class="display" style="margin: 0">Page states</h1>
+    <span class="small" style="color: var(--muted)">Banners, loading, empty and failure states that every screen file refers to.</span>
+  </header>
+
+  <section style="display: flex; flex-direction: column; gap: 12px">
+    <h2 class="overline" style="margin: 0; color: var(--muted)">Banners</h2>
+    <div class="cc-banner cc-banner--neutral" role="status">
+      <span class="cc-banner__icon" aria-hidden="true"><x-import component-from-global-scope="CC.Icon" name="check"></x-import></span>
+      <span class="cc-banner__text small"><b>Command Center added its hooks to Claude Code.</b> Tasks now update the moment Claude starts, stops or asks. Your own hooks were not changed.</span>
+      <x-import component-from-global-scope="CC.Button" href="v2-Settings.dc.html">Open Settings</x-import>
+      <x-import component-from-global-scope="CC.IconButton" icon="close" label="Close" variant="ghost"></x-import>
+    </div>
+    <div class="cc-banner cc-banner--warning" role="status">
+      <span class="cc-banner__icon" aria-hidden="true"><x-import component-from-global-scope="CC.Icon" name="alert"></x-import></span>
+      <span class="cc-banner__text small"><b>Couldn’t add hooks to Claude Code:</b> its settings file isn’t valid JSON. Tasks update every 3 seconds instead.</span>
+      <x-import component-from-global-scope="CC.Button" href="v2-Settings.dc.html">Open Settings</x-import>
+      <x-import component-from-global-scope="CC.IconButton" icon="close" label="Close" variant="ghost"></x-import>
+    </div>
+    <div class="cc-banner cc-banner--warning" role="alert">
+      <span class="cc-banner__icon" aria-hidden="true"><x-import component-from-global-scope="CC.Icon" name="alert"></x-import></span>
+      <span class="cc-banner__text small"><b>Can’t reach Command Center’s server.</b> Showing the last data loaded at 14:02. Changes can’t be saved until it’s back.</span>
+    </div>
+    <div class="cc-banner cc-banner--warning" role="alert">
+      <span class="cc-banner__icon" aria-hidden="true"><x-import component-from-global-scope="CC.Icon" name="alert"></x-import></span>
+      <span class="cc-banner__text small"><b>This project’s folder isn’t on this machine any more:</b> <span class="mono">C:\Users\Juan Ramirez\Documents\old-playground</span></span>
+      <x-import component-from-global-scope="CC.Button" href="v2-Context.dc.html">Change folder</x-import>
+    </div>
+  </section>
+
+  <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; align-items: start">
+    <section style="display: flex; flex-direction: column; gap: 12px">
+      <h2 class="overline" style="margin: 0; color: var(--muted)">Home · first load (skeletons, never 00)</h2>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+        <x-import component-from-global-scope="CC.StatTile" status="pending" loading="{{yes}}"></x-import>
+        <x-import component-from-global-scope="CC.StatTile" status="waiting" loading="{{yes}}"></x-import>
+      </div>
+      <x-import component-from-global-scope="CC.AttentionPanel" items="{{none}}" loading="{{yes}}"></x-import>
+      <x-import component-from-global-scope="CC.ProjectCard" name="" loading="{{yes}}"></x-import>
+    </section>
+    <section style="display: flex; flex-direction: column; gap: 12px">
+      <h2 class="overline" style="margin: 0; color: var(--muted)">Home · empty</h2>
+      <x-import component-from-global-scope="CC.AttentionPanel" items="{{none}}"></x-import>
+      <x-import component-from-global-scope="CC.ClaudeWorkingPanel" items="{{none}}"></x-import>
+      <x-import component-from-global-scope="CC.EmptyState" icon="folder" title="No projects yet" action="New project" heading-level="{{three}}">Projects appear here when Claude works in a folder, or add one now.</x-import>
+    </section>
+    <section style="display: flex; flex-direction: column; gap: 12px">
+      <h2 class="overline" style="margin: 0; color: var(--muted)">Agenda · stale, unavailable, not connected</h2>
+      <x-import component-from-global-scope="CC.AgendaPanel" state="stale" source="Couldn’t refresh from Google Calendar · last updated 09:40" meetings="{{meet}}"></x-import>
+      <x-import component-from-global-scope="CC.AgendaPanel" state="unavailable" meetings="{{none}}"></x-import>
+      <x-import component-from-global-scope="CC.AgendaPanel" state="disconnected" meetings="{{none}}"></x-import>
+    </section>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; align-items: start">
+    <section style="display: flex; flex-direction: column; gap: 12px; grid-column: span 2">
+      <h2 class="overline" style="margin: 0; color: var(--muted)">General tasks · empty board (one Add task, CR-011)</h2>
+      <div class="cc-board">
+        <x-import component-from-global-scope="CC.BoardColumn" status="pending" count="{{zero}}">
+          <x-import component-from-global-scope="CC.EmptyState" compact="{{yes}}" title="No general tasks yet" action="Add task">Things that don’t belong to a project.</x-import>
+        </x-import>
+        <x-import component-from-global-scope="CC.BoardColumn" status="progress" count="{{zero}}"></x-import>
+        <x-import component-from-global-scope="CC.BoardColumn" status="done" count="{{zero}}"></x-import>
+      </div>
+    </section>
+    <section style="display: flex; flex-direction: column; gap: 12px">
+      <h2 class="overline" style="margin: 0; color: var(--muted)">Board · loading</h2>
+      <x-import component-from-global-scope="CC.BoardColumn" status="pending" loading="{{yes}}" count="{{zero}}"></x-import>
+    </section>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; align-items: start">
+    <section style="display: flex; flex-direction: column; gap: 12px">
+      <h2 class="overline" style="margin: 0; color: var(--muted)">Due dates · filter with no results</h2>
+      <p class="small" style="margin: 0; padding: 12px 16px; border-radius: 10px; border: 1px dashed var(--line-control); color: var(--muted)">No open tasks with a due date in General tasks.</p>
+    </section>
+    <section style="display: flex; flex-direction: column; gap: 12px">
+      <h2 class="overline" style="margin: 0; color: var(--muted)">Weekly sync · no clients</h2>
+      <x-import component-from-global-scope="CC.EmptyState" icon="book" title="No clients yet" action="Add client">Add the clients you report on, or just tell the Assistant about one.</x-import>
+    </section>
+    <section style="display: flex; flex-direction: column; gap: 12px">
+      <h2 class="overline" style="margin: 0; color: var(--muted)">Assistant · not sent</h2>
+      <x-import component-from-global-scope="CC.ChatPanel" title="Assistant" input-id="st-chat" messages="{{failed}}"></x-import>
+    </section>
+  </div>
+
+  <section style="display: flex; flex-direction: column; gap: 12px">
+    <h2 class="overline" style="margin: 0; color: var(--muted)">Home · Claude CLI not found</h2>
+    <div style="max-width: 760px">
+      <x-import component-from-global-scope="CC.CommandTrigger" disabled="{{yes}}" disabled-reason="Claude CLI not found. See Settings, Machine." placeholder="Tell Claude what to do: “add a task to Dashboards: hook up calendar, due Friday”"></x-import>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":2100}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      yes: true,
+      no: false,
+      zero: 0,
+      three: 3,
+      none: [],
+      theme: this.props.theme ?? 'light',
+      meet: [{ time: '17:30', title: 'Design review', meta: '30 min · Google Meet', joinUrl: 'https://meet.google.com' }],
+      failed: [{ from: 'you', time: '10:26', text: 'globex signed the renewal for two more years', failed: true, onRetry: () => {} }]
+    };
+  }
+}
+</script>
+</body>
+</html>

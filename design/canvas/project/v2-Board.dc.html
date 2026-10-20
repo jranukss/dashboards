@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Project board</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/cc/tokens.css">
+<link rel="stylesheet" href="ds/cc/components/bundle.css">
+<script src="ds/cc/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&amp;family=Geist:wght@400..700&amp;family=Geist+Mono:wght@400..600&amp;display=swap">
+<style>
+body{margin:0}
+a{color:var(--accent)}a:hover{color:var(--accent-hover)}
+</style>
+</helmet>
+<div class="cc-root cc-shell" data-theme="{{theme}}">
+  <a href="#cc-main" class="cc-skip cc-focus">Skip to content</a>
+  <div class="cc-shell__top">
+    <x-import component-from-global-scope="CC.IconButton" icon="menu" label="Menu" variant="ghost"></x-import>
+    <span class="cc-side__name">Command Center</span>
+  </div>
+  <div class="cc-shell__side">
+    <x-import component-from-global-scope="CC.Sidebar" active="playground" nav="{{nav}}" notebooks="{{notebooks}}" projects="{{projects}}" archived="{{archived}}" status="{{conn}}" settings-href="v2-Settings.dc.html" style="width: 100%"></x-import>
+  </div>
+  <main id="cc-main" class="cc-shell__main">
+    <header class="cc-head">
+      <div class="cc-head__main">
+        <nav class="cc-head__crumb small" aria-label="Breadcrumb">
+          <a href="v2-Home.dc.html">Home</a>
+          <span aria-hidden="true">/</span>
+          <span>Projects</span>
+        </nav>
+        <h1 class="cc-head__title display">
+          <span class="cc-head__mark" style="background: var(--project-green)"></span>
+          Playground
+        </h1>
+        <div class="cc-head__meta small">
+          <span class="mono" style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">C:\Users\Juan Ramirez\Documents\command-center-playground</span>
+          <a href="v2-Context.dc.html" aria-label="Create CLAUDE.md" title="Create CLAUDE.md" style="text-decoration: none; display: inline-flex">
+            <x-import component-from-global-scope="CC.Tag" tone="outline" mono="{{yes}}" icon="plus">CLAUDE.md</x-import>
+          </a>
+        </div>
+      </div>
+      <div class="cc-head__actions">
+        <x-import component-from-global-scope="CC.Button" variant="primary" icon="plus">Add task</x-import>
+                <x-import component-from-global-scope="CC.Button" icon="archive" href="v2-Dialogs.dc.html">Archive project</x-import>
+      </div>
+    </header>
+
+    <div style="display: flex; flex-direction: column; gap: 10px; max-width: 520px">
+      <x-import component-from-global-scope="CC.StatusBar" counts="{{counts}}" size="lg"></x-import>
+      <span class="small" style="color: var(--ink-2)">1 in progress · 4 in review · nothing waiting on you</span>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px">
+      <x-import component-from-global-scope="CC.Tabs" label="Project sections" active="board" tabs="{{tabs}}" style="flex: 1 1 320px"></x-import>
+      <span class="caption" style="color: var(--muted); padding-bottom: 12px">Drag cards, or click a card’s grip, to reorder or move them · tasks with a Claude conversation move on their own</span>
+    </div>
+
+    <x-import component-from-global-scope="CC.Board" columns="{{columns}}" add-label="Add task to Playground" on-move="{{noop}}"></x-import>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      yes: true,
+      noop: () => {},
+      theme: this.props.theme ?? 'light',
+      nav: [
+        { id: 'home', label: 'Home', icon: 'home', href: 'v2-Home.dc.html' },
+        { id: 'due', label: 'Due dates', icon: 'calendar', meta: 0, href: 'v2-Due.dc.html' },
+        { id: 'general', label: 'General tasks', icon: 'list', meta: 2, href: 'v2-General.dc.html' }
+      ],
+      notebooks: [{ id: 'sync', label: 'Weekly sync notes', meta: 'due Tue', href: 'v2-Weekly.dc.html' }],
+      projects: [
+        { id: 'dashboards', name: 'Dashboards', color: 'cobalt', count: 2, href: 'v2-Board.dc.html' },
+        { id: 'playground', name: 'Playground', color: 'green', count: 5, href: 'v2-Board.dc.html' },
+        { id: 'countit', name: 'countit', color: 'teal', count: 0, href: 'v2-Board.dc.html' },
+        { id: 'factory', name: 'factory', color: 'cobalt', count: 0, href: 'v2-Board.dc.html' },
+        { id: 'jobreservas', name: 'JobReservas Fisio', color: 'violet', count: 0, href: 'v2-Board.dc.html' },
+        { id: 'repos', name: 'repos', color: 'green', count: 0, href: 'v2-Board.dc.html' }
+      ],
+      archived: [{ id: 'command-center', name: 'command-center', color: 'cobalt', href: 'v2-Archived.dc.html' }],
+      conn: [{ label: 'Claude CLI connected · saving to data/', href: 'v2-Settings.dc.html' }, { label: 'Google Calendar via connector', href: 'v2-Settings.dc.html' }],
+      counts: { progress: 1, review: 4 },
+      tabs: [{ id: 'board', label: 'Board', count: 5, href: 'v2-Board.dc.html' }, { id: 'context', label: 'Context', href: 'v2-Context.dc.html' }],
+      columns: [
+        { status: 'pending', tasks: [] },
+        { status: 'progress', tasks: [
+          { title: 'Make average() safe for empty lists', claude: true, live: 'Editing calc.py · 6 min', action: 'open' }
+        ] },
+        { status: 'waiting', tasks: [] },
+        { status: 'review', tasks: [
+          { title: 'Fix the add function in calc.py', claude: true, action: 'open' },
+          { title: 'Add a multiply function', claude: true, action: 'open', moveMenuOpen: true },
+          { title: 'ask how is the weather in new york', claude: true, action: 'open' },
+          { title: 'say hey', claude: true, action: 'open' }
+        ] },
+        { status: 'done', tasks: [], olderCount: 3 }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

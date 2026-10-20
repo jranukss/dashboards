@@ -1,0 +1,12 @@
+<!-- @dsCard group="Organisms" height=440 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Drawer — preview</title></head>
+<body style="margin:0">
+<div id="root" class="cc-root" style="padding:16px;background:var(--bg);min-height:100vh"></div>
+<script>
+  var C = window.CC, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{maxWidth:520}},h(C.Drawer,{inline:true,title:'Make average() safe for empty lists',eyebrow:h(React.Fragment,null,h(C.StatusBadge,{status:'progress'}),h(C.Tag,{tone:'claude'},'Claude')),footer:h(React.Fragment,null,h(C.Button,{icon:'external'},'Open in Claude'),h(C.Button,{variant:'danger',icon:'trash'},'Delete'))},h('p',{className:'small',style:{margin:0,color:'var(--ink-2)'}},'Return 0 for an empty list instead of raising ZeroDivisionError.'))));
+</script>
+</body>
+</html>

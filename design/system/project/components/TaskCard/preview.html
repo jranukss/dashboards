@@ -1,0 +1,12 @@
+<!-- @dsCard group="Molecules" height=420 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>TaskCard — preview</title></head>
+<body style="margin:0">
+<div id="root" class="cc-root" style="padding:16px;background:var(--bg);min-height:100vh"></div>
+<script>
+  var C = window.CC, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{display:'grid',gridTemplateColumns:'repeat(3,minmax(0,1fr))',gap:12,alignItems:'start'}},h(C.TaskCard,{title:'Wire Google Calendar through the connector',status:'waiting',claude:true,live:'Asked 4 min ago',question:'Which calendar should I read: work or personal?',action:'respond'}),h(C.TaskCard,{title:'Make average() safe for empty lists',status:'progress',claude:true,live:'Editing calc.py · 6 min',action:'open'}),h(C.TaskCard,{title:'1:1 with Kevin',status:'pending',due:'Oct 24',priority:'medium',action:'start'}),h(C.TaskCard,{title:'Send the invoice to Globex',status:'pending',due:'Oct 15',dueState:'late',dueLate:'2 d late',priority:'high',action:'start'}),h(C.TaskCard,{title:'Add a multiply function',status:'progress',live:'Not started yet? Press send in Claude desktop, or try again.',liveTone:'idle',action:'retry'}),h(C.TaskCard,{title:'Fix the add function in calc.py',status:'review',claude:true,readOnly:true})));
+</script>
+</body>
+</html>

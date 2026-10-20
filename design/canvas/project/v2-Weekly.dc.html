@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Weekly sync notes</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/cc/tokens.css">
+<link rel="stylesheet" href="ds/cc/components/bundle.css">
+<script src="ds/cc/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&amp;family=Geist:wght@400..700&amp;family=Geist+Mono:wght@400..600&amp;display=swap">
+<style>
+body{margin:0}
+a{color:var(--accent)}a:hover{color:var(--accent-hover)}
+</style>
+</helmet>
+<div class="cc-root cc-shell" data-theme="{{theme}}">
+  <a href="#cc-main" class="cc-skip cc-focus">Skip to content</a>
+  <div class="cc-shell__top">
+    <x-import component-from-global-scope="CC.IconButton" icon="menu" label="Menu" variant="ghost"></x-import>
+    <span class="cc-side__name">Command Center</span>
+  </div>
+  <div class="cc-shell__side">
+    <x-import component-from-global-scope="CC.Sidebar" active="sync" nav="{{nav}}" notebooks="{{notebooks}}" projects="{{projects}}" archived="{{archived}}" status="{{conn}}" settings-href="v2-Settings.dc.html" style="width: 100%"></x-import>
+  </div>
+  <main id="cc-main" class="cc-shell__main">
+    <header class="cc-head">
+      <div class="cc-head__main">
+        <div class="overline" style="color: var(--muted)">Notebook</div>
+        <h1 class="cc-head__title display">Weekly sync notes</h1>
+        <div class="cc-head__meta small">
+          <span style="color: var(--ink); font-weight: 600">This week: Wed, Oct 14 – Tue, Oct 20</span>
+          <x-import component-from-global-scope="CC.Tag" tone="accent" icon="clock">Due Tuesday · in 3 days</x-import>
+          <span class="cc-mono" style="color: var(--muted)">3 notes</span>
+        </div>
+      </div>
+      <div class="cc-head__actions">
+        <x-import component-from-global-scope="CC.Button" icon="copy">Copy this week</x-import>
+        <x-import component-from-global-scope="CC.Menu" icon="dots" label="Notebook settings and clients" align="end" items="{{menu}}"></x-import>
+      </div>
+    </header>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+      <div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 12px; align-items: start">
+          <x-import component-from-global-scope="CC.ClientNotes" client="Acme Corp" notes="{{acme}}"></x-import>
+          <x-import component-from-global-scope="CC.ClientNotes" client="Globex" notes="{{globex}}"></x-import>
+          <x-import component-from-global-scope="CC.ClientNotes" client="Initech" notes="{{initech}}"></x-import>
+          <x-import component-from-global-scope="CC.ClientNotes" client="Umbrella Health" notes="{{none}}"></x-import>
+        </div>
+
+        <section class="cc-card" style="padding: 4px">
+          <x-import component-from-global-scope="CC.NavItem" icon="chevronDown" label="Previous weeks" meta="{{two}}" meta-label="past weeks" muted="{{yes}}" expanded="{{yes}}"></x-import>
+          <div style="display: flex; flex-direction: column; gap: 12px; padding: 8px 12px 12px">
+            <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+              <h3 class="small" style="margin: 0; font-weight: 600; color: var(--ink); flex: 1 1 auto">Wed, Oct 7 – Tue, Oct 13 <span class="cc-mono" style="color: var(--muted); font-weight: 400">· 2 notes</span></h3>
+              <x-import component-from-global-scope="CC.Button" size="sm" icon="copy">Copy as text</x-import>
+            </div>
+            <x-import component-from-global-scope="CC.ClientNotes" client="Globex" notes="{{past}}"></x-import>
+            <x-import component-from-global-scope="CC.NavItem" icon="chevron" label="Wed, Sep 30 – Tue, Oct 6" meta="5 notes" muted="{{yes}}" expanded="{{no}}"></x-import>
+          </div>
+        </section>
+      </div>
+
+      <aside style="flex: 1 1 360px; min-width: 0">
+        <x-import component-from-global-scope="CC.ChatPanel" title="Assistant" description="Tell it what happened, in your own words. It files each note under the right client, fixes the wording, and asks when something is missing." placeholder="What happened? e.g. initech pushed the kickoff to nov" hint="Enter sends · Shift+Enter for a new line" input-id="sync-msg" messages="{{messages}}"></x-import>
+      </aside>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      yes: true,
+      two: 2,
+      theme: this.props.theme ?? 'light',
+      nav: [
+        { id: 'home', label: 'Home', icon: 'home', href: 'v2-Home.dc.html' },
+        { id: 'due', label: 'Due dates', icon: 'calendar', meta: 0, href: 'v2-Due.dc.html' },
+        { id: 'general', label: 'General tasks', icon: 'list', meta: 2, href: 'v2-General.dc.html' }
+      ],
+      notebooks: [{ id: 'sync', label: 'Weekly sync notes', meta: 'due Tue', href: 'v2-Weekly.dc.html' }],
+      projects: [
+        { id: 'dashboards', name: 'Dashboards', color: 'cobalt', count: 2, href: 'v2-Board.dc.html' },
+        { id: 'playground', name: 'Playground', color: 'green', count: 5, href: 'v2-Board.dc.html' },
+        { id: 'countit', name: 'countit', color: 'teal', count: 0, href: 'v2-Board.dc.html' },
+        { id: 'factory', name: 'factory', color: 'cobalt', count: 0, href: 'v2-Board.dc.html' },
+        { id: 'jobreservas', name: 'JobReservas Fisio', color: 'violet', count: 0, href: 'v2-Board.dc.html' },
+        { id: 'repos', name: 'repos', color: 'green', count: 0, href: 'v2-Board.dc.html' }
+      ],
+      archived: [{ id: 'command-center', name: 'command-center', color: 'cobalt', href: 'v2-Archived.dc.html' }],
+      conn: [{ label: 'Claude CLI connected · saving to data/', href: 'v2-Settings.dc.html' }, { label: 'Google Calendar via connector', href: 'v2-Settings.dc.html' }],
+      acme: [{ text: 'Requires a new authentication method on the system: SSO with Okta.', date: 'Fri, Oct 16' }],
+      globex: [{ text: 'Signed the renewal for two more years.', date: 'Wed, Oct 14' }],
+      initech: [{ text: 'Q4 kickoff moved to November, pending their legal review.', date: 'Wed, Oct 14' }],
+      no: false,
+      menu: [{ label: 'Assistant instructions', icon: 'pen' }, { label: 'Clients', icon: 'list' }],
+      past: [{ text: 'Asked for a quote on the reporting module.', date: 'Thu, Oct 8' }, { text: 'Kickoff with their new IT lead set for Oct 21.', date: 'Mon, Oct 12' }],
+      none: [],
+      messages: [
+        { from: 'you', time: '10:26', text: 'we need new auth on the system, sso with okta' },
+        { from: 'assistant', time: '10:27', text: 'Which client is the SSO with Okta requirement for: Acme Corp, Globex, Initech or Umbrella Health?' },
+        { from: 'you', time: '10:28', text: 'acme' },
+        { from: 'assistant', time: '10:29', text: 'Filed under Acme Corp.', filed: { client: 'Acme Corp', text: 'Requires a new authentication method on the system: SSO with Okta.' } }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

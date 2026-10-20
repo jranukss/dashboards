@@ -1,0 +1,12 @@
+<!-- @dsCard group="Atoms" height=56 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>LiveDot — preview</title></head>
+<body style="margin:0">
+<div id="root" class="cc-root" style="padding:16px;background:var(--bg);min-height:100vh"></div>
+<script>
+  var C = window.CC, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h('div',{className:'small',style:{display:'flex',gap:24,alignItems:'center',color:'var(--ink-2)'}},h('span',{style:{display:'inline-flex',gap:8,alignItems:'center'}},h(C.LiveDot,{tone:'progress'}),'Claude is working'),h('span',{style:{display:'inline-flex',gap:8,alignItems:'center'}},h(C.LiveDot,{tone:'waiting'}),'Claude is asking (steady)'),h('span',{style:{display:'inline-flex',gap:8,alignItems:'center'}},h(C.LiveDot,{tone:'waiting',pulse:true}),'Just asked (3 pulses, then steady)')));
+</script>
+</body>
+</html>

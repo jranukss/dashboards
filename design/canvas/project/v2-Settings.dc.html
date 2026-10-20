@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Settings</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/cc/tokens.css">
+<link rel="stylesheet" href="ds/cc/components/bundle.css">
+<script src="ds/cc/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&amp;family=Geist:wght@400..700&amp;family=Geist+Mono:wght@400..600&amp;display=swap">
+<style>
+body{margin:0}
+a{color:var(--accent)}a:hover{color:var(--accent-hover)}
+</style>
+</helmet>
+<div class="cc-root cc-shell" data-theme="{{theme}}">
+  <a href="#cc-main" class="cc-skip cc-focus">Skip to content</a>
+  <div class="cc-shell__top">
+    <x-import component-from-global-scope="CC.IconButton" icon="menu" label="Menu" variant="ghost"></x-import>
+    <span class="cc-side__name">Command Center</span>
+  </div>
+  <div class="cc-shell__side">
+    <x-import component-from-global-scope="CC.Sidebar" active="settings" nav="{{nav}}" notebooks="{{notebooks}}" projects="{{projects}}" archived="{{archived}}" status="{{conn}}" settings-href="v2-Settings.dc.html" style="width: 100%"></x-import>
+  </div>
+  <main id="cc-main" class="cc-shell__main">
+    <div style="width: 100%; max-width: 840px; display: flex; flex-direction: column; gap: 24px">
+      <header class="cc-head">
+        <div class="cc-head__main">
+          <h1 class="cc-head__title display">Settings</h1>
+          <div class="cc-head__meta small" style="color: var(--ink-2)">Saved on this computer in data/.</div>
+        </div>
+      </header>
+
+      <sc-if value="{{cliMissing}}" hint-placeholder-val="{{no}}">
+        <x-import component-from-global-scope="CC.Banner" tone="warning" title="Claude CLI not found.">Starting tasks in Claude and the Weekly sync Assistant won’t work until it is installed. Install Claude Code, then press Check again.</x-import>
+      </sc-if>
+
+      <section id="machine" class="cc-card cc-panel" aria-labelledby="st-machine">
+        <div class="cc-panel__head">
+          <h2 id="st-machine" class="cc-panel__title heading">Machine</h2>
+          <x-import component-from-global-scope="CC.Button" icon="refresh">Check again</x-import>
+        </div>
+        <dl style="margin: 0; display: flex; flex-direction: column">
+          <sc-for list="{{machine}}" as="m" hint-placeholder-count="7">
+            <div style="display: grid; grid-template-columns: minmax(160px, 220px) minmax(0, 1fr); gap: 4px 16px; padding: 12px 0; border-top: 1px solid var(--line)">
+              <dt class="small" style="font-weight: 600; color: var(--ink)">{{m.label}}</dt>
+              <dd style="margin: 0; display: flex; flex-direction: column; gap: 4px; min-width: 0">
+                <span class="caption" style="display: inline-flex; align-items: center; gap: 6px; color: {{m.tone}}"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 999px; background: {{m.dot}}"></span>{{m.state}}</span>
+                <span class="mono" style="color: var(--ink-2); word-break: break-all">{{m.path}}</span>
+              </dd>
+            </div>
+          </sc-for>
+        </dl>
+        <p class="caption" style="margin: 0; color: var(--muted)">Locations are found when Command Center starts. Installed something since? Restart Command Center.</p>
+      </section>
+
+      <section class="cc-card cc-panel" aria-labelledby="st-open">
+        <div class="cc-panel__head">
+          <h2 id="st-open" class="cc-panel__title heading">Opening things</h2>
+          <span class="caption" role="status" style="color: var(--status-done-ink); display: inline-flex; align-items: center; gap: 4px"><x-import component-from-global-scope="CC.Icon" name="check" size="{{twelve}}"></x-import>Saved</span>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <span class="small" style="font-weight: 600">Open in Claude uses</span>
+          <x-import component-from-global-scope="CC.Segmented" label="Open in Claude uses" default-value="desktop" options="{{openWith}}"></x-import>
+          <span class="caption" style="color: var(--muted)">For background runs and general conversations. Conversations started in the Claude desktop app always open there.</span>
+        </div>
+        <x-import component-from-global-scope="CC.Field" label="Terminal" html-for="st-term">
+          <x-import component-from-global-scope="CC.Select" id="st-term" options="{{terminals}}" style="max-width: 320px"></x-import>
+        </x-import>
+      </section>
+
+      <section class="cc-card cc-panel" aria-labelledby="st-claude">
+        <div class="cc-panel__head">
+          <h2 id="st-claude" class="cc-panel__title heading">Claude</h2>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <span class="small" style="font-weight: 600">Background runs</span>
+          <span class="small" style="color: var(--ink-2)"><b style="color: var(--ink)">Accept edits</b> by default: Claude can edit files; anything else that needs approval is refused.</span>
+          <span class="caption" style="color: var(--muted)">Projects that allow commands: <a href="v2-Context.dc.html">Dashboards</a>. Change it on a project’s Context tab.</span>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding-top: 16px; border-top: 1px solid var(--line)">
+          <div style="flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+            <span class="small" style="font-weight: 600">Claude Code hooks</span>
+            <span class="caption" style="display: inline-flex; align-items: center; gap: 6px; color: var(--status-done-ink)"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 999px; background: var(--status-done)"></span>Installed</span>
+            <span class="small" style="color: var(--ink-2)">In <span class="mono">C:\Users\Juan Ramirez\.claude\settings.json</span> · tasks update the moment Claude starts, stops or asks.</span>
+          </div>
+          <x-import component-from-global-scope="CC.Button" href="v2-Dialogs-more.dc.html">Remove hooks</x-import>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding-top: 16px; border-top: 1px solid var(--line)">
+          <div style="flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+            <span class="small" style="font-weight: 600">Windows notifications</span>
+            <sc-if value="{{notifOff}}" hint-placeholder-val="{{yes}}">
+              <span class="caption" style="display: inline-flex; align-items: center; gap: 6px; color: var(--ink-2)"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 999px; background: var(--status-pending)"></span>Off</span>
+            </sc-if>
+            <sc-if value="{{notifOn}}" hint-placeholder-val="{{no}}">
+              <span class="caption" style="display: inline-flex; align-items: center; gap: 6px; color: var(--status-done-ink)"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 999px; background: var(--status-done)"></span>On</span>
+            </sc-if>
+            <sc-if value="{{notifBlocked}}" hint-placeholder-val="{{no}}">
+              <span class="caption" style="display: inline-flex; align-items: center; gap: 6px; color: var(--ink-2)"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 999px; background: var(--status-pending)"></span>Blocked</span>
+              <span class="small" style="color: var(--ink-2)">Blocked in the browser’s site settings. Allow notifications for this site there, then come back.</span>
+            </sc-if>
+            <span id="st-notif-cap" class="caption" style="color: var(--muted)">Shown while Command Center is open in a browser tab.</span>
+          </div>
+          <sc-if value="{{notifOff}}" hint-placeholder-val="{{yes}}">
+            <x-import component-from-global-scope="CC.Button" aria-describedby="st-notif-cap">Turn on notifications</x-import>
+          </sc-if>
+        </div>
+      </section>
+
+      <section class="cc-card cc-panel" aria-labelledby="st-assistant">
+        <div class="cc-panel__head">
+          <h2 id="st-assistant" class="cc-panel__title heading">Claude model</h2>
+        </div>
+        <p id="st-model-cap" class="small" style="margin: 0; color: var(--ink-2)">Used by the Weekly sync Assistant, the command bar and the calendar refresh.</p>
+        <x-import component-from-global-scope="CC.Field" label="Model" hint="costs are approximate" html-for="st-model">
+          <x-import component-from-global-scope="CC.Select" id="st-model" options="{{models}}" aria-describedby="st-model-cap st-model-cost" style="max-width: 480px"></x-import>
+        </x-import>
+        <sc-if value="{{hasCalls}}" hint-placeholder-val="{{yes}}">
+          <p id="st-model-cost" class="caption cc-mono" style="margin: 0; color: var(--muted)">Last 7 days: $1.84 across 212 calls · Assistant 31 · command bar 40 · calendar 141.</p>
+        </sc-if>
+        <sc-if value="{{noCalls}}" hint-placeholder-val="{{no}}">
+          <p id="st-model-cost" class="caption" style="margin: 0; color: var(--muted)">No Claude calls in the last 7 days.</p>
+        </sc-if>
+      </section>
+
+      <section class="cc-card cc-panel" aria-labelledby="st-appearance">
+        <div class="cc-panel__head">
+          <h2 id="st-appearance" class="cc-panel__title heading">Appearance</h2>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <span class="small" style="font-weight: 600">Theme</span>
+          <x-import component-from-global-scope="CC.Segmented" label="Theme" default-value="system" options="{{themes}}"></x-import>
+          <span class="caption" style="color: var(--muted)">System follows the Windows light or dark setting.</span>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"cliMissing":{"editor":"boolean","default":false},"notifications":{"editor":"enum","options":["off","on","blocked"],"default":"off"},"claudeCalls":{"editor":"boolean","default":true},"$preview":{"width":1440,"height":1640}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const missing = this.props.cliMissing ?? false;
+    const ok = { tone: 'var(--status-done-ink)', dot: 'var(--status-done)', state: 'Found' };
+    const off = { tone: 'var(--ink-2)', dot: 'var(--status-pending)' };
+    return {
+      no: false,
+      yes: true,
+      twelve: 12,
+      hasCalls: this.props.claudeCalls ?? true,
+      noCalls: (this.props.claudeCalls ?? true) === false,
+      notifOff: (this.props.notifications ?? 'off') === 'off',
+      notifOn: this.props.notifications === 'on',
+      notifBlocked: this.props.notifications === 'blocked',
+      cliMissing: missing,
+      theme: this.props.theme ?? 'light',
+      nav: [
+        { id: 'home', label: 'Home', icon: 'home', href: 'v2-Home.dc.html' },
+        { id: 'due', label: 'Due dates', icon: 'calendar', meta: 0, href: 'v2-Due.dc.html' },
+        { id: 'general', label: 'General tasks', icon: 'list', meta: 2, href: 'v2-General.dc.html' }
+      ],
+      notebooks: [{ id: 'sync', label: 'Weekly sync notes', meta: 'due Tue', href: 'v2-Weekly.dc.html' }],
+      projects: [
+        { id: 'countit', name: 'countit', color: 'teal', count: 0, href: 'v2-Board.dc.html' },
+        { id: 'dashboards', name: 'Dashboards', color: 'cobalt', count: 2, href: 'v2-Board.dc.html' },
+        { id: 'factory', name: 'factory', color: 'violet', count: 0, href: 'v2-Board.dc.html' },
+        { id: 'jobreservas', name: 'JobReservas Fisio', color: 'amber', count: 0, href: 'v2-Board.dc.html' },
+        { id: 'playground', name: 'Playground', color: 'green', count: 5, href: 'v2-Board.dc.html' },
+        { id: 'repos', name: 'repos', color: 'rose', count: 0, href: 'v2-Board.dc.html' }
+      ],
+      archived: [{ id: 'command-center', name: 'command-center', color: 'cobalt', href: 'v2-Archived.dc.html' }],
+      conn: missing
+        ? [{ label: 'Claude CLI not found', ok: false, href: 'v2-Settings.dc.html' }, { label: 'Google Calendar via connector', href: 'v2-Settings.dc.html' }]
+        : [{ label: 'Claude CLI connected · saving to data/', href: 'v2-Settings.dc.html' }, { label: 'Google Calendar via connector', href: 'v2-Settings.dc.html' }],
+      machine: [
+        Object.assign({ label: 'Claude CLI', path: missing ? 'Not on PATH or in ~/.local/bin' : 'C:\\Users\\Juan Ramirez\\.local\\bin\\claude.exe' }, missing ? Object.assign({ state: 'Not found' }, off) : ok),
+        Object.assign({ label: 'Claude CLI home', path: 'C:\\Users\\Juan Ramirez\\.claude' }, ok),
+        Object.assign({ label: 'Claude desktop app data', path: 'C:\\Users\\Juan Ramirez\\AppData\\Local\\Packages\\Claude_pzs8sxrjxfjjc\\LocalCache\\Roaming\\Claude' }, ok),
+        Object.assign({ label: 'Terminal', path: 'C:\\Users\\Juan Ramirez\\AppData\\Local\\Microsoft\\WindowsApps\\wt.exe' }, ok),
+        Object.assign({ label: 'Command Center data', path: 'C:\\Users\\Juan Ramirez\\Documents\\dashboards\\command-center\\data' }, ok),
+        { label: 'Google Calendar', path: 'Connected through your claude.ai account · last updated 14:01', tone: 'var(--status-done-ink)', dot: 'var(--status-done)', state: 'Connected' },
+        { label: 'Claude Code hooks', path: 'C:\\Users\\Juan Ramirez\\.claude\\settings.json', tone: 'var(--status-done-ink)', dot: 'var(--status-done)', state: 'Installed' }
+      ],
+      openWith: [{ value: 'desktop', label: 'Claude desktop app' }, { value: 'terminal', label: 'A terminal' }],
+      terminals: ['Windows Terminal', 'Command Prompt'],
+      models: ['Opus (most accurate, about 3¢ a message)', 'Sonnet (about 1.5¢ a message)', 'Haiku (cheapest; may file notes under the wrong client)'],
+      themes: [{ value: 'system', label: 'System' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]
+    };
+  }
+}
+</script>
+</body>
+</html>

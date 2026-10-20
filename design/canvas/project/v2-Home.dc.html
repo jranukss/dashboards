@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Home</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/cc/tokens.css">
+<link rel="stylesheet" href="ds/cc/components/bundle.css">
+<script src="ds/cc/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&amp;family=Geist:wght@400..700&amp;family=Geist+Mono:wght@400..600&amp;display=swap">
+<style>
+body{margin:0}
+a{color:var(--accent)}a:hover{color:var(--accent-hover)}
+</style>
+</helmet>
+<div class="cc-root cc-shell" data-theme="{{theme}}">
+  <a href="#cc-main" class="cc-skip cc-focus">Skip to content</a>
+  <div class="cc-shell__top">
+    <x-import component-from-global-scope="CC.IconButton" icon="menu" label="Menu" variant="ghost"></x-import>
+    <span class="cc-side__name">Command Center</span>
+  </div>
+  <div class="cc-shell__side">
+    <x-import component-from-global-scope="CC.Sidebar" active="home" nav="{{nav}}" notebooks="{{notebooks}}" projects="{{projects}}" archived="{{archived}}" status="{{conn}}" settings-href="v2-Settings.dc.html" style="width: 100%"></x-import>
+  </div>
+  <main id="cc-main" class="cc-shell__main">
+    <header class="cc-head">
+      <div class="cc-head__main">
+        <div class="small" style="color: var(--muted); display: flex; align-items: center; gap: 10px">
+          <span>Saturday, October 17</span>
+          <span class="cc-mono">14:05</span>
+        </div>
+        <h1 class="cc-head__title display-xl">Good afternoon, Juan</h1>
+        <div class="cc-head__meta small" style="color: var(--ink-2)">
+          <span style="display: inline-flex; align-items: center; gap: 8px">
+            <x-import component-from-global-scope="CC.LiveDot" tone="waiting"></x-import>
+            Claude has 1 question for you
+          </span>
+          <span style="color: var(--muted)">·</span>
+          <span>Next meeting in 25 min</span>
+        </div>
+      </div>
+      <div class="cc-head__actions">
+        <x-import component-from-global-scope="CC.Button" variant="primary" icon="plus">Add task</x-import>
+              </div>
+    </header>
+
+    <x-import component-from-global-scope="CC.CommandTrigger" placeholder="Tell Claude what to do: “add a task to Dashboards: hook up calendar, due Friday”"></x-import>
+
+    <div class="cc-home">
+      <x-import component-from-global-scope="CC.AttentionPanel" items="{{waiting}}"></x-import>
+      <div class="cc-home__side">
+        <x-import component-from-global-scope="CC.AgendaPanel" meetings="{{meetings}}" source="From Google Calendar · updated 4 min ago · refreshes every 10 min"></x-import>
+
+        <x-import component-from-global-scope="CC.ClaudeWorkingPanel" items="{{working}}"></x-import>
+      </div>
+        <section style="display: flex; flex-direction: column; gap: 12px">
+          <div style="display: flex; align-items: baseline; gap: 12px">
+            <h2 class="heading" style="margin: 0">All tasks</h2>
+            <span class="caption" style="color: var(--muted)">Across every project and general tasks</span>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); gap: 12px">
+            <x-import component-from-global-scope="CC.StatTile" status="pending" count="{{n.pending}}"></x-import>
+            <x-import component-from-global-scope="CC.StatTile" status="progress" count="{{n.progress}}"></x-import>
+            <x-import component-from-global-scope="CC.StatTile" status="waiting" count="{{n.waiting}}"></x-import>
+            <x-import component-from-global-scope="CC.StatTile" status="review" count="{{n.review}}"></x-import>
+            <x-import component-from-global-scope="CC.StatTile" status="done" count="{{n.done}}" label="Done · 7 days" sr-label="Done in the last 7 days"></x-import>
+          </div>
+        </section>
+
+        <section style="display: flex; flex-direction: column; gap: 12px">
+          <div style="display: flex; align-items: baseline; gap: 12px">
+            <h2 class="heading" style="margin: 0">Projects</h2>
+            <span class="caption" style="color: var(--muted)">Bars show tasks by status</span>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 12px">
+            <sc-for list="{{cards}}" as="p" hint-placeholder-count="6">
+              <x-import component-from-global-scope="CC.ProjectCard" name="{{p.name}}" color="{{p.color}}" path="{{p.path}}" counts="{{p.counts}}" full-path="{{p.full}}" href="v2-Board.dc.html"></x-import>
+            </sc-for>
+          </div>
+        </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":1260}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      theme: this.props.theme ?? 'light',
+      nav: [
+        { id: 'home', label: 'Home', icon: 'home', href: 'v2-Home.dc.html' },
+        { id: 'due', label: 'Due dates', icon: 'calendar', meta: 0, href: 'v2-Due.dc.html' },
+        { id: 'general', label: 'General tasks', icon: 'list', meta: 2, href: 'v2-General.dc.html' }
+      ],
+      notebooks: [{ id: 'sync', label: 'Weekly sync notes', meta: 'due Tue', href: 'v2-Weekly.dc.html' }],
+      projects: [
+        { id: 'dashboards', name: 'Dashboards', color: 'cobalt', count: 2, href: 'v2-Board.dc.html' },
+        { id: 'playground', name: 'Playground', color: 'green', count: 5, href: 'v2-Board.dc.html' },
+        { id: 'countit', name: 'countit', color: 'teal', count: 0, href: 'v2-Board.dc.html' },
+        { id: 'factory', name: 'factory', color: 'cobalt', count: 0, href: 'v2-Board.dc.html' },
+        { id: 'jobreservas', name: 'JobReservas Fisio', color: 'violet', count: 0, href: 'v2-Board.dc.html' },
+        { id: 'repos', name: 'repos', color: 'green', count: 0, href: 'v2-Board.dc.html' }
+      ],
+      archived: [{ id: 'command-center', name: 'command-center', color: 'cobalt', href: 'v2-Archived.dc.html' }],
+      conn: [{ label: 'Claude CLI connected · saving to data/', href: 'v2-Settings.dc.html' }, { label: 'Google Calendar via connector', href: 'v2-Settings.dc.html' }],
+      waiting: [
+        { title: 'Wire Google Calendar through the connector', project: { name: 'Dashboards', color: 'cobalt' }, question: 'Which calendar should I read for the agenda: your work calendar or the personal one?', asked: 'Asked 4 min ago' }
+      ],
+      working: [
+        { title: 'Make average() safe for empty lists', project: 'Playground', color: 'green', activity: 'Editing calc.py · 6 min', href: 'v2-Task-drawer.dc.html' },
+        { title: 'Help Steven understand how the Agent SDK works', project: 'General task', running: 'replying', href: 'v2-General.dc.html' }
+      ],
+      n: { pending: 2, progress: 2, waiting: 1, review: 4, done: 0 },
+      cards: [
+        { name: 'Dashboards', color: 'cobalt', path: 'Documents/dashboards', counts: { pending: 1, waiting: 1 } },
+        { name: 'Playground', color: 'green', path: 'Documents/command-center-playground', counts: { progress: 1, review: 4 } },
+        { name: 'countit', color: 'teal', path: 'Finance/repos/countit', counts: {} },
+        { name: 'factory', color: 'cobalt', path: 'deep-agents/factory', counts: {} },
+        { name: 'JobReservas Fisio', color: 'violet', path: 'Documents/JobReservas Fisio', counts: {} },
+        { name: 'repos', color: 'green', path: 'Finance/repos', counts: {} }
+      ],
+      meetings: [
+        { next: true, startsIn: 'in 25 min', time: '14:30', end: '15:00', title: 'Client Portal sync', meta: '4 attendees · Google Meet', joinUrl: 'https://meet.google.com' },
+        { time: '17:30', title: 'Design review', meta: '30 min · Google Meet', joinUrl: 'https://meet.google.com' },
+        { time: '20:00', title: '1:1 with [MANAGER]', meta: '30 min · Google Meet', joinUrl: 'https://meet.google.com' },
+        { time: '21:30', title: 'Sprint planning', meta: '1 h · Room 2B' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

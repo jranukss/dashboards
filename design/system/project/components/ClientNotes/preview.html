@@ -1,0 +1,12 @@
+<!-- @dsCard group="Organisms" height=230 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>ClientNotes — preview</title></head>
+<body style="margin:0">
+<div id="root" class="cc-root" style="padding:16px;background:var(--bg);min-height:100vh"></div>
+<script>
+  var C = window.CC, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:12,alignItems:'start'}},h(C.ClientNotes,{client:'Acme Corp',notes:[{text:'Requires a new authentication method on the system: SSO with Okta.',date:'Fri, Oct 16'}]}),h(C.ClientNotes,{client:'Umbrella Health',notes:[]})));
+</script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+<!-- @dsCard group="Molecules" height=150 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>CommandTrigger — preview</title></head>
+<body style="margin:0">
+<div id="root" class="cc-root" style="padding:16px;background:var(--bg);min-height:100vh"></div>
+<script>
+  var C = window.CC, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{display:'flex',flexDirection:'column',gap:12}},h(C.CommandTrigger,{placeholder:'Tell Claude what to do: \u201cadd a task to Dashboards: hook up calendar, due Friday\u201d'}),h(C.CommandTrigger,{disabled:true,disabledReason:'Claude CLI not found. See Settings, Machine.'})));
+</script>
+</body>
+</html>

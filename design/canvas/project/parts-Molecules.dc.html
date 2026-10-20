@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Molecules</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/cc/tokens.css">
+<link rel="stylesheet" href="ds/cc/components/bundle.css">
+<script src="ds/cc/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&amp;family=Geist:wght@400..700&amp;family=Geist+Mono:wght@400..600&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="cc-root" data-theme="{{theme}}" style="width: 1440px; height: 1720px; box-sizing: border-box; padding: 48px; display: flex; flex-direction: column; gap: 28px; background: var(--bg)">
+  <header style="display: flex; align-items: baseline; gap: 16px">
+    <h1 class="display" style="margin: 0">Molecules</h1>
+    <span class="small" style="color: var(--muted)">A few atoms doing one job.</span>
+  </header>
+
+  <section style="display: flex; flex-direction: column; gap: 12px">
+    <h2 class="overline" style="margin: 0; color: var(--muted)">TaskCard · every next action and state</h2>
+    <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; align-items: start">
+      <x-import component-from-global-scope="CC.TaskCard" title="Wire Google Calendar through the connector" status="waiting" claude="{{yes}}" live="Asked 4 min ago" question="Which calendar should I read: work or personal?" project="{{dash}}" action="respond"></x-import>
+      <x-import component-from-global-scope="CC.TaskCard" title="Make average() safe for empty lists" status="progress" claude="{{yes}}" live="Claude is working · 6 min" project="{{play}}" action="open"></x-import>
+      <x-import component-from-global-scope="CC.TaskCard" title="1:1 with Kevin" status="pending" due="Oct 24" priority="medium" action="start"></x-import>
+      <x-import component-from-global-scope="CC.TaskCard" title="Fix the add function in calc.py" status="review" claude="{{yes}}" action="open"></x-import>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; align-items: start">
+      <x-import component-from-global-scope="CC.TaskCard" title="Send the invoice to Globex" status="pending" due="Oct 15" due-state="late" due-late="2 d late" priority="high" action="start"></x-import>
+      <x-import component-from-global-scope="CC.TaskCard" title="Add a divide function" status="progress" live="Not started yet? Press send in Claude desktop, or try again." live-tone="idle" action="retry"></x-import>
+      <x-import component-from-global-scope="CC.TaskCard" title="Port the Settings page" status="progress" claude="{{yes}}" read-only="{{yes}}"></x-import>
+      <div style="display: flex; flex-direction: column; gap: 8px; min-height: 360px">
+        <span class="caption" style="color: var(--muted)">Move menu on the grip (Q-049, decided D): click or Enter opens it, Space drags</span>
+        <x-import component-from-global-scope="CC.TaskCard" title="1:1 with Kevin" status="pending" due="Oct 24" action="start" move-menu="{{move}}"></x-import>
+      </div>
+    </div>
+  </section>
+
+  <section style="display: flex; flex-direction: column; gap: 12px">
+    <h2 class="overline" style="margin: 0; color: var(--muted)">StatTile · StatusBar</h2>
+    <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px">
+      <x-import component-from-global-scope="CC.StatTile" status="pending" count="{{n2}}"></x-import>
+      <x-import component-from-global-scope="CC.StatTile" status="progress" count="{{n2}}"></x-import>
+      <x-import component-from-global-scope="CC.StatTile" status="waiting" count="{{n1}}"></x-import>
+      <x-import component-from-global-scope="CC.StatTile" status="review" count="{{n4}}"></x-import>
+      <x-import component-from-global-scope="CC.StatTile" status="done" count="{{n0}}" label="Done · 7 days" sr-label="Done in the last 7 days"></x-import>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px">
+      <x-import component-from-global-scope="CC.StatusBar" counts="{{bar1}}"></x-import>
+      <x-import component-from-global-scope="CC.StatusBar" counts="{{bar2}}" size="lg"></x-import>
+      <x-import component-from-global-scope="CC.StatusBar" counts="{{empty}}"></x-import>
+    </div>
+  </section>
+
+  <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; align-items: start">
+    <section class="cc-card cc-panel">
+      <h2 class="overline" style="margin: 0; color: var(--muted)">MeetingRow</h2>
+      <x-import component-from-global-scope="CC.MeetingRow" next="{{yes}}" starts-in="in 25 min" time="14:30" end="15:00" title="Client Portal sync" meta="4 attendees · Google Meet" join-url="https://meet.google.com"></x-import>
+      <div>
+        <x-import component-from-global-scope="CC.MeetingRow" time="17:30" title="Design review" meta="30 min · Google Meet" join-url="https://meet.google.com"></x-import>
+        <x-import component-from-global-scope="CC.MeetingRow" time="21:30" title="Sprint planning" meta="1 h · Room 2B"></x-import>
+      </div>
+    </section>
+
+    <section class="cc-card cc-panel">
+      <h2 class="overline" style="margin: 0; color: var(--muted)">ChatMessage</h2>
+      <x-import component-from-global-scope="CC.ChatMessage" from="you" time="10:26">we need new auth on the system, sso with okta</x-import>
+      <x-import component-from-global-scope="CC.ChatMessage" from="assistant" time="10:27">Which client is the SSO with Okta requirement for?</x-import>
+      <x-import component-from-global-scope="CC.ChatMessage" from="assistant" time="10:29" filed="{{filed}}">Filed under Acme Corp.</x-import>
+    </section>
+
+    <section class="cc-card cc-panel">
+      <h2 class="overline" style="margin: 0; color: var(--muted)">Field · Segmented · Tabs</h2>
+      <x-import component-from-global-scope="CC.Field" label="Folder" hint="where the work lives" html-for="m-folder">
+        <x-import component-from-global-scope="CC.TextInput" id="m-folder" placeholder="C:\Users\Juan Ramirez\Documents\…"></x-import>
+      </x-import>
+      <x-import component-from-global-scope="CC.Segmented" label="Priority" default-value="medium" options="{{priorities}}"></x-import>
+      <x-import component-from-global-scope="CC.Tabs" label="Project sections" active="board" tabs="{{tabs}}"></x-import>
+    </section>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; align-items: start">
+    <section style="display: flex; flex-direction: column; gap: 10px">
+      <h2 class="overline" style="margin: 0; color: var(--muted)">DueRow · CommandTrigger</h2>
+      <x-import component-from-global-scope="CC.DueRow" day="24" month="Oct · Sat" title="1:1 with Kevin" project="{{dash}}" status="pending" relative="in 7 d"></x-import>
+      <x-import component-from-global-scope="CC.DueRow" day="15" month="Oct · Thu" title="An overdue task" project="{{play}}" status="progress" relative="2 d late" late="{{yes}}"></x-import>
+      <x-import component-from-global-scope="CC.CommandTrigger" placeholder="Tell Claude what to do"></x-import>
+    </section>
+
+    <section style="display: flex; flex-direction: column; gap: 10px">
+      <h2 class="overline" style="margin: 0; color: var(--muted)">Toast</h2>
+      <x-import component-from-global-scope="CC.Toast" tone="success" action="Undo">Archived Playground</x-import>
+      <x-import component-from-global-scope="CC.Toast" tone="info">Loaded newer data saved in another tab</x-import>
+      <x-import component-from-global-scope="CC.Toast" tone="warning" action="Respond">Claude needs an answer in Dashboards</x-import>
+    </section>
+
+    <section style="display: flex; flex-direction: column; gap: 10px">
+      <h2 class="overline" style="margin: 0; color: var(--muted)">NavItem · EmptyState</h2>
+      <div class="cc-card" style="padding: 8px; display: flex; flex-direction: column; gap: 2px">
+        <x-import component-from-global-scope="CC.NavItem" icon="home" label="Home" active="{{yes}}"></x-import>
+        <x-import component-from-global-scope="CC.NavItem" color="green" label="Playground" meta="{{n5}}"></x-import>
+        <x-import component-from-global-scope="CC.NavItem" color="cobalt" faded="{{yes}}" label="command-center"></x-import>
+      </div>
+      <x-import component-from-global-scope="CC.EmptyState" icon="list" title="No general tasks yet" action="Add task">Things that don’t belong to a project.</x-import>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":1720}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      yes: true,
+      n0: 0, n1: 1, n2: 2, n4: 4, n5: 5,
+      theme: this.props.theme ?? 'light',
+      dash: { name: 'Dashboards', color: 'cobalt' },
+      play: { name: 'Playground', color: 'green' },
+      bar1: { progress: 1, review: 4 },
+      bar2: { pending: 1, waiting: 1 },
+      empty: {},
+      filed: { client: 'Acme Corp', text: 'Requires a new authentication method on the system: SSO with Okta.' },
+      priorities: [{ value: 'none', label: 'None' }, { value: 'low', label: 'Low' }, { value: 'medium', label: 'Medium' }, { value: 'high', label: 'High' }],
+      move: [{ label: 'Move to top' }, { label: 'Move up' }, { label: 'Move down' }, { label: 'Move to bottom' }, { separator: true }, { heading: 'Move to' }, { label: 'In progress' }, { label: 'Waiting for you' }, { label: 'In review' }, { label: 'Done' }],
+      tabs: [{ id: 'board', label: 'Board', count: 5 }, { id: 'context', label: 'Context' }]
+    };
+  }
+}
+</script>
+</body>
+</html>

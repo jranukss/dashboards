@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Archived project</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/cc/tokens.css">
+<link rel="stylesheet" href="ds/cc/components/bundle.css">
+<script src="ds/cc/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&amp;family=Geist:wght@400..700&amp;family=Geist+Mono:wght@400..600&amp;display=swap">
+<style>
+body{margin:0}
+a{color:var(--accent)}a:hover{color:var(--accent-hover)}
+</style>
+</helmet>
+<div class="cc-root cc-shell" data-theme="{{theme}}">
+  <a href="#cc-main" class="cc-skip cc-focus">Skip to content</a>
+  <div class="cc-shell__top">
+    <x-import component-from-global-scope="CC.IconButton" icon="menu" label="Menu" variant="ghost"></x-import>
+    <span class="cc-side__name">Command Center</span>
+  </div>
+  <div class="cc-shell__side">
+    <x-import component-from-global-scope="CC.Sidebar" active="command-center" archived-open="{{yes}}" nav="{{nav}}" notebooks="{{notebooks}}" projects="{{projects}}" archived="{{archived}}" status="{{conn}}" settings-href="v2-Settings.dc.html" style="width: 100%"></x-import>
+  </div>
+  <main id="cc-main" class="cc-shell__main">
+    <header class="cc-head">
+      <div class="cc-head__main">
+        <nav class="cc-head__crumb small" aria-label="Breadcrumb">
+          <a href="v2-Home.dc.html">Home</a>
+          <span aria-hidden="true">/</span>
+          <span>Archived projects</span>
+        </nav>
+        <h1 class="cc-head__title display" style="color: var(--ink-2)">
+          <span class="cc-head__mark" aria-hidden="true" style="background: var(--project-cobalt); opacity: .45"></span>
+          command-center
+        </h1>
+        <div class="cc-head__meta small">
+          <span class="mono" style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">C:\Users\Juan Ramirez\Documents\dashboards\command-center</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="cc-banner cc-banner--neutral" role="status">
+      <span class="cc-banner__icon" aria-hidden="true">
+        <x-import component-from-global-scope="CC.Icon" name="archive"></x-import>
+      </span>
+      <span class="cc-banner__text small"><b>Archived Oct 17.</b> Hidden from the sidebar, Home and Due dates. Nothing was deleted. 1 background run was stopped; its conversation is kept. 1 conversation in the Claude desktop app keeps running there.</span>
+      <x-import component-from-global-scope="CC.Button" variant="primary" icon="undo" href="v2-Board.dc.html">Unarchive project</x-import>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px">
+      <x-import component-from-global-scope="CC.Tabs" label="Project sections" active="board" tabs="{{tabs}}" style="flex: 1 1 320px"></x-import>
+      <span class="caption" style="color: var(--muted); padding-bottom: 12px">Read-only while the project is archived</span>
+    </div>
+
+    <x-import component-from-global-scope="CC.Board" read-only="{{yes}}" columns="{{columns}}"></x-import>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      yes: true,
+      theme: this.props.theme ?? 'light',
+      nav: [
+        { id: 'home', label: 'Home', icon: 'home', href: 'v2-Home.dc.html' },
+        { id: 'due', label: 'Due dates', icon: 'calendar', meta: 0, href: 'v2-Due.dc.html' },
+        { id: 'general', label: 'General tasks', icon: 'list', meta: 2, href: 'v2-General.dc.html' }
+      ],
+      notebooks: [{ id: 'sync', label: 'Weekly sync notes', meta: 'due Tue', href: 'v2-Weekly.dc.html' }],
+      projects: [
+        { id: 'dashboards', name: 'Dashboards', color: 'cobalt', count: 2, href: 'v2-Board.dc.html' },
+        { id: 'playground', name: 'Playground', color: 'green', count: 5, href: 'v2-Board.dc.html' },
+        { id: 'countit', name: 'countit', color: 'teal', count: 0, href: 'v2-Board.dc.html' },
+        { id: 'factory', name: 'factory', color: 'cobalt', count: 0, href: 'v2-Board.dc.html' },
+        { id: 'jobreservas', name: 'JobReservas Fisio', color: 'violet', count: 0, href: 'v2-Board.dc.html' },
+        { id: 'repos', name: 'repos', color: 'green', count: 0, href: 'v2-Board.dc.html' }
+      ],
+      archived: [{ id: 'command-center', name: 'command-center', color: 'cobalt', href: 'v2-Archived.dc.html' }],
+      conn: [{ label: 'Claude CLI connected · saving to data/', href: 'v2-Settings.dc.html' }, { label: 'Google Calendar via connector', href: 'v2-Settings.dc.html' }],
+      tabs: [{ id: 'board', label: 'Board', count: 2, href: 'v2-Archived.dc.html' }, { id: 'context', label: 'Context', href: 'v2-Context-archived.dc.html' }],
+      columns: [
+        { status: 'pending', tasks: [] },
+        { status: 'progress', tasks: [{ title: 'Port the Settings page to the new shell', claude: true, live: 'Still running in the Claude desktop app', liveTone: 'idle' }] },
+        { status: 'waiting', tasks: [{ title: 'Migrate store.json to the new schema', claude: true, live: 'Stopped when the project was archived', liveTone: 'idle' }] },
+        { status: 'review', tasks: [] },
+        { status: 'done', tasks: [] }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

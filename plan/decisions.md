@@ -1,0 +1,84 @@
+# Tech lead decisions and REQUIREMENTS.md changes
+
+Juan's own decisions about this agent (2026-10-19):
+- v1 stays local; AWS is expertise only.
+- Tracking is markdown in `plan/`.
+- A ticket goes to in-review after the agent verifies it, and to done only when Juan approves.
+- The tech lead owns REQUIREMENTS.md.
+
+Everything below the "Technical decisions" heading is the tech lead's own call, made inside those rules. Answers to TQ-### questions get added here when Juan gives them.
+
+## 2026-10-19 · Juan's answers to TQ-001 to TQ-003
+
+| Question | Answer | What it settles | Changed |
+| --- | --- | --- | --- |
+| TQ-001 | A | The planning folders are committed on `poc`, then branch `v1` is made from `poc`. All ticket work is committed on `v1`. The POC keeps working on `poc`. | open-questions.md, README.md (step 9), STATUS.md, T01.01 (unblocked) |
+| TQ-002 | B (not the recommendation) | One knob: the command bar and the calendar refresh use the model chosen in Settings (default Opus), read at each call, like the Assistant. The T09.03 spike still measures speed and cost per model. Juan welcomed a cost display if it is cheap, so T12.06 (size S) adds a 7-day cost line from the existing cost log to Settings. The Settings copy and section name go to the product owner as TR-004. | ADR-006, architecture.md §5.5, REQUIREMENTS.md (R-NB-1, R-MEET-1, R-CMD-1), T09.03, T09.04, T11.01, T12.01, new T12.06, requests.md |
+| TQ-003 | A | T13.05 removes the single-file prototype build (`vite-plugin-singlefile`, `--mode single`, `__CLAUDE_PROJECTS__`). | T13.05, open-questions.md |
+
+## 2026-10-19 · REQUIREMENTS.md reconciled with product/ and handoff/
+
+Source for most rows: the stale-line table in `handoff/open-items.md`, plus `product/decisions.md`. Every requirement ID is kept.
+
+| Requirement | Change | Source |
+| --- | --- | --- |
+| Header | Added an ownership note: `product/decisions.md` wins; changes are logged here; IDs never change | tech-lead.md (Juan, 2026-10-19) |
+| R-RUN-2 | Written exception for `POST /api/hooks`: no Origin is allowed, with a valid Host and the per-install token; it only reports events | Q-042 |
+| R-RUN-3 | Clarified: lines that only apply to macOS or Linux are LATER with those platforms, but the platform switch in `server/host/` stays | R-RUN-3, section 9 "Not in v1" (internal consistency) |
+| R-RUN-5, R-OS-3 | `git` and `gh` removed from v1. Added PowerShell (folder picker, window focus) | Q-002; ADR-008 |
+| R-RUN-2 Check | Added the hook endpoint's 403 and 204 cases | Q-042 |
+| R-OS-4 | Added `CC_TERMINAL`, `CC_PORT`, and the test-only `CC_CLAUDE_BIN` and `CC_OPENER_LOG` | R-OS-31, R-Q-2, R-Q-3; ADR-011 |
+| R-OS-22 | MUST → LATER (Linux only) | R-RUN-3 |
+| R-DATA-1, R-DATA-2 | Written exception: Command Center's own hook entries in Claude Code's `settings.json`, backed up first and written atomically. Also names `cc-store.json` and the CLAUDE.md writes from New project | Q-042; flows/install-claude-hooks.md; flows/add-project.md; ADR-002 |
+| R-DATA-3 | Reworded from "the file changed → 409" to "the values this change was based on changed → 409". A change on disk is detected and loaded. Status changes from Claude never break an unrelated edit. The goal and what Juan sees are unchanged | ADR-003 (the server-side follower writes every 3 s, so whole-file versions would make tabs return 409 all day) |
+| R-PROJ-3 | "Closing" → "Archiving". The folder is remembered once the delete is final; New project on that folder removes it from the list | Q-006, Q-047; flows/delete-project.md |
+| R-PROJ-4 | Native folder dialog, typed path, least-used colour | ADR-008, TR-003, Q-035 |
+| R-PROJ-7 | Archive and delete rules spelled out (`closedAt`, followed quietly, delete with a count and Undo, archive stops background runs) | Q-006, Q-008, Q-039, Q-047 |
+| R-TASK-1 | Priority levels None, Low, Medium, High; `doneAt` for the 7-day window | Q-012, Q-005 |
+| R-TASK-3 | Also the command bar's confirmed "add task" | Q-020; flows/add-task.md |
+| R-TASK-4 | Added the grip's Move menu | Q-049 |
+| R-TASK-5 | (e) now includes older Done tasks hidden behind Show older; (f) → LATER | Q-005, Q-002 |
+| R-CL-1 | More options holds only the prompt and Runs in. No header button. General tasks never offer Start in Claude | Q-001, Q-002 |
+| R-CL-3 | Background only from More options | Q-001 |
+| R-CL-5 | The 15-minute give-up is replaced: never times out, Try again after 2 minutes, moving out of In progress cancels | Q-024, Q-043 |
+| R-CL-7 | MUST → LATER | Q-002 |
+| R-CL-11 | Applies to pending launches; ties go by launch order; a SessionStart hook links at once | Q-024, Q-031; flows/start-task-with-claude.md |
+| R-CL-13, R-CL-14, R-CL-15 | MUST/SHOULD → LATER | Q-031 |
+| R-CL-20 | Archived projects are followed quietly | Q-039 |
+| R-CL-22 | Top of the new lane; manual moves stick until new activity; a hook permission event replaces the 45 s guess | Q-004; SPEC (top of lane); ADR-005 |
+| R-CL-25 | The in-app notification is the question toast (merged, waits behind action toasts); the finished toast; a Windows notification through the browser API, asked only from Settings | Q-025, Q-046, Q-050, CR-012, TR-002 |
+| R-CL-27 | SHOULD, opt-in → MUST, installed automatically on first run; removal sticks | Q-042, Q-044 |
+| R-CL-30 | Home shows one button, Respond | Q-003 |
+| R-CL-31 | "Open a copy in Claude"; "Open in a terminal" when Settings says so; desktop sessions always open in the desktop app | CR-001, CR-003 |
+| R-CL-40 | The default is always Accept edits; "Allow commands" (`auto`) per project only; Settings lists those projects | Q-041, Q-045 |
+| R-CL-43 | Includes `code/new`. "Fails" means no handler registered, or the opener erroring | TR-001 (accepted) |
+| Section 5 Check | "Run with Claude" → Start in Claude; Background through More options; "Link a session" → LATER; added the Try again and cancel check | Q-001, Q-024, Q-031, Q-043 |
+| R-GIT-1 to R-GIT-6 | MUST → LATER; section 6 note added | Q-002 |
+| R-MEET-1 | Refreshes every 10 min while a tab is open (and at once on a stale cache); "Now" meetings; no prep | Q-026; ADR-006; memory (no meeting prep) |
+| R-CMD-1 | Full action set; Reading… and the 20 s limit; nothing happens before Juan confirms; archived projects never offered | Q-019, Q-020 |
+| R-Q-2 | Added the Move menu and the stub through `CC_CLAUDE_BIN` | Q-049; ADR-011 |
+| R-Q-5 | Spelled out the WCAG 2.2 points the handoff relies on (2.2.1, 2.2.2, 2.5.7, 1.4.10) | handoff/design-spec.md; Q-018, Q-047, Q-048, Q-049 |
+| R-Q-6 | "In CI" → in `npm run verify`. The repo has no remote, checked 2026-10-19 | `git remote -v` is empty |
+| Section 9 "Not in v1" | Added cloud hosting, branches and PRs, session linking, and network binding | Juan 2026-10-19 (v1 local); Q-002; Q-031 |
+| Open decisions 1, 2, 3, 4, 6 | Closed with their answers | Q-042, Q-044; Q-041, Q-045; Q-001, Q-002; memory 2026-10-14 (JSON store); Q-024, Q-043 |
+
+`SPEC.md`: only a note at the top, pointing to `product/`, `handoff/`, `REQUIREMENTS.md` and `plan/` as current.
+
+## 2026-10-19 · Technical decisions (ADRs)
+
+| Decision | Record | Expertise |
+| --- | --- | --- |
+| One Node process. A shared handler serves both `npm run dev` and `npm start`; the server is built with Vite's SSR build; Node ≥ 22.12 | ADR-001 | backend, local runtime |
+| One JSON file, `data/cc-store.json`, at schema version 4, with migrations and backups. The POC's `store.json` is imported and left untouched | ADR-002 | data |
+| The server owns the data. Changes are typed commands with field-level conflict checks, pushed to tabs over SSE | ADR-003 | data, frontend state |
+| The design system is ported to typed TSX, keeping its CSS. Fonts are self-hosted. Tailwind is only for layout | ADR-004 | frontend |
+| A follower on the server polls every 3 s, and hook events nudge it. The status function is pure. Manual moves stick until new activity | ADR-005 | AI engineering |
+| Background runs are tracked child processes (pid stored, stopped with taskkill /T). One helper runs every `claude -p` call, with presets and a cost log | ADR-006 | AI engineering, Windows |
+| Deep links fall back to a terminal when the failure is one we can detect | ADR-007 | Windows, Claude desktop |
+| Browse opens the native Windows folder dialog through PowerShell | ADR-008 | Windows, platform limits |
+| Hooks are marked entries that run a Node script, and post to an endpoint that needs a token | ADR-009 | AI engineering, security |
+| One toast queue. Windows notifications use the browser Notification API | ADR-010 | frontend, accessibility |
+| Tests: Vitest and Testing Library, Playwright and axe, fixture Claude folders, a stub `claude` | ADR-011 | quality |
+| Routing with react-router 7, a cache on the client, the drawer in the URL | ADR-012 | frontend |
+| CSS `:has()` for the card focus ring, with no fallback. The targets are current Edge, Chrome and Firefox on Windows 11 | architecture §6 (handoff open item 10) | frontend |
+| The `auto` permission mode exists in the Claude CLI (2.1.304), checked with `claude --help` | ADR-006 | AI engineering |

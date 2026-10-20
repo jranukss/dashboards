@@ -1,0 +1,12 @@
+<!-- @dsCard group="Molecules" height=240 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>ChatMessage — preview</title></head>
+<body style="margin:0">
+<div id="root" class="cc-root" style="padding:16px;background:var(--bg);min-height:100vh"></div>
+<script>
+  var C = window.CC, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{display:'flex',flexDirection:'column',gap:12,maxWidth:420}},h(C.ChatMessage,{from:'you',time:'10:26'},'we need new auth on the system, sso with okta'),h(C.ChatMessage,{from:'assistant',time:'10:27'},'Which client is the SSO with Okta requirement for: Acme Corp, Globex, Initech or Umbrella Health?'),h(C.ChatMessage,{from:'assistant',time:'10:29',filed:{client:'Acme Corp',text:'Requires a new authentication method on the system: SSO with Okta.'}},'Filed under Acme Corp.')));
+</script>
+</body>
+</html>

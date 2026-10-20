@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>More dialogs and command bar states</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/cc/tokens.css">
+<link rel="stylesheet" href="ds/cc/components/bundle.css">
+<script src="ds/cc/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&amp;family=Geist:wght@400..700&amp;family=Geist+Mono:wght@400..600&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="cc-root" data-theme="{{theme}}" style="width: 1440px; min-height: 2100px; box-sizing: border-box; padding: 48px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; align-items: start; background: var(--scrim)">
+
+  <div class="cc-dialog" role="alertdialog" aria-modal="true" aria-labelledby="dp-t" aria-describedby="dp-d" style="max-width: 480px">
+    <div class="cc-dialog__head">
+      <div style="flex: 1; min-width: 0">
+        <h2 id="dp-t" class="cc-dialog__title title">Delete Playground?</h2>
+        <p id="dp-d" class="cc-dialog__desc small">Playground and its 5 tasks are removed from Command Center. The folder and its files stay on disk. 1 background run stops.</p>
+      </div>
+      <x-import component-from-global-scope="CC.IconButton" icon="close" label="Close" variant="ghost"></x-import>
+    </div>
+    <div class="cc-dialog__foot">
+      <x-import component-from-global-scope="CC.Button" variant="ghost" autofocus="{{yes}}">Cancel</x-import>
+      <x-import component-from-global-scope="CC.Button" variant="danger" icon="trash">Delete project</x-import>
+    </div>
+  </div>
+
+  <div class="cc-dialog" role="alertdialog" aria-modal="true" aria-labelledby="rh-t" aria-describedby="rh-d" style="max-width: 480px">
+    <div class="cc-dialog__head">
+      <div style="flex: 1; min-width: 0">
+        <h2 id="rh-t" class="cc-dialog__title title">Remove Command Center’s hooks?</h2>
+        <p id="rh-d" class="cc-dialog__desc small">Your own hooks stay. Tasks then update every 3 seconds.</p>
+      </div>
+      <x-import component-from-global-scope="CC.IconButton" icon="close" label="Close" variant="ghost"></x-import>
+    </div>
+    <div class="cc-dialog__foot">
+      <x-import component-from-global-scope="CC.Button" variant="ghost">Cancel</x-import>
+      <x-import component-from-global-scope="CC.Button" variant="primary">Remove hooks</x-import>
+    </div>
+  </div>
+
+  <div class="cc-dialog" role="alertdialog" aria-modal="true" aria-labelledby="cd-t" aria-describedby="cd-d" style="max-width: 480px">
+    <div class="cc-dialog__head">
+      <div style="flex: 1; min-width: 0">
+        <h2 id="cd-t" class="cc-dialog__title title">CLAUDE.md changed on disk</h2>
+        <p id="cd-d" class="cc-dialog__desc small">Someone or something saved CLAUDE.md at 14:12, after you opened it. Overwriting replaces that version with yours.</p>
+      </div>
+      <x-import component-from-global-scope="CC.IconButton" icon="close" label="Close" variant="ghost"></x-import>
+    </div>
+    <div class="cc-dialog__foot" style="flex-wrap: wrap">
+      <x-import component-from-global-scope="CC.Button" variant="ghost">Cancel</x-import>
+      <x-import component-from-global-scope="CC.Button">Load the disk version</x-import>
+      <x-import component-from-global-scope="CC.Button" variant="danger">Overwrite</x-import>
+    </div>
+  </div>
+
+  <div class="cc-dialog" role="alertdialog" aria-modal="true" aria-labelledby="dc-t" aria-describedby="dc-d" style="max-width: 480px">
+    <div class="cc-dialog__head">
+      <div style="flex: 1; min-width: 0">
+        <h2 id="dc-t" class="cc-dialog__title title">Discard changes to CLAUDE.md?</h2>
+        <p id="dc-d" class="cc-dialog__desc small">Your edits haven’t been saved. Discarding keeps the file as it is on disk.</p>
+      </div>
+      <x-import component-from-global-scope="CC.IconButton" icon="close" label="Close" variant="ghost"></x-import>
+    </div>
+    <div class="cc-dialog__foot">
+      <x-import component-from-global-scope="CC.Button" variant="ghost">Keep editing</x-import>
+      <x-import component-from-global-scope="CC.Button" variant="danger">Discard</x-import>
+    </div>
+  </div>
+
+  <div class="cc-dialog" role="dialog" aria-modal="true" aria-labelledby="cl-t" style="max-width: 560px">
+    <div class="cc-dialog__head">
+      <div style="flex: 1; min-width: 0">
+        <h2 id="cl-t" class="cc-dialog__title title">Clients</h2>
+        <p class="cc-dialog__desc small">The clients you report on, in report order. Removing one keeps its past notes.</p>
+      </div>
+      <x-import component-from-global-scope="CC.IconButton" icon="close" label="Close" variant="ghost"></x-import>
+    </div>
+    <div class="cc-dialog__body">
+      <ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px">
+        <sc-for list="{{clients}}" as="c" hint-placeholder-count="4">
+          <li style="display: flex; gap: 8px; align-items: center">
+            <x-import component-from-global-scope="CC.TextInput" aria-label="Client name" default-value="{{c}}" maxlength="60"></x-import>
+            <x-import component-from-global-scope="CC.IconButton" icon="trash" label="Remove {{c}}" variant="ghost"></x-import>
+          </li>
+        </sc-for>
+      </ul>
+      <div style="display: flex; gap: 8px; align-items: flex-end">
+        <x-import component-from-global-scope="CC.Field" label="Add a client" html-for="cl-new" error="Globex is already in the list." style="flex: 1; min-width: 0">
+          <x-import component-from-global-scope="CC.TextInput" id="cl-new" default-value="globex" maxlength="60"></x-import>
+        </x-import>
+        <x-import component-from-global-scope="CC.Button" icon="plus">Add</x-import>
+      </div>
+    </div>
+    <div class="cc-dialog__foot">
+      <x-import component-from-global-scope="CC.Button" variant="primary">Done</x-import>
+    </div>
+  </div>
+
+  <div class="cc-dialog" role="dialog" aria-modal="true" aria-labelledby="ai-t" aria-describedby="ai-d" style="max-width: 560px">
+    <div class="cc-dialog__head">
+      <div style="flex: 1; min-width: 0">
+        <h2 id="ai-t" class="cc-dialog__title title">Assistant instructions</h2>
+        <p id="ai-d" class="cc-dialog__desc small">How the Assistant files your notes. They apply from your next message.</p>
+      </div>
+      <x-import component-from-global-scope="CC.IconButton" icon="close" label="Close" variant="ghost"></x-import>
+    </div>
+    <div class="cc-dialog__body">
+      <label class="cc-sr" for="ai-text">Assistant instructions</label>
+      <x-import component-from-global-scope="CC.TextArea" id="ai-text" rows="{{ten}}" default-value="{{instructions}}" style="font-family: var(--font-mono); font-size: 13px"></x-import>
+    </div>
+    <div class="cc-dialog__foot">
+      <x-import component-from-global-scope="CC.Button" variant="ghost" icon="undo">Reset to default</x-import>
+      <span style="flex: 1"></span>
+      <x-import component-from-global-scope="CC.Button" variant="ghost">Cancel</x-import>
+      <x-import component-from-global-scope="CC.Button" variant="primary">Save</x-import>
+    </div>
+  </div>
+
+  <div class="cc-dialog" role="dialog" aria-modal="true" aria-labelledby="cp-t" aria-describedby="cp-d" style="max-width: 560px">
+    <div class="cc-dialog__head">
+      <div style="flex: 1; min-width: 0">
+        <h2 id="cp-t" class="cc-dialog__title title">Copy this week’s notes</h2>
+        <p id="cp-d" class="cc-dialog__desc small">Your browser blocked the clipboard. The text is selected: press Ctrl+C to copy it.</p>
+      </div>
+      <x-import component-from-global-scope="CC.IconButton" icon="close" label="Close" variant="ghost"></x-import>
+    </div>
+    <div class="cc-dialog__body">
+      <label class="cc-sr" for="cp-text">This week’s notes</label>
+      <x-import component-from-global-scope="CC.TextArea" id="cp-text" rows="{{six}}" read-only="{{yes}}" default-value="{{report}}" style="font-family: var(--font-mono); font-size: 13px"></x-import>
+    </div>
+    <div class="cc-dialog__foot">
+      <x-import component-from-global-scope="CC.Button" variant="primary">Done</x-import>
+    </div>
+  </div>
+
+  <div class="cc-dialog" role="dialog" aria-modal="true" aria-label="Command bar" style="max-width: 760px; grid-column: span 2">
+    <div style="display: flex; align-items: center; gap: 12px; padding: 12px 20px; border-bottom: 1px solid var(--line)">
+      <span style="color: var(--accent); display: inline-flex"><x-import component-from-global-scope="CC.Icon" name="spark" size="{{eighteen}}"></x-import></span>
+      <label class="cc-sr" for="cb2">Tell Claude what to do</label>
+      <input id="cb2" class="cc-focus" value="start the calc thing in claude" style="flex: 1; min-width: 0; min-height: 44px; border: 0; border-radius: 8px; background: transparent; color: var(--ink); font: 500 15px var(--font-sans)">
+      <x-import component-from-global-scope="CC.Kbd">Esc</x-import>
+    </div>
+    <div class="cc-dialog__body" style="gap: 12px">
+      <span class="overline" style="color: var(--muted)">Which task?</span>
+      <div role="listbox" aria-label="Matching tasks" style="display: flex; flex-direction: column; gap: 2px">
+        <button type="button" role="option" aria-selected="true" class="cc-nav cc-focus" style="background: var(--accent-soft); color: var(--accent-ink)"><x-import component-from-global-scope="CC.ColorDot" color="green" size="{{eight}}"></x-import><span class="cc-nav__label">Fix the add function in calc.py</span><span class="caption">Playground · In review</span></button>
+        <button type="button" role="option" aria-selected="false" class="cc-nav cc-focus"><x-import component-from-global-scope="CC.ColorDot" color="green" size="{{eight}}"></x-import><span class="cc-nav__label">Make average() safe for empty lists</span><span class="caption">Playground · In progress</span></button>
+        <button type="button" role="option" aria-selected="false" class="cc-nav cc-focus"><x-import component-from-global-scope="CC.ColorDot" color="green" size="{{eight}}"></x-import><span class="cc-nav__label">Add a multiply function</span><span class="caption">Playground · In review</span></button>
+      </div>
+    </div>
+    <div class="cc-dialog__foot" style="justify-content: space-between; align-items: center">
+      <span class="caption" style="color: var(--muted); display: flex; align-items: center; gap: 6px">Arrows pick · <x-import component-from-global-scope="CC.Kbd">Enter</x-import> to start in Claude</span>
+      <x-import component-from-global-scope="CC.Button" variant="primary" icon="play">Start in Claude</x-import>
+    </div>
+  </div>
+
+  <div class="cc-dialog" role="dialog" aria-modal="true" aria-labelledby="tr-t" style="max-width: 560px">
+    <div class="cc-dialog__head">
+      <div style="flex: 1; min-width: 0">
+        <h2 id="tr-t" class="cc-dialog__title title">Start “Write the migration guide” in Claude</h2>
+        <p class="cc-dialog__desc small">Claude reads this folder’s CLAUDE.md first.</p>
+      </div>
+      <x-import component-from-global-scope="CC.IconButton" icon="close" label="Close" variant="ghost"></x-import>
+    </div>
+    <div class="cc-dialog__body">
+      <x-import component-from-global-scope="CC.Field" label="Prompt" hint="the task's title and details; edit it if you like" html-for="tr-prompt">
+        <x-import component-from-global-scope="CC.TextArea" id="tr-prompt" rows="{{four}}" aria-describedby="tr-cut" default-value="{{longPrompt}}"></x-import>
+      </x-import>
+      <p id="tr-cut" class="caption" style="margin: -8px 0 0; display: flex; gap: 6px; align-items: flex-start; color: var(--status-waiting-ink)"><x-import component-from-global-scope="CC.Icon" name="alert" size="{{twelve}}"></x-import>Cut to 14,000 characters to fit Claude desktop. The full details stay on the task.</p>
+    </div>
+    <div class="cc-dialog__foot">
+      <x-import component-from-global-scope="CC.Button" variant="ghost">Cancel</x-import>
+      <x-import component-from-global-scope="CC.Button" variant="primary" icon="play">Start in Claude</x-import>
+    </div>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 24px">
+    <span class="overline" style="color: var(--on-claude); opacity: .85">Start in Claude, prompt cut (R-OS-24)</span>
+    <x-import component-from-global-scope="CC.Toast" tone="info" icon="external">Opening Claude desktop with this task. Press send there. The prompt was cut to 14,000 characters; the full details stay on the task.</x-import>
+    <div class="cc-dialog" role="dialog" aria-modal="true" aria-label="Command bar" style="max-width: 760px">
+      <div style="display: flex; align-items: center; gap: 12px; padding: 12px 20px; border-bottom: 1px solid var(--line)">
+        <span style="color: var(--accent); display: inline-flex"><x-import component-from-global-scope="CC.Icon" name="spark" size="{{eighteen}}"></x-import></span>
+        <label class="cc-sr" for="cb3">Tell Claude what to do</label>
+        <input id="cb3" class="cc-focus" value="remind me about the thing" style="flex: 1; min-width: 0; min-height: 44px; border: 0; border-radius: 8px; background: transparent; color: var(--ink); font: 500 15px var(--font-sans)">
+      </div>
+      <div class="cc-dialog__body" style="gap: 10px" role="status">
+        <span class="small" style="display: inline-flex; align-items: center; gap: 8px; color: var(--ink-2)"><x-import component-from-global-scope="CC.LiveDot" tone="progress"></x-import>Reading…</span>
+      </div>
+    </div>
+    <div class="cc-dialog" role="dialog" aria-modal="true" aria-label="Command bar" style="max-width: 760px">
+      <div class="cc-dialog__body" style="gap: 10px" role="alert">
+        <span class="small" style="color: var(--ink)"><b>Couldn’t tell what to do.</b> Try “add a task to Dashboards: …”.</span>
+        <div><x-import component-from-global-scope="CC.Button" icon="pen">Edit in form</x-import></div>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":2100}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      yes: true,
+      six: 6,
+      four: 4,
+      twelve: 12,
+      longPrompt: 'Write the migration guide\n\nCover every breaking change from v1 to v2: the store schema, the hook endpoint, the new Settings page… [the pasted spec continues for 31,000 characters]',
+      ten: 10,
+      eight: 8,
+      eighteen: 18,
+      theme: this.props.theme ?? 'light',
+      clients: ['Acme Corp', 'Globex', 'Initech', 'Umbrella Health'],
+      instructions: 'You file weekly client notes for Juan.\n\n- Split what he writes into one fact per note.\n- Fix grammar; keep his meaning.\n- File each note under one client from the list.\n- If the client or a key detail is missing, ask before filing it.',
+      report: 'Acme Corp\n- Requires a new authentication method on the system: SSO with Okta.\nGlobex\n- Signed the renewal for two more years.\nInitech\n- Q4 kickoff moved to November, pending their legal review.'
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Due dates</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/cc/tokens.css">
+<link rel="stylesheet" href="ds/cc/components/bundle.css">
+<script src="ds/cc/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&amp;family=Geist:wght@400..700&amp;family=Geist+Mono:wght@400..600&amp;display=swap">
+<style>
+body{margin:0}
+a{color:var(--accent)}a:hover{color:var(--accent-hover)}
+</style>
+</helmet>
+<div class="cc-root cc-shell" data-theme="{{theme}}">
+  <a href="#cc-main" class="cc-skip cc-focus">Skip to content</a>
+  <div class="cc-shell__top">
+    <x-import component-from-global-scope="CC.IconButton" icon="menu" label="Menu" variant="ghost"></x-import>
+    <span class="cc-side__name">Command Center</span>
+  </div>
+  <div class="cc-shell__side">
+    <x-import component-from-global-scope="CC.Sidebar" active="due" nav="{{nav}}" notebooks="{{notebooks}}" projects="{{projects}}" archived="{{archived}}" status="{{conn}}" settings-href="v2-Settings.dc.html" style="width: 100%"></x-import>
+  </div>
+  <main id="cc-main" class="cc-shell__main">
+    <div style="width: 100%; max-width: 840px; display: flex; flex-direction: column; gap: 24px">
+      <header class="cc-head">
+        <div class="cc-head__main">
+          <h1 class="cc-head__title display">Due dates</h1>
+          <div class="cc-head__meta small" style="color: var(--ink-2)">Open tasks with a due date, soonest first.</div>
+        </div>
+        <div class="cc-head__actions" style="align-items: center">
+          <label class="small" for="due-filter" style="font-weight: 600; color: var(--ink-2)">Show</label>
+          <x-import component-from-global-scope="CC.Select" id="due-filter" options="{{filters}}" style="width: 200px"></x-import>
+          <x-import component-from-global-scope="CC.Button" variant="primary" icon="plus">Add task</x-import>
+        </div>
+      </header>
+
+      <section style="display: flex; flex-direction: column; gap: 10px">
+        <h2 class="overline" style="margin: 0; display: flex; gap: 8px; color: var(--danger)">Overdue <span class="cc-mono">0</span></h2>
+        <p class="small" style="margin: 0; padding: 12px 16px; border-radius: 10px; border: 1px dashed var(--line-control); color: var(--muted)">Nothing overdue.</p>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 10px">
+        <h2 class="overline" style="margin: 0; display: flex; gap: 8px; color: var(--muted)">Today <span class="cc-mono">0</span></h2>
+        <p class="small" style="margin: 0; padding: 12px 16px; border-radius: 10px; border: 1px dashed var(--line-control); color: var(--muted)">Nothing due today.</p>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 10px">
+        <h2 class="overline" style="margin: 0; display: flex; gap: 8px; color: var(--muted)">Tomorrow <span class="cc-mono">0</span></h2>
+        <p class="small" style="margin: 0; padding: 12px 16px; border-radius: 10px; border: 1px dashed var(--line-control); color: var(--muted)">Nothing due tomorrow.</p>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 10px">
+        <h2 class="overline" style="margin: 0; display: flex; gap: 8px; color: var(--muted)">Next 7 days <span class="cc-mono">1</span></h2>
+        <x-import component-from-global-scope="CC.DueRow" day="24" month="Oct · Sat" title="1:1 with Kevin" project="{{dashboards}}" status="pending" relative="in 7 d" full-date="Sat, Oct 24"></x-import>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 10px">
+        <h2 class="overline" style="margin: 0; display: flex; gap: 8px; color: var(--muted)">Later <span class="cc-mono">0</span></h2>
+        <p class="small" style="margin: 0; padding: 12px 16px; border-radius: 10px; border: 1px dashed var(--line-control); color: var(--muted)">Nothing later.</p>
+      </section>
+
+      <section class="cc-card" style="padding: 4px">
+        <x-import component-from-global-scope="CC.NavItem" icon="chevron" label="No due date" meta="{{eight}}" meta-label="open tasks without a date" muted="{{yes}}" expanded="{{no}}"></x-import>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      yes: true,
+      eight: 8,
+      theme: this.props.theme ?? 'light',
+      dashboards: { name: 'Dashboards', color: 'cobalt' },
+      filters: ['All tasks', 'General tasks', 'Dashboards', 'Playground', 'countit', 'factory', 'JobReservas Fisio', 'repos'],
+      no: false,
+      nav: [
+        { id: 'home', label: 'Home', icon: 'home', href: 'v2-Home.dc.html' },
+        { id: 'due', label: 'Due dates', icon: 'calendar', meta: 0, href: 'v2-Due.dc.html' },
+        { id: 'general', label: 'General tasks', icon: 'list', meta: 2, href: 'v2-General.dc.html' }
+      ],
+      notebooks: [{ id: 'sync', label: 'Weekly sync notes', meta: 'due Tue', href: 'v2-Weekly.dc.html' }],
+      projects: [
+        { id: 'dashboards', name: 'Dashboards', color: 'cobalt', count: 2, href: 'v2-Board.dc.html' },
+        { id: 'playground', name: 'Playground', color: 'green', count: 5, href: 'v2-Board.dc.html' },
+        { id: 'countit', name: 'countit', color: 'teal', count: 0, href: 'v2-Board.dc.html' },
+        { id: 'factory', name: 'factory', color: 'cobalt', count: 0, href: 'v2-Board.dc.html' },
+        { id: 'jobreservas', name: 'JobReservas Fisio', color: 'violet', count: 0, href: 'v2-Board.dc.html' },
+        { id: 'repos', name: 'repos', color: 'green', count: 0, href: 'v2-Board.dc.html' }
+      ],
+      archived: [{ id: 'command-center', name: 'command-center', color: 'cobalt', href: 'v2-Archived.dc.html' }],
+      conn: [{ label: 'Claude CLI connected · saving to data/', href: 'v2-Settings.dc.html' }, { label: 'Google Calendar via connector', href: 'v2-Settings.dc.html' }]
+    };
+  }
+}
+</script>
+</body>
+</html>

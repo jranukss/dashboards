@@ -1,0 +1,12 @@
+<!-- @dsCard group="Molecules" height=320 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Combobox — preview</title></head>
+<body style="margin:0">
+<div id="root" class="cc-root" style="padding:16px;background:var(--bg);min-height:100vh"></div>
+<script>
+  var C = window.CC, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{maxWidth:360}},h(C.Field,{label:'Project',htmlFor:'p-combo'},h(C.Combobox,{id:'p-combo',defaultOpen:true,options:[{value:'general',label:'No project (general)'},{value:'countit',label:'countit',color:'teal'},{value:'dashboards',label:'Dashboards',color:'cobalt'},{value:'factory',label:'factory',color:'violet'},{value:'playground',label:'Playground',color:'green'},{value:'repos',label:'repos',color:'amber'}]}))));
+</script>
+</body>
+</html>

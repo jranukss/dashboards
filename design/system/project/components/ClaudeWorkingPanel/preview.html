@@ -1,0 +1,12 @@
+<!-- @dsCard group="Organisms" height=300 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>ClaudeWorkingPanel — preview</title></head>
+<body style="margin:0">
+<div id="root" class="cc-root" style="padding:16px;background:var(--bg);min-height:100vh"></div>
+<script>
+  var C = window.CC, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:12,alignItems:'start'}},h(C.ClaudeWorkingPanel,{items:[{title:'Make average() safe for empty lists',project:'Playground',color:'green',activity:'Editing calc.py · 6 min'},{title:'Help Steven understand how the Agent SDK works',project:'General task',running:'replying'}]}),h(C.ClaudeWorkingPanel,{items:[]})));
+</script>
+</body>
+</html>
