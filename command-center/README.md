@@ -26,6 +26,11 @@ npm run verify       # all four; every ticket runs it
 npm run shots -- <route> [--dark] [--narrow]   # screenshot to test-results/shots/
 ```
 
+`shots` in other shells:
+- Windows PowerShell drops a bare `--`, so quote it: `npm run shots '--' / --dark`.
+- Git Bash turns a leading `/` into its install folder: `MSYS_NO_PATHCONV=1 npm run shots -- / --dark`, or leave the route out for `/`.
+- The script refuses a route that looks like a file path and any option it does not know.
+
 ## Where things are
 
 | | |
