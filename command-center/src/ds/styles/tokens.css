@@ -1,5 +1,5 @@
 /* Command Center — from design/system/project/tokens.css (1792460871-f248, generated from tokens.json).
-   Added in the port (F-078, T03.01): --space-0-5/1-5/2-5, --radius-control/mark/mark-sm/bubble, --font-size-*, --control-xs.
+   Added in the port (F-078, T03.01): --space-0-5/1-5/2-5, --radius-control/mark/mark-sm/bubble, --font-size-*, --chip-size.
    Font stacks lead with the self-hosted @fontsource-variable family names. */
 :root, [data-theme="light"] {
   --bg: #f4f5f7;
@@ -121,7 +121,8 @@
   --radius-control: 8px;
   --radius-mark: 9px;
   --radius-bubble: 12px;
-  --control-xs: 22px;
+  /* Height of non-interactive chips (badge, tag, kbd, meeting "soon", toast icon); never a touch target. */
+  --chip-size: 22px;
   --control-sm: 32px;
   --control-md: 44px;
   --control-lg: 52px;
