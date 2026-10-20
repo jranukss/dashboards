@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useTheme, type ThemeSetting } from '../theme'
+import { AtomsGallery } from './AtomsGallery'
 import './gallery.css'
 
 /**
@@ -122,6 +123,8 @@ export default function Gallery() {
             ))}
           </ul>
         </section>
+
+        <AtomsGallery />
       </main>
     </div>
   )
