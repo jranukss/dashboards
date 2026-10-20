@@ -4,20 +4,24 @@
  * Saves a full-page screenshot of <route> to test-results/shots/<route-slug>[-dark][-narrow].png.
  * Uses the dev server on CC_PORT when one answers there, otherwise starts `npm run dev` on a free
  * port and stops it afterwards. --dark emulates the dark colour scheme; --narrow is 360x800.
+ * In Windows PowerShell, quote the separator: npm run shots '--' / --dark
  */
 import { chromium } from '@playwright/test'
 import { execFile, spawn, type ChildProcess } from 'node:child_process'
 import { mkdir } from 'node:fs/promises'
 import path from 'node:path'
 import { freePort } from './port.ts'
+import { parseShotsArgs, type ShotsArgs } from './shots-args.ts'
 
-const args = process.argv.slice(2)
-const dark = args.includes('--dark')
-const narrow = args.includes('--narrow')
-const route = args.find((a) => !a.startsWith('--')) ?? '/'
-
-const slug = route.replace(/[^A-Za-z0-9_]+/g, '-').replace(/^-|-$/g, '') || 'root'
-const file = path.join(import.meta.dirname, '..', 'test-results', 'shots', `${slug}${dark ? '-dark' : ''}${narrow ? '-narrow' : ''}.png`)
+let args: ShotsArgs
+try {
+  args = parseShotsArgs(process.argv.slice(2), process.env)
+} catch (error) {
+  console.error((error as Error).message)
+  process.exit(1)
+}
+const { route, dark, narrow, slug } = args
+const file = path.join(import.meta.dirname, '..', 'test-results', 'shots', `${slug}.png`)
 
 async function answers(url: string) {
   try {
@@ -58,7 +62,7 @@ function stop(server: ChildProcess) {
 
 const envPort = Number(process.env.CC_PORT)
 const reuse = envPort > 0 && (await answers(`http://127.0.0.1:${envPort}/`))
-const port = envPort || (await freePort())
+const port = reuse ? envPort : await freePort()
 const baseURL = `http://127.0.0.1:${port}`
 const server = reuse ? undefined : startDevServer(port)
 
@@ -79,6 +83,7 @@ try {
     await mkdir(path.dirname(file), { recursive: true })
     await page.screenshot({ path: file, fullPage: true })
     console.log(file)
+    console.log(`prefers-color-scheme: ${dark ? 'dark' : 'light'} (emulated and checked)`)
   } finally {
     await browser.close()
   }
