@@ -1,14 +1,14 @@
 # Status
 
-2026-10-20 · 79 tickets in 13 epics · todo 74 · in-progress 2 · in-code-review 1 · in-qa 0 · in-review 0 · blocked 0 · done 2 · open bugs 7
+2026-10-20 · 79 tickets in 13 epics · todo 73 · in-progress 3 · in-code-review 1 · in-qa 0 · in-review 0 · blocked 0 · done 2 · open bugs 7
 
 Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done. Rules in `README.md`. The ticket files are the source of truth; rebuild this file from their `status:` lines when they disagree.
 
 ## Next up (dependencies all done)
-- [T01.04](epics/E01-foundations-runtime/T01.04-host-paths-and-machine-report.md) Where Claude lives: paths, executables and the machine report
 - [T01.05](epics/E01-foundations-runtime/T01.05-resolve-folder-and-files.md) Folder validation and safe file helpers
 
 ## In progress (senior-engineer)
+- [T01.04](epics/E01-foundations-runtime/T01.04-host-paths-and-machine-report.md) Where Claude lives: paths, executables and the machine report · `ticket/T01.04`
 - [T01.03](epics/E01-foundations-runtime/T01.03-request-guard.md) Localhost request guard and JSON bodies · `ticket/T01.03`
 - [T03.01](epics/E03-design-system-port/T03.01-tokens-styles-fonts-theme.md) Tokens, styles, fonts and theme · `ticket/T03.01`
 
@@ -40,7 +40,7 @@ Questions and requests:
 | [T01.01](epics/E01-foundations-runtime/T01.01-test-tooling.md) | Test and verify tooling | done | 1 | — | 2026-10-19 |
 | [T01.02](epics/E01-foundations-runtime/T01.02-server-split.md) | One request handler for dev and `npm start` | done | 0 | T01.01 | 2026-10-20 |
 | [T01.03](epics/E01-foundations-runtime/T01.03-request-guard.md) | Localhost request guard and JSON bodies | in-progress | 0 | T01.02 | 2026-10-20 |
-| [T01.04](epics/E01-foundations-runtime/T01.04-host-paths-and-machine-report.md) | Where Claude lives: paths, executables and the machine report | todo | 0 | T01.02 | 2026-10-19 |
+| [T01.04](epics/E01-foundations-runtime/T01.04-host-paths-and-machine-report.md) | Where Claude lives: paths, executables and the machine report | in-progress | 0 | T01.02 | 2026-10-20 |
 | [T01.05](epics/E01-foundations-runtime/T01.05-resolve-folder-and-files.md) | Folder validation and safe file helpers | todo | 0 | T01.02 | 2026-10-19 |
 | [T01.06](epics/E01-foundations-runtime/T01.06-opener-terminal-processes.md) | Opening URLs, folders and terminals; starting processes | todo | 0 | T01.04, T01.05 | 2026-10-19 |
 | [T01.07](epics/E01-foundations-runtime/T01.07-fixtures-and-stub-claude.md) | Fixture Claude folders and a stub `claude` for tests | todo | 0 | T01.01, T01.04 | 2026-10-19 |
