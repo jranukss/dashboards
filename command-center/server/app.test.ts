@@ -1,0 +1,70 @@
+import { existsSync, mkdtempSync, rmSync } from 'node:fs'
+import type { AddressInfo } from 'node:net'
+import os from 'node:os'
+import path from 'node:path'
+import { createServer } from 'vite'
+import { afterAll, describe, expect, it } from 'vitest'
+import { freePort } from '../tests/port.ts'
+import { createApp } from './app.ts'
+import type { AppConfig } from './app.ts'
+import { start } from './main.ts'
+import { commandCenterApi } from './vite-plugin.ts'
+
+const appRoot = mkdtempSync(path.join(os.tmpdir(), 'cc-app-'))
+afterAll(() => rmSync(appRoot, { recursive: true, force: true }))
+
+/** createApp, remembering the config each entry hands it. */
+function spyApp() {
+  const seen: AppConfig[] = []
+  return { seen, makeApp: (config: AppConfig) => (seen.push(config), createApp(config)) }
+}
+
+describe('AppConfig', () => {
+  it('port() is the real listening port', async () => {
+    // npm start: CC_PORT 0 lets the OS pick, so only the listening socket knows the port.
+    const main = spyApp()
+    const server = await start({ appRoot, dataDir: path.join(appRoot, 'data'), port: 0 }, main.makeApp)
+    try {
+      expect(main.seen).toHaveLength(1)
+      expect(main.seen[0].port()).toBe((server.address() as AddressInfo).port)
+      expect(main.seen[0].port()).not.toBe(0)
+    } finally {
+      await new Promise((resolve) => server.close(resolve))
+    }
+
+    // npm run dev: `--port` decides, whatever CC_PORT says.
+    const dev = spyApp()
+    const port = await freePort()
+    const vite = await createServer({
+      configFile: false,
+      root: appRoot,
+      logLevel: 'silent',
+      plugins: [commandCenterApi(appRoot, dev.makeApp)],
+      server: { port, strictPort: true, host: '127.0.0.1' },
+    })
+    try {
+      await vite.listen()
+      expect(dev.seen).toHaveLength(1)
+      expect(dev.seen[0].port()).toBe(port)
+      expect(dev.seen[0].port()).not.toBe(5280)
+    } finally {
+      await vite.close()
+    }
+  })
+
+  it('reads and writes the store in dataDir', async () => {
+    const dataDir = path.join(appRoot, 'custom-data')
+    const server = await start({ appRoot, dataDir, port: 0 })
+    try {
+      const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
+      const { rev } = (await (await fetch(`${base}/api/data`)).json()) as { rev: string }
+      const put = await fetch(`${base}/api/data`, { method: 'PUT', body: JSON.stringify({ data: { saved: true }, baseRev: rev }) })
+      expect(put.status).toBe(200)
+      expect(await (await fetch(`${base}/api/data`)).json()).toMatchObject({ data: { saved: true } })
+      expect(existsSync(path.join(dataDir, 'store.json'))).toBe(true)
+      expect(existsSync(path.join(appRoot, 'data', 'store.json'))).toBe(false)
+    } finally {
+      await new Promise((resolve) => server.close(resolve))
+    }
+  })
+})

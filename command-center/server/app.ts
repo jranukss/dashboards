@@ -1,8 +1,9 @@
 /**
- * Command Center's local API, served by the Vite dev server (see vite.config.ts), so `npm run dev`
- * starts everything. Binds wherever Vite binds (localhost by default). POC scope:
+ * Command Center's local API as one framework-free request handler (ADR-001). Two entries mount it:
+ * server/vite-plugin.ts for `npm run dev`, and server/main.ts for `npm start`. POC routes:
  *
- * - GET/PUT /api/data       the app's data as one JSON file, data/store.json
+ * - GET  /api/health        liveness check
+ * - GET/PUT /api/data       the app's data as one JSON file, <data>/store.json
  * - POST /api/chat          one turn of a general task's conversation (`claude -p`, read-only tools)
  * - POST /api/run           start Claude on a task in the project folder (background, desktop app or terminal)
  * - POST /api/reply         answer a background session (`claude -p --resume`)
@@ -13,10 +14,9 @@
 import { spawn } from 'node:child_process'
 import type { ChildProcess } from 'node:child_process'
 import { existsSync, promises as fs, readFileSync, readdirSync, realpathSync, statSync } from 'node:fs'
-import type { IncomingMessage, ServerResponse } from 'node:http'
+import type { IncomingMessage, Server, ServerResponse } from 'node:http'
 import os from 'node:os'
 import path from 'node:path'
-import type { Plugin } from 'vite'
 
 const CLAUDE = process.platform === 'win32' ? 'claude.exe' : 'claude'
 const CLAUDE_HOME = path.join(os.homedir(), '.claude')
@@ -447,94 +447,106 @@ function resolveDir(p?: string) {
   }
 }
 
-export function commandCenterApi(root: string): Plugin {
-  const dataDir = path.join(root, 'data')
+export interface AppConfig {
+  /** Where store.json and conversations/ live (`CC_DATA`). */
+  dataDir: string
+  /** The port the server is really listening on, which can differ from `CC_PORT` (`--port`, port 0). */
+  port: () => number
+}
+
+/** The port a listening server is bound to. */
+export function listeningPort(server: Pick<Server, 'address'> | null | undefined): number {
+  const address = server?.address()
+  if (!address || typeof address === 'string') throw new Error('The server is not listening on a TCP port yet')
+  return address.port
+}
+
+/** Answers `/api/*`. Anything else goes to `next`, or gets a 404 when there is none. */
+export type RequestHandler = (req: IncomingMessage, res: ServerResponse, next?: () => void) => void
+
+export function createApp(config: AppConfig): RequestHandler {
+  const { dataDir } = config
   const storeFile = path.join(dataDir, 'store.json')
   const conversations = path.join(dataDir, 'conversations')
   /** Version of store.json: its modification time. Empty when there is no file yet. */
   const rev = () => (existsSync(storeFile) ? String(statSync(storeFile).mtimeMs) : '')
 
-  return {
-    name: 'command-center-api',
-    configureServer(server) {
-      server.middlewares.use(async (req, res, next) => {
-        const url = new URL(req.url ?? '/', 'http://localhost')
-        if (!url.pathname.startsWith('/api/')) return next()
-        try {
-          switch (`${req.method} ${url.pathname}`) {
-            case 'GET /api/health':
-              return send(res, 200, { ok: true })
+  return async (req, res, next) => {
+    const url = new URL(req.url ?? '/', 'http://localhost')
+    if (!url.pathname.startsWith('/api/')) return next ? next() : send(res, 404, { error: 'Not found' })
+    try {
+      switch (`${req.method} ${url.pathname}`) {
+        case 'GET /api/health':
+          return send(res, 200, { ok: true })
 
-            case 'GET /api/data':
-              if (!existsSync(storeFile)) return send(res, 200, { data: null, rev: '' })
-              return send(res, 200, { data: JSON.parse(await fs.readFile(storeFile, 'utf8')), rev: rev() })
+        case 'GET /api/data':
+          if (!existsSync(storeFile)) return send(res, 200, { data: null, rev: '' })
+          return send(res, 200, { data: JSON.parse(await fs.readFile(storeFile, 'utf8')), rev: rev() })
 
-            case 'PUT /api/data': {
-              // Optimistic concurrency: a tab saves on top of the version it loaded. If the file changed
-              // since (another tab, or an edit on disk), refuse and hand back the current data instead.
-              const { data, baseRev } = await body<{ data: unknown; baseRev: string }>(req)
-              if (rev() !== baseRev) return send(res, 409, { data: existsSync(storeFile) ? JSON.parse(await fs.readFile(storeFile, 'utf8')) : null, rev: rev() })
-              await fs.mkdir(dataDir, { recursive: true })
-              await fs.writeFile(storeFile + '.tmp', JSON.stringify(data, null, 1))
-              await fs.rename(storeFile + '.tmp', storeFile)
-              return send(res, 200, { rev: rev() })
-            }
-
-            case 'POST /api/chat': {
-              const { sessionId, text, resume } = await body<{ sessionId: string; text: string; resume: boolean }>(req)
-              await fs.mkdir(conversations, { recursive: true })
-              const r = await claudePrint([resume ? '--resume' : '--session-id', sessionId, '--allowedTools', ...CHAT_TOOLS], conversations, text)
-              return send(res, 200, r)
-            }
-
-            case 'POST /api/run': {
-              const { sessionId, folder, prompt, mode } = await body<{ sessionId: string; folder?: string; prompt: string; mode: 'background' | 'terminal' | 'desktop' }>(req)
-              const cwd = resolveDir(folder)
-              if (!cwd) return send(res, 400, { error: folder ? `Folder not found: ${folder}` : 'This project has no folder yet' })
-              if (mode === 'desktop') startDesktop(sessionId, cwd, prompt)
-              else if (mode === 'terminal') startTerminal(sessionId, cwd, prompt)
-              else startBackground(sessionId, cwd, prompt, false)
-              return send(res, 200, { ok: true })
-            }
-
-            case 'POST /api/reply': {
-              const { sessionId, folder, text } = await body<{ sessionId: string; folder?: string; text: string }>(req)
-              const cwd = runs.get(sessionId)?.cwd ?? resolveDir(folder)
-              if (!cwd) return send(res, 400, { error: 'Folder not found for this session' })
-              if (runs.get(sessionId)?.proc && !runs.get(sessionId)!.exited) return send(res, 409, { error: 'Claude is still working on this session' })
-              startBackground(sessionId, cwd, text, true)
-              return send(res, 200, { ok: true })
-            }
-
-            case 'GET /api/claude-projects':
-              // Our own conversations folder is Claude's workspace for general tasks, not a project.
-              return send(res, 200, await claudeProjects([conversations.toLowerCase(), (resolveDir(conversations) ?? '').toLowerCase()].filter(Boolean)))
-
-            case 'POST /api/open': {
-              // "Open in Claude": show the session in the desktop app.
-              const { sessionId } = await body<{ sessionId: string }>(req)
-              const id = runs.get(sessionId)?.linkedId ?? sessionId
-              if (!/^[0-9a-f-]{36}$/i.test(id) || !(await findTranscript(id))) return send(res, 404, { error: 'Claude hasn’t saved this session yet' })
-              const target = await desktopUrlFor(id)
-              openUrl(target.url)
-              return send(res, 200, target)
-            }
-
-            case 'POST /api/sessions': {
-              // The board says how each run was launched, so desktop runs survive a server restart.
-              const list = await body<{ id: string; mode?: Run['mode']; folder?: string; startedAt?: number }[]>(req)
-              for (const s of list) {
-                const cwd = s.mode === 'desktop' && !runs.has(s.id) ? resolveDir(s.folder) : undefined
-                if (cwd) runs.set(s.id, { mode: 'desktop', cwd, startedAt: s.startedAt ?? Date.now() })
-              }
-              return send(res, 200, await Promise.all(list.map((s) => sessionInfo(s.id))))
-            }
-          }
-          return send(res, 404, { error: 'Not found' })
-        } catch (e) {
-          return send(res, 500, { error: e instanceof Error ? e.message : String(e) })
+        case 'PUT /api/data': {
+          // Optimistic concurrency: a tab saves on top of the version it loaded. If the file changed
+          // since (another tab, or an edit on disk), refuse and hand back the current data instead.
+          const { data, baseRev } = await body<{ data: unknown; baseRev: string }>(req)
+          if (rev() !== baseRev) return send(res, 409, { data: existsSync(storeFile) ? JSON.parse(await fs.readFile(storeFile, 'utf8')) : null, rev: rev() })
+          await fs.mkdir(dataDir, { recursive: true })
+          await fs.writeFile(storeFile + '.tmp', JSON.stringify(data, null, 1))
+          await fs.rename(storeFile + '.tmp', storeFile)
+          return send(res, 200, { rev: rev() })
         }
-      })
-    },
+
+        case 'POST /api/chat': {
+          const { sessionId, text, resume } = await body<{ sessionId: string; text: string; resume: boolean }>(req)
+          await fs.mkdir(conversations, { recursive: true })
+          const r = await claudePrint([resume ? '--resume' : '--session-id', sessionId, '--allowedTools', ...CHAT_TOOLS], conversations, text)
+          return send(res, 200, r)
+        }
+
+        case 'POST /api/run': {
+          const { sessionId, folder, prompt, mode } = await body<{ sessionId: string; folder?: string; prompt: string; mode: 'background' | 'terminal' | 'desktop' }>(req)
+          const cwd = resolveDir(folder)
+          if (!cwd) return send(res, 400, { error: folder ? `Folder not found: ${folder}` : 'This project has no folder yet' })
+          if (mode === 'desktop') startDesktop(sessionId, cwd, prompt)
+          else if (mode === 'terminal') startTerminal(sessionId, cwd, prompt)
+          else startBackground(sessionId, cwd, prompt, false)
+          return send(res, 200, { ok: true })
+        }
+
+        case 'POST /api/reply': {
+          const { sessionId, folder, text } = await body<{ sessionId: string; folder?: string; text: string }>(req)
+          const cwd = runs.get(sessionId)?.cwd ?? resolveDir(folder)
+          if (!cwd) return send(res, 400, { error: 'Folder not found for this session' })
+          if (runs.get(sessionId)?.proc && !runs.get(sessionId)!.exited) return send(res, 409, { error: 'Claude is still working on this session' })
+          startBackground(sessionId, cwd, text, true)
+          return send(res, 200, { ok: true })
+        }
+
+        case 'GET /api/claude-projects':
+          // Our own conversations folder is Claude's workspace for general tasks, not a project.
+          return send(res, 200, await claudeProjects([conversations.toLowerCase(), (resolveDir(conversations) ?? '').toLowerCase()].filter(Boolean)))
+
+        case 'POST /api/open': {
+          // "Open in Claude": show the session in the desktop app.
+          const { sessionId } = await body<{ sessionId: string }>(req)
+          const id = runs.get(sessionId)?.linkedId ?? sessionId
+          if (!/^[0-9a-f-]{36}$/i.test(id) || !(await findTranscript(id))) return send(res, 404, { error: 'Claude hasn’t saved this session yet' })
+          const target = await desktopUrlFor(id)
+          openUrl(target.url)
+          return send(res, 200, target)
+        }
+
+        case 'POST /api/sessions': {
+          // The board says how each run was launched, so desktop runs survive a server restart.
+          const list = await body<{ id: string; mode?: Run['mode']; folder?: string; startedAt?: number }[]>(req)
+          for (const s of list) {
+            const cwd = s.mode === 'desktop' && !runs.has(s.id) ? resolveDir(s.folder) : undefined
+            if (cwd) runs.set(s.id, { mode: 'desktop', cwd, startedAt: s.startedAt ?? Date.now() })
+          }
+          return send(res, 200, await Promise.all(list.map((s) => sessionInfo(s.id))))
+        }
+      }
+      return send(res, 404, { error: 'Not found' })
+    } catch (e) {
+      return send(res, 500, { error: e instanceof Error ? e.message : String(e) })
+    }
   }
 }

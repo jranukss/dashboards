@@ -1,5 +1,5 @@
 /**
- * Client for the local API in server/api.ts. When it is not there (the single-file build), the app
+ * Client for the local API in server/app.ts. When it is not there (the single-file build), the app
  * falls back to localStorage and the simulated Claude.
  */
 import type { RunMode } from '../state/types'
