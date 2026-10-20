@@ -1,6 +1,6 @@
 # Status
 
-2026-10-19 · 79 tickets in 13 epics · todo 78 · in-progress 0 · in-code-review 0 · in-qa 1 · in-review 0 · blocked 0 · done 0 · open bugs 1
+2026-10-19 · 79 tickets in 13 epics · todo 78 · in-progress 0 · in-code-review 0 · in-qa 0 · in-review 1 · blocked 0 · done 0 · open bugs 4
 
 Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done. Rules in `README.md`. The ticket files are the source of truth; rebuild this file from their `status:` lines when they disagree.
 
@@ -14,11 +14,11 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 - None.
 
 ## In QA (qa-engineer)
-- [T01.01](epics/E01-foundations-runtime/T01.01-test-tooling.md) Test and verify tooling (round 2: retest QAT01.01-01 at 6878f4c; code review passed)
+- None.
 
 ## Waiting for Juan
 In review (approve, then the main thread merges `ticket/<id>` into `v1`):
-- None.
+- [T01.01](epics/E01-foundations-runtime/T01.01-test-tooling.md) Test and verify tooling (QA passed round 2 at 6878f4c; branch `ticket/T01.01`)
 
 Questions and requests:
 - Open questions: none (TQ-001 to TQ-003 answered 2026-10-19).
@@ -29,13 +29,13 @@ Questions and requests:
 - None.
 
 ## Bugs
-- Open: 1 (see `bugs.md`): BUG-001.
+- Open: 4 (see `bugs.md`): BUG-001 to BUG-004.
 
 ## E01 · Foundations: tooling and local runtime
 
 | Ticket | Title | Status | Rounds | Depends on | Updated |
 | --- | --- | --- | --- | --- | --- |
-| [T01.01](epics/E01-foundations-runtime/T01.01-test-tooling.md) | Test and verify tooling | in-qa | 1 | — | 2026-10-19 |
+| [T01.01](epics/E01-foundations-runtime/T01.01-test-tooling.md) | Test and verify tooling | in-review | 1 | — | 2026-10-19 |
 | [T01.02](epics/E01-foundations-runtime/T01.02-server-split.md) | One request handler for dev and `npm start` | todo | 0 | T01.01 | 2026-10-19 |
 | [T01.03](epics/E01-foundations-runtime/T01.03-request-guard.md) | Localhost request guard and JSON bodies | todo | 0 | T01.02 | 2026-10-19 |
 | [T01.04](epics/E01-foundations-runtime/T01.04-host-paths-and-machine-report.md) | Where Claude lives: paths, executables and the machine report | todo | 0 | T01.02 | 2026-10-19 |
