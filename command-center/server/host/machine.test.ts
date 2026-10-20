@@ -1,0 +1,194 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { createServer } from 'node:http'
+import type { AddressInfo } from 'node:net'
+import os from 'node:os'
+import path from 'node:path'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import type { MachineReport, MachineRowId } from '../../shared/machine.ts'
+import { rawRequest } from '../../tests/request.ts'
+import { createApp } from '../app.ts'
+import { createMachine } from './machine.ts'
+import { hostEnv } from './paths.ts'
+
+let root = ''
+let env: NodeJS.ProcessEnv = {}
+beforeEach(() => {
+  root = mkdtempSync(path.join(os.tmpdir(), 'cc machine '))
+  const home = path.join(root, 'Juan Ramirez')
+  mkdirSync(home)
+  env = {
+    USERPROFILE: home,
+    APPDATA: path.join(home, 'AppData', 'Roaming'),
+    LOCALAPPDATA: path.join(home, 'AppData', 'Local'),
+    PATH: path.join(root, 'bin'),
+    ComSpec: path.join(root, 'missing-cmd.exe'),
+  }
+})
+afterEach(() => rmSync(root, { recursive: true, force: true }))
+
+function file(dir: string, name: string): string {
+  mkdirSync(dir, { recursive: true })
+  writeFileSync(path.join(dir, name), '')
+  return path.join(dir, name)
+}
+
+function folder(...parts: string[]): string {
+  const dir = path.join(root, ...parts)
+  mkdirSync(dir, { recursive: true })
+  return dir
+}
+
+const row = (report: MachineReport, id: MachineRowId) => report.rows.find((r) => r.id === id)!
+
+describe('createMachine', () => {
+  it('lists the rows in Settings order, calendar and hooks pending', () => {
+    const report = createMachine(folder('data'), hostEnv(env, 'win32')).machineReport()
+    expect(report.rows.map((r) => [r.id, r.label])).toEqual([
+      ['claude-cli', 'Claude CLI'],
+      ['claude-home', 'Claude CLI home'],
+      ['claude-desktop', 'Claude desktop app data'],
+      ['terminal', 'Terminal'],
+      ['data', 'Command Center data'],
+      ['calendar', 'Google Calendar'],
+      ['hooks', 'Claude Code hooks'],
+    ])
+    expect(row(report, 'calendar').state).toBe('pending')
+    expect(row(report, 'hooks').state).toBe('pending')
+    expect(Date.parse(report.checkedAt)).not.toBeNaN()
+  })
+
+  it('shows the CC_CLAUDE_HOME and CC_CLAUDE_DESKTOP fixture paths and says so (AC 1)', () => {
+    const claudeHome = folder('fixtures', 'claude-home')
+    const desktop = folder('fixtures', 'desktop', 'msix')
+    folder('fixtures', 'desktop', 'msix', 'claude-code-sessions')
+    const report = createMachine(folder('data'), hostEnv({ ...env, CC_CLAUDE_HOME: claudeHome, CC_CLAUDE_DESKTOP: desktop }, 'win32')).machineReport()
+    expect(row(report, 'claude-home')).toMatchObject({ path: claudeHome, setBy: 'CC_CLAUDE_HOME', state: 'found' })
+    expect(row(report, 'claude-desktop')).toMatchObject({ path: desktop, setBy: 'CC_CLAUDE_DESKTOP', state: 'found' })
+  })
+
+  it('a missing desktop app reads not-installed (AC 3)', () => {
+    const report = createMachine(folder('data'), hostEnv({ ...env, CC_CLAUDE_DESKTOP: folder('empty') }, 'win32')).machineReport()
+    expect(row(report, 'claude-desktop')).toMatchObject({ state: 'not-installed', setBy: 'CC_CLAUDE_DESKTOP' })
+  })
+
+  it('recheck turns the CLI row found once claude.exe appears on PATH, without a restart (AC 6)', () => {
+    const machine = createMachine(folder('data'), hostEnv(env, 'win32'))
+    expect(row(machine.machineReport(), 'claude-cli')).toMatchObject({ state: 'not-found', path: '', reason: 'Not on PATH or in ~/.local/bin or ~/.claude/local' })
+    const exe = file(path.join(root, 'bin'), 'claude.exe')
+    expect(row(machine.machineReport(), 'claude-cli').state).toBe('not-found')
+    const report = machine.recheck()
+    expect(row(report, 'claude-cli')).toMatchObject({ state: 'found', path: exe, reason: 'On PATH' })
+    expect(machine.machineReport()).toBe(report)
+  })
+
+  it('reads the environment once: later changes reach neither the report nor recheck', () => {
+    const live = { ...env }
+    const machine = createMachine(folder('data'), hostEnv(live, 'win32'))
+    live.CC_CLAUDE_BIN = file(folder('stub'), 'stub-claude.mjs')
+    expect(row(machine.recheck(), 'claude-cli').setBy).toBeUndefined()
+  })
+
+  it('names an installer folder the CLI was found in', () => {
+    const exe = file(path.join(env.USERPROFILE!, '.local', 'bin'), 'claude.exe')
+    expect(row(createMachine(folder('data'), hostEnv(env, 'win32')).machineReport(), 'claude-cli')).toMatchObject({
+      state: 'found',
+      path: exe,
+      reason: `In ${path.dirname(exe)}`,
+    })
+  })
+
+  it('a missing CC_CLAUDE_BIN is not found and says which variable set it', () => {
+    const missing = path.join(root, 'missing.mjs')
+    file(path.join(root, 'bin'), 'claude.exe')
+    expect(row(createMachine(folder('data'), hostEnv({ ...env, CC_CLAUDE_BIN: missing }, 'win32')).machineReport(), 'claude-cli')).toMatchObject({
+      state: 'not-found',
+      path: missing,
+      setBy: 'CC_CLAUDE_BIN',
+    })
+  })
+
+  it('a data folder not created yet is not-found with why, and CC_DATA is named', () => {
+    const data = path.join(root, 'new data')
+    expect(row(createMachine(data, hostEnv({ ...env, CC_DATA: data }, 'win32')).machineReport(), 'data')).toEqual({
+      id: 'data',
+      label: 'Command Center data',
+      path: data,
+      setBy: 'CC_DATA',
+      state: 'not-found',
+      reason: 'Not created yet; Command Center creates it on the first save',
+    })
+  })
+
+  it('a missing CLI home is not-found', () => {
+    expect(row(createMachine(folder('data'), hostEnv(env, 'win32')).machineReport(), 'claude-home')).toMatchObject({
+      path: path.join(env.USERPROFILE!, '.claude'),
+      state: 'not-found',
+    })
+  })
+})
+
+describe('terminal row', () => {
+  const terminal = (extra: NodeJS.ProcessEnv) => row(createMachine(folder('data'), hostEnv({ ...env, ...extra }, 'win32')).machineReport(), 'terminal')
+
+  it('prefers Windows Terminal, else Command Prompt', () => {
+    const cmd = file(folder('System32'), 'cmd.exe')
+    expect(terminal({ ComSpec: cmd })).toMatchObject({ state: 'found', path: cmd, reason: 'Windows Terminal not found; Command Prompt is used' })
+    const wt = file(path.join(root, 'bin'), 'wt.exe')
+    expect(terminal({ ComSpec: cmd })).toMatchObject({ state: 'found', path: wt, reason: 'Windows Terminal' })
+    expect(terminal({})).toMatchObject({ state: 'found', path: wt })
+  })
+
+  it('neither found', () => {
+    expect(terminal({})).toMatchObject({ state: 'not-found', path: '' })
+  })
+
+  it('CC_TERMINAL picks wt or cmd, and rejects anything else', () => {
+    const cmd = file(folder('System32'), 'cmd.exe')
+    file(path.join(root, 'bin'), 'wt.exe')
+    expect(terminal({ ComSpec: cmd, CC_TERMINAL: 'cmd' })).toMatchObject({ state: 'found', path: cmd, setBy: 'CC_TERMINAL' })
+    expect(terminal({ CC_TERMINAL: 'wt', PATH: '' })).toMatchObject({ state: 'not-found', setBy: 'CC_TERMINAL', reason: 'Windows Terminal not found' })
+    expect(terminal({ CC_TERMINAL: 'powershell' })).toMatchObject({ state: 'not-found', setBy: 'CC_TERMINAL', reason: 'CC_TERMINAL must be wt or cmd' })
+  })
+})
+
+describe('GET /api/machine and POST /api/machine/check', () => {
+  it('serve the report, and Check again finds a CLI added since', async () => {
+    const dataDir = folder('data')
+    const server = createServer()
+    const app = createApp({ dataDir, port: () => (server.address() as AddressInfo).port, env: { ...env, CC_DATA: dataDir } })
+    server.on('request', (req, res) => app(req, res))
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+    const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
+    try {
+      const first = (await (await fetch(`${base}/api/machine`)).json()) as MachineReport
+      expect(row(first, 'claude-cli').state).toBe('not-found')
+      expect(row(first, 'data')).toMatchObject({ path: dataDir, setBy: 'CC_DATA', state: 'found' })
+      const exe = file(path.join(root, 'bin'), 'claude.exe')
+      const check = await fetch(`${base}/api/machine/check`, {
+        method: 'POST',
+        headers: { origin: base, 'content-type': 'application/json' },
+        body: '{}',
+      })
+      expect(check.status).toBe(200)
+      expect(row((await check.json()) as MachineReport, 'claude-cli')).toMatchObject({ state: 'found', path: exe })
+      expect(row((await (await fetch(`${base}/api/machine`)).json()) as MachineReport, 'claude-cli').state).toBe('found')
+    } finally {
+      await new Promise((resolve) => server.close(resolve))
+    }
+  })
+
+  it('Check again sits behind the localhost guard: no Origin gets 403', async () => {
+    const dataDir = folder('data')
+    const server = createServer()
+    const app = createApp({ dataDir, port: () => (server.address() as AddressInfo).port, env })
+    server.on('request', (req, res) => app(req, res))
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+    const port = (server.address() as AddressInfo).port
+    try {
+      const res = await rawRequest(port, { method: 'POST', path: '/api/machine/check', headers: { 'content-type': 'application/json' }, body: '{}' })
+      expect(res.status).toBe(403)
+    } finally {
+      await new Promise((resolve) => server.close(resolve))
+    }
+  })
+})

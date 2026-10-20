@@ -11,6 +11,11 @@
  * - POST /api/open          show a session in the Claude desktop app
  * - GET  /api/claude-projects  folders Claude Code has worked in (transcripts + desktop records)
  * - POST /api/sessions      status of sessions, read from ~/.claude (live registry + transcripts)
+ *
+ * v1 routes:
+ *
+ * - GET  /api/machine        the machine report (R-OS-5, R-OS-6)
+ * - POST /api/machine/check  check again (Settings → Machine)
  */
 import { spawn } from 'node:child_process'
 import type { ChildProcess } from 'node:child_process'
@@ -18,6 +23,8 @@ import { existsSync, promises as fs, readFileSync, readdirSync, realpathSync, st
 import type { Server } from 'node:http'
 import os from 'node:os'
 import path from 'node:path'
+import { createMachine } from './host/machine.ts'
+import { hostEnv } from './host/paths.ts'
 import { createRouter, send } from './http/router.ts'
 import type { RequestHandler, Route } from './http/router.ts'
 
@@ -442,6 +449,8 @@ export interface AppConfig {
   dataDir: string
   /** The port the server is really listening on, which can differ from `CC_PORT` (`--port`, port 0). */
   port: () => number
+  /** The environment the host locations come from (R-OS-4), default `process.env`; tests pass fixture folders. */
+  env?: NodeJS.ProcessEnv
 }
 
 /** The port a listening server is bound to. */
@@ -457,9 +466,14 @@ export function createApp(config: AppConfig): RequestHandler {
   const conversations = path.join(dataDir, 'conversations')
   /** Version of store.json: its modification time. Empty when there is no file yet. */
   const rev = () => (existsSync(storeFile) ? String(statSync(storeFile).mtimeMs) : '')
+  const machine = createMachine(dataDir, hostEnv(config.env))
 
   const routes: Route[] = [
     { method: 'GET', path: '/api/health', handler: ({ res }) => send(res, 200, { ok: true }) },
+
+    { method: 'GET', path: '/api/machine', handler: ({ res }) => send(res, 200, machine.machineReport()) },
+
+    { method: 'POST', path: '/api/machine/check', handler: ({ res }) => send(res, 200, machine.recheck()) },
 
     {
       method: 'GET',
