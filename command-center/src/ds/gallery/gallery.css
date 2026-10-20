@@ -1,0 +1,23 @@
+/* Layout for the dev-only /__ds gallery. Tokens only. */
+.ds-gallery { min-height: 100%; padding: var(--space-8); }
+.ds-gallery h1, .ds-gallery h2, .ds-gallery h3 { margin: 0; color: var(--ink); }
+.ds-gallery__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-4); margin-bottom: var(--space-8); }
+.ds-gallery__theme { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); margin: 0; padding: var(--space-2) var(--space-4); border: 1px solid var(--line-control); border-radius: var(--radius-md); background: var(--surface); }
+.ds-gallery__theme legend { padding: 0 var(--space-1); color: var(--ink-2); }
+.ds-gallery__theme label { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--control-md); cursor: pointer; }
+.ds-gallery__theme input { width: var(--space-4); height: var(--space-4); margin: 0; accent-color: var(--accent); }
+.ds-gallery__main { display: flex; flex-direction: column; gap: var(--space-10); }
+.ds-gallery__main section { display: flex; flex-direction: column; gap: var(--space-4); }
+.ds-gallery__group { display: flex; flex-direction: column; gap: var(--space-3); }
+.ds-gallery__grid, .ds-gallery__list { margin: 0; padding: 0; list-style: none; }
+.ds-gallery__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(calc(var(--space-14) * 3), 100%), 1fr)); gap: var(--space-3); }
+.ds-gallery__list { display: flex; flex-direction: column; gap: var(--space-3); }
+.ds-gallery__swatch { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); color: var(--ink); }
+.ds-gallery__chip { display: block; height: var(--control-lg); border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.ds-gallery__chip--radius { background: var(--accent-soft); border-color: var(--accent); }
+.ds-gallery__chip--shadow { background: var(--surface); }
+.ds-gallery__type { display: flex; flex-direction: column; gap: var(--space-1); padding-bottom: var(--space-3); border-bottom: 1px solid var(--line); color: var(--ink); }
+.ds-gallery__type code, .ds-gallery__row code { color: var(--muted); }
+.ds-gallery__row { display: grid; grid-template-columns: calc(var(--space-14) * 2) 1fr; align-items: center; gap: var(--space-4); }
+.ds-gallery__bar { display: block; height: var(--space-4); border-radius: var(--radius-xs); background: var(--accent); }
+@media (max-width: 767px) { .ds-gallery { padding: var(--space-4); } }
