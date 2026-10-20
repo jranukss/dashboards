@@ -1,0 +1,9 @@
+{
+  "pid": 999999,
+  "sessionId": "fx-needs-input",
+  "cwd": "C:\\fixtures\\playground",
+  "startedAt": 1792400400000,
+  "kind": "interactive",
+  "entrypoint": "cli",
+  "status": "busy"
+}

@@ -1,0 +1,9 @@
+{
+  "pid": 0,
+  "sessionId": "fx-half-written",
+  "cwd": "C:\\fixtures\\playground",
+  "startedAt": 1792400400000,
+  "kind": "interactive",
+  "entrypoint": "cli",
+  "status": "busy"
+}
