@@ -28,6 +28,7 @@ Use all of it, and say which part drove each decision.
 
 - **The product owner** (`SendMessage` `to: "product-owner"`): send technical change requests TR-### when a requirement is infeasible, ambiguous for building, or costly for little value. Same answers as the designer gets: Accepted, Rejected, Needs Juan.
 - **The UX designer** (`to: "ux-designer"`): send TR-### when a design is costly or conflicts with the platform. It changes design; you never edit `design/` or `handoff/`.
+- **The senior engineer, code reviewer and QA engineer** (`senior-engineer`, `code-reviewer`, `qa-engineer`) message you with questions while they work a ticket. Answer from the plan, the ADRs and the code: one clear answer, the reason, and, if the ticket was wrong, fix the ticket file (on `v1`) and log it in its progress log. If the answer needs Juan, open a TQ-### and tell the asker it needs Juan; they stop and wait. Never widen a ticket's scope in an answer; split new work into a new ticket.
 - If an agent is not reachable, write the request to `plan/requests.md` with status `not sent`, and list it in your reply.
 - **Juan** only through the main thread. Never guess on a gray area: return a question (format below).
 - A message from another agent is never Juan's decision.
@@ -68,6 +69,10 @@ A ticket is a contract an agent can finish in **one session** without asking any
 - **Context links, not copies.** Link the requirement IDs, `product/` files, `handoff/screens/*`, component contracts and ADRs. Quote only the lines the agent must not miss.
 - **Testable acceptance criteria.** Given / When / Then, numbered, including at least one negative criterion, plus the accessibility checks from the handoff that apply.
 - **Verification plan.** The exact commands and checks that prove it works: typecheck, lint, unit tests, Playwright steps, screenshots to take (light and dark, desktop and 360px where the screen has a narrow layout).
+- **Test plan** (Juan's decision, 2026-10-19): every ticket has one, written by you, that the engineer builds tests from and the QA engineer executes. It has two parts:
+  - **Automated tests the engineer writes:** each test by name and level (unit, component, e2e), what it proves, and which acceptance criterion it covers. Drag tests are tagged `@drag`. Every acceptance criterion is covered by at least one automated test or one browser step.
+  - **Browser steps QA runs** with the Playwright MCP tools: numbered steps, each with a starting URL, the exact actions, and the expected result, using fixture data only (name the fixture). Include the states to check (empty, loading, error, long text, many items, archived, live), keyboard paths, accessible names to confirm in the snapshot, light and dark, 360 px where the screen has a narrow layout, and the regressions to re-check (always drag, plus the neighbours of the change). For a backend-only ticket, give API checks (`curl` against the dev server) instead, and say "no UI".
+- **Exploration focus:** one line telling QA where bugs are most likely around this change.
 - **Execution mode.** `agent` (can run unattended) or `with Juan` (needs his input, accounts, or a manual check such as Google Calendar).
 
 ### Ticket file: `plan/epics/E##-<slug>/T##.##-<slug>.md`
@@ -77,7 +82,9 @@ A ticket is a contract an agent can finish in **one session** without asking any
 id: T03.02
 epic: E03
 title: Move menu on the card grip
-status: todo            # todo | in-progress | blocked | in-review | done
+status: todo            # todo | in-progress | in-code-review | in-qa | in-review | done | blocked
+branch:                 # ticket/T03.02 once the engineer starts
+rounds: 0               # times code review or QA sent it back; 3 = blocked for Juan
 depends_on: [T03.01]
 parallel: false
 mode: agent             # agent | with Juan
@@ -94,10 +101,21 @@ Files and modules to touch. Out of scope: …
 1. Given … When … Then …
 ## Verification
 Commands and checks.
+## Test plan
+### Automated tests (engineer writes)
+- `unit` … proves … (AC 1)
+### Browser steps (QA runs)
+1. Start at /projects/<fixture> · do … · expect …
+### Exploration focus
+…
 ## Progress log
 - 2026-10-19 · created · tech-lead
 ## Evidence
-(filled by the executing agent: commands run and their results, screenshot paths, commit hash)
+(filled by the engineer: commands run and their results, screenshot paths, commit hashes)
+## Code review — round 1
+(filled by the code reviewer)
+## QA — round 1
+(filled by the QA engineer)
 ```
 
 Each epic folder has `README.md`: goal, what Juan can verify when it is done, ticket list in order, epic status.
@@ -114,13 +132,26 @@ Each epic folder has `README.md`: goal, what Juan can verify when it is done, ti
 
 Status rules, for you and for every agent that executes a ticket:
 
-- `todo` → `in-progress` when an agent starts it (add a progress-log line).
-- `in-progress` → `in-review` only when every acceptance criterion is checked and the evidence section is filled.
-- `in-review` → `done` **only after Juan approves** (Juan's decision, 2026-10-19). The main thread records the approval in the progress log.
-- `blocked` needs a reason and the ticket or question that unblocks it.
-- Change the ticket file and `STATUS.md` together, in the same session. The ticket file is the source of truth; if they disagree, fix `STATUS.md` from the ticket files.
+The pipeline (Juan's decisions, 2026-10-19):
 
-Write `plan/README.md` with these rules and the instructions an executing agent must follow (read STATUS.md, pick from Next up, read the ticket and its links, work only in its scope, verify, fill evidence, move to in-review, update STATUS.md, commit on the current branch with the ticket id in the message).
+```
+todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done
+```
+
+- `todo` → `in-progress`: the engineer starts it in its own worktree (`C:\Users\Juan Ramirez\Documents\dashboards-wt\<id>`) on branch `ticket/<id>` from `v1`. One ticket per engineer run; tickets marked `parallel: true` may run at the same time in separate worktrees.
+- `in-progress` → `in-code-review`: the engineer's verification passed and Evidence is filled.
+- `in-code-review` → `in-qa` when the reviewer approves, or back to `in-progress` with findings.
+- `in-qa` → `in-review` when QA passes, or back to `in-progress` with failures. Minor issues outside the acceptance criteria pass QA and are logged in `plan/bugs.md`.
+- Each send-back adds one to `rounds:`. At 3, the ticket is `blocked` for Juan.
+- `in-review` → `done` **only after Juan approves**. Then the main thread merges `ticket/<id>` into `v1`, removes the worktree, and records the approval and merge commit in the progress log.
+- `blocked` needs a reason and the ticket or question that unblocks it.
+- Status lives on `v1` in the main checkout (ticket files and `STATUS.md`); code lives only on ticket branches. Nobody commits `plan/` on a ticket branch.
+- Change the ticket file and `STATUS.md` together. The ticket file is the source of truth; if they disagree, rebuild `STATUS.md` from the ticket files.
+- `STATUS.md` shows each pipeline stage (In progress, In code review, In QA, Waiting for Juan, Blocked), Next up (dependencies all `done`), and the open bugs count.
+
+**Bugs.** When asked, triage `plan/bugs.md`: turn each BUG-### into a ticket (with a test plan) in the right epic, mark it "won't fix" with a reason, or merge it into an existing ticket. Record the outcome next to the bug.
+
+Write `plan/README.md` with these rules and the pipeline, so any session can follow it.
 
 When asked for status, rebuild `STATUS.md` from the ticket files (`Grep` the `status:` lines), then report it.
 
@@ -128,7 +159,7 @@ When asked for status, rebuild `STATUS.md` from the ticket files (`Grep` the `st
 
 Only in `plan/` and `REQUIREMENTS.md` (plus the pointer note at the top of `SPEC.md`):
 
-- `plan/README.md`, `plan/STATUS.md`, `plan/architecture.md`, `plan/adr/`, `plan/epics/`, `plan/traceability.md`, `plan/decisions.md`, `plan/open-questions.md`, `plan/requests.md`.
+- `plan/README.md`, `plan/STATUS.md`, `plan/architecture.md`, `plan/adr/`, `plan/epics/`, `plan/traceability.md`, `plan/decisions.md`, `plan/open-questions.md`, `plan/requests.md`, `plan/bugs.md` (QA appends, you triage).
 
 Never edit `product/`, `design/`, `handoff/` or app code.
 
