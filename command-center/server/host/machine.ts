@@ -40,13 +40,14 @@ function cliRow(host: HostEnv): MachineRow {
   const row = { id: 'claude-cli', label: 'Claude CLI', path: bin.path, setBy: bin.setBy } as const
   if (bin.setBy) return { ...row, state: bin.found ? 'found' : 'not-found', reason: bin.found ? `Set by ${bin.setBy}` : `No file at ${bin.path}` }
   if (!bin.found) return { ...row, state: 'not-found', reason: 'Not on PATH or in ~/.local/bin or ~/.claude/local' }
-  return { ...row, state: 'found', reason: onPath(bin.path, host) ? 'On PATH' : `In ${path.dirname(bin.path)}` }
+  return { ...row, state: 'found', reason: onPath(bin.path, host) ? 'On PATH' : `In ${(host.platform === 'win32' ? path.win32 : path.posix).dirname(bin.path)}` }
 }
 
 function onPath(file: string, host: HostEnv): boolean {
+  const p = host.platform === 'win32' ? path.win32 : path.posix
   const same = (a: string, b: string) => (host.platform === 'win32' ? a.toLowerCase() === b.toLowerCase() : a === b)
-  const dir = path.normalize(path.dirname(file))
-  return pathDirs(host).some((d) => same(path.normalize(d), dir))
+  const dir = p.normalize(p.dirname(file))
+  return pathDirs(host).some((d) => same(p.normalize(d), dir))
 }
 
 function homeRow(home: Located): MachineRow {

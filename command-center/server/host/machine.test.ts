@@ -5,6 +5,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { MachineReport, MachineRowId } from '../../shared/machine.ts'
+import { rawRequest } from '../../tests/request.ts'
 import { createApp } from '../app.ts'
 import { createMachine } from './machine.ts'
 import { hostEnv } from './paths.ts'
@@ -171,6 +172,21 @@ describe('GET /api/machine and POST /api/machine/check', () => {
       expect(check.status).toBe(200)
       expect(row((await check.json()) as MachineReport, 'claude-cli')).toMatchObject({ state: 'found', path: exe })
       expect(row((await (await fetch(`${base}/api/machine`)).json()) as MachineReport, 'claude-cli').state).toBe('found')
+    } finally {
+      await new Promise((resolve) => server.close(resolve))
+    }
+  })
+
+  it('Check again sits behind the localhost guard: no Origin gets 403', async () => {
+    const dataDir = folder('data')
+    const server = createServer()
+    const app = createApp({ dataDir, port: () => (server.address() as AddressInfo).port, env })
+    server.on('request', (req, res) => app(req, res))
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+    const port = (server.address() as AddressInfo).port
+    try {
+      const res = await rawRequest(port, { method: 'POST', path: '/api/machine/check', headers: { 'content-type': 'application/json' }, body: '{}' })
+      expect(res.status).toBe(403)
     } finally {
       await new Promise((resolve) => server.close(resolve))
     }
