@@ -22,6 +22,13 @@ describe('orderBetween', () => {
     expect(orderBetween(10, 10 + MIN_GAP * 4)).toBeCloseTo(10 + MIN_GAP * 2)
   })
 
+  test('null when the midpoint of large neighbours one float apart rounds onto one of them', () => {
+    const prev = 1_760_000_000_000
+    const next = prev + 2 ** -12
+    expect(next - prev).toBeGreaterThan(MIN_GAP)
+    expect(orderBetween(prev, next)).toBeNull()
+  })
+
   test('null when the neighbours are equal or out of order', () => {
     expect(orderBetween(5, 5)).toBeNull()
     expect(orderBetween(6, 5)).toBeNull()

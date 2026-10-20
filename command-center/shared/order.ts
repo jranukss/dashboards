@@ -17,7 +17,9 @@ export function orderBetween(prev: number | undefined, next: number | undefined)
   if (prev === undefined) return next! - ORDER_STEP
   if (next === undefined) return prev + ORDER_STEP
   if (!(next - prev >= MIN_GAP)) return null
-  return (prev + next) / 2
+  const mid = (prev + next) / 2
+  // At large magnitudes (epoch-ms orders from the POC) the float spacing exceeds MIN_GAP and the midpoint rounds onto a neighbour.
+  return prev < mid && mid < next ? mid : null
 }
 
 /** Order that puts a task above every other in the column (a task that changed column on its own). */

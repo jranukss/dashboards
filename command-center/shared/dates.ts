@@ -16,6 +16,9 @@ const parseIso = (s: string) => {
   return new Date(y, m - 1, d)
 }
 
+/** True for a real local calendar date written as YYYY-MM-DD (no rollover such as 2026-02-30). Callers check `due` with it at the API boundary. */
+export const isIsoDate = (s: unknown): s is string => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && isoDate(parseIso(s)) === s
+
 const addDays = (d: Date, days: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + days)
 
 /** Whole calendar days from `from` to `to`, counted on the dates alone (no clock, no DST). */

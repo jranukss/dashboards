@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { dueGroup, duration, isoDate, relative, weekOf } from './dates.ts'
+import { dueGroup, duration, isIsoDate, isoDate, relative, weekOf } from './dates.ts'
 
 const MIN = 60_000
 const HOUR = 60 * MIN
@@ -32,6 +32,19 @@ describe('weekOf', () => {
 describe('isoDate', () => {
   test('formats the local calendar date', () => {
     expect(isoDate(new Date(2026, 0, 5, 23, 59))).toBe('2026-01-05')
+  })
+})
+
+describe('isIsoDate', () => {
+  test('accepts real calendar dates', () => {
+    expect(isIsoDate('2026-10-17')).toBe(true)
+    expect(isIsoDate('2028-02-29')).toBe(true)
+  })
+
+  test('rejects malformed and rolled-over dates', () => {
+    for (const bad of ['', 'abc', '2026-13-01', '2026-02-30', '2026-2-3', '2026-10-17T00:00', ' 2026-10-17', undefined, 20261017]) {
+      expect(isIsoDate(bad)).toBe(false)
+    }
   })
 })
 
