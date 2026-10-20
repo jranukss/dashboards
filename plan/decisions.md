@@ -116,3 +116,6 @@ Source for most rows: the stale-line table in `handoff/open-items.md`, plus `pro
 | Routing with react-router 7, a cache on the client, the drawer in the URL | ADR-012 | frontend |
 | CSS `:has()` for the card focus ring, with no fallback. The targets are current Edge, Chrome and Firefox on Windows 11 | architecture §6 (handoff open item 10) | frontend |
 | The `auto` permission mode exists in the Claude CLI (2.1.304), checked with `claude --help` | ADR-006 | AI engineering |
+
+## 2026-10-19 · Standing approval for the ticket pipeline (Juan)
+Juan asked the main thread to run tickets non-stop. When code review and QA both pass and nothing needs his decision, the main thread approves on his behalf, merges `ticket/<id>` into `v1`, and records `approved by Juan (standing approval) · main thread` in the progress log. The main thread still stops and asks Juan when a ticket is blocked, reaches 3 rounds, raises a question for him, or is a `with Juan` ticket.
