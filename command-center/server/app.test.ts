@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import type { AddressInfo } from 'node:net'
 import os from 'node:os'
 import path from 'node:path'
@@ -68,6 +68,36 @@ describe('AppConfig', () => {
       expect(await (await fetch(`${base}/api/data`)).json()).toMatchObject({ data: { saved: true } })
       expect(existsSync(path.join(dataDir, 'store.json'))).toBe(true)
       expect(existsSync(path.join(appRoot, 'data', 'store.json'))).toBe(false)
+    } finally {
+      await new Promise((resolve) => server.close(resolve))
+    }
+  })
+
+  it('GET /api/state returns the empty schema-4 store on first start (T02.02 AC 1)', async () => {
+    const dataDir = path.join(appRoot, 'state-data')
+    const server = await start({ appRoot, dataDir, port: 0 })
+    try {
+      const res = await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/api/state`)
+      expect(res.status).toBe(200)
+      const { store, rev } = (await res.json()) as { store: Record<string, unknown>; rev: number }
+      expect(store).toMatchObject({ schemaVersion: 4, projects: [], tasks: [], notebooks: [], deletedFolders: [], pendingDeletes: [] })
+      expect(rev).toBe(0)
+      expect(existsSync(path.join(dataDir, 'cc-store.json'))).toBe(true)
+    } finally {
+      await new Promise((resolve) => server.close(resolve))
+    }
+  })
+
+  it('GET /api/state answers 500 and leaves an unreadable store file alone (negative)', async () => {
+    const dataDir = path.join(appRoot, 'bad-data')
+    mkdirSync(dataDir, { recursive: true })
+    writeFileSync(path.join(dataDir, 'cc-store.json'), '{ not json')
+    const server = await start({ appRoot, dataDir, port: 0 })
+    try {
+      const res = await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/api/state`)
+      expect(res.status).toBe(500)
+      expect(((await res.json()) as { error: string }).error).toMatch(/cc-store\.json is not valid JSON/)
+      expect(readFileSync(path.join(dataDir, 'cc-store.json'), 'utf8')).toBe('{ not json')
     } finally {
       await new Promise((resolve) => server.close(resolve))
     }

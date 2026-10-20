@@ -9,7 +9,9 @@ export function commandCenterApi(appRoot: string, makeApp = createApp): Plugin {
     configureServer(server) {
       requireNode()
       const { dataDir } = loadConfig(appRoot)
-      server.middlewares.use(makeApp({ dataDir, port: () => listeningPort(server.httpServer) }))
+      const app = makeApp({ dataDir, port: () => listeningPort(server.httpServer) })
+      server.httpServer?.once('close', () => void app.close())
+      server.middlewares.use(app)
     },
   }
 }
