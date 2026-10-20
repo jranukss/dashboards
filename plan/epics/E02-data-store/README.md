@@ -21,3 +21,4 @@ All of Command Center's data lives in one versioned JSON file owned by the serve
 | [T02.05](T02.05-project-notebook-settings-commands.md) | Project, notebook and settings commands | T02.04 | agent | M | no |
 | [T02.06](T02.06-sse-and-client-cache.md) | Live updates and the client data cache | T02.05 | agent | M | no |
 | [T02.07](T02.07-selectors-and-counts.md) | Counts and selectors that agree everywhere | T02.01 | agent | S | yes |
+| [T02.08](T02.08-fixture-stores.md) | Named fixture stores for the engineer and QA | T02.03, T01.07 | agent | S | no |
