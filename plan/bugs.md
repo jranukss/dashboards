@@ -80,3 +80,21 @@ Format:
 - Evidence: the network log and md5 comparison in the T01.02 ticket's QA round 1
 - Suggested severity: minor (a test-isolation hazard for every QA run on 5280; probably resolved when T02.06/T04.01 replace the POC store, but QA and E2E should clear storage or use a fresh browser context until then)
 - Status: open
+
+### BUG-008 · `duration(NaN)` reads "Invalid Date" instead of a safe fallback
+- Found on: T02.01 (QA round 1)
+- Steps: 1. In `command-center/` on `ticket/T02.01`, import `duration` from `shared/dates.ts` (for example with `node --experimental-strip-types`). 2. Call `duration(NaN)`, which is what a caller gets from `Date.now() - Date.parse(undefined)` when a start time is missing or malformed.
+- Expected: a harmless value such as "now" or "", so the UI never shows "Invalid Date".
+- Actual: `"Invalid Date"` (NaN fails every `<` check and falls through to `toLocaleDateString`).
+- Evidence: the exploration list in the T02.01 ticket's QA round 1
+- Suggested severity: minor (no caller exists yet; T07.x and T09.x will pass session times into it)
+- Status: open
+
+### BUG-009 · The daylight-saving tests never run under a zone with DST on Juan's machine
+- Found on: T02.01 (QA round 1)
+- Steps: 1. On Juan's machine, run `node -e "console.log(Intl.DateTimeFormat().resolvedOptions().timeZone, new Date(2026,9,20).getTimezoneOffset(), new Date(2026,10,2).getTimezoneOffset())"`. 2. In Git Bash, run `TZ=America/Chicago node -e "<same>"`.
+- Expected: `npm run verify` runs the shared/dates.test.ts "daylight-saving change on Nov 1" tests across a real clock change, for example by pinning `TZ` (such as America/Chicago) for the node test project in the Vitest config or the test script.
+- Actual: the machine zone is America/Costa_Rica, with offset 360 on both dates (no DST). Git Bash overwrites `TZ`, so step 2 also prints America/Costa_Rica. The DST tests pass without ever crossing a clock change, so a regression that uses ms-based day maths would go unnoticed. (`$env:TZ` in PowerShell does work: under Chicago, all 32 shared tests pass.)
+- Evidence: the "Note on the Evidence" in the T02.01 ticket's QA round 1
+- Suggested severity: minor (test coverage; the code is correct today)
+- Status: open
