@@ -5,14 +5,13 @@
 Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done. Rules in `README.md`. The ticket files are the source of truth; rebuild this file from their `status:` lines when they disagree.
 
 ## Next up (dependencies all done)
-- [T01.03](epics/E01-foundations-runtime/T01.03-request-guard.md) Localhost request guard and JSON bodies
 - [T01.04](epics/E01-foundations-runtime/T01.04-host-paths-and-machine-report.md) Where Claude lives: paths, executables and the machine report
 - [T01.05](epics/E01-foundations-runtime/T01.05-resolve-folder-and-files.md) Folder validation and safe file helpers
 - [T02.01](epics/E02-data-store/T02.01-shared-model.md) Shared model types and pure helpers
 - [T03.01](epics/E03-design-system-port/T03.01-tokens-styles-fonts-theme.md) Tokens, styles, fonts and theme
 
 ## In progress (senior-engineer)
-- None.
+- [T01.03](epics/E01-foundations-runtime/T01.03-request-guard.md) Localhost request guard and JSON bodies · `ticket/T01.03`
 
 ## In code review (code-reviewer)
 - None.
@@ -41,7 +40,7 @@ Questions and requests:
 | --- | --- | --- | --- | --- | --- |
 | [T01.01](epics/E01-foundations-runtime/T01.01-test-tooling.md) | Test and verify tooling | done | 1 | — | 2026-10-19 |
 | [T01.02](epics/E01-foundations-runtime/T01.02-server-split.md) | One request handler for dev and `npm start` | done | 0 | T01.01 | 2026-10-20 |
-| [T01.03](epics/E01-foundations-runtime/T01.03-request-guard.md) | Localhost request guard and JSON bodies | todo | 0 | T01.02 | 2026-10-19 |
+| [T01.03](epics/E01-foundations-runtime/T01.03-request-guard.md) | Localhost request guard and JSON bodies | in-progress | 0 | T01.02 | 2026-10-20 |
 | [T01.04](epics/E01-foundations-runtime/T01.04-host-paths-and-machine-report.md) | Where Claude lives: paths, executables and the machine report | todo | 0 | T01.02 | 2026-10-19 |
 | [T01.05](epics/E01-foundations-runtime/T01.05-resolve-folder-and-files.md) | Folder validation and safe file helpers | todo | 0 | T01.02 | 2026-10-19 |
 | [T01.06](epics/E01-foundations-runtime/T01.06-opener-terminal-processes.md) | Opening URLs, folders and terminals; starting processes | todo | 0 | T01.04, T01.05 | 2026-10-19 |
