@@ -1,0 +1,156 @@
+/**
+ * The stored model, shared by client and server (architecture §3, schemaVersion 4).
+ * Ids and text are strings; timestamps are epoch milliseconds; dates are local YYYY-MM-DD.
+ */
+
+export type Status = 'pending' | 'progress' | 'waiting' | 'review' | 'done'
+export type Priority = 'none' | 'low' | 'medium' | 'high'
+export type ProjectColor = 'cobalt' | 'violet' | 'green' | 'amber' | 'rose' | 'teal'
+
+export interface Store {
+  schemaVersion: 4
+  projects: Project[]
+  tasks: Task[]
+  notebooks: Notebook[]
+  /** Canonical folder paths, compared per R-OS-12 (R-PROJ-3). */
+  deletedFolders: string[]
+  /** Project and task deletes whose Undo toast still shows. */
+  pendingDeletes: PendingDelete[]
+  settings: Settings
+  calendar?: CalendarCache
+  meta: { hooks?: HooksRecord; hooksNoticeClosed?: boolean; lastProjectId?: string; importedPocAt?: number }
+}
+
+export interface Project {
+  id: string
+  name: string
+  color: ProjectColor
+  folder: string
+  createdAt: number
+  /** Set while the project is archived. */
+  closedAt?: number
+  allowCommands?: boolean
+  rev: number
+}
+
+export interface HistoryEntry {
+  at: number
+  status: Status
+  text: string
+}
+
+export interface Task {
+  id: string
+  /** Missing for general tasks. */
+  projectId?: string
+  title: string
+  details: string
+  status: Status
+  priority: Priority
+  /** YYYY-MM-DD */
+  due?: string
+  order: number
+  createdAt: number
+  updatedAt: number
+  /** Set when the task enters Done, cleared when it leaves (Q-005). */
+  doneAt?: number
+  history: HistoryEntry[]
+  session?: TaskSession
+  chat?: TaskChat
+  rev: number
+}
+
+export interface TaskSession {
+  kind: 'desktop' | 'background'
+  folder: string
+  prompt: string
+  startedAt: number
+  /** Desktop launch still pending (R-CL-4, R-CL-5). */
+  launch?: { at: number }
+  /** R-CL-12 */
+  cliSessionId?: string
+  desktopSessionId?: string
+  permissionMode?: 'acceptEdits' | 'auto'
+  model?: string
+  pid?: number
+  /** R-CL-34, Q-008, Q-038 */
+  stopped?: { by: 'you' | 'archive'; at: number }
+  /** Q-004: a manual move sticks until activity after this. */
+  manualMoveAt?: number
+  lastActivityAt?: number
+  question?: string
+  askedAt?: number
+  finalText?: string
+}
+
+export interface TaskChat {
+  sessionId: string
+  startedAt: number
+  messages: { from: 'you' | 'claude'; text: string; at: number; failed?: boolean }[]
+}
+
+export interface NotebookClient {
+  id: string
+  name: string
+  removedAt?: number
+}
+
+export interface NotebookEntry {
+  id: string
+  clientId: string
+  text: string
+  raw: string
+  at: number
+  /** The week's due day, YYYY-MM-DD. */
+  cycle: string
+}
+
+export interface NotebookChat {
+  cycle: string
+  sessionId: string
+  messages: { from: 'you' | 'assistant'; text: string; at: number; filed?: string[]; undone?: string[]; failed?: boolean }[]
+}
+
+export interface Notebook {
+  id: 'weekly-sync'
+  name: string
+  dueWeekday: 2
+  clients: NotebookClient[]
+  instructions: string
+  entries: NotebookEntry[]
+  chat?: NotebookChat
+}
+
+export interface Settings {
+  openIn: 'desktop' | 'terminal'
+  terminal: 'wt' | 'cmd'
+  assistantModel: 'opus' | 'sonnet' | 'haiku'
+  theme: 'system' | 'light' | 'dark'
+  notifications?: 'on' | 'off'
+}
+
+/** A delete whose Undo toast still shows. Filled in by T02.04 to T02.06. */
+export interface PendingDelete {
+  id: string
+  kind: 'task' | 'project'
+  recordId: string
+  connId?: string
+  at: number
+}
+
+/** The cached result of the calendar call. Filled in by T09.04. */
+export interface CalendarCache {
+  events: { title: string; start: number; end: number; joinUrl?: string; meta?: string }[]
+  fetchedAt?: number
+  lastError?: string
+  state: 'ok' | 'stale' | 'unavailable' | 'disconnected'
+}
+
+/** What the hooks installer last did. Filled in by T12.03 and T12.04. */
+export interface HooksRecord {
+  state: 'installed' | 'removed' | 'failed'
+  at: number
+  path?: string
+  reason?: string
+  lastEventAt?: number
+}
