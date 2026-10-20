@@ -1,6 +1,6 @@
 # Status
 
-2026-10-20 · 79 tickets in 13 epics · todo 68 · in-progress 3 · in-code-review 0 · in-qa 0 · in-review 0 · blocked 0 · done 8 · open bugs 9
+2026-10-20 · 79 tickets in 13 epics · todo 68 · in-progress 2 · in-code-review 1 · in-qa 0 · in-review 0 · blocked 0 · done 8 · open bugs 9
 
 Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done. Rules in `README.md`. The ticket files are the source of truth; rebuild this file from their `status:` lines when they disagree.
 
@@ -11,10 +11,9 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 ## In progress (senior-engineer)
 - [T01.07](epics/E01-foundations-runtime/T01.07-fixtures-and-stub-claude.md) Fixture Claude folders and a stub `claude` for tests · `ticket/T01.07`
 - [T02.02](epics/E02-data-store/T02.02-store-engine.md) The store: load, persist, watch, back up · `ticket/T02.02`
-- [T03.02](epics/E03-design-system-port/T03.02-atoms-1.md) Atoms: Icon, Button, IconButton, StatusBadge, Tag, ColorDot, LiveDot, Kbd · `ticket/T03.02`
 
 ## In code review (code-reviewer)
-- None.
+- [T03.02](epics/E03-design-system-port/T03.02-atoms-1.md) Atoms: Icon, Button, IconButton, StatusBadge, Tag, ColorDot, LiveDot, Kbd · `ticket/T03.02`
 
 ## In QA (qa-engineer)
 - None.
@@ -65,7 +64,7 @@ Questions and requests:
 | Ticket | Title | Status | Rounds | Depends on | Updated |
 | --- | --- | --- | --- | --- | --- |
 | [T03.01](epics/E03-design-system-port/T03.01-tokens-styles-fonts-theme.md) | Tokens, styles, fonts and theme | done | 0 | T01.01 | 2026-10-20 |
-| [T03.02](epics/E03-design-system-port/T03.02-atoms-1.md) | Atoms: Icon, Button, IconButton, StatusBadge, Tag, ColorDot, LiveDot, Kbd | in-progress | 0 | T03.01 | 2026-10-20 |
+| [T03.02](epics/E03-design-system-port/T03.02-atoms-1.md) | Atoms: Icon, Button, IconButton, StatusBadge, Tag, ColorDot, LiveDot, Kbd | in-code-review | 0 | T03.01 | 2026-10-20 |
 | [T03.03](epics/E03-design-system-port/T03.03-atoms-2.md) | Atoms: TextInput, TextArea, Select, Swatch, DateInput, Skeleton | todo | 0 | T03.01 | 2026-10-19 |
 | [T03.04](epics/E03-design-system-port/T03.04-molecules-1.md) | Molecules: Field, Segmented, SwatchGroup, Combobox, Menu, Tabs, NavItem | todo | 0 | T03.02, T03.03 | 2026-10-19 |
 | [T03.05](epics/E03-design-system-port/T03.05-molecules-2.md) | Molecules: StatTile, StatusBar, MeetingRow, DueRow, EmptyState, CommandTrigger | todo | 0 | T03.04 | 2026-10-19 |
