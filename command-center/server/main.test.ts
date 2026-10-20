@@ -69,7 +69,7 @@ describe('main', () => {
   })
 
   it('refuses methods other than GET and HEAD outside the API', async () => {
-    const res = await fetch(`${base}/`, { method: 'POST' })
+    const res = await fetch(`${base}/`, { method: 'POST', headers: { origin: base } })
     expect(res.status).toBe(405)
   })
 

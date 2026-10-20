@@ -1,6 +1,7 @@
 /**
  * Command Center's local API as one framework-free request handler (ADR-001). Two entries mount it:
- * server/vite-plugin.ts for `npm run dev`, and server/main.ts for `npm start`. POC routes:
+ * server/vite-plugin.ts for `npm run dev`, and server/main.ts for `npm start`. Every request goes through
+ * the route table in server/http/router.ts, which runs the localhost guard first (R-RUN-2). POC routes:
  *
  * - GET  /api/health        liveness check
  * - GET/PUT /api/data       the app's data as one JSON file, <data>/store.json
@@ -14,9 +15,11 @@
 import { spawn } from 'node:child_process'
 import type { ChildProcess } from 'node:child_process'
 import { existsSync, promises as fs, readFileSync, readdirSync, realpathSync, statSync } from 'node:fs'
-import type { IncomingMessage, Server, ServerResponse } from 'node:http'
+import type { Server } from 'node:http'
 import os from 'node:os'
 import path from 'node:path'
+import { createRouter, send } from './http/router.ts'
+import type { RequestHandler, Route } from './http/router.ts'
 
 const CLAUDE = process.platform === 'win32' ? 'claude.exe' : 'claude'
 const CLAUDE_HOME = path.join(os.homedir(), '.claude')
@@ -422,19 +425,6 @@ async function claudeProjects(excluded: string[]): Promise<ClaudeProject[]> {
 
 /* --------------------------------------------------------------- plumbing */
 
-async function body<T>(req: IncomingMessage): Promise<T> {
-  let raw = ''
-  for await (const chunk of req) raw += chunk
-  return JSON.parse(raw || '{}') as T
-}
-
-function send(res: ServerResponse, status: number, data?: unknown) {
-  res.statusCode = status
-  if (data === undefined) return res.end()
-  res.setHeader('content-type', 'application/json')
-  res.end(JSON.stringify(data))
-}
-
 /**
  * The folder as a full, canonical path, or undefined when it is not a directory. Claude Code treats
  * Windows 8.3 short paths (C:\Users\JUANRA~1\…) as suspicious and outside the working folder.
@@ -461,9 +451,6 @@ export function listeningPort(server: Pick<Server, 'address'> | null | undefined
   return address.port
 }
 
-/** Answers `/api/*`. Anything else goes to `next`, or gets a 404 when there is none. */
-export type RequestHandler = (req: IncomingMessage, res: ServerResponse, next?: () => void) => void
-
 export function createApp(config: AppConfig): RequestHandler {
   const { dataDir } = config
   const storeFile = path.join(dataDir, 'store.json')
@@ -471,82 +458,106 @@ export function createApp(config: AppConfig): RequestHandler {
   /** Version of store.json: its modification time. Empty when there is no file yet. */
   const rev = () => (existsSync(storeFile) ? String(statSync(storeFile).mtimeMs) : '')
 
-  return async (req, res, next) => {
-    const url = new URL(req.url ?? '/', 'http://localhost')
-    if (!url.pathname.startsWith('/api/')) return next ? next() : send(res, 404, { error: 'Not found' })
-    try {
-      switch (`${req.method} ${url.pathname}`) {
-        case 'GET /api/health':
-          return send(res, 200, { ok: true })
+  const routes: Route[] = [
+    { method: 'GET', path: '/api/health', handler: ({ res }) => send(res, 200, { ok: true }) },
 
-        case 'GET /api/data':
-          if (!existsSync(storeFile)) return send(res, 200, { data: null, rev: '' })
-          return send(res, 200, { data: JSON.parse(await fs.readFile(storeFile, 'utf8')), rev: rev() })
+    {
+      method: 'GET',
+      path: '/api/data',
+      handler: async ({ res }) => {
+        if (!existsSync(storeFile)) return send(res, 200, { data: null, rev: '' })
+        return send(res, 200, { data: JSON.parse(await fs.readFile(storeFile, 'utf8')), rev: rev() })
+      },
+    },
 
-        case 'PUT /api/data': {
-          // Optimistic concurrency: a tab saves on top of the version it loaded. If the file changed
-          // since (another tab, or an edit on disk), refuse and hand back the current data instead.
-          const { data, baseRev } = await body<{ data: unknown; baseRev: string }>(req)
-          if (rev() !== baseRev) return send(res, 409, { data: existsSync(storeFile) ? JSON.parse(await fs.readFile(storeFile, 'utf8')) : null, rev: rev() })
-          await fs.mkdir(dataDir, { recursive: true })
-          await fs.writeFile(storeFile + '.tmp', JSON.stringify(data, null, 1))
-          await fs.rename(storeFile + '.tmp', storeFile)
-          return send(res, 200, { rev: rev() })
+    {
+      method: 'PUT',
+      path: '/api/data',
+      handler: async ({ res, body }) => {
+        // Optimistic concurrency: a tab saves on top of the version it loaded. If the file changed
+        // since (another tab, or an edit on disk), refuse and hand back the current data instead.
+        const { data, baseRev } = body as { data: unknown; baseRev: string }
+        if (rev() !== baseRev) return send(res, 409, { data: existsSync(storeFile) ? JSON.parse(await fs.readFile(storeFile, 'utf8')) : null, rev: rev() })
+        await fs.mkdir(dataDir, { recursive: true })
+        await fs.writeFile(storeFile + '.tmp', JSON.stringify(data, null, 1))
+        await fs.rename(storeFile + '.tmp', storeFile)
+        return send(res, 200, { rev: rev() })
+      },
+    },
+
+    {
+      method: 'POST',
+      path: '/api/chat',
+      handler: async ({ res, body }) => {
+        const { sessionId, text, resume } = body as { sessionId: string; text: string; resume: boolean }
+        await fs.mkdir(conversations, { recursive: true })
+        const r = await claudePrint([resume ? '--resume' : '--session-id', sessionId, '--allowedTools', ...CHAT_TOOLS], conversations, text)
+        return send(res, 200, r)
+      },
+    },
+
+    {
+      method: 'POST',
+      path: '/api/run',
+      handler: ({ res, body }) => {
+        const { sessionId, folder, prompt, mode } = body as { sessionId: string; folder?: string; prompt: string; mode: 'background' | 'terminal' | 'desktop' }
+        const cwd = resolveDir(folder)
+        if (!cwd) return send(res, 400, { error: folder ? `Folder not found: ${folder}` : 'This project has no folder yet' })
+        if (mode === 'desktop') startDesktop(sessionId, cwd, prompt)
+        else if (mode === 'terminal') startTerminal(sessionId, cwd, prompt)
+        else startBackground(sessionId, cwd, prompt, false)
+        return send(res, 200, { ok: true })
+      },
+    },
+
+    {
+      method: 'POST',
+      path: '/api/reply',
+      handler: ({ res, body }) => {
+        const { sessionId, folder, text } = body as { sessionId: string; folder?: string; text: string }
+        const cwd = runs.get(sessionId)?.cwd ?? resolveDir(folder)
+        if (!cwd) return send(res, 400, { error: 'Folder not found for this session' })
+        if (runs.get(sessionId)?.proc && !runs.get(sessionId)!.exited) return send(res, 409, { error: 'Claude is still working on this session' })
+        startBackground(sessionId, cwd, text, true)
+        return send(res, 200, { ok: true })
+      },
+    },
+
+    {
+      method: 'GET',
+      path: '/api/claude-projects',
+      // Our own conversations folder is Claude's workspace for general tasks, not a project.
+      handler: async ({ res }) => send(res, 200, await claudeProjects([conversations.toLowerCase(), (resolveDir(conversations) ?? '').toLowerCase()].filter(Boolean))),
+    },
+
+    {
+      method: 'POST',
+      path: '/api/open',
+      handler: async ({ res, body }) => {
+        // "Open in Claude": show the session in the desktop app.
+        const { sessionId } = body as { sessionId: string }
+        const id = runs.get(sessionId)?.linkedId ?? sessionId
+        if (!/^[0-9a-f-]{36}$/i.test(id) || !(await findTranscript(id))) return send(res, 404, { error: 'Claude hasn’t saved this session yet' })
+        const target = await desktopUrlFor(id)
+        openUrl(target.url)
+        return send(res, 200, target)
+      },
+    },
+
+    {
+      method: 'POST',
+      path: '/api/sessions',
+      handler: async ({ res, body }) => {
+        // The board says how each run was launched, so desktop runs survive a server restart.
+        const list = body as { id: string; mode?: Run['mode']; folder?: string; startedAt?: number }[]
+        for (const s of list) {
+          const cwd = s.mode === 'desktop' && !runs.has(s.id) ? resolveDir(s.folder) : undefined
+          if (cwd) runs.set(s.id, { mode: 'desktop', cwd, startedAt: s.startedAt ?? Date.now() })
         }
+        return send(res, 200, await Promise.all(list.map((s) => sessionInfo(s.id))))
+      },
+    },
+  ]
 
-        case 'POST /api/chat': {
-          const { sessionId, text, resume } = await body<{ sessionId: string; text: string; resume: boolean }>(req)
-          await fs.mkdir(conversations, { recursive: true })
-          const r = await claudePrint([resume ? '--resume' : '--session-id', sessionId, '--allowedTools', ...CHAT_TOOLS], conversations, text)
-          return send(res, 200, r)
-        }
-
-        case 'POST /api/run': {
-          const { sessionId, folder, prompt, mode } = await body<{ sessionId: string; folder?: string; prompt: string; mode: 'background' | 'terminal' | 'desktop' }>(req)
-          const cwd = resolveDir(folder)
-          if (!cwd) return send(res, 400, { error: folder ? `Folder not found: ${folder}` : 'This project has no folder yet' })
-          if (mode === 'desktop') startDesktop(sessionId, cwd, prompt)
-          else if (mode === 'terminal') startTerminal(sessionId, cwd, prompt)
-          else startBackground(sessionId, cwd, prompt, false)
-          return send(res, 200, { ok: true })
-        }
-
-        case 'POST /api/reply': {
-          const { sessionId, folder, text } = await body<{ sessionId: string; folder?: string; text: string }>(req)
-          const cwd = runs.get(sessionId)?.cwd ?? resolveDir(folder)
-          if (!cwd) return send(res, 400, { error: 'Folder not found for this session' })
-          if (runs.get(sessionId)?.proc && !runs.get(sessionId)!.exited) return send(res, 409, { error: 'Claude is still working on this session' })
-          startBackground(sessionId, cwd, text, true)
-          return send(res, 200, { ok: true })
-        }
-
-        case 'GET /api/claude-projects':
-          // Our own conversations folder is Claude's workspace for general tasks, not a project.
-          return send(res, 200, await claudeProjects([conversations.toLowerCase(), (resolveDir(conversations) ?? '').toLowerCase()].filter(Boolean)))
-
-        case 'POST /api/open': {
-          // "Open in Claude": show the session in the desktop app.
-          const { sessionId } = await body<{ sessionId: string }>(req)
-          const id = runs.get(sessionId)?.linkedId ?? sessionId
-          if (!/^[0-9a-f-]{36}$/i.test(id) || !(await findTranscript(id))) return send(res, 404, { error: 'Claude hasn’t saved this session yet' })
-          const target = await desktopUrlFor(id)
-          openUrl(target.url)
-          return send(res, 200, target)
-        }
-
-        case 'POST /api/sessions': {
-          // The board says how each run was launched, so desktop runs survive a server restart.
-          const list = await body<{ id: string; mode?: Run['mode']; folder?: string; startedAt?: number }[]>(req)
-          for (const s of list) {
-            const cwd = s.mode === 'desktop' && !runs.has(s.id) ? resolveDir(s.folder) : undefined
-            if (cwd) runs.set(s.id, { mode: 'desktop', cwd, startedAt: s.startedAt ?? Date.now() })
-          }
-          return send(res, 200, await Promise.all(list.map((s) => sessionInfo(s.id))))
-        }
-      }
-      return send(res, 404, { error: 'Not found' })
-    } catch (e) {
-      return send(res, 500, { error: e instanceof Error ? e.message : String(e) })
-    }
-  }
+  return createRouter(routes, { port: config.port })
 }

@@ -5,6 +5,7 @@ import path from 'node:path'
 import { createServer } from 'vite'
 import { afterAll, describe, expect, it } from 'vitest'
 import { freePort } from '../tests/port.ts'
+import { rawRequest } from '../tests/request.ts'
 import { createApp } from './app.ts'
 import type { AppConfig } from './app.ts'
 import { start } from './main.ts'
@@ -58,13 +59,39 @@ describe('AppConfig', () => {
     try {
       const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
       const { rev } = (await (await fetch(`${base}/api/data`)).json()) as { rev: string }
-      const put = await fetch(`${base}/api/data`, { method: 'PUT', body: JSON.stringify({ data: { saved: true }, baseRev: rev }) })
+      const put = await fetch(`${base}/api/data`, {
+        method: 'PUT',
+        headers: { origin: base, 'content-type': 'application/json' },
+        body: JSON.stringify({ data: { saved: true }, baseRev: rev }),
+      })
       expect(put.status).toBe(200)
       expect(await (await fetch(`${base}/api/data`)).json()).toMatchObject({ data: { saved: true } })
       expect(existsSync(path.join(dataDir, 'store.json'))).toBe(true)
       expect(existsSync(path.join(appRoot, 'data', 'store.json'))).toBe(false)
     } finally {
       await new Promise((resolve) => server.close(resolve))
+    }
+  })
+
+  it('guards every request with the real port of the dev server (T01.03 AC 1, 2, 7)', async () => {
+    const port = await freePort()
+    const vite = await createServer({
+      configFile: false,
+      root: appRoot,
+      logLevel: 'silent',
+      plugins: [commandCenterApi(appRoot)],
+      server: { port, strictPort: true, host: '127.0.0.1' },
+    })
+    try {
+      await vite.listen()
+      expect((await rawRequest(port, { headers: { host: `127.0.0.1:${port}` } })).status).toBe(200)
+      expect((await rawRequest(port, { headers: { host: '127.0.0.1:5280' } })).status).toBe(403)
+      expect((await rawRequest(port, { headers: { host: 'evil.example' } })).status).toBe(403)
+      expect((await rawRequest(port, { headers: { origin: 'https://example.com' } })).status).toBe(403)
+      // Pages and assets too, not only /api/*.
+      expect((await rawRequest(port, { path: '/', headers: { host: 'evil.example' } })).status).toBe(403)
+    } finally {
+      await vite.close()
     }
   })
 })
