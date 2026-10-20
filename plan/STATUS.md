@@ -1,11 +1,11 @@
 # Status
 
-2026-10-20 · 79 tickets in 13 epics · todo 72 · in-progress 2 · in-code-review 0 · in-qa 2 · in-review 1 · blocked 0 · done 2 · open bugs 9
+2026-10-20 · 79 tickets in 13 epics · todo 72 · in-progress 2 · in-code-review 0 · in-qa 2 · in-review 0 · blocked 0 · done 3 · open bugs 9
 
 Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done. Rules in `README.md`. The ticket files are the source of truth; rebuild this file from their `status:` lines when they disagree.
 
 ## Next up (dependencies all done)
-- None.
+- [T02.07](epics/E02-data-store/T02.07-selectors-and-counts.md) Counts and selectors that agree everywhere
 
 ## In progress (senior-engineer)
 - [T01.05](epics/E01-foundations-runtime/T01.05-resolve-folder-and-files.md) Folder validation and safe file helpers · `ticket/T01.05`
@@ -20,7 +20,7 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 
 ## Waiting for Juan
 In review (approve, then the main thread merges `ticket/<id>` into `v1`):
-- [T02.01](epics/E02-data-store/T02.01-shared-model.md) Shared model types and pure helpers · `ticket/T02.01` · QA passed 2026-10-20
+- None.
 
 Questions and requests:
 - Open questions: none (TQ-001 to TQ-003 answered 2026-10-19).
@@ -50,7 +50,7 @@ Questions and requests:
 
 | Ticket | Title | Status | Rounds | Depends on | Updated |
 | --- | --- | --- | --- | --- | --- |
-| [T02.01](epics/E02-data-store/T02.01-shared-model.md) | Shared model types and pure helpers | in-review | 1 | T01.01 | 2026-10-20 |
+| [T02.01](epics/E02-data-store/T02.01-shared-model.md) | Shared model types and pure helpers | done | 1 | T01.01 | 2026-10-20 |
 | [T02.02](epics/E02-data-store/T02.02-store-engine.md) | The store: load, persist, watch, back up | todo | 0 | T02.01, T01.03, T01.05 | 2026-10-19 |
 | [T02.03](epics/E02-data-store/T02.03-migrations-and-poc-import.md) | Migrations, and importing the POC's data | todo | 0 | T02.02, T01.07 | 2026-10-19 |
 | [T02.04](epics/E02-data-store/T02.04-task-commands.md) | Task commands with conflict checks | todo | 0 | T02.02 | 2026-10-19 |
