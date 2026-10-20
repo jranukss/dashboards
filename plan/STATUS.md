@@ -12,7 +12,6 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 
 ## In code review (code-reviewer)
 - [T01.04](epics/E01-foundations-runtime/T01.04-host-paths-and-machine-report.md) Where Claude lives: paths, executables and the machine report · `ticket/T01.04`
-- None.
 
 ## In QA (qa-engineer)
 - [T02.07](epics/E02-data-store/T02.07-selectors-and-counts.md) Counts and selectors that agree everywhere · `ticket/T02.07`
