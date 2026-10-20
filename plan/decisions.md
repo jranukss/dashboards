@@ -119,3 +119,7 @@ Source for most rows: the stale-line table in `handoff/open-items.md`, plus `pro
 
 ## 2026-10-19 · Standing approval for the ticket pipeline (Juan)
 Juan asked the main thread to run tickets non-stop. When code review and QA both pass and nothing needs his decision, the main thread approves on his behalf, merges `ticket/<id>` into `v1`, and records `approved by Juan (standing approval) · main thread` in the progress log. The main thread still stops and asks Juan when a ticket is blocked, reaches 3 rounds, raises a question for him, or is a `with Juan` ticket.
+
+## 2026-10-20 · Design follow-ups from T03.02 review (Juan)
+- **IconButton tooltip: hover only.** Keep the native `title` tooltip on hover; the accessible name covers keyboard and screen-reader users. The product owner relaxes `product/components/atoms/IconButton.md` to match (CRT03.02-01). No Tooltip component in v1.
+- **Tag ellipsis goes into the design system.** The ux-designer adds the Tag overflow-ellipsis rule (as ported in `command-center/src/ds/styles/cc.css`) to the design system's bundle.css, so the port and the source don't drift (CRT03.02-02). The same ux-designer run also fixes the Button press reduced-motion gap in bundle.css (QAT03.02-01).
