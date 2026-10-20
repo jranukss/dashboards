@@ -1,11 +1,13 @@
 # Status
 
-2026-10-19 · 79 tickets in 13 epics · todo 78 · in-progress 0 · in-code-review 0 · in-qa 0 · in-review 1 · blocked 0 · done 0 · open bugs 4
+2026-10-19 · 79 tickets in 13 epics · todo 78 · in-progress 0 · in-code-review 0 · in-qa 0 · in-review 0 · blocked 0 · done 1 · open bugs 4
 
 Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done. Rules in `README.md`. The ticket files are the source of truth; rebuild this file from their `status:` lines when they disagree.
 
 ## Next up (dependencies all done)
-- None.
+- [T01.02](epics/E01-foundations-runtime/T01.02-server-split.md) One request handler for dev and `npm start`
+- [T02.01](epics/E02-data-store/T02.01-shared-model.md) Shared model types and pure helpers
+- [T03.01](epics/E03-design-system-port/T03.01-tokens-styles-fonts-theme.md) Tokens, styles, fonts and theme
 
 ## In progress (senior-engineer)
 - None.
@@ -18,11 +20,11 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 
 ## Waiting for Juan
 In review (approve, then the main thread merges `ticket/<id>` into `v1`):
-- [T01.01](epics/E01-foundations-runtime/T01.01-test-tooling.md) Test and verify tooling (QA passed round 2 at 6878f4c; branch `ticket/T01.01`)
+- None.
 
 Questions and requests:
 - Open questions: none (TQ-001 to TQ-003 answered 2026-10-19).
-- TR-004 (product owner) answered Needs Juan: the coordinator must confirm TQ-002 B to the product owner (its Q-052), and whether Juan wants the cost line (Q-053). T12.01 copy and T12.06 follow that answer.
+- TR-004 (product owner): resolved. Juan confirmed Q-052 and Q-053 on 2026-10-19; settings.md and the Settings artboard are updated.
 - Tickets that need Juan present (mode `with Juan`): T05.04, T09.03, T12.02, T13.03, T13.04, T13.05.
 
 ## Blocked
@@ -35,7 +37,7 @@ Questions and requests:
 
 | Ticket | Title | Status | Rounds | Depends on | Updated |
 | --- | --- | --- | --- | --- | --- |
-| [T01.01](epics/E01-foundations-runtime/T01.01-test-tooling.md) | Test and verify tooling | in-review | 1 | — | 2026-10-19 |
+| [T01.01](epics/E01-foundations-runtime/T01.01-test-tooling.md) | Test and verify tooling | done | 1 | — | 2026-10-19 |
 | [T01.02](epics/E01-foundations-runtime/T01.02-server-split.md) | One request handler for dev and `npm start` | todo | 0 | T01.01 | 2026-10-19 |
 | [T01.03](epics/E01-foundations-runtime/T01.03-request-guard.md) | Localhost request guard and JSON bodies | todo | 0 | T01.02 | 2026-10-19 |
 | [T01.04](epics/E01-foundations-runtime/T01.04-host-paths-and-machine-report.md) | Where Claude lives: paths, executables and the machine report | todo | 0 | T01.02 | 2026-10-19 |
