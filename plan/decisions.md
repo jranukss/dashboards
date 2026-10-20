@@ -8,6 +8,32 @@ Juan's own decisions about this agent (2026-10-19):
 
 Everything below the "Technical decisions" heading is the tech lead's own call, made inside those rules. Answers to TQ-### questions get added here when Juan gives them.
 
+## 2026-10-19 · The ticket pipeline (Juan's decisions, passed on by the coordinator)
+
+| Decision | Applied in |
+| --- | --- |
+| Pipeline todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done | README.md, STATUS.md (one section per stage) |
+| One ticket per engineer run. `parallel: true` tickets may run at once, each in its own worktree `dashboards-wt\<id>` on `ticket/<id>` from `v1` | README.md; every ticket gets `branch:` (empty until claimed) |
+| The code reviewer only reports findings; the engineer fixes them. QA tests with the automated suites plus the Playwright MCP tools | README.md; every ticket gets empty `## Code review — round 1` and `## QA — round 1` sections |
+| A ticket branch merges into `v1` only after Juan approves; the main thread merges | README.md (Status flow) |
+| Minor QA issues outside the acceptance criteria pass QA and are logged as bugs | new `bugs.md`; STATUS.md shows the open-bug count |
+| After 3 send-back rounds the ticket is blocked for Juan | every ticket gets `rounds: 0`; README.md |
+| When the tech lead can't answer an engineer's question, the engineer stops and waits for Juan (TQ) | README.md |
+
+Tech-lead decisions made to support the pipeline:
+- **Status lives on `v1`; code only on ticket branches.** Nobody commits `plan/` on a ticket branch, so status never needs merging. Reason: parallel worktrees would otherwise conflict on `STATUS.md`.
+- **Test plans for all 79 tickets.** Each has automated tests by name, level and AC; browser steps for QA on named fixture data (or API checks and "no UI" for backend tickets); an exploration focus. Every ticket after T06.02 re-checks drag and drop. The generator appends light/dark, 360 px where the screen has a narrow layout, and console checks.
+- **Ports per worktree:** T01.02 now sets `strictPort` and requires `npm run dev -- --port N` to serve exactly on N, with the API reading the real listening port. T01.03's Host check uses that real port. T01.01 (committed first, at Juan's request) gives each `npm run e2e` its own free port and checks `npm ci` in a fresh worktree.
+- **Fixture data early:**
+  - T01.07 now also delivers `npm run dev:fixtures -- --port N` (temp copies of the fixture Claude folders, stub `claude`, opener log) and `npm run fixture:sim` (drives a fixture session).
+  - **New ticket T02.08** adds named fixture stores (`default`, `empty`, `big`) with stable ids, listed in README.md "Fixture data". T04.01 now depends on it, so every QA-visible page ticket has data.
+  - Tickets before that say how QA gets data: E01 is backend-only with curl and a temp `CC_DATA`; E02 creates records through `/api/commands`; E03 uses the `/__ds` gallery.
+- **T01.01 answers to the engineer** (2026-10-19, recorded in its progress log):
+  - The 12 existing prototype lint warnings are silenced by oxlintrc overrides for exactly 6 prototype files, and `--deny-warnings` stays on (T04.01 deletes those files).
+  - Dark screenshots are verified by emulation until T03.01 adds dark styles.
+  - The shots script starts its own server when none answers; there is a shared `tests/port.ts`.
+  - `/api/**` is aborted in the smoke spec and in shots.
+
 ## 2026-10-19 · Juan's answers to TQ-001 to TQ-003
 
 | Question | Answer | What it settles | Changed |

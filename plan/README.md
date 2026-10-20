@@ -1,68 +1,136 @@
-# Command Center v1: the build plan
+# Command Center v1: the build plan and the ticket pipeline
 
-This folder is the technical plan for Command Center v1. The tech lead owns it, and coding agents execute it one ticket at a time.
+This folder is the technical plan for Command Center v1. The tech lead owns it. Four agents and Juan move tickets through one pipeline. Every session reads `STATUS.md` first.
 
-## Read first
-1. `STATUS.md`: where things stand. Every session reads it first.
-2. `architecture.md`: how v1 is built, plus `adr/` for the reasons behind each choice.
-3. The ticket you were given or picked, and every link in its Context.
-
-## Other files
+## Files
+- `STATUS.md`: where every ticket stands, by pipeline stage.
+- `architecture.md` and `adr/`: how v1 is built and why.
+- `epics/E##-<slug>/`: one folder per epic, with a `README.md` and its ticket files `T##.##-<slug>.md`. The ticket file is the source of truth for its status.
 - `traceability.md`: maps every requirement, screen, flow and component to tickets.
-- `decisions.md`: the tech lead's decisions and every change to `REQUIREMENTS.md`, with its source.
-- `open-questions.md`: questions for Juan (TQ-###).
-- `requests.md`: change requests sent to the product owner and the ux-designer (TR-###).
-- `epics/E##-<slug>/`: one folder per epic, with a `README.md` and its ticket files.
+- `bugs.md`: minor problems QA found outside acceptance criteria (BUG-###). The tech lead triages them.
+- `decisions.md`, `open-questions.md` (TQ-###), `requests.md` (TR-###).
 
-## Sources, in order of authority
-1. Juan's decisions:
-   - `product/decisions.md`
-   - `design/decisions.md`
-   - `plan/decisions.md`
-   - the project memory
-2. `product/`: what the app does.
-3. `handoff/` and `design/`: how it looks and behaves.
-4. `REQUIREMENTS.md` (technical).
-5. `SPEC.md`: historical only.
+## Who does what (Juan's decisions, 2026-10-19)
+| Role | Does | Never |
+| --- | --- | --- |
+| **tech-lead** | Writes and fixes tickets, test plans and the architecture. Answers questions from the engineer, reviewer and QA. Triages bugs. Opens a TQ when an answer needs Juan | Writes app code, widens a ticket in an answer |
+| **senior-engineer** | Builds one ticket per run in its own worktree: code, the automated tests from the test plan, verification, Evidence | Marks a ticket in-qa, in-review or done; merges; edits plan files other than its ticket and `STATUS.md` |
+| **code-reviewer** | Reviews the ticket branch against the ticket, the architecture and the handoff. Reports findings; the engineer fixes them | Changes code |
+| **qa-engineer** | Runs the automated suites, then the ticket's browser steps with the Playwright MCP tools on fixture data, then explores. Logs minor issues as bugs | Fixes code or tests |
+| **Juan** | Approves tickets in review and answers questions (through the main thread) | |
+| **main thread** | Starts the agents. After Juan approves, merges `ticket/<id>` into `v1` and removes the worktree. Records approvals | |
 
-## Instructions for an agent executing a ticket
-1. Read `STATUS.md`. Take the first ticket under **Next up**, unless you were given one. Its dependencies must all be `done`.
-2. Read the ticket and everything its Context links to. Quote nothing back; just follow it.
-3. Set `status: in-progress` and today's date in `updated:`. Add a progress-log line (`- <date> · started · <agent>`). Update its row in `STATUS.md` in the same change.
-4. Work only inside the ticket's Scope. Never change what Out of scope names.
-   - Drag to reorder and drag between lanes is a hard requirement. If `npx playwright test --grep @drag` exists, it must stay green.
-   - Never edit `product/`, `design/` or `handoff/`.
-5. Stop and set `status: blocked` (with the reason and what unblocks it) in two cases:
-   - something in the ticket is unclear or wrong;
-   - finishing it would need a decision.
-   Do not guess.
-6. Verify: run every command in the ticket's Verification section.
-   - Tests must never touch Juan's real `data/`, `~/.claude` or project folders. Use the fixtures (`tests/fixtures/`, R-Q-3).
-   - Take the listed screenshots: light and dark, plus 360 px when the ticket says so.
-7. Fill **Evidence**: the commands you ran and their results, screenshot paths, the commit hash, and anything Juan should look at.
-8. Only when every acceptance criterion is checked and Evidence is filled:
-   - set `status: in-review`;
-   - add a progress-log line;
-   - update `STATUS.md`: the counts line, Next up, the Waiting for Juan list and the epic table.
-9. Commit on branch `v1` (TQ-001 A: branched from `poc` after the planning folders were committed). If you are on another branch, stop and say so. Put the ticket id first in the message, for example `T03.02: port atoms part 1`. Don't push. There is no remote.
+## Status flow
+```
+todo → in-progress → in-code-review → in-qa → in-review → done
+            ↑______ changes requested / QA failed ______|      (each send-back: rounds + 1)
+any stage → blocked (reason + what unblocks it)
+```
+- `todo` → `in-progress`: the engineer claims it. All `depends_on` tickets must be `done`.
+- `in-progress` → `in-code-review`: the engineer's verification passed and Evidence is filled.
+- `in-code-review` → `in-qa` when the reviewer approves. Otherwise it goes back to `in-progress` with findings and `rounds + 1`.
+- `in-qa` → `in-review` when QA passes. Otherwise it goes back to `in-progress` with failures and `rounds + 1`. QA fixes go back through code review.
+- **Rounds:** when `rounds:` reaches **3**, the ticket is `blocked` with "3 rounds; needs Juan". Nobody starts a fourth round.
+- `in-review` → `done` **only after Juan approves**. Then the main thread:
+  1. merges `ticket/<id>` into `v1` (`git merge --no-ff ticket/<id>`);
+  2. removes the worktree and the branch;
+  3. sets `status: done`;
+  4. adds `- <date> · approved by Juan; merged <hash> · main thread` to the progress log;
+  5. updates `STATUS.md`.
+- `blocked` always says why and what unblocks it (a ticket, a TQ, or Juan).
+- **Questions:** the engineer, reviewer and QA ask the tech lead. If the tech lead can't answer from the plan, it opens a TQ-###. The asker sets the ticket `blocked`, commits any work in progress on its ticket branch, and stops until Juan answers.
 
-## Status rules (Juan's decision, 2026-10-19)
-- `todo` → `in-progress` when an agent starts the ticket, with a progress-log line.
-- `in-progress` → `in-review` only when every acceptance criterion is checked and Evidence is filled.
-- `in-review` → `done` **only after Juan approves**. The main thread records his approval in the progress log (`- <date> · approved by Juan · main thread`) and updates `STATUS.md`.
-- `blocked` needs a reason, plus the ticket or question that unblocks it.
-- Change the ticket file and `STATUS.md` together, in the same session.
-- The ticket file is the source of truth. If the two disagree, rebuild `STATUS.md` from the ticket files (`grep -r "^status:" plan/epics`).
-- **Next up** lists the tickets whose dependencies are all `done`, in ticket order.
-- An epic's status in its README:
+## Branches, worktrees and where status lives
+- **`v1`** in the main checkout `C:\Users\Juan Ramirez\Documents\dashboards` holds the plan and the merged code. **All status changes are committed on `v1`:** ticket files, `STATUS.md`, `bugs.md`. Nobody commits code on `v1` (only the main thread's merges).
+- **Code lives only on ticket branches.** Each ticket gets `ticket/<id>`, branched from `v1`, in its own worktree:
+  `git worktree add "C:\Users\Juan Ramirez\Documents\dashboards-wt\<id>" -b ticket/<id> v1`
+  then `npm ci` in its `command-center/`. Nobody commits `plan/` on a ticket branch.
+- **One ticket per engineer run.** Tickets marked `parallel: true` may run at the same time, each in its own worktree on its own branch. Two tickets that touch the same files are never both `parallel: true` at the same moment; the tech lead keeps that true when writing tickets.
+- **Ports:** each worktree uses its own dev-server port in the range 5281 to 5299: `npm run dev -- --port N`, or `npm run dev:fixtures -- --port N --store <name>`. The dev server uses `strictPort`, so a port already in use fails loudly instead of moving. `npm run e2e` picks a free port by itself. Port 5280 is for Juan's own `npm start`.
+- No remote, no push. Commit messages start with the ticket id (`T03.02: …`) and end with the attribution lines the session gives.
+
+## Test data: fixtures only (R-Q-3)
+Nobody points the app at Juan's real `data/`, `~/.claude` or project folders. The commands below exist once their tickets are merged:
+- `npm run dev:fixtures -- --port N [--store default|empty|big]` (T01.07; `--store` from T02.08)
+  - Copies the fixtures to fresh temp folders and sets `CC_DATA`, `CC_CLAUDE_HOME`, `CC_CLAUDE_DESKTOP`, `CC_CLAUDE_BIN` (the stub `claude`) and `CC_OPENER_LOG`.
+  - Starts the dev server and prints every path.
+- `npm run fixture:sim -- <transcript id> <work|ask|needs-input|finish|stall>` (T01.07) makes a fixture Claude session work, ask or finish while QA watches.
+- **Before T01.07 and T02.08 are merged:**
+  - E01 tickets are backend only. QA uses `curl` with `CC_DATA` set to a new empty temp folder.
+  - E02 tickets before T02.08 create their own records with `POST /api/commands`.
+  - E03 tickets need no data: the `/__ds` gallery.
+
+### Fixture data (store `default`, T02.08)
+- **Projects:**
+  - `p-playground` Playground (cobalt, sandbox folder with no CLAUDE.md)
+  - `p-dashboards` Dashboards (violet, CRLF CLAUDE.md)
+  - `p-acme` Acme Portal (green, folder missing)
+  - `p-oldsite` Old Site (archived 2026-10-10)
+- **Playground tasks:**
+  - Pending:
+    - `t-onboarding` "Write onboarding checklist" (due tomorrow, High)
+    - `t-login-copy` "Fix login copy"
+    - `t-long-title` (180-character title)
+    - `t-overdue` "Renew the staging certificate" (due yesterday)
+  - In progress: `t-working` "Wire calendar refresh" (background, transcript `fx-working`)
+  - Waiting:
+    - `t-waiting` "Pick a date library" (desktop, `fx-asked`, 2,000-character question)
+    - `t-needs-input` "Choose a retry policy" (background, `fx-needs-input`)
+  - In review:
+    - `t-review-1` "Tidy the README" (desktop, `fx-finished`)
+    - `t-review-2`, `t-review-3`
+  - Done: `t-done-today`, and `t-done-old` (8 days ago)
+- **Dashboards:** `t-dash-review` (In review), `t-dash-due-today` (Pending, due today).
+- **Old Site:** `t-old-stopped` (Waiting, background run stopped by archiving), `t-old-pending`.
+- **General tasks:**
+  - `t-kevin` "Give Kevin feedback about undocumented Jira tickets" (Pending)
+  - `t-steven` "Help Steven understand the Agent SDK" (In progress, conversation `fx-chat`)
+  - `t-general-done` (Done)
+- **Weekly sync:**
+  - Clients: Acme Corp, Globex, Initech, Umbrella Health, plus the removed Hooli Old with one past note.
+  - This week: Acme 1 note, Globex 2.
+  - Last week: 2 notes.
+- **Calendar cache:** a meeting now, one in 25 min with a join link, one later without a link.
+- **Other stores:** `empty` has no projects, no tasks and no clients. `big` has 500 tasks across 50 projects, with 30 linked sessions.
+
+## Instructions per role (short; each agent file has the full rules)
+- **Engineer:**
+  1. Claim the ticket on `v1`: set `status: in-progress` and `branch: ticket/<id>`, and commit `<id>: start`.
+  2. Create the worktree and run `npm ci`.
+  3. Read every link in the ticket.
+  4. Write the tests the ticket's **Test plan** names, then implement inside Scope.
+  5. Run `npm run verify`, every Verification command, and the browser steps yourself on a free port.
+  6. Fill Evidence, set `in-code-review` on `v1`, and update `STATUS.md`.
+- **Reviewer:** read `git diff v1...ticket/<id>`. Write `## Code review — round <n>` in the ticket on `v1`. Approve to `in-qa`, or send back with findings (`rounds + 1`).
+- **QA:**
+  1. In the ticket's worktree, run `npm run verify` and `npx playwright test --grep @drag`.
+  2. Run every browser step with the Playwright MCP tools on fixture data, then explore for ten minutes.
+  3. Write `## QA — round <n>` on `v1`.
+  4. Pass to `in-review`, or fail back (`rounds + 1`).
+  5. Log minor issues outside the acceptance criteria in `bugs.md`; they don't fail QA.
+- **Everyone:** change the ticket file and `STATUS.md` together, in one commit on `v1`.
+
+## STATUS.md rules
+- **Header:** a line with the date, counts per status and the number of open bugs.
+- **Sections:** Next up (tickets whose dependencies are all `done`, in ticket order), In progress, In code review, In QA, Waiting for Juan (`in-review` tickets plus open questions), Blocked (reason and what unblocks it), Bugs, then one table per epic.
+- **When they disagree,** rebuild it from the ticket files: `grep -r "^status:" plan/epics`.
+- **Epic status** in its README:
   - `todo` until one of its tickets starts;
-  - `in-progress` while any ticket is not done;
+  - `in-progress` while any ticket isn't done;
   - `done` when all are.
 
-## Commands (available after T01.01)
-Run them from `command-center/`.
-- `npm run dev`: dev server at http://127.0.0.1:5280.
-- `npm start`: the built server, for daily use (after T01.02).
-- `npm run typecheck`, `npm run lint`, `npm test`, `npm run e2e`.
-- `npm run verify`: all four. Every ticket runs it.
-- `npm run shots -- <route> [--dark] [--narrow]`: saves screenshots to `test-results/shots/`.
+## Bugs (`bugs.md`)
+- **Who writes them:** QA appends `BUG-###`, using the next free number. Each one has a title, the ticket it was found on, steps, expected, actual, evidence, suggested severity and `Status: open`.
+- **Triage (tech lead, when asked):** each bug becomes one of three things, recorded next to it:
+  - a new ticket, with a test plan, in the right epic;
+  - a merge into an existing ticket;
+  - `won't fix`, with a reason.
+
+## Commands (from `command-center/`)
+- `npm run dev -- --port N`: the dev server.
+- `npm run dev:fixtures -- --port N --store default`: the dev server on fixture data.
+- `npm start`: the built server on 5280, for Juan's daily use (from T01.02).
+- `npm run typecheck`, `npm run lint` (zero warnings), `npm test`, `npm run e2e`.
+- `npm run verify`: all four.
+- `npx playwright test --grep @drag`: the drag-and-drop suite. It must always stay green.
+- `npm run shots -- <route> [--dark] [--narrow]`: screenshots to `test-results/shots/`.
