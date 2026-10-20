@@ -217,7 +217,7 @@ All under `/api`. Every request passes the guard (§8).
 - **Design system port (ADR-004):** the 44 `CC` components in `design/system/project/components/bundle.js` (plain JS on `window.React` 18) are ported one to one to typed TSX in `src/ds/`. Props come from `index.d.ts`, class names and DOM structure stay the same, and `bundle.css` and `tokens.css` are reused.
   - Raw px values (F-078) are mapped to tokens during the port, with new tokens added where none fits. That covers radii 8/9/5/12, font sizes 13/14/15/22, heights 22/36/40 and gaps 2/6/10, and each new token is listed in the ticket evidence.
   - Fonts are self-hosted from `@fontsource-variable/*` packages, so nothing loads from the network at runtime.
-  - Tailwind v4 stays only for page-level layout glue, with its theme mapped to the CC tokens (`@theme` → `var(--cc-…)`). Components never use Tailwind classes.
+  - Tailwind v4 stays only for page-level layout glue, with its theme mapped to the CC tokens by `@theme inline`, which points at the design system's own unprefixed names (`--color-ink: var(--ink)`, `--spacing-N: var(--space-N)`); tokens are never renamed. Components never use Tailwind classes.
   - The layering rules hold: components take props and never fetch.
   - A dev-only gallery route `/__ds` renders every component's states for screenshots.
 - **Routing:** `react-router` 7 in declarative mode.
