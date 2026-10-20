@@ -1,6 +1,6 @@
 # Status
 
-2026-10-20 · 79 tickets in 13 epics · todo 70 · in-progress 2 · in-code-review 1 · in-qa 1 · in-review 0 · blocked 0 · done 5 · open bugs 9
+2026-10-20 · 79 tickets in 13 epics · todo 70 · in-progress 1 · in-code-review 1 · in-qa 2 · in-review 0 · blocked 0 · done 5 · open bugs 9
 
 Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done. Rules in `README.md`. The ticket files are the source of truth; rebuild this file from their `status:` lines when they disagree.
 
@@ -8,13 +8,14 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 - [T03.03](epics/E03-design-system-port/T03.03-atoms-2.md) Atoms: TextInput, TextArea, Select, Swatch, DateInput, Skeleton
 
 ## In progress (senior-engineer)
-- [T01.04](epics/E01-foundations-runtime/T01.04-host-paths-and-machine-report.md) Where Claude lives: paths, executables and the machine report · `ticket/T01.04`
 - [T03.02](epics/E03-design-system-port/T03.02-atoms-1.md) Atoms: Icon, Button, IconButton, StatusBadge, Tag, ColorDot, LiveDot, Kbd · `ticket/T03.02`
 
 ## In code review (code-reviewer)
-- [T02.07](epics/E02-data-store/T02.07-selectors-and-counts.md) Counts and selectors that agree everywhere · `ticket/T02.07`
+- [T01.04](epics/E01-foundations-runtime/T01.04-host-paths-and-machine-report.md) Where Claude lives: paths, executables and the machine report · `ticket/T01.04`
+- None.
 
 ## In QA (qa-engineer)
+- [T02.07](epics/E02-data-store/T02.07-selectors-and-counts.md) Counts and selectors that agree everywhere · `ticket/T02.07`
 - [T01.05](epics/E01-foundations-runtime/T01.05-resolve-folder-and-files.md) Folder validation and safe file helpers · `ticket/T01.05`
 
 ## Waiting for Juan
@@ -39,7 +40,7 @@ Questions and requests:
 | [T01.01](epics/E01-foundations-runtime/T01.01-test-tooling.md) | Test and verify tooling | done | 1 | — | 2026-10-19 |
 | [T01.02](epics/E01-foundations-runtime/T01.02-server-split.md) | One request handler for dev and `npm start` | done | 0 | T01.01 | 2026-10-20 |
 | [T01.03](epics/E01-foundations-runtime/T01.03-request-guard.md) | Localhost request guard and JSON bodies | done | 0 | T01.02 | 2026-10-20 |
-| [T01.04](epics/E01-foundations-runtime/T01.04-host-paths-and-machine-report.md) | Where Claude lives: paths, executables and the machine report | in-progress | 1 | T01.02 | 2026-10-20 |
+| [T01.04](epics/E01-foundations-runtime/T01.04-host-paths-and-machine-report.md) | Where Claude lives: paths, executables and the machine report | in-code-review | 1 | T01.02 | 2026-10-20 |
 | [T01.05](epics/E01-foundations-runtime/T01.05-resolve-folder-and-files.md) | Folder validation and safe file helpers | in-qa | 0 | T01.02 | 2026-10-20 |
 | [T01.06](epics/E01-foundations-runtime/T01.06-opener-terminal-processes.md) | Opening URLs, folders and terminals; starting processes | todo | 0 | T01.04, T01.05 | 2026-10-19 |
 | [T01.07](epics/E01-foundations-runtime/T01.07-fixtures-and-stub-claude.md) | Fixture Claude folders and a stub `claude` for tests | todo | 0 | T01.01, T01.04 | 2026-10-19 |
@@ -55,7 +56,7 @@ Questions and requests:
 | [T02.04](epics/E02-data-store/T02.04-task-commands.md) | Task commands with conflict checks | todo | 0 | T02.02 | 2026-10-19 |
 | [T02.05](epics/E02-data-store/T02.05-project-notebook-settings-commands.md) | Project, notebook and settings commands | todo | 0 | T02.04 | 2026-10-19 |
 | [T02.06](epics/E02-data-store/T02.06-sse-and-client-cache.md) | Live updates and the client data cache | todo | 0 | T02.05 | 2026-10-19 |
-| [T02.07](epics/E02-data-store/T02.07-selectors-and-counts.md) | Counts and selectors that agree everywhere | in-code-review | 0 | T02.01 | 2026-10-20 |
+| [T02.07](epics/E02-data-store/T02.07-selectors-and-counts.md) | Counts and selectors that agree everywhere | in-qa | 0 | T02.01 | 2026-10-20 |
 | [T02.08](epics/E02-data-store/T02.08-fixture-stores.md) | Named fixture stores for the engineer and QA | todo | 0 | T02.03, T01.07 | 2026-10-19 |
 
 ## E03 · Design system port
