@@ -2,7 +2,7 @@ import { spawn, spawnSync } from 'node:child_process'
 import type { ChildProcess } from 'node:child_process'
 import path from 'node:path'
 import { expect, test } from '@playwright/test'
-import { isolatedEnv } from '../isolated-env.ts'
+import { withFixtureEnv } from '../fixtures/sandbox.ts'
 import { freePort } from '../port.ts'
 
 const appRoot = path.resolve(import.meta.dirname, '../..')
@@ -19,7 +19,7 @@ test.beforeAll(async () => {
     expect(built.status, built.stderr).toBe(0)
   }
   const port = await freePort()
-  server = spawn(process.execPath, ['dist-server/main.js'], { cwd: appRoot, env: { ...process.env, ...isolatedEnv(), CC_PORT: String(port) } })
+  server = spawn(process.execPath, ['dist-server/main.js'], { cwd: appRoot, env: { ...process.env, ...withFixtureEnv(process.env.CC_E2E_SANDBOX).env, CC_PORT: String(port) } })
   startURL = `http://127.0.0.1:${port}`
   await new Promise<void>((resolve, reject) => {
     let out = ''
@@ -45,7 +45,7 @@ test('T01.02 dev and start serve the same routes', async ({ request, baseURL }) 
     expect(await dev.json(), route).toEqual(await start.json())
   }
   expect(await (await request.get(`${startURL}/api/health`)).json()).toEqual({ ok: true })
-  // Isolated from ~/.claude (R-Q-3), so neither server finds any project.
+  // The prototype route reads ~/.claude under the sandbox's empty home (R-Q-3), so neither server finds any project.
   expect(await (await request.get(`${startURL}/api/claude-projects`)).json()).toEqual([])
 })
 

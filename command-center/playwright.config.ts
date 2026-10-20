@@ -1,10 +1,14 @@
 import { defineConfig, devices } from '@playwright/test'
-import { isolatedEnv } from './tests/isolated-env.ts'
+import { withFixtureEnv } from './tests/fixtures/sandbox.ts'
 import { runPort } from './tests/port.ts'
 
 // Each run picks its own free port (unless CC_PORT says otherwise), so parallel worktrees never collide.
 const port = await runPort()
 const baseURL = `http://127.0.0.1:${port}`
+// Fresh temp copies of the fixture Claude folders for the server under test (R-Q-3). Its folder is
+// written to CC_E2E_SANDBOX so Playwright's workers, which load this config again, reuse the copy.
+const fixtures = withFixtureEnv(process.env.CC_E2E_SANDBOX)
+process.env.CC_E2E_SANDBOX = fixtures.root
 
 export default defineConfig({
   testDir: 'tests/e2e',
@@ -18,6 +22,6 @@ export default defineConfig({
     url: baseURL,
     reuseExistingServer: false,
     timeout: 60_000,
-    env: isolatedEnv(),
+    env: { ...fixtures.env, CC_PORT: String(port) },
   },
 })
