@@ -1,11 +1,12 @@
 # Status
 
-2026-10-20 · 79 tickets in 13 epics · todo 68 · in-progress 2 · in-code-review 0 · in-qa 1 · in-review 0 · blocked 0 · done 8 · open bugs 9
+2026-10-20 · 80 tickets in 13 epics · todo 69 · in-progress 2 · in-code-review 0 · in-qa 1 · in-review 0 · blocked 0 · done 8 · open bugs 9
 
 Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done. Rules in `README.md`. The ticket files are the source of truth; rebuild this file from their `status:` lines when they disagree.
 
 ## Next up (dependencies all done)
 - [T01.06](epics/E01-foundations-runtime/T01.06-opener-terminal-processes.md) Opening URLs, folders and terminals; starting processes
+- [T01.09](epics/E01-foundations-runtime/T01.09-atomic-write-retry-budget.md) Atomic-write retry budget that survives a busy Windows machine · parallel (fixes a flaky `npm test`; do first)
 - [T03.03](epics/E03-design-system-port/T03.03-atoms-2.md) Atoms: TextInput, TextArea, Select, Swatch, DateInput, Skeleton
 
 ## In progress (senior-engineer)
@@ -45,6 +46,7 @@ Questions and requests:
 | [T01.06](epics/E01-foundations-runtime/T01.06-opener-terminal-processes.md) | Opening URLs, folders and terminals; starting processes | todo | 0 | T01.04, T01.05 | 2026-10-19 |
 | [T01.07](epics/E01-foundations-runtime/T01.07-fixtures-and-stub-claude.md) | Fixture Claude folders and a stub `claude` for tests | in-progress | 0 | T01.01, T01.04 | 2026-10-20 |
 | [T01.08](epics/E01-foundations-runtime/T01.08-claude-cli-helper.md) | One helper for `claude -p` calls, with timeouts and a cost log | todo | 0 | T01.06, T01.07 | 2026-10-19 |
+| [T01.09](epics/E01-foundations-runtime/T01.09-atomic-write-retry-budget.md) | Atomic-write retry budget that survives a busy Windows machine | todo | 0 | T01.05 | 2026-10-20 |
 
 ## E02 · Data: the store, commands and live updates
 

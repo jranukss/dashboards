@@ -1,6 +1,6 @@
 # Traceability
 
-Every requirement ID, screen, flow and component maps to at least one ticket, or to a "Won't for v1" with the decision behind it. Generated from the ticket files on 2026-10-19; rebuild it when tickets change.
+Every requirement ID, screen, flow and component maps to at least one ticket, or to a "Won't for v1" with the decision behind it. Generated from the ticket files (T01.09 added by hand on 2026-10-20) on 2026-10-19; rebuild it when tickets change.
 
 ## Requirements (REQUIREMENTS.md)
 
@@ -37,14 +37,14 @@ Every requirement ID, screen, flow and component maps to at least one ticket, or
 | R-OS-50 | MUST | T01.05, T05.01, T07.01 |
 | R-OS-51 | MUST | T07.02 |
 | R-OS-52 | MUST | T01.05, T07.01 |
-| R-OS-60 | MUST | T01.05 |
+| R-OS-60 | MUST | T01.05, T01.09 |
 | R-OS-61 | MUST | T01.05, T05.05 |
 | R-OS-70 | LATER | Won't for v1: LATER: opt-in network binding |
 | R-DATA-1 | MUST | T02.02, T12.03 |
 | R-DATA-2 | MUST | T12.03 |
 | R-DATA-3 | MUST | T02.04, T02.06, T04.02 |
 | R-DATA-4 | MUST | T02.06 |
-| R-DATA-5 | MUST | T01.05, T02.02 |
+| R-DATA-5 | MUST | T01.05, T02.02, T01.09 |
 | R-DATA-6 | MUST | T02.03, T13.05 |
 | R-DATA-7 | SHOULD | T02.02 |
 | R-DATA-8 | MUST NOT | T02.03, T04.01, T09.01 |

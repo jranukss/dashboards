@@ -23,3 +23,4 @@ Command Center runs as one local Node process for dev and daily use, behind the 
 | [T01.06](T01.06-opener-terminal-processes.md) | Opening URLs, folders and terminals; starting processes | T01.04, T01.05 | agent | M | no |
 | [T01.07](T01.07-fixtures-and-stub-claude.md) | Fixture Claude folders and a stub `claude` for tests | T01.01, T01.04 | agent | M | yes |
 | [T01.08](T01.08-claude-cli-helper.md) | One helper for `claude -p` calls, with timeouts and a cost log | T01.06, T01.07 | agent | S | yes |
+| [T01.09](T01.09-atomic-write-retry-budget.md) | Atomic-write retry budget that survives a busy Windows machine | T01.05 | agent | S | yes |
