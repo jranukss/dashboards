@@ -17,6 +17,13 @@ import { Tag, type TagProps } from './atoms/Tag'
 import { TextArea, type TextAreaProps } from './atoms/TextArea'
 import { TextInput, type TextInputProps } from './atoms/TextInput'
 import { icons, type IconName } from './icons'
+import { Combobox, type ComboboxOption, type ComboboxProps } from './molecules/Combobox'
+import { Field, type FieldProps } from './molecules/Field'
+import { Menu, type MenuItem, type MenuProps } from './molecules/Menu'
+import { NavItem, type NavItemProps } from './molecules/NavItem'
+import { Segmented, type SegmentedProps } from './molecules/Segmented'
+import { SwatchGroup, type SwatchGroupProps } from './molecules/SwatchGroup'
+import { Tabs, type TabsProps } from './molecules/Tabs'
 
 /*
  * AC 2: the props of the ported components match design/system/project/components/index.d.ts
@@ -43,6 +50,15 @@ same<Same<SelectProps, DS.SelectProps>>()
 same<Same<SwatchProps, DS.SwatchProps>>()
 same<Same<DateInputProps, DS.DateInputProps>>()
 same<Same<SkeletonProps, DS.SkeletonProps>>()
+same<Same<FieldProps, DS.FieldProps>>()
+same<Same<SegmentedProps, DS.SegmentedProps>>()
+same<Same<SwatchGroupProps, DS.SwatchGroupProps>>()
+same<Same<ComboboxOption, DS.ComboboxOption>>()
+same<Same<ComboboxProps, DS.ComboboxProps>>()
+same<Same<MenuItem, DS.MenuItem>>()
+same<Same<MenuProps, DS.MenuProps>>()
+same<Same<TabsProps, DS.TabsProps>>()
+same<Same<NavItemProps, DS.NavItemProps>>()
 
 const samples = {
   icon: { name: 'alert', size: 12, strokeWidth: 1.5, label: 'Overdue', className: 'x' } satisfies DS.IconProps,
@@ -94,6 +110,36 @@ test('T03.03 the sample props from index.d.ts render through the ported atoms', 
     ),
   )
   for (const cls of ['cc-input', 'cc-textarea', 'cc-select', 'cc-swatch', 'cc-date', 'cc-skel__bar', 'aria-invalid="true"', 'aria-checked="true"', 'aria-label="Clear due date"']) {
+    expect(html).toContain(cls)
+  }
+})
+
+const moleculeSamples = {
+  field: { label: 'Title', htmlFor: 'title', hint: 'Up to 200 characters.', error: 'Give the task a title.', children: createElement(TextInput, { id: 'title' }), className: 'x' } satisfies DS.FieldProps,
+  segmented: { options: [{ value: 'low', label: 'Low' }, { value: 'high', label: 'High' }], value: 'high', defaultValue: 'low', onChange: () => {}, label: 'Priority', disabled: false, className: 'x' } satisfies DS.SegmentedProps,
+  swatchGroup: { value: 'teal', defaultValue: 'rose', onChange: () => {}, label: 'Color', colors: ['teal', 'rose'], disabled: false, id: 'colors', className: 'x' } satisfies DS.SwatchGroupProps,
+  combobox: { options: ['Acme', { value: 'p2', label: 'Globex', color: 'rose' }], value: 'p2', defaultValue: 'Acme', onChange: () => {}, placeholder: 'Find', emptyText: 'No project matches', id: 'proj', disabled: false, defaultOpen: true, openOnFocus: true, 'aria-describedby': 'hint', className: 'x' } satisfies DS.ComboboxProps,
+  menu: {
+    label: 'Move task', icon: 'grip', children: undefined, align: 'end', variant: 'ghost', size: 'sm', defaultOpen: true, triggerTitle: 'Drag to move', triggerRole: 'draggable', triggerClassName: 'g', onTriggerKeyDown: () => {}, id: 'm', className: 'x',
+    items: [{ heading: 'Move to' }, { label: 'Done', icon: 'check', hint: 'D', onSelect: () => {}, danger: true, disabled: false }, { separator: true }],
+  } satisfies DS.MenuProps,
+  tabs: { tabs: [{ id: 'board', label: 'Board', count: 5, countLabel: 'open tasks', href: '/p/x' }, { id: 'context', label: 'Context' }], active: 'board', onChange: () => {}, label: 'Project sections', className: 'x' } satisfies DS.TabsProps,
+  navItem: { label: 'Due dates', icon: 'calendar', color: 'teal', meta: 2, metaLabel: 'due today or overdue', metaTone: 'danger', active: true, href: '/due', onClick: () => {}, expanded: true, controls: 'sub', muted: true, faded: true, title: 'Due dates', className: 'x' } satisfies DS.NavItemProps,
+}
+
+test('T03.04 the sample props from index.d.ts render through the ported molecules', () => {
+  const html = renderToStaticMarkup(
+    createElement('div', null,
+      createElement(Field, moleculeSamples.field),
+      createElement(Segmented, moleculeSamples.segmented),
+      createElement(SwatchGroup, moleculeSamples.swatchGroup),
+      createElement(Combobox, moleculeSamples.combobox),
+      createElement(Menu, moleculeSamples.menu),
+      createElement(Tabs, moleculeSamples.tabs),
+      createElement(NavItem, moleculeSamples.navItem),
+    ),
+  )
+  for (const cls of ['cc-field--invalid', 'cc-seg', 'cc-swatches', 'cc-combo__list', 'cc-menu__list--end', 'cc-tabs', 'cc-nav', 'role="combobox"', 'role="radiogroup"', 'aria-haspopup="menu"', 'aria-current="page"']) {
     expect(html).toContain(cls)
   }
 })

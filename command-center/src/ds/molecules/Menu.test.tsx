@@ -1,0 +1,166 @@
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { axe } from 'vitest-axe'
+import { expect, test, vi } from 'vitest'
+import { Menu, type MenuItem } from './Menu'
+
+function items(onSelect = vi.fn()): MenuItem[] {
+  return [
+    { heading: 'Move to' },
+    { label: 'Pending', icon: 'pen', onSelect },
+    { label: 'In progress', hint: 'P', onSelect },
+    { label: 'Review', disabled: true },
+    { separator: true },
+    { label: 'Delete task', icon: 'trash', danger: true, onSelect },
+  ]
+}
+
+test('T03.04 Menu closed is a menu button: aria-haspopup="menu", aria-expanded false, named by label', async () => {
+  const { container } = render(<Menu label="More actions" icon="dots" items={items()} />)
+  const button = screen.getByRole('button', { name: 'More actions' })
+  expect(button).toHaveAttribute('aria-haspopup', 'menu')
+  expect(button).toHaveAttribute('aria-expanded', 'false')
+  expect(button).toHaveAttribute('title', 'More actions')
+  expect(screen.queryByRole('menu')).toBeNull()
+  expect(await axe(container)).toHaveNoViolations()
+})
+
+test('T03.04 a Menu with children is a labelled button with a chevron', () => {
+  render(<Menu label="Options" items={items()}>Weekly options</Menu>)
+  const button = screen.getByRole('button', { name: 'Weekly options' })
+  expect(button).toHaveAttribute('aria-haspopup', 'menu')
+  expect(button.querySelectorAll('svg')).toHaveLength(1)
+})
+
+test('T03.04 Enter opens the menu on its first item; items are menuitems named by label, headings and separators are not', async () => {
+  const { container } = render(<Menu label="Move" icon="grip" items={items()} align="end" />)
+  await userEvent.tab()
+  await userEvent.keyboard('{Enter}')
+  const button = screen.getByRole('button', { name: 'Move' })
+  expect(button).toHaveAttribute('aria-expanded', 'true')
+  const menu = screen.getByRole('menu', { name: 'Move' })
+  expect(menu).toHaveClass('cc-menu__list--end')
+  expect(button).toHaveAttribute('aria-controls', menu.id)
+  expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual(['Pending', 'In progressP', 'Review', 'Delete task'])
+  expect(screen.getByRole('menuitem', { name: 'Pending' })).toHaveFocus()
+  expect(screen.getByRole('menuitem', { name: 'Review' })).toBeDisabled()
+  expect(screen.getByRole('menuitem', { name: 'Delete task' })).toHaveClass('cc-menu__item--danger')
+  expect(screen.getByRole('separator')).toBeInTheDocument()
+  expect(screen.getAllByRole('menuitem').every((m) => m.getAttribute('tabindex') === '-1')).toBe(true)
+  expect(await axe(container)).toHaveNoViolations()
+})
+
+test('T03.04 arrows move between enabled items and wrap, Home and End jump (disabled items are skipped)', async () => {
+  render(<Menu label="Move" icon="grip" items={items()} />)
+  await userEvent.tab()
+  await userEvent.keyboard('{Enter}{ArrowDown}')
+  expect(screen.getByRole('menuitem', { name: /In progress/ })).toHaveFocus()
+  await userEvent.keyboard('{ArrowDown}')
+  expect(screen.getByRole('menuitem', { name: 'Delete task' })).toHaveFocus()
+  await userEvent.keyboard('{ArrowDown}')
+  expect(screen.getByRole('menuitem', { name: 'Pending' })).toHaveFocus()
+  await userEvent.keyboard('{ArrowUp}')
+  expect(screen.getByRole('menuitem', { name: 'Delete task' })).toHaveFocus()
+  await userEvent.keyboard('{Home}')
+  expect(screen.getByRole('menuitem', { name: 'Pending' })).toHaveFocus()
+  await userEvent.keyboard('{End}')
+  expect(screen.getByRole('menuitem', { name: 'Delete task' })).toHaveFocus()
+})
+
+test('T03.04 Escape closes the menu and returns focus to the menu button (keeps the key from the page)', async () => {
+  const outer = vi.fn()
+  render(
+    <div onKeyDown={outer}>
+      <Menu label="Move" icon="grip" items={items()} />
+    </div>,
+  )
+  await userEvent.tab()
+  await userEvent.keyboard('{Enter}{ArrowDown}{ArrowDown}')
+  outer.mockClear()
+  await userEvent.keyboard('{Escape}')
+  expect(screen.queryByRole('menu')).toBeNull()
+  expect(screen.getByRole('button', { name: 'Move' })).toHaveFocus()
+  expect(screen.getByRole('button', { name: 'Move' })).toHaveAttribute('aria-expanded', 'false')
+  expect(outer).not.toHaveBeenCalled()
+})
+
+test('T03.04 choosing an item runs onSelect, closes the menu and returns focus', async () => {
+  const onSelect = vi.fn()
+  render(<Menu label="Move" icon="grip" items={items(onSelect)} />)
+  await userEvent.click(screen.getByRole('button', { name: 'Move' }))
+  await userEvent.click(screen.getByRole('menuitem', { name: /In progress/ }))
+  expect(onSelect).toHaveBeenCalledTimes(1)
+  expect(screen.queryByRole('menu')).toBeNull()
+  expect(screen.getByRole('button', { name: 'Move' })).toHaveFocus()
+})
+
+test('T03.04 Enter on a focused item selects it (negative: a disabled item does nothing)', async () => {
+  const onSelect = vi.fn()
+  render(<Menu label="Move" icon="grip" items={items(onSelect)} />)
+  await userEvent.tab()
+  await userEvent.keyboard('{Enter}{Enter}')
+  expect(onSelect).toHaveBeenCalledTimes(1)
+  await userEvent.keyboard('{Enter}')
+  await userEvent.click(screen.getByRole('menuitem', { name: 'Review' }))
+  expect(onSelect).toHaveBeenCalledTimes(1)
+})
+
+test('T03.04 ArrowDown on the closed button opens on the first item, ArrowUp on the last', async () => {
+  render(<Menu label="Move" icon="grip" items={items()} />)
+  await userEvent.tab()
+  await userEvent.keyboard('{ArrowDown}')
+  expect(screen.getByRole('menuitem', { name: 'Pending' })).toHaveFocus()
+  await userEvent.keyboard('{Escape}{ArrowUp}')
+  expect(screen.getByRole('menuitem', { name: 'Delete task' })).toHaveFocus()
+})
+
+test('T03.04 Tab closes the menu and moves on; so does focus going elsewhere', async () => {
+  render(
+    <>
+      <Menu label="Move" icon="grip" items={items()} />
+      <button>after</button>
+    </>,
+  )
+  await userEvent.tab()
+  await userEvent.keyboard('{Enter}')
+  await userEvent.tab()
+  expect(screen.queryByRole('menu')).toBeNull()
+  expect(screen.getByRole('button', { name: 'after' })).toHaveFocus()
+  await userEvent.click(screen.getByRole('button', { name: 'Move' }))
+  expect(screen.getByRole('menu')).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'after' }))
+  expect(screen.queryByRole('menu')).toBeNull()
+})
+
+test('T03.04 clicking the button again closes the menu', async () => {
+  render(<Menu label="Move" icon="grip" items={items()} />)
+  const button = screen.getByRole('button', { name: 'Move' })
+  await userEvent.click(button)
+  expect(screen.getByRole('menu')).toBeInTheDocument()
+  await userEvent.click(button)
+  expect(screen.queryByRole('menu')).toBeNull()
+})
+
+test('T03.04 the grip hooks: triggerRole, triggerTitle, triggerClassName, and onTriggerKeyDown can claim a key', async () => {
+  const claim = vi.fn((e: React.KeyboardEvent) => {
+    if (e.key === 'ArrowDown') e.preventDefault()
+  })
+  render(<Menu label="Move task" icon="grip" size="sm" variant="ghost" triggerRole="draggable" triggerTitle="Drag to move, or click for options" triggerClassName="cc-task__grip" onTriggerKeyDown={claim} items={items()} />)
+  const button = screen.getByRole('button', { name: 'Move task' })
+  expect(button).toHaveAttribute('aria-roledescription', 'draggable')
+  expect(button).toHaveAttribute('title', 'Drag to move, or click for options')
+  expect(button).toHaveClass('cc-task__grip', 'cc-btn--sm', 'cc-btn--ghost')
+  await userEvent.tab()
+  await userEvent.keyboard('{ArrowDown}')
+  expect(claim).toHaveBeenCalled()
+  expect(screen.queryByRole('menu')).toBeNull()
+  await userEvent.keyboard('{Enter}')
+  expect(screen.getByRole('menu')).toBeInTheDocument()
+})
+
+test('T03.04 defaultOpen shows the menu without taking focus', () => {
+  render(<Menu label="Move" icon="grip" items={items()} defaultOpen />)
+  expect(screen.getByRole('menu')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Move' })).toHaveAttribute('aria-expanded', 'true')
+  expect(document.body).toHaveFocus()
+})
