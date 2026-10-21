@@ -1,6 +1,6 @@
 # Status
 
-2026-10-21 · 81 tickets in 13 epics · todo 62 · in-progress 3 · in-code-review 0 · in-qa 0 · in-review 0 · blocked 0 · done 16 · open bugs 16
+2026-10-21 · 81 tickets in 13 epics · todo 62 · in-progress 2 · in-code-review 1 · in-qa 0 · in-review 0 · blocked 0 · done 16 · open bugs 16
 
 Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done. Rules in `README.md`. The ticket files are the source of truth; rebuild this file from their `status:` lines when they disagree.
 
@@ -10,11 +10,10 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 
 ## In progress (senior-engineer)
 - [T03.04](epics/E03-design-system-port/T03.04-molecules-1.md) Molecules: Field, Segmented, SwatchGroup, Combobox, Menu, Tabs, NavItem · `ticket/T03.04`
-- [T02.03](epics/E02-data-store/T02.03-migrations-and-poc-import.md) Migrations, and importing the POC's data · `ticket/T02.03`
 - [T01.06](epics/E01-foundations-runtime/T01.06-opener-terminal-processes.md) Opening URLs, folders and terminals; starting processes · `ticket/T01.06`
 
 ## In code review (code-reviewer)
-- None.
+- [T02.03](epics/E02-data-store/T02.03-migrations-and-poc-import.md) Migrations, and importing the POC's data · `ticket/T02.03`
 
 ## In QA (qa-engineer)
 - None.
@@ -55,7 +54,7 @@ Questions and requests:
 | --- | --- | --- | --- | --- | --- |
 | [T02.01](epics/E02-data-store/T02.01-shared-model.md) | Shared model types and pure helpers | done | 1 | T01.01 | 2026-10-20 |
 | [T02.02](epics/E02-data-store/T02.02-store-engine.md) | The store: load, persist, watch, back up | done | 1 | T02.01, T01.03, T01.05 | 2026-10-21 |
-| [T02.03](epics/E02-data-store/T02.03-migrations-and-poc-import.md) | Migrations, and importing the POC's data | in-progress | 0 | T02.02, T01.07 | 2026-10-21 |
+| [T02.03](epics/E02-data-store/T02.03-migrations-and-poc-import.md) | Migrations, and importing the POC's data | in-code-review | 0 | T02.02, T01.07 | 2026-10-21 |
 | [T02.04](epics/E02-data-store/T02.04-task-commands.md) | Task commands with conflict checks | done | 1 | T02.02 | 2026-10-21 |
 | [T02.05](epics/E02-data-store/T02.05-project-notebook-settings-commands.md) | Project, notebook and settings commands | todo | 0 | T02.04 | 2026-10-19 |
 | [T02.06](epics/E02-data-store/T02.06-sse-and-client-cache.md) | Live updates and the client data cache | todo | 0 | T02.05 | 2026-10-19 |
