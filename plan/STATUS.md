@@ -7,11 +7,12 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 ## Next up (dependencies all done)
 - [T01.06](epics/E01-foundations-runtime/T01.06-opener-terminal-processes.md) Opening URLs, folders and terminals; starting processes
 - [T02.03](epics/E02-data-store/T02.03-migrations-and-poc-import.md) Migrations, and importing the POC's data
-- [T03.04](epics/E03-design-system-port/T03.04-molecules-1.md) Molecules: Field, Segmented, SwatchGroup, Combobox, Menu, Tabs, NavItem
 
 ## In progress (senior-engineer)
+- None.
 
 ## In code review (code-reviewer)
+- [T07.01](epics/E07-claude-sessions/T07.01-transcript-and-status.md) Read transcripts and map them to a status · `ticket/T07.01`
 - [T02.04](epics/E02-data-store/T02.04-task-commands.md) Task commands with conflict checks · `ticket/T02.04`
 
 ## In QA (qa-engineer)
@@ -112,7 +113,7 @@ Questions and requests:
 
 | Ticket | Title | Status | Rounds | Depends on | Updated |
 | --- | --- | --- | --- | --- | --- |
-| [T07.01](epics/E07-claude-sessions/T07.01-transcript-and-status.md) | Read transcripts and map them to a status | in-progress | 1 | T01.07, T02.01 | 2026-10-21 |
+| [T07.01](epics/E07-claude-sessions/T07.01-transcript-and-status.md) | Read transcripts and map them to a status | in-code-review | 1 | T01.07, T02.01 | 2026-10-21 |
 | [T07.02](epics/E07-claude-sessions/T07.02-desktop-records-and-linker.md) | Desktop session records, the live registry and session linking | todo | 0 | T07.01 | 2026-10-19 |
 | [T07.03](epics/E07-claude-sessions/T07.03-session-follower.md) | The follower: keep every linked task in step with Claude | todo | 0 | T07.02, T02.06, T01.10 | 2026-10-19 |
 | [T07.04](epics/E07-claude-sessions/T07.04-start-in-claude-desktop.md) | Start in Claude (desktop app), with launch pending and Try again | todo | 0 | T07.03, T06.04, T01.06 | 2026-10-19 |
