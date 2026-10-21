@@ -111,11 +111,14 @@ describe('sameFolder', () => {
 })
 
 describe('notProjectKind', () => {
-  const home = os.homedir()
-  // Only compared, never touched: notProjectKind does not read the disk.
-  const data = path.join(home, 'apps', 'command-center', 'data')
+  // Only compared, never touched: notProjectKind does not read the disk. A made-up user folder,
+  // because node-setup points the real home at a temp folder, and everything under it is temp.
+  const user = path.join(path.parse(root).root, 'Users', 'someone')
+  const data = path.join(user, 'apps', 'command-center', 'data')
 
   it('the home folder itself is home', () => {
+    // Read here, after node-setup's stubs apply, so the test and notProjectKind see the same home.
+    const home = os.homedir()
     expect(notProjectKind(home, [])).toBe('home')
     expect(notProjectKind(home + path.sep, [])).toBe('home')
     if (win32) expect(notProjectKind(home.toUpperCase(), [])).toBe('home')
@@ -124,9 +127,9 @@ describe('notProjectKind', () => {
   it('temp, AppData and scratchpad folders are temp', () => {
     expect(notProjectKind(os.tmpdir(), [])).toBe('temp')
     expect(notProjectKind(path.join(os.tmpdir(), 'x', 'y'), [])).toBe('temp')
-    expect(notProjectKind(path.join(home, 'AppData', 'Roaming', 'Thing'), [])).toBe('temp')
-    expect(notProjectKind(path.join(home, 'work', 'tmp'), [])).toBe('temp')
-    expect(notProjectKind(path.join(home, 'x', 'scratchpad', 'y'), [])).toBe('temp')
+    expect(notProjectKind(path.join(user, 'AppData', 'Roaming', 'Thing'), [])).toBe('temp')
+    expect(notProjectKind(path.join(user, 'work', 'tmp'), [])).toBe('temp')
+    expect(notProjectKind(path.join(user, 'x', 'scratchpad', 'y'), [])).toBe('temp')
   })
 
   it("the app's own data folders are temp", () => {
@@ -136,9 +139,9 @@ describe('notProjectKind', () => {
   })
 
   it('a normal project folder is a project', () => {
-    expect(notProjectKind(path.join(home, 'Documents', 'dashboards'), [data])).toBeUndefined()
-    expect(notProjectKind(path.join(home, 'Documents', 'temperature-app'), [data])).toBeUndefined()
+    expect(notProjectKind(path.join(user, 'Documents', 'dashboards'), [data])).toBeUndefined()
+    expect(notProjectKind(path.join(user, 'Documents', 'temperature-app'), [data])).toBeUndefined()
     expect(notProjectKind(data + '-old', [data])).toBeUndefined()
-    expect(notProjectKind(path.dirname(home), [])).toBeUndefined()
+    expect(notProjectKind(path.dirname(user), [])).toBeUndefined()
   })
 })
