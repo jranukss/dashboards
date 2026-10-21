@@ -116,3 +116,21 @@ Format:
 - Evidence: test-results/qa/T01.10/explore-median-even-runs.log (in the T01.10 worktree)
 - Suggested severity: minor
 - Status: open
+
+### BUG-012 · A store saved with a UTF-8 BOM is refused as "not valid JSON"
+- Found on: T02.02 (QA round 1)
+- Steps: 1. Start with a temp folder: `CC_DATA=<temp> npm run dev -- --port 5286 --strictPort` in the T02.02 worktree's `command-center/`. 2. Save a valid schema-4 store into `<temp>/cc-store.json` with a UTF-8 BOM. This is what Windows PowerShell 5.1 (the default on Juan's machine) writes with `Get-Content … | Set-Content -Encoding UTF8`, and what "UTF-8 with BOM" in an editor writes. 3. `curl http://127.0.0.1:5286/api/state`. 4. Stop the server and start it again on the same folder.
+- Expected: the BOM is skipped (RFC 8259 lets a parser ignore it), so the hand edit reloads, and the server opens the file at startup.
+- Actual: the server logs "cc-store.json changed on disk but was not loaded: cc-store.json is not valid JSON. Keeping the data in memory." and keeps the old data; the next save will overwrite the hand edit. At startup, `GET /api/state` → 500 `{"error":"cc-store.json is not valid JSON"}`. The file is left untouched, so no data is lost. The same bytes without the 3-byte BOM reload at once. The message gives no position, which is confusing because the file looks valid in any editor. `parseStore` (`server/store/backend.ts`) calls `JSON.parse(text)` on the raw text.
+- Evidence: `test-results/qa/T02.02/dev1.log` (last "not valid JSON" line), `dev3.log` (startup), in the T02.02 worktree; the T02.02 ticket's QA round 1 section
+- Suggested severity: minor (T02.03's `migrate()` may be the natural place to strip a BOM)
+- Status: open
+
+### BUG-013 · A process killed mid-save leaves temp files in data/ and data/backups/ that are never removed
+- Found on: T02.02 (QA round 1)
+- Steps: 1. In the T02.02 worktree, run `node --experimental-strip-types test-results/qa/T02.02/kill.ts <worktree>/command-center <temp> 50`. A child saves a 2 MB store in a loop through `openStore(fileBackend(temp))` and is hard-killed with `taskkill /F` at a random 0–300 ms, 50 times. 2. List `<temp>` and `<temp>/backups`. 3. Open the store once more, apply one change, flush, and list again.
+- Expected: leftover `cc-store.json.<pid>.<n>.tmp` and `cc-store-*.json.<pid>.<n>.tmp` files are cleaned up, for example at startup or by `pruneBackups`, so the data folder can't grow without bound.
+- Actual: 3 temp files in `data/` and 12 in `data/backups/` (about 12 MB in all) stay after a clean save. `pruneBackups` only matches `cc-store-*.json`. The main file and every `.json` backup were valid, so no data was lost. The leftover in `data/` was noted as harmless in the round 0 Evidence; the ones in `backups/` weren't mentioned.
+- Evidence: `kill.ts` output in the T02.02 ticket's QA round 1 section
+- Suggested severity: minor
+- Status: open

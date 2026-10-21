@@ -1,6 +1,6 @@
 # Status
 
-2026-10-21 · 81 tickets in 13 epics · todo 67 · in-progress 0 · in-code-review 0 · in-qa 1 · in-review 1 · blocked 0 · done 12 · open bugs 11
+2026-10-21 · 81 tickets in 13 epics · todo 67 · in-progress 0 · in-code-review 0 · in-qa 1 · in-review 1 · blocked 0 · done 12 · open bugs 13
 
 Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done. Rules in `README.md`. The ticket files are the source of truth; rebuild this file from their `status:` lines when they disagree.
 
@@ -16,11 +16,10 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 
 ## In QA (qa-engineer)
 - [T03.03](epics/E03-design-system-port/T03.03-atoms-2.md) Atoms: TextInput, TextArea, Select, Swatch, DateInput, Skeleton · `ticket/T03.03` · code review round 2 passed
-- [T02.02](epics/E02-data-store/T02.02-store-engine.md) The store: load, persist, watch, back up · `ticket/T02.02` · code review round 2 passed
 
 ## Waiting for Juan
 In review (approve, then the main thread merges `ticket/<id>` into `v1`):
-- None.
+- [T02.02](epics/E02-data-store/T02.02-store-engine.md) The store: load, persist, watch, back up · `ticket/T02.02` · QA round 1 passed (2 minor bugs: BUG-012, BUG-013)
 
 Questions and requests:
 - Open questions: none (TQ-001 to TQ-003 answered 2026-10-19).
@@ -31,7 +30,7 @@ Questions and requests:
 - None.
 
 ## Bugs
-- Open: 11 (see `bugs.md`): BUG-001 to BUG-011.
+- Open: 13 (see `bugs.md`): BUG-001 to BUG-013.
 
 ## E01 · Foundations: tooling and local runtime
 
@@ -53,7 +52,7 @@ Questions and requests:
 | Ticket | Title | Status | Rounds | Depends on | Updated |
 | --- | --- | --- | --- | --- | --- |
 | [T02.01](epics/E02-data-store/T02.01-shared-model.md) | Shared model types and pure helpers | done | 1 | T01.01 | 2026-10-20 |
-| [T02.02](epics/E02-data-store/T02.02-store-engine.md) | The store: load, persist, watch, back up | in-qa | 1 | T02.01, T01.03, T01.05 | 2026-10-21 |
+| [T02.02](epics/E02-data-store/T02.02-store-engine.md) | The store: load, persist, watch, back up | in-review | 1 | T02.01, T01.03, T01.05 | 2026-10-21 |
 | [T02.03](epics/E02-data-store/T02.03-migrations-and-poc-import.md) | Migrations, and importing the POC's data | todo | 0 | T02.02, T01.07 | 2026-10-19 |
 | [T02.04](epics/E02-data-store/T02.04-task-commands.md) | Task commands with conflict checks | todo | 0 | T02.02 | 2026-10-19 |
 | [T02.05](epics/E02-data-store/T02.05-project-notebook-settings-commands.md) | Project, notebook and settings commands | todo | 0 | T02.04 | 2026-10-19 |
