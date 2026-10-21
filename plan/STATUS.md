@@ -1,6 +1,6 @@
 # Status
 
-2026-10-21 · 81 tickets in 13 epics · todo 61 · in-progress 1 · in-code-review 1 · in-qa 1 · in-review 0 · blocked 0 · done 17 · open bugs 16
+2026-10-21 · 81 tickets in 13 epics · todo 61 · in-progress 2 · in-code-review 0 · in-qa 1 · in-review 0 · blocked 0 · done 17 · open bugs 16
 
 Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done. Rules in `README.md`. The ticket files are the source of truth; rebuild this file from their `status:` lines when they disagree.
 
@@ -10,9 +10,10 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 
 ## In progress (senior-engineer)
 - [T02.05](epics/E02-data-store/T02.05-project-notebook-settings-commands.md) Project, notebook and settings commands · `ticket/T02.05`
+- [T01.06](epics/E01-foundations-runtime/T01.06-opener-terminal-processes.md) Opening URLs, folders and terminals; starting processes · `ticket/T01.06` · round 1, changes requested
 
 ## In code review (code-reviewer)
-- [T01.06](epics/E01-foundations-runtime/T01.06-opener-terminal-processes.md) Opening URLs, folders and terminals; starting processes · `ticket/T01.06`
+- None.
 
 ## In QA (qa-engineer)
 - [T03.04](epics/E03-design-system-port/T03.04-molecules-1.md) Molecules: Field, Segmented, SwatchGroup, Combobox, Menu, Tabs, NavItem · `ticket/T03.04`
@@ -41,7 +42,7 @@ Questions and requests:
 | [T01.03](epics/E01-foundations-runtime/T01.03-request-guard.md) | Localhost request guard and JSON bodies | done | 0 | T01.02 | 2026-10-20 |
 | [T01.04](epics/E01-foundations-runtime/T01.04-host-paths-and-machine-report.md) | Where Claude lives: paths, executables and the machine report | done | 1 | T01.02 | 2026-10-20 |
 | [T01.05](epics/E01-foundations-runtime/T01.05-resolve-folder-and-files.md) | Folder validation and safe file helpers | done | 0 | T01.02 | 2026-10-20 |
-| [T01.06](epics/E01-foundations-runtime/T01.06-opener-terminal-processes.md) | Opening URLs, folders and terminals; starting processes | in-code-review | 0 | T01.04, T01.05 | 2026-10-21 |
+| [T01.06](epics/E01-foundations-runtime/T01.06-opener-terminal-processes.md) | Opening URLs, folders and terminals; starting processes | in-progress | 1 | T01.04, T01.05 | 2026-10-21 |
 | [T01.07](epics/E01-foundations-runtime/T01.07-fixtures-and-stub-claude.md) | Fixture Claude folders and a stub `claude` for tests | done | 0 | T01.01, T01.04 | 2026-10-20 |
 | [T01.08](epics/E01-foundations-runtime/T01.08-claude-cli-helper.md) | One helper for `claude -p` calls, with timeouts and a cost log | todo | 0 | T01.06, T01.07 | 2026-10-19 |
 | [T01.09](epics/E01-foundations-runtime/T01.09-atomic-write-retry-budget.md) | Atomic-write retry budget and host test fixes (green npm test on Windows) | done | 0 | T01.05 | 2026-10-20 |
