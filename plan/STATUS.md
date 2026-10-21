@@ -1,6 +1,6 @@
 # Status
 
-2026-10-21 · 81 tickets in 13 epics · todo 63 · in-progress 2 · in-code-review 0 · in-qa 1 · in-review 0 · blocked 0 · done 15 · open bugs 14
+2026-10-21 · 81 tickets in 13 epics · todo 63 · in-progress 2 · in-code-review 0 · in-qa 0 · in-review 1 · blocked 0 · done 15 · open bugs 16
 
 Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done. Rules in `README.md`. The ticket files are the source of truth; rebuild this file from their `status:` lines when they disagree.
 
@@ -16,11 +16,11 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 - None.
 
 ## In QA (qa-engineer)
-- [T07.01](epics/E07-claude-sessions/T07.01-transcript-and-status.md) Read transcripts and map them to a status · `ticket/T07.01` · code review passed (round 3)
+- None.
 
 ## Waiting for Juan
 In review (approve, then the main thread merges `ticket/<id>` into `v1`):
-- None.
+- [T07.01](epics/E07-claude-sessions/T07.01-transcript-and-status.md) Read transcripts and map them to a status · `ticket/T07.01` · QA passed 2026-10-21 (no UI; `npx vitest run server/claude`)
 
 Questions and requests:
 - Open questions: none (TQ-001 to TQ-003 answered 2026-10-19).
@@ -31,7 +31,7 @@ Questions and requests:
 - None.
 
 ## Bugs
-- Open: 14 (see `bugs.md`): BUG-001 to BUG-014.
+- Open: 16 (see `bugs.md`): BUG-001 to BUG-016.
 
 ## E01 · Foundations: tooling and local runtime
 
@@ -113,7 +113,7 @@ Questions and requests:
 
 | Ticket | Title | Status | Rounds | Depends on | Updated |
 | --- | --- | --- | --- | --- | --- |
-| [T07.01](epics/E07-claude-sessions/T07.01-transcript-and-status.md) | Read transcripts and map them to a status | in-qa | 2 | T01.07, T02.01 | 2026-10-21 |
+| [T07.01](epics/E07-claude-sessions/T07.01-transcript-and-status.md) | Read transcripts and map them to a status | in-review | 2 | T01.07, T02.01 | 2026-10-21 |
 | [T07.02](epics/E07-claude-sessions/T07.02-desktop-records-and-linker.md) | Desktop session records, the live registry and session linking | todo | 0 | T07.01 | 2026-10-19 |
 | [T07.03](epics/E07-claude-sessions/T07.03-session-follower.md) | The follower: keep every linked task in step with Claude | todo | 0 | T07.02, T02.06, T01.10 | 2026-10-19 |
 | [T07.04](epics/E07-claude-sessions/T07.04-start-in-claude-desktop.md) | Start in Claude (desktop app), with launch pending and Try again | todo | 0 | T07.03, T06.04, T01.06 | 2026-10-19 |

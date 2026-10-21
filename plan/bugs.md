@@ -143,3 +143,21 @@ Format:
 - Evidence: test-results/qa/T03.03/explore-date-partial-light.png (in the T03.03 worktree); the T03.03 ticket's QA round 1 section
 - Suggested severity: minor
 - Status: open
+
+### BUG-015 · A question is missed when the message mentions ``` in prose (an unclosed fence hides everything after it)
+- Found on: T07.01 (QA round 1)
+- Steps: in the T07.01 worktree's `command-center/`, call `deriveStatus` (server/claude/status.ts) on a non-background ended turn with lastText "Use ``` to fence. Did that work?".
+- Expected: waiting (the question is plain prose).
+- Actual: review. The fence rule treats the inline ``` as an unclosed fence that runs to the end of the message, so the `?` is dropped. Rare: it needs ``` written inline in a sentence with no closing fence.
+- Evidence: probe output in the T07.01 ticket's QA round 1 section
+- Suggested severity: minor
+- Status: open
+
+### BUG-016 · A question that ends with a full-width question mark (？) is not detected
+- Found on: T07.01 (QA round 1)
+- Steps: `deriveStatus` on a non-background ended turn with lastText "続けますか？".
+- Expected: waiting (a question).
+- Actual: review, because only ASCII `?` is checked. Matters if Claude answers in Japanese or Chinese. R-CL-23 says `?`, so this may be won't fix.
+- Evidence: probe output in the T07.01 ticket's QA round 1 section
+- Suggested severity: minor
+- Status: open
