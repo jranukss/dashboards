@@ -1,0 +1,148 @@
+import { spawn } from 'node:child_process'
+import { existsSync, readFileSync, rmSync } from 'node:fs'
+import path from 'node:path'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { NEEDS_INPUT, projectDirName } from './claude-lines.mjs'
+import { makeSandboxProject, STUB_CLAUDE, tempFolder } from './sandbox.ts'
+
+interface Run {
+  code: number | null
+  stdout: string
+  stderr: string
+}
+
+let home = ''
+let project = ''
+beforeEach(() => {
+  home = tempFolder('cc-stub-home-')
+  project = makeSandboxProject()
+})
+afterEach(() => {
+  rmSync(home, { recursive: true, force: true })
+  rmSync(path.dirname(project), { recursive: true, force: true })
+})
+
+function stub(args: string[], stdin: string, env: Record<string, string | undefined> = { CC_CLAUDE_HOME: home }): Promise<Run> {
+  return new Promise((resolve, reject) => {
+    const proc = spawn(process.execPath, [STUB_CLAUDE, ...args], { cwd: project, env: { ...process.env, ...env }, windowsHide: true })
+    let stdout = ''
+    let stderr = ''
+    proc.stdout.on('data', (d) => (stdout += d))
+    proc.stderr.on('data', (d) => (stderr += d))
+    proc.on('error', reject)
+    proc.on('close', (code) => resolve({ code, stdout, stderr }))
+    proc.stdin.end(stdin)
+  })
+}
+
+const transcriptFile = (id: string) => path.join(home, 'projects', projectDirName(project), `${id}.jsonl`)
+const lines = (id: string) =>
+  readFileSync(transcriptFile(id), 'utf8')
+    .split('\n')
+    .filter(Boolean)
+    .map((l) => JSON.parse(l))
+const lastText = (id: string): string =>
+  lines(id)
+    .filter((l) => l.type === 'assistant')
+    .flatMap((l) => l.message.content)
+    .filter((c: { type: string }) => c.type === 'text')
+    .at(-1).text
+const id = (n: number) => `00000000-0000-4000-8000-00000000000${n}`
+const json = (run: Run) => JSON.parse(run.stdout.trim())
+
+describe('stub claude', () => {
+  it('#scenario:ask writes a transcript for --session-id whose last text is a question (AC 2)', async () => {
+    const run = await stub(['-p', '--output-format', 'json', '--session-id', id(1)], 'Pick a library #scenario:ask')
+    expect(run.code).toBe(0)
+    expect(lastText(id(1))).toMatch(/\?$/)
+    expect(json(run)).toMatchObject({ type: 'result', subtype: 'success', is_error: false, session_id: id(1), result: lastText(id(1)) })
+    expect(json(run).total_cost_usd).toBeGreaterThan(0)
+    const [first] = lines(id(1))
+    expect(first).toMatchObject({ type: 'user', sessionId: id(1), cwd: project, entrypoint: 'sdk-cli', message: { role: 'user', content: 'Pick a library #scenario:ask' } })
+  })
+
+  it('finishes by default, ending the turn with a summary', async () => {
+    const run = await stub(['-p', '--output-format', 'json', '--session-id', id(2)], 'Tidy the README')
+    expect(run.code).toBe(0)
+    const last = lines(id(2)).at(-1)
+    expect(last).toMatchObject({ type: 'assistant', message: { stop_reason: 'end_turn' } })
+    expect(lastText(id(2))).not.toMatch(/\?$/)
+    expect(lines(id(2)).some((l) => l.message?.content?.[0]?.type === 'tool_use')).toBe(true)
+  })
+
+  it('#scenario:needs-input ends with the marker', async () => {
+    const run = await stub(['-p', '--output-format', 'json', '--session-id', id(3)], '#scenario:needs-input')
+    expect(run.code).toBe(0)
+    expect(lastText(id(3)).endsWith(NEEDS_INPUT)).toBe(true)
+    expect(json(run).result.endsWith(NEEDS_INPUT)).toBe(true)
+  })
+
+  it('#scenario:error fails with exit code 1 and an error result', async () => {
+    const run = await stub(['-p', '--output-format', 'json', '--session-id', id(4)], '#scenario:error')
+    expect(run.code).toBe(1)
+    expect(json(run)).toMatchObject({ is_error: true, subtype: 'error_during_execution', session_id: id(4) })
+    expect(lines(id(4))).toHaveLength(1)
+  })
+
+  it('#scenario:slow keeps running mid-step until killed (AC 3)', async () => {
+    const proc = spawn(process.execPath, [STUB_CLAUDE, '-p', '--output-format', 'json', '--session-id', id(5)], { cwd: project, env: { ...process.env, CC_CLAUDE_HOME: home }, windowsHide: true })
+    const exited = new Promise<number | null>((resolve) => proc.on('exit', (code) => resolve(code)))
+    proc.stdin.end('Build it #scenario:slow')
+    await expect.poll(() => existsSync(transcriptFile(id(5))) && lines(id(5)).at(-1)?.message?.stop_reason, { timeout: 5000 }).toBe('tool_use')
+    await new Promise((r) => setTimeout(r, 1500))
+    expect(proc.exitCode).toBeNull()
+    proc.kill()
+    await exited
+    expect(proc.killed).toBe(true)
+  })
+
+  it('--resume appends to the same transcript, continuing its chain', async () => {
+    await stub(['-p', '--output-format', 'json', '--session-id', id(6)], '#scenario:ask')
+    const before = lines(id(6))
+    const run = await stub(['-p', '--output-format', 'json', '--resume', id(6)], 'The small one')
+    expect(run.code).toBe(0)
+    const after = lines(id(6))
+    expect(after.slice(0, before.length)).toEqual(before)
+    expect(after[before.length]).toMatchObject({ type: 'user', parentUuid: before.at(-1).uuid, message: { content: 'The small one' } })
+  })
+
+  it('--resume of an unknown session fails like claude does', async () => {
+    const run = await stub(['-p', '--output-format', 'json', '--resume', id(7)], 'Hello')
+    expect(run.code).toBe(1)
+    expect(json(run)).toMatchObject({ is_error: true })
+  })
+
+  it('--json-schema echoes #reply as structured_output', async () => {
+    const reply = { reply: 'Filed one note.', add: [{ client: 'Acme Corp', text: 'Launch moved.' }] }
+    const run = await stub(['-p', '--output-format', 'json', '--session-id', id(8), '--json-schema', '{"type":"object"}'], `acme launch moved\n#reply:${JSON.stringify(reply)}`)
+    expect(run.code).toBe(0)
+    expect(json(run).structured_output).toEqual(reply)
+  })
+
+  it('--json-schema without #reply is an error, so a test that forgot it fails loudly', async () => {
+    const run = await stub(['-p', '--output-format', 'json', '--session-id', id(9), '--json-schema', '{}'], 'hello')
+    expect(run.code).toBe(1)
+    expect(json(run).is_error).toBe(true)
+  })
+
+  it('takes the prompt as an argument, prints text without --output-format, and makes up a session id', async () => {
+    const run = await stub(['-p', '--output-format', 'json', '--allowedTools', 'Read', 'Grep', '--model', 'sonnet'], 'Look around')
+    expect(run.code).toBe(0)
+    const sessionId = json(run).session_id
+    expect(sessionId).toMatch(/^[0-9a-f-]{36}$/)
+    expect(lines(sessionId)[0].message.content).toBe('Look around')
+    const withArg = await stub(['-p', 'Tidy the README #scenario:ask'], '')
+    expect(withArg.code).toBe(0)
+    expect(withArg.stdout.trim()).toMatch(/\?$/)
+  })
+
+  it('refuses to run without CC_CLAUDE_HOME or with one outside the temp folder, writing nothing', async () => {
+    const unset = await stub(['-p', '--session-id', id(1)], 'hi', { CC_CLAUDE_HOME: '' })
+    expect(unset.code).toBe(2)
+    expect(unset.stderr).toMatch(/CC_CLAUDE_HOME is not set/)
+    const outside = await stub(['-p', '--session-id', id(1)], 'hi', { CC_CLAUDE_HOME: path.resolve(import.meta.dirname) })
+    expect(outside.code).toBe(2)
+    expect(outside.stderr).toMatch(/inside/)
+    expect(existsSync(path.join(import.meta.dirname, 'projects'))).toBe(false)
+  })
+})

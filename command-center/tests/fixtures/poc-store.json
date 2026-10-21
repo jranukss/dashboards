@@ -1,0 +1,179 @@
+{
+ "projects": [
+  {
+   "id": "poc-playground",
+   "name": "Playground",
+   "color": "#3b82f6",
+   "folder": "C:\\fixtures\\playground",
+   "claudeMd": "# Playground\r\n\r\nA sandbox project for trying things.\r\n"
+  },
+  {
+   "id": "poc-legacy",
+   "name": "Legacy Site",
+   "color": "#22c55e",
+   "folder": "C:\\fixtures\\legacy-site",
+   "closedAt": 1760600000000
+  }
+ ],
+ "tasks": [
+  {
+   "id": "poc-t1",
+   "projectId": "poc-playground",
+   "title": "Write onboarding checklist",
+   "description": "Steps for a new teammate's first day.",
+   "status": "pending",
+   "owner": "you",
+   "priority": "high",
+   "due": "2026-10-21",
+   "createdAt": 1760800000000,
+   "updatedAt": 1760800000000,
+   "history": [{ "at": 1760800000000, "status": "pending", "text": "Created" }],
+   "order": 1000
+  },
+  {
+   "id": "poc-t2",
+   "projectId": "poc-playground",
+   "title": "Wire calendar refresh",
+   "description": "",
+   "status": "in_progress",
+   "owner": "claude",
+   "createdAt": 1760800100000,
+   "updatedAt": 1760800200000,
+   "session": {
+    "id": "fx-working",
+    "branch": "claude/calendar-refresh",
+    "worktree": "C:\\fixtures\\playground-wt\\calendar-refresh",
+    "openPr": true,
+    "model": "sonnet",
+    "mode": "background",
+    "prompt": "Wire the calendar refresh to the Refresh button on Home.",
+    "activity": "Editing calendar.ts",
+    "startedAt": 1760800100000,
+    "lastActivityAt": 1760800200000,
+    "real": true,
+    "asked": 0,
+    "turns": 3,
+    "transcriptKb": 4
+   },
+   "history": [
+    { "at": 1760800100000, "status": "pending", "text": "Created" },
+    { "at": 1760800150000, "status": "in_progress", "text": "Claude started working" }
+   ]
+  },
+  {
+   "id": "poc-t3",
+   "projectId": "poc-playground",
+   "title": "Pick a date library",
+   "description": "",
+   "status": "waiting",
+   "owner": "claude",
+   "createdAt": 1760800300000,
+   "updatedAt": 1760800400000,
+   "session": {
+    "id": "sim-4c2e",
+    "branch": "",
+    "model": "opus",
+    "mode": "desktop",
+    "prompt": "Pick a date library for the due-date picker.",
+    "activity": "Waiting for you",
+    "question": "The small one or the one with full time-zone support?",
+    "viewed": false,
+    "startedAt": 1760800300000,
+    "lastActivityAt": 1760800400000,
+    "turnEndsAt": 1760800500000,
+    "asked": 1,
+    "turns": 2,
+    "transcriptKb": 2
+   },
+   "history": [{ "at": 1760800300000, "status": "waiting", "text": "Claude asked a question" }]
+  },
+  {
+   "id": "poc-t4",
+   "projectId": "poc-playground",
+   "title": "Tidy the README",
+   "description": "",
+   "status": "review",
+   "owner": "claude",
+   "createdAt": 1760800500000,
+   "updatedAt": 1760800600000,
+   "pr": 7,
+   "history": [{ "at": 1760800600000, "status": "review", "text": "Pull request #7 opened" }]
+  },
+  {
+   "id": "poc-t5",
+   "title": "Plan the team offsite agenda",
+   "description": "",
+   "status": "in_progress",
+   "owner": "you",
+   "createdAt": 1760800700000,
+   "updatedAt": 1760800800000,
+   "chat": {
+    "sessionId": "fx-chat",
+    "startedAt": 1760800700000,
+    "messages": [
+     { "role": "you", "text": "What should a two-day offsite cover?", "at": 1760800700000 },
+     { "role": "claude", "text": "Day one for goals and retros, day two for planning.", "at": 1760800760000 }
+    ]
+   },
+   "history": [{ "at": 1760800700000, "status": "in_progress", "text": "Created" }]
+  }
+ ],
+ "git": {
+  "poc-playground": {
+   "isRepo": true,
+   "defaultBranch": "main",
+   "currentBranch": "main",
+   "remote": "github.com/example/playground",
+   "dirtyFiles": 2,
+   "contextFiles": ["CLAUDE.md"],
+   "branches": [{ "name": "claude/calendar-refresh", "taskId": "poc-t2", "ahead": 2, "behind": 0, "updatedAt": 1760800200000, "worktree": "C:\\fixtures\\playground-wt\\calendar-refresh" }],
+   "prs": [
+    {
+     "number": 7,
+     "title": "Tidy the README",
+     "branch": "claude/tidy-readme",
+     "base": "main",
+     "taskId": "poc-t4",
+     "state": "open",
+     "checks": "passing",
+     "checksDoneAt": 1760800650000,
+     "review": "pending",
+     "createdAt": 1760800600000,
+     "updatedAt": 1760800650000,
+     "additions": 40,
+     "deletions": 12,
+     "files": 1
+    }
+   ],
+   "commits": [{ "sha": "a1b2c3d", "message": "Tidy the README", "at": 1760800600000, "branch": "claude/tidy-readme", "author": "claude" }]
+  },
+  "poc-legacy": { "isRepo": false, "defaultBranch": "main", "currentBranch": "", "dirtyFiles": 0, "contextFiles": [], "branches": [], "prs": [], "commits": [] }
+ },
+ "notebooks": [
+  {
+   "id": "weekly-sync",
+   "name": "Weekly sync notes",
+   "dueWeekday": 2,
+   "instructions": "One fact per note. Fix grammar. File each note under its client.",
+   "clients": [
+    { "id": "c-acme", "name": "Acme Corp" },
+    { "id": "c-globex", "name": "Globex" },
+    { "id": "c-old", "name": "Hooli Old", "archived": true }
+   ],
+   "entries": [
+    { "id": "e1", "clientId": "c-acme", "text": "Acme moved the launch to November.", "raw": "acme moved launch to nov", "at": 1760800000000, "cycle": "2026-10-20" },
+    { "id": "e2", "clientId": "c-old", "text": "Hooli Old closed their account.", "at": 1760000000000, "cycle": "2026-10-13" }
+   ],
+   "chat": {
+    "cycle": "2026-10-20",
+    "sessionId": "fx-notebook",
+    "messages": [
+     { "role": "you", "text": "acme moved launch to nov", "at": 1760800000000 },
+     { "role": "claude", "text": "Filed one note under Acme Corp.", "at": 1760800010000, "filed": ["e1"] }
+    ],
+    "pending": []
+   }
+  }
+ ],
+ "ignoredFolders": ["c:\\fixtures\\deleted-project"]
+}
