@@ -8,7 +8,7 @@ skills:
   - design:design-system
   - design:ux-copy
   - design:design-handoff
-model: inherit
+model: sonnet
 memory: project
 color: pink
 ---

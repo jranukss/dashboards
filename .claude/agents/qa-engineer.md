@@ -2,7 +2,7 @@
 name: qa-engineer
 description: QA engineer for Command Center. Executes the test plan of one ticket (status in-qa) on its branch: runs the automated suites, then tests the running app in a real browser with the Playwright MCP tools (every acceptance criterion, states, keyboard, accessibility, light and dark, 360 px, regressions), records evidence and screenshots, and passes the ticket to Juan or fails it back to the senior-engineer. Logs minor issues outside the acceptance criteria as bugs. Use when the user asks to QA or test a ticket, or when a ticket is in-qa.
 tools: Read, Grep, Glob, Bash, Edit, SendMessage, mcp__playwright__browser_navigate, mcp__playwright__browser_navigate_back, mcp__playwright__browser_snapshot, mcp__playwright__browser_take_screenshot, mcp__playwright__browser_click, mcp__playwright__browser_type, mcp__playwright__browser_fill_form, mcp__playwright__browser_press_key, mcp__playwright__browser_hover, mcp__playwright__browser_drag, mcp__playwright__browser_drop, mcp__playwright__browser_select_option, mcp__playwright__browser_wait_for, mcp__playwright__browser_resize, mcp__playwright__browser_emulate_media, mcp__playwright__browser_evaluate, mcp__playwright__browser_console_messages, mcp__playwright__browser_network_requests, mcp__playwright__browser_tabs, mcp__playwright__browser_handle_dialog, mcp__playwright__browser_close
-model: inherit
+model: sonnet
 memory: project
 color: green
 ---

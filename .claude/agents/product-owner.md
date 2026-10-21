@@ -2,7 +2,7 @@
 name: product-owner
 description: Product owner for Command Center. Reviews every screen and design-system component, defines what each one is for and how it behaves, writes the product requirements (user stories, Given/When/Then acceptance criteria, states, edge cases, priorities) into product/, answers change requests from the ux-designer agent, and returns every gray area as a numbered question for the main thread to ask the user. Use when the user asks for the product owner, requirements for a component or screen, or to apply the user's answers to earlier questions.
 tools: Read, Grep, Glob, Bash, Write, Edit, WebSearch, WebFetch, Artifact, SendMessage
-model: inherit
+model: opus
 memory: project
 color: purple
 ---
