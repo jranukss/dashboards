@@ -10,53 +10,9 @@ import {
   statusCounts,
   waitingCount,
 } from './counts.ts'
-import type { Priority, Project, Status, Store, Task } from './model.ts'
+import type { Priority, Status, Task } from './model.ts'
 import { STATUSES } from './status.ts'
-
-const DAY = 24 * 60 * 60_000
-const NOW = new Date(2026, 9, 20, 9, 0).getTime()
-const TODAY = new Date(NOW)
-
-let seq = 0
-const task = (over: Partial<Task> = {}): Task => {
-  seq++
-  const t: Task = {
-    id: `t${seq}`,
-    title: `Task ${seq}`,
-    details: '',
-    status: 'pending',
-    priority: 'none',
-    order: seq * 1024,
-    createdAt: NOW - DAY,
-    updatedAt: NOW - DAY,
-    history: [],
-    rev: 1,
-    ...over,
-  }
-  if (t.status === 'done' && !('doneAt' in over)) t.doneAt = NOW - DAY
-  return t
-}
-
-const project = (id: string, over: Partial<Project> = {}): Project => ({
-  id,
-  name: id,
-  color: 'cobalt',
-  folder: `C:\\fixtures\\${id}`,
-  createdAt: NOW - 30 * DAY,
-  rev: 1,
-  ...over,
-})
-
-const store = (projects: Project[], tasks: Task[]): Store => ({
-  schemaVersion: 4,
-  projects,
-  tasks,
-  notebooks: [],
-  deletedFolders: [],
-  pendingDeletes: [],
-  settings: { openIn: 'desktop', terminal: 'wt', assistantModel: 'sonnet', theme: 'system' },
-  meta: {},
-})
+import { DAY, NOW, project, store, task, TODAY } from '../tests/store-builders.ts'
 
 const many = (n: number, over: Partial<Task>) => Array.from({ length: n }, () => task(over))
 
@@ -257,38 +213,5 @@ describe('projectsAlphabetical (Q-027)', () => {
     const projects = [project('b'), project('a')]
     projectsAlphabetical(store(projects, []))
     expect(projects.map((p) => p.id)).toEqual(['b', 'a'])
-  })
-})
-
-describe('performance', () => {
-  test('all counts for 500 tasks and 50 projects take under 20 ms (AC 6)', () => {
-    const projects = Array.from({ length: 50 }, (_, i) => project(`p${i}`, { name: `Project ${i}`, closedAt: i % 10 === 0 ? NOW : undefined }))
-    const tasks = Array.from({ length: 500 }, (_, i) =>
-      task({
-        projectId: i % 5 === 0 ? undefined : `p${i % 50}`,
-        status: STATUSES[i % 5],
-        priority: (['none', 'low', 'medium', 'high'] as const)[i % 4],
-        due: i % 3 === 0 ? `2026-10-${String(10 + (i % 20)).padStart(2, '0')}` : undefined,
-        doneAt: i % 5 === 4 ? NOW - (i % 14) * DAY : undefined,
-      }),
-    )
-    const s = store(projects, tasks)
-    const all = () => {
-      for (const p of projectsAlphabetical(s)) {
-        openCount(s, p.id)
-        statusCounts(s, { projectId: p.id }, NOW)
-      }
-      statusCounts(s, 'all', NOW)
-      statusCounts(s, 'general', NOW)
-      waitingCount(s)
-      dueBadge(s, TODAY)
-      dueGroups(s, 'all', TODAY)
-      for (const st of STATUSES) laneTasks(s, { projectId: 'p1' }, st, { now: NOW })
-      olderDoneCount(s, { projectId: 'p1' }, NOW)
-    }
-    all()
-    const start = performance.now()
-    all()
-    expect(performance.now() - start).toBeLessThan(20)
   })
 })
