@@ -191,6 +191,13 @@ describe('task.patch', () => {
       expect(get('t-a')!.projectId).toBe('p-play')
     })
 
+    it('lets a general task with a conversation move into a project, keeping its session (Q-037)', async () => {
+      const chat = { sessionId: 's-1', startedAt: 1, messages: [{ from: 'you' as const, text: 'hi', at: 1 }] }
+      const { run, get } = await setup([task('t-g', { projectId: undefined, status: 'waiting', session, chat })])
+      ok(run('task.patch', { id: 't-g', set: { projectId: 'p-play' } }, { projectId: null }))
+      expect(get('t-g')).toMatchObject({ projectId: 'p-play', status: 'waiting', session, chat })
+    })
+
     it('refuses a project that does not exist (negative)', async () => {
       const { run } = await setup([task('t-a')])
       expect(refused(run('task.patch', { id: 't-a', set: { projectId: 'p-gone' } }, { projectId: 'p-play' }))).toBe('That project no longer exists.')
@@ -258,6 +265,12 @@ describe('task.place', () => {
     expect(get('t-a')!.session!.manualMoveAt).toBe(NOW)
     ok(run('task.place', { id: 't-b', status: 'review' }, { status: 'pending', order: 1024 }))
     expect(get('t-b')).not.toHaveProperty('session')
+  })
+
+  it('refuses a task placed next to itself (negative)', async () => {
+    const { run } = await setup(three())
+    expect(refused(run('task.place', { id: 't-1', status: 'pending', beforeId: 't-1' }, { status: 'pending', order: 1024 }))).toBe("A task can't be placed next to itself.")
+    expect(refused(run('task.place', { id: 't-1', status: 'pending', afterId: 't-1' }, { status: 'pending', order: 1024 }))).toBe("A task can't be placed next to itself.")
   })
 
   it('answers 409 when the task moved or a neighbour left the column (negative)', async () => {

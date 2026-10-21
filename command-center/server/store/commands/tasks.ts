@@ -148,8 +148,8 @@ export const patchTask: TaskHandler = (draft, payload, expect, now) => {
   if (Object.hasOwn(changes, 'projectId')) {
     const project = projectId(draft, changes.projectId)
     if (project !== task.projectId) {
-      // Claude only finds a session from the folder it ran in, so a linked task stays put (Q-037).
-      if (task.session) throw new Refused(`Linked to a Claude session in ${task.session.folder}`)
+      // Claude only finds a session from the folder it ran in, so a project task with a session stays put (Q-037).
+      if (task.projectId !== undefined && task.session) throw new Refused(`Linked to a Claude session in ${task.session.folder}`)
       if (project === undefined) delete task.projectId
       else task.projectId = project
       if (!lanesFor(task).includes(task.status)) setStatus(task, 'progress', now)
@@ -166,6 +166,7 @@ function slotIndex(draft: Store, col: Task[], payload: Input): number {
     const id = payload[key]
     if (id === undefined) continue
     if (!isText(id)) throw new Refused('A neighbour must be a task id.')
+    if (id === payload.id) throw new Refused("A task can't be placed next to itself.")
     at[key] = col.findIndex((t) => t.id === id)
     // The neighbour moved, changed project or went: the client's board is stale.
     if (at[key] < 0) throw new Conflict(draft.tasks.filter((t) => t.id === id))
