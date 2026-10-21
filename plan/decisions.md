@@ -34,6 +34,9 @@ Tech-lead decisions made to support the pipeline:
   - The shots script starts its own server when none answers; there is a shared `tests/port.ts`.
   - `/api/**` is aborted in the smoke spec and in shots.
 
+## 2026-10-21 · REQUIREMENTS.md R-OS-32
+Terminal launch counts as successful if the process is alive at about 120 ms or exited with code 0 inside the window; a non-zero exit falls back to the next terminal; `CC_TERMINAL=wt|cmd` allows only that terminal. Source: T01.06 engineer and reviewer (real `wt.exe` is an alias that exits 0 after handing the window off; the strict rule opened Windows Terminal and Command Prompt both). Accepted by the tech lead as the owner of REQUIREMENTS.md.
+
 ## 2026-10-20 · Test hygiene rules (from engineer reports)
 - **T01.09:** `npm test` must be green on unmodified `v1`. It raises the atomic-write retry budget to about 1 s (helps real saves under antivirus too) and fixes `folders.test.ts` reading the home folder too early. Until it merges, reviewers and QA treat exactly those two tests as known failures.
 - **T01.10:** wall-clock budgets never live in `npm test`. They go in `*.perf.test.ts`, run with `npm run perf` (median of 5 after a warm-up). Reason: the T02.07 20 ms counts budget failed 7 of 10 runs on a busy machine. T05.01, T07.03 and T13.01 were updated to follow the rule.
