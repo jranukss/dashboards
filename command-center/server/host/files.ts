@@ -58,13 +58,15 @@ function completeLines(buf: Buffer, from: number): string[] {
 }
 
 let tempCount = 0
-const RENAME_RETRY_MS = [10, 20, 40, 80]
+// About 1 s in all: antivirus, the indexer or a slow reader can hold the file that long (T01.09).
+const RENAME_RETRY_MS = [10, 20, 40, 80, 160, 320, 400]
 
 /**
  * Writes `data` to `file` so a crash never leaves it half written: into `<file>.<pid>.<n>.tmp`,
  * flushed to disk, then renamed over `file`. Every write has its own temp name, so parallel writes
  * never share one. Windows refuses a rename while another rename or a reader holds the file, so
- * the rename is tried up to 5 times; the temp file is removed whenever the write fails.
+ * a failed rename is retried after each delay in RENAME_RETRY_MS; the temp file is removed whenever
+ * the write fails.
  */
 export async function writeFileAtomic(file: string, data: string | Uint8Array): Promise<void> {
   const temp = `${file}.${process.pid}.${++tempCount}.tmp`

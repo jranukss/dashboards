@@ -1,8 +1,8 @@
-import { execFile } from 'node:child_process'
+import { spawn } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { afterAll, describe, expect, it } from 'vitest'
+import { afterAll, describe, expect, it, vi } from 'vitest'
 import { assertInside, readHead, readTail, writeFileAtomic } from './files.ts'
 
 const root = mkdtempSync(path.join(os.tmpdir(), 'cc-files-'))
@@ -111,20 +111,57 @@ describe('writeFileAtomic', () => {
     expect(readdirSync(root).filter((f) => f.endsWith('.tmp'))).toEqual([])
   })
 
-  it.runIf(process.platform === 'win32')('retries while another program briefly holds the file', async () => {
-    const file = path.join(root, 'locked.json')
+  it('no retry delay when nothing holds the file', async () => {
+    const file = path.join(root, 'free.json')
     writeFileSync(file, 'old')
-    // PowerShell opens the file with no sharing for 100 ms, so a rename onto it fails with EPERM until it lets go.
-    const script = `$f = [IO.File]::Open('${file}', 'Open', 'ReadWrite', 'None'); 'locked'; Start-Sleep -Milliseconds 100; $f.Close()`
-    const holder = execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script])
-    holder.stdin!.end()
-    const exited = new Promise((resolve) => holder.once('exit', resolve))
-    await new Promise<void>((resolve) => holder.stdout!.once('data', () => resolve()))
+    const timers = vi.spyOn(globalThis, 'setTimeout')
+    try {
+      await writeFileAtomic(file, 'new')
+      expect(timers).not.toHaveBeenCalled()
+    } finally {
+      timers.mockRestore()
+    }
+    expect(readFileSync(file, 'utf8')).toBe('new')
+  })
+
+  it.runIf(process.platform === 'win32')('succeeds when another process holds the file for 300 ms', async () => {
+    const file = path.join(root, 'held.json')
+    writeFileSync(file, 'old')
+    const { released } = await holdFile(file, 300)
     await writeFileAtomic(file, 'new')
     expect(readFileSync(file, 'utf8')).toBe('new')
-    await exited
+    await released
+  }, 20_000)
+
+  it.runIf(process.platform === 'win32')('fails cleanly when the hold outlasts the budget', async () => {
+    const file = path.join(root, 'held-long.json')
+    writeFileSync(file, 'old')
+    const { released } = await holdFile(file, 2000)
+    await expect(writeFileAtomic(file, 'new')).rejects.toMatchObject({ code: expect.stringMatching(/^(EPERM|EBUSY)$/) })
+    expect(readdirSync(root).filter((f) => f.endsWith('.tmp'))).toEqual([])
+    await released
+    expect(readFileSync(file, 'utf8')).toBe('old')
   }, 20_000)
 })
+
+/**
+ * Opens `file` from a child Node process and keeps it open for `ms`, counted from the moment it is
+ * open; Windows refuses to rename over a file another process has open. Resolves once the file is
+ * held, with `released`, which settles when the child has let go and exited.
+ */
+async function holdFile(file: string, ms: number): Promise<{ released: Promise<void> }> {
+  const script = `const fs = require('node:fs')
+const fd = fs.openSync(process.argv[1], 'r+')
+process.stdout.write('held')
+setTimeout(() => fs.closeSync(fd), Number(process.argv[2]))`
+  const holder = spawn(process.execPath, ['-e', script, file, String(ms)], { stdio: ['ignore', 'pipe', 'inherit'] })
+  const exited = new Promise<void>((resolve, reject) => {
+    holder.once('error', reject)
+    holder.once('exit', (code) => (code === 0 ? resolve() : reject(new Error(`holder exited with ${code}`))))
+  })
+  await Promise.race([new Promise<void>((resolve) => holder.stdout.once('data', () => resolve())), exited])
+  return { released: exited }
+}
 
 describe('assertInside', () => {
   const data = path.join(root, 'data')
