@@ -1,15 +1,14 @@
 # Status
 
-2026-10-21 · 81 tickets in 13 epics · todo 67 · in-progress 0 · in-code-review 0 · in-qa 1 · in-review 1 · blocked 0 · done 12 · open bugs 13
+2026-10-21 · 81 tickets in 13 epics · todo 66 · in-progress 1 · in-code-review 0 · in-qa 1 · in-review 1 · blocked 0 · done 12 · open bugs 13
 
 Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done. Rules in `README.md`. The ticket files are the source of truth; rebuild this file from their `status:` lines when they disagree.
 
 ## Next up (dependencies all done)
 - [T01.06](epics/E01-foundations-runtime/T01.06-opener-terminal-processes.md) Opening URLs, folders and terminals; starting processes
-- [T07.01](epics/E07-claude-sessions/T07.01-transcript-and-status.md) Read transcripts and map them to a status
 
 ## In progress (senior-engineer)
-- None.
+- [T07.01](epics/E07-claude-sessions/T07.01-transcript-and-status.md) Read transcripts and map them to a status · `ticket/T07.01`
 
 ## In code review (code-reviewer)
 - None.
@@ -112,7 +111,7 @@ Questions and requests:
 
 | Ticket | Title | Status | Rounds | Depends on | Updated |
 | --- | --- | --- | --- | --- | --- |
-| [T07.01](epics/E07-claude-sessions/T07.01-transcript-and-status.md) | Read transcripts and map them to a status | todo | 0 | T01.07, T02.01 | 2026-10-19 |
+| [T07.01](epics/E07-claude-sessions/T07.01-transcript-and-status.md) | Read transcripts and map them to a status | in-progress | 0 | T01.07, T02.01 | 2026-10-21 |
 | [T07.02](epics/E07-claude-sessions/T07.02-desktop-records-and-linker.md) | Desktop session records, the live registry and session linking | todo | 0 | T07.01 | 2026-10-19 |
 | [T07.03](epics/E07-claude-sessions/T07.03-session-follower.md) | The follower: keep every linked task in step with Claude | todo | 0 | T07.02, T02.06, T01.10 | 2026-10-19 |
 | [T07.04](epics/E07-claude-sessions/T07.04-start-in-claude-desktop.md) | Start in Claude (desktop app), with launch pending and Try again | todo | 0 | T07.03, T06.04, T01.06 | 2026-10-19 |
