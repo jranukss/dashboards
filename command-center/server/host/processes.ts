@@ -5,7 +5,9 @@
  */
 import { execFile, spawn } from 'node:child_process'
 import path from 'node:path'
+import { envVar, hostEnv } from './paths.ts'
 import type { ChildProcess } from 'node:child_process'
+import type { HostEnv } from './paths.ts'
 
 /** The variables a Claude Code parent sets; a child `claude` that sees them behaves as a nested session. */
 const PARENT_MARKERS = ['CLAUDECODE', 'CLAUDE_CODE_ENTRYPOINT', 'CLAUDE_CODE_SSE_PORT']
@@ -53,7 +55,7 @@ export function spawnChild(exe: string, args: readonly string[], options: SpawnO
 }
 
 /** Ends `pid` and everything it started: `taskkill /T` on Windows, where `claude` runs tool processes. */
-export function killTree(pid: number): Promise<boolean> {
+export function killTree(pid: number, host: HostEnv = hostEnv()): Promise<boolean> {
   if (!Number.isInteger(pid) || pid <= 0) return Promise.resolve(false)
   if (process.platform !== 'win32') {
     try {
@@ -63,7 +65,7 @@ export function killTree(pid: number): Promise<boolean> {
       return Promise.resolve(false)
     }
   }
-  const taskkill = path.win32.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'taskkill.exe')
+  const taskkill = path.win32.join(envVar(host, 'SystemRoot') ?? 'C:\\Windows', 'System32', 'taskkill.exe')
   return new Promise((resolve) => {
     execFile(taskkill, ['/PID', String(pid), '/T', '/F'], { windowsHide: true }, (error) => resolve(!error))
   })

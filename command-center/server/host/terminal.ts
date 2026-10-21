@@ -21,6 +21,7 @@ export type TerminalResult = { ok: true; terminal: TerminalKind; name: string } 
 export const LIVENESS_MS = 120
 
 const NAMES: Record<TerminalKind, string> = { wt: 'Windows Terminal', cmd: 'Command Prompt' }
+const CMD_UNSAFE = /["%&|<>^()]/
 const NOT_FOUND = 'No terminal found: install Windows Terminal, or check cmd.exe is on PATH'
 
 export interface TerminalOptions {
@@ -81,11 +82,14 @@ function build(kind: TerminalKind, folder: string, argv: string[], host: HostEnv
   }
   const exe = envVar(host, 'ComSpec') ?? path.win32.join(envVar(host, 'SystemRoot') ?? 'C:\\Windows', 'System32', 'cmd.exe')
   if (!isExecutableFile(exe, host)) return { skip: 'not found' }
-  // cmd expands %VAR% and ends a quoted string at a quote, so those can't be passed safely.
-  if (argv.some((a) => /["%]/.test(a))) return { skip: 'the command has a quote or a percent sign, which cmd.exe cannot pass on safely' }
+  // cmd expands %VAR%, ends a quoted string at a quote and reads & | < > ^ ( ) as its own syntax even
+  // next to quotes (the doubled outer quotes below leave the arguments outside cmd's quote pairs), so
+  // an argument with any of them can't be passed safely.
+  if ([exe, ...argv].some((a) => CMD_UNSAFE.test(a))) return { skip: 'the command has a character that cmd.exe cannot pass on safely (one of " % & | < > ^ ( ))' }
   // The doubled outer quotes keep cmd /k from stripping the first and last quote of the command.
-  const command = argv.map((a) => `"${a}"`).join(' ')
-  return { kind, exe, args: ['/d', '/c', `start "" cmd.exe /k "${command}"`], verbatim: true }
+  // Backslashes at the end of an argument are doubled so the program's own parser doesn't read them as escaping the closing quote.
+  const command = argv.map((a) => `"${a.replace(/\\+$/, (run) => run + run)}"`).join(' ')
+  return { kind, exe, args: ['/d', '/c', `start "" "${exe}" /k "${command}"`], verbatim: true }
 }
 
 /** Starts one candidate; resolves to why it failed, or undefined when it is running. */
