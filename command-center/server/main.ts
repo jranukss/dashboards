@@ -69,8 +69,12 @@ export function start(config: Config, makeApp = createApp): Promise<Server> {
   const server = createServer()
   const app = makeApp({ dataDir: config.dataDir, port: () => listeningPort(server) })
   server.on('request', (req, res) => app(req, res, () => void serveStatic(distDir, req, res)))
+  server.on('close', () => void app.close())
   return new Promise((resolve, reject) => {
-    server.once('error', (e: NodeJS.ErrnoException) => reject(e.code === 'EADDRINUSE' ? new Error(`Port ${config.port} is already in use. Stop the other Command Center, or set CC_PORT.`) : e))
+    server.once('error', (e: NodeJS.ErrnoException) => {
+      void app.close()
+      reject(e.code === 'EADDRINUSE' ? new Error(`Port ${config.port} is already in use. Stop the other Command Center, or set CC_PORT.`) : e)
+    })
     server.listen(config.port, HOST, () => resolve(server))
   })
 }

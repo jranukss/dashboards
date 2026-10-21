@@ -4,6 +4,7 @@
  * the route table in server/http/router.ts, which runs the localhost guard first (R-RUN-2). POC routes:
  *
  * - GET  /api/health        liveness check
+ * - GET  /api/state         the v1 store, `{store, rev}` (server/store/, T02.02)
  * - GET/PUT /api/data       the app's data as one JSON file, <data>/store.json
  * - POST /api/chat          one turn of a general task's conversation (`claude -p`, read-only tools)
  * - POST /api/run           start Claude on a task in the project folder (background, desktop app or terminal)
@@ -27,6 +28,8 @@ import { createMachine } from './host/machine.ts'
 import { hostEnv } from './host/paths.ts'
 import { createRouter, send } from './http/router.ts'
 import type { RequestHandler, Route } from './http/router.ts'
+import { fileBackend } from './store/backend.ts'
+import { openStore } from './store/store.ts'
 
 const CLAUDE = process.platform === 'win32' ? 'claude.exe' : 'claude'
 const CLAUDE_HOME = path.join(os.homedir(), '.claude')
@@ -460,8 +463,14 @@ export function listeningPort(server: Pick<Server, 'address'> | null | undefined
   return address.port
 }
 
-export function createApp(config: AppConfig): RequestHandler {
+/** The request handler, and `close()` to stop watching the store and save what is pending. */
+export type App = RequestHandler & { close(): Promise<void> }
+
+export function createApp(config: AppConfig): App {
   const { dataDir } = config
+  // Opened at startup, so a first start creates cc-store.json right away (T02.02 AC 1).
+  const opened = openStore(fileBackend(dataDir))
+  opened.catch((e: Error) => console.error(`Command Center could not open its data: ${e.message}`))
   const storeFile = path.join(dataDir, 'store.json')
   const conversations = path.join(dataDir, 'conversations')
   /** Version of store.json: its modification time. Empty when there is no file yet. */
@@ -474,6 +483,15 @@ export function createApp(config: AppConfig): RequestHandler {
     { method: 'GET', path: '/api/machine', handler: ({ res }) => send(res, 200, machine.machineReport()) },
 
     { method: 'POST', path: '/api/machine/check', handler: ({ res }) => send(res, 200, machine.recheck()) },
+
+    {
+      method: 'GET',
+      path: '/api/state',
+      handler: async ({ res }) => {
+        const store = await opened
+        return send(res, 200, { store: store.get(), rev: store.rev() })
+      },
+    },
 
     {
       method: 'GET',
@@ -573,5 +591,6 @@ export function createApp(config: AppConfig): RequestHandler {
     },
   ]
 
-  return createRouter(routes, { port: config.port })
+  const close = () => opened.then((store) => store.close(), () => undefined)
+  return Object.assign(createRouter(routes, { port: config.port }), { close })
 }
