@@ -1,23 +1,21 @@
 # Status
 
-2026-10-20 · 81 tickets in 13 epics · todo 69 · in-progress 1 · in-code-review 1 · in-qa 0 · in-review 0 · blocked 0 · done 10 · open bugs 10
+2026-10-21 · 81 tickets in 13 epics · todo 67 · in-progress 1 · in-code-review 1 · in-qa 1 · in-review 0 · blocked 0 · done 11 · open bugs 10
 
 Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done. Rules in `README.md`. The ticket files are the source of truth; rebuild this file from their `status:` lines when they disagree.
 
 ## Next up (dependencies all done)
 - [T01.06](epics/E01-foundations-runtime/T01.06-opener-terminal-processes.md) Opening URLs, folders and terminals; starting processes
-- [T01.10](epics/E01-foundations-runtime/T01.10-perf-tests-out-of-npm-test.md) Timing budgets run in `npm run perf`, not in `npm test`
-- [T03.03](epics/E03-design-system-port/T03.03-atoms-2.md) Atoms: TextInput, TextArea, Select, Swatch, DateInput, Skeleton
 - [T07.01](epics/E07-claude-sessions/T07.01-transcript-and-status.md) Read transcripts and map them to a status
 
 ## In progress (senior-engineer)
-- [T02.02](epics/E02-data-store/T02.02-store-engine.md) The store: load, persist, watch, back up · `ticket/T02.02` · code review round 1: changes requested (CR02.02-01, -02)
+- [T03.03](epics/E03-design-system-port/T03.03-atoms-2.md) Atoms: TextInput, TextArea, Select, Swatch, DateInput, Skeleton · `ticket/T03.03` · code review round 1: changes requested
 
 ## In code review (code-reviewer)
-- [T01.09](epics/E01-foundations-runtime/T01.09-atomic-write-retry-budget.md) Atomic-write retry budget and host test fixes (green npm test on Windows) · `ticket/T01.09`
+- [T01.10](epics/E01-foundations-runtime/T01.10-perf-tests-out-of-npm-test.md) Timing budgets run in `npm run perf`, not in `npm test` · `ticket/T01.10`
 
 ## In QA (qa-engineer)
-- None.
+- [T02.02](epics/E02-data-store/T02.02-store-engine.md) The store: load, persist, watch, back up · `ticket/T02.02` · code review round 2 passed
 
 ## Waiting for Juan
 In review (approve, then the main thread merges `ticket/<id>` into `v1`):
@@ -46,15 +44,15 @@ Questions and requests:
 | [T01.06](epics/E01-foundations-runtime/T01.06-opener-terminal-processes.md) | Opening URLs, folders and terminals; starting processes | todo | 0 | T01.04, T01.05 | 2026-10-19 |
 | [T01.07](epics/E01-foundations-runtime/T01.07-fixtures-and-stub-claude.md) | Fixture Claude folders and a stub `claude` for tests | done | 0 | T01.01, T01.04 | 2026-10-20 |
 | [T01.08](epics/E01-foundations-runtime/T01.08-claude-cli-helper.md) | One helper for `claude -p` calls, with timeouts and a cost log | todo | 0 | T01.06, T01.07 | 2026-10-19 |
-| [T01.09](epics/E01-foundations-runtime/T01.09-atomic-write-retry-budget.md) | Atomic-write retry budget and host test fixes (green npm test on Windows) | in-code-review | 0 | T01.05 | 2026-10-20 |
-| [T01.10](epics/E01-foundations-runtime/T01.10-perf-tests-out-of-npm-test.md) | Timing budgets run in `npm run perf`, not in `npm test` | todo | 0 | T01.01 | 2026-10-20 |
+| [T01.09](epics/E01-foundations-runtime/T01.09-atomic-write-retry-budget.md) | Atomic-write retry budget and host test fixes (green npm test on Windows) | done | 0 | T01.05 | 2026-10-20 |
+| [T01.10](epics/E01-foundations-runtime/T01.10-perf-tests-out-of-npm-test.md) | Timing budgets run in `npm run perf`, not in `npm test` | in-code-review | 0 | T01.01 | 2026-10-21 |
 
 ## E02 · Data: the store, commands and live updates
 
 | Ticket | Title | Status | Rounds | Depends on | Updated |
 | --- | --- | --- | --- | --- | --- |
 | [T02.01](epics/E02-data-store/T02.01-shared-model.md) | Shared model types and pure helpers | done | 1 | T01.01 | 2026-10-20 |
-| [T02.02](epics/E02-data-store/T02.02-store-engine.md) | The store: load, persist, watch, back up | in-progress | 1 | T02.01, T01.03, T01.05 | 2026-10-20 |
+| [T02.02](epics/E02-data-store/T02.02-store-engine.md) | The store: load, persist, watch, back up | in-qa | 1 | T02.01, T01.03, T01.05 | 2026-10-21 |
 | [T02.03](epics/E02-data-store/T02.03-migrations-and-poc-import.md) | Migrations, and importing the POC's data | todo | 0 | T02.02, T01.07 | 2026-10-19 |
 | [T02.04](epics/E02-data-store/T02.04-task-commands.md) | Task commands with conflict checks | todo | 0 | T02.02 | 2026-10-19 |
 | [T02.05](epics/E02-data-store/T02.05-project-notebook-settings-commands.md) | Project, notebook and settings commands | todo | 0 | T02.04 | 2026-10-19 |
@@ -68,7 +66,7 @@ Questions and requests:
 | --- | --- | --- | --- | --- | --- |
 | [T03.01](epics/E03-design-system-port/T03.01-tokens-styles-fonts-theme.md) | Tokens, styles, fonts and theme | done | 0 | T01.01 | 2026-10-20 |
 | [T03.02](epics/E03-design-system-port/T03.02-atoms-1.md) | Atoms: Icon, Button, IconButton, StatusBadge, Tag, ColorDot, LiveDot, Kbd | done | 1 | T03.01 | 2026-10-20 |
-| [T03.03](epics/E03-design-system-port/T03.03-atoms-2.md) | Atoms: TextInput, TextArea, Select, Swatch, DateInput, Skeleton | todo | 0 | T03.01 | 2026-10-19 |
+| [T03.03](epics/E03-design-system-port/T03.03-atoms-2.md) | Atoms: TextInput, TextArea, Select, Swatch, DateInput, Skeleton | in-progress | 1 | T03.01 | 2026-10-21 |
 | [T03.04](epics/E03-design-system-port/T03.04-molecules-1.md) | Molecules: Field, Segmented, SwatchGroup, Combobox, Menu, Tabs, NavItem | todo | 0 | T03.02, T03.03 | 2026-10-19 |
 | [T03.05](epics/E03-design-system-port/T03.05-molecules-2.md) | Molecules: StatTile, StatusBar, MeetingRow, DueRow, EmptyState, CommandTrigger | todo | 0 | T03.04 | 2026-10-19 |
 | [T03.06](epics/E03-design-system-port/T03.06-molecules-3.md) | Molecules: TaskCard, ChatMessage, Toast | todo | 0 | T03.04 | 2026-10-19 |
