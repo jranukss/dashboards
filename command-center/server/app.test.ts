@@ -113,6 +113,28 @@ describe('AppConfig', () => {
     }
   })
 
+  it('POST /api/commands checks the folder of project.create before running it (T02.05)', async () => {
+    const dataDir = path.join(appRoot, 'project-data')
+    const server = await start({ appRoot, dataDir, port: 0 })
+    try {
+      const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
+      const post = (payload: unknown) =>
+        fetch(`${base}/api/commands`, { method: 'POST', headers: { origin: base, 'content-type': 'application/json' }, body: JSON.stringify({ type: 'project.create', payload }) })
+      const error = async (payload: unknown) => {
+        const res = await post(payload)
+        expect(res.status).toBe(400)
+        return ((await res.json()) as { error: string }).error
+      }
+      expect(await error({ folder: path.join(appRoot, 'missing') })).toMatch(/not on this machine/)
+      expect(await error({ folder: appRoot })).toBe('Pick a project folder, not a temporary folder.')
+      expect(await error({ folder: dataDir })).toBeTruthy()
+      const { store } = (await (await fetch(`${base}/api/state`)).json()) as { store: { projects: unknown[] } }
+      expect(store.projects).toEqual([])
+    } finally {
+      await new Promise((resolve) => server.close(resolve))
+    }
+  })
+
   it('GET /api/state answers 500 and leaves an unreadable store file alone (negative)', async () => {
     const dataDir = path.join(appRoot, 'bad-data')
     mkdirSync(dataDir, { recursive: true })

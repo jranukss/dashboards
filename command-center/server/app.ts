@@ -30,7 +30,7 @@ import { hostEnv } from './host/paths.ts'
 import { createRouter, send } from './http/router.ts'
 import type { RequestHandler, Route } from './http/router.ts'
 import { fileBackend } from './store/backend.ts'
-import { runCommand } from './store/commands/index.ts'
+import { resolveFolders, runCommand } from './store/commands/index.ts'
 import { openStore } from './store/store.ts'
 
 const CLAUDE = process.platform === 'win32' ? 'claude.exe' : 'claude'
@@ -499,7 +499,8 @@ export function createApp(config: AppConfig): App {
       method: 'POST',
       path: '/api/commands',
       handler: async ({ res, body }) => {
-        const { status, body: answer } = runCommand(await opened, body)
+        const resolved = await resolveFolders(body, [dataDir])
+        const { status, body: answer } = 'status' in resolved ? resolved : runCommand(await opened, resolved.body)
         return send(res, status, answer)
       },
     },

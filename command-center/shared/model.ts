@@ -129,15 +129,20 @@ export interface Settings {
   notifications?: 'on' | 'off'
 }
 
-/** A delete whose Undo toast still shows. Filled in by T02.04 to T02.06. */
+/** A delete whose Undo toast still shows. */
 export interface PendingDelete {
   id: string
-  kind: 'task' | 'project'
+  kind: 'task' | 'project' | 'entry'
   recordId: string
   connId?: string
   at: number
   /** A deleted task as it was, out of `tasks` until Undo puts it back. */
   record?: Task
+  /** A deleted project and the tasks it took with it. */
+  project?: Project
+  tasks?: Task[]
+  /** A deleted weekly sync note. */
+  entry?: NotebookEntry
 }
 
 /** The cached result of the calendar call. Filled in by T09.04. */
