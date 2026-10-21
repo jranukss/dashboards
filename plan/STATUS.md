@@ -1,6 +1,6 @@
 # Status
 
-2026-10-21 · 81 tickets in 13 epics · todo 60 · in-progress 3 · in-code-review 0 · in-qa 0 · in-review 0 · blocked 0 · done 18 · open bugs 18
+2026-10-21 · 81 tickets in 13 epics · todo 60 · in-progress 2 · in-code-review 1 · in-qa 0 · in-review 0 · blocked 0 · done 18 · open bugs 18
 
 Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done. Rules in `README.md`. The ticket files are the source of truth; rebuild this file from their `status:` lines when they disagree.
 
