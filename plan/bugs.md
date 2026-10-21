@@ -107,3 +107,12 @@ Format:
 - Evidence: values read in the browser during T03.02 QA round 1 (see the ticket's QA section); full-page dark shot test-results/qa/T03.02/07-gallery-dark.png (in the T03.02 worktree) looks correct only because the gallery covers the body.
 - Suggested severity: minor
 - Status: open
+
+### BUG-011 · `medianMs` reports the upper middle value, not the median, for an even run count
+- Found on: T01.10 (QA round 1); same as code review finding CRT01.10-01 (non-blocking)
+- Steps: 1. In the T01.10 worktree's `command-center/`, call `medianMs(label, fn, 6)` from `tests/perf.ts` with a `fn` whose six timed runs take 1, 2, 3, 4, 5 and 6 ms (QA used a scratch script that imports `tests/perf.ts`; no app code changed).
+- Expected: the printed and returned median is 3.5 ms (the mean of the two middle values), or `medianMs` rejects an even `runs`.
+- Actual: `runs=6 demo: median 4.00 ms of 6 runs (1.00, 2.00, 3.02, 4.00, 5.00, 6.00)`; it returns 4.00. `tests/perf.ts:13` takes `sorted[Math.floor(runs / 2)]`. The current caller uses the default 5 runs, so today's result is correct; T05.01, T07.03 and T13.01 will reuse the helper.
+- Evidence: test-results/qa/T01.10/explore-median-even-runs.log (in the T01.10 worktree)
+- Suggested severity: minor
+- Status: open
