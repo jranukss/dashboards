@@ -1,6 +1,6 @@
 # Status
 
-2026-10-20 · 81 tickets in 13 epics · todo 69 · in-progress 2 · in-code-review 0 · in-qa 1 · in-review 0 · blocked 0 · done 9 · open bugs 10
+2026-10-20 · 81 tickets in 13 epics · todo 69 · in-progress 1 · in-code-review 1 · in-qa 1 · in-review 0 · blocked 0 · done 9 · open bugs 10
 
 Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done. Rules in `README.md`. The ticket files are the source of truth; rebuild this file from their `status:` lines when they disagree.
 
@@ -10,11 +10,10 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 - [T03.03](epics/E03-design-system-port/T03.03-atoms-2.md) Atoms: TextInput, TextArea, Select, Swatch, DateInput, Skeleton
 
 ## In progress (senior-engineer)
-- [T01.09](epics/E01-foundations-runtime/T01.09-atomic-write-retry-budget.md) Atomic-write retry budget and host test fixes (green npm test on Windows) · `ticket/T01.09`
 - [T02.02](epics/E02-data-store/T02.02-store-engine.md) The store: load, persist, watch, back up · `ticket/T02.02` · code review round 1: changes requested (CR02.02-01, -02)
 
 ## In code review (code-reviewer)
-- None.
+- [T01.09](epics/E01-foundations-runtime/T01.09-atomic-write-retry-budget.md) Atomic-write retry budget and host test fixes (green npm test on Windows) · `ticket/T01.09`
 
 ## In QA (qa-engineer)
 - [T01.07](epics/E01-foundations-runtime/T01.07-fixtures-and-stub-claude.md) Fixture Claude folders and a stub `claude` for tests · `ticket/T01.07` · code review round 1 passed (4 non-blocking: CR01.07-01 to -04)
@@ -46,7 +45,7 @@ Questions and requests:
 | [T01.06](epics/E01-foundations-runtime/T01.06-opener-terminal-processes.md) | Opening URLs, folders and terminals; starting processes | todo | 0 | T01.04, T01.05 | 2026-10-19 |
 | [T01.07](epics/E01-foundations-runtime/T01.07-fixtures-and-stub-claude.md) | Fixture Claude folders and a stub `claude` for tests | in-qa | 0 | T01.01, T01.04 | 2026-10-20 |
 | [T01.08](epics/E01-foundations-runtime/T01.08-claude-cli-helper.md) | One helper for `claude -p` calls, with timeouts and a cost log | todo | 0 | T01.06, T01.07 | 2026-10-19 |
-| [T01.09](epics/E01-foundations-runtime/T01.09-atomic-write-retry-budget.md) | Atomic-write retry budget and host test fixes (green npm test on Windows) | in-progress | 0 | T01.05 | 2026-10-20 |
+| [T01.09](epics/E01-foundations-runtime/T01.09-atomic-write-retry-budget.md) | Atomic-write retry budget and host test fixes (green npm test on Windows) | in-code-review | 0 | T01.05 | 2026-10-20 |
 | [T01.10](epics/E01-foundations-runtime/T01.10-perf-tests-out-of-npm-test.md) | Timing budgets run in `npm run perf`, not in `npm test` | todo | 0 | T01.01 | 2026-10-20 |
 
 ## E02 · Data: the store, commands and live updates
