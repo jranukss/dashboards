@@ -57,7 +57,7 @@ export interface SaveQueue {
   flush(): Promise<void>
   /** Drops a scheduled save that has not started. */
   cancel(): void
-  /** Whether a save is writing right now. */
+  /** Whether a save is writing, or about to once the one before it finishes. */
   saving(): boolean
 }
 
