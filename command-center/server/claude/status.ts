@@ -58,7 +58,7 @@ function asksSomething(text: string, background: boolean): boolean {
   if (background) return text.split('\n').some((line) => line.trim() === NEEDS_INPUT)
   // Code and links are not prose: `a ? b : c` or `?page=2` is not a question.
   const prose = text
-    .replace(/(`{3}|~{3})[\s\S]*?(?:|$)/g, ' ')
+    .replace(/```[\s\S]*?(?:```|$)|~~~[\s\S]*?(?:~~~|$)/g, ' ')
     .replace(/`[^`\n]*`/g, ' ')
     // A link ends on a non-punctuation character, so the "?" after "see https://x.y/z?" stays.
     .replace(/https?:\/\/\S*[^\s.,;:!?)\]'"]/g, ' ')

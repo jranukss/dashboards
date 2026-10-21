@@ -126,6 +126,11 @@ describe('deriveStatus rules', () => {
     expect(derive(ended('Code:\n~~~\na ? b : c\n~~~')).status).toBe('review')
   })
 
+  it.each(['```', '~~~'])('a question after a closed %s block still counts', (fence) => {
+    const text = `Here is the change:\n${fence}\nconst a = b ? 1 : 2\n${fence}\nShould I commit it?`
+    expect(derive(ended(text))).toMatchObject({ status: 'waiting', question: text })
+  })
+
   it('a question before a long code block still counts, and comes back with the code', () => {
     const text = `Should I apply this patch?\n\`\`\`diff\n${'+ line\n'.repeat(80)}\`\`\``
     expect(derive(ended(text))).toMatchObject({ status: 'waiting', question: text })
