@@ -10,6 +10,8 @@
 
     /* Bundler mode */
     "moduleResolution": "bundler",
+    /* design/system/project/components/index.d.ts (checked by src/ds/ds.types.test.ts) lives outside this package, so point its `react` here. */
+    "paths": { "react": ["./node_modules/@types/react/index.d.ts"] },
     "allowImportingTsExtensions": true,
     "verbatimModuleSyntax": true,
     "moduleDetection": "force",
