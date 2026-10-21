@@ -60,13 +60,13 @@
 .cc-kbd { display: inline-flex; align-items: center; height: var(--chip-size); padding: 0 6px; border: 1px solid var(--line-control); border-bottom-width: 2px; border-radius: var(--radius-xs); color: var(--muted); background: var(--surface); }
 
 .cc-input, .cc-textarea, .cc-select { width: 100%; min-height: var(--control-md); padding: 0 var(--space-3); border: 1px solid var(--line-control); border-radius: var(--radius-md); background: var(--surface); color: var(--ink); font-family: var(--font-sans); font-size: var(--font-size-body); }
-.cc-textarea { padding: 10px var(--space-3); line-height: 21px; resize: vertical; min-height: 96px; }
+.cc-textarea { padding: var(--space-2-5) var(--space-3); line-height: 21px; resize: vertical; min-height: 96px; }
 .cc-input::placeholder, .cc-textarea::placeholder { color: var(--muted); }
 .cc-input:hover, .cc-textarea:hover, .cc-select:hover { border-color: var(--ink-2); }
 .cc-select { appearance: none; padding-right: 36px; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50%; background-size: 5px 5px; background-repeat: no-repeat; }
 
 .cc-swatch { width: var(--control-md); height: var(--control-md); border-radius: var(--radius-md); border: 0; cursor: pointer; display: grid; place-items: center; color: var(--on-accent); }
-.cc-swatch[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink); }
+.cc-swatch[aria-checked="true"] { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink); }
 
 /* ---------- molecules ---------- */
 .cc-field { display: flex; flex-direction: column; gap: var(--space-1-5); min-width: 0; }
@@ -310,7 +310,7 @@ a.cc-side__statusline:hover { color: var(--ink); text-decoration: underline; }
 
 /* Skeleton */
 @keyframes cc-skel { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
-.cc-skel { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+.cc-skel { display: flex; flex-direction: column; gap: var(--space-2); width: 100%; }
 .cc-skel__bar { display: block; border-radius: var(--radius-xs); background: var(--lane); animation: cc-skel 1.6s ease-in-out 3; }
 @media (prefers-reduced-motion: reduce) { .cc-skel__bar { animation: none; } }
 .cc-task--loading { gap: var(--space-3); }
