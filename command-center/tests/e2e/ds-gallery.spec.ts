@@ -89,3 +89,47 @@ test('T03.02 --chip-size replaces --control-xs at 22 px (negative)', async ({ pa
     await expect(page.locator(sel).first()).toHaveCSS('height', '22px')
   }
 })
+
+/** Holds the mouse down on a button and returns its computed transform while pressed. */
+async function pressedTransform(page: Page, name: string) {
+  const button = page.locator('#ds-button').getByRole('button', { name })
+  await button.hover()
+  await page.mouse.down()
+  // Read after the 100 ms press transition has had time to finish.
+  await page.waitForTimeout(300)
+  const transform = await button.evaluate((el) => getComputedStyle(el).transform)
+  await page.mouse.up()
+  return { button, transform }
+}
+
+test('T03.02 a Button press moves 1px with motion allowed', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await open(page)
+  const { transform } = await pressedTransform(page, 'Try me')
+  expect(transform).toBe('matrix(1, 0, 0, 1, 0, 1)')
+})
+
+test('T03.02 under reduced motion a Button press does not move; colours still fade and spinners turn slowly (negative, QAT03.02-01)', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await open(page)
+  const { button, transform } = await pressedTransform(page, 'Try me')
+  expect(transform).toBe('none')
+  const transition = await button.evaluate((el) => getComputedStyle(el).transitionProperty)
+  expect(transition).toBe('background-color, border-color, color')
+  const close = page.locator('#ds-iconbutton').getByRole('button', { name: 'Close' })
+  await close.hover()
+  await page.mouse.down()
+  await page.waitForTimeout(300)
+  expect(await close.evaluate((el) => getComputedStyle(el).transform)).toBe('none')
+  await page.mouse.up()
+  await expect(page.locator('#ds-button .cc-spin').first()).toHaveCSS('animation-duration', '2.4s')
+  await expect(page.locator('#ds-iconbutton .cc-btn--spinning .cc-icon')).toHaveCSS('animation-duration', '2.4s')
+})
+
+test('T03.02 an overflowing Tag is cut with an ellipsis and keeps its full text in title', async ({ page }) => {
+  await open(page)
+  const text = page.locator('#ds-tag .cc-tag[title] .cc-tag__text')
+  await expect(text).toHaveCSS('text-overflow', 'ellipsis')
+  expect(await text.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true)
+  await expect(page.locator('#ds-tag .cc-tag[title]')).toHaveAttribute('title', 'docs/architecture/decisions/CLAUDE.md')
+})
