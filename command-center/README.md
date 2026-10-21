@@ -24,6 +24,7 @@ npm run lint         # oxlint, warnings fail
 npm test             # Vitest: node project (shared/, server/) and jsdom project (src/)
 npm run e2e          # Playwright on Chromium; starts the dev server on a free port (or CC_PORT)
 npm run verify       # all four; every ticket runs it
+npm run perf         # timing budgets (*.perf.test.ts), left out of npm test; run it for tickets with a speed budget and T13.01
 npm run shots -- <route> [--dark] [--narrow]   # screenshot to test-results/shots/
 ```
 
