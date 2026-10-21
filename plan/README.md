@@ -132,5 +132,6 @@ Nobody points the app at Juan's real `data/`, `~/.claude` or project folders. Th
 - `npm start`: the built server on 5280, for Juan's daily use (from T01.02).
 - `npm run typecheck`, `npm run lint` (zero warnings), `npm test`, `npm run e2e`.
 - `npm run verify`: all four.
+- `npm run perf`: timing budgets (`*.perf.test.ts`), kept out of `npm test` so verify stays green on a busy machine (from T01.10). Tickets with a speed budget run it too.
 - `npx playwright test --grep @drag`: the drag-and-drop suite. It must always stay green.
 - `npm run shots -- <route> [--dark] [--narrow]`: screenshots to `test-results/shots/`.

@@ -1,11 +1,12 @@
 # Status
 
-2026-10-20 · 80 tickets in 13 epics · todo 68 · in-progress 2 · in-code-review 0 · in-qa 1 · in-review 0 · blocked 0 · done 9 · open bugs 10
+2026-10-20 · 81 tickets in 13 epics · todo 69 · in-progress 2 · in-code-review 0 · in-qa 1 · in-review 0 · blocked 0 · done 9 · open bugs 10
 
 Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done. Rules in `README.md`. The ticket files are the source of truth; rebuild this file from their `status:` lines when they disagree.
 
 ## Next up (dependencies all done)
 - [T01.06](epics/E01-foundations-runtime/T01.06-opener-terminal-processes.md) Opening URLs, folders and terminals; starting processes
+- [T01.10](epics/E01-foundations-runtime/T01.10-perf-tests-out-of-npm-test.md) Timing budgets run in `npm run perf`, not in `npm test` · parallel (fixes a flaky `npm test` under load)
 - [T03.03](epics/E03-design-system-port/T03.03-atoms-2.md) Atoms: TextInput, TextArea, Select, Swatch, DateInput, Skeleton
 
 ## In progress (senior-engineer)
@@ -46,6 +47,7 @@ Questions and requests:
 | [T01.07](epics/E01-foundations-runtime/T01.07-fixtures-and-stub-claude.md) | Fixture Claude folders and a stub `claude` for tests | in-qa | 0 | T01.01, T01.04 | 2026-10-20 |
 | [T01.08](epics/E01-foundations-runtime/T01.08-claude-cli-helper.md) | One helper for `claude -p` calls, with timeouts and a cost log | todo | 0 | T01.06, T01.07 | 2026-10-19 |
 | [T01.09](epics/E01-foundations-runtime/T01.09-atomic-write-retry-budget.md) | Atomic-write retry budget and host test fixes (green npm test on Windows) | in-progress | 0 | T01.05 | 2026-10-20 |
+| [T01.10](epics/E01-foundations-runtime/T01.10-perf-tests-out-of-npm-test.md) | Timing budgets run in `npm run perf`, not in `npm test` | todo | 0 | T01.01 | 2026-10-20 |
 
 ## E02 · Data: the store, commands and live updates
 
@@ -114,7 +116,7 @@ Questions and requests:
 | --- | --- | --- | --- | --- | --- |
 | [T07.01](epics/E07-claude-sessions/T07.01-transcript-and-status.md) | Read transcripts and map them to a status | todo | 0 | T01.07, T02.01 | 2026-10-19 |
 | [T07.02](epics/E07-claude-sessions/T07.02-desktop-records-and-linker.md) | Desktop session records, the live registry and session linking | todo | 0 | T07.01 | 2026-10-19 |
-| [T07.03](epics/E07-claude-sessions/T07.03-session-follower.md) | The follower: keep every linked task in step with Claude | todo | 0 | T07.02, T02.06 | 2026-10-19 |
+| [T07.03](epics/E07-claude-sessions/T07.03-session-follower.md) | The follower: keep every linked task in step with Claude | todo | 0 | T07.02, T02.06, T01.10 | 2026-10-19 |
 | [T07.04](epics/E07-claude-sessions/T07.04-start-in-claude-desktop.md) | Start in Claude (desktop app), with launch pending and Try again | todo | 0 | T07.03, T06.04, T01.06 | 2026-10-19 |
 | [T07.05](epics/E07-claude-sessions/T07.05-more-options-and-background.md) | More options dialog, background runs and Stop | todo | 0 | T07.04 | 2026-10-19 |
 | [T07.06](epics/E07-claude-sessions/T07.06-respond-and-open.md) | Respond, the reply box and Open in Claude | todo | 0 | T07.05 | 2026-10-19 |
@@ -172,7 +174,7 @@ Questions and requests:
 
 | Ticket | Title | Status | Rounds | Depends on | Updated |
 | --- | --- | --- | --- | --- | --- |
-| [T13.01](epics/E13-quality-release/T13.01-performance-500.md) | Performance with 500 tasks and 50 projects | todo | 0 | T06.06, T06.07, T09.02 | 2026-10-19 |
+| [T13.01](epics/E13-quality-release/T13.01-performance-500.md) | Performance with 500 tasks and 50 projects | todo | 0 | T06.06, T06.07, T09.02, T01.10 | 2026-10-19 |
 | [T13.02](epics/E13-quality-release/T13.02-accessibility-sweep.md) | Accessibility sweep of every page | todo | 0 | T09.05, T10.05, T11.02, T12.05, T05.08, T07.09 | 2026-10-19 |
 | [T13.03](epics/E13-quality-release/T13.03-terminal-window-focus.md) | Bring a running terminal session to the front (SHOULD) | todo | 0 | T07.06 | 2026-10-19 |
 | [T13.04](epics/E13-quality-release/T13.04-end-to-end-real-claude.md) | End-to-end check with the real Claude desktop app | todo | 0 | T07.10, T12.05, T09.02 | 2026-10-19 |

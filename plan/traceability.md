@@ -1,6 +1,6 @@
 # Traceability
 
-Every requirement ID, screen, flow and component maps to at least one ticket, or to a "Won't for v1" with the decision behind it. Generated from the ticket files (T01.09 added by hand on 2026-10-20) on 2026-10-19; rebuild it when tickets change.
+Every requirement ID, screen, flow and component maps to at least one ticket, or to a "Won't for v1" with the decision behind it. Generated from the ticket files (T01.09 and T01.10 added by hand on 2026-10-20) on 2026-10-19; rebuild it when tickets change.
 
 ## Requirements (REQUIREMENTS.md)
 
@@ -106,9 +106,9 @@ Every requirement ID, screen, flow and component maps to at least one ticket, or
 | R-Q-1 | MUST | T07.01 |
 | R-Q-2 | MUST | T06.02 |
 | R-Q-3 | MUST | T01.07, T02.08 |
-| R-Q-4 | MUST | T02.07, T07.03, T13.01 |
+| R-Q-4 | MUST | T02.07, T07.03, T13.01, T01.10 |
 | R-Q-5 | MUST | T03.01, T06.03, T13.02 |
-| R-Q-6 | MUST | T01.01, T13.05 |
+| R-Q-6 | MUST | T01.01, T13.05, T01.10 |
 
 R-TASK-5(f) (pull request on drop into Done) is LATER (Q-002); parts (a) to (e) are in T06.02.
 

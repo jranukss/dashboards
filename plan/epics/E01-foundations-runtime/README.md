@@ -24,3 +24,4 @@ Command Center runs as one local Node process for dev and daily use, behind the 
 | [T01.07](T01.07-fixtures-and-stub-claude.md) | Fixture Claude folders and a stub `claude` for tests | T01.01, T01.04 | agent | M | yes |
 | [T01.08](T01.08-claude-cli-helper.md) | One helper for `claude -p` calls, with timeouts and a cost log | T01.06, T01.07 | agent | S | yes |
 | [T01.09](T01.09-atomic-write-retry-budget.md) | Atomic-write retry budget and host test fixes (green npm test on Windows) | T01.05 | agent | S | yes |
+| [T01.10](T01.10-perf-tests-out-of-npm-test.md) | Timing budgets run in `npm run perf`, not in `npm test` | T01.01 | agent | S | yes |
