@@ -32,13 +32,23 @@ export async function writeBackup(dir: string, text: string, at: Date): Promise<
   return file
 }
 
-/** The backups among `names` that fall outside the retention rule, given today is `now`. */
-export function backupsToDelete(names: readonly string[], now: Date): string[] {
-  const backups = names
+/** Our own backups among `names`, newest first. */
+function listBackups(names: readonly string[]) {
+  return names
     .map((name) => ({ name, match: NAME.exec(name) }))
     .filter((b): b is { name: string; match: RegExpExecArray } => !!b.match)
     .map(({ name, match }) => ({ name, day: match[1], key: `${match[1]}T${match[2]}-${pad(Number(match[3] ?? 0), 6)}` }))
     .sort((a, b) => (a.key < b.key ? 1 : a.key > b.key ? -1 : 0))
+}
+
+/** The names of our backups in `dir`, newest first. */
+export async function newestBackups(dir: string): Promise<string[]> {
+  return listBackups(await fs.readdir(dir).catch(() => [] as string[])).map((b) => b.name)
+}
+
+/** The backups among `names` that fall outside the retention rule, given today is `now`. */
+export function backupsToDelete(names: readonly string[], now: Date): string[] {
+  const backups = listBackups(names)
   const keep = new Set(backups.slice(0, KEEP_LAST).map((b) => b.name))
   for (let i = 0; i < KEEP_DAYS; i++) {
     const day = isoDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() - i))

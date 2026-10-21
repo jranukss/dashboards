@@ -8,15 +8,22 @@ import { promises as fs } from 'node:fs'
 import path from 'node:path'
 import type { Store } from '../../shared/model.ts'
 import { assertInside } from '../host/files.ts'
-import { pruneBackups, writeBackup } from './backups.ts'
+import { newestBackups, pruneBackups, writeBackup } from './backups.ts'
+import { StoreFormatError, isPocStore, migrate } from './migrate.ts'
 import { createStoreWriter, hashText } from './persist.ts'
 import { watchStoreFile } from './watch.ts'
 
 export const STORE_FILE = 'cc-store.json'
 export const BACKUPS_DIR = 'backups'
+/** The POC's file. Read once on first start, never written (R-DATA-6). */
+export const POC_FILE = 'store.json'
 
 export interface StoreBackend {
-  /** The saved store, or undefined when there is none yet. Throws when it can't be read. */
+  /**
+   * The saved store, or undefined when there is none yet. On first start it imports the POC's
+   * `store.json` when there is one. A corrupt file is replaced by the newest valid backup. Throws
+   * when it can't be read and there is no backup.
+   */
   load(): Promise<Store | undefined>
   /** Saves the whole store. */
   save(store: Store): Promise<void>
@@ -24,10 +31,7 @@ export interface StoreBackend {
   watch(onChange: (store: Store) => void): () => void
 }
 
-/**
- * The stored text as a schema-4 store. T02.03 replaces this with `migrate()`, which also opens older
- * files; until then anything else is refused rather than overwritten.
- */
+/** The stored text as a schema-4 store, migrated if it is older (T02.03). */
 export function parseStore(text: string): Store {
   let raw: unknown
   try {
@@ -35,12 +39,9 @@ export function parseStore(text: string): Store {
   } catch (e) {
     // V8's message can quote the text around the error, which may be Juan's notes: keep only where it is.
     const at = /\(line \d+ column \d+\)/.exec((e as Error).message)
-    throw new Error(`${STORE_FILE} is not valid JSON${at ? ` ${at[0]}` : ''}`)
+    throw new StoreFormatError(`${STORE_FILE} is not valid JSON${at ? ` ${at[0]}` : ''}`)
   }
-  const version = (raw as { schemaVersion?: unknown } | null)?.schemaVersion
-  if (typeof raw !== 'object' || raw === null || Array.isArray(raw) || version !== 4)
-    throw new Error(`${STORE_FILE} is not a schema-4 store (schemaVersion ${JSON.stringify(version)})`)
-  return raw as Store
+  return migrate(raw)
 }
 
 export interface FileBackendOptions {
@@ -57,31 +58,77 @@ export function fileBackend(dataDir: string, { now = () => new Date(), log = con
   assertInside(dataDir, backups)
   const writer = createStoreWriter(file)
 
+  async function save(store: Store) {
+    await fs.mkdir(dataDir, { recursive: true })
+    const text = await writer.write(store)
+    const at = now()
+    try {
+      await writeBackup(backups, text, at)
+      await pruneBackups(backups, at)
+    } catch (e) {
+      log(`Command Center could not update the backups in ${backups}: ${(e as Error).message}`)
+    }
+  }
+
+  /** First start: the POC's store.json becomes cc-store.json. store.json itself is only read. */
+  async function importPoc(): Promise<Store | undefined> {
+    const source = path.join(dataDir, POC_FILE)
+    let raw: unknown
+    try {
+      raw = JSON.parse(await fs.readFile(source, 'utf8'))
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code !== 'ENOENT') log(`${source} could not be imported: ${e instanceof SyntaxError ? 'not valid JSON' : (e as Error).message}. Starting empty.`)
+      return undefined
+    }
+    if (!isPocStore(raw)) {
+      log(`${source} is not a Command Center prototype store, so it was not imported.`)
+      return undefined
+    }
+    const store = migrate(raw, now().getTime())
+    store.meta.importedPocAt = now().getTime()
+    await save(store)
+    return store
+  }
+
+  /** `cc-store.json` can't be read: keep it as `cc-store.corrupt-<time>.json` and go back to the newest valid backup. */
+  async function recover(reason: Error): Promise<Store> {
+    for (const name of await newestBackups(backups)) {
+      let store: Store
+      try {
+        store = parseStore(await fs.readFile(path.join(backups, name), 'utf8'))
+      } catch {
+        continue
+      }
+      const kept = path.join(dataDir, `cc-store.corrupt-${now().toISOString().replace(/[:.]/g, '-')}.json`)
+      await fs.rename(file, kept)
+      log(`${file} could not be loaded (${reason.message}). Kept it as ${kept} and restored the backup ${name}.`)
+      await save(store)
+      return store
+    }
+    throw reason
+  }
+
   return {
     async load() {
       let text: string
       try {
         text = await fs.readFile(file, 'utf8')
       } catch (e) {
-        if ((e as NodeJS.ErrnoException).code === 'ENOENT') return undefined
+        if ((e as NodeJS.ErrnoException).code === 'ENOENT') return importPoc()
         throw e
       }
-      const store = parseStore(text)
+      let store: Store
+      try {
+        store = parseStore(text)
+      } catch (e) {
+        if (!(e instanceof StoreFormatError)) throw e
+        return recover(e)
+      }
       writer.settle(hashText(text))
       return store
     },
 
-    async save(store) {
-      await fs.mkdir(dataDir, { recursive: true })
-      const text = await writer.write(store)
-      const at = now()
-      try {
-        await writeBackup(backups, text, at)
-        await pruneBackups(backups, at)
-      } catch (e) {
-        log(`Command Center could not update the backups in ${backups}: ${(e as Error).message}`)
-      }
-    },
+    save,
 
     watch(onChange) {
       return watchStoreFile(file, {
