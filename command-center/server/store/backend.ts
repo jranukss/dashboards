@@ -33,7 +33,9 @@ export function parseStore(text: string): Store {
   try {
     raw = JSON.parse(text)
   } catch (e) {
-    throw new Error(`${STORE_FILE} is not valid JSON (${(e as Error).message})`)
+    // V8's message can quote the text around the error, which may be Juan's notes: keep only where it is.
+    const at = /\(line \d+ column \d+\)/.exec((e as Error).message)
+    throw new Error(`${STORE_FILE} is not valid JSON${at ? ` ${at[0]}` : ''}`)
   }
   const version = (raw as { schemaVersion?: unknown } | null)?.schemaVersion
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw) || version !== 4)
@@ -54,8 +56,6 @@ export function fileBackend(dataDir: string, { now = () => new Date(), log = con
   assertInside(dataDir, file)
   assertInside(dataDir, backups)
   const writer = createStoreWriter(file)
-  /** Hash of the content we last loaded, so the watcher doesn't reload the same edit twice. */
-  let loaded: string | undefined
 
   return {
     async load() {
@@ -67,7 +67,7 @@ export function fileBackend(dataDir: string, { now = () => new Date(), log = con
         throw e
       }
       const store = parseStore(text)
-      loaded = hashText(text)
+      writer.settle(hashText(text))
       return store
     },
 
@@ -85,7 +85,7 @@ export function fileBackend(dataDir: string, { now = () => new Date(), log = con
 
     watch(onChange) {
       return watchStoreFile(file, {
-        isKnown: (hash) => hash === loaded || writer.isOwn(hash),
+        isKnown: (hash) => writer.isExpected(hash),
         onChange(text, hash) {
           let store: Store
           try {
@@ -94,7 +94,8 @@ export function fileBackend(dataDir: string, { now = () => new Date(), log = con
             log(`${file} changed on disk but was not loaded: ${(e as Error).message}. Keeping the data in memory.`)
             return
           }
-          loaded = hash
+          // The edit is what the file holds now, so a second event for it doesn't reload again.
+          writer.settle(hash)
           onChange(store)
         },
         onError: (e) => log(`Command Center stopped watching ${file}: ${e.message}`),

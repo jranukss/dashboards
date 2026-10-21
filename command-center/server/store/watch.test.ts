@@ -1,9 +1,9 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { afterAll, afterEach, describe, expect, it } from 'vitest'
 import type { Store as StoreData } from '../../shared/model.ts'
-import { STORE_FILE, fileBackend } from './backend.ts'
+import { BACKUPS_DIR, STORE_FILE, fileBackend, parseStore } from './backend.ts'
 import { openStore } from './store.ts'
 import type { Store, StoreChange } from './store.ts'
 
@@ -74,6 +74,41 @@ describe('hand edits (T02.02 AC 4)', () => {
     expect(store.get().projects[0].rev).toBe(3)
   })
 
+  it('reloads a restored backup of an earlier save (CR02.02-01)', async () => {
+    const { store, file, reloads } = await setup()
+    for (const name of ['A', 'B', 'C']) {
+      store.apply((d) => void (d.projects = [{ ...handProject, name }]))
+      await store.flush()
+    }
+    const backups = path.join(path.dirname(file), BACKUPS_DIR)
+    const holdingA = readdirSync(backups).find((f) => readFileSync(path.join(backups, f), 'utf8').includes('"name": "A"'))
+    expect(holdingA).toBeDefined()
+    copyFileSync(path.join(backups, holdingA!), file)
+    await within(1000, () => store.get().projects[0].name === 'A')
+    expect(reloads()).toHaveLength(1)
+  })
+
+  it('reloads the file put back to what it held at startup (CR02.02-01)', async () => {
+    const { store, file } = await setup()
+    const startup = readFileSync(file, 'utf8')
+    store.apply((d) => void d.projects.push({ ...handProject }))
+    await store.flush()
+    writeFileSync(file, startup)
+    await within(1000, () => store.get().projects.length === 0)
+  })
+
+  it('logs where an invalid hand edit is broken, never its text (CR02.02-02)', async () => {
+    const { store, file, logs, reloads } = await setup()
+    handEdit(file, (d) => d.projects.push({ ...handProject }))
+    await within(1000, () => store.get().projects.length === 1)
+    // An unquoted word, the typo V8 quotes in its message.
+    writeFileSync(file, readFileSync(file, 'utf8').replace('"By hand"', 'Bysecretword hand'))
+    await within(1000, () => logs.length > 0)
+    expect(logs[0]).toMatch(/cc-store\.json is not valid JSON/)
+    expect(logs[0]).not.toContain('secret')
+    expect(reloads()).toHaveLength(1)
+  })
+
   it('ignores a hand edit that is not valid JSON and keeps the data (negative)', async () => {
     const { store, file, logs, reloads } = await setup()
     store.apply((d) => void d.projects.push({ ...handProject }))
@@ -84,6 +119,13 @@ describe('hand edits (T02.02 AC 4)', () => {
     expect(logs[0]).not.toContain('"projects"')
     expect(reloads()).toEqual([])
     expect(store.get().projects).toHaveLength(1)
+  })
+})
+
+describe('parseStore', () => {
+  it('reports the line and column of a syntax error, never the text around it (CR02.02-02)', () => {
+    expect(() => parseStore('{"a": 1,\n "b" 2}')).toThrow(/^cc-store\.json is not valid JSON \(line 2 column 6\)$/)
+    expect(() => parseStore('{"details": hello world}')).toThrow(/^cc-store\.json is not valid JSON$/)
   })
 })
 

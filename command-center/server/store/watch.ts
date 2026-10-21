@@ -2,7 +2,7 @@
  * Noticing hand edits of the store file (R-DATA-3, ADR-002). The folder is watched rather than the
  * file, because an atomic write replaces the file and a watch on the old one would go quiet. Events
  * are gathered for a moment (Windows reports one write as several), then the file is read and hashed;
- * a hash the caller already knows (our own write, or what we last loaded) is not a change.
+ * a hash the caller expects (our last write, the one in progress, or what we last loaded) is not a change.
  */
 import { watch as fsWatch, promises as fs } from 'node:fs'
 import path from 'node:path'
@@ -11,7 +11,7 @@ import { hashText } from './persist.ts'
 export const SETTLE_MS = 30
 
 export interface WatchOptions {
-  /** True for content we wrote or loaded ourselves. */
+  /** True for what the file should hold now: our own write, or what we last loaded. */
   isKnown(hash: string): boolean
   onChange(text: string, hash: string): void
   /** The watch itself failed (the folder was removed, for example). */

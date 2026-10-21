@@ -59,18 +59,30 @@ describe('a kill during a save (T02.02 AC 2)', () => {
 })
 
 describe('createStoreWriter', () => {
-  it('writes the whole store and knows the hash of its recent writes', async () => {
+  it('expects only the last finished write on disk, so an older write is a change (CR02.02-01)', async () => {
     const file = path.join(root, 'writer.json')
     const writer = createStoreWriter(file)
     const texts: string[] = []
-    for (let i = 0; i < 6; i++) texts.push(await writer.write({ ...emptyStore(), meta: { lastProjectId: `p-${i}` } }))
-    expect(readFileSync(file, 'utf8')).toBe(texts[5])
-    expect(texts[5]).toBe(serializeStore({ ...emptyStore(), meta: { lastProjectId: 'p-5' } }))
-    expect(writer.isOwn(hashText(texts[5]))).toBe(true)
-    expect(writer.isOwn(hashText(texts[1]))).toBe(true)
-    // Only the last few count, and a hand edit never does (negative).
-    expect(writer.isOwn(hashText(texts[0]))).toBe(false)
-    expect(writer.isOwn(hashText('{"schemaVersion":4}'))).toBe(false)
+    for (let i = 0; i < 3; i++) texts.push(await writer.write({ ...emptyStore(), meta: { lastProjectId: `p-${i}` } }))
+    expect(readFileSync(file, 'utf8')).toBe(texts[2])
+    expect(texts[2]).toBe(serializeStore({ ...emptyStore(), meta: { lastProjectId: 'p-2' } }))
+    expect(writer.isExpected(hashText(texts[2]))).toBe(true)
+    // A restored backup and a hand edit are both changes (negative).
+    expect(writer.isExpected(hashText(texts[1]))).toBe(false)
+    expect(writer.isExpected(hashText('{"schemaVersion":4}'))).toBe(false)
+  })
+
+  it('expects the write in progress too, and what was loaded until a write replaces it', async () => {
+    const file = path.join(root, 'pending.json')
+    const writer = createStoreWriter(file)
+    writer.settle(hashText('loaded'))
+    expect(writer.isExpected(hashText('loaded'))).toBe(true)
+    const store = { ...emptyStore(), meta: { lastProjectId: 'p-pending' } }
+    const writing = writer.write(store)
+    expect(writer.isExpected(hashText(serializeStore(store)))).toBe(true)
+    expect(writer.isExpected(hashText('loaded'))).toBe(true)
+    await writing
+    expect(writer.isExpected(hashText('loaded'))).toBe(false)
   })
 })
 
@@ -116,6 +128,19 @@ describe('createSaveQueue', () => {
     await queue.flush()
     expect(calls).toBe(2)
     expect(errors).toEqual([new Error('disk full')])
+  })
+
+  it('saving() is true only while a save runs', async () => {
+    let release = () => {}
+    const queue = createSaveQueue(() => new Promise<void>((resolve) => (release = resolve)), () => undefined, 10)
+    expect(queue.saving()).toBe(false)
+    queue.schedule()
+    expect(queue.saving()).toBe(false)
+    await sleep(40)
+    expect(queue.saving()).toBe(true)
+    release()
+    await queue.flush()
+    expect(queue.saving()).toBe(false)
   })
 
   it('cancel drops a save that has not started', async () => {

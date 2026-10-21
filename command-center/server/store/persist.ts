@@ -1,15 +1,13 @@
 /**
- * Writing the store to disk (ADR-002, R-DATA-5): the whole file through `writeFileAtomic`, remembering
- * the content hash of our recent writes so the watcher can tell them from hand edits, and a debounced
- * save queue that never runs two writes at once.
+ * Writing the store to disk (ADR-002, R-DATA-5): the whole file through `writeFileAtomic`, knowing the
+ * content hash the file should have now so the watcher can tell our writes from hand edits, and a
+ * debounced save queue that never runs two writes at once.
  */
 import { createHash } from 'node:crypto'
 import type { Store } from '../../shared/model.ts'
 import { writeFileAtomic } from '../host/files.ts'
 
 export const SAVE_DELAY_MS = 50
-/** A watcher event can arrive after the next write started, so a few recent hashes count as ours. */
-const OWN_HASHES = 5
 
 export const hashText = (text: string) => createHash('sha256').update(text).digest('hex')
 
@@ -18,22 +16,37 @@ export const serializeStore = (store: Store) => JSON.stringify(store, null, 1) +
 export interface StoreWriter {
   /** Writes the whole store and returns the text written. */
   write(store: Store): Promise<string>
-  /** Whether `hash` is the content of one of our recent writes. */
-  isOwn(hash: string): boolean
+  /**
+   * Whether `hash` is what the file should hold now: our last finished write (or what was last
+   * loaded, see `settle`), or the write in progress. Anything else, including an older write such as
+   * a restored backup, is a change.
+   */
+  isExpected(hash: string): boolean
+  /** Records content read from the file as what it holds now. */
+  settle(hash: string): void
 }
 
 export function createStoreWriter(file: string): StoreWriter {
-  const recent: string[] = []
+  let settled: string | undefined
+  let pending: string | undefined
   return {
     async write(store) {
       const text = serializeStore(store)
-      // Remembered before the rename, so the watcher never sees our file before it knows the hash.
-      recent.push(hashText(text))
-      if (recent.length > OWN_HASHES) recent.shift()
-      await writeFileAtomic(file, text)
+      // Known before the rename, so the watcher never sees our file before it knows the hash.
+      const hash = hashText(text)
+      pending = hash
+      try {
+        await writeFileAtomic(file, text)
+        settled = hash
+      } finally {
+        pending = undefined
+      }
       return text
     },
-    isOwn: (hash) => recent.includes(hash),
+    isExpected: (hash) => hash === settled || hash === pending,
+    settle(hash) {
+      settled = hash
+    },
   }
 }
 
@@ -44,15 +57,22 @@ export interface SaveQueue {
   flush(): Promise<void>
   /** Drops a scheduled save that has not started. */
   cancel(): void
+  /** Whether a save is writing right now. */
+  saving(): boolean
 }
 
 /** `save` always writes the latest state, so coalescing calls loses nothing. Saves run one at a time. */
 export function createSaveQueue(save: () => Promise<void>, onError: (error: unknown) => void, delayMs = SAVE_DELAY_MS): SaveQueue {
   let timer: ReturnType<typeof setTimeout> | undefined
   let running: Promise<void> = Promise.resolve()
+  let active = 0
   const run = () => {
     timer = undefined
-    running = running.then(save).catch(onError)
+    active++
+    running = running
+      .then(save)
+      .catch(onError)
+      .finally(() => void active--)
   }
   return {
     schedule() {
@@ -69,5 +89,6 @@ export function createSaveQueue(save: () => Promise<void>, onError: (error: unkn
       clearTimeout(timer)
       timer = undefined
     },
+    saving: () => active > 0,
   }
 }

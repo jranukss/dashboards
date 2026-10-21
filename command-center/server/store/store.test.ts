@@ -4,6 +4,7 @@ import path from 'node:path'
 import { afterAll, afterEach, describe, expect, it } from 'vitest'
 import type { Project, Store as StoreData, Task } from '../../shared/model.ts'
 import { BACKUPS_DIR, STORE_FILE, fileBackend } from './backend.ts'
+import type { StoreBackend } from './backend.ts'
 import { emptyStore, openStore } from './store.ts'
 import type { Store, StoreChange } from './store.ts'
 
@@ -149,5 +150,52 @@ describe('apply', () => {
     store.apply((d) => void d.tasks.push(task('t-later')))
     await new Promise((resolve) => setTimeout(resolve, 300))
     expect(readFile(dataDir).tasks.map((t) => t.id)).toEqual(['t-later'])
+  })
+})
+
+describe('reload during a save (CR02.02-03)', () => {
+  it('saves the reloaded data again after a save that was already writing', async () => {
+    const saved: StoreData[] = []
+    let release = () => {}
+    let reload: (store: StoreData) => void = () => {}
+    const backend: StoreBackend = {
+      load: async () => emptyStore(),
+      save: (store) => {
+        saved.push(structuredClone(store))
+        return new Promise<void>((resolve) => (release = resolve))
+      },
+      watch: (onChange) => ((reload = onChange), () => undefined),
+    }
+    const store = await openStore(backend)
+    opened.push(store)
+    store.apply((d) => void d.tasks.push(task('t-mine')))
+    await new Promise((resolve) => setTimeout(resolve, 80)) // the save is now writing
+    expect(saved).toHaveLength(1)
+
+    reload({ ...emptyStore(), projects: [project('p-hand')] })
+    release()
+    await new Promise((resolve) => setTimeout(resolve, 80))
+    release()
+    await store.flush()
+
+    expect(saved).toHaveLength(2)
+    expect(saved[1].projects.map((p) => p.id)).toEqual(['p-hand'])
+    expect(saved[1].tasks).toEqual([])
+  })
+
+  it('does not save a reload when no save is writing (negative)', async () => {
+    let saves = 0
+    let reload: (store: StoreData) => void = () => {}
+    const backend: StoreBackend = {
+      load: async () => emptyStore(),
+      save: async () => void saves++,
+      watch: (onChange) => ((reload = onChange), () => undefined),
+    }
+    const store = await openStore(backend)
+    opened.push(store)
+    reload({ ...emptyStore(), projects: [project('p-hand')] })
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    await store.flush()
+    expect(saves).toBe(0)
   })
 })

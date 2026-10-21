@@ -91,8 +91,10 @@ export async function openStore(backend: StoreBackend, { onSaveError = (e) => co
   const queue = createSaveQueue(() => backend.save(state), onSaveError)
 
   const unwatch = backend.watch((next) => {
-    // The file is now the truth; a save still waiting would only write it back.
+    // The file is now the truth. A save still waiting would only write it back; one already writing
+    // will finish with the old data over the edit, so the edit is saved again after it.
     queue.cancel()
+    if (queue.saving()) queue.schedule()
     bumpAll(state.projects, next.projects)
     bumpAll(state.tasks, next.tasks)
     state = next
