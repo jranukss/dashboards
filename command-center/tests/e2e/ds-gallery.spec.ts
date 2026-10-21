@@ -133,3 +133,140 @@ test('T03.02 an overflowing Tag is cut with an ellipsis and keeps its full text 
   expect(await text.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true)
   await expect(page.locator('#ds-tag .cc-tag[title]')).toHaveAttribute('title', 'docs/architecture/decisions/CLAUDE.md')
 })
+
+// The T03.03 atoms.
+const inputSections = ['textinput', 'textarea', 'select', 'swatch', 'dateinput', 'skeleton']
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`T03.03 input atom sections in ${colorScheme} have no axe violations`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme })
+    await open(page)
+    await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme)
+    for (const s of inputSections) {
+      await expect(page.locator(`#ds-${s}`)).toBeVisible()
+      const results = await new AxeBuilder({ page }).include(`#ds-${s}`).analyze()
+      expect(results.violations, `#ds-${s}`).toEqual([])
+    }
+  })
+}
+
+const danger = (page: Page) =>
+  page.evaluate(() => {
+    const probe = document.createElement('span')
+    probe.style.color = 'var(--danger)'
+    document.body.append(probe)
+    const c = getComputedStyle(probe).color
+    probe.remove()
+    return c
+  })
+
+test('T03.03 the invalid TextInput, TextArea, Select and DateInput have aria-invalid and the danger border', async ({ page }) => {
+  await open(page)
+  const red = await danger(page)
+  for (const name of ['Project name', 'Instructions', 'Client', 'Due (invalid)']) {
+    const control = page.getByLabel(name, { exact: true })
+    await expect(control).toHaveAttribute('aria-invalid', 'true')
+    await expect(control).toHaveCSS('border-top-color', red)
+  }
+  const title = page.getByLabel('Project name', { exact: true })
+  await title.fill('Acme')
+  await expect(title).toHaveAttribute('aria-invalid', 'true')
+  await expect(page.getByLabel('Title', { exact: true })).not.toHaveAttribute('aria-invalid')
+})
+
+test('T03.03 inputs, Select, Swatch and Clear show the 2 px focus ring; inputs and swatches are 44 px', async ({ page }) => {
+  await open(page)
+  const targets = [
+    page.getByLabel('Title', { exact: true }),
+    page.getByLabel('Details', { exact: true }),
+    page.getByLabel('Move to', { exact: true }),
+    page.getByRole('radio', { name: 'Teal' }),
+    page.getByLabel('Due', { exact: true }),
+    page.locator('#ds-dateinput').getByRole('button', { name: 'Clear due date' }).first(),
+  ]
+  for (const t of targets) {
+    await t.focus()
+    await page.keyboard.press('Shift+Tab')
+    await page.keyboard.press('Tab')
+    await expect(t).toBeFocused()
+    await expect(t).toHaveCSS('outline-style', 'solid')
+    await expect(t).toHaveCSS('outline-width', '2px')
+  }
+  for (const t of [targets[0], targets[2], targets[3], targets[4]]) expect((await t.boundingBox())!.height).toBe(44)
+  expect((await targets[3].boundingBox())!.width).toBe(44)
+})
+
+test('T03.03 the selected Swatch shows the ring and the check; Space moves the choice', async ({ page }) => {
+  await open(page)
+  const teal = page.getByRole('radio', { name: 'Teal' })
+  const rose = page.getByRole('radio', { name: 'Rose' })
+  await expect(teal).toHaveAttribute('aria-checked', 'true')
+  expect(await teal.evaluate((el) => getComputedStyle(el).boxShadow)).toMatch(/0px 0px 0px 2px.*0px 0px 0px 4px/)
+  await expect(teal.locator('svg')).toBeVisible()
+  await expect(rose).toHaveCSS('box-shadow', 'none')
+  await rose.focus()
+  await page.keyboard.press('Space')
+  await expect(rose).toHaveAttribute('aria-checked', 'true')
+  await expect(teal).toHaveAttribute('aria-checked', 'false')
+  await expect(teal).toHaveCSS('box-shadow', 'none')
+  await expect(page.locator('#ds-swatch')).toContainText('selected: rose')
+  const archived = page.getByRole('radiogroup', { name: 'Color (archived)' }).getByRole('radio')
+  for (const r of await archived.all()) await expect(r).toBeDisabled()
+})
+
+test('T03.03 DateInput: picking a date and pressing Clear due date empties it; with no date Clear is disabled (AC 5)', async ({ page }) => {
+  await open(page)
+  const due = page.getByLabel('Due', { exact: true })
+  const clear = page.locator('#ds-dateinput').getByRole('button', { name: 'Clear due date' }).first()
+  await expect(due).toHaveAttribute('type', 'date')
+  await due.fill('2026-11-05')
+  await expect(page.locator('#ds-dateinput')).toContainText('value: 2026-11-05')
+  await expect(clear).toBeEnabled()
+  await clear.click()
+  await expect(due).toHaveValue('')
+  await expect(clear).toBeDisabled()
+  await expect(due).toBeFocused()
+  await expect(page.locator('#ds-dateinput')).toContainText('value: none')
+  // Typed with the keyboard, in the native field's own order (Chromium, en-US: month, day, year).
+  await due.focus()
+  await page.keyboard.type('12252026')
+  await expect(due).toHaveValue('2026-12-25')
+  await expect(clear).toBeEnabled()
+  const empty = page.getByLabel('Due date', { exact: true })
+  await expect(empty).toHaveValue('')
+  await expect(empty.locator('xpath=..').getByRole('button', { name: 'Clear due date' })).toBeDisabled()
+  const archived = page.getByLabel('Due (archived)', { exact: true })
+  await expect(archived).toBeDisabled()
+  await expect(archived.locator('xpath=..').getByRole('button', { name: 'Clear due date' })).toBeDisabled()
+})
+
+test('T03.03 TextArea and TextInput overflow scroll inside; the new tokens hold their values', async ({ page }) => {
+  await open(page)
+  const area = page.getByLabel('Long details', { exact: true })
+  expect(await area.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true)
+  const path = page.getByLabel('Folder path', { exact: true })
+  expect(await path.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true)
+  await expect(area).toHaveCSS('padding-top', '10px')
+  await expect(page.locator('#ds-skeleton .cc-skel').nth(1)).toHaveCSS('row-gap', '8px')
+})
+
+test('T03.03 Skeleton shimmers 3 × 1.6 s and is hidden inside a busy region', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await open(page)
+  const region = page.getByRole('region', { name: 'Loading tasks' })
+  await expect(region).toHaveAttribute('aria-busy', 'true')
+  for (const skel of await region.locator('.cc-skel').all()) await expect(skel).toHaveAttribute('aria-hidden', 'true')
+  const bar = region.locator('.cc-skel__bar').first()
+  await expect(bar).toHaveCSS('animation-name', 'cc-skel')
+  await expect(bar).toHaveCSS('animation-duration', '1.6s')
+  await expect(bar).toHaveCSS('animation-iteration-count', '3')
+})
+
+test('T03.03 under reduced motion no Skeleton shimmers (negative)', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await open(page)
+  const bars = page.locator('#ds-skeleton .cc-skel__bar')
+  await expect(bars.first()).toBeVisible()
+  expect(await bars.count()).toBeGreaterThan(4)
+  for (const bar of await bars.all()) await expect(bar).toHaveCSS('animation-name', 'none')
+})

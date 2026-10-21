@@ -31,4 +31,8 @@
 .ds-gallery__pair { display: inline-flex; align-items: center; gap: var(--space-2); }
 .ds-gallery__narrow { display: flex; width: calc(var(--space-14) * 3); max-width: 100%; }
 .ds-gallery__foot { width: 100%; max-width: var(--drawer-width); padding: var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); }
+.ds-gallery__field, .ds-gallery__skel { display: flex; flex-direction: column; width: calc(var(--space-14) * 6); max-width: 100%; }
+.ds-gallery__field { gap: var(--space-1-5); }
+.ds-gallery__specimen:has(> .ds-gallery__field) { align-items: flex-start; }
+.ds-gallery__skel { gap: var(--space-3); }
 @media (max-width: 767px) { .ds-gallery { padding: var(--space-4); } }
