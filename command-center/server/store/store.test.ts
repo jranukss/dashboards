@@ -64,10 +64,11 @@ describe('first start (T02.02 AC 1)', () => {
     expect(store.get().projects.map((p) => p.id)).toEqual(['p-kept'])
   })
 
-  it('refuses a file it cannot read and leaves it untouched (negative)', async () => {
+  it('refuses a file it cannot read, with no backup to go back to, and leaves it untouched (negative)', async () => {
     for (const text of ['{ "schemaVersion": 4, "projects": [', JSON.stringify({ projects: [] }), JSON.stringify({ ...emptyStore(), schemaVersion: 3 })]) {
       const dataDir = newDataDir()
       await open(dataDir)
+      rmSync(path.join(dataDir, 'backups'), { recursive: true })
       const file = path.join(dataDir, STORE_FILE)
       writeFileSync(file, text)
       await expect(openStore(fileBackend(dataDir))).rejects.toThrow(/cc-store\.json is not/)
