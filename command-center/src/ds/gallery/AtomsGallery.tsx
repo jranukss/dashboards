@@ -11,7 +11,7 @@ import { icons } from '../icons'
 import { projectColors, STATUSES } from '../model'
 
 /** One component's section: a heading and its states, each with a caption. */
-function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+export function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
     <section id={id} aria-labelledby={`${id}-title`} className="ds-gallery__component">
       <h2 id={`${id}-title`} className="title">{title}</h2>
@@ -20,7 +20,7 @@ function Section({ id, title, children }: { id: string; title: string; children:
   )
 }
 
-function State({ label, children }: { label: string; children: ReactNode }) {
+export function State({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="ds-gallery__state">
       <span className="caption ds-gallery__label">{label}</span>
