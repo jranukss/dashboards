@@ -161,3 +161,21 @@ Format:
 - Evidence: probe output in the T07.01 ticket's QA round 1 section
 - Suggested severity: minor
 - Status: open
+
+### BUG-017 · Combobox: with a scrolling list, Tab moves focus into the listbox instead of leaving the field
+- Found on: T03.04 (QA round 1)
+- Steps: 1. In the T03.04 worktree's `command-center/`, `npm run dev -- --port 5293`, open `http://127.0.0.1:5293/__ds` (localStorage cleared). 2. Click the "Project (40)" Combobox (`#ds-cb-many`) so the list opens (it scrolls, 264 px high). 3. Press Tab. 4. Press Tab again.
+- Expected: Tab leaves the field in one press and closes the list (like the 6-option Combobox, whose list does not scroll).
+- Actual: the first Tab puts focus on the `listbox` element itself (`#ds-cb-many-list`, no tabindex, no `aria-activedescendant`; Chromium makes a scrolling box keyboard focusable) while the list stays open and `aria-expanded="true"`; the second Tab closes it and moves on. A keyboard or screen-reader user gets an extra Tab stop on a listbox with no active option. A fix could be `tabindex="-1"` on the listbox.
+- Evidence: observed values in the T03.04 ticket's QA round 1 section
+- Suggested severity: minor
+- Status: open
+
+### BUG-018 · Button colour transitions (0.15 s) still run under reduced motion
+- Found on: T03.04 (QA round 1)
+- Steps: 1. `http://127.0.0.1:5293/__ds` in the T03.04 worktree, emulate `prefers-reduced-motion: reduce`. 2. In the Menu section read `getComputedStyle` of the `.cc-btn` triggers ("More actions", "Weekly options").
+- Expected: no motion in the section (test plan step 8).
+- Actual: no `animation` anywhere, but the `.cc-btn` atom (T03.02) has `transition-duration: 0.15s` on three properties. It is a short colour fade, not movement, so it is only cosmetic; flagged because the rule says reduced motion means none.
+- Evidence: observed values in the T03.04 ticket's QA round 1 section
+- Suggested severity: minor
+- Status: open
