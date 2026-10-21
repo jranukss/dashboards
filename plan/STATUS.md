@@ -1,11 +1,13 @@
 # Status
 
-2026-10-21 · 81 tickets in 13 epics · todo 61 · in-progress 2 · in-code-review 0 · in-qa 0 · in-review 1 · blocked 0 · done 17 · open bugs 18
+2026-10-21 · 81 tickets in 13 epics · todo 61 · in-progress 2 · in-code-review 0 · in-qa 0 · in-review 0 · blocked 0 · done 18 · open bugs 18
 
 Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done. Rules in `README.md`. The ticket files are the source of truth; rebuild this file from their `status:` lines when they disagree.
 
 ## Next up (dependencies all done)
 - [T02.08](epics/E02-data-store/T02.08-fixture-stores.md) Named fixture stores for the engineer and QA
+- [T03.05](epics/E03-design-system-port/T03.05-molecules-2.md) Molecules: StatTile, StatusBar, MeetingRow, DueRow, EmptyState, CommandTrigger
+- [T03.06](epics/E03-design-system-port/T03.06-molecules-3.md) Molecules: TaskCard, ChatMessage, Toast
 - [T07.02](epics/E07-claude-sessions/T07.02-desktop-records-and-linker.md) Desktop session records, the live registry and session linking
 
 ## In progress (senior-engineer)
@@ -20,7 +22,7 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 
 ## Waiting for Juan
 In review (approve, then the main thread merges `ticket/<id>` into `v1`):
-- [T03.04](epics/E03-design-system-port/T03.04-molecules-1.md) Molecules: Field, Segmented, SwatchGroup, Combobox, Menu, Tabs, NavItem · `ticket/T03.04` · QA passed round 1
+- None.
 
 Questions and requests:
 - Open questions: none (TQ-001 to TQ-003 answered 2026-10-19).
@@ -68,7 +70,7 @@ Questions and requests:
 | [T03.01](epics/E03-design-system-port/T03.01-tokens-styles-fonts-theme.md) | Tokens, styles, fonts and theme | done | 0 | T01.01 | 2026-10-20 |
 | [T03.02](epics/E03-design-system-port/T03.02-atoms-1.md) | Atoms: Icon, Button, IconButton, StatusBadge, Tag, ColorDot, LiveDot, Kbd | done | 1 | T03.01 | 2026-10-20 |
 | [T03.03](epics/E03-design-system-port/T03.03-atoms-2.md) | Atoms: TextInput, TextArea, Select, Swatch, DateInput, Skeleton | done | 2 | T03.01 | 2026-10-21 |
-| [T03.04](epics/E03-design-system-port/T03.04-molecules-1.md) | Molecules: Field, Segmented, SwatchGroup, Combobox, Menu, Tabs, NavItem | in-review | 0 | T03.02, T03.03 | 2026-10-21 |
+| [T03.04](epics/E03-design-system-port/T03.04-molecules-1.md) | Molecules: Field, Segmented, SwatchGroup, Combobox, Menu, Tabs, NavItem | done | 0 | T03.02, T03.03 | 2026-10-21 |
 | [T03.05](epics/E03-design-system-port/T03.05-molecules-2.md) | Molecules: StatTile, StatusBar, MeetingRow, DueRow, EmptyState, CommandTrigger | todo | 0 | T03.04 | 2026-10-19 |
 | [T03.06](epics/E03-design-system-port/T03.06-molecules-3.md) | Molecules: TaskCard, ChatMessage, Toast | todo | 0 | T03.04 | 2026-10-19 |
 | [T03.07](epics/E03-design-system-port/T03.07-organisms-1.md) | Organisms: Sidebar, PageHeader, ProjectCard, Banner | todo | 0 | T03.05 | 2026-10-19 |
