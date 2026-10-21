@@ -1,0 +1,116 @@
+/**
+ * Reading Claude Code's transcripts (`<home>/projects/<folder>/<session id>.jsonl`, R-CL-21) from the
+ * end only (R-OS-50), skipping any line that does not parse yet (R-OS-52). Ported from the POC's
+ * `readTranscript` and `describeTool` (architecture §5.1).
+ */
+import { existsSync } from 'node:fs'
+import fs from 'node:fs/promises'
+import path from 'node:path'
+import { readTail } from '../host/files.ts'
+import { claudeHome } from '../host/paths.ts'
+
+/** How much of the end of a transcript is read on each poll. */
+export const TAIL_BYTES = 192 * 1024
+
+export interface TranscriptInfo {
+  /** What Claude is doing now, e.g. "Editing calc.py"; undefined before its first step. */
+  activity?: string
+  /** The last text Claude wrote, trimmed. */
+  lastText?: string
+  /** Claude's last entry is text with no tool call or user entry after it: it handed the turn back. */
+  endedTurn: boolean
+  /** The session runs in the Claude desktop app. */
+  desktop: boolean
+  /** When the file last changed, in epoch milliseconds. */
+  lastActivityAt: number
+  /** Tool calls seen in the part that was read. */
+  turns: number
+}
+
+const SESSION_ID = /^[\w-]{1,128}$/
+const transcriptPaths = new Map<string, string>()
+
+/** The transcript file for a session id under Claude's home, or undefined until Claude has saved it. Paths are cached. */
+export async function findTranscript(id: string, home: string = claudeHome().path): Promise<string | undefined> {
+  if (!SESSION_ID.test(id)) return undefined
+  const key = path.join(home, id)
+  const cached = transcriptPaths.get(key)
+  if (cached && existsSync(cached)) return cached
+  const root = path.join(home, 'projects')
+  for (const dir of await fs.readdir(root).catch(() => [] as string[])) {
+    const file = path.join(root, dir, `${id}.jsonl`)
+    if (existsSync(file)) {
+      transcriptPaths.set(key, file)
+      return file
+    }
+  }
+  transcriptPaths.delete(key)
+}
+
+/** A short line for a tool call: "Reading calc.py", "Running npm test". */
+export function describeTool(name: string, input: Record<string, unknown> = {}): string {
+  // win32 basename splits on both separators, so a Windows path reads the same on every platform.
+  const file = typeof input.file_path === 'string' ? path.win32.basename(input.file_path) : undefined
+  switch (name) {
+    case 'Read':
+      return `Reading ${file ?? 'a file'}`
+    case 'Edit':
+    case 'MultiEdit':
+    case 'Write':
+      return `Editing ${file ?? 'a file'}`
+    case 'Bash':
+    case 'PowerShell':
+      return `Running ${String(input.command ?? '').split('\n')[0].slice(0, 48)}`
+    case 'Grep':
+    case 'Glob':
+      return `Searching for ${String(input.pattern ?? '').slice(0, 40)}`
+    case 'WebSearch':
+    case 'WebFetch':
+      return 'Searching the web'
+    default:
+      return `Using ${name}`
+  }
+}
+
+interface Entry {
+  type?: string
+  isMeta?: boolean
+  entrypoint?: string
+  message?: { content?: unknown }
+}
+
+interface Content {
+  type?: string
+  name?: string
+  input?: Record<string, unknown>
+  text?: string
+}
+
+/** The latest activity, the last text and whether Claude ended its turn, from the end of a transcript. */
+export async function readTranscriptTail(file: string): Promise<TranscriptInfo> {
+  const { mtimeMs } = await fs.stat(file)
+  const info: TranscriptInfo = { endedTurn: false, desktop: false, lastActivityAt: mtimeMs, turns: 0 }
+  for (const line of await readTail(file, TAIL_BYTES)) {
+    let entry: Entry
+    try {
+      entry = JSON.parse(line) as Entry
+    } catch {
+      continue
+    }
+    if (entry.entrypoint === 'claude-desktop') info.desktop = true
+    if (entry.type === 'user' && !entry.isMeta) info.endedTurn = false
+    if (entry.type !== 'assistant' || !Array.isArray(entry.message?.content)) continue
+    for (const c of entry.message.content as Content[]) {
+      if (c.type === 'tool_use' && typeof c.name === 'string') {
+        info.turns++
+        info.activity = describeTool(c.name, c.input)
+        info.endedTurn = false
+      } else if (c.type === 'text' && typeof c.text === 'string' && c.text.trim()) {
+        info.lastText = c.text.trim()
+        info.activity = 'Writing a reply'
+        info.endedTurn = true
+      }
+    }
+  }
+  return info
+}
