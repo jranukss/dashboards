@@ -98,6 +98,12 @@ describe('apply', () => {
     ])
   })
 
+  it('keeps a higher rev a returning record carries, so a stale client still gets a 409', async () => {
+    const store = await open(newDataDir())
+    store.apply((d) => void d.tasks.push({ ...task('t-back'), rev: 7 }, { ...task('t-new'), rev: 0 }))
+    expect(store.get().tasks.map((t) => t.rev)).toEqual([7, 1])
+  })
+
   it('reports deleted records and other changed fields', async () => {
     const store = await open(newDataDir())
     store.apply((d) => void d.tasks.push(task('t-gone')))
