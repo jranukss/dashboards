@@ -7,7 +7,7 @@ import { Swatch } from '../atoms/Swatch'
 import { TextArea } from '../atoms/TextArea'
 import { TextInput } from '../atoms/TextInput'
 import { projectColors, type ProjectColor } from '../model'
-import { Section, State } from './AtomsGallery'
+import { Section, State } from './parts'
 
 /** A visible label above the control, plus its hint or error: a stand-in for Field (T03.04). */
 function Labelled({ id, label, note, error, children }: { id: string; label: string; note?: string; error?: boolean; children: ReactNode }) {

@@ -35,3 +35,10 @@ test('T03.03 Skeleton width and height take CSS strings, and the class name is a
   expect(bars(container)[0].style.width).toBe('40%')
   expect(bars(container)[0].style.height).toBe('1rem')
 })
+
+test('T03.03 Skeleton falls back like bundle.js: lines 0 is one bar, width and height 0 use the defaults (CRT03.03-03)', () => {
+  const { container } = render(<Skeleton lines={0} width={0} height={0} />)
+  expect(bars(container)).toHaveLength(1)
+  expect(bars(container)[0].style.width).toBe('100%')
+  expect(bars(container)[0].style.height).toBe('12px')
+})
