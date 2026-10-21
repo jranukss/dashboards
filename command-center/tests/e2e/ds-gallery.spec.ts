@@ -225,6 +225,7 @@ test('T03.03 DateInput: picking a date and pressing Clear due date empties it; w
   await clear.click()
   await expect(due).toHaveValue('')
   await expect(clear).toBeDisabled()
+  await expect(due).toBeFocused()
   await expect(page.locator('#ds-dateinput')).toContainText('value: none')
   // Typed with the keyboard, in the native field's own order (Chromium, en-US: month, day, year).
   await due.focus()

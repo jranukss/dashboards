@@ -58,6 +58,20 @@ test('T03.03 a controlled DateInput empties on Clear and then disables Clear', a
   expect(clear).toBeDisabled()
 })
 
+test('T03.03 after Clear, focus moves to the date field instead of dropping to the page (QAT03.03-01)', async () => {
+  function Controlled() {
+    const [due, setDue] = useState('2026-10-23')
+    return <DateInput aria-label="Due" value={due} onChange={(e) => setDue(e.target.value)} onClear={() => setDue('')} />
+  }
+  const { container } = render(<Controlled />)
+  const clear = screen.getByRole('button', { name: 'Clear Due' })
+  clear.focus()
+  await userEvent.keyboard('{Enter}')
+  expect(dateInput(container)).toHaveValue('')
+  expect(clear).toBeDisabled()
+  expect(dateInput(container)).toHaveFocus()
+})
+
 test('T03.03 a defaultValue counts as a value; no onClear and no value shows no Clear', () => {
   const { container, rerender } = render(<DateInput defaultValue="2026-11-02" />)
   expect(dateInput(container)).toHaveValue('2026-11-02')
