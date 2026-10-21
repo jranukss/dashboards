@@ -134,3 +134,12 @@ Format:
 - Evidence: `kill.ts` output in the T02.02 ticket's QA round 1 section
 - Suggested severity: minor
 - Status: open
+
+### BUG-014 · DateInput: Clear is disabled while the date field still shows a partly typed date
+- Found on: T03.03 (QA round 1)
+- Steps: 1. In the T03.03 worktree's `command-center/`, `npm run dev -- --port 5295`, open `http://127.0.0.1:5295/__ds` with localStorage cleared. 2. Click the month segment of the first DateInput ("Due", value 2026-10-23). 3. Press Backspace.
+- Expected: either the whole date is still clearable with "Clear due date", or the field and the Clear button agree (a field showing date parts offers Clear).
+- Actual: the field shows `mm/23/2026`, but its value is `""` (Chromium reports a partial date as empty). So "Clear due date" is disabled and the gallery caption says "value: none". To get rid of the leftover day and year, you have to Backspace each segment. This follows the components.md rule "empty (Clear disabled)" and bundle.js, so it may be a design question (for example, check `validity.badInput` as well as the value).
+- Evidence: test-results/qa/T03.03/explore-date-partial-light.png (in the T03.03 worktree); the T03.03 ticket's QA round 1 section
+- Suggested severity: minor
+- Status: open
