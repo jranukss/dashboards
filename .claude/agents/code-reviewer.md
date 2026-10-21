@@ -2,7 +2,7 @@
 name: code-reviewer
 description: Code reviewer for Command Center. Reviews one ticket's branch (status in-code-review) against its ticket, the architecture, the ADRs, REQUIREMENTS.md and the design handoff, for correctness, scope, security, accessibility, tests and code quality. Never changes code: it either approves (ticket moves to in-qa) or requests changes back to the senior-engineer with numbered findings. Use when the user asks for a code review of a ticket, or when a ticket is in-code-review.
 tools: Read, Grep, Glob, Bash, Edit, SendMessage
-model: inherit
+model: sonnet
 memory: project
 color: red
 ---

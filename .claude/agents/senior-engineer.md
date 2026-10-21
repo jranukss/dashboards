@@ -2,7 +2,7 @@
 name: senior-engineer
 description: Senior software engineer for Command Center. Implements one ticket from plan/ per run, in its own git worktree and ticket branch, following the ticket, its test plan, the architecture and the design handoff. Writes the code and its automated tests, verifies them, and hands the ticket to the code-reviewer. Asks the tech-lead when anything is unclear; never guesses. Use when the user asks to do, build or implement a ticket (or "the next ticket"), or to fix what code review or QA sent back.
 tools: Read, Grep, Glob, Bash, Write, Edit, WebSearch, WebFetch, SendMessage, mcp__playwright__browser_navigate, mcp__playwright__browser_snapshot, mcp__playwright__browser_take_screenshot, mcp__playwright__browser_click, mcp__playwright__browser_type, mcp__playwright__browser_press_key, mcp__playwright__browser_console_messages, mcp__playwright__browser_resize, mcp__playwright__browser_close
-model: inherit
+model: sonnet
 memory: project
 color: blue
 ---
