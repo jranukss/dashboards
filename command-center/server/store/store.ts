@@ -55,7 +55,10 @@ type Rec = Project | Task
 
 const sameRecord = (a: Rec, b: Rec) => JSON.stringify({ ...a, rev: 0 }) === JSON.stringify({ ...b, rev: 0 })
 
-/** Bumps the rev of each record in `next` that is new or differs from `prev`; returns those and the ids that went. */
+/**
+ * Bumps the rev of each record in `next` that differs from `prev`; a new one gets rev 1, or the rev it
+ * carries when that is higher (a deleted task put back by Undo). Returns those and the ids that went.
+ */
 function diffRecords<T extends Rec>(prev: readonly T[], next: T[]): { changed: T[]; deleted: string[] } {
   const before = new Map(prev.map((r) => [r.id, r]))
   const changed: T[] = []
@@ -63,7 +66,7 @@ function diffRecords<T extends Rec>(prev: readonly T[], next: T[]): { changed: T
     const old = before.get(rec.id)
     before.delete(rec.id)
     if (old && sameRecord(old, rec)) continue
-    rec.rev = (old?.rev ?? 0) + 1
+    rec.rev = old ? old.rev + 1 : Math.max(1, rec.rev || 0)
     changed.push(rec)
   }
   return { changed, deleted: [...before.keys()] }

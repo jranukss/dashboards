@@ -17,6 +17,7 @@
  *
  * - GET  /api/machine        the machine report (R-OS-5, R-OS-6)
  * - POST /api/machine/check  check again (Settings → Machine)
+ * - POST /api/commands       one typed command on the store, `{type, payload, expect}` (ADR-003, T02.04)
  */
 import { spawn } from 'node:child_process'
 import type { ChildProcess } from 'node:child_process'
@@ -29,6 +30,7 @@ import { hostEnv } from './host/paths.ts'
 import { createRouter, send } from './http/router.ts'
 import type { RequestHandler, Route } from './http/router.ts'
 import { fileBackend } from './store/backend.ts'
+import { runCommand } from './store/commands/index.ts'
 import { openStore } from './store/store.ts'
 
 const CLAUDE = process.platform === 'win32' ? 'claude.exe' : 'claude'
@@ -490,6 +492,15 @@ export function createApp(config: AppConfig): App {
       handler: async ({ res }) => {
         const store = await opened
         return send(res, 200, { store: store.get(), rev: store.rev() })
+      },
+    },
+
+    {
+      method: 'POST',
+      path: '/api/commands',
+      handler: async ({ res, body }) => {
+        const { status, body: answer } = runCommand(await opened, body)
+        return send(res, status, answer)
       },
     },
 

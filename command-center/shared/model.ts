@@ -136,6 +136,8 @@ export interface PendingDelete {
   recordId: string
   connId?: string
   at: number
+  /** A deleted task as it was, out of `tasks` until Undo puts it back. */
+  record?: Task
 }
 
 /** The cached result of the calendar call. Filled in by T09.04. */

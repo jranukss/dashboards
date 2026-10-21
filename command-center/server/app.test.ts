@@ -88,6 +88,31 @@ describe('AppConfig', () => {
     }
   })
 
+  it('POST /api/commands creates a task, refuses a stale patch with 409 and needs the app Origin (T02.04)', async () => {
+    const dataDir = path.join(appRoot, 'commands-data')
+    const server = await start({ appRoot, dataDir, port: 0 })
+    try {
+      const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
+      const post = (command: unknown, origin = base) =>
+        fetch(`${base}/api/commands`, { method: 'POST', headers: { origin, 'content-type': 'application/json' }, body: JSON.stringify(command) })
+
+      const created = await post({ type: 'task.create', payload: { title: 'QA one' } })
+      expect(created.status).toBe(200)
+      const [task] = ((await created.json()) as { changed: { id: string; status: string }[] }).changed
+      expect(task).toMatchObject({ status: 'pending' })
+
+      const stale = await post({ type: 'task.patch', payload: { id: task.id, set: { details: 'new' } }, expect: { details: 'wrong' } })
+      expect(stale.status).toBe(409)
+      expect(await stale.json()).toEqual({ current: [task] })
+
+      expect((await post({ type: 'task.create', payload: { title: 'Evil' } }, 'https://example.com')).status).toBe(403)
+      const { store } = (await (await fetch(`${base}/api/state`)).json()) as { store: { tasks: unknown[] } }
+      expect(store.tasks).toEqual([task])
+    } finally {
+      await new Promise((resolve) => server.close(resolve))
+    }
+  })
+
   it('GET /api/state answers 500 and leaves an unreadable store file alone (negative)', async () => {
     const dataDir = path.join(appRoot, 'bad-data')
     mkdirSync(dataDir, { recursive: true })
