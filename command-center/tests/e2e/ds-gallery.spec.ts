@@ -180,7 +180,7 @@ test('T03.03 inputs, Select, Swatch and Clear show the 2 px focus ring; inputs a
     page.getByLabel('Title', { exact: true }),
     page.getByLabel('Details', { exact: true }),
     page.getByLabel('Move to', { exact: true }),
-    page.getByRole('radio', { name: 'Teal' }),
+    page.locator('#ds-swatch').getByRole('radio', { name: 'Teal' }).first(),
     page.getByLabel('Due', { exact: true }),
     page.locator('#ds-dateinput').getByRole('button', { name: 'Clear due date' }).first(),
   ]
@@ -198,8 +198,8 @@ test('T03.03 inputs, Select, Swatch and Clear show the 2 px focus ring; inputs a
 
 test('T03.03 the selected Swatch shows the ring and the check; Space moves the choice', async ({ page }) => {
   await open(page)
-  const teal = page.getByRole('radio', { name: 'Teal' })
-  const rose = page.getByRole('radio', { name: 'Rose' })
+  const teal = page.locator('#ds-swatch').getByRole('radio', { name: 'Teal' })
+  const rose = page.locator('#ds-swatch').getByRole('radio', { name: 'Rose' })
   await expect(teal).toHaveAttribute('aria-checked', 'true')
   expect(await teal.evaluate((el) => getComputedStyle(el).boxShadow)).toMatch(/0px 0px 0px 2px.*0px 0px 0px 4px/)
   await expect(teal.locator('svg')).toBeVisible()

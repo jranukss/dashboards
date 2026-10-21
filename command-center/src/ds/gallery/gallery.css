@@ -35,4 +35,9 @@
 .ds-gallery__field { gap: var(--space-1-5); }
 .ds-gallery__specimen:has(> .ds-gallery__field) { align-items: flex-start; }
 .ds-gallery__skel { gap: var(--space-3); }
+/* Room for the open lists and menus, which float over what follows them. */
+.ds-gallery__reserve { min-height: calc(var(--control-md) * 8); }
+.ds-gallery__reserve--menu { min-height: calc(var(--control-md) * 7); width: calc(var(--space-14) * 6); max-width: 100%; }
+.ds-gallery__end { display: flex; justify-content: flex-end; align-items: flex-start; }
+.ds-gallery__rail { display: flex; flex-direction: column; width: var(--sidebar-width); max-width: 100%; }
 @media (max-width: 767px) { .ds-gallery { padding: var(--space-4); } }

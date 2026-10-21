@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useTheme, type ThemeSetting } from '../theme'
 import { AtomsGallery } from './AtomsGallery'
 import { InputAtomsGallery } from './InputAtomsGallery'
+import { MoleculesGallery } from './MoleculesGallery'
 import './gallery.css'
 
 /**
@@ -127,6 +128,7 @@ export default function Gallery() {
 
         <AtomsGallery />
         <InputAtomsGallery />
+        <MoleculesGallery />
       </main>
     </div>
   )
