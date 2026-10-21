@@ -1,6 +1,6 @@
 # Status
 
-2026-10-21 · 81 tickets in 13 epics · todo 65 · in-progress 1 · in-code-review 1 · in-qa 1 · in-review 0 · blocked 0 · done 13 · open bugs 14
+2026-10-21 · 81 tickets in 13 epics · todo 65 · in-progress 0 · in-code-review 2 · in-qa 1 · in-review 0 · blocked 0 · done 13 · open bugs 14
 
 Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done. Rules in `README.md`. The ticket files are the source of truth; rebuild this file from their `status:` lines when they disagree.
 
@@ -9,10 +9,11 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 - [T02.03](epics/E02-data-store/T02.03-migrations-and-poc-import.md) Migrations, and importing the POC's data
 
 ## In progress (senior-engineer)
-- [T02.04](epics/E02-data-store/T02.04-task-commands.md) Task commands with conflict checks · `ticket/T02.04`
+- None.
 
 ## In code review (code-reviewer)
 - [T07.01](epics/E07-claude-sessions/T07.01-transcript-and-status.md) Read transcripts and map them to a status · `ticket/T07.01`
+- [T02.04](epics/E02-data-store/T02.04-task-commands.md) Task commands with conflict checks · `ticket/T02.04`
 
 ## In QA (qa-engineer)
 - [T03.03](epics/E03-design-system-port/T03.03-atoms-2.md) Atoms: TextInput, TextArea, Select, Swatch, DateInput, Skeleton · `ticket/T03.03` · code review passed (round 3), QA re-test of QAT03.03-01
@@ -54,7 +55,7 @@ Questions and requests:
 | [T02.01](epics/E02-data-store/T02.01-shared-model.md) | Shared model types and pure helpers | done | 1 | T01.01 | 2026-10-20 |
 | [T02.02](epics/E02-data-store/T02.02-store-engine.md) | The store: load, persist, watch, back up | done | 1 | T02.01, T01.03, T01.05 | 2026-10-21 |
 | [T02.03](epics/E02-data-store/T02.03-migrations-and-poc-import.md) | Migrations, and importing the POC's data | todo | 0 | T02.02, T01.07 | 2026-10-19 |
-| [T02.04](epics/E02-data-store/T02.04-task-commands.md) | Task commands with conflict checks | in-progress | 0 | T02.02 | 2026-10-21 |
+| [T02.04](epics/E02-data-store/T02.04-task-commands.md) | Task commands with conflict checks | in-code-review | 0 | T02.02 | 2026-10-21 |
 | [T02.05](epics/E02-data-store/T02.05-project-notebook-settings-commands.md) | Project, notebook and settings commands | todo | 0 | T02.04 | 2026-10-19 |
 | [T02.06](epics/E02-data-store/T02.06-sse-and-client-cache.md) | Live updates and the client data cache | todo | 0 | T02.05 | 2026-10-19 |
 | [T02.07](epics/E02-data-store/T02.07-selectors-and-counts.md) | Counts and selectors that agree everywhere | done | 0 | T02.01 | 2026-10-20 |
