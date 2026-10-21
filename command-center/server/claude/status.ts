@@ -45,6 +45,7 @@ export function deriveStatus({ transcript, background, hook }: StatusInput, now:
     const text = withoutMarker(lastText)
     return asksSomething(lastText, background) ? { status: 'waiting', activity: 'Waiting for your answer', question: text } : { status: 'review', activity: 'Finished', finalText: text }
   }
+  // Assumes Claude writes nothing to the transcript after a permission Notification while the prompt is open; T12.02 verifies it.
   const prompted = hook?.event === 'Notification' && hook.notificationType === 'permission_prompt' && hook.at >= transcript.lastActivityAt
   // Hooks replace the guess: with any hook seen, a long quiet step is a long step, not a prompt.
   const stalled = transcript.desktop && !hook && now - transcript.lastActivityAt > DESKTOP_STALL_MS
@@ -57,9 +58,10 @@ function asksSomething(text: string, background: boolean): boolean {
   if (background) return text.split('\n').some((line) => line.trim() === NEEDS_INPUT)
   // Code and links are not prose: `a ? b : c` or `?page=2` is not a question.
   const prose = text
-    .replace(/```[\s\S]*?(```|$)/g, ' ')
+    .replace(/(`{3}|~{3})[\s\S]*?(?:|$)/g, ' ')
     .replace(/`[^`\n]*`/g, ' ')
-    .replace(/https?:\/\/\S+/g, ' ')
+    // A link ends on a non-punctuation character, so the "?" after "see https://x.y/z?" stays.
+    .replace(/https?:\/\/\S*[^\s.,;:!?)\]'"]/g, ' ')
     .trimEnd()
   return prose.slice(-QUESTION_WINDOW).includes('?')
 }

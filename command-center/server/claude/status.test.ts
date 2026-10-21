@@ -114,6 +114,18 @@ describe('deriveStatus rules', () => {
     expect(derive(ended('The docs are at https://example.com/search?q=retry&page=2')).status).toBe('review')
   })
 
+  it.each([
+    'Should I follow the approach in https://github.com/x/y/issues/12?',
+    'Is it [the issue](https://github.com/x/y/issues/12)?',
+    'Did you mean this page (https://example.com/docs)?',
+  ])('a question that ends with a link is still a question: %s', (text) => {
+    expect(derive(ended(text)).status).toBe('waiting')
+  })
+
+  it('a "?" inside a ~~~ code fence is not a question', () => {
+    expect(derive(ended('Code:\n~~~\na ? b : c\n~~~')).status).toBe('review')
+  })
+
   it('a question before a long code block still counts, and comes back with the code', () => {
     const text = `Should I apply this patch?\n\`\`\`diff\n${'+ line\n'.repeat(80)}\`\`\``
     expect(derive(ended(text))).toMatchObject({ status: 'waiting', question: text })
