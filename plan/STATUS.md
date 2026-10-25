@@ -1,17 +1,19 @@
 # Status
 
-2026-10-25 · 86 tickets in 13 epics · todo 57 · in-progress 2 · in-code-review 0 · in-qa 0 · in-review 1 · blocked 0 · done 26 · open bugs 23
+2026-10-25 · 86 tickets in 13 epics · todo 57 · in-progress 1 · in-code-review 1 · in-qa 0 · in-review 0 · blocked 0 · done 27 · open bugs 23
 
 Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done. Rules in `README.md`. The ticket files are the source of truth; rebuild this file from their `status:` lines when they disagree.
 
 ## Next up (dependencies all done)
-- **Known baseline failure:** `npm run typecheck` is red on `v1` (3 errors in `src/ds/ds.types.test.ts`) until T03.13 and T03.14 merge. Engineers record it and carry on; reviewers and QA treat exactly those errors as known.
 - [T03.07](epics/E03-design-system-port/T03.07-organisms-1.md) Organisms: Sidebar, PageHeader, ProjectCard, Banner
 - [T03.09](epics/E03-design-system-port/T03.09-organisms-panels.md) Organisms: AgendaPanel, AttentionPanel, ClaudeWorkingPanel, ChatPanel, ClientNotes
 - [T03.12](epics/E03-design-system-port/T03.12-menu-placement.md) Menu placement: render outside clipping ancestors, flip and stay inside the viewport
 - [T03.14](epics/E03-design-system-port/T03.14-tr006-rows-cards-chat.md) Port TR-006 fixes: DueRow, MeetingRow, TaskCard, ChatMessage
 - [T05.01](epics/E05-projects/T05.01-project-import.md) Import projects from the folders Claude has worked in
+- [T07.03](epics/E07-claude-sessions/T07.03-session-follower.md) The follower: keep every linked task in step with Claude
+- [T08.01](epics/E08-general-conversations/T08.01-conversation-backend.md) Conversation backend for general tasks
 - [T09.03](epics/E09-home/T09.03-calendar-spike.md) Spike: the calendar call, its flags, speed and cost
+- [T11.01](epics/E11-command-bar/T11.01-command-parser.md) Command parser: plain English to one proposed action
 - [T12.02](epics/E12-settings-hooks/T12.02-hooks-spike.md) Spike: how Claude Code runs our hook on Windows
 
 ## In progress (senior-engineer)
@@ -23,7 +25,7 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 
 ## Waiting for Juan
 In review (approve, then the main thread merges `ticket/<id>` into `v1`):
-- [T02.06](epics/E02-data-store/T02.06-sse-and-client-cache.md) Live updates and the client data cache · `ticket/T02.06` · QA passed round 1 (2026-10-25), tested `69eccd2`
+- None.
 
 Questions and requests:
 - Open questions: none (TQ-001 to TQ-003 answered 2026-10-19).
@@ -60,7 +62,7 @@ Questions and requests:
 | [T02.03](epics/E02-data-store/T02.03-migrations-and-poc-import.md) | Migrations, and importing the POC's data | done | 0 | T02.02, T01.07 | 2026-10-21 |
 | [T02.04](epics/E02-data-store/T02.04-task-commands.md) | Task commands with conflict checks | done | 1 | T02.02 | 2026-10-21 |
 | [T02.05](epics/E02-data-store/T02.05-project-notebook-settings-commands.md) | Project, notebook and settings commands | done | 0 | T02.04 | 2026-10-25 |
-| [T02.06](epics/E02-data-store/T02.06-sse-and-client-cache.md) | Live updates and the client data cache | in-review | 2 | T02.05 | 2026-10-25 |
+| [T02.06](epics/E02-data-store/T02.06-sse-and-client-cache.md) | Live updates and the client data cache | done | 2 | T02.05 | 2026-10-25 |
 | [T02.07](epics/E02-data-store/T02.07-selectors-and-counts.md) | Counts and selectors that agree everywhere | done | 0 | T02.01 | 2026-10-20 |
 | [T02.08](epics/E02-data-store/T02.08-fixture-stores.md) | Named fixture stores for the engineer and QA | in-progress | 0 | T02.03, T01.07 | 2026-10-25 |
 | [T02.09](epics/E02-data-store/T02.09-undo-delete-into-archived.md) | Undo of a task delete works even if its project was archived meanwhile | done | 0 | T02.05 | 2026-10-25 |
