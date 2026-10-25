@@ -224,3 +224,12 @@ Format:
 - Evidence: `command-center/test-results/qa/T02.05/run2-T02.05.log` (last line)
 - Suggested severity: minor (add to T06.01's Context)
 - Status: open
+
+### BUG-024 · `readRegistry` throws when a registry file holds the JSON `null`
+- Found on: T07.02 (QA round 1)
+- Steps: in a fixture Claude home, write `sessions/odd.json` containing `null`, then call `readRegistry(home)` (`command-center/server/claude/registry.ts`).
+- Expected: the file is skipped, as the doc comment says ("one that is not an entry, is skipped"); the other live entries are returned.
+- Actual: `TypeError: Cannot destructure property 'pid' of 'raw' as it is null` at registry.ts:31; no entries are returned and the caller (the T07.03 follower) would see the throw. `[]`, numbers, strings, torn JSON and entries with a bad pid are all skipped correctly; only `null` escapes.
+- Evidence: `%TEMP%\T07.02-explore.log` (script: scratchpad `T07.02-explore.mts`); stack seen on first run
+- Suggested severity: minor (needs a file that is exactly `null`; Claude does not write one). Fix: check `raw && typeof raw === 'object'` before destructuring.
+- Status: open
