@@ -78,3 +78,12 @@ test('T03.04 a disabled Segmented cannot be changed (negative)', async () => {
   expect(onChange).not.toHaveBeenCalled()
   expect(await axe(container)).toHaveNoViolations()
 })
+
+test('T03.13 a disabled Segmented keeps the selected option with its check (AC 6)', () => {
+  render(<Segmented options={priority} defaultValue="low" label="Priority" disabled />)
+  const on = screen.getByRole('radio', { name: 'Low' })
+  expect(on).toHaveAttribute('aria-checked', 'true')
+  expect(on.querySelector('svg.cc-seg__check')).not.toBeNull()
+  expect(screen.getByRole('radio', { name: 'High' }).querySelector('svg')).toBeNull()
+  expect(screen.getByRole('radiogroup')).toHaveAttribute('aria-disabled', 'true')
+})

@@ -92,3 +92,23 @@ test('T03.03 clearLabel changes the Clear text and name', () => {
   render(<DateInput value="2026-10-23" onChange={() => {}} onClear={() => {}} clearLabel="Remove" />)
   expect(screen.getByRole('button', { name: 'Remove due date' })).toHaveTextContent('Remove')
 })
+
+test('T03.13 Clear by mouse or by Enter leaves focus on the date field (AC 5)', async () => {
+  function Controlled() {
+    const [due, setDue] = useState('2026-10-23')
+    return <DateInput aria-label="Due" value={due} onChange={(e) => setDue(e.target.value)} onClear={() => setDue('')} />
+  }
+  for (const how of ['click', 'enter'] as const) {
+    const { container, unmount } = render(<Controlled />)
+    const clear = screen.getByRole('button', { name: 'Clear Due' })
+    if (how === 'click') await userEvent.click(clear)
+    else {
+      clear.focus()
+      await userEvent.keyboard('{Enter}')
+    }
+    expect(dateInput(container)).toHaveValue('')
+    expect(clear).toBeDisabled()
+    expect(dateInput(container)).toHaveFocus()
+    unmount()
+  }
+})

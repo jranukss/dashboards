@@ -21,6 +21,9 @@ export interface ComboboxProps {
   disabled?: boolean
   defaultOpen?: boolean
   openOnFocus?: boolean
+  /** Danger border and `aria-invalid` on the input; the error text comes from the Field. */
+  invalid?: boolean
+  'aria-invalid'?: boolean | 'true' | 'false'
   'aria-describedby'?: string
   className?: string
 }
@@ -30,7 +33,7 @@ export interface ComboboxProps {
  * listbox. Type to filter, arrows move, Enter picks. Escape closes and keeps what was typed; leaving the
  * field closes it and puts the chosen option's label back.
  */
-export function Combobox({ options, value, defaultValue, onChange, placeholder = 'Type to find a project', emptyText = 'No project matches', id, disabled, defaultOpen, openOnFocus, 'aria-describedby': describedBy, className }: ComboboxProps) {
+export function Combobox({ options, value, defaultValue, onChange, placeholder = 'Type to find a project', emptyText = 'No project matches', id, disabled, defaultOpen, openOnFocus, invalid, 'aria-invalid': ariaInvalid, 'aria-describedby': describedBy, className }: ComboboxProps) {
   const opts: ComboboxOption[] = options.map((o) => (typeof o === 'string' ? { value: o, label: o } : o))
   const generated = useId()
   const base = id ?? generated
@@ -103,6 +106,7 @@ export function Combobox({ options, value, defaultValue, onChange, placeholder =
         aria-autocomplete="list"
         aria-activedescendant={activeOption ? `${base}-opt-${active}` : undefined}
         aria-describedby={describedBy}
+        aria-invalid={invalid ? 'true' : ariaInvalid}
         value={text}
         placeholder={placeholder}
         disabled={disabled}

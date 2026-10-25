@@ -107,6 +107,11 @@ export function InputAtomsGallery() {
             <Select id="ds-sel-disabled" disabled options={['Windows Terminal', 'PowerShell']} />
           </Labelled>
         </State>
+        <State label="Read-only (archived views): readable and focusable, no arrow, changes blocked; a disabled Select is skipped by Tab">
+          <Labelled id="ds-sel-readonly" label="Project (archived)">
+            <Select id="ds-sel-readonly" readOnly defaultValue="Acme" options={['Acme', 'Globex']} />
+          </Labelled>
+        </State>
         <State label="Long option text in a narrow column">
           <div className="ds-gallery__narrow">
             <Labelled id="ds-sel-long" label="Project">

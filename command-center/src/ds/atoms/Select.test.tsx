@@ -47,3 +47,44 @@ test('T03.03 an invalid Select has aria-invalid; a disabled one cannot change (n
   expect(off).toHaveValue('Acme')
   expect(onChange).not.toHaveBeenCalled()
 })
+
+test('T03.13 a read-only Select is focusable and named, has no change path by mouse or keys (AC 4, negative)', async () => {
+  const onChange = vi.fn()
+  const { container } = render(
+    <>
+      <label htmlFor="p">Project</label>
+      <Select id="p" options={['Acme', 'Globex']} defaultValue="Acme" readOnly onChange={onChange} />
+      <button>after</button>
+    </>,
+  )
+  const select = screen.getByRole('combobox', { name: 'Project' })
+  expect(select).toHaveAttribute('aria-readonly', 'true')
+  expect(select).toHaveClass('cc-select--readonly')
+  expect(select).toBeEnabled()
+  await userEvent.tab()
+  expect(select).toHaveFocus()
+  await userEvent.keyboard('{ArrowDown}')
+  await userEvent.keyboard('G')
+  await userEvent.keyboard('{End}')
+  expect(select).toHaveValue('Acme')
+  await userEvent.click(select)
+  await userEvent.selectOptions(select, 'Globex')
+  expect(select).toHaveValue('Acme')
+  expect(onChange).not.toHaveBeenCalled()
+  expect(select).toHaveFocus()
+  await userEvent.tab()
+  expect(screen.getByRole('button', { name: 'after' })).toHaveFocus()
+  expect(await axe(container)).toHaveNoViolations()
+})
+
+test('T03.13 a controlled read-only Select keeps its value and a Select without readOnly has no aria-readonly', async () => {
+  render(
+    <>
+      <Select aria-label="Archived" options={['Acme', 'Globex']} value="Globex" readOnly />
+      <Select aria-label="Live" options={['Acme', 'Globex']} />
+    </>,
+  )
+  expect(screen.getByRole('combobox', { name: 'Archived' })).toHaveValue('Globex')
+  expect(screen.getByRole('combobox', { name: 'Live' })).not.toHaveAttribute('aria-readonly')
+  expect(screen.getByRole('combobox', { name: 'Live' })).not.toHaveClass('cc-select--readonly')
+})
