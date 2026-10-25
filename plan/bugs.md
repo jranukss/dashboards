@@ -79,7 +79,7 @@ Format:
 - Actual: the page showed Juan's real projects, and `PUT /api/data` wrote a `store.json` byte-identical (md5 75863b1f…) to `dashboards/command-center/data/store.json` into the temp CC_DATA. Juan's real file was not changed. QA cleared localStorage (`command-center:v3`) on that origin and deleted the copy.
 - Evidence: the network log and md5 comparison in the T01.02 ticket's QA round 1
 - Suggested severity: minor (a test-isolation hazard for every QA run on 5280; probably resolved when T02.06/T04.01 replace the POC store, but QA and E2E should clear storage or use a fresh browser context until then)
-- Status: open
+- Status: ticket T04.01 (the ticket deletes the POC store and `/api/data`; until it merges, QA and E2E use a fresh browser context)
 
 ### BUG-008 · `duration(NaN)` reads "Invalid Date" instead of a safe fallback
 - Found on: T02.01 (QA round 1)
