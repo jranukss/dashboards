@@ -5,6 +5,7 @@
 Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done. Rules in `README.md`. The ticket files are the source of truth; rebuild this file from their `status:` lines when they disagree.
 
 ## Next up (dependencies all done)
+- **Known baseline failure:** `npm run typecheck` is red on `v1` (3 errors in `src/ds/ds.types.test.ts`) until T03.13 and T03.14 merge. Engineers record it and carry on; reviewers and QA treat exactly those errors as known.
 - [T03.07](epics/E03-design-system-port/T03.07-organisms-1.md) Organisms: Sidebar, PageHeader, ProjectCard, Banner
 - [T03.09](epics/E03-design-system-port/T03.09-organisms-panels.md) Organisms: AgendaPanel, AttentionPanel, ClaudeWorkingPanel, ChatPanel, ClientNotes
 - [T03.12](epics/E03-design-system-port/T03.12-menu-placement.md) Menu placement: render outside clipping ancestors, flip and stay inside the viewport

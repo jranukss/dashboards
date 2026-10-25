@@ -130,6 +130,7 @@ Nobody points the app at Juan's real `data/`, `~/.claude` or project folders. Th
 - `npm run dev -- --port N`: the dev server.
 - `npm run dev:fixtures -- --port N --store default`: the dev server on fixture data.
 - `npm start`: the built server on 5280, for Juan's daily use (from T01.02).
+- Design-system updates: `src/ds/ds.types.test.ts` compares our prop types with `design/system/project/components/index.d.ts`, so a design-system update committed on `v1` turns `npm run typecheck` red until its port ticket merges. The tech lead queues that port ticket first and says so in STATUS.md; until then engineers record the named `ds.types.test.ts` errors as a known baseline failure and fix nothing outside their scope.
 - `npm run typecheck`, `npm run lint` (zero warnings), `npm test`, `npm run e2e`.
 - `npm run verify`: all four.
 - `npm run perf`: timing budgets (`*.perf.test.ts`), kept out of `npm test` so verify stays green on a busy machine (from T01.10). Tickets with a speed budget run it too.
