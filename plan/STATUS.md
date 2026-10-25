@@ -1,6 +1,6 @@
 # Status
 
-2026-10-21 · 82 tickets in 13 epics · todo 59 · in-progress 1 · in-code-review 0 · in-qa 0 · in-review 1 · blocked 0 · done 21 · open bugs 24
+2026-10-21 · 82 tickets in 13 epics · todo 59 · in-progress 1 · in-code-review 0 · in-qa 0 · in-review 0 · blocked 0 · done 22 · open bugs 24
 
 Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done. Rules in `README.md`. The ticket files are the source of truth; rebuild this file from their `status:` lines when they disagree.
 
@@ -8,6 +8,8 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 - [T01.08](epics/E01-foundations-runtime/T01.08-claude-cli-helper.md) One helper for `claude -p` calls, with timeouts and a cost log
 - [T02.08](epics/E02-data-store/T02.08-fixture-stores.md) Named fixture stores for the engineer and QA
 - [T03.06](epics/E03-design-system-port/T03.06-molecules-3.md) Molecules: TaskCard, ChatMessage, Toast
+- [T03.07](epics/E03-design-system-port/T03.07-organisms-1.md) Organisms: Sidebar, PageHeader, ProjectCard, Banner
+- [T03.11](epics/E03-design-system-port/T03.11-label-in-name-navitem-tabs.md) Label in Name for NavItem and Tabs (design system 1792945762-258b)
 - [T05.01](epics/E05-projects/T05.01-project-import.md) Import projects from the folders Claude has worked in
 - [T12.02](epics/E12-settings-hooks/T12.02-hooks-spike.md) Spike: how Claude Code runs our hook on Windows
 
@@ -22,7 +24,7 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 
 ## Waiting for Juan
 In review (approve, then the main thread merges `ticket/<id>` into `v1`):
-- [T03.05](epics/E03-design-system-port/T03.05-molecules-2.md) Molecules: StatTile, StatusBar, MeetingRow, DueRow, EmptyState, CommandTrigger · `ticket/T03.05`
+- None.
 
 Questions and requests:
 - Open questions: none (TQ-001 to TQ-003 answered 2026-10-19).
@@ -71,7 +73,7 @@ Questions and requests:
 | [T03.02](epics/E03-design-system-port/T03.02-atoms-1.md) | Atoms: Icon, Button, IconButton, StatusBadge, Tag, ColorDot, LiveDot, Kbd | done | 1 | T03.01 | 2026-10-20 |
 | [T03.03](epics/E03-design-system-port/T03.03-atoms-2.md) | Atoms: TextInput, TextArea, Select, Swatch, DateInput, Skeleton | done | 2 | T03.01 | 2026-10-21 |
 | [T03.04](epics/E03-design-system-port/T03.04-molecules-1.md) | Molecules: Field, Segmented, SwatchGroup, Combobox, Menu, Tabs, NavItem | done | 0 | T03.02, T03.03 | 2026-10-21 |
-| [T03.05](epics/E03-design-system-port/T03.05-molecules-2.md) | Molecules: StatTile, StatusBar, MeetingRow, DueRow, EmptyState, CommandTrigger | in-review | 0 | T03.04 | 2026-10-25 |
+| [T03.05](epics/E03-design-system-port/T03.05-molecules-2.md) | Molecules: StatTile, StatusBar, MeetingRow, DueRow, EmptyState, CommandTrigger | done | 0 | T03.04 | 2026-10-25 |
 | [T03.06](epics/E03-design-system-port/T03.06-molecules-3.md) | Molecules: TaskCard, ChatMessage, Toast | todo | 0 | T03.04 | 2026-10-19 |
 | [T03.07](epics/E03-design-system-port/T03.07-organisms-1.md) | Organisms: Sidebar, PageHeader, ProjectCard, Banner | todo | 0 | T03.05 | 2026-10-19 |
 | [T03.08](epics/E03-design-system-port/T03.08-organisms-board.md) | Organisms: BoardColumn and Board | todo | 0 | T03.06 | 2026-10-19 |
