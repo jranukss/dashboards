@@ -15,7 +15,7 @@
 import { randomUUID } from 'node:crypto'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { Store, StoreChange } from '../store/store.ts'
-import { runCommand } from '../store/commands/index.ts'
+import { finalizeAllPending } from '../store/pending.ts'
 
 export const HEARTBEAT_MS = 15_000
 
@@ -54,9 +54,7 @@ export function createSse(store: Store, { heartbeatMs = HEARTBEAT_MS } = {}): Ss
   const drop = (conn: Connection) => {
     if (!connections.delete(conn.id)) return
     clearInterval(conn.heartbeat)
-    for (const pending of store.get().pendingDeletes.filter((d) => d.connId === conn.id)) {
-      runCommand(store, { type: 'pendingDelete.finalize', payload: { id: pending.id } })
-    }
+    finalizeAllPending(store, conn.id)
   }
 
   return {

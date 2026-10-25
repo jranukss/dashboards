@@ -273,6 +273,7 @@ function createCache() {
     clearTimeout(retry)
     retry = undefined
     if (source) return
+    // One stream per tab; browsers allow about 6 HTTP/1.1 connections per origin, so a 7th tab can stall its fetches.
     const stream = new EventSource('/api/events')
     source = stream
     watchSilence()

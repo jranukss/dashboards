@@ -34,6 +34,7 @@ import { createSse } from './http/sse.ts'
 import type { Sse } from './http/sse.ts'
 import { fileBackend } from './store/backend.ts'
 import { NO_HOOKS, resolveFolders, runCommand } from './store/commands/index.ts'
+import { finalizeAllPending } from './store/pending.ts'
 import { openStore } from './store/store.ts'
 
 const CLAUDE = process.platform === 'win32' ? 'claude.exe' : 'claude'
@@ -474,7 +475,11 @@ export type App = RequestHandler & { close(): Promise<void> }
 export function createApp(config: AppConfig): App {
   const { dataDir } = config
   // Opened at startup, so a first start creates cc-store.json right away (T02.02 AC 1).
-  const opened = openStore(fileBackend(dataDir))
+  const opened = openStore(fileBackend(dataDir)).then((store) => {
+    // A process that died mid-Undo left rows that would hide records for good (T02.06 AC 6).
+    finalizeAllPending(store)
+    return store
+  })
   opened.catch((e: Error) => console.error(`Command Center could not open its data: ${e.message}`))
   let hub: Promise<Sse> | undefined
   const sse = () => (hub ??= opened.then((store) => createSse(store)))

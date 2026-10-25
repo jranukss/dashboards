@@ -1,6 +1,7 @@
+import { EventEmitter } from 'node:events'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { createServer, get } from 'node:http'
-import type { IncomingMessage, Server } from 'node:http'
+import type { IncomingMessage, Server, ServerResponse } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import os from 'node:os'
 import path from 'node:path'
@@ -167,6 +168,20 @@ describe('GET /api/events', () => {
     sse.publish('event', { kind: 'question', taskId: 't-1' })
     expect((await stream.next('live')).data).toEqual({ taskId: 't-1', activity: 'Reading' })
     expect((await stream.next('event')).data).toEqual({ kind: 'question', taskId: 't-1' })
+  })
+
+  it('stops its heartbeat timer when the connection closes', async () => {
+    const { store } = await setup()
+    const sse = createSse(store, { heartbeatMs: 10 })
+    const writes: string[] = []
+    const res = Object.assign(new EventEmitter(), { writableEnded: false, destroyed: false, writeHead: () => res, write: (chunk: string) => writes.push(chunk), end: () => undefined })
+    sse.connect({ socket: { setTimeout: () => undefined, setNoDelay: () => undefined } } as unknown as IncomingMessage, res as unknown as ServerResponse)
+    await until(() => writes.some((w) => w.startsWith('event: heartbeat')))
+    res.emit('close')
+    const after = writes.length
+    await new Promise((r) => setTimeout(r, 80))
+    expect(writes).toHaveLength(after)
+    sse.close()
   })
 
   it('stops knowing a connection once it closes', async () => {
