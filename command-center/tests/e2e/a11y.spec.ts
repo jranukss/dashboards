@@ -17,3 +17,19 @@ for (const route of routes) {
     })
   }
 }
+
+// TR-005: NavItem and Tabs names start with their visible text; no rule is excluded, label-content-name-mismatch included.
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`T03.11 axe on the NavItem and Tabs gallery sections in ${colorScheme} has no violations`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme })
+    await page.route('**/api/**', (r) => r.abort())
+    await page.goto('/__ds')
+    await expect(page.getByRole('link', { name: 'Playground 5 open tasks' })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Due dates 2 due today or overdue' }).first()).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Board 5 open tasks' })).toBeVisible()
+    for (const section of ['#ds-navitem', '#ds-tabs']) {
+      const results = await new AxeBuilder({ page }).include(section).analyze()
+      expect(results.violations, section).toEqual([])
+    }
+  })
+}

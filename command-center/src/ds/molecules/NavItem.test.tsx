@@ -19,19 +19,26 @@ test('T03.04 NavItem with href is a link; the active one has aria-current="page"
   expect(await axe(container)).toHaveNoViolations()
 })
 
-test('T03.04 the count is read with its meaning, with the number', async () => {
+test('T03.11 name includes the visible count and its meaning', async () => {
   const { container } = render(
     <nav aria-label="Main">
       <NavItem label="Playground" color="teal" meta={5} metaLabel="open tasks" href="#/p" />
       <NavItem label="Due dates" icon="calendar" meta={2} metaLabel="due today or overdue" metaTone="danger" href="#/due" />
+      <NavItem label="Inbox" icon="notes" href="#/inbox" />
     </nav>,
   )
-  expect(screen.getByRole('link', { name: 'Playground, 5 open tasks' })).toBeInTheDocument()
-  const due = screen.getByRole('link', { name: 'Due dates, 2 due today or overdue' })
+  expect(screen.getByRole('link', { name: 'Playground 5 open tasks' })).toBeInTheDocument()
+  const due = screen.getByRole('link', { name: 'Due dates 2 due today or overdue' })
   const meta = due.querySelector('.cc-nav__meta')!
   expect(meta).toHaveClass('cc-nav__meta--danger', 'mono-sm')
-  expect(meta).toHaveAttribute('aria-hidden', 'true')
-  expect(meta.querySelector('svg')).not.toBeNull()
+  expect(meta).not.toHaveAttribute('aria-hidden')
+  expect(meta).toHaveTextContent('2')
+  const alert = meta.querySelector('svg')!
+  expect(alert).toHaveAttribute('aria-hidden', 'true')
+  expect(due.querySelector('.cc-sr')).toHaveTextContent('due today or overdue')
+  expect(due.lastElementChild).toHaveClass('cc-sr')
+  const plain = screen.getByRole('link', { name: 'Inbox' })
+  expect(plain.querySelector('.cc-sr')).toBeNull()
   expect(await axe(container)).toHaveNoViolations()
 })
 
@@ -46,7 +53,7 @@ test('T03.04 a project NavItem shows a ColorDot, and a faded one is dimmed', () 
 test('T03.04 a disclosure NavItem is a button with aria-expanded and aria-controls', async () => {
   const onClick = vi.fn()
   render(<NavItem label="Archived projects" icon="chevron" meta={3} metaLabel="archived" muted expanded={false} controls="archived" onClick={onClick} />)
-  const button = screen.getByRole('button', { name: 'Archived projects, 3 archived' })
+  const button = screen.getByRole('button', { name: 'Archived projects 3 archived' })
   expect(button).toHaveAttribute('aria-expanded', 'false')
   expect(button).toHaveAttribute('aria-controls', 'archived')
   expect(button).toHaveClass('cc-nav--muted')
