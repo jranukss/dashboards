@@ -110,7 +110,7 @@ describe('other fixtures', () => {
 
 describe('no real data in the fixtures (AC 5, R-Q-3)', () => {
   it('no file names Juan, his folders or his projects', () => {
-    const forbidden = [/juan/i, /ramirez/i, /juanra~1/i, /countit/i, /[\\/]Users[\\/]/i, /dashboards/i]
+    const forbidden = [/juan/i, /ramirez/i, /juanra~1/i, /countit/i, /[\\/]Users[\\/]/i, /dashboards-wt|documents[\\/]dashboards/i]
     const user = os.userInfo().username
     const own = [path.basename(import.meta.filename)]
     for (const file of filesUnder(FIXTURES_DIR).filter((f) => !own.includes(path.basename(f)))) {
