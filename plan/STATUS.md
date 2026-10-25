@@ -1,11 +1,10 @@
 # Status
 
-2026-10-21 · 82 tickets in 13 epics · todo 58 · in-progress 2 · in-code-review 0 · in-qa 0 · in-review 0 · blocked 0 · done 22 · open bugs 24
+2026-10-21 · 82 tickets in 13 epics · todo 57 · in-progress 3 · in-code-review 0 · in-qa 0 · in-review 0 · blocked 0 · done 22 · open bugs 24
 
 Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done. Rules in `README.md`. The ticket files are the source of truth; rebuild this file from their `status:` lines when they disagree.
 
 ## Next up (dependencies all done)
-- [T01.08](epics/E01-foundations-runtime/T01.08-claude-cli-helper.md) One helper for `claude -p` calls, with timeouts and a cost log
 - [T02.08](epics/E02-data-store/T02.08-fixture-stores.md) Named fixture stores for the engineer and QA
 - [T03.07](epics/E03-design-system-port/T03.07-organisms-1.md) Organisms: Sidebar, PageHeader, ProjectCard, Banner
 - [T03.11](epics/E03-design-system-port/T03.11-label-in-name-navitem-tabs.md) Label in Name for NavItem and Tabs (design system 1792945762-258b)
@@ -14,6 +13,7 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 
 ## In progress (senior-engineer)
 - [T02.06](epics/E02-data-store/T02.06-sse-and-client-cache.md) Live updates and the client data cache · `ticket/T02.06`
+- [T01.08](epics/E01-foundations-runtime/T01.08-claude-cli-helper.md) One helper for `claude -p` calls, with timeouts and a cost log · `ticket/T01.08`
 - [T03.06](epics/E03-design-system-port/T03.06-molecules-3.md) Molecules: TaskCard, ChatMessage, Toast · `ticket/T03.06`
 
 ## In code review (code-reviewer)
@@ -48,7 +48,7 @@ Questions and requests:
 | [T01.05](epics/E01-foundations-runtime/T01.05-resolve-folder-and-files.md) | Folder validation and safe file helpers | done | 0 | T01.02 | 2026-10-20 |
 | [T01.06](epics/E01-foundations-runtime/T01.06-opener-terminal-processes.md) | Opening URLs, folders and terminals; starting processes | done | 1 | T01.04, T01.05 | 2026-10-25 |
 | [T01.07](epics/E01-foundations-runtime/T01.07-fixtures-and-stub-claude.md) | Fixture Claude folders and a stub `claude` for tests | done | 0 | T01.01, T01.04 | 2026-10-20 |
-| [T01.08](epics/E01-foundations-runtime/T01.08-claude-cli-helper.md) | One helper for `claude -p` calls, with timeouts and a cost log | todo | 0 | T01.06, T01.07 | 2026-10-19 |
+| [T01.08](epics/E01-foundations-runtime/T01.08-claude-cli-helper.md) | One helper for `claude -p` calls, with timeouts and a cost log | in-progress | 0 | T01.06, T01.07 | 2026-10-25 |
 | [T01.09](epics/E01-foundations-runtime/T01.09-atomic-write-retry-budget.md) | Atomic-write retry budget and host test fixes (green npm test on Windows) | done | 0 | T01.05 | 2026-10-20 |
 | [T01.10](epics/E01-foundations-runtime/T01.10-perf-tests-out-of-npm-test.md) | Timing budgets run in `npm run perf`, not in `npm test` | done | 0 | T01.01 | 2026-10-21 |
 
