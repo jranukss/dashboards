@@ -81,7 +81,11 @@ export async function resolveFolders(body: unknown, excluded: readonly string[])
   return { body: { ...body, payload: { ...body.payload, folder: folder.path } } }
 }
 
-export function runCommand(store: Store, body: unknown, now = Date.now(), hooks: ProjectHooks = NO_HOOKS): CommandOutcome {
+/**
+ * `connId` is the event stream connection the command came from; a delete it makes is finalized when
+ * that connection closes (T02.06).
+ */
+export function runCommand(store: Store, body: unknown, now = Date.now(), hooks: ProjectHooks = NO_HOOKS, connId?: string): CommandOutcome {
   if (!isInput(body) || typeof body.type !== 'string' || !Object.hasOwn(HANDLERS, body.type)) return refuse("Command Center doesn't know that command.")
   if (!isInput(body.payload) || (body.expect !== undefined && !isInput(body.expect))) return refuse('The command is missing its details.')
   const { payload } = body
@@ -97,7 +101,12 @@ export function runCommand(store: Store, body: unknown, now = Date.now(), hooks:
     fields = change.fields
   })
   try {
-    const { project, ...applied } = store.apply((draft) => handler(draft, payload, expect, now)) ?? {}
+    const { project, ...applied } =
+      store.apply((draft) => {
+        const result = handler(draft, payload, expect, now)
+        if (connId && result?.pendingDeleteId) draft.pendingDeletes.find((d) => d.id === result.pendingDeleteId)!.connId = connId
+        return result
+      }) ?? {}
     // After the change is kept, so a hook never sees a command that was then refused.
     if (project?.event === 'archive') hooks.onArchive(project.id)
     if (project?.event === 'delete') hooks.onDelete(project.id)

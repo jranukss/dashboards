@@ -25,8 +25,8 @@ dist-server
 *.sw?
 dist-single
 
-# Local data written by the API (store, conversations)
-data
+# Local data written by the API (store, conversations); only the top-level folder, src/data is code
+/data
 
 # Test output (Vitest, Playwright, npm run shots)
 test-results/
