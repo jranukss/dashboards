@@ -1,0 +1,649 @@
+{
+ "schemaVersion": 4,
+ "projects": [
+  {
+   "id": "p-playground",
+   "name": "Playground",
+   "color": "cobalt",
+   "folder": "{{SANDBOX}}/Fixture Playground Project",
+   "createdAt": "{{NOW-30d}}",
+   "rev": 1
+  },
+  {
+   "id": "p-dashboards",
+   "name": "Dashboards",
+   "color": "violet",
+   "folder": "{{SANDBOX}}/Fixture Dashboards",
+   "createdAt": "{{NOW-28d}}",
+   "rev": 1
+  },
+  {
+   "id": "p-acme",
+   "name": "Acme Portal",
+   "color": "green",
+   "folder": "{{SANDBOX_MISSING}}/Fixture Acme Portal",
+   "createdAt": "{{NOW-20d}}",
+   "rev": 1
+  },
+  {
+   "id": "p-oldsite",
+   "name": "Old Site",
+   "color": "amber",
+   "folder": "{{SANDBOX}}/Fixture Old Site",
+   "createdAt": "{{NOW-60d}}",
+   "closedAt": 1791633600000,
+   "rev": 2
+  }
+ ],
+ "tasks": [
+  {
+   "id": "t-onboarding",
+   "title": "Write onboarding checklist",
+   "details": "Cover accounts, tools and the first week.",
+   "status": "pending",
+   "priority": "high",
+   "order": 1024,
+   "createdAt": "{{NOW-3d}}",
+   "updatedAt": "{{NOW-3d}}",
+   "history": [
+    {
+     "at": "{{NOW-3d}}",
+     "status": "pending",
+     "text": "Created"
+    }
+   ],
+   "rev": 1,
+   "projectId": "p-playground",
+   "due": "{{TODAY+1}}"
+  },
+  {
+   "id": "t-login-copy",
+   "title": "Fix login copy",
+   "details": "",
+   "status": "pending",
+   "priority": "none",
+   "order": 2048,
+   "createdAt": "{{NOW-3d}}",
+   "updatedAt": "{{NOW-3d}}",
+   "history": [
+    {
+     "at": "{{NOW-3d}}",
+     "status": "pending",
+     "text": "Created"
+    }
+   ],
+   "rev": 1,
+   "projectId": "p-playground"
+  },
+  {
+   "id": "t-long-title",
+   "title": "Reconcile the quarterly onboarding checklist with the support handbook, the staging runbook and the vendor access list before the next release review...............................",
+   "details": "",
+   "status": "pending",
+   "priority": "none",
+   "order": 3072,
+   "createdAt": "{{NOW-3d}}",
+   "updatedAt": "{{NOW-3d}}",
+   "history": [
+    {
+     "at": "{{NOW-3d}}",
+     "status": "pending",
+     "text": "Created"
+    }
+   ],
+   "rev": 1,
+   "projectId": "p-playground"
+  },
+  {
+   "id": "t-overdue",
+   "title": "Renew the staging certificate",
+   "details": "",
+   "status": "pending",
+   "priority": "medium",
+   "order": 4096,
+   "createdAt": "{{NOW-3d}}",
+   "updatedAt": "{{NOW-3d}}",
+   "history": [
+    {
+     "at": "{{NOW-3d}}",
+     "status": "pending",
+     "text": "Created"
+    }
+   ],
+   "rev": 1,
+   "projectId": "p-playground",
+   "due": "{{TODAY-1}}"
+  },
+  {
+   "id": "t-working",
+   "title": "Wire calendar refresh",
+   "details": "",
+   "status": "progress",
+   "priority": "none",
+   "order": 5120,
+   "createdAt": "{{NOW-3d}}",
+   "updatedAt": "{{NOW-3d}}",
+   "history": [
+    {
+     "at": "{{NOW-3d}}",
+     "status": "pending",
+     "text": "Created"
+    },
+    {
+     "at": "{{NOW-2h}}",
+     "status": "progress",
+     "text": "Moved to In progress"
+    }
+   ],
+   "rev": 1,
+   "projectId": "p-playground",
+   "session": {
+    "startedAt": "{{NOW-2h}}",
+    "kind": "background",
+    "folder": "{{SANDBOX}}/Fixture Playground Project",
+    "prompt": "Wire calendar refresh",
+    "cliSessionId": "fx-working",
+    "permissionMode": "acceptEdits",
+    "model": "sonnet",
+    "lastActivityAt": "{{NOW-1m}}"
+   }
+  },
+  {
+   "id": "t-waiting",
+   "title": "Pick a date library",
+   "details": "",
+   "status": "waiting",
+   "priority": "none",
+   "order": 6144,
+   "createdAt": "{{NOW-3d}}",
+   "updatedAt": "{{NOW-3d}}",
+   "history": [
+    {
+     "at": "{{NOW-3d}}",
+     "status": "pending",
+     "text": "Created"
+    },
+    {
+     "at": "{{NOW-2h}}",
+     "status": "waiting",
+     "text": "Moved to Waiting"
+    }
+   ],
+   "rev": 1,
+   "projectId": "p-playground",
+   "session": {
+    "startedAt": "{{NOW-2h}}",
+    "kind": "desktop",
+    "folder": "{{SANDBOX}}/Fixture Playground Project",
+    "prompt": "Pick a date library",
+    "cliSessionId": "fx-asked",
+    "desktopSessionId": "local_8e2d6b14-5c7a-4f90-b3e8-1a4c9f6d7e25",
+    "lastActivityAt": "{{NOW-30m}}",
+    "question": "Which date library should the calendar use? Option A is a small immutable library with a plain API and no locale data by default. Option B bundles every locale and time zone and is larger. Which date library should the calendar use? Option A is a small immutable library with a plain API and no locale data by default. Option B bundles every locale and time zone and is larger. Which date library should the calendar use? Option A is a small immutable library with a plain API and no locale data by default. Option B bundles every locale and time zone and is larger. Which date library should the calendar use? Option A is a small immutable library with a plain API and no locale data by default. Option B bundles every locale and time zone and is larger. Which date library should the calendar use? Option A is a small immutable library with a plain API and no locale data by default. Option B bundles every locale and time zone and is larger. Which date library should the calendar use? Option A is a small immutable library with a plain API and no locale data by default. Option B bundles every locale and time zone and is larger. Which date library should the calendar use? Option A is a small immutable library with a plain API and no locale data by default. Option B bundles every locale and time zone and is larger. Which date library should the calendar use? Option A is a small immutable library with a plain API and no locale data by default. Option B bundles every locale and time zone and is larger. Which date library should the calendar use? Option A is a small immutable library with a plain API and no locale data by default. Option B bundles every locale and time zone and is larger. Which date library should the calendar use? Option A is a small immutable library with a plain API and no locale data by default. Option B bundles every locale and time zone and is larger. Which date library should the calendar use? Option A is a small immutable library with a plain API and no loca",
+    "askedAt": "{{NOW-30m}}"
+   }
+  },
+  {
+   "id": "t-needs-input",
+   "title": "Choose a retry policy",
+   "details": "",
+   "status": "waiting",
+   "priority": "none",
+   "order": 7168,
+   "createdAt": "{{NOW-3d}}",
+   "updatedAt": "{{NOW-3d}}",
+   "history": [
+    {
+     "at": "{{NOW-3d}}",
+     "status": "pending",
+     "text": "Created"
+    },
+    {
+     "at": "{{NOW-2h}}",
+     "status": "waiting",
+     "text": "Moved to Waiting"
+    }
+   ],
+   "rev": 1,
+   "projectId": "p-playground",
+   "session": {
+    "startedAt": "{{NOW-2h}}",
+    "kind": "background",
+    "folder": "{{SANDBOX}}/Fixture Playground Project",
+    "prompt": "Choose a retry policy",
+    "cliSessionId": "fx-needs-input",
+    "permissionMode": "acceptEdits",
+    "model": "sonnet",
+    "lastActivityAt": "{{NOW-20m}}",
+    "question": "Should failed requests retry three times with exponential backoff, or fail fast?",
+    "askedAt": "{{NOW-20m}}"
+   }
+  },
+  {
+   "id": "t-review-1",
+   "title": "Tidy the README",
+   "details": "",
+   "status": "review",
+   "priority": "none",
+   "order": 8192,
+   "createdAt": "{{NOW-3d}}",
+   "updatedAt": "{{NOW-3d}}",
+   "history": [
+    {
+     "at": "{{NOW-3d}}",
+     "status": "pending",
+     "text": "Created"
+    },
+    {
+     "at": "{{NOW-2h}}",
+     "status": "review",
+     "text": "Moved to In review"
+    }
+   ],
+   "rev": 1,
+   "projectId": "p-playground",
+   "session": {
+    "startedAt": "{{NOW-2h}}",
+    "kind": "desktop",
+    "folder": "{{SANDBOX}}/Fixture Playground Project",
+    "prompt": "Tidy the README",
+    "cliSessionId": "fx-finished",
+    "desktopSessionId": "local_c51e9a08-7d3b-4a62-9f4e-6b2d8c0a1f37",
+    "lastActivityAt": "{{NOW-1h}}",
+    "finalText": "The README now has a short intro, install steps and a link to the handbook."
+   }
+  },
+  {
+   "id": "t-review-2",
+   "title": "Update the contributor guide",
+   "details": "",
+   "status": "review",
+   "priority": "none",
+   "order": 9216,
+   "createdAt": "{{NOW-3d}}",
+   "updatedAt": "{{NOW-3d}}",
+   "history": [
+    {
+     "at": "{{NOW-3d}}",
+     "status": "pending",
+     "text": "Created"
+    },
+    {
+     "at": "{{NOW-2h}}",
+     "status": "review",
+     "text": "Moved to In review"
+    }
+   ],
+   "rev": 1,
+   "projectId": "p-playground"
+  },
+  {
+   "id": "t-review-3",
+   "title": "Check the footer links",
+   "details": "",
+   "status": "review",
+   "priority": "none",
+   "order": 10240,
+   "createdAt": "{{NOW-3d}}",
+   "updatedAt": "{{NOW-3d}}",
+   "history": [
+    {
+     "at": "{{NOW-3d}}",
+     "status": "pending",
+     "text": "Created"
+    },
+    {
+     "at": "{{NOW-2h}}",
+     "status": "review",
+     "text": "Moved to In review"
+    }
+   ],
+   "rev": 1,
+   "projectId": "p-playground"
+  },
+  {
+   "id": "t-done-today",
+   "title": "Draft the release notes",
+   "details": "",
+   "status": "done",
+   "priority": "none",
+   "order": 11264,
+   "createdAt": "{{NOW-3d}}",
+   "updatedAt": "{{TODAY@00:00}}",
+   "history": [
+    {
+     "at": "{{NOW-3d}}",
+     "status": "pending",
+     "text": "Created"
+    },
+    {
+     "at": "{{TODAY@00:00}}",
+     "status": "done",
+     "text": "Moved to Done"
+    }
+   ],
+   "rev": 1,
+   "projectId": "p-playground",
+   "doneAt": "{{TODAY@00:00}}"
+  },
+  {
+   "id": "t-done-old",
+   "title": "Set up the shared calendar",
+   "details": "",
+   "status": "done",
+   "priority": "none",
+   "order": 12288,
+   "createdAt": "{{NOW-12d}}",
+   "updatedAt": "{{NOW-8d}}",
+   "history": [
+    {
+     "at": "{{NOW-12d}}",
+     "status": "pending",
+     "text": "Created"
+    },
+    {
+     "at": "{{NOW-8d}}",
+     "status": "done",
+     "text": "Moved to Done"
+    }
+   ],
+   "rev": 1,
+   "projectId": "p-playground",
+   "doneAt": "{{NOW-8d}}"
+  },
+  {
+   "id": "t-dash-review",
+   "title": "Review the chart colours",
+   "details": "",
+   "status": "review",
+   "priority": "none",
+   "order": 13312,
+   "createdAt": "{{NOW-3d}}",
+   "updatedAt": "{{NOW-3d}}",
+   "history": [
+    {
+     "at": "{{NOW-3d}}",
+     "status": "pending",
+     "text": "Created"
+    },
+    {
+     "at": "{{NOW-2h}}",
+     "status": "review",
+     "text": "Moved to In review"
+    }
+   ],
+   "rev": 1,
+   "projectId": "p-dashboards"
+  },
+  {
+   "id": "t-dash-due-today",
+   "title": "Send the weekly summary",
+   "details": "",
+   "status": "pending",
+   "priority": "low",
+   "order": 14336,
+   "createdAt": "{{NOW-3d}}",
+   "updatedAt": "{{NOW-3d}}",
+   "history": [
+    {
+     "at": "{{NOW-3d}}",
+     "status": "pending",
+     "text": "Created"
+    }
+   ],
+   "rev": 1,
+   "projectId": "p-dashboards",
+   "due": "{{TODAY+0}}"
+  },
+  {
+   "id": "t-old-stopped",
+   "title": "Migrate the old gallery",
+   "details": "",
+   "status": "waiting",
+   "priority": "none",
+   "order": 15360,
+   "createdAt": "{{NOW-3d}}",
+   "updatedAt": "{{NOW-3d}}",
+   "history": [
+    {
+     "at": "{{NOW-3d}}",
+     "status": "pending",
+     "text": "Created"
+    },
+    {
+     "at": "{{NOW-2h}}",
+     "status": "waiting",
+     "text": "Moved to Waiting"
+    }
+   ],
+   "rev": 1,
+   "projectId": "p-oldsite",
+   "session": {
+    "startedAt": "{{NOW-2h}}",
+    "kind": "background",
+    "folder": "{{SANDBOX}}/Fixture Old Site",
+    "prompt": "Migrate the old gallery",
+    "cliSessionId": "fx-old-stopped",
+    "stopped": {
+     "by": "archive",
+     "at": 1791633600000
+    },
+    "lastActivityAt": "{{NOW-16d}}"
+   }
+  },
+  {
+   "id": "t-old-pending",
+   "title": "Redirect the old contact page",
+   "details": "",
+   "status": "pending",
+   "priority": "none",
+   "order": 16384,
+   "createdAt": "{{NOW-3d}}",
+   "updatedAt": "{{NOW-3d}}",
+   "history": [
+    {
+     "at": "{{NOW-3d}}",
+     "status": "pending",
+     "text": "Created"
+    }
+   ],
+   "rev": 1,
+   "projectId": "p-oldsite"
+  },
+  {
+   "id": "t-kevin",
+   "title": "Give Kevin feedback about undocumented Jira tickets",
+   "details": "",
+   "status": "pending",
+   "priority": "none",
+   "order": 17408,
+   "createdAt": "{{NOW-3d}}",
+   "updatedAt": "{{NOW-3d}}",
+   "history": [
+    {
+     "at": "{{NOW-3d}}",
+     "status": "pending",
+     "text": "Created"
+    }
+   ],
+   "rev": 1
+  },
+  {
+   "id": "t-steven",
+   "title": "Help Steven understand the Agent SDK",
+   "details": "",
+   "status": "progress",
+   "priority": "none",
+   "order": 18432,
+   "createdAt": "{{NOW-3d}}",
+   "updatedAt": "{{NOW-3d}}",
+   "history": [
+    {
+     "at": "{{NOW-3d}}",
+     "status": "pending",
+     "text": "Created"
+    },
+    {
+     "at": "{{NOW-2h}}",
+     "status": "progress",
+     "text": "Moved to In progress"
+    }
+   ],
+   "rev": 1,
+   "chat": {
+    "sessionId": "fx-chat",
+    "startedAt": "{{NOW-1h}}",
+    "messages": [
+     {
+      "from": "you",
+      "text": "What is the quickest way to explain the Agent SDK to someone new?",
+      "at": "{{NOW-1h}}"
+     },
+     {
+      "from": "claude",
+      "text": "Start with the loop: it sends a prompt, the model asks for tools, the SDK runs them and feeds results back until the model answers.",
+      "at": "{{NOW-59m}}"
+     }
+    ]
+   }
+  },
+  {
+   "id": "t-general-done",
+   "title": "Book the team lunch",
+   "details": "",
+   "status": "done",
+   "priority": "none",
+   "order": 19456,
+   "createdAt": "{{NOW-3d}}",
+   "updatedAt": "{{NOW-2d}}",
+   "history": [
+    {
+     "at": "{{NOW-3d}}",
+     "status": "pending",
+     "text": "Created"
+    },
+    {
+     "at": "{{NOW-2d}}",
+     "status": "done",
+     "text": "Moved to Done"
+    }
+   ],
+   "rev": 1,
+   "doneAt": "{{NOW-2d}}"
+  }
+ ],
+ "notebooks": [
+  {
+   "id": "weekly-sync",
+   "name": "Weekly sync notes",
+   "dueWeekday": 2,
+   "clients": [
+    {
+     "id": "c-acme",
+     "name": "Acme Corp"
+    },
+    {
+     "id": "c-globex",
+     "name": "Globex"
+    },
+    {
+     "id": "c-initech",
+     "name": "Initech"
+    },
+    {
+     "id": "c-umbrella",
+     "name": "Umbrella Health"
+    },
+    {
+     "id": "c-hooli",
+     "name": "Hooli Old",
+     "removedAt": "{{NOW-20d}}"
+    }
+   ],
+   "instructions": "",
+   "entries": [
+    {
+     "id": "n-acme-1",
+     "clientId": "c-acme",
+     "text": "Asked for a status call before the portal launch.",
+     "raw": "Asked for a status call before the portal launch.",
+     "at": "{{TODAY@00:00}}",
+     "cycle": "{{CYCLE}}"
+    },
+    {
+     "id": "n-globex-1",
+     "clientId": "c-globex",
+     "text": "Wants the reporting export in CSV.",
+     "raw": "Wants the reporting export in CSV.",
+     "at": "{{TODAY@00:00}}",
+     "cycle": "{{CYCLE}}"
+    },
+    {
+     "id": "n-globex-2",
+     "clientId": "c-globex",
+     "text": "Contract renewal moves to next quarter.",
+     "raw": "Contract renewal moves to next quarter.",
+     "at": "{{TODAY@00:00}}",
+     "cycle": "{{CYCLE}}"
+    },
+    {
+     "id": "n-initech-1",
+     "clientId": "c-initech",
+     "text": "Confirmed the new billing contact.",
+     "raw": "Confirmed the new billing contact.",
+     "at": "{{TODAY-7@12:00}}",
+     "cycle": "{{CYCLE-1}}"
+    },
+    {
+     "id": "n-umbrella-1",
+     "clientId": "c-umbrella",
+     "text": "Needs a walkthrough of the audit log.",
+     "raw": "Needs a walkthrough of the audit log.",
+     "at": "{{TODAY-7@12:00}}",
+     "cycle": "{{CYCLE-1}}"
+    },
+    {
+     "id": "n-hooli-1",
+     "clientId": "c-hooli",
+     "text": "Account closed, final invoice sent.",
+     "raw": "Account closed, final invoice sent.",
+     "at": "{{TODAY-21@12:00}}",
+     "cycle": "{{CYCLE-3}}"
+    }
+   ]
+  }
+ ],
+ "deletedFolders": [],
+ "pendingDeletes": [],
+ "settings": {
+  "openIn": "desktop",
+  "terminal": "wt",
+  "assistantModel": "opus",
+  "theme": "system"
+ },
+ "calendar": {
+  "state": "ok",
+  "fetchedAt": "{{NOW-1m}}",
+  "events": [
+   {
+    "title": "Design review",
+    "start": "{{NOW-10m}}",
+    "end": "{{NOW+20m}}",
+    "meta": "3 attendees"
+   },
+   {
+    "title": "Client check-in",
+    "start": "{{NOW+25m}}",
+    "end": "{{NOW+55m}}",
+    "joinUrl": "https://meet.example.test/fixture-check-in",
+    "meta": "2 attendees"
+   },
+   {
+    "title": "Planning",
+    "start": "{{NOW+3h}}",
+    "end": "{{NOW+4h}}"
+   }
+  ]
+ },
+ "meta": {}
+}

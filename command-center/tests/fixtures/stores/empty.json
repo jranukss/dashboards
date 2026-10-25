@@ -1,0 +1,24 @@
+{
+ "schemaVersion": 4,
+ "projects": [],
+ "tasks": [],
+ "notebooks": [
+  {
+   "id": "weekly-sync",
+   "name": "Weekly sync notes",
+   "dueWeekday": 2,
+   "clients": [],
+   "instructions": "",
+   "entries": []
+  }
+ ],
+ "deletedFolders": [],
+ "pendingDeletes": [],
+ "settings": {
+  "openIn": "desktop",
+  "terminal": "wt",
+  "assistantModel": "opus",
+  "theme": "system"
+ },
+ "meta": {}
+}

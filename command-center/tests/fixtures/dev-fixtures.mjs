@@ -2,14 +2,16 @@
  * `npm run dev:fixtures -- --port N [--store <name>]`: the dev server on fixture data only (R-Q-3).
  * Makes fresh temp copies of the fixture Claude folders, starts `vite --port N --strictPort` with
  * the CC_ variables pointing at them, prints every path and writes them to
- * `test-results/fixture-env.json` for `npm run fixture:sim`. `--store` is accepted and ignored
- * until T02.08 adds the named stores; the data folder starts empty. Runs with type stripping on,
- * because it imports sandbox.ts.
+ * `test-results/fixture-env.json` for `npm run fixture:sim`. `--store default|empty|big` copies that
+ * named store (stores/, T02.08) into the data folder as cc-store.json, with its dates and folders
+ * resolved now; without it the data folder starts empty. The temp folders are removed when the
+ * server stops. Runs with type stripping on, because it imports sandbox.ts and stores.ts.
  */
 import { spawn } from 'node:child_process'
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { withFixtureEnv } from './sandbox.ts'
+import { installFixtureStore, isStoreName, STORE_NAMES } from './stores.ts'
 
 const appRoot = path.resolve(import.meta.dirname, '../..')
 
@@ -24,8 +26,13 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) {
   process.exit(1)
 }
 const store = option('--store')
+if (store !== undefined && !isStoreName(store)) {
+  console.error(`unknown store "${store}"; use one of: ${STORE_NAMES.join(', ')}`)
+  process.exit(1)
+}
 
 const fixture = withFixtureEnv()
+const loaded = store ? installFixtureStore(store, fixture.dataDir, fixture.root) : undefined
 const url = `http://127.0.0.1:${port}`
 const sim = 'npm run fixture:sim -- <transcript id> <work|ask|needs-input|finish|stall>'
 const envFile = path.join(appRoot, 'test-results', 'fixture-env.json')
@@ -33,7 +40,7 @@ mkdirSync(path.dirname(envFile), { recursive: true })
 writeFileSync(envFile, JSON.stringify({ url, port, store: store ?? null, sim, ...fixture }, null, 2) + '\n')
 
 const rows = [
-  ['Data folder (CC_DATA)', fixture.dataDir + (store ? `  (--store ${store} is ignored until T02.08; data starts empty)` : '')],
+  ['Data folder (CC_DATA)', fixture.dataDir + (store ? `  (--store ${store})` : '  (empty)')],
   ['Claude home (CC_CLAUDE_HOME)', fixture.claudeHome],
   ['Desktop app data (CC_CLAUDE_DESKTOP)', fixture.desktop],
   ['Stub claude (CC_CLAUDE_BIN)', fixture.stub],
@@ -44,6 +51,13 @@ const rows = [
 ]
 console.log(`Command Center on fixture data: ${url}`)
 for (const [label, value] of rows) console.log(`  ${label.padEnd(38)}${value}`)
+if (loaded) {
+  console.log(`Store "${store}": ${loaded.projects.length} projects, ${loaded.tasks.length} tasks`)
+  if (loaded.tasks.length <= 50) {
+    for (const p of loaded.projects) console.log(`  project ${p.id.padEnd(14)}${p.name}  ${p.folder}`)
+    for (const t of loaded.tasks) console.log(`  task    ${t.id.padEnd(18)}${t.status.padEnd(9)}${t.projectId ?? 'general'}`)
+  }
+}
 
 const vite = path.join(appRoot, 'node_modules', 'vite', 'bin', 'vite.js')
 const child = spawn(process.execPath, [vite, '--port', String(port), '--strictPort'], {
@@ -52,4 +66,9 @@ const child = spawn(process.execPath, [vite, '--port', String(port), '--strictPo
   env: { ...process.env, ...fixture.env, CC_PORT: String(port) },
 })
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => child.kill(signal))
-child.on('exit', (code, signal) => process.exit(code ?? (signal ? 1 : 0)))
+// A parent that started this with an IPC channel (the e2e smoke test) stops it by closing the channel: Windows has no signals.
+process.on('disconnect', () => child.kill())
+child.on('exit', (code, signal) => {
+  rmSync(fixture.root, { recursive: true, force: true })
+  process.exit(code ?? (signal ? 1 : 0))
+})
