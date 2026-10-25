@@ -220,12 +220,11 @@ function pendingTaskDelete(draft: Store, payload: Input): PendingDelete & { reco
   return pending as PendingDelete & { record: Task }
 }
 
-/** Puts the task back as it was, in the same column and order, one rev past the deleted one. Refused when its project went or was archived meanwhile. */
+/** Puts the task back as it was, in the same column and order, one rev past the deleted one. Works into a project archived meanwhile (BUG-019); refused when its project was deleted. */
 export const undoDeleteTask: Handler = (draft, payload) => {
   const pending = pendingTaskDelete(draft, payload)
   const { record } = pending
   if (record.projectId !== undefined && !draft.projects.some((p) => p.id === record.projectId)) throw new Refused('That project no longer exists.')
-  assertEditable(draft, record)
   draft.pendingDeletes = draft.pendingDeletes.filter((d) => d !== pending)
   draft.tasks.push({ ...record, rev: record.rev + 1 })
 }

@@ -352,8 +352,8 @@ describe('archived projects are read-only (AC 6)', () => {
     expect(store.rev()).toBe(0)
   })
 
-  it('refuses every change to a task of an archived project, and Undo into one (negative)', async () => {
-    const { run, get, store } = await setup([task('t-old', { projectId: 'p-old' }), task('t-play')], archived)
+  it("other commands on an archived project's tasks stay refused (negative)", async () => {
+    const { run, get } = await setup([task('t-old', { projectId: 'p-old' })], archived)
     const reason = 'Dashboards is archived. Unarchive it to change its tasks.'
     expect(refused(run('task.patch', { id: 't-old', set: { title: 'x' } }, { title: 't-old' }))).toBe(reason)
     expect(refused(run('task.patch', { id: 't-old', set: { projectId: null } }, { projectId: 'p-old' }))).toBe(reason)
@@ -362,10 +362,29 @@ describe('archived projects are read-only (AC 6)', () => {
     expect(refused(run('task.delete', { id: 't-old' }, { rev: 1 }))).toBe(reason)
     expect(get('t-old')!.rev).toBe(1)
 
-    const pending = ok(run('task.delete', { id: 't-play' }, { rev: 1 })).pendingDeleteId
+    expect(refused(run('task.create', { title: 'x', projectId: 'p-old' }))).toBe('Dashboards was archived. Pick another project.')
+    expect(get('t-old')!.rev).toBe(1)
+  })
+
+  it('undoDelete restores into an archived project, and unarchive puts it back on the board', async () => {
+    const { run, get, store, lane } = await setup([task('t-1'), task('t-2', { status: 'review', order: 2048, rev: 4 })])
+    const pending = ok(run('task.delete', { id: 't-2' }, { rev: 4 })).pendingDeleteId
     ok(run('project.archive', { id: 'p-play' }, { rev: 1 }))
-    expect(refused(run('task.undoDelete', { id: pending }))).toMatch(/is archived/)
-    expect(store.get().pendingDeletes).toHaveLength(1)
+    ok(run('task.undoDelete', { id: pending }))
+    expect(get('t-2')).toMatchObject({ projectId: 'p-play', status: 'review', order: 2048, rev: 5 })
+    expect(store.get().pendingDeletes).toEqual([])
+    expect(refused(run('task.patch', { id: 't-2', set: { title: 'x' } }, { title: 't-2' }))).toBe('p-play is archived. Unarchive it to change its tasks.')
+
+    ok(run('project.unarchive', { id: 'p-play' }, { rev: 2 }))
+    expect(lane('review')).toEqual(['t-2'])
+  })
+
+  it('undoDelete after the project was deleted is refused', async () => {
+    const { run, store } = await setup([task('t-1')])
+    const pending = ok(run('task.delete', { id: 't-1' }, { rev: 1 })).pendingDeleteId
+    ok(run('project.delete', { id: 'p-play' }, { rev: 1 }))
+    expect(refused(run('task.undoDelete', { id: pending }))).toBe('That project no longer exists.')
+    expect(store.get().tasks).toEqual([])
   })
 })
 
