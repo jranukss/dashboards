@@ -187,7 +187,7 @@ Format:
 - Actual: step 4 is refused (400 "P is archived. Unarchive it to change its tasks."); the pending delete stays, so Undo works again after an unarchive but only while the toast is open. After step 5 the task is gone for good; step 6 shows no trace of it. Tech lead accepted the refusal on 2026-10-21; logged because it loses a task. Suggested fix: let `task.undoDelete` restore into an archived project (the task returns to the read-only project as it was).
 - Evidence: `command-center/test-results/qa/T02.05/run2-T02.05.log` in the T02.05 worktree (line "CR05-06 flow")
 - Suggested severity: minor (needs a delete and an archive inside the toast window)
-- Status: open
+- Status: ticket T02.09 (Juan decided 2026-10-25: "Undo works anyway")
 
 ### BUG-020 · `task.create` with a client-chosen id equal to a task inside a pending project delete creates a duplicate id after Undo
 - Found on: T02.05 (QA round 1; reviewer note CR05-04)

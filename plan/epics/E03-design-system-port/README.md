@@ -25,3 +25,4 @@ The 44 CC design-system components exist as typed React 19 components in `src/ds
 | [T03.09](T03.09-organisms-panels.md) | Organisms: AgendaPanel, AttentionPanel, ClaudeWorkingPanel, ChatPanel, ClientNotes | T03.05, T03.06 | agent | M | no |
 | [T03.10](T03.10-organisms-overlays-shell.md) | Organisms and template: Dialog, Drawer, AppShell | T03.07 | agent | M | yes |
 | [T03.11](T03.11-label-in-name-navitem-tabs.md) | Label in Name for NavItem and Tabs (design system 1792945762-258b) | T03.05 | agent | S | yes |
+| [T03.12](T03.12-menu-placement.md) | Menu placement: render outside clipping ancestors, flip and stay inside the viewport | T03.06 | agent | M | yes |

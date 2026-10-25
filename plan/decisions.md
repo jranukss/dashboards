@@ -34,6 +34,12 @@ Tech-lead decisions made to support the pipeline:
   - The shots script starts its own server when none answers; there is a shared `tests/port.ts`.
   - `/api/**` is aborted in the smoke spec and in shots.
 
+## 2026-10-25 · BUG-019, Menu placement, delete grace period
+- **BUG-019 (Juan, 2026-10-25: "Undo works anyway"):** `task.undoDelete` restores the task even when its project was archived meanwhile; the archived project then holds one more task. Still refused when the project was deleted (400 "That project no longer exists."). New ticket T02.09 (before T04.02).
+- **Menu placement:** new ticket T03.12 (portal, flip, viewport clamp), before T03.08 and T06.02. Source: CR T03.06-01. CR T03.06-02 (ChatMessage scrolling code blocks need `tabIndex=0` and a name) is carried into T03.09.
+- **Pending deletes and SSE (T02.06 review):** a brief SSE close must not finalize a delete whose Undo toast is showing. A 30 s grace period applies, and the client reuses its connection id on reconnect to cancel it. This lives in T02.06 (server and client connection id), and T04.02 explains a refused Undo ("Couldn't undo: this was already deleted for good."). Reason: Q-047 makes Undo available while its toast shows, and a network blip or sleep must not break that.
+- **TR-006** to the ux-designer collects the design-system gaps found while porting (`plan/requests.md`).
+
 ## 2026-10-25 · Session linking (T07.02 code review, CR07.02-02 and CR07.02-03)
 - The follower back-fills `desktopSessionId` for desktop tasks linked early (by hook or transcript scan) once their record appears. Reason: R-CL-12 needs both ids, and Respond's epitaxy link needs the desktop id.
 - Pending launches never expire (Q-024 is Juan's rule).
