@@ -17,11 +17,17 @@ import { Tag, type TagProps } from './atoms/Tag'
 import { TextArea, type TextAreaProps } from './atoms/TextArea'
 import { TextInput, type TextInputProps } from './atoms/TextInput'
 import { icons, type IconName } from './icons'
+import { CommandTrigger, type CommandTriggerProps } from './molecules/CommandTrigger'
 import { Combobox, type ComboboxOption, type ComboboxProps } from './molecules/Combobox'
+import { DueRow, type DueRowProps } from './molecules/DueRow'
+import { EmptyState, type EmptyStateProps } from './molecules/EmptyState'
 import { Field, type FieldProps } from './molecules/Field'
+import { MeetingRow, type MeetingRowProps } from './molecules/MeetingRow'
 import { Menu, type MenuItem, type MenuProps } from './molecules/Menu'
 import { NavItem, type NavItemProps } from './molecules/NavItem'
 import { Segmented, type SegmentedProps } from './molecules/Segmented'
+import { StatTile, type StatTileProps } from './molecules/StatTile'
+import { StatusBar, type StatusBarProps } from './molecules/StatusBar'
 import { SwatchGroup, type SwatchGroupProps } from './molecules/SwatchGroup'
 import { Tabs, type TabsProps } from './molecules/Tabs'
 
@@ -59,6 +65,12 @@ same<Same<MenuItem, DS.MenuItem>>()
 same<Same<MenuProps, DS.MenuProps>>()
 same<Same<TabsProps, DS.TabsProps>>()
 same<Same<NavItemProps, DS.NavItemProps>>()
+same<Same<StatTileProps, DS.StatTileProps>>()
+same<Same<StatusBarProps, DS.StatusBarProps>>()
+same<Same<MeetingRowProps, DS.MeetingRowProps>>()
+same<Same<DueRowProps, DS.DueRowProps>>()
+same<Same<EmptyStateProps, DS.EmptyStateProps>>()
+same<Same<CommandTriggerProps, DS.CommandTriggerProps>>()
 
 const samples = {
   icon: { name: 'alert', size: 12, strokeWidth: 1.5, label: 'Overdue', className: 'x' } satisfies DS.IconProps,
@@ -140,6 +152,31 @@ test('T03.04 the sample props from index.d.ts render through the ported molecule
     ),
   )
   for (const cls of ['cc-field--invalid', 'cc-seg', 'cc-swatches', 'cc-combo__list', 'cc-menu__list--end', 'cc-tabs', 'cc-nav', 'role="combobox"', 'role="radiogroup"', 'aria-haspopup="menu"', 'aria-current="page"']) {
+    expect(html).toContain(cls)
+  }
+})
+
+const displaySamples = {
+  statTile: { status: 'waiting', count: 1, pulse: true, label: 'Waiting for you', srLabel: 'Waiting for you', loading: false, className: 'x' } satisfies DS.StatTileProps,
+  statusBar: { counts: { progress: 1, review: 4 }, size: 'lg', label: '1 in progress, 4 in review', className: 'x' } satisfies DS.StatusBarProps,
+  meetingRow: { time: '14:30', end: '15:00', title: 'Acme weekly sync', meta: '30 min', joinUrl: 'https://meet.example.com/a', next: true, startsIn: 'Now', now: true, className: 'x' } satisfies DS.MeetingRowProps,
+  dueRow: { day: '24', month: 'Oct · Sat', title: 'Send the proposal', project: { name: 'Acme', color: 'teal' }, status: 'progress', relative: '2 d late', late: true, fullDate: 'Sat Oct 24', label: 'Custom', onClick: () => {}, className: 'x' } satisfies DS.DueRowProps,
+  emptyState: { title: 'No projects yet', children: 'Projects appear here.', icon: 'folder', action: 'New project', actionIcon: 'plus', actionVariant: 'secondary', onAction: () => {}, headingLevel: 2, compact: true, className: 'x' } satisfies DS.EmptyStateProps,
+  commandTrigger: { placeholder: 'Tell Claude what to do', shortcut: 'Ctrl K', onClick: () => {}, disabled: true, disabledReason: 'Claude CLI not found', className: 'x' } satisfies DS.CommandTriggerProps,
+}
+
+test('T03.05 the sample props from index.d.ts render through the ported display molecules', () => {
+  const html = renderToStaticMarkup(
+    createElement('div', null,
+      createElement(StatTile, displaySamples.statTile),
+      createElement(StatusBar, displaySamples.statusBar),
+      createElement(MeetingRow, displaySamples.meetingRow),
+      createElement(DueRow, displaySamples.dueRow),
+      createElement(EmptyState, displaySamples.emptyState),
+      createElement(CommandTrigger, displaySamples.commandTrigger),
+    ),
+  )
+  for (const cls of ['cc-stat', 'cc-live--pulse', 'cc-bar--lg', 'role="img"', 'cc-meet--next', 'cc-meet__soon--now', 'cc-due__rel--late', 'cc-empty--compact', '<h2', 'cc-cmd', 'aria-describedby']) {
     expect(html).toContain(cls)
   }
 })
