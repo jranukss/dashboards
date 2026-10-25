@@ -1,6 +1,6 @@
 # Status
 
-2026-10-25 · 86 tickets in 13 epics · todo 57 · in-progress 0 · in-code-review 2 · in-qa 1 · in-review 0 · blocked 0 · done 27 · open bugs 23
+2026-10-25 · 86 tickets in 13 epics · todo 56 · in-progress 1 · in-code-review 0 · in-qa 2 · in-review 0 · blocked 0 · done 27 · open bugs 23
 
 Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done. Rules in `README.md`. The ticket files are the source of truth; rebuild this file from their `status:` lines when they disagree.
 
@@ -19,9 +19,9 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 - [T07.03](epics/E07-claude-sessions/T07.03-session-follower.md) The follower: keep every linked task in step with Claude · `ticket/T07.03`
 
 ## In code review (code-reviewer)
-- [T03.13](epics/E03-design-system-port/T03.13-tr006-atoms-and-forms.md) Port TR-006 fixes: Tag, Button, Swatch, Select, DateInput, Segmented, Field/Combobox · `ticket/T03.13`
 
 ## In QA (qa-engineer)
+- [T03.13](epics/E03-design-system-port/T03.13-tr006-atoms-and-forms.md) Port TR-006 fixes: Tag, Button, Swatch, Select, DateInput, Segmented, Field/Combobox · `ticket/T03.13`
 
 ## Waiting for Juan
 In review (approve, then the main thread merges `ticket/<id>` into `v1`):
@@ -83,7 +83,7 @@ Questions and requests:
 | [T03.10](epics/E03-design-system-port/T03.10-organisms-overlays-shell.md) | Organisms and template: Dialog, Drawer, AppShell | todo | 0 | T03.07 | 2026-10-19 |
 | [T03.11](epics/E03-design-system-port/T03.11-label-in-name-navitem-tabs.md) | Label in Name for NavItem and Tabs (design system 1792945762-258b) | done | 0 | T03.05 | 2026-10-25 |
 | [T03.12](epics/E03-design-system-port/T03.12-menu-placement.md) | Menu placement: render outside clipping ancestors, flip and stay inside the viewport | todo | 0 | T03.06 | 2026-10-25 |
-| [T03.13](epics/E03-design-system-port/T03.13-tr006-atoms-and-forms.md) | Port TR-006 fixes: Tag, Button, Swatch, Select, DateInput, Segmented, Field/Combobox | in-code-review | 0 | T03.03, T03.04 | 2026-10-25 |
+| [T03.13](epics/E03-design-system-port/T03.13-tr006-atoms-and-forms.md) | Port TR-006 fixes: Tag, Button, Swatch, Select, DateInput, Segmented, Field/Combobox | in-qa | 0 | T03.03, T03.04 | 2026-10-25 |
 | [T03.14](epics/E03-design-system-port/T03.14-tr006-rows-cards-chat.md) | Port TR-006 fixes: DueRow, MeetingRow, TaskCard, ChatMessage | todo | 0 | T03.05, T03.06 | 2026-10-26 |
 
 ## E04 · App shell, navigation and toasts
