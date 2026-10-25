@@ -1,6 +1,6 @@
 # Status
 
-2026-10-25 · 86 tickets in 13 epics · todo 57 · in-progress 2 · in-code-review 0 · in-qa 1 · in-review 0 · blocked 0 · done 26 · open bugs 23
+2026-10-25 · 86 tickets in 13 epics · todo 57 · in-progress 2 · in-code-review 0 · in-qa 0 · in-review 1 · blocked 0 · done 26 · open bugs 23
 
 Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done. Rules in `README.md`. The ticket files are the source of truth; rebuild this file from their `status:` lines when they disagree.
 
@@ -18,13 +18,12 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 - [T03.13](epics/E03-design-system-port/T03.13-tr006-atoms-and-forms.md) Port TR-006 fixes: Tag, Button, Swatch, Select, DateInput, Segmented, Field/Combobox · `ticket/T03.13`
 
 ## In code review (code-reviewer)
-- [T02.06](epics/E02-data-store/T02.06-sse-and-client-cache.md) Live updates and the client data cache · `ticket/T02.06`
 
 ## In QA (qa-engineer)
 
 ## Waiting for Juan
 In review (approve, then the main thread merges `ticket/<id>` into `v1`):
-- None.
+- [T02.06](epics/E02-data-store/T02.06-sse-and-client-cache.md) Live updates and the client data cache · `ticket/T02.06` · QA passed round 1 (2026-10-25), tested `69eccd2`
 
 Questions and requests:
 - Open questions: none (TQ-001 to TQ-003 answered 2026-10-19).
