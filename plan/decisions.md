@@ -34,6 +34,13 @@ Tech-lead decisions made to support the pipeline:
   - The shots script starts its own server when none answers; there is a shared `tests/port.ts`.
   - `/api/**` is aborted in the smoke spec and in shots.
 
+## 2026-10-25 · Session linking (T07.02 code review, CR07.02-02 and CR07.02-03)
+- The follower back-fills `desktopSessionId` for desktop tasks linked early (by hook or transcript scan) once their record appears. Reason: R-CL-12 needs both ids, and Respond's epitaxy link needs the desktop id.
+- Pending launches never expire (Q-024 is Juan's rule).
+  - Linking ambiguity is solved by matching the stored prompt against the session's first user message, then by launch order.
+  - REQUIREMENTS.md R-CL-11 is reworded.
+  - Applied in T07.03.
+
 ## 2026-10-21 · REQUIREMENTS.md R-OS-32
 Terminal launch counts as successful if the process is alive at about 120 ms or exited with code 0 inside the window; a non-zero exit falls back to the next terminal; `CC_TERMINAL=wt|cmd` allows only that terminal. Source: T01.06 engineer and reviewer (real `wt.exe` is an alias that exits 0 after handing the window off; the strict rule opened Windows Terminal and Command Prompt both). Accepted by the tech lead as the owner of REQUIREMENTS.md.
 
