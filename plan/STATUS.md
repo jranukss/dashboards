@@ -1,6 +1,6 @@
 # Status
 
-2026-10-21 · 82 tickets in 13 epics · todo 60 · in-progress 1 · in-code-review 1 · in-qa 0 · in-review 1 · blocked 0 · done 19 · open bugs 18
+2026-10-21 · 82 tickets in 13 epics · todo 60 · in-progress 1 · in-code-review 1 · in-qa 0 · in-review 1 · blocked 0 · done 19 · open bugs 23
 
 Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done. Rules in `README.md`. The ticket files are the source of truth; rebuild this file from their `status:` lines when they disagree.
 
@@ -17,11 +17,11 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 - [T07.02](epics/E07-claude-sessions/T07.02-desktop-records-and-linker.md) Desktop session records, the live registry and session linking · `ticket/T07.02`
 
 ## In QA (qa-engineer)
-- [T02.05](epics/E02-data-store/T02.05-project-notebook-settings-commands.md) Project, notebook and settings commands · `ticket/T02.05`
+- None.
 
 ## Waiting for Juan
 In review (approve, then the main thread merges `ticket/<id>` into `v1`):
-- None.
+- [T02.05](epics/E02-data-store/T02.05-project-notebook-settings-commands.md) Project, notebook and settings commands · `ticket/T02.05`
 
 Questions and requests:
 - Open questions: none (TQ-001 to TQ-003 answered 2026-10-19).
@@ -57,7 +57,7 @@ Questions and requests:
 | [T02.02](epics/E02-data-store/T02.02-store-engine.md) | The store: load, persist, watch, back up | done | 1 | T02.01, T01.03, T01.05 | 2026-10-21 |
 | [T02.03](epics/E02-data-store/T02.03-migrations-and-poc-import.md) | Migrations, and importing the POC's data | done | 0 | T02.02, T01.07 | 2026-10-21 |
 | [T02.04](epics/E02-data-store/T02.04-task-commands.md) | Task commands with conflict checks | done | 1 | T02.02 | 2026-10-21 |
-| [T02.05](epics/E02-data-store/T02.05-project-notebook-settings-commands.md) | Project, notebook and settings commands | in-qa | 0 | T02.04 | 2026-10-25 |
+| [T02.05](epics/E02-data-store/T02.05-project-notebook-settings-commands.md) | Project, notebook and settings commands | in-review | 0 | T02.04 | 2026-10-25 |
 | [T02.06](epics/E02-data-store/T02.06-sse-and-client-cache.md) | Live updates and the client data cache | todo | 0 | T02.05 | 2026-10-19 |
 | [T02.07](epics/E02-data-store/T02.07-selectors-and-counts.md) | Counts and selectors that agree everywhere | done | 0 | T02.01 | 2026-10-20 |
 | [T02.08](epics/E02-data-store/T02.08-fixture-stores.md) | Named fixture stores for the engineer and QA | todo | 0 | T02.03, T01.07 | 2026-10-19 |

@@ -179,3 +179,48 @@ Format:
 - Evidence: observed values in the T03.04 ticket's QA round 1 section
 - Suggested severity: minor
 - Status: open
+
+### BUG-019 · A task deleted just before its project is archived cannot be undone, and is lost when the toast closes
+- Found on: T02.05 (QA round 1; reviewer note CR05-06)
+- Steps: POST `/api/commands` on a dev server with a temp CC_DATA: 1. `task.create` into project P. 2. `task.delete` it (reply has `pendingDeleteId`). 3. `project.archive` P (before the Undo toast closes; two tabs, or a fast second click in one). 4. `task.undoDelete` with that id. 5. `pendingDelete.finalize` (the toast closing). 6. `project.unarchive` P.
+- Expected: the deleted task can still be brought back, or at least is not silently gone.
+- Actual: step 4 is refused (400 "P is archived. Unarchive it to change its tasks."); the pending delete stays, so Undo works again after an unarchive but only while the toast is open. After step 5 the task is gone for good; step 6 shows no trace of it. Tech lead accepted the refusal on 2026-10-21; logged because it loses a task. Suggested fix: let `task.undoDelete` restore into an archived project (the task returns to the read-only project as it was).
+- Evidence: `command-center/test-results/qa/T02.05/run2-T02.05.log` in the T02.05 worktree (line "CR05-06 flow")
+- Suggested severity: minor (needs a delete and an archive inside the toast window)
+- Status: open
+
+### BUG-020 · `task.create` with a client-chosen id equal to a task inside a pending project delete creates a duplicate id after Undo
+- Found on: T02.05 (QA round 1; reviewer note CR05-04)
+- Steps: 1. Project P with a task T. 2. `project.delete` P (pending). 3. `task.create` with `id` = T's id. 4. `project.undoDelete`.
+- Expected: step 3 is refused "That task id is already in use."
+- Actual: step 3 returns 200, and after step 4 `/api/state` has two tasks with the same id. The UI never picks ids, so this needs a hand-made request.
+- Evidence: `command-center/test-results/qa/T02.05/run2-T02.05.log` ("CR05-04")
+- Suggested severity: minor
+- Status: open
+
+### BUG-021 · A project delete finalized after a new project took the same folder leaves that folder in `deletedFolders`
+- Found on: T02.05 (QA round 1; reviewer note CR05-01)
+- Steps: 1. `project.delete` P (folder F). 2. `project.create` on F (allowed, P is gone). 3. `pendingDelete.finalize` P's pending id.
+- Expected: `deletedFolders` does not list F (delete-project.md AC 7: creating removes it; a live project uses it).
+- Actual: `deletedFolders` is `[F]` while the new project uses F. Also, `project.undoDelete` does not forget the folder. Harmless for import (folders in use are skipped) but the list is wrong.
+- Evidence: `command-center/test-results/qa/T02.05/run2-T02.05.log` ("CR05-01")
+- Suggested severity: minor
+- Status: open
+
+### BUG-022 · With CC_DATA given as an 8.3 short or linked path, the app's own data folder is accepted as a project folder
+- Found on: T02.05 (QA round 1; reviewer note CR05-05)
+- Steps: start the server with `CC_DATA=C:\Users\JUANRA~1\qa\data` (a folder outside Temp), then `project.create` with `folder` `C:\Users\Juan Ramirez\qa\data` (and `...\data\backups`).
+- Expected: 400 "Pick a project folder, not a temporary folder." (as with the long form of CC_DATA).
+- Actual: 200, a project on the data folder is created. The resolved folder is canonical, but `app.ts` passes `[dataDir]` as configured so the within-check misses. With CC_DATA in the long form the same requests are refused.
+- Evidence: observed in the T02.05 QA round 1 section
+- Suggested severity: minor (needs a short or linked CC_DATA)
+- Status: open
+
+### BUG-023 · `meta.lastProjectId` keeps pointing at a project after that project's delete is finalized
+- Found on: T02.05 (QA round 1)
+- Steps: 1. `meta.setLastProject` for P. 2. `project.delete` P, then `pendingDelete.finalize`. 3. `GET /api/state`.
+- Expected: `meta.lastProjectId` is cleared (or T06.01 ignores an id with no project).
+- Actual: `meta.lastProjectId` is still P's id. T06.01 (Add task default project) reads it, so it must check that the project exists and is active, or finalize must clear it.
+- Evidence: `command-center/test-results/qa/T02.05/run2-T02.05.log` (last line)
+- Suggested severity: minor (add to T06.01's Context)
+- Status: open
