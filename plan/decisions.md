@@ -34,6 +34,9 @@ Tech-lead decisions made to support the pipeline:
   - The shots script starts its own server when none answers; there is a shared `tests/port.ts`.
   - `/api/**` is aborted in the smoke spec and in shots.
 
+## 2026-10-26 · TR-006 accepted, design system 1792968625-1a4f
+The ux-designer accepted all 14 gaps. Ports already merged or in flight are corrected by two tickets: T03.13 (Tag, Button, Swatch, Select incl. new read-only, DateInput focus after Clear, Segmented disabled, Field/Combobox aria) and T03.14 (DueRow, MeetingRow, TaskCard clamps, ChatMessage code regions). Menu width and the placement classes go into T03.12. Archived views should use the read-only Select (`readOnly`); `disabled` is for a blocked action with a reason beside it (the Project select while a session is linked).
+
 ## 2026-10-25 · BUG-019, Menu placement, delete grace period
 - **BUG-019 (Juan, 2026-10-25: "Undo works anyway"):** `task.undoDelete` restores the task even when its project was archived meanwhile; the archived project then holds one more task. Still refused when the project was deleted (400 "That project no longer exists."). New ticket T02.09 (before T04.02).
 - **Menu placement:** new ticket T03.12 (portal, flip, viewport clamp), before T03.08 and T06.02. Source: CR T03.06-01. CR T03.06-02 (ChatMessage scrolling code blocks need `tabIndex=0` and a name) is carried into T03.09.
