@@ -106,26 +106,26 @@ export function DisplayMoleculesGallery() {
       </Section>
 
       <Section id="ds-duerow" title="DueRow">
-        <State label={`Default, hover and focus (point at or Tab to them); each row is one button · opened: ${opened}`}>
+        <State label={`Default, hover and focus (point at or Tab to them); each row is one button named from what is seen, then the date in words · opened: ${opened}`}>
           <div className="ds-gallery__rows">
-            <DueRow day="24" month="Oct · Sat" title="Send the Acme proposal" project={{ name: 'Acme portal', color: 'teal' }} status="progress" relative="in 3 d" fullDate="Sat Oct 24" onClick={() => setOpened('Send the Acme proposal')} />
-            <DueRow day="22" month="Oct · Thu" title="Review the billing PR" project={{ name: 'Globex billing', color: 'rose' }} status="review" relative="tomorrow" fullDate="Thu Oct 22" onClick={() => setOpened('Review the billing PR')} />
+            <DueRow day="24" month="Oct · Sat" title="Send the Acme proposal" project={{ name: 'Acme portal', color: 'teal' }} status="progress" relative="in 3 d" fullDate="Sat, Oct 24" onClick={() => setOpened('Send the Acme proposal')} />
+            <DueRow day="22" month="Oct · Thu" title="Review the billing PR" project={{ name: 'Globex billing', color: 'rose' }} status="review" relative="tomorrow" fullDate="Thu, Oct 22" onClick={() => setOpened('Review the billing PR')} />
           </div>
         </State>
-        <State label="Late: the distance is red with an alert icon and the name says late, never colour alone">
+        <State label="Late: the distance is red with an alert icon and the word late is visible, never colour alone">
           <div className="ds-gallery__rows">
-            <DueRow day="19" month="Oct · Mon" title="Fix the login redirect" project={{ name: 'Acme portal', color: 'teal' }} status="waiting" relative="2 d late" late fullDate="Mon Oct 19" onClick={none} />
+            <DueRow day="19" month="Oct · Mon" title="Fix the login redirect" project={{ name: 'Acme portal', color: 'teal' }} status="waiting" relative="2 d late" late fullDate="Mon, Oct 19" onClick={none} />
           </div>
         </State>
         <State label="No date: the block says No date; a task with no project is a General task">
           <div className="ds-gallery__rows">
             <DueRow title="Tidy the downloads folder" status="pending" onClick={none} />
-            <DueRow day="23" month="Oct · Fri" title="Call the accountant" status="pending" relative="in 2 d" fullDate="Fri Oct 23" onClick={none} />
+            <DueRow day="23" month="Oct · Fri" title="Call the accountant" status="pending" relative="in 2 d" fullDate="Fri, Oct 23" onClick={none} />
           </div>
         </State>
         <State label="Overflow: the title is cut with an ellipsis; the full title is in the name">
           <div className="ds-gallery__rows ds-gallery__rows--narrow">
-            <DueRow day="30" month="Oct · Fri" title="Write the migration plan for moving every customer account to the new single sign-on provider" project={{ name: 'Acme customer portal and billing', color: 'violet' }} status="progress" relative="in 9 d" fullDate="Fri Oct 30" onClick={none} />
+            <DueRow day="30" month="Oct · Fri" title="Write the migration plan for moving every customer account to the new single sign-on provider" project={{ name: 'Acme customer portal and billing', color: 'violet' }} status="progress" relative="in 9 d" fullDate="Fri, Oct 30" onClick={none} />
           </div>
         </State>
       </Section>
@@ -154,7 +154,7 @@ export function DisplayMoleculesGallery() {
       </Section>
 
       <Section id="ds-commandtrigger" title="CommandTrigger">
-        <State label="Default, hover and focus (point at or Tab to it); named Tell Claude what to do (Ctrl+K)">
+        <State label="Default, hover and focus (point at or Tab to it); named by the placeholder then the key">
           <div className="ds-gallery__wide">
             <CommandTrigger placeholder={example} onClick={none} />
           </div>

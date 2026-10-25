@@ -10,16 +10,6 @@ async function open(page: Page) {
   await page.goto('/__ds')
 }
 
-/**
- * TR-005: the DueRow and CommandTrigger names (bundle.js contract) omit their visible text, so axe's WCAG 2.5.3 rule
- * label-content-name-mismatch fails on it. Known gap until the ux-designer answers; the rule is off for those two only.
- */
-async function axeSection(page: Page, id: string) {
-  const all = await new AxeBuilder({ page }).include(`#ds-${id}`).disableRules(['label-content-name-mismatch']).analyze()
-  const rest = await new AxeBuilder({ page }).include(`#ds-${id}`).exclude('.cc-due, .cc-cmd').withRules(['label-content-name-mismatch']).analyze()
-  return { violations: [...all.violations, ...rest.violations] }
-}
-
 for (const colorScheme of ['light', 'dark'] as const) {
   test(`T03.05 display molecule sections in ${colorScheme} have no axe violations`, async ({ page }) => {
     await page.emulateMedia({ colorScheme })
@@ -27,7 +17,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme)
     for (const s of sections) {
       await expect(page.locator(`#ds-${s}`)).toBeVisible()
-      const results = await axeSection(page, s)
+      const results = await new AxeBuilder({ page }).include(`#ds-${s}`).analyze()
       expect(results.violations, `#ds-${s}`).toEqual([])
     }
   })
@@ -43,9 +33,9 @@ test('T03.05 the Done StatTile with count 2 is read "Done in the last 7 days, 2"
 test('T03.05 DueRow and the MeetingRow Join are reachable by Tab with the names and a 2 px focus ring', async ({ page }) => {
   await open(page)
   const targets = [
-    page.getByRole('button', { name: 'Fix the login redirect, Acme portal, Waiting for you, due Mon Oct 19, 2 d late' }),
+    page.getByRole('button', { name: /^19 Oct · Mon Fix the login redirect Acme portal Waiting for you 2 d late ?, due Mon, Oct 19$/ }),
     page.locator('#ds-meetingrow').getByRole('link', { name: 'Join Acme weekly sync' }).first(),
-    page.getByRole('button', { name: 'Tell Claude what to do (Ctrl+K)' }).first(),
+    page.locator('#ds-commandtrigger .cc-cmd').first(),
   ]
   for (const t of targets) {
     await t.focus()

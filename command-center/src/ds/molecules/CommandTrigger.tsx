@@ -15,7 +15,7 @@ export interface CommandTriggerProps {
   className?: string
 }
 
-/** The wide button that opens the command bar. Named "Tell Claude what to do (Ctrl+K)". Once per screen. */
+/** The wide button that opens the command bar. No aria-label: the name is the placeholder then the key (Label in Name, TR-005). Once per screen. */
 export function CommandTrigger({ placeholder, shortcut = 'Ctrl K', onClick, disabled, disabledReason, className }: CommandTriggerProps) {
   const why = useId()
   const showReason = disabled && disabledReason
@@ -26,14 +26,13 @@ export function CommandTrigger({ placeholder, shortcut = 'Ctrl K', onClick, disa
         className={cx('cc-cmd', 'cc-focus', className)}
         onClick={onClick}
         disabled={disabled}
-        aria-label={`Tell Claude what to do (${shortcut.replace(' ', '+')})`}
-        aria-keyshortcuts={shortcut.replace('Ctrl', 'Control').replace(' ', '+')}
+        aria-keyshortcuts="Control+K"
         aria-describedby={showReason ? why : undefined}
       >
         <span className="cc-cmd__spark" aria-hidden="true">
           <Icon name="spark" size={18} />
         </span>
-        <span className="cc-cmd__text" aria-hidden="true">{placeholder || 'Tell Claude what to do'}</span>
+        <span className="cc-cmd__text">{placeholder || 'Tell Claude what to do'}</span>{' '}
         <Kbd>{shortcut}</Kbd>
       </button>
       {showReason ? (

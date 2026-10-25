@@ -1,4 +1,4 @@
-import { cx, isStatus, STATUS_LABEL, type ProjectColor, type Status } from '../model'
+import { cx, type ProjectColor, type Status } from '../model'
 import { ColorDot } from '../atoms/ColorDot'
 import { Icon } from '../atoms/Icon'
 import { StatusBadge } from '../atoms/StatusBadge'
@@ -16,36 +16,33 @@ export interface DueRowProps {
   relative?: string
   /** Red, with an alert icon; the name says "late". */
   late?: boolean
-  /** The date in words for the accessible name: "Sat Oct 24". */
+  /** The date in words, read after the visible content: "Sat, Oct 24" is read ", due Sat, Oct 24". */
   fullDate?: string
-  /** Replaces the accessible name built from the parts. */
+  /** Overrides the name built from the visible content; leave out so the name matches what is seen (WCAG 2.5.3). */
   label?: string
   onClick?: () => void
   className?: string
 }
 
-/** A task with a due date: the whole row is one button, named "‹title›, ‹project›, ‹status›, due ‹date›, ‹relative›". */
+/**
+ * A task with a due date: the whole row is one button. Its name is the visible content in visible order
+ * (Label in Name, TR-005), then hidden text for what the layout implies: ", due ‹fullDate›".
+ */
 export function DueRow({ day, month, title, project, status, relative, late, fullDate, label, onClick, className }: DueRowProps) {
-  const lateWord = late && relative && !/late/i.test(relative) ? 'late' : null
-  const name =
-    label ||
-    [title, project ? project.name : 'General task', isStatus(status) ? STATUS_LABEL[status] : null, fullDate ? `due ${fullDate}` : day ? null : 'no due date', relative, lateWord]
-      .filter(Boolean)
-      .join(', ')
   return (
-    <button type="button" className={cx('cc-due', 'cc-focus', className)} onClick={onClick} aria-label={name}>
-      <span className={cx('cc-due__date', !day && 'cc-due__date--none')} aria-hidden="true">
+    <button type="button" className={cx('cc-due', 'cc-focus', className)} onClick={onClick} aria-label={label}>
+      <span className={cx('cc-due__date', !day && 'cc-due__date--none')}>
         {day ? (
           <>
-            <span className="cc-due__day">{day}</span>
+            <span className="cc-due__day">{day}</span>{' '}
             <span className="cc-due__mon mono-xs">{month}</span>
           </>
         ) : (
           <span className="cc-due__mon mono-xs">No date</span>
         )}
-      </span>
-      <span className="cc-due__body" aria-hidden="true">
-        <span className="cc-due__title body-strong">{title}</span>
+      </span>{' '}
+      <span className="cc-due__body">
+        <span className="cc-due__title body-strong">{title}</span>{' '}
         <span className="cc-due__meta caption">
           {project ? (
             <span className="cc-due__project">
@@ -54,16 +51,20 @@ export function DueRow({ day, month, title, project, status, relative, late, ful
             </span>
           ) : (
             <span>General task</span>
-          )}
+          )}{' '}
           <StatusBadge status={status} />
         </span>
       </span>
       {relative ? (
-        <span className={cx('cc-due__rel', 'caption', late && 'cc-due__rel--late')} aria-hidden="true">
-          {late ? <Icon name="alert" size={12} /> : null}
-          {relative}
-        </span>
+        <>
+          {' '}
+          <span className={cx('cc-due__rel', 'caption', late && 'cc-due__rel--late')}>
+            {late ? <Icon name="alert" size={12} /> : null}
+            {relative}
+          </span>
+        </>
       ) : null}
+      {fullDate ? <span className="cc-sr">, due {fullDate}</span> : null}
     </button>
   )
 }
