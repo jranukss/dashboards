@@ -1,6 +1,6 @@
 # Status
 
-2026-10-21 · 86 tickets in 13 epics · todo 60 · in-progress 1 · in-code-review 1 · in-qa 0 · in-review 0 · blocked 0 · done 24 · open bugs 24
+2026-10-21 · 86 tickets in 13 epics · todo 59 · in-progress 1 · in-code-review 2 · in-qa 0 · in-review 0 · blocked 0 · done 24 · open bugs 24
 
 Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done. Rules in `README.md`. The ticket files are the source of truth; rebuild this file from their `status:` lines when they disagree.
 
@@ -8,7 +8,6 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 - [T02.08](epics/E02-data-store/T02.08-fixture-stores.md) Named fixture stores for the engineer and QA
 - [T03.07](epics/E03-design-system-port/T03.07-organisms-1.md) Organisms: Sidebar, PageHeader, ProjectCard, Banner
 - [T03.09](epics/E03-design-system-port/T03.09-organisms-panels.md) Organisms: AgendaPanel, AttentionPanel, ClaudeWorkingPanel, ChatPanel, ClientNotes
-- [T03.11](epics/E03-design-system-port/T03.11-label-in-name-navitem-tabs.md) Label in Name for NavItem and Tabs (design system 1792945762-258b)
 - [T03.12](epics/E03-design-system-port/T03.12-menu-placement.md) Menu placement: render outside clipping ancestors, flip and stay inside the viewport
 - [T05.01](epics/E05-projects/T05.01-project-import.md) Import projects from the folders Claude has worked in
 - [T09.03](epics/E09-home/T09.03-calendar-spike.md) Spike: the calendar call, its flags, speed and cost
@@ -17,6 +16,7 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 ## In progress (senior-engineer)
 
 ## In code review (code-reviewer)
+- [T03.11](epics/E03-design-system-port/T03.11-label-in-name-navitem-tabs.md) Label in Name for NavItem and Tabs (design system 1792945762-258b) · `ticket/T03.11`
 - [T02.06](epics/E02-data-store/T02.06-sse-and-client-cache.md) Live updates and the client data cache · `ticket/T02.06`
 
 ## In QA (qa-engineer)
@@ -80,7 +80,7 @@ Questions and requests:
 | [T03.08](epics/E03-design-system-port/T03.08-organisms-board.md) | Organisms: BoardColumn and Board | todo | 0 | T03.06, T03.12 | 2026-10-19 |
 | [T03.09](epics/E03-design-system-port/T03.09-organisms-panels.md) | Organisms: AgendaPanel, AttentionPanel, ClaudeWorkingPanel, ChatPanel, ClientNotes | todo | 0 | T03.05, T03.06 | 2026-10-19 |
 | [T03.10](epics/E03-design-system-port/T03.10-organisms-overlays-shell.md) | Organisms and template: Dialog, Drawer, AppShell | todo | 0 | T03.07 | 2026-10-19 |
-| [T03.11](epics/E03-design-system-port/T03.11-label-in-name-navitem-tabs.md) | Label in Name for NavItem and Tabs (design system 1792945762-258b) | todo | 0 | T03.05 | 2026-10-25 |
+| [T03.11](epics/E03-design-system-port/T03.11-label-in-name-navitem-tabs.md) | Label in Name for NavItem and Tabs (design system 1792945762-258b) | in-code-review | 0 | T03.05 | 2026-10-25 |
 | [T03.12](epics/E03-design-system-port/T03.12-menu-placement.md) | Menu placement: render outside clipping ancestors, flip and stay inside the viewport | todo | 0 | T03.06 | 2026-10-25 |
 | [T03.13](epics/E03-design-system-port/T03.13-tr006-atoms-and-forms.md) | Port TR-006 fixes: Tag, Button, Swatch, Select, DateInput, Segmented, Field/Combobox | todo | 0 | T03.03, T03.04 | 2026-10-26 |
 | [T03.14](epics/E03-design-system-port/T03.14-tr006-rows-cards-chat.md) | Port TR-006 fixes: DueRow, MeetingRow, TaskCard, ChatMessage | todo | 0 | T03.05, T03.06 | 2026-10-26 |
