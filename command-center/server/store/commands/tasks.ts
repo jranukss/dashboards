@@ -12,22 +12,12 @@ import type { PendingDelete, Priority, Status, Store, Task } from '../../../shar
 import { bottomOf, orderBetween, renumber, topOf } from '../../../shared/order.ts'
 import { STATUS_LABEL, isStatus, lanesFor } from '../../../shared/status.ts'
 import { Conflict, Refused } from './errors.ts'
-
-/** A command's payload or `expect`, still unchecked. */
-export type Input = Record<string, unknown>
-
-/** What a command made that the reply names besides the changed records. */
-export interface Applied {
-  pendingDeleteId?: string
-}
-
-export type TaskHandler = (draft: Store, payload: Input, expect: Input, now: number) => Applied | void
+import { idOf, isText, setOf } from './input.ts'
+import type { Handler, Input } from './input.ts'
 
 const PRIORITIES: readonly unknown[] = ['none', 'low', 'medium', 'high'] satisfies Priority[]
 const FIELDS: readonly string[] = ['title', 'details', 'due', 'priority', 'projectId'] satisfies (keyof TaskFields)[]
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-
-const isText = (value: unknown): value is string => typeof value === 'string'
 
 function title(value: unknown): string {
   const text = isText(value) ? value.trim() : ''
@@ -55,8 +45,16 @@ function priority(value: unknown): Priority {
 /** An existing project's id, or undefined for a general task. */
 function projectId(draft: Store, value: unknown): string | undefined {
   if (value === undefined || value === null) return undefined
-  if (!draft.projects.some((p) => p.id === value)) throw new Refused('That project no longer exists.')
-  return value as string
+  const project = draft.projects.find((p) => p.id === value)
+  if (!project) throw new Refused('That project no longer exists.')
+  if (project.closedAt !== undefined) throw new Refused(`${project.name} was archived. Pick another project.`)
+  return project.id
+}
+
+/** Archived projects are read-only: a command can't change their tasks (Juan's decision). */
+function assertEditable(draft: Store, task: Task) {
+  const project = task.projectId === undefined ? undefined : draft.projects.find((p) => p.id === task.projectId)
+  if (project?.closedAt !== undefined) throw new Refused(`${project.name} is archived. Unarchive it to change its tasks.`)
 }
 
 function newId(draft: Store, value: unknown): string {
@@ -64,11 +62,6 @@ function newId(draft: Store, value: unknown): string {
   if (!isText(value) || !UUID.test(value)) throw new Refused('A new task id must be a UUID.')
   if (draft.tasks.some((t) => t.id === value) || draft.pendingDeletes.some((d) => d.recordId === value)) throw new Refused('That task id is already in use.')
   return value
-}
-
-const idOf = (payload: Input) => {
-  if (!isText(payload.id) || !payload.id) throw new Refused('The command needs an id.')
-  return payload.id
 }
 
 /** The task, or a 409 with no records when it is gone (deleted in another tab). */
@@ -105,7 +98,7 @@ function markManualMove(task: Task, now: number) {
   if (task.session) task.session.manualMoveAt = now
 }
 
-export const createTask: TaskHandler = (draft, payload, _expect, now) => {
+export const createTask: Handler = (draft, payload, _expect, now) => {
   const id = newId(draft, payload.id)
   const project = projectId(draft, payload.projectId)
   const dueDate = due(payload.due)
@@ -126,11 +119,10 @@ export const createTask: TaskHandler = (draft, payload, _expect, now) => {
   draft.tasks.push(task)
 }
 
-export const patchTask: TaskHandler = (draft, payload, expect, now) => {
+export const patchTask: Handler = (draft, payload, expect, now) => {
   const task = findTask(draft, idOf(payload))
-  const set = payload.set
-  if (typeof set !== 'object' || set === null || Array.isArray(set) || !Object.keys(set).length) throw new Refused('The change has nothing in it.')
-  const changes = set as Input
+  assertEditable(draft, task)
+  const changes = setOf(payload)
   const fields = Object.keys(changes)
   if (fields.some((f) => !FIELDS.includes(f))) throw new Refused("That field can't be changed.")
   if (fields.some((f) => !Object.hasOwn(expect, f))) throw new Refused("The change didn't say what it expected to find.")
@@ -176,8 +168,9 @@ function slotIndex(draft: Store, col: Task[], payload: Input): number {
   return 0
 }
 
-export const placeTask: TaskHandler = (draft, payload, expect, now) => {
+export const placeTask: Handler = (draft, payload, expect, now) => {
   const task = findTask(draft, idOf(payload))
+  assertEditable(draft, task)
   if (!isStatus(expect.status) || typeof expect.order !== 'number') throw new Refused("The move didn't say where the task was expected to be.")
   if (expect.status !== task.status || expect.order !== task.order) throw new Conflict([task])
   const status = laneStatus(task, payload.status)
@@ -194,8 +187,9 @@ export const placeTask: TaskHandler = (draft, payload, expect, now) => {
   task.updatedAt = now
 }
 
-export const moveTask: TaskHandler = (draft, payload, expect, now) => {
+export const moveTask: Handler = (draft, payload, expect, now) => {
   const task = findTask(draft, idOf(payload))
+  assertEditable(draft, task)
   if (!isStatus(expect.status)) throw new Refused("The move didn't say where the task was expected to be.")
   if (expect.status !== task.status) throw new Conflict([task])
   const status = laneStatus(task, payload.status)
@@ -207,8 +201,9 @@ export const moveTask: TaskHandler = (draft, payload, expect, now) => {
 }
 
 /** Takes the task out of every list and keeps it in a pending delete until Undo or finalize (Q-047). */
-export const deleteTask: TaskHandler = (draft, payload, expect, now) => {
+export const deleteTask: Handler = (draft, payload, expect, now) => {
   const task = findTask(draft, idOf(payload))
+  assertEditable(draft, task)
   if (typeof expect.rev !== 'number') throw new Refused("The delete didn't say which version it expected.")
   if (expect.rev !== task.rev) throw new Conflict([task])
   const pending: PendingDelete = { id: randomUUID(), kind: 'task', recordId: task.id, at: now, record: task }
@@ -225,15 +220,12 @@ function pendingTaskDelete(draft: Store, payload: Input): PendingDelete & { reco
   return pending as PendingDelete & { record: Task }
 }
 
-/** Puts the task back as it was, in the same column and order, one rev past the deleted one. */
-export const undoDeleteTask: TaskHandler = (draft, payload) => {
+/** Puts the task back as it was, in the same column and order, one rev past the deleted one. Refused when its project went or was archived meanwhile. */
+export const undoDeleteTask: Handler = (draft, payload) => {
   const pending = pendingTaskDelete(draft, payload)
+  const { record } = pending
+  if (record.projectId !== undefined && !draft.projects.some((p) => p.id === record.projectId)) throw new Refused('That project no longer exists.')
+  assertEditable(draft, record)
   draft.pendingDeletes = draft.pendingDeletes.filter((d) => d !== pending)
-  draft.tasks.push({ ...pending.record, rev: pending.record.rev + 1 })
-}
-
-/** The Undo toast closed: the task is gone for good. */
-export const finalizePendingDelete: TaskHandler = (draft, payload) => {
-  const pending = pendingTaskDelete(draft, payload)
-  draft.pendingDeletes = draft.pendingDeletes.filter((d) => d !== pending)
+  draft.tasks.push({ ...record, rev: record.rev + 1 })
 }

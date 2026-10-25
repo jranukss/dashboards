@@ -341,6 +341,34 @@ describe('task.delete, task.undoDelete and pendingDelete.finalize (AC 5)', () =>
   })
 })
 
+describe('archived projects are read-only (AC 6)', () => {
+  const archived = [project('p-play'), { ...project('p-old'), name: 'Dashboards', closedAt: 5 }]
+
+  it('refuses task.create and a move into an archived project with the reason (negative)', async () => {
+    const { run, store } = await setup([task('t-a')], archived)
+    expect(refused(run('task.create', { title: 'x', projectId: 'p-old' }))).toBe('Dashboards was archived. Pick another project.')
+    expect(refused(run('task.patch', { id: 't-a', set: { projectId: 'p-old' } }, { projectId: 'p-play' }))).toBe('Dashboards was archived. Pick another project.')
+    expect(store.get().tasks).toHaveLength(1)
+    expect(store.rev()).toBe(0)
+  })
+
+  it('refuses every change to a task of an archived project, and Undo into one (negative)', async () => {
+    const { run, get, store } = await setup([task('t-old', { projectId: 'p-old' }), task('t-play')], archived)
+    const reason = 'Dashboards is archived. Unarchive it to change its tasks.'
+    expect(refused(run('task.patch', { id: 't-old', set: { title: 'x' } }, { title: 't-old' }))).toBe(reason)
+    expect(refused(run('task.patch', { id: 't-old', set: { projectId: null } }, { projectId: 'p-old' }))).toBe(reason)
+    expect(refused(run('task.move', { id: 't-old', status: 'done' }, { status: 'pending' }))).toBe(reason)
+    expect(refused(run('task.place', { id: 't-old', status: 'done' }, { status: 'pending', order: 1024 }))).toBe(reason)
+    expect(refused(run('task.delete', { id: 't-old' }, { rev: 1 }))).toBe(reason)
+    expect(get('t-old')!.rev).toBe(1)
+
+    const pending = ok(run('task.delete', { id: 't-play' }, { rev: 1 })).pendingDeleteId
+    ok(run('project.archive', { id: 'p-play' }, { rev: 1 }))
+    expect(refused(run('task.undoDelete', { id: pending }))).toMatch(/is archived/)
+    expect(store.get().pendingDeletes).toHaveLength(1)
+  })
+})
+
 describe('runCommand', () => {
   it('refuses a body that is not a known command (negative)', async () => {
     const { store } = await setup()
