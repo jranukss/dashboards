@@ -1,6 +1,6 @@
 # Status
 
-2026-10-21 · 82 tickets in 13 epics · todo 59 · in-progress 1 · in-code-review 2 · in-qa 0 · in-review 0 · blocked 0 · done 20 · open bugs 23
+2026-10-21 · 82 tickets in 13 epics · todo 59 · in-progress 1 · in-code-review 1 · in-qa 1 · in-review 0 · blocked 0 · done 20 · open bugs 23
 
 Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done. Rules in `README.md`. The ticket files are the source of truth; rebuild this file from their `status:` lines when they disagree.
 
@@ -15,11 +15,10 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 - [T02.06](epics/E02-data-store/T02.06-sse-and-client-cache.md) Live updates and the client data cache · `ticket/T02.06`
 
 ## In code review (code-reviewer)
-- [T07.02](epics/E07-claude-sessions/T07.02-desktop-records-and-linker.md) Desktop session records, the live registry and session linking · `ticket/T07.02`
 - [T03.05](epics/E03-design-system-port/T03.05-molecules-2.md) Molecules: StatTile, StatusBar, MeetingRow, DueRow, EmptyState, CommandTrigger · `ticket/T03.05`
 
 ## In QA (qa-engineer)
-- None.
+- [T07.02](epics/E07-claude-sessions/T07.02-desktop-records-and-linker.md) Desktop session records, the live registry and session linking · `ticket/T07.02`
 
 ## Waiting for Juan
 In review (approve, then the main thread merges `ticket/<id>` into `v1`):
@@ -118,7 +117,7 @@ Questions and requests:
 | Ticket | Title | Status | Rounds | Depends on | Updated |
 | --- | --- | --- | --- | --- | --- |
 | [T07.01](epics/E07-claude-sessions/T07.01-transcript-and-status.md) | Read transcripts and map them to a status | done | 2 | T01.07, T02.01 | 2026-10-21 |
-| [T07.02](epics/E07-claude-sessions/T07.02-desktop-records-and-linker.md) | Desktop session records, the live registry and session linking | in-code-review | 0 | T07.01 | 2026-10-25 |
+| [T07.02](epics/E07-claude-sessions/T07.02-desktop-records-and-linker.md) | Desktop session records, the live registry and session linking | in-qa | 0 | T07.01 | 2026-10-25 |
 | [T07.03](epics/E07-claude-sessions/T07.03-session-follower.md) | The follower: keep every linked task in step with Claude | todo | 0 | T07.02, T02.06, T01.10 | 2026-10-19 |
 | [T07.04](epics/E07-claude-sessions/T07.04-start-in-claude-desktop.md) | Start in Claude (desktop app), with launch pending and Try again | todo | 0 | T07.03, T06.04, T01.06 | 2026-10-19 |
 | [T07.05](epics/E07-claude-sessions/T07.05-more-options-and-background.md) | More options dialog, background runs and Stop | todo | 0 | T07.04 | 2026-10-19 |
