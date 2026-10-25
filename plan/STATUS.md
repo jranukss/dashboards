@@ -1,6 +1,6 @@
 # Status
 
-2026-10-21 · 81 tickets in 13 epics · todo 60 · in-progress 1 · in-code-review 0 · in-qa 1 · in-review 0 · blocked 0 · done 19 · open bugs 18
+2026-10-21 · 82 tickets in 13 epics · todo 61 · in-progress 1 · in-code-review 0 · in-qa 0 · in-review 1 · blocked 0 · done 19 · open bugs 18
 
 Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done. Rules in `README.md`. The ticket files are the source of truth; rebuild this file from their `status:` lines when they disagree.
 
@@ -77,6 +77,7 @@ Questions and requests:
 | [T03.08](epics/E03-design-system-port/T03.08-organisms-board.md) | Organisms: BoardColumn and Board | todo | 0 | T03.06 | 2026-10-19 |
 | [T03.09](epics/E03-design-system-port/T03.09-organisms-panels.md) | Organisms: AgendaPanel, AttentionPanel, ClaudeWorkingPanel, ChatPanel, ClientNotes | todo | 0 | T03.05, T03.06 | 2026-10-19 |
 | [T03.10](epics/E03-design-system-port/T03.10-organisms-overlays-shell.md) | Organisms and template: Dialog, Drawer, AppShell | todo | 0 | T03.07 | 2026-10-19 |
+| [T03.11](epics/E03-design-system-port/T03.11-label-in-name-navitem-tabs.md) | Label in Name for NavItem and Tabs (design system 1792945762-258b) | todo | 0 | T03.05 | 2026-10-25 |
 
 ## E04 · App shell, navigation and toasts
 
