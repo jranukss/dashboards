@@ -1,12 +1,11 @@
 # Status
 
-2026-10-21 · 86 tickets in 13 epics · todo 61 · in-progress 1 · in-code-review 0 · in-qa 0 · in-review 0 · blocked 0 · done 24 · open bugs 24
+2026-10-21 · 86 tickets in 13 epics · todo 60 · in-progress 1 · in-code-review 1 · in-qa 0 · in-review 0 · blocked 0 · done 24 · open bugs 24
 
 Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done. Rules in `README.md`. The ticket files are the source of truth; rebuild this file from their `status:` lines when they disagree.
 
 ## Next up (dependencies all done)
 - [T02.08](epics/E02-data-store/T02.08-fixture-stores.md) Named fixture stores for the engineer and QA
-- [T02.09](epics/E02-data-store/T02.09-undo-delete-into-archived.md) Undo of a task delete works even if its project was archived meanwhile
 - [T03.07](epics/E03-design-system-port/T03.07-organisms-1.md) Organisms: Sidebar, PageHeader, ProjectCard, Banner
 - [T03.09](epics/E03-design-system-port/T03.09-organisms-panels.md) Organisms: AgendaPanel, AttentionPanel, ClaudeWorkingPanel, ChatPanel, ClientNotes
 - [T03.11](epics/E03-design-system-port/T03.11-label-in-name-navitem-tabs.md) Label in Name for NavItem and Tabs (design system 1792945762-258b)
@@ -65,7 +64,7 @@ Questions and requests:
 | [T02.06](epics/E02-data-store/T02.06-sse-and-client-cache.md) | Live updates and the client data cache | in-progress | 2 | T02.05 | 2026-10-25 |
 | [T02.07](epics/E02-data-store/T02.07-selectors-and-counts.md) | Counts and selectors that agree everywhere | done | 0 | T02.01 | 2026-10-20 |
 | [T02.08](epics/E02-data-store/T02.08-fixture-stores.md) | Named fixture stores for the engineer and QA | todo | 0 | T02.03, T01.07 | 2026-10-19 |
-| [T02.09](epics/E02-data-store/T02.09-undo-delete-into-archived.md) | Undo of a task delete works even if its project was archived meanwhile | todo | 0 | T02.05 | 2026-10-25 |
+| [T02.09](epics/E02-data-store/T02.09-undo-delete-into-archived.md) | Undo of a task delete works even if its project was archived meanwhile | in-code-review | 0 | T02.05 | 2026-10-25 |
 
 ## E03 · Design system port
 
