@@ -16,14 +16,17 @@ const PRESETS = {
 export type Preset = keyof typeof PRESETS
 
 /** The most output read from one call (ADR-006). */
-const MAX_OUTPUT_BYTES = 8 * 1024 * 1024
+export const MAX_OUTPUT_BYTES = 8 * 1024 * 1024
+/** The longest error reason taken from raw output. */
+const MAX_REASON_CHARS = 500
+/** How long to wait for a killed process to exit before giving up on it. */
+const EXIT_WAIT_MS = 3000
 
-export interface PrintJsonOptions {
-  /** Added after the preset flags, e.g. `--system-prompt <s>` or `--session-id <id>`. */
+interface CallBase {
+  /** Added after the preset flags, e.g. `--session-id <id>`. */
   args?: readonly string[]
   cwd: string
   prompt: string
-  preset: Preset
   /** A JSON schema for `--json-schema`; the answer comes back as `structuredOutput`. */
   schema?: object
   model?: string
@@ -31,6 +34,9 @@ export interface PrintJsonOptions {
   /** What the cost log calls this call: `assistant`, `command-bar`, `calendar`, `conversation`. */
   kind: string
 }
+
+/** `lean` must give its system prompt: without `--system-prompt` the call carries the default one and costs far more (R-NB-1). */
+export type PrintJsonOptions = CallBase & ({ preset: 'lean'; systemPrompt: string } | { preset: 'calendar' | 'chat'; systemPrompt?: string })
 
 /** Where `claude` is and where the cost log goes. */
 export interface ClaudeContext {
@@ -63,9 +69,17 @@ interface CliResult {
   usage?: Usage
 }
 
+interface Finished {
+  result: CliResult
+  code: number | null
+  stderr: string
+}
+
 /** The flags of one call, in the order they are passed. */
-export function buildArgs(options: Pick<PrintJsonOptions, 'preset' | 'args' | 'schema' | 'model'>): string[] {
+export function buildArgs(options: Pick<CallBase, 'args' | 'schema' | 'model'> & { preset: Preset; systemPrompt?: string }): string[] {
+  if (options.preset === 'lean' && !options.systemPrompt) throw new Error('The lean preset needs a system prompt')
   const args = ['-p', '--output-format', 'json', ...PRESETS[options.preset]]
+  if (options.systemPrompt) args.push('--system-prompt', options.systemPrompt)
   if (options.model) args.push('--model', options.model)
   if (options.schema) args.push('--json-schema', JSON.stringify(options.schema))
   args.push(...(options.args ?? []))
@@ -78,14 +92,12 @@ export async function printJson(options: PrintJsonOptions, context: ClaudeContex
   const startedAt = Date.now()
   let result: CliResult | undefined
   try {
-    result = await run(options, context)
-    if (result.is_error) throw new Error(typeof result.result === 'string' && result.result ? result.result : 'Claude reported an error')
-    return {
-      structuredOutput: result.structured_output,
-      text: typeof result.result === 'string' ? result.result : '',
-      sessionId: result.session_id,
-      totalCostUsd: cost(result),
-    }
+    const finished = await run(options, context)
+    result = finished.result
+    const text = typeof result.result === 'string' ? result.result : ''
+    if (result.is_error) throw new Error(clip(text || 'Claude reported an error'))
+    if (finished.code !== 0) throw new Error(clip(finished.stderr || text || `Claude stopped with exit code ${finished.code}`))
+    return { structuredOutput: result.structured_output, text, sessionId: result.session_id, totalCostUsd: cost(result) }
   } finally {
     await appendCost(context.dataDir, {
       at: now().toISOString(),
@@ -101,14 +113,24 @@ export async function printJson(options: PrintJsonOptions, context: ClaudeContex
 
 const cost = (result: CliResult): number => (typeof result.total_cost_usd === 'number' ? result.total_cost_usd : 0)
 
-function run(options: PrintJsonOptions, context: ClaudeContext): Promise<CliResult> {
+const clip = (text: string): string => {
+  const trimmed = text.trim()
+  return trimmed.length > MAX_REASON_CHARS ? `${trimmed.slice(0, MAX_REASON_CHARS)}...` : trimmed
+}
+
+function run(options: PrintJsonOptions, context: ClaudeContext): Promise<Finished> {
   return new Promise((resolve, reject) => {
     const child = spawnChild(context.bin, buildArgs(options), { cwd: options.cwd, stdin: options.prompt, env: context.env })
     const out: Buffer[] = []
     const err: Buffer[] = []
     let size = 0
     let settled = false
-    const stop = () => (child.pid ? killTree(child.pid) : Promise.resolve(false))
+    const closed = new Promise<void>((done) => child.once('close', () => done()))
+    /** Ends the tree and waits (bounded) until the process has exited and let go of its folder. */
+    const stop = async (): Promise<void> => {
+      if (child.pid) await killTree(child.pid)
+      await Promise.race([closed, new Promise((r) => setTimeout(r, EXIT_WAIT_MS).unref())])
+    }
     const finish = (fn: () => void) => {
       if (settled) return
       settled = true
@@ -125,8 +147,10 @@ function run(options: PrintJsonOptions, context: ClaudeContext): Promise<CliResu
     child.stdout?.on('data', (chunk: Buffer) => {
       size += chunk.length
       if (size > MAX_OUTPUT_BYTES) {
-        finish(() => reject(new Error('Claude answered with more than 8 MB')))
-        void stop()
+        if (settled) return
+        finish(() => {})
+        const reason = new Error('Claude answered with more than 8 MB')
+        void stop().then(() => reject(reason))
         return
       }
       out.push(chunk)
@@ -136,10 +160,10 @@ function run(options: PrintJsonOptions, context: ClaudeContext): Promise<CliResu
     child.on('close', (code) => {
       finish(() => {
         const stdout = Buffer.concat(out).toString('utf8')
-        const parsed = lastJson(stdout)
-        if (parsed) return resolve(parsed)
-        const reason = Buffer.concat(err).toString('utf8').trim() || stdout.trim()
-        reject(new Error(reason || `Claude stopped with exit code ${code}`))
+        const stderr = Buffer.concat(err).toString('utf8').trim()
+        const result = lastJson(stdout)
+        if (result) return resolve({ result, code, stderr })
+        reject(new Error(clip(stderr || stdout) || `Claude stopped with exit code ${code}`))
       })
     })
   })

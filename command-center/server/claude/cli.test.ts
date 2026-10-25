@@ -20,11 +20,11 @@ beforeEach(() => {
   cwd = tempFolder('cc-cli-cwd-')
   context = { bin: STUB_CLAUDE, dataDir, env: { ...process.env, CC_CLAUDE_HOME: home } }
   return () => {
-    for (const dir of [home, dataDir, cwd]) rmSync(dir, { recursive: true, force: true })
+    for (const dir of [home, dataDir, cwd]) rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 })
   }
 })
 
-const options = (over: Partial<PrintJsonOptions> = {}): PrintJsonOptions => ({ cwd, prompt: 'hello', preset: 'lean', timeoutMs: 20_000, kind: 'test', ...over })
+const options = (over: Partial<PrintJsonOptions> = {}): PrintJsonOptions => ({ cwd, prompt: 'hello', preset: 'lean', systemPrompt: 'Be brief', timeoutMs: 20_000, kind: 'test', ...over }) as PrintJsonOptions
 
 /** A stand-in `claude` that writes `body` and records its arguments next to itself. */
 function script(name: string, body: string): string {
@@ -83,23 +83,43 @@ describe('printJson', () => {
     await expect(printJson(options({ timeoutMs: 500 }), { ...context, bin })).rejects.toThrow("Claude didn't answer within 0.5 s")
     expect(Date.now() - started).toBeGreaterThanOrEqual(450)
     const pid = Number(readFileSync(pidFile, 'utf8'))
-    await waitUntil(() => !isAlive(pid))
     expect(isAlive(pid)).toBe(false)
   })
+
+  it('T01.08 rejects with the first 500 characters when the output is not JSON and stderr is empty', async () => {
+    const bin = script('noisy', "process.stdout.write('x'.repeat(5000)); process.exit(1)")
+    const error = await printJson(options(), { ...context, bin }).catch((e: Error) => e)
+    expect((error as Error).message).toBe('x'.repeat(500) + '...')
+  })
+
+  it('T01.08 treats a non-zero exit as a failure even when a JSON result without is_error was printed', async () => {
+    const bin = script('exit-code', "console.log(JSON.stringify({ type: 'result', is_error: false, result: 'half done' })); console.error('crashed'); process.exit(3)")
+    await expect(printJson(options(), { ...context, bin })).rejects.toThrow('crashed')
+  })
+
+  it('T01.08 stops the process and rejects when the output passes 8 MB', async () => {
+    const pidFile = path.join(scripts, 'flood.pid')
+    const bin = script('flood', `import('node:fs').then((fs) => fs.writeFileSync(${JSON.stringify(pidFile)}, String(process.pid)))
+setInterval(() => process.stdout.write('y'.repeat(1_000_000)), 10)`)
+    await expect(printJson(options(), { ...context, bin })).rejects.toThrow('more than 8 MB')
+    const pid = Number(readFileSync(pidFile, 'utf8'))
+    expect(isAlive(pid)).toBe(false)
+  }, 30_000)
 
   it('T01.08 on timeout the stub in #scenario:slow is stopped too', async () => {
     await expect(printJson(options({ prompt: '#scenario:slow', timeoutMs: 500 }), context)).rejects.toThrow(/within 0\.5 s/)
   })
 })
 
-async function waitUntil(check: () => boolean): Promise<void> {
-  for (let i = 0; i < 50 && !check(); i++) await new Promise((r) => setTimeout(r, 100))
-}
 
 describe('presets', () => {
+  it('T01.08 lean without a system prompt is refused before anything is started', () => {
+    expect(() => buildArgs({ preset: 'lean' })).toThrow(/system prompt/)
+  })
+
   it('T01.08 lean has --strict-mcp-config and never --bare (R-NB-1)', async () => {
     const bin = script('lean', "console.log(JSON.stringify({ type: 'result', is_error: false, result: 'x' }))")
-    await printJson(options({ preset: 'lean', args: ['--system-prompt', 'Be brief'] }), { ...context, bin })
+    await printJson(options({ preset: 'lean', systemPrompt: 'Be brief' }), { ...context, bin })
     const args = recordedArgs(bin)
     expect(args).toEqual(expect.arrayContaining(['-p', '--output-format', 'json', '--tools', '', '--strict-mcp-config', '--disable-slash-commands', '--system-prompt', 'Be brief']))
     expect(args).not.toContain('--bare')

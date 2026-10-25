@@ -9,7 +9,7 @@ let dir = ''
 beforeEach(() => {
   dir = tempFolder('cc-costlog-')
 })
-afterEach(() => rmSync(dir, { recursive: true, force: true }))
+afterEach(() => rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }))
 
 const entry = (kind: string): CostEntry => ({ at: '2026-10-25T10:00:00.000Z', kind, model: 'opus', ms: 12, total_cost_usd: 0.01, input_tokens: 5, output_tokens: 6 })
 const log = () => path.join(dir, 'logs', COST_LOG_NAME)
