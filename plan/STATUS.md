@@ -1,6 +1,6 @@
 # Status
 
-2026-10-25 · 86 tickets in 13 epics · todo 56 · in-progress 1 · in-code-review 0 · in-qa 2 · in-review 0 · blocked 0 · done 27 · open bugs 23
+2026-10-25 · 86 tickets in 13 epics · todo 56 · in-progress 1 · in-code-review 0 · in-qa 1 · in-review 1 · blocked 0 · done 27 · open bugs 23
 
 Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done. Rules in `README.md`. The ticket files are the source of truth; rebuild this file from their `status:` lines when they disagree.
 
@@ -25,7 +25,7 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 
 ## Waiting for Juan
 In review (approve, then the main thread merges `ticket/<id>` into `v1`):
-- None.
+- [T02.08](epics/E02-data-store/T02.08-fixture-stores.md) Named fixture stores for the engineer and QA · `ticket/T02.08` · QA passed 2026-10-25
 
 Questions and requests:
 - Open questions: none (TQ-001 to TQ-003 answered 2026-10-19).
@@ -64,7 +64,7 @@ Questions and requests:
 | [T02.05](epics/E02-data-store/T02.05-project-notebook-settings-commands.md) | Project, notebook and settings commands | done | 0 | T02.04 | 2026-10-25 |
 | [T02.06](epics/E02-data-store/T02.06-sse-and-client-cache.md) | Live updates and the client data cache | done | 2 | T02.05 | 2026-10-25 |
 | [T02.07](epics/E02-data-store/T02.07-selectors-and-counts.md) | Counts and selectors that agree everywhere | done | 0 | T02.01 | 2026-10-20 |
-| [T02.08](epics/E02-data-store/T02.08-fixture-stores.md) | Named fixture stores for the engineer and QA | in-qa | 0 | T02.03, T01.07 | 2026-10-25 |
+| [T02.08](epics/E02-data-store/T02.08-fixture-stores.md) | Named fixture stores for the engineer and QA | in-review | 0 | T02.03, T01.07 | 2026-10-25 |
 | [T02.09](epics/E02-data-store/T02.09-undo-delete-into-archived.md) | Undo of a task delete works even if its project was archived meanwhile | done | 0 | T02.05 | 2026-10-25 |
 
 ## E03 · Design system port
