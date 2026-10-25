@@ -1,6 +1,6 @@
 # Status
 
-2026-10-21 · 84 tickets in 13 epics · todo 59 · in-progress 1 · in-code-review 0 · in-qa 1 · in-review 0 · blocked 0 · done 23 · open bugs 24
+2026-10-21 · 84 tickets in 13 epics · todo 59 · in-progress 1 · in-code-review 0 · in-qa 0 · in-review 1 · blocked 0 · done 23 · open bugs 24
 
 Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done. Rules in `README.md`. The ticket files are the source of truth; rebuild this file from their `status:` lines when they disagree.
 
@@ -19,11 +19,11 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 - [T02.06](epics/E02-data-store/T02.06-sse-and-client-cache.md) Live updates and the client data cache · `ticket/T02.06`
 
 ## In QA (qa-engineer)
-- [T03.06](epics/E03-design-system-port/T03.06-molecules-3.md) Molecules: TaskCard, ChatMessage, Toast · `ticket/T03.06`
+- None.
 
 ## Waiting for Juan
 In review (approve, then the main thread merges `ticket/<id>` into `v1`):
-- None.
+- [T03.06](epics/E03-design-system-port/T03.06-molecules-3.md) Molecules: TaskCard, ChatMessage, Toast · `ticket/T03.06` · QA passed 2026-10-25
 
 Questions and requests:
 - Open questions: none (TQ-001 to TQ-003 answered 2026-10-19).
@@ -74,7 +74,7 @@ Questions and requests:
 | [T03.03](epics/E03-design-system-port/T03.03-atoms-2.md) | Atoms: TextInput, TextArea, Select, Swatch, DateInput, Skeleton | done | 2 | T03.01 | 2026-10-21 |
 | [T03.04](epics/E03-design-system-port/T03.04-molecules-1.md) | Molecules: Field, Segmented, SwatchGroup, Combobox, Menu, Tabs, NavItem | done | 0 | T03.02, T03.03 | 2026-10-21 |
 | [T03.05](epics/E03-design-system-port/T03.05-molecules-2.md) | Molecules: StatTile, StatusBar, MeetingRow, DueRow, EmptyState, CommandTrigger | done | 0 | T03.04 | 2026-10-25 |
-| [T03.06](epics/E03-design-system-port/T03.06-molecules-3.md) | Molecules: TaskCard, ChatMessage, Toast | in-qa | 0 | T03.04 | 2026-10-25 |
+| [T03.06](epics/E03-design-system-port/T03.06-molecules-3.md) | Molecules: TaskCard, ChatMessage, Toast | in-review | 0 | T03.04 | 2026-10-25 |
 | [T03.07](epics/E03-design-system-port/T03.07-organisms-1.md) | Organisms: Sidebar, PageHeader, ProjectCard, Banner | todo | 0 | T03.05 | 2026-10-19 |
 | [T03.08](epics/E03-design-system-port/T03.08-organisms-board.md) | Organisms: BoardColumn and Board | todo | 0 | T03.06, T03.12 | 2026-10-19 |
 | [T03.09](epics/E03-design-system-port/T03.09-organisms-panels.md) | Organisms: AgendaPanel, AttentionPanel, ClaudeWorkingPanel, ChatPanel, ClientNotes | todo | 0 | T03.05, T03.06 | 2026-10-19 |
