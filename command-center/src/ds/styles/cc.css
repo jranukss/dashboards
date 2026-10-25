@@ -134,7 +134,7 @@
 .cc-meet--next .cc-meet__title { color: var(--on-claude); white-space: normal; }
 .cc-meet--next .cc-meet__meta, .cc-meet--next .cc-meet__time { color: var(--on-claude); opacity: .78; width: auto; }
 .cc-meet__head { display: flex; align-items: center; gap: var(--space-2-5); }
-.cc-meet__soon { display: inline-flex; align-items: center; height: var(--chip-size); padding: 0 8px; border-radius: var(--radius-sm); background: var(--accent); color: var(--on-accent); }
+.cc-meet__soon { display: inline-flex; align-items: center; height: var(--chip-size); padding: 0 var(--space-2); border-radius: var(--radius-sm); background: var(--accent); color: var(--on-accent); }
 
 .cc-due { display: flex; align-items: center; gap: var(--space-4); padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--surface); border: 1px solid var(--line); text-align: left; width: 100%; cursor: pointer; font-family: var(--font-sans); color: var(--ink); }
 .cc-due:hover { box-shadow: var(--shadow-raised); }
@@ -142,7 +142,7 @@
 .cc-due__day { font-family: var(--font-display); font-size: var(--font-size-title); line-height: 22px; font-weight: 700; color: var(--ink); }
 .cc-due__mon { color: var(--muted); }
 .cc-due__body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-1-5); }
-.cc-due__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--muted); }
+.cc-due__meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); color: var(--muted); }
 .cc-due__rel { color: var(--muted); flex: none; }
 .cc-due__rel--late { color: var(--danger); font-weight: 600; }
 
@@ -365,7 +365,8 @@ a.cc-side__statusline:hover { color: var(--ink); text-decoration: underline; }
 .cc-due { min-height: var(--control-md); }
 .cc-due__date--none { background: transparent; border-style: dashed; border-color: var(--line-control); }
 .cc-due__title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cc-due__rel { display: inline-flex; align-items: center; gap: 4px; }
+.cc-due__rel { display: inline-flex; align-items: center; gap: var(--space-1); }
+.cc-due__project { display: inline-flex; align-items: center; gap: var(--space-1-5); }
 
 /* MeetingRow: a meeting that has started (Q-026) */
 .cc-meet__soon--now { background: var(--on-claude); color: var(--claude); }

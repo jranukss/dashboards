@@ -40,4 +40,9 @@
 .ds-gallery__reserve--menu { min-height: calc(var(--control-md) * 7); width: calc(var(--space-14) * 6); max-width: 100%; }
 .ds-gallery__end { display: flex; justify-content: flex-end; align-items: flex-start; }
 .ds-gallery__rail { display: flex; flex-direction: column; width: var(--sidebar-width); max-width: 100%; }
+.ds-gallery__tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(calc(var(--space-14) * 3), 100%), 1fr)); gap: var(--space-3); width: 100%; align-items: start; }
+.ds-gallery__bar-wrap, .ds-gallery__meetings, .ds-gallery__rows, .ds-gallery__empty, .ds-gallery__wide { width: 100%; max-width: calc(var(--space-14) * 10); }
+.ds-gallery__rows { display: flex; flex-direction: column; gap: var(--space-2); }
+.ds-gallery__rows--narrow, .ds-gallery__wide--narrow { max-width: calc(var(--space-14) * 6); }
+.ds-gallery__lane { width: calc(var(--space-14) * 5); max-width: 100%; padding: var(--space-3); border-radius: var(--radius-lg); background: var(--lane); }
 @media (max-width: 767px) { .ds-gallery { padding: var(--space-4); } }
