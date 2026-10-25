@@ -262,7 +262,6 @@ function createCache() {
   function lost() {
     source?.close()
     source = undefined
-    connId = undefined
     clearTimeout(silence)
     setConnection('unreachable')
     if (retry === undefined) retry = setTimeout(open, BACKOFF_MS[Math.min(failures, BACKOFF_MS.length - 1)])
@@ -274,7 +273,8 @@ function createCache() {
     retry = undefined
     if (source) return
     // One stream per tab; browsers allow about 6 HTTP/1.1 connections per origin, so a 7th tab can stall its fetches.
-    const stream = new EventSource('/api/events')
+    // The tab keeps its id: asking for it again lets the server keep this tab's pending deletes for a while.
+    const stream = new EventSource(connId ? `/api/events?conn=${encodeURIComponent(connId)}` : '/api/events')
     source = stream
     watchSilence()
     stream.addEventListener('hello', (event) => {
@@ -367,7 +367,7 @@ function createCache() {
     fields: () => fields,
 
     // ---- for the commands ----
-    /** The id of this tab's event stream, sent as `x-cc-conn` so a delete it makes ends with the tab. */
+    /** This tab's connection id, kept across reconnects and sent as `x-cc-conn`, so a delete it makes ends with the tab, not with a blip. */
     connId: () => connId,
     /** Applies a command locally until the server answers; returns the handle `settle` and `rollback` take. */
     addOp(op: Op): number {

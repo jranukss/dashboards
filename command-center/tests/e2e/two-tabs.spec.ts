@@ -50,7 +50,8 @@ test('T02.06 two tabs see each other\'s changes', async ({ browser }) => {
   await context.close()
 })
 
-test('T02.06 a delete made in a tab that is then closed is final', async ({ browser, baseURL }) => {
+test('T02.06 a delete made in a tab that is then closed is final after the 30 s grace period', async ({ browser, baseURL }) => {
+  test.setTimeout(75_000)
   const context = await browser.newContext()
   const a = await context.newPage()
   const observer = await context.newPage()
@@ -68,6 +69,9 @@ test('T02.06 a delete made in a tab that is then closed is final', async ({ brow
   expect(await pending()).toBe(1)
 
   await a.close()
-  await expect.poll(pending).toBe(0)
+  // Not at the moment of the close: a brief drop must not make Undo useless.
+  await observer.waitForTimeout(500)
+  expect(await pending()).toBe(1)
+  await expect.poll(pending, { timeout: 40_000, intervals: [1000] }).toBe(0)
   await context.close()
 })

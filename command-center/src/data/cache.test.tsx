@@ -408,6 +408,20 @@ describe('the connection (AC 3)', () => {
     expect(screen.getByTestId('title-a')).toHaveTextContent('While you were away')
   })
 
+  it('asks for its own connection id again when it reconnects, and sends that id with commands', async () => {
+    await connect(makeStore([], [task({ id: 'a' })]))
+    expect(stream().url).toBe('/api/events')
+    await act(async () => void stream().fail())
+    await act(async () => void (await vi.advanceTimersByTimeAsync(BACKOFF_MS[0])))
+    expect(stream().url).toBe('/api/events?conn=conn-1')
+    await act(async () => {
+      stream().emit('hello', { connId: 'conn-1', rev: 1 })
+      await vi.advanceTimersByTimeAsync(0)
+    })
+    await act(async () => void (await send({ type: 'task.move', payload: { id: 'a', status: 'progress' }, expect: { status: 'pending' } })))
+    expect(server.calls.find((c) => c.url === '/api/commands')?.headers['x-cc-conn']).toBe('conn-1')
+  })
+
   it('waits 1, 2, 5 and then 10 seconds between attempts while the server is down', async () => {
     await connect()
     const attempts: number[] = []

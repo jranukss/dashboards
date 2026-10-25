@@ -5,7 +5,7 @@ import type { IncomingMessage, Server, ServerResponse } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import os from 'node:os'
 import path from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Project, Store as StoreData, Task } from '../../shared/model.ts'
 import { createApp } from '../app.ts'
 import type { App } from '../app.ts'
@@ -72,9 +72,9 @@ class Stream {
   }
 }
 
-function open(port: number): Promise<Stream> {
+function open(port: number, connId?: string): Promise<Stream> {
   return new Promise((resolve, reject) => {
-    get({ host: '127.0.0.1', port, path: '/api/events', headers: { host: `127.0.0.1:${port}` } }, (res) => resolve(new Stream(res))).on('error', reject)
+    get({ host: '127.0.0.1', port, path: connId ? `/api/events?conn=${connId}` : '/api/events', headers: { host: `127.0.0.1:${port}` } }, (res) => resolve(new Stream(res))).on('error', reject)
   })
 }
 
@@ -102,11 +102,11 @@ const memory = (data: StoreData, watchers: ((next: StoreData) => void)[] = []): 
   watch: (listener) => (watchers.push(listener), () => undefined),
 })
 
-async function setup(data: Partial<StoreData> = {}, options: { heartbeatMs?: number } = {}) {
+async function setup(data: Partial<StoreData> = {}, options: { heartbeatMs?: number; graceMs?: number } = {}) {
   const watchers: ((next: StoreData) => void)[] = []
   const store = await openStore(memory({ ...emptyStore(), ...data }, watchers))
   stores.push(store)
-  const sse: Sse = createSse(store, options)
+  const sse: Sse = createSse(store, { graceMs: 20, ...options })
   const server = createServer((req, res) => sse.connect(req, res))
   servers.push(server)
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
@@ -236,12 +236,111 @@ describe('pending deletes and their connection (T02.06 AC 5)', () => {
     expect(store.get().tasks.map((t) => t.id)).toEqual(['t-1'])
   })
 
+  it('keeps a delete when the same connection id comes back over HTTP before the grace period ends', async () => {
+    const { store, sse, connect } = await setup({ tasks: [task('t-1')] }, { graceMs: 300 })
+    const { stream, connId } = await connect()
+    deleteTask(store, 't-1', connId)
+    stream.close()
+    await until(() => sse.has(connId) && store.get().pendingDeletes.length === 1)
+    const back = await open((servers[0].address() as AddressInfo).port, connId)
+    streams.push(back)
+    expect((await back.next('hello')).data.connId).toBe(connId)
+    await new Promise((r) => setTimeout(r, 450))
+    expect(store.get().pendingDeletes).toHaveLength(1)
+  })
+
   it('finalizes what is left when the server closes', async () => {
     const { connect, store, sse } = await setup({ tasks: [task('t-1')] })
     const { connId } = await connect()
     deleteTask(store, 't-1', connId)
     sse.close()
     expect(store.get().pendingDeletes).toEqual([])
+  })
+})
+
+describe('the grace period (T02.06 AC 7)', () => {
+  beforeEach(() => void vi.useFakeTimers())
+  afterEach(() => void vi.useRealTimers())
+
+  /** A stream request and response that need no socket: the tests drive close() themselves. */
+  function fakeStream(sse: Sse, connId?: string) {
+    const writes: string[] = []
+    const res = Object.assign(new EventEmitter(), { writableEnded: false, destroyed: false, writeHead: () => res, write: (chunk: string) => writes.push(chunk), end: () => void (res.writableEnded = true) })
+    const req = { url: connId ? `/api/events?conn=${connId}` : '/api/events', socket: { setTimeout: () => undefined, setNoDelay: () => undefined } }
+    sse.connect(req as unknown as IncomingMessage, res as unknown as ServerResponse)
+    const hello = JSON.parse(/^data: (.*)$/m.exec(writes[0])![1]) as { connId: string }
+    return { connId: hello.connId, close: () => res.emit('close') }
+  }
+
+  async function setupFake() {
+    const store = await openStore(memory({ ...emptyStore(), tasks: [task('t-1')] }))
+    stores.push(store)
+    const sse = createSse(store, { heartbeatMs: 1e9 })
+    const first = fakeStream(sse)
+    const answer = runCommand(store, { type: 'task.delete', payload: { id: 't-1' }, expect: { rev: 1 } }, Date.now(), undefined, first.connId)
+    return { store, sse, first, pendingId: (answer.body as { pendingDeleteId: string }).pendingDeleteId }
+  }
+
+  it('finalize waits 30 s and a reconnect with the same id cancels it', async () => {
+    const { store, sse, first, pendingId } = await setupFake()
+    first.close()
+    expect(store.get().pendingDeletes).toHaveLength(1)
+    vi.advanceTimersByTime(29_999)
+    expect(store.get().pendingDeletes).toHaveLength(1)
+    expect(sse.has(first.connId)).toBe(true)
+
+    const again = fakeStream(sse, first.connId)
+    expect(again.connId).toBe(first.connId)
+    vi.advanceTimersByTime(120_000)
+    expect(store.get().pendingDeletes).toHaveLength(1)
+    expect(runCommand(store, { type: 'task.undoDelete', payload: { id: pendingId } }).status).toBe(200)
+    expect(store.get().tasks.map((t) => t.id)).toEqual(['t-1'])
+  })
+
+  it('finalizes 30 s after the close when the connection does not come back (not at the close)', async () => {
+    const { store, sse, first } = await setupFake()
+    first.close()
+    expect(store.get().pendingDeletes).toHaveLength(1)
+    vi.advanceTimersByTime(30_000)
+    expect(store.get().pendingDeletes).toEqual([])
+    expect(sse.has(first.connId)).toBe(false)
+  })
+
+  it('starts the wait again each time the connection closes', async () => {
+    const { store, sse, first } = await setupFake()
+    first.close()
+    vi.advanceTimersByTime(20_000)
+    const again = fakeStream(sse, first.connId)
+    again.close()
+    vi.advanceTimersByTime(29_999)
+    expect(store.get().pendingDeletes).toHaveLength(1)
+    vi.advanceTimersByTime(1)
+    expect(store.get().pendingDeletes).toEqual([])
+  })
+
+  it('gives a new id to a tab that asks for one the server does not know', async () => {
+    const { sse } = await setupFake()
+    const stranger = fakeStream(sse, '00000000-0000-4000-8000-000000000000')
+    expect(stranger.connId).not.toBe('00000000-0000-4000-8000-000000000000')
+    expect(fakeStream(sse, 'not-an-id').connId).toMatch(/^[0-9a-f-]{36}$/)
+  })
+
+  it('takes the id over from a stream the server has not seen close yet', async () => {
+    const { store, sse, first } = await setupFake()
+    const again = fakeStream(sse, first.connId)
+    expect(again.connId).toBe(first.connId)
+    first.close()
+    vi.advanceTimersByTime(120_000)
+    expect(store.get().pendingDeletes).toHaveLength(1)
+  })
+
+  it('clears the grace timers when the server closes, and finalizes everything at once', async () => {
+    const { store, sse, first } = await setupFake()
+    first.close()
+    const before = vi.getTimerCount() // the grace timer, plus the store's own save timer
+    sse.close()
+    expect(store.get().pendingDeletes).toEqual([])
+    expect(vi.getTimerCount()).toBe(before - 1)
   })
 })
 
@@ -263,7 +362,7 @@ describe('x-cc-conn on POST /api/commands', () => {
     return { port: holder.port, post, state }
   }
 
-  it('ties a delete to the open connection named by the header', async () => {
+  it('ties a delete to the open connection named by the header, and keeps it through the grace period', async () => {
     const { port, post, state } = await app()
     const stream = await open(port)
     streams.push(stream)
@@ -272,7 +371,8 @@ describe('x-cc-conn on POST /api/commands', () => {
     await post({ type: 'task.delete', payload: { id: created.changed[0].id }, expect: { rev: created.changed[0].rev } }, connId)
     expect((await state()).store.pendingDeletes).toMatchObject([{ kind: 'task', connId }])
     stream.close()
-    await until(async () => (await state()).store.pendingDeletes.length === 0)
+    await new Promise((r) => setTimeout(r, 100))
+    expect((await state()).store.pendingDeletes).toMatchObject([{ kind: 'task', connId }])
   })
 
   it('ignores a header that names no open connection', async () => {

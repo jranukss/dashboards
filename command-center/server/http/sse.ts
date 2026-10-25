@@ -9,8 +9,11 @@
  * - `event`      `{kind, ...}` something worth a toast (a question, a finished run)
  * - `heartbeat`  `{}` every 15 s, so a tab can tell a quiet server from a lost one
  *
- * A pending delete (Undo toast) belongs to the connection that made it: when that connection closes the
- * delete is finalized, so none survives a closed or reloaded tab (architecture §4.1, Q-047).
+ * A pending delete (Undo toast) belongs to the connection that made it. When that connection closes the
+ * delete is finalized after a grace period, so none survives a closed or reloaded tab, but a brief
+ * network blip, sleep or server restart does not make a visible Undo useless (architecture §4.1, Q-047).
+ * A tab keeps its connection id for the life of the page: it asks for it again with `?conn=<id>` when
+ * it reconnects, and a reconnect inside the grace period cancels the finalize.
  */
 import { randomUUID } from 'node:crypto'
 import type { IncomingMessage, ServerResponse } from 'node:http'
@@ -19,14 +22,19 @@ import { finalizeAllPending } from '../store/pending.ts'
 
 export const HEARTBEAT_MS = 15_000
 
+/** How long a closed connection's pending deletes wait for it to come back. */
+export const GRACE_MS = 30_000
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
 export interface Sse {
   /** Answers one `GET /api/events` request and keeps it open. */
   connect(req: IncomingMessage, res: ServerResponse): void
-  /** True while a connection with this id is open. */
+  /** True while a connection with this id is open or inside its grace period. */
   has(connId: string): boolean
   /** Sends a `live` or `event` message to every tab. */
   publish(name: 'live' | 'event', data: object): void
-  /** Finalizes what each open connection owns and ends them all. */
+  /** Ends every connection, clears the grace timers and finalizes every pending delete at once. */
   close(): void
 }
 
@@ -36,8 +44,10 @@ interface Connection {
   heartbeat: NodeJS.Timeout
 }
 
-export function createSse(store: Store, { heartbeatMs = HEARTBEAT_MS } = {}): Sse {
+export function createSse(store: Store, { heartbeatMs = HEARTBEAT_MS, graceMs = GRACE_MS } = {}): Sse {
   const connections = new Map<string, Connection>()
+  /** Closed connections whose pending deletes are waiting to be finalized. */
+  const grace = new Map<string, NodeJS.Timeout>()
 
   const write = (conn: Connection, name: string, data: object) => {
     if (conn.res.writableEnded || conn.res.destroyed) return
@@ -50,31 +60,57 @@ export function createSse(store: Store, { heartbeatMs = HEARTBEAT_MS } = {}): Ss
     else broadcast('changes', change)
   })
 
-  /** Forgets the connection and finalizes the pending deletes it made. */
+  /** Forgets the connection; its pending deletes are finalized after the grace period unless it comes back. */
   const drop = (conn: Connection) => {
-    if (!connections.delete(conn.id)) return
+    if (connections.get(conn.id) !== conn) return
+    connections.delete(conn.id)
     clearInterval(conn.heartbeat)
-    finalizeAllPending(store, conn.id)
+    grace.set(
+      conn.id,
+      setTimeout(() => {
+        grace.delete(conn.id)
+        finalizeAllPending(store, conn.id)
+      }, graceMs),
+    )
+  }
+
+  /** The id the tab asked for, when it is one we know: open now (a stale stream is replaced) or in its grace period. */
+  const requestedId = (req: IncomingMessage) => {
+    const asked = new URL(req.url ?? '/', 'http://localhost').searchParams.get('conn')
+    return asked && UUID.test(asked) && (connections.has(asked) || grace.has(asked)) ? asked : undefined
   }
 
   return {
     connect(req, res) {
       req.socket.setTimeout(0)
       req.socket.setNoDelay(true)
+      const id = requestedId(req) ?? randomUUID()
+      clearTimeout(grace.get(id))
+      grace.delete(id)
+      const stale = connections.get(id)
+      if (stale) {
+        connections.delete(id)
+        clearInterval(stale.heartbeat)
+        stale.res.end()
+      }
       res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache, no-transform', connection: 'keep-alive' })
-      const conn: Connection = { id: randomUUID(), res, heartbeat: setInterval(() => write(conn, 'heartbeat', {}), heartbeatMs) }
-      connections.set(conn.id, conn)
+      const conn: Connection = { id, res, heartbeat: setInterval(() => write(conn, 'heartbeat', {}), heartbeatMs) }
+      connections.set(id, conn)
       res.on('close', () => drop(conn))
-      write(conn, 'hello', { connId: conn.id, rev: store.rev() })
+      write(conn, 'hello', { connId: id, rev: store.rev() })
     },
-    has: (connId) => connections.has(connId),
+    has: (connId) => connections.has(connId) || grace.has(connId),
     publish: (name, data) => broadcast(name, data),
     close() {
       unsubscribe()
+      grace.forEach((timer) => clearTimeout(timer))
+      grace.clear()
       for (const conn of [...connections.values()]) {
-        drop(conn)
+        connections.delete(conn.id)
+        clearInterval(conn.heartbeat)
         conn.res.end()
       }
+      finalizeAllPending(store)
     },
   }
 }
