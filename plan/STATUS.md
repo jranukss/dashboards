@@ -1,19 +1,18 @@
 # Status
 
-2026-10-21 · 82 tickets in 13 epics · todo 60 · in-progress 0 · in-code-review 2 · in-qa 0 · in-review 0 · blocked 0 · done 20 · open bugs 23
+2026-10-21 · 82 tickets in 13 epics · todo 59 · in-progress 1 · in-code-review 2 · in-qa 0 · in-review 0 · blocked 0 · done 20 · open bugs 23
 
 Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done. Rules in `README.md`. The ticket files are the source of truth; rebuild this file from their `status:` lines when they disagree.
 
 ## Next up (dependencies all done)
 - [T01.08](epics/E01-foundations-runtime/T01.08-claude-cli-helper.md) One helper for `claude -p` calls, with timeouts and a cost log
-- [T02.06](epics/E02-data-store/T02.06-sse-and-client-cache.md) Live updates and the client data cache
 - [T02.08](epics/E02-data-store/T02.08-fixture-stores.md) Named fixture stores for the engineer and QA
 - [T03.06](epics/E03-design-system-port/T03.06-molecules-3.md) Molecules: TaskCard, ChatMessage, Toast
 - [T05.01](epics/E05-projects/T05.01-project-import.md) Import projects from the folders Claude has worked in
 - [T12.02](epics/E12-settings-hooks/T12.02-hooks-spike.md) Spike: how Claude Code runs our hook on Windows
 
 ## In progress (senior-engineer)
-- None.
+- [T02.06](epics/E02-data-store/T02.06-sse-and-client-cache.md) Live updates and the client data cache · `ticket/T02.06`
 
 ## In code review (code-reviewer)
 - [T07.02](epics/E07-claude-sessions/T07.02-desktop-records-and-linker.md) Desktop session records, the live registry and session linking · `ticket/T07.02`
@@ -61,7 +60,7 @@ Questions and requests:
 | [T02.03](epics/E02-data-store/T02.03-migrations-and-poc-import.md) | Migrations, and importing the POC's data | done | 0 | T02.02, T01.07 | 2026-10-21 |
 | [T02.04](epics/E02-data-store/T02.04-task-commands.md) | Task commands with conflict checks | done | 1 | T02.02 | 2026-10-21 |
 | [T02.05](epics/E02-data-store/T02.05-project-notebook-settings-commands.md) | Project, notebook and settings commands | done | 0 | T02.04 | 2026-10-25 |
-| [T02.06](epics/E02-data-store/T02.06-sse-and-client-cache.md) | Live updates and the client data cache | todo | 0 | T02.05 | 2026-10-19 |
+| [T02.06](epics/E02-data-store/T02.06-sse-and-client-cache.md) | Live updates and the client data cache | in-progress | 0 | T02.05 | 2026-10-25 |
 | [T02.07](epics/E02-data-store/T02.07-selectors-and-counts.md) | Counts and selectors that agree everywhere | done | 0 | T02.01 | 2026-10-20 |
 | [T02.08](epics/E02-data-store/T02.08-fixture-stores.md) | Named fixture stores for the engineer and QA | todo | 0 | T02.03, T01.07 | 2026-10-19 |
 
