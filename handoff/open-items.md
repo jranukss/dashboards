@@ -43,3 +43,5 @@ These contradict `product/decisions.md`, which wins. Not edited here; the owner 
 | REQUIREMENTS.md R-CMD-1 | Actions: add task, start Claude, note, open project | Full set: also talk to Claude about, open a page, move a task (Q-020) |
 | REQUIREMENTS.md Check 5.x, lines 217 and 221 | "Run with Claude", "Link a session" | More options; linking is LATER |
 | REQUIREMENTS.md Open decisions 1, 2, 6 | Undecided | Decided: Q-042, Q-041/Q-045, Q-024 |
+
+| 13 | The canvas's own copy of the design system (`ds/cc` in the canvas) still has the pre-TR-005 bundle; the design system itself (`1792945762-258b`) is current. Republishing the canvas was refused five times with "You haven't viewed the latest version of this artifact". Only affects the accessible names of mocked DueRow, NavItem, Tabs and CommandTrigger on the canvas. | Designer (next session) | No |

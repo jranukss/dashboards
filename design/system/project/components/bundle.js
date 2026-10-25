@@ -329,7 +329,7 @@
     var state = React.useState(p.active || (tabs[0] || {}).id);
     var active = p.active !== undefined ? p.active : state[0];
     var asLinks = tabs.some(function (t) { return t.href; });
-    function count(t) { return t.count != null ? h(Fragment, null, h('span', { className: 'cc-tab__count mono-sm', 'aria-hidden': 'true' }, t.count), sr(', ' + t.count + (t.countLabel ? ' ' + t.countLabel : ' open tasks'))) : null; }
+    function count(t) { return t.count != null ? h(Fragment, null, ' ', h('span', { className: 'cc-tab__count mono-sm' }, t.count), sr(' ' + (t.countLabel || 'open tasks'))) : null; }
     if (asLinks) {
       return h('nav', { className: cx('cc-tabs', p.className), 'aria-label': p.label || 'Sections' },
         tabs.map(function (t) {
@@ -348,13 +348,13 @@
   function NavItem(p) {
     var lead = p.color ? h(ColorDot, { color: p.color, size: 9, faded: p.faded }) : p.icon ? h(Icon, { name: p.icon, size: 17 }) : null;
     var isDisclosure = p.expanded !== undefined;
-    var meta = p.meta != null && p.meta !== '' ? h('span', { className: cx('cc-nav__meta', typeof p.meta === 'number' ? 'mono-sm' : 'caption', p.metaTone === 'danger' && 'cc-nav__meta--danger'), 'aria-hidden': p.metaLabel ? 'true' : undefined },
+    var meta = p.meta != null && p.meta !== '' ? h('span', { className: cx('cc-nav__meta', typeof p.meta === 'number' ? 'mono-sm' : 'caption', p.metaTone === 'danger' && 'cc-nav__meta--danger'), },
       p.metaTone === 'danger' ? h(Icon, { name: 'alert', size: 12 }) : null, p.meta) : null;
     return h(p.href ? 'a' : 'button', {
       href: p.href, type: p.href ? undefined : 'button', onClick: p.onClick, title: p.title,
       className: cx('cc-nav', 'cc-focus', p.muted && 'cc-nav--muted', p.className), 'aria-current': p.active ? 'page' : undefined,
       'aria-expanded': isDisclosure ? (p.expanded ? 'true' : 'false') : undefined, 'aria-controls': p.controls
-    }, lead, h('span', { className: 'cc-nav__label' }, p.label), meta, p.metaLabel && meta ? sr(', ' + p.metaLabel) : null);
+    }, lead, h('span', { className: 'cc-nav__label' }, p.label), meta ? ' ' : null, meta, p.metaLabel && meta ? sr(' ' + p.metaLabel) : null);
   }
 
   function pad2(n) { return n < 10 ? '0' + n : String(n); }
@@ -449,17 +449,22 @@
       join);
   }
 
+  /* TR-005 (WCAG 2.5.3 Label in Name): the name is built from the visible content, in visible order, so voice control
+     and axe agree. Only the full date (which sighted users infer from the layout) is added, as hidden text at the end. */
   function DueRow(p) {
-    var name = p.label || [p.title, p.project ? p.project.name : 'General task', STATUS[p.status] ? STATUS[p.status].label : null, p.fullDate ? 'due ' + p.fullDate : (p.day ? null : 'no due date'), p.relative].filter(Boolean).join(', ');
-    return h('button', { type: 'button', className: cx('cc-due', 'cc-focus', p.className), onClick: p.onClick, 'aria-label': name },
-      h('span', { className: cx('cc-due__date', !p.day && 'cc-due__date--none'), 'aria-hidden': 'true' },
-        p.day ? h(Fragment, null, h('span', { className: 'cc-due__day' }, p.day), h('span', { className: 'cc-due__mon mono-xs' }, p.month)) : h('span', { className: 'cc-due__mon mono-xs' }, 'No date')),
-      h('span', { className: 'cc-due__body', 'aria-hidden': 'true' },
+    return h('button', { type: 'button', className: cx('cc-due', 'cc-focus', p.className), onClick: p.onClick, 'aria-label': p.label },
+      h('span', { className: cx('cc-due__date', !p.day && 'cc-due__date--none') },
+        p.day ? h(Fragment, null, h('span', { className: 'cc-due__day' }, p.day), ' ', h('span', { className: 'cc-due__mon mono-xs' }, p.month)) : h('span', { className: 'cc-due__mon mono-xs' }, 'No date')),
+      ' ',
+      h('span', { className: 'cc-due__body' },
         h('span', { className: 'cc-due__title body-strong' }, p.title),
+        ' ',
         h('span', { className: 'cc-due__meta caption' },
           p.project ? h('span', { style: { display: 'inline-flex', alignItems: 'center', gap: 6 } }, h(ColorDot, { color: p.project.color, size: 8 }), p.project.name) : h('span', null, 'General task'),
+          ' ',
           h(StatusBadge, { status: p.status }))),
-      p.relative ? h('span', { className: cx('cc-due__rel', 'caption', p.late && 'cc-due__rel--late'), 'aria-hidden': 'true' }, p.late ? h(Icon, { name: 'alert', size: 12 }) : null, p.relative) : null);
+      p.relative ? h(Fragment, null, ' ', h('span', { className: cx('cc-due__rel', 'caption', p.late && 'cc-due__rel--late') }, p.late ? h(Icon, { name: 'alert', size: 12 }) : null, p.relative)) : null,
+      p.fullDate ? sr(', due ' + p.fullDate) : null);
   }
 
   function ChatMessage(p) {
@@ -499,9 +504,9 @@
   function CommandTrigger(p) {
     var key = p.shortcut || 'Ctrl K';
     return h('div', { className: 'cc-cmd-wrap' },
-      h('button', { type: 'button', className: cx('cc-cmd', 'cc-focus', p.className), onClick: p.onClick, disabled: p.disabled, 'aria-label': 'Tell Claude what to do (' + key.replace(' ', '+') + ')', 'aria-keyshortcuts': 'Control+K', 'aria-describedby': p.disabled && p.disabledReason ? 'cc-cmd-why' : undefined },
+      h('button', { type: 'button', className: cx('cc-cmd', 'cc-focus', p.className), onClick: p.onClick, disabled: p.disabled, 'aria-keyshortcuts': 'Control+K', 'aria-describedby': p.disabled && p.disabledReason ? 'cc-cmd-why' : undefined },
         h('span', { className: 'cc-cmd__spark', 'aria-hidden': 'true' }, h(Icon, { name: 'spark', size: 18 })),
-        h('span', { className: 'cc-cmd__text', 'aria-hidden': 'true' }, p.placeholder || 'Tell Claude what to do'),
+        h('span', { className: 'cc-cmd__text' }, p.placeholder || 'Tell Claude what to do'), ' ',
         h(Kbd, null, key)),
       p.disabled && p.disabledReason ? h('span', { id: 'cc-cmd-why', className: 'cc-cmd__why caption' }, h(Icon, { name: 'alert', size: 12 }), p.disabledReason) : null);
   }

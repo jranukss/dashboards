@@ -13,5 +13,5 @@
   "assetGroups": {},
   "blobs": {},
   "docs": { "readme": "project/README.md", "sections": [] },
-  "lastChange": { "by": "Juan Ramirez", "at": "2026-10-19T21:20:00Z", "via": "Claude Code", "note": "Juan's answers applied: LiveDot pulses 3 x 1.6 s only on a change seen while open, then steady (Q-048, Q-051 assumed); toast region rules, Ctrl+Z Undo hint and merged question toast, questions wait behind action toasts (Q-046, Q-047, Q-050 assumed); TaskCard grip opens the Move menu, built by Board onMove (Q-049 D); drawer title pen confirmed (DQ-005)." }
+  "lastChange": { "by": "Juan Ramirez", "at": "2026-10-25T09:00:00Z", "via": "Claude Code", "note": "TR-005: DueRow, NavItem and Tabs names keep their visible text (WCAG 2.5.3). Earlier: Juan's answers applied: LiveDot pulses 3 x 1.6 s only on a change seen while open, then steady (Q-048, Q-051 assumed); toast region rules, Ctrl+Z Undo hint and merged question toast, questions wait behind action toasts (Q-046, Q-047, Q-050 assumed); TaskCard grip opens the Move menu, built by Board onMove (Q-049 D); drawer title pen confirmed (DQ-005)." }
 }

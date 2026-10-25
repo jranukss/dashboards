@@ -25,3 +25,8 @@
   - UI parts › Molecules label updated; ds/cc refreshed; designSystems record set to 1792460871-f248.
 - Canvas 1792466428-2036: Windows notifications row in Settings → Claude (TR-002/TR-003, F-089; Tweak `notifications`).
 - Canvas 1792467819-c984: Settings section 4 becomes "Claude model" with caption and read-only 7-day cost line (CR-017, Q-052, Q-053; Tweak `claudeCalls`).
+
+## 2026-10-25 · TR-005 (Label in Name)
+- DS 1792945607-b3aa. F-090. DueRow, NavItem and Tabs build their names from the visible content in visible order; hidden text only adds the full due date and what a count means. Checked by markup output; axe not run here.
+- Other rows checked: TaskCard title button (name starts with the visible title), TaskCard action, Respond, Undo and Join (names start with the visible label) already pass.
+- TR-005 addendum: CommandTrigger drops its aria-label; the name is its visible placeholder plus the key.

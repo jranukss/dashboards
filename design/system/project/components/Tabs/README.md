@@ -12,4 +12,4 @@ Sections of one page: an underline marks the active one.
 
 **States:** Default, hover, focus, active, light and dark.
 
-**Accessibility:** Links: `nav` named by `label`, `aria-current="page"`. Counts are read as "5 open tasks".
+**Accessibility:** Links: `nav` named by `label`, `aria-current="page"`. The visible count stays in the name: "Board 5 open tasks" (TR-005).

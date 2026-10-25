@@ -12,4 +12,4 @@ One row of the sidebar: an icon or project dot, a label and an optional count or
 
 **States:** Default, hover, focus, active, muted, faded (archived), overdue count, overflow (ellipsis with the full name in `title`), light and dark.
 
-**Accessibility:** Links with `aria-current="page"`; disclosures are buttons with `aria-expanded`; counts read as "Playground, 5 open tasks"; 44px rows.
+**Accessibility:** Links with `aria-current="page"`; disclosures are buttons with `aria-expanded`; the visible count stays in the name: "Playground 5 open tasks" (WCAG 2.5.3, TR-005); 44px rows.

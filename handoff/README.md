@@ -10,7 +10,7 @@ Command Center is a local web dashboard that one person, Juan, uses every day. I
 5. `open-items.md`: what is not settled, who owns it, and whether it blocks the build.
 
 ## Sources
-- Design system (namespace `CC`), version `1792460871-f248`: https://claude.ai/artifact/3TquFiAHpDG2xh7CQkQwSc. A working copy is in `../design/system/project/`.
+- Design system (namespace `CC`), version `1792945762-258b`: https://claude.ai/artifact/3TquFiAHpDG2xh7CQkQwSc. A working copy is in `../design/system/project/`.
 - Canvas, version `1792467819-c984`: https://claude.ai/artifact/5XcwYBaVTSLELPgYRufTsV. Page "Redesign" has the screens, "UI parts" the component sheets, "Current prototype" is reference only. A working copy is in `../design/canvas/project/`.
 - Requirements: `../product/` (README first). `product/decisions.md` overrules `../SPEC.md` and `../REQUIREMENTS.md` where they differ; the stale lines are listed in `open-items.md`.
 - Design working files: `../design/` (review checklist, change requests, open questions, changelog).
