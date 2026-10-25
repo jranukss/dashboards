@@ -1,11 +1,10 @@
 # Status
 
-2026-10-25 · 86 tickets in 13 epics · todo 59 · in-progress 0 · in-code-review 0 · in-qa 2 · in-review 0 · blocked 0 · done 25 · open bugs 23
+2026-10-25 · 86 tickets in 13 epics · todo 58 · in-progress 1 · in-code-review 0 · in-qa 2 · in-review 0 · blocked 0 · done 25 · open bugs 23
 
 Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done. Rules in `README.md`. The ticket files are the source of truth; rebuild this file from their `status:` lines when they disagree.
 
 ## Next up (dependencies all done)
-- [T02.08](epics/E02-data-store/T02.08-fixture-stores.md) Named fixture stores for the engineer and QA
 - [T03.07](epics/E03-design-system-port/T03.07-organisms-1.md) Organisms: Sidebar, PageHeader, ProjectCard, Banner
 - [T03.09](epics/E03-design-system-port/T03.09-organisms-panels.md) Organisms: AgendaPanel, AttentionPanel, ClaudeWorkingPanel, ChatPanel, ClientNotes
 - [T03.12](epics/E03-design-system-port/T03.12-menu-placement.md) Menu placement: render outside clipping ancestors, flip and stay inside the viewport
@@ -64,7 +63,7 @@ Questions and requests:
 | [T02.05](epics/E02-data-store/T02.05-project-notebook-settings-commands.md) | Project, notebook and settings commands | done | 0 | T02.04 | 2026-10-25 |
 | [T02.06](epics/E02-data-store/T02.06-sse-and-client-cache.md) | Live updates and the client data cache | in-qa | 2 | T02.05 | 2026-10-25 |
 | [T02.07](epics/E02-data-store/T02.07-selectors-and-counts.md) | Counts and selectors that agree everywhere | done | 0 | T02.01 | 2026-10-20 |
-| [T02.08](epics/E02-data-store/T02.08-fixture-stores.md) | Named fixture stores for the engineer and QA | todo | 0 | T02.03, T01.07 | 2026-10-19 |
+| [T02.08](epics/E02-data-store/T02.08-fixture-stores.md) | Named fixture stores for the engineer and QA | in-progress | 0 | T02.03, T01.07 | 2026-10-25 |
 | [T02.09](epics/E02-data-store/T02.09-undo-delete-into-archived.md) | Undo of a task delete works even if its project was archived meanwhile | done | 0 | T02.05 | 2026-10-25 |
 
 ## E03 · Design system port
