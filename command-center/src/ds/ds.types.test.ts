@@ -18,6 +18,7 @@ import { TextArea, type TextAreaProps } from './atoms/TextArea'
 import { TextInput, type TextInputProps } from './atoms/TextInput'
 import { icons, type IconName } from './icons'
 import { CommandTrigger, type CommandTriggerProps } from './molecules/CommandTrigger'
+import { ChatMessage, type ChatMessageProps } from './molecules/ChatMessage'
 import { Combobox, type ComboboxOption, type ComboboxProps } from './molecules/Combobox'
 import { DueRow, type DueRowProps } from './molecules/DueRow'
 import { EmptyState, type EmptyStateProps } from './molecules/EmptyState'
@@ -30,6 +31,8 @@ import { StatTile, type StatTileProps } from './molecules/StatTile'
 import { StatusBar, type StatusBarProps } from './molecules/StatusBar'
 import { SwatchGroup, type SwatchGroupProps } from './molecules/SwatchGroup'
 import { Tabs, type TabsProps } from './molecules/Tabs'
+import { TaskCard, type TaskCardProps } from './molecules/TaskCard'
+import { Toast, type ToastProps } from './molecules/Toast'
 
 /*
  * AC 2: the props of the ported components match design/system/project/components/index.d.ts
@@ -71,6 +74,9 @@ same<Same<MeetingRowProps, DS.MeetingRowProps>>()
 same<Same<DueRowProps, DS.DueRowProps>>()
 same<Same<EmptyStateProps, DS.EmptyStateProps>>()
 same<Same<CommandTriggerProps, DS.CommandTriggerProps>>()
+same<Same<TaskCardProps, DS.TaskCardProps>>()
+same<Same<ChatMessageProps, DS.ChatMessageProps>>()
+same<Same<ToastProps, DS.ToastProps>>()
 
 const samples = {
   icon: { name: 'alert', size: 12, strokeWidth: 1.5, label: 'Overdue', className: 'x' } satisfies DS.IconProps,
@@ -177,6 +183,29 @@ test('T03.05 the sample props from index.d.ts render through the ported display 
     ),
   )
   for (const cls of ['cc-stat', 'cc-live--pulse', 'cc-bar--lg', 'role="img"', 'cc-meet--next', 'cc-meet__soon--now', 'cc-due__rel--late', 'cc-empty--compact', '<h2', 'cc-cmd', 'aria-describedby']) {
+    expect(html).toContain(cls)
+  }
+})
+
+const cardSamples = {
+  taskCard: {
+    id: 't1', title: 'Respond to the review', status: 'waiting', claude: true, live: 'Waiting for you', liveTone: 'waiting', livePulse: true, question: 'Which provider?', project: { name: 'Acme', color: 'teal' },
+    due: 'Oct 19', dueState: 'late', dueLate: '2 d late', priority: 'high', action: 'respond', actionLoading: false, onOpen: () => {}, onAction: () => {}, onGripKeyDown: () => {},
+    moveMenu: [{ heading: 'Move' }, { label: 'Move to top', onSelect: () => {} }], moveMenuOpen: true, readOnly: false, dragging: true, loading: false, className: 'x',
+  } satisfies DS.TaskCardProps,
+  chatMessage: { from: 'claude', time: '14:02', children: 'Fixed.', filed: { client: 'Acme', text: 'Ask about the invoice' }, undo: true, undone: false, onUndo: () => {}, failed: true, onRetry: () => {}, final: true, className: 'x' } satisfies DS.ChatMessageProps,
+  toast: { tone: 'warning', children: 'Claude needs an answer', action: 'Respond', onAction: () => {}, shortcut: 'Ctrl Z', onClose: null, icon: 'alert', className: 'x' } satisfies DS.ToastProps,
+}
+
+test('T03.06 the sample props from index.d.ts render through TaskCard, ChatMessage and Toast', () => {
+  const html = renderToStaticMarkup(
+    createElement('div', null,
+      createElement(TaskCard, cardSamples.taskCard),
+      createElement(ChatMessage, cardSamples.chatMessage),
+      createElement(Toast, cardSamples.toast),
+    ),
+  )
+  for (const cls of ['cc-task--dragging', 'cc-task__due--late', 'cc-prio', 'aria-roledescription="draggable"', 'aria-haspopup="menu"', 'cc-msg--final', 'cc-msg__failed', 'cc-msg__filed', 'cc-toast--warning', 'role="alert"', 'aria-keyshortcuts="Control+Z"']) {
     expect(html).toContain(cls)
   }
 })
