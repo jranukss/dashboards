@@ -89,6 +89,13 @@ export function MoleculesGallery() {
             </Field>
           </div>
         </State>
+        <State label="Invalid Combobox: aria-invalid and aria-describedby go on the input">
+          <div className="ds-gallery__field">
+            <Field label="Project (invalid)" htmlFor="ds-cb-invalid" error="Pick a project.">
+              <Combobox id="ds-cb-invalid" options={projects} />
+            </Field>
+          </div>
+        </State>
         <State label="Disabled and read-only follow the control">
           <div className="ds-gallery__field">
             <Field label="Reply" htmlFor="ds-f-disabled">

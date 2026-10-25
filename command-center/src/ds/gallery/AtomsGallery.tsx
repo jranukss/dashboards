@@ -112,6 +112,7 @@ export function AtomsGallery() {
         <State label="Overflow (ellipsis, full text in title)">
           <div className="ds-gallery__narrow">
             <Tag tone="outline" mono title="docs/architecture/decisions/CLAUDE.md">docs/architecture/decisions/CLAUDE.md</Tag>
+            <Tag tone="accent" icon="calendar" title="Due Tuesday 27 October 2026 · in 3 days · reminder at 9:00">Due Tuesday 27 October 2026 · in 3 days · reminder at 9:00</Tag>
           </div>
         </State>
       </Section>

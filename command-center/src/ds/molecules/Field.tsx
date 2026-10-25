@@ -7,7 +7,7 @@ export interface FieldProps {
   /** The control's id: the label points at it and the hint and error ids derive from it. */
   htmlFor: string
   hint?: string
-  /** Error text; also sets aria-invalid and aria-describedby on the child. */
+  /** Error text; also sets `aria-invalid`, `invalid` and `aria-describedby` on the child. */
   error?: string
   children: ReactNode
   className?: string
@@ -15,6 +15,11 @@ export interface FieldProps {
 
 interface Described {
   'aria-describedby'?: string
+}
+
+interface Invalidable extends Described {
+  'aria-invalid'?: boolean | 'true' | 'false'
+  invalid?: boolean
 }
 
 /**
@@ -25,9 +30,9 @@ interface Described {
 export function Field({ label, htmlFor, hint, error, children, className }: FieldProps) {
   const hintId = `${htmlFor}-hint`
   const errorId = `${htmlFor}-error`
-  const child = Children.count(children) === 1 && isValidElement<Described>(children) ? (children as ReactElement<Described>) : null
+  const child = Children.count(children) === 1 && isValidElement<Invalidable>(children) ? (children as ReactElement<Invalidable>) : null
   const describedBy = cx(child?.props['aria-describedby'], hint && hintId, error && errorId) || undefined
-  const control = child && describedBy ? cloneElement(child, { 'aria-describedby': describedBy, ...(error ? { 'aria-invalid': 'true' } : null) }) : children
+  const control = child && describedBy ? cloneElement(child, { 'aria-describedby': describedBy, ...(error ? { 'aria-invalid': 'true' as const, invalid: true } : null) }) : children
   return (
     <div className={cx('cc-field', error && 'cc-field--invalid', className)}>
       <div className="cc-field__label small">

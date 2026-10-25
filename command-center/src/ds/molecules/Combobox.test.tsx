@@ -183,3 +183,27 @@ test('T03.04 Combobox with 40 options keeps the active option scrolled into the 
   await userEvent.type(box, '4')
   expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['Project 4', 'Project 14', 'Project 24', 'Project 34', 'Project 40'])
 })
+
+test('T03.13 Combobox takes invalid, aria-invalid and aria-describedby on its input (AC 7)', () => {
+  const { rerender } = render(<Labelled invalid aria-describedby="note" />)
+  const box = screen.getByRole('combobox', { name: 'Project' })
+  expect(box).toHaveAttribute('aria-invalid', 'true')
+  expect(box).toHaveAttribute('aria-describedby', 'note')
+  rerender(<Labelled aria-invalid="true" />)
+  expect(screen.getByRole('combobox', { name: 'Project' })).toHaveAttribute('aria-invalid', 'true')
+  rerender(<Labelled />)
+  expect(screen.getByRole('combobox', { name: 'Project' })).not.toHaveAttribute('aria-invalid')
+})
+
+test('T03.13 a Field error puts aria-invalid and the error id on the Combobox input, once (AC 7)', async () => {
+  const { container } = render(
+    <Field label="Project" htmlFor="proj" error="Pick a project.">
+      <Combobox id="proj" options={projects} />
+    </Field>,
+  )
+  const box = screen.getByRole('combobox', { name: 'Project' })
+  expect(box).toHaveAttribute('aria-invalid', 'true')
+  expect(box).toHaveAttribute('aria-describedby', 'proj-error')
+  expect(screen.getAllByRole('alert')).toHaveLength(1)
+  expect(await axe(container)).toHaveNoViolations()
+})

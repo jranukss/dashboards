@@ -46,3 +46,13 @@ test('T03.02 a Tag that must act is wrapped in a link named for the destination'
   expect(screen.getByRole('link', { name: 'Create CLAUDE.md' })).toBeInTheDocument()
   expect(await axe(container)).toHaveNoViolations()
 })
+
+test('T03.13 the icon is fixed and the text is the part that is cut, with the full text in title (AC 1)', () => {
+  const full = 'Due Tuesday 27 October 2026 · in 3 days · reminder at 9:00'
+  const { container } = render(<Tag tone="accent" icon="calendar" title={full}>{full}</Tag>)
+  const tag = container.firstElementChild!
+  expect(tag).toHaveAttribute('title', full)
+  expect(tag.querySelector('svg')).toHaveClass('cc-icon')
+  expect(tag.querySelector('.cc-tag__text')).toHaveTextContent(full)
+  expect(tag.querySelector('svg')?.parentElement).toBe(tag)
+})
