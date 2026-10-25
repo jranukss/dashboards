@@ -17,6 +17,7 @@
 
 .cc-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: var(--control-md); padding: 0 var(--space-4); border-radius: var(--radius-md); border: 1px solid transparent; font-family: var(--font-sans); font-size: 14px; font-weight: 600; line-height: 1; white-space: nowrap; cursor: pointer; text-decoration: none; transition: background-color .15s ease, border-color .15s ease, color .15s ease, transform .1s ease; }
 .cc-btn:active { transform: translateY(1px); }
+@media (prefers-reduced-motion: reduce) { .cc-btn { transition: none; } .cc-btn:active { transform: none; } }
 .cc-btn:disabled { opacity: .45; cursor: not-allowed; transform: none; }
 .cc-btn--sm { min-height: var(--control-sm); padding: 0 var(--space-3); font-size: 13px; border-radius: 8px; }
 .cc-btn--lg { min-height: var(--control-lg); padding: 0 var(--space-5); font-size: 15px; }
@@ -39,7 +40,9 @@
 .cc-badge--review { background: var(--status-review-soft); color: var(--status-review-ink); }
 .cc-badge--done { background: var(--status-done-soft); color: var(--status-done-ink); }
 
-.cc-tag { display: inline-flex; align-items: center; gap: var(--space-1); height: 22px; padding: 0 7px; border-radius: var(--radius-sm); white-space: nowrap; align-self: flex-start; }
+.cc-tag { display: inline-flex; align-items: center; gap: var(--space-1); height: 22px; max-width: 100%; min-width: 0; padding: 0 7px; border-radius: var(--radius-sm); white-space: nowrap; align-self: flex-start; }
+.cc-tag__text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.cc-tag .cc-icon { flex: none; }
 .cc-tag--neutral { background: var(--status-pending-soft); color: var(--ink-2); }
 .cc-tag--claude { background: var(--claude); color: var(--on-claude); }
 .cc-tag--outline { border: 1px solid var(--line-control); color: var(--ink-2); }
@@ -63,7 +66,7 @@
 .cc-select { appearance: none; padding-right: 36px; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50%; background-size: 5px 5px; background-repeat: no-repeat; }
 
 .cc-swatch { width: var(--control-md); height: var(--control-md); border-radius: var(--radius-md); border: 0; cursor: pointer; display: grid; place-items: center; color: var(--on-accent); }
-.cc-swatch[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink); }
+.cc-swatch[aria-checked="true"] { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink); }
 
 /* ---------- molecules ---------- */
 .cc-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
@@ -101,9 +104,9 @@
 .cc-bar__seg:first-child { border-radius: var(--radius-full) 0 0 var(--radius-full); }
 .cc-bar__seg:last-child { border-radius: 0 var(--radius-full) var(--radius-full) 0; }
 
-.cc-task { position: relative; display: flex; flex-direction: column; gap: 10px; padding: var(--space-3) var(--space-3) var(--space-3) calc(var(--space-3) + 4px); border-radius: var(--radius-md); background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow-card); overflow: hidden; }
+.cc-task { position: relative; /* no overflow: hidden, so the grip's Move menu is never clipped (TR-006 13) */ display: flex; flex-direction: column; gap: 10px; padding: var(--space-3) var(--space-3) var(--space-3) calc(var(--space-3) + 4px); border-radius: var(--radius-md); background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow-card); }
 .cc-task:hover { box-shadow: var(--shadow-raised); }
-.cc-task__rail { position: absolute; left: 0; top: 0; bottom: 0; width: 4px; }
+.cc-task__rail { position: absolute; left: 0; top: 0; bottom: 0; width: 4px; border-radius: var(--radius-md) 0 0 var(--radius-md); }
 .cc-task__top { display: flex; align-items: flex-start; gap: var(--space-2); }
 .cc-task__title { flex: 1; min-width: 0; margin: 0; color: var(--ink); text-wrap: pretty; }
 .cc-task__grip { flex: none; display: inline-grid; place-items: center; width: var(--control-sm); height: var(--control-sm); margin: -6px -6px 0 0; border: 0; border-radius: 8px; background: transparent; color: var(--muted); cursor: grab; }
@@ -124,7 +127,7 @@
 .cc-meet:first-child { border-top: 0; }
 .cc-meet__time { width: 48px; color: var(--ink-2); flex: none; }
 .cc-meet__body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.cc-meet__title { color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cc-meet__title { color: var(--ink); overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
 .cc-meet__meta { color: var(--muted); }
 .cc-meet--next { flex-direction: column; align-items: stretch; gap: var(--space-3); padding: var(--space-4); border: 0; border-radius: var(--radius-lg); background: var(--claude); color: var(--on-claude); }
 .cc-meet--next .cc-meet__title { color: var(--on-claude); white-space: normal; }
@@ -134,7 +137,7 @@
 
 .cc-due { display: flex; align-items: center; gap: var(--space-4); padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--surface); border: 1px solid var(--line); text-align: left; width: 100%; cursor: pointer; font-family: var(--font-sans); color: var(--ink); }
 .cc-due:hover { box-shadow: var(--shadow-raised); }
-.cc-due__date { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 52px; height: 52px; border-radius: var(--radius-md); background: var(--surface-2); border: 1px solid var(--line); flex: none; }
+.cc-due__date { display: flex; flex-direction: column; align-items: center; justify-content: center; white-space: nowrap; min-width: 56px; padding: 0 6px; height: 52px; border-radius: var(--radius-md); background: var(--surface-2); border: 1px solid var(--line); flex: none; }
 .cc-due__day { font-family: var(--font-display); font-size: 22px; line-height: 22px; font-weight: 700; color: var(--ink); }
 .cc-due__mon { color: var(--muted); }
 .cc-due__body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
@@ -321,14 +324,14 @@ a.cc-side__statusline:hover { color: var(--ink); text-decoration: underline; }
 
 /* Menu */
 .cc-menu { position: relative; display: inline-flex; }
-.cc-menu__list { position: absolute; z-index: 60; top: calc(100% + 4px); left: 0; min-width: 220px; padding: 4px; display: flex; flex-direction: column; border-radius: var(--radius-md); background: var(--overlay); border: 1px solid var(--line); box-shadow: var(--shadow-overlay); }
+.cc-menu__list { position: absolute; z-index: 60; top: calc(100% + 4px); left: 0; width: max-content; min-width: 220px; max-width: min(360px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow-y: auto; padding: 4px; display: flex; flex-direction: column; border-radius: var(--radius-md); background: var(--overlay); border: 1px solid var(--line); box-shadow: var(--shadow-overlay); }
 .cc-menu__list--end { left: auto; right: 0; }
 .cc-menu__item { display: flex; align-items: center; gap: 10px; min-height: var(--control-md); padding: 0 var(--space-3); border: 0; border-radius: 8px; background: transparent; color: var(--ink); font-family: var(--font-sans); font-size: 14px; text-align: left; cursor: pointer; }
 .cc-menu__item:hover, .cc-menu__item:focus-visible { background: var(--surface-2); outline-offset: -2px; }
 .cc-menu__item--danger { color: var(--danger); }
 .cc-menu__item:disabled { color: var(--muted); cursor: not-allowed; }
 .cc-menu__noicon { width: 16px; flex: none; }
-.cc-menu__label { flex: 1; }
+.cc-menu__label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cc-menu__hint { color: var(--muted); }
 .cc-menu__sep { height: 1px; margin: 4px 0; background: var(--line); }
 .cc-menu__heading { padding: 8px 12px 4px; color: var(--muted); }
@@ -397,6 +400,7 @@ a.cc-side__statusline:hover { color: var(--ink); text-decoration: underline; }
 .cc-msg__filed--undone { background: var(--surface-2); color: var(--muted); }
 .cc-msg__bubble pre, .cc-msg__bubble code { font-family: var(--font-mono); font-size: 12px; }
 .cc-msg__bubble pre { overflow-x: auto; margin: 6px 0 0; }
+.cc-msg__bubble[tabindex] { overflow-x: auto; }
 
 /* Notes: Edit shows on hover and keyboard focus, and always on touch */
 .cc-notes__item { grid-template-columns: 6px 1fr auto; align-items: start; }
@@ -466,3 +470,19 @@ a.cc-side__statusline:hover { color: var(--ink); text-decoration: underline; }
 .cc-task__gripmenu { margin: -6px -6px 0 0; }
 .cc-task__gripmenu .cc-task__grip { margin: 0; }
 .cc-toast .cc-kbd { flex: none; }
+
+/* TR-006 additions (2026-10-25) */
+.cc-select:disabled { background-image: linear-gradient(45deg, transparent 50%, var(--line-control) 50%), linear-gradient(135deg, var(--line-control) 50%, transparent 50%); }
+/* Read-only select (archived views): readable text, no arrow, no hover affordance, still focusable. */
+.cc-select--readonly { background-color: var(--surface-2); background-image: none; padding-right: var(--space-3); color: var(--ink-2); cursor: default; }
+.cc-select--readonly:hover { border-color: var(--line-control); }
+/* Segmented disabled: no opacity on text; the selected option keeps its check and a flat fill. */
+.cc-seg[aria-disabled="true"] .cc-seg__opt { color: var(--muted); cursor: not-allowed; }
+.cc-seg[aria-disabled="true"] .cc-seg__opt[aria-checked="true"] { background: var(--surface-2); color: var(--ink-2); box-shadow: none; }
+.cc-seg[aria-disabled="true"] .cc-seg__check { color: var(--muted); }
+/* TaskCard: titles and questions clamp to 3 lines; the full text is in the title attribute and the drawer. */
+.cc-task__titletext, .cc-task__questiontext { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; }
+.cc-task__open { overflow: visible; }
+/* Menu opened upward or to the start edge by the app's placement rule (see Menu README). */
+.cc-menu__list--up { top: auto; bottom: calc(100% + 4px); }
+.cc-menu__list--start { right: auto; left: 0; }

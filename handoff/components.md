@@ -68,3 +68,17 @@ Every component has a light and a dark theme from tokens, and a visible focus ri
 - `.cc-home` and `.cc-home__side`: the Home grid, where the DOM order is the narrow reading order (see design-spec).
 - `.cc-toast-region` and `.cc-toast-region--drawer`: the one live toast container.
 - `.cc-link`: a text-style button ("Show all", "Show N more").
+
+## Notes added by TR-006 (2026-10-25, design system `1792968625-1a4f`)
+- **Tag:** never wider than its container; long text ends in an ellipsis, full text in `title`.
+- **Button:** press movement and transitions stop under reduced motion.
+- **Swatch:** the selected ring keys on `aria-checked`.
+- **Select:** disabled shows an `line-control` arrow. New `readOnly` look for archived views: `surface-2`, `ink-2` text, no arrow, `aria-readonly`, focusable, changes blocked. Use `disabled` only when an action is blocked for a stated reason.
+- **DateInput:** after Clear, focus moves to the date field.
+- **Segmented:** disabled state (muted text, flat selected fill with its check).
+- **Field:** passes `aria-invalid` and `aria-describedby` to Combobox too.
+- **Menu:** width max-content, 220 to 360px (or window minus 32px); labels one line with an ellipsis, about 36 characters at most. Placement: below and start-aligned; above if there's no room; end-aligned if it would pass the right edge; scrolls past the window height. Never put `overflow: hidden` on a container of a Menu.
+- **DueRow:** the date block never wraps (min 56px, grows).
+- **MeetingRow:** a plain row's title wraps to 2 lines then an ellipsis.
+- **TaskCard:** title and question clamp to 3 lines. The card has no `overflow: hidden`; the status rail is rounded.
+- **ChatMessage:** a bubble containing a `<pre>` is a focusable, named scroll region (`scrollable` forces it).

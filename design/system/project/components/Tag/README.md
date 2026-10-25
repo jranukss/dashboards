@@ -10,6 +10,8 @@ A small label: `claude` marks a task with a Claude conversation, `outline` with 
 
 **You provide:** `children`, `tone` (`neutral` · `claude` · `outline` · `accent`), `mono`, optional `icon`, `title` (tooltip for cut text).
 
+**Overflow:** the tag never grows past its container: long text is cut with an ellipsis (`max-width: 100%`), and the full text goes in `title`.
+
 **States:** Four tones, overflow (ellipsis, full text in `title`), light and dark.
 
 **Accessibility:** Text 4.5:1; icon `aria-hidden`.

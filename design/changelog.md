@@ -30,3 +30,6 @@
 - DS 1792945607-b3aa. F-090. DueRow, NavItem and Tabs build their names from the visible content in visible order; hidden text only adds the full due date and what a count means. Checked by markup output; axe not run here.
 - Other rows checked: TaskCard title button (name starts with the visible title), TaskCard action, Respond, Undo and Join (names start with the visible label) already pass.
 - TR-005 addendum: CommandTrigger drops its aria-label; the name is its visible placeholder plus the key.
+
+## 2026-10-25 · TR-006
+- DS 1792968625-1a4f. F-091 to F-104 (one per TR-006 item 1 to 14): bundle.js (Select readOnly, DateInput focus, Combobox aria-invalid, TaskCard clamp spans, ChatMessage scroll region), bundle.css, index.d.ts and 12 component READMEs. The canvas's own copy of the bundle is still old (open item 13).

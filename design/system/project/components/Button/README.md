@@ -6,6 +6,8 @@ The action control: primary for the one main action on a surface, secondary for 
 
 **Use:** One `primary` per page header or dialog footer. Pair an icon with the label when it helps scanning (Add task, Start in Claude). `size="sm"` only inside cards and rows; on touch screens it grows to 44px.
 
+**Motion:** the 1px press and the colour transitions stop under reduced motion.
+
 **Avoid:** No two primaries side by side. Pass `href` when the button navigates, so it renders a link. On archived surfaces remove action buttons instead of disabling them. `danger` is red text on its own; in a dialog footer (a destructive confirmation) it is filled with `danger` and `on-danger`.
 
 **You provide:** `children` (the label), `variant`, `size`, optional `icon` / `iconAfter`, `href`, `loading`, and any button attribute.

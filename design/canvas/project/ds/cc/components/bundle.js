@@ -154,9 +154,16 @@
     return h('textarea', o);
   }
   function Select(p) {
-    var o = rest(p, ['className', 'options', 'invalid']);
-    o.className = cx('cc-select', 'cc-focus', p.className);
+    var o = rest(p, ['className', 'options', 'invalid', 'readOnly']);
+    o.className = cx('cc-select', 'cc-focus', p.readOnly && 'cc-select--readonly', p.className);
     if (p.invalid) o['aria-invalid'] = 'true';
+    if (p.readOnly) {
+      /* A native select ignores readonly: keep it focusable and readable, but block every change. */
+      o['aria-readonly'] = 'true';
+      o.onMouseDown = function (e) { e.preventDefault(); };
+      o.onKeyDown = function (e) { if (e.key !== 'Tab' && e.key !== 'Shift') e.preventDefault(); };
+      o.onChange = undefined;
+    }
     return h('select', o, list(p.options).map(function (opt) {
       var v = typeof opt === 'string' ? { value: opt, label: opt } : opt;
       return h('option', { key: v.value, value: v.value }, v.label);
@@ -179,8 +186,12 @@
     o.className = cx('cc-input', 'cc-date__input', 'cc-focus');
     if (p.invalid) o['aria-invalid'] = 'true';
     var hasValue = p.value != null ? !!p.value : !!p.defaultValue;
+    var ref = React.useRef(null);
+    o.ref = ref;
+    /* After Clear the button is disabled (nothing to clear), so focus moves to the date field. */
+    function clear(e) { if (p.onClear) p.onClear(e); if (ref.current) ref.current.focus(); }
     return h('div', { className: cx('cc-date', p.className) }, h('input', o),
-      p.onClear || hasValue ? h(Button, { variant: 'ghost', onClick: p.onClear, disabled: p.disabled || !hasValue, 'aria-label': (p.clearLabel || 'Clear') + (p['aria-label'] ? ' ' + p['aria-label'] : ' due date') }, p.clearLabel || 'Clear') : null);
+      p.onClear || hasValue ? h(Button, { variant: 'ghost', onClick: clear, disabled: p.disabled || !hasValue, 'aria-label': (p.clearLabel || 'Clear') + (p['aria-label'] ? ' ' + p['aria-label'] : ' due date') }, p.clearLabel || 'Clear') : null);
   }
 
   /* A neutral placeholder block shown while data loads. Never shows zeros or sample text. */
@@ -282,7 +293,7 @@
       h('input', {
         id: id, className: 'cc-input cc-focus', role: 'combobox', 'aria-expanded': open ? 'true' : 'false', 'aria-controls': id + '-list',
         'aria-autocomplete': 'list', 'aria-activedescendant': open && shown[active] ? id + '-opt-' + active : undefined,
-        'aria-describedby': p['aria-describedby'], value: q, placeholder: p.placeholder || 'Type to find a project', disabled: p.disabled,
+        'aria-describedby': p['aria-describedby'], 'aria-invalid': p['aria-invalid'] || (p.invalid ? 'true' : undefined), value: q, placeholder: p.placeholder || 'Type to find a project', disabled: p.disabled,
         onChange: function (e) { qs[1](e.target.value); os[1](true); as[1](0); }, onKeyDown: onKey,
         onFocus: function () { if (p.openOnFocus) os[1](true); }
       }),
@@ -416,14 +427,14 @@
       h('span', { className: 'cc-task__rail', 'aria-hidden': 'true', style: { background: statusColor(s) } }),
       h('div', { className: 'cc-task__top' },
         h('h3', { className: 'cc-task__title body-strong' },
-          h('button', { type: 'button', className: 'cc-task__open cc-focus', onClick: p.onOpen, 'aria-label': openName }, p.title)),
+          h('button', { type: 'button', className: 'cc-task__open cc-focus', onClick: p.onOpen, 'aria-label': openName }, h('span', { className: 'cc-task__titletext', title: p.title }, p.title))),
         p.readOnly ? null : (p.moveMenu
           ? h(Menu, { icon: 'grip', label: 'Move ' + p.title, triggerTitle: 'Drag to move, or click for options', triggerRole: 'draggable', variant: 'ghost', size: 'sm', align: 'end', items: p.moveMenu, defaultOpen: p.moveMenuOpen, className: 'cc-task__gripmenu', triggerClassName: 'cc-task__grip',
               onTriggerKeyDown: function (e) { if (e.key === ' ') { e.preventDefault(); if (p.onGripKeyDown) p.onGripKeyDown(e); } } })
           : h('button', { type: 'button', className: 'cc-task__grip cc-focus', 'aria-label': 'Move ' + p.title, 'aria-roledescription': 'draggable', title: 'Drag to move, or press Space', onKeyDown: p.onGripKeyDown }, h(Icon, { name: 'grip', size: 16 })))),
       p.live ? h('span', { className: cx('cc-task__live', 'caption', 'cc-task__live--' + liveTone) },
         liveTone === 'error' ? h(Icon, { name: 'alert', size: 12 }) : liveTone === 'idle' ? h(Icon, { name: 'clock', size: 12 }) : h(LiveDot, { tone: liveTone === 'waiting' ? 'waiting' : 'progress', pulse: p.livePulse }), p.live) : null,
-      p.question ? h('p', { className: 'cc-task__question small' }, p.question) : null,
+      p.question ? h('p', { className: 'cc-task__question small', title: p.question }, h('span', { className: 'cc-task__questiontext' }, p.question)) : null,
       h('div', { className: 'cc-task__meta caption' },
         p.claude ? h(Tag, { tone: 'claude' }, 'Claude') : null,
         p.project ? h('span', { style: { display: 'inline-flex', alignItems: 'center', gap: 6 } }, h(ColorDot, { color: p.project.color, size: 8 }), p.project.name) : null,
@@ -467,6 +478,15 @@
       p.fullDate ? sr(', due ' + p.fullDate) : null);
   }
 
+  /* A code block can scroll sideways; the bubble then needs a tab stop and a name (axe scrollable-region-focusable). */
+  function hasCode(node, depth) {
+    depth = depth || 0;
+    if (depth > 4 || node == null || typeof node !== 'object') return false;
+    if (Array.isArray(node)) return node.some(function (n) { return hasCode(n, depth + 1); });
+    if (node.type === 'pre') return true;
+    return node.props ? hasCode(node.props.children, depth + 1) : false;
+  }
+
   function ChatMessage(p) {
     var from = p.from || 'assistant';
     if (from === 'tool') {
@@ -475,7 +495,7 @@
     var who = from === 'you' ? 'You' : from === 'claude' ? 'Claude' : 'Assistant';
     return h('div', { className: cx('cc-msg', 'cc-msg--' + from, p.final && 'cc-msg--final', p.className) },
       h('span', { className: 'cc-msg__who caption' }, p.final ? "Claude's final message" : who, p.time ? ' · ' + p.time : '', sr(' said:')),
-      h('div', { className: 'cc-msg__bubble small' }, p.children),
+      h('div', Object.assign({ className: 'cc-msg__bubble small' }, hasCode(p.children) || p.scrollable ? { tabIndex: 0, role: 'region', 'aria-label': who + "'s message with code; use arrow keys to scroll" } : {}), p.children),
       p.failed ? h('span', { className: 'cc-msg__failed caption' }, h(Icon, { name: 'alert', size: 12 }), 'Not sent', p.onRetry ? h(Button, { size: 'sm', variant: 'ghost', icon: 'refresh', onClick: p.onRetry }, 'Try again') : null) : null,
       p.filed ? h('div', { className: cx('cc-msg__filed caption', p.undone && 'cc-msg__filed--undone') }, h(Icon, { name: p.undone ? 'undo' : 'check', size: 14 }), h('span', null, p.undone ? 'Undone. ' : h('b', null, 'Filed under ' + p.filed.client + ': '), p.undone ? null : p.filed.text)) : null,
       p.filed && !p.undone && p.undo !== false ? h(Button, { size: 'sm', variant: 'ghost', icon: 'undo', className: 'cc-msg__undo', onClick: p.onUndo, 'aria-label': 'Undo: ' + p.filed.text }, 'Undo') : null);

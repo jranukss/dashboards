@@ -27,7 +27,7 @@ export interface TextInputProps extends React.InputHTMLAttributes<HTMLInputEleme
 export declare function TextInput(props: TextInputProps): React.ReactElement;
 export interface TextAreaProps extends React.TextareaHTMLAttributes<HTMLTextAreaElement> { invalid?: boolean }
 export declare function TextArea(props: TextAreaProps): React.ReactElement;
-export interface SelectProps extends React.SelectHTMLAttributes<HTMLSelectElement> { options: Array<string | { value: string; label: string }>; invalid?: boolean }
+export interface SelectProps extends React.SelectHTMLAttributes<HTMLSelectElement> { options: Array<string | { value: string; label: string }>; invalid?: boolean; /** Read-only look for archived views: readable, no arrow, changes blocked, still focusable. */ readOnly?: boolean }
 export declare function Select(props: SelectProps): React.ReactElement;
 export interface SwatchProps { color: ProjectColor | string; selected?: boolean; label?: string; onClick?: () => void; onKeyDown?: React.KeyboardEventHandler; tabIndex?: number; disabled?: boolean; className?: string }
 export declare function Swatch(props: SwatchProps): React.ReactElement;
@@ -44,7 +44,7 @@ export declare function Segmented(props: SegmentedProps): React.ReactElement;
 export interface SwatchGroupProps { value?: ProjectColor; defaultValue?: ProjectColor; onChange?: (color: ProjectColor) => void; label?: string; colors?: ProjectColor[]; disabled?: boolean; id?: string; className?: string }
 export declare function SwatchGroup(props: SwatchGroupProps): React.ReactElement;
 export interface ComboboxOption { value: string; label: string; color?: ProjectColor | string }
-export interface ComboboxProps { options: Array<string | ComboboxOption>; value?: string; defaultValue?: string; onChange?: (value: string) => void; placeholder?: string; emptyText?: string; id?: string; disabled?: boolean; defaultOpen?: boolean; openOnFocus?: boolean; 'aria-describedby'?: string; className?: string }
+export interface ComboboxProps { options: Array<string | ComboboxOption>; value?: string; defaultValue?: string; onChange?: (value: string) => void; placeholder?: string; emptyText?: string; id?: string; disabled?: boolean; defaultOpen?: boolean; openOnFocus?: boolean; invalid?: boolean; 'aria-invalid'?: boolean | 'true' | 'false'; 'aria-describedby'?: string; className?: string }
 export declare function Combobox(props: ComboboxProps): React.ReactElement;
 export type MenuItem = { label: string; icon?: IconName; hint?: string; onSelect?: () => void; danger?: boolean; disabled?: boolean } | { separator: true } | { heading: string };
 export interface MenuProps { label: string; icon?: IconName; children?: React.ReactNode; items: MenuItem[]; align?: 'start' | 'end'; variant?: 'secondary' | 'ghost'; size?: 'sm' | 'md'; defaultOpen?: boolean; triggerTitle?: string; triggerRole?: string; triggerClassName?: string; onTriggerKeyDown?: React.KeyboardEventHandler; id?: string; className?: string }
@@ -72,7 +72,7 @@ export interface MeetingRowProps { time: string; end?: string; title: string; me
 export declare function MeetingRow(props: MeetingRowProps): React.ReactElement;
 export interface DueRowProps { day?: string; month?: string; title: string; project?: ProjectRef; status: Status; relative?: string; late?: boolean; fullDate?: string; label?: string; onClick?: () => void; className?: string }
 export declare function DueRow(props: DueRowProps): React.ReactElement;
-export interface ChatMessageProps { from?: 'you' | 'assistant' | 'claude' | 'tool'; time?: string; children?: React.ReactNode; filed?: { client: string; text: string }; undo?: boolean; undone?: boolean; onUndo?: () => void; failed?: boolean; onRetry?: () => void; final?: boolean; className?: string }
+export interface ChatMessageProps { from?: 'you' | 'assistant' | 'claude' | 'tool'; time?: string; children?: React.ReactNode; filed?: { client: string; text: string }; undo?: boolean; undone?: boolean; onUndo?: () => void; failed?: boolean; onRetry?: () => void; final?: boolean; /** Force the bubble to be a focusable scroll region; set automatically when the content holds a <pre>. */ scrollable?: boolean; className?: string }
 export declare function ChatMessage(props: ChatMessageProps): React.ReactElement;
 export interface ToastProps { tone?: 'success' | 'info' | 'warning'; children?: React.ReactNode; action?: string; onAction?: () => void; /** Shown as a Kbd beside the action, e.g. 'Ctrl Z' for Undo (Q-047). */ shortcut?: string; /** null hides the Close button. */ onClose?: (() => void) | null; icon?: IconName; className?: string }
 export declare function Toast(props: ToastProps): React.ReactElement;
