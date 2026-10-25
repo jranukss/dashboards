@@ -12,13 +12,14 @@ export interface TabsProps {
 
 type TabItem = TabsProps['tabs'][number]
 
-/** The count shows as a number and is read with its meaning: "Board, 5 open tasks". */
+/** The count stays visible and is followed by its hidden meaning, so the name starts with the visible text: "Board 5 open tasks" (TR-005). */
 function Count({ tab }: { tab: TabItem }) {
   if (tab.count == null) return null
   return (
     <>
-      <span className="cc-tab__count mono-sm" aria-hidden="true">{tab.count}</span>
-      <span className="cc-sr">, {tab.count} {tab.countLabel ?? 'open tasks'}</span>
+      {' '}
+      <span className="cc-tab__count mono-sm">{tab.count}</span>{' '}
+      <span className="cc-sr">{tab.countLabel ?? 'open tasks'}</span>
     </>
   )
 }
