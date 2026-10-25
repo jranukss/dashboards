@@ -18,6 +18,7 @@
  * - GET  /api/machine        the machine report (R-OS-5, R-OS-6)
  * - POST /api/machine/check  check again (Settings → Machine)
  * - POST /api/commands       one typed command on the store, `{type, payload, expect}` (ADR-003, T02.04)
+ * - GET  /api/events         server-sent events: changes, reload, live, event, heartbeat (server/http/sse.ts, T02.06)
  */
 import { spawn } from 'node:child_process'
 import type { ChildProcess } from 'node:child_process'
@@ -29,8 +30,10 @@ import { createMachine } from './host/machine.ts'
 import { hostEnv } from './host/paths.ts'
 import { createRouter, send } from './http/router.ts'
 import type { RequestHandler, Route } from './http/router.ts'
+import { createSse } from './http/sse.ts'
+import type { Sse } from './http/sse.ts'
 import { fileBackend } from './store/backend.ts'
-import { resolveFolders, runCommand } from './store/commands/index.ts'
+import { NO_HOOKS, resolveFolders, runCommand } from './store/commands/index.ts'
 import { openStore } from './store/store.ts'
 
 const CLAUDE = process.platform === 'win32' ? 'claude.exe' : 'claude'
@@ -473,6 +476,8 @@ export function createApp(config: AppConfig): App {
   // Opened at startup, so a first start creates cc-store.json right away (T02.02 AC 1).
   const opened = openStore(fileBackend(dataDir))
   opened.catch((e: Error) => console.error(`Command Center could not open its data: ${e.message}`))
+  let hub: Promise<Sse> | undefined
+  const sse = () => (hub ??= opened.then((store) => createSse(store)))
   const storeFile = path.join(dataDir, 'store.json')
   const conversations = path.join(dataDir, 'conversations')
   /** Version of store.json: its modification time. Empty when there is no file yet. */
@@ -498,12 +503,17 @@ export function createApp(config: AppConfig): App {
     {
       method: 'POST',
       path: '/api/commands',
-      handler: async ({ res, body }) => {
+      handler: async ({ req, res, body }) => {
         const resolved = await resolveFolders(body, [dataDir])
-        const { status, body: answer } = 'status' in resolved ? resolved : runCommand(await opened, resolved.body)
+        // A delete belongs to the tab that made it, if that tab's event stream is still open.
+        const conn = req.headers['x-cc-conn']
+        const connId = typeof conn === 'string' && (await sse()).has(conn) ? conn : undefined
+        const { status, body: answer } = 'status' in resolved ? resolved : runCommand(await opened, resolved.body, Date.now(), NO_HOOKS, connId)
         return send(res, status, answer)
       },
     },
+
+    { method: 'GET', path: '/api/events', handler: async ({ req, res }) => (await sse()).connect(req, res) },
 
     {
       method: 'GET',
@@ -603,6 +613,6 @@ export function createApp(config: AppConfig): App {
     },
   ]
 
-  const close = () => opened.then((store) => store.close(), () => undefined)
+  const close = () => Promise.resolve(hub?.then((events) => events.close(), () => undefined)).then(() => opened.then((store) => store.close(), () => undefined))
   return Object.assign(createRouter(routes, { port: config.port }), { close })
 }
