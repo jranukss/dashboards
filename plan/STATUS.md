@@ -11,9 +11,9 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 
 ## In progress (senior-engineer)
 - [T05.01](epics/E05-projects/T05.01-project-import.md) Import projects from the folders Claude has worked in · `ticket/T05.01` · changes requested (round 1)
+- [T03.09](epics/E03-design-system-port/T03.09-organisms-panels.md) Organisms: AgendaPanel, AttentionPanel, ClaudeWorkingPanel, ChatPanel, ClientNotes · `ticket/T03.09` · changes requested (round 1)
 
 ## In code review (code-reviewer)
-- [T03.09](epics/E03-design-system-port/T03.09-organisms-panels.md) Organisms: AgendaPanel, AttentionPanel, ClaudeWorkingPanel, ChatPanel, ClientNotes · `ticket/T03.09` · round 0
 
 ## In QA (qa-engineer)
 - [T03.07](epics/E03-design-system-port/T03.07-organisms-1.md) Organisms: Sidebar, PageHeader, ProjectCard, Banner · `ticket/T03.07` · code review passed (round 1)
@@ -74,7 +74,7 @@ Questions and requests:
 | [T03.06](epics/E03-design-system-port/T03.06-molecules-3.md) | Molecules: TaskCard, ChatMessage, Toast | done | 0 | T03.04 | 2026-10-25 |
 | [T03.07](epics/E03-design-system-port/T03.07-organisms-1.md) | Organisms: Sidebar, PageHeader, ProjectCard, Banner | in-qa | 0 | T03.05 | 2026-10-26 |
 | [T03.08](epics/E03-design-system-port/T03.08-organisms-board.md) | Organisms: BoardColumn and Board | todo | 0 | T03.06, T03.12 | 2026-10-19 |
-| [T03.09](epics/E03-design-system-port/T03.09-organisms-panels.md) | Organisms: AgendaPanel, AttentionPanel, ClaudeWorkingPanel, ChatPanel, ClientNotes | in-code-review | 0 | T03.05, T03.06 | 2026-10-26 |
+| [T03.09](epics/E03-design-system-port/T03.09-organisms-panels.md) | Organisms: AgendaPanel, AttentionPanel, ClaudeWorkingPanel, ChatPanel, ClientNotes | in-progress | 1 | T03.05, T03.06 | 2026-10-26 |
 | [T03.10](epics/E03-design-system-port/T03.10-organisms-overlays-shell.md) | Organisms and template: Dialog, Drawer, AppShell | todo | 0 | T03.07 | 2026-10-19 |
 | [T03.11](epics/E03-design-system-port/T03.11-label-in-name-navitem-tabs.md) | Label in Name for NavItem and Tabs (design system 1792945762-258b) | done | 0 | T03.05 | 2026-10-25 |
 | [T03.12](epics/E03-design-system-port/T03.12-menu-placement.md) | Menu placement: render outside clipping ancestors, flip and stay inside the viewport | done | 0 | T03.06 | 2026-10-26 |
