@@ -1,6 +1,6 @@
 # Status
 
-2026-10-25 · 86 tickets in 13 epics · todo 54 · in-progress 2 · in-code-review 1 · in-qa 1 · in-review 0 · blocked 0 · done 29 · open bugs 24
+2026-10-25 · 86 tickets in 13 epics · todo 54 · in-progress 2 · in-code-review 0 · in-qa 2 · in-review 0 · blocked 0 · done 29 · open bugs 24
 
 Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done. Rules in `README.md`. The ticket files are the source of truth; rebuild this file from their `status:` lines when they disagree.
 
@@ -17,9 +17,10 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 - [T03.12](epics/E03-design-system-port/T03.12-menu-placement.md) Menu placement: render outside clipping ancestors, flip and stay inside the viewport · `ticket/T03.12`
 
 ## In code review (code-reviewer)
-- [T03.14](epics/E03-design-system-port/T03.14-tr006-rows-cards-chat.md) Port TR-006 fixes: DueRow, MeetingRow, TaskCard, ChatMessage · `ticket/T03.14`
+- None.
 
 ## In QA (qa-engineer)
+- [T03.14](epics/E03-design-system-port/T03.14-tr006-rows-cards-chat.md) Port TR-006 fixes: DueRow, MeetingRow, TaskCard, ChatMessage · `ticket/T03.14`
 - [T07.03](epics/E07-claude-sessions/T07.03-session-follower.md) The follower: keep every linked task in step with Claude · `ticket/T07.03`
 
 ## Waiting for Juan
@@ -83,7 +84,7 @@ Questions and requests:
 | [T03.11](epics/E03-design-system-port/T03.11-label-in-name-navitem-tabs.md) | Label in Name for NavItem and Tabs (design system 1792945762-258b) | done | 0 | T03.05 | 2026-10-25 |
 | [T03.12](epics/E03-design-system-port/T03.12-menu-placement.md) | Menu placement: render outside clipping ancestors, flip and stay inside the viewport | in-progress | 0 | T03.06 | 2026-10-25 |
 | [T03.13](epics/E03-design-system-port/T03.13-tr006-atoms-and-forms.md) | Port TR-006 fixes: Tag, Button, Swatch, Select, DateInput, Segmented, Field/Combobox | done | 0 | T03.03, T03.04 | 2026-10-25 |
-| [T03.14](epics/E03-design-system-port/T03.14-tr006-rows-cards-chat.md) | Port TR-006 fixes: DueRow, MeetingRow, TaskCard, ChatMessage | in-code-review | 0 | T03.05, T03.06 | 2026-10-25 |
+| [T03.14](epics/E03-design-system-port/T03.14-tr006-rows-cards-chat.md) | Port TR-006 fixes: DueRow, MeetingRow, TaskCard, ChatMessage | in-qa | 0 | T03.05, T03.06 | 2026-10-25 |
 
 ## E04 · App shell, navigation and toasts
 
