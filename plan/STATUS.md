@@ -1,6 +1,6 @@
 # Status
 
-2026-10-26 · 86 tickets in 13 epics · todo 50 · in-progress 4 · in-code-review 0 · in-qa 0 · in-review 3 · blocked 0 · done 29 · open bugs 23
+2026-10-26 · 86 tickets in 13 epics · todo 50 · in-progress 4 · in-code-review 0 · in-qa 1 · in-review 3 · blocked 0 · done 29 · open bugs 23
 
 Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done. Rules in `README.md`. The ticket files are the source of truth; rebuild this file from their `status:` lines when they disagree.
 
@@ -15,9 +15,9 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 - [T05.01](epics/E05-projects/T05.01-project-import.md) Import projects from the folders Claude has worked in · `ticket/T05.01` · unblocked 2026-10-26 by the tech lead (option A + `server/host/log.ts`; see the progress log); resume in the existing worktree
 
 ## In code review (code-reviewer)
-- [T11.01](epics/E11-command-bar/T11.01-command-parser.md) Command parser: plain English to one proposed action · `ticket/T11.01`
 
 ## In QA (qa-engineer)
+- [T11.01](epics/E11-command-bar/T11.01-command-parser.md) Command parser: plain English to one proposed action · `ticket/T11.01` · code review passed (round 1)
 
 ## Waiting for Juan
 In review (approve, then the main thread merges `ticket/<id>` into `v1`):
@@ -163,7 +163,7 @@ Questions and requests:
 
 | Ticket | Title | Status | Rounds | Depends on | Updated |
 | --- | --- | --- | --- | --- | --- |
-| [T11.01](epics/E11-command-bar/T11.01-command-parser.md) | Command parser: plain English to one proposed action | in-code-review | 0 | T01.08, T02.06 | 2026-10-26 |
+| [T11.01](epics/E11-command-bar/T11.01-command-parser.md) | Command parser: plain English to one proposed action | in-qa | 0 | T01.08, T02.06 | 2026-10-26 |
 | [T11.02](epics/E11-command-bar/T11.02-command-bar-ui.md) | Command bar UI and performing the actions | todo | 0 | T11.01, T06.01, T07.04, T08.02, T10.03, T09.01 | 2026-10-19 |
 
 ## E12 · Settings and Claude Code hooks
