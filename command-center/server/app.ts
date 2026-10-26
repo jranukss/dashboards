@@ -18,6 +18,7 @@
  * - GET  /api/machine        the machine report (R-OS-5, R-OS-6)
  * - POST /api/machine/check  check again (Settings → Machine)
  * - POST /api/commands       one typed command on the store, `{type, payload, expect}` (ADR-003, T02.04)
+ * - POST /api/command/parse  command bar text → one proposed action, `{text, currentProjectId?}` (server/command/, T11.01)
  * - GET  /api/events         server-sent events: changes, reload, live, event, heartbeat (server/http/sse.ts, T02.06)
  * - GET  /api/folders/suggestions  folders Claude worked in that are not projects (server/routes/folders.ts, T05.01)
  * - POST /api/folders/check  one folder: usable, used by a project, or never a project
@@ -32,6 +33,8 @@ import os from 'node:os'
 import path from 'node:path'
 import { createFollower } from './claude/follower.ts'
 import type { Follower } from './claude/follower.ts'
+import { parseCommand, MAX_TEXT_CHARS } from './command/parse.ts'
+import { claudeBin } from './host/locate.ts'
 import { createMachine } from './host/machine.ts'
 import { claudeHome, desktopData, hostEnv } from './host/paths.ts'
 import { createRouter, send } from './http/router.ts'
@@ -86,8 +89,8 @@ const runs = new Map<string, Run>()
 const transcriptPaths = new Map<string, string>()
 
 /** Child env without the markers of the Claude Code session that may have started this dev server. */
-function childEnv() {
-  const env = { ...process.env }
+function childEnv(base: NodeJS.ProcessEnv = process.env) {
+  const env = { ...base }
   delete env.CLAUDECODE
   delete env.CLAUDE_CODE_ENTRYPOINT
   delete env.CLAUDE_CODE_SSE_PORT
@@ -553,6 +556,20 @@ export function createApp(config: AppConfig): App {
         const connId = typeof conn === 'string' && (await sse()).has(conn) ? conn : undefined
         const { status, body: answer } = 'status' in resolved ? resolved : runCommand(await opened, resolved.body, Date.now(), NO_HOOKS, connId)
         return send(res, status, answer)
+      },
+    },
+
+    {
+      method: 'POST',
+      path: '/api/command/parse',
+      handler: async ({ res, body }) => {
+        const { text, currentProjectId } = (body ?? {}) as { text?: unknown; currentProjectId?: unknown }
+        if (typeof text !== 'string' || !text.trim() || text.length > MAX_TEXT_CHARS) return send(res, 400, { error: `Give a sentence of up to ${MAX_TEXT_CHARS} characters.` })
+        if (currentProjectId !== undefined && typeof currentProjectId !== 'string') return send(res, 400, { error: 'currentProjectId must be text.' })
+        // Claude runs in our own conversations folder, which project import skips, never in a project.
+        await fs.mkdir(conversations, { recursive: true })
+        const claude = { bin: claudeBin(hostEnv(config.env)).path, dataDir, env: childEnv(config.env) }
+        return send(res, 200, await parseCommand({ text, currentProjectId }, { store: (await opened).get(), claude, cwd: conversations }))
       },
     },
 
