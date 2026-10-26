@@ -64,11 +64,12 @@ export function ChatPanel({
   const hintId = `${inputId}-hint`
   const composer = useRef<HTMLDivElement>(null)
   const refocus = useRef(false)
-  const cannotSend = busy || value === ''
+  const cannotSend = busy || value?.trim() === ''
 
   const focusInput = () => composer.current?.querySelector('textarea')?.focus()
 
-  // Focus stays in the composer after sending, also when it was disabled while Claude replied.
+  // Focus stays in the composer after sending, also when the parent disabled it (busy) while Claude replied.
+  // The wish to refocus lasts until the next thing typed, so a busy period the panel did not start never takes focus.
   useEffect(() => {
     if (!busy && refocus.current) {
       refocus.current = false
@@ -80,6 +81,11 @@ export function ChatPanel({
     onSend?.()
     refocus.current = true
     focusInput()
+  }
+
+  const change: ChangeEventHandler<HTMLTextAreaElement> = (e) => {
+    refocus.current = false
+    onChange?.(e)
   }
 
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -114,7 +120,7 @@ export function ChatPanel({
       {readOnly ? null : (
         <div className="cc-chat__compose" ref={composer}>
           <label className="cc-sr" htmlFor={inputId}>{inputLabel}</label>
-          <TextArea id={inputId} rows={2} placeholder={placeholder} className="cc-chat__input" disabled={busy} value={value} onChange={onChange} onKeyDown={onKeyDown} aria-describedby={hintId} />
+          <TextArea id={inputId} rows={2} placeholder={placeholder} className="cc-chat__input" disabled={busy} value={value} onChange={change} onKeyDown={onKeyDown} aria-describedby={hintId} />
           <div className="cc-chat__row">
             <Button variant="primary" icon="send" onClick={send} disabled={cannotSend}>{sendLabel}</Button>
             <span id={hintId} className="cc-chat__hint caption">{hint}</span>

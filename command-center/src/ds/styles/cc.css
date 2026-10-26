@@ -256,7 +256,7 @@ a.cc-side__statusline:hover { color: var(--ink); text-decoration: underline; }
 .cc-notes__list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--space-3); }
 .cc-notes__item { display: grid; grid-template-columns: var(--space-1-5) 1fr; gap: var(--space-2-5); color: var(--ink); }
 .cc-notes__item::before { content: ""; width: var(--space-1-5); height: var(--space-1-5); margin-top: calc((1lh - var(--space-1-5)) / 2); border-radius: var(--radius-full); background: var(--line-control); }
-.cc-notes__date { display: block; margin-top: 2px; color: var(--muted); }
+.cc-notes__date { display: block; margin-top: var(--space-0-5); color: var(--muted); }
 .cc-notes__empty { margin: 0; color: var(--muted); }
 
 .cc-dialog-scrim { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: var(--space-6); background: var(--scrim); }

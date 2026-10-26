@@ -102,6 +102,28 @@ test('T03.09 ChatPanel does not take focus on its own after a busy period it did
   expect(screen.getByRole('textbox', { name: 'Message' })).not.toHaveFocus()
 })
 
+test('T03.09 ChatPanel after an instant reply (busy never set), typing then a later busy period does not pull focus (negative)', async () => {
+  const props = { messages: [], onChange: () => {}, onSend: () => {} }
+  const { rerender } = render(<ChatPanel {...props} value="hi" />)
+  await userEvent.click(screen.getByRole('button', { name: 'Send' }))
+  const input = screen.getByRole('textbox', { name: 'Message' })
+  await userEvent.type(input, 'x')
+  input.blur()
+  rerender(<ChatPanel {...props} value="" busy />)
+  rerender(<ChatPanel {...props} value="" />)
+  expect(input).not.toHaveFocus()
+})
+
+test('T03.09 ChatPanel a whitespace-only message cannot be sent by Enter or the button (negative)', async () => {
+  const onSend = vi.fn()
+  render(<ChatPanel messages={[]} value="   " onChange={() => {}} onSend={onSend} />)
+  expect(screen.getByRole('button', { name: 'Send' })).toBeDisabled()
+  const input = screen.getByRole('textbox', { name: 'Message' })
+  await userEvent.click(input)
+  await userEvent.keyboard('{Enter}')
+  expect(onSend).not.toHaveBeenCalled()
+})
+
 test('T03.09 ChatPanel empty log shows emptyText; not sent shows Try again; the failed text is kept', async () => {
   const onRetry = vi.fn()
   const { rerender } = render(<ChatPanel messages={[]} emptyText="Tell me what happened this week." value="" />)
