@@ -13,11 +13,10 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 
 ## In code review (code-reviewer)
 - [T03.10](epics/E03-design-system-port/T03.10-organisms-overlays-shell.md) Organisms and template: Dialog, Drawer, AppShell · ticket/T03.10
-- [T01.11](epics/E01-foundations-runtime/T01.11-tooling-hygiene.md) Tooling hygiene: shots stays on localhost, sandbox folders under test-results, real DST and median in tests · ticket/T01.11
 - [T02.10](epics/E02-data-store/T02.10-store-file-robustness.md) The store opens a file saved with a BOM and cleans up temp files left by a killed save · ticket/T02.10
 - [T03.16](epics/E03-design-system-port/T03.16-tr008-tr009-chatmessage-attentionpanel.md) Port TR-008 and TR-009: "Your message with code" and no AttentionPanel aside while loading · ticket/T03.16
 
-## In QA (qa-engineer)
+- [T01.11](epics/E01-foundations-runtime/T01.11-tooling-hygiene.md) Tooling hygiene: shots stays on localhost, sandbox folders under test-results, real DST and median in tests · ticket/T01.11
 - none
 
 ## Waiting for Juan
