@@ -58,7 +58,29 @@ export function backupsToDelete(names: readonly string[], now: Date): string[] {
   return backups.filter((b) => !keep.has(b.name)).map((b) => b.name)
 }
 
+/** `cc-store.json.<pid>.<n>.tmp` in data/, `cc-store-<time>.json.<pid>.<n>.tmp` in data/backups/ (see `writeFileAtomic`). */
+const TEMP_NAME = /^cc-store(?:-[\d\-T]+)?\.json\.\d+\.\d+\.tmp$/
+/** A save takes milliseconds; a temp this old was left by a process that was killed mid-save. */
+export const STALE_TEMP_MS = 10 * 60 * 1000
+
+/**
+ * Deletes our own temp files in `dir` that were last written more than 10 minutes before `now`. A
+ * younger one may be a save in flight, and a file dated in the future (the clock moved back) is
+ * kept too. Other names are never touched.
+ */
+export async function removeStaleTemps(dir: string, now: Date): Promise<void> {
+  const names = (await fs.readdir(dir).catch(() => [] as string[])).filter((name) => TEMP_NAME.test(name))
+  await Promise.all(
+    names.map(async (name) => {
+      const file = path.join(dir, name)
+      const stat = await fs.stat(file).catch(() => undefined)
+      if (stat?.isFile() && now.getTime() - stat.mtimeMs > STALE_TEMP_MS) await fs.rm(file, { force: true })
+    }),
+  )
+}
+
 export async function pruneBackups(dir: string, now: Date): Promise<void> {
+  await removeStaleTemps(dir, now)
   const names = await fs.readdir(dir).catch(() => [] as string[])
   await Promise.all(backupsToDelete(names, now).map((name) => fs.rm(path.join(dir, name), { force: true })))
 }

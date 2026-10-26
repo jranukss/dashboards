@@ -8,7 +8,7 @@ import { promises as fs } from 'node:fs'
 import path from 'node:path'
 import type { Store } from '../../shared/model.ts'
 import { assertInside } from '../host/files.ts'
-import { newestBackups, pruneBackups, writeBackup } from './backups.ts'
+import { newestBackups, pruneBackups, removeStaleTemps, writeBackup } from './backups.ts'
 import { StoreFormatError, isPocStore, migrate } from './migrate.ts'
 import { createStoreWriter, hashText } from './persist.ts'
 import { watchStoreFile } from './watch.ts'
@@ -31,11 +31,11 @@ export interface StoreBackend {
   watch(onChange: (store: Store) => void): () => void
 }
 
-/** The stored text as a schema-4 store, migrated if it is older (T02.03). */
+/** The stored text as a schema-4 store, migrated if it is older (T02.03). A leading byte order mark is ignored (RFC 8259 §8.1). */
 export function parseStore(text: string): Store {
   let raw: unknown
   try {
-    raw = JSON.parse(text)
+    raw = JSON.parse(text.charCodeAt(0) === 0xfeff ? text.slice(1) : text)
   } catch (e) {
     // V8's message can quote the text around the error, which may be Juan's notes: keep only where it is.
     const at = /\(line \d+ column \d+\)/.exec((e as Error).message)
@@ -110,6 +110,8 @@ export function fileBackend(dataDir: string, { now = () => new Date(), log = con
 
   return {
     async load() {
+      await removeStaleTemps(dataDir, now()).catch(() => undefined)
+      await removeStaleTemps(backups, now()).catch(() => undefined)
       let text: string
       try {
         text = await fs.readFile(file, 'utf8')
