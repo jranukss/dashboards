@@ -20,6 +20,7 @@
     "perf": "vitest run --config vitest.perf.config.ts",
     "e2e": "playwright test",
     "verify": "npm run typecheck && npm run lint && npm test && npm run e2e",
+    "eval:command": "node --experimental-strip-types --no-warnings=ExperimentalWarning tests/eval-command.ts",
     "shots": "node --experimental-strip-types --no-warnings=ExperimentalWarning tests/shots.ts"
   },
   "dependencies": {

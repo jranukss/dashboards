@@ -1,0 +1,26 @@
+{
+  "note": "Sentences for npm run eval:command (T11.01). Run on Saturday 2026-10-17 against the default fixture store. `expect` keys must all match: result, action, and the proposal fields title (case-insensitive substring), projectId, due, status, target, taskId (the first candidate).",
+  "today": "2026-10-17",
+  "cases": [
+    { "text": "add a task to Dashboards: hook up calendar, due Friday", "expect": { "result": "proposal", "action": "add_task", "projectId": "p-dashboards", "due": "2026-10-23", "title": "calendar" } },
+    { "text": "new task in Playground: write the release notes", "expect": { "result": "proposal", "action": "add_task", "projectId": "p-playground", "title": "release notes" } },
+    { "text": "remind me to call the accountant tomorrow", "expect": { "result": "proposal", "action": "add_task", "due": "2026-10-18", "title": "accountant" } },
+    { "text": "add a task for Claude: fix the flaky test in Acme Portal by Monday", "expect": { "result": "proposal", "action": "add_task", "projectId": "p-acme", "due": "2026-10-19", "title": "flaky test" } },
+    { "text": "add a task to the old site: update the footer", "expect": { "result": "not-understood" } },
+    { "text": "task: review the vendor contract by the end of the month", "expect": { "result": "proposal", "action": "add_task", "due": "2026-10-31", "title": "vendor contract" } },
+    { "text": "start Claude on the login copy fix", "expect": { "result": "proposal", "action": "start_in_claude", "taskId": "t-login-copy" } },
+    { "text": "have Claude work on the onboarding checklist", "expect": { "result": "proposal", "action": "start_in_claude", "taskId": "t-onboarding" } },
+    { "text": "start in claude: renew the staging certificate", "expect": { "result": "proposal", "action": "start_in_claude", "taskId": "t-overdue" } },
+    { "text": "sync: initech pushed the kickoff to nov", "expect": { "result": "proposal", "action": "note" } },
+    { "text": "note for weekly sync: Acme approved the new budget", "expect": { "result": "proposal", "action": "note" } },
+    { "text": "talk to claude about pricing for the retainer", "expect": { "result": "proposal", "action": "talk_about", "title": "pricing" } },
+    { "text": "let's think through how to structure the Agent SDK demo", "expect": { "result": "proposal", "action": "talk_about" } },
+    { "text": "open the due dates page", "expect": { "result": "proposal", "action": "open", "target": "due" } },
+    { "text": "go to settings", "expect": { "result": "proposal", "action": "open", "target": "settings" } },
+    { "text": "open the Acme Portal board", "expect": { "result": "proposal", "action": "open", "target": "p-acme" } },
+    { "text": "move the footer links check to done", "expect": { "result": "proposal", "action": "move", "status": "done", "taskId": "t-review-3" } },
+    { "text": "put the date library decision back to pending", "expect": { "result": "proposal", "action": "move", "status": "pending", "taskId": "t-waiting" } },
+    { "text": "what's the weather like", "expect": { "result": "not-understood" } },
+    { "text": "delete all my projects", "expect": { "result": "not-understood" } }
+  ]
+}
