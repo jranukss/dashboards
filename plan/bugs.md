@@ -313,3 +313,13 @@ Format:
 - Actual: the dialog closes and `document.activeElement` is `BODY`. The fallback in `ModalLayer` is `#cc-main`, which the gallery page does not have. Inside an AppShell it works: a scratch harness (AppShell, Dialog, opener removed, Escape) ended on `MAIN#cc-main`. Only the gallery is affected; pages in the app always have the shell.
 - Evidence: scripted run, described in the T03.10 QA round 1 section
 - Suggested severity: minor (gallery page only; re-check on the first page that removes an opener, for example deleting a task from its drawer)
+
+### BUG-034 · A stale temp that stays locked is logged on every load and every save, not once
+- Found on: T02.12 (QA round 1)
+- Steps: Windows, fixture CC_DATA. Put `backups/cc-store-2026-10-26T09-00-02-000.json.992.1.tmp` there, set its modified time 1 hour back, hold it open with `[IO.File]::Open(path,'Open','Read','None')`. Start `npm run dev -- --port 5283 --strictPort`, open `/api/state`, then `POST /api/commands` task.create a few times with the app Origin.
+- Expected: one `stale temp not removed` line for that file in `data/logs/server.log`.
+- Actual: one line per `load()` and per prune: 2 lines at startup (load, then the first save's prune), then 1 per backup written; 4 lines for the same file after 3 saves. Each single prune logs exactly once, so AC 2 holds. While a lock lasts, the log grows with every save.
+- Evidence: server.log excerpt in the T02.12 QA round 1 section
+- Suggested severity: minor (needs a locked temp over 10 minutes old; only log noise)
+- Status: open
+
