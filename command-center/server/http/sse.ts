@@ -7,6 +7,7 @@
  * - `reload`     `{rev}` the file was edited by hand; the tab fetches the state again
  * - `live`       `{taskId, ...}` live session details that are never stored (architecture §3)
  * - `event`      `{kind, ...}` something worth a toast (a question, a finished run)
+ * - `replied`    `{taskId, at}` Claude's reply in a general task's conversation was saved (T08.01)
  * - `heartbeat`  `{}` every 15 s, so a tab can tell a quiet server from a lost one
  *
  * A pending delete (Undo toast) belongs to the connection that made it. When that connection closes the
@@ -32,8 +33,8 @@ export interface Sse {
   connect(req: IncomingMessage, res: ServerResponse): void
   /** True while a connection with this id is open or inside its grace period. */
   has(connId: string): boolean
-  /** Sends a `live` or `event` message to every tab. */
-  publish(name: 'live' | 'event', data: object): void
+  /** Sends a `live`, `event` or `replied` message to every tab. */
+  publish(name: 'live' | 'event' | 'replied', data: object): void
   /** Ends every connection, clears the grace timers and finalizes every pending delete at once. */
   close(): void
 }

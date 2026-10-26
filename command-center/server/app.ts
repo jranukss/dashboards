@@ -19,9 +19,11 @@
  * - POST /api/machine/check  check again (Settings → Machine)
  * - POST /api/commands       one typed command on the store, `{type, payload, expect}` (ADR-003, T02.04)
  * - POST /api/command/parse  command bar text → one proposed action, `{text, currentProjectId?}` (server/command/, T11.01)
- * - GET  /api/events         server-sent events: changes, reload, live, event, heartbeat (server/http/sse.ts, T02.06)
+ * - GET  /api/events         server-sent events: changes, reload, live, event, replied, heartbeat (server/http/sse.ts, T02.06)
  * - GET  /api/folders/suggestions  folders Claude worked in that are not projects (server/routes/folders.ts, T05.01)
  * - POST /api/folders/check  one folder: usable, used by a project, or never a project
+ * - POST /api/conversations/:taskId/send  a message in a general task's conversation; 202, the reply comes as `replied` (server/routes/conversations.ts, T08.01)
+ * - GET  /api/conversations/:taskId  the conversation rebuilt from its transcript, `{messages, transcriptMissing}`
  *
  * The session follower (server/claude/follower.ts, T07.03) runs inside the app from startup, writing to the store.
  */
@@ -31,6 +33,8 @@ import { existsSync, promises as fs, readFileSync, readdirSync, realpathSync, st
 import type { Server } from 'node:http'
 import os from 'node:os'
 import path from 'node:path'
+import { createConversations } from './claude/conversation.ts'
+import type { Conversations } from './claude/conversation.ts'
 import { createFollower } from './claude/follower.ts'
 import type { Follower } from './claude/follower.ts'
 import { parseCommand, MAX_TEXT_CHARS } from './command/parse.ts'
@@ -43,6 +47,7 @@ import { createSse } from './http/sse.ts'
 import type { Sse } from './http/sse.ts'
 import { createImporter } from './projects/import.ts'
 import type { Classify } from './projects/import.ts'
+import { conversationRoutes } from './routes/conversations.ts'
 import { folderRoutes } from './routes/folders.ts'
 import { fileBackend } from './store/backend.ts'
 import { NO_HOOKS, resolveFolders, runCommand } from './store/commands/index.ts'
@@ -505,10 +510,10 @@ export function createApp(config: AppConfig): App {
   ready.catch(() => {}) // `opened` reported why; the routes answer 500 from it
   let hub: Promise<Sse> | undefined
   const sse = () => (hub ??= opened.then((store) => createSse(store)))
+  const publish = (name: 'live' | 'event' | 'replied') => (data: object) => void sse().then((events) => events.publish(name, data))
   // Follows every linked Claude session from startup on, with or without a tab open (R-CL-20, ADR-005).
   const following: Promise<Follower | undefined> = opened.then(
     (store) => {
-      const publish = (name: 'live' | 'event') => (data: object) => void sse().then((events) => events.publish(name, data))
       const follower = createFollower({
         store,
         home: claudeHome(host).path,
@@ -526,6 +531,17 @@ export function createApp(config: AppConfig): App {
   )
   const storeFile = path.join(dataDir, 'store.json')
   const conversations = path.join(dataDir, 'conversations')
+  const talking: Promise<Conversations> = opened.then((store) =>
+    createConversations({
+      store,
+      home: claudeHome(host).path,
+      cwd: conversations,
+      claude: () => ({ bin: claudeBin(hostEnv(config.env)).path, dataDir, env: childEnv(config.env) }),
+      publishLive: publish('live'),
+      publishReplied: publish('replied'),
+    }),
+  )
+  talking.catch(() => {}) // `opened` reported why; the routes answer 500 from it
   /** Version of store.json: its modification time. Empty when there is no file yet. */
   const rev = () => (existsSync(storeFile) ? String(statSync(storeFile).mtimeMs) : '')
   const machine = createMachine(dataDir, host)
@@ -576,6 +592,8 @@ export function createApp(config: AppConfig): App {
     { method: 'GET', path: '/api/events', handler: async ({ req, res }) => (await sse()).connect(req, res) },
 
     ...folderRoutes(ready),
+
+    ...conversationRoutes(talking),
 
     {
       method: 'GET',

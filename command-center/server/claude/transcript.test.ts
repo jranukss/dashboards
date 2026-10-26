@@ -2,7 +2,7 @@ import { renameSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
 import { withFixtureEnv } from '../../tests/fixtures/sandbox.ts'
-import { describeTool, findTranscript, firstUserMessage, readTranscriptTail, TAIL_BYTES } from './transcript.ts'
+import { describeTool, findTranscript, firstUserMessage, readConversation, readTranscriptTail, TAIL_BYTES } from './transcript.ts'
 
 const fixture = withFixtureEnv()
 afterAll(() => rmSync(fixture.root, { recursive: true, force: true }))
@@ -115,5 +115,37 @@ describe('firstUserMessage', () => {
 
   it('is undefined before a user message is saved', async () => {
     expect(await firstUserMessage(write('empty.jsonl', [line({ type: 'permission-mode' })]))).toBeUndefined()
+  })
+})
+
+describe('readConversation', () => {
+  const at = (n: number) => new Date(Date.UTC(2026, 9, 26, 9, 0, n)).toISOString()
+  const entry = (type: 'user' | 'assistant', content: unknown, n: number, extra: object = {}) => JSON.stringify({ type, timestamp: at(n), message: { role: type, content }, ...extra })
+  const write = (name: string, lines: string[]) => {
+    const file = path.join(fixture.root, name)
+    writeFileSync(file, lines.join('\n') + '\n')
+    return file
+  }
+
+  it('keeps what was said, with the last text of a turn as its answer, and leaves out tools and meta entries', async () => {
+    const file = write(
+      'conversation.jsonl',
+      [
+        'not json',
+        entry('user', 'caveat', 0, { isMeta: true }),
+        entry('user', ' First question ', 1),
+        entry('assistant', [{ type: 'text', text: 'Let me look.' }, { type: 'tool_use', name: 'Read', input: {} }], 2),
+        entry('user', [{ type: 'tool_result', content: 'file text' }], 3),
+        entry('assistant', [{ type: 'text', text: 'Side note' }], 4, { isSidechain: true }),
+        entry('assistant', [{ type: 'text', text: 'The answer.' }], 5),
+        entry('user', [{ type: 'text', text: 'Second' }, { type: 'text', text: 'question' }], 6),
+        '{"type":"assistant","timestamp":"half',
+      ],
+    )
+    expect(await readConversation(file)).toEqual([
+      { from: 'you', text: 'First question', at: Date.parse(at(1)) },
+      { from: 'claude', text: 'The answer.', at: Date.parse(at(5)) },
+      { from: 'you', text: 'Second\nquestion', at: Date.parse(at(6)) },
+    ])
   })
 })
