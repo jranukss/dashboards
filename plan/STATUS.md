@@ -10,7 +10,7 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 - [T12.02](epics/E12-settings-hooks/T12.02-hooks-spike.md) Spike: how Claude Code runs our hook on Windows · with Juan
 
 ## In progress (senior-engineer)
-- None.
+- [T04.01](epics/E04-app-shell/T04.01-shell-router-sidebar.md) App shell, routes and the live sidebar
 
 ## In code review (code-reviewer)
 - None.
@@ -96,7 +96,7 @@ Questions and requests:
 
 | Ticket | Title | Status | Rounds | Depends on | Updated |
 | --- | --- | --- | --- | --- | --- |
-| [T04.01](epics/E04-app-shell/T04.01-shell-router-sidebar.md) | App shell, routes and the live sidebar; prototype UI removed | todo | 0 | T02.06, T02.07, T02.08, T03.07, T03.10 | 2026-10-19 |
+| [T04.01](epics/E04-app-shell/T04.01-shell-router-sidebar.md) | App shell, routes and the live sidebar; prototype UI removed | in-progress | 0 | T02.06, T02.07, T02.08, T03.07, T03.10 | 2026-10-26 |
 | [T04.02](epics/E04-app-shell/T04.02-toast-system.md) | Toasts: one region, the queue rules and Ctrl+Z Undo | todo | 0 | T04.01, T03.06, T02.09 | 2026-10-19 |
 | [T04.03](epics/E04-app-shell/T04.03-server-unreachable.md) | Server-unreachable banner and disabled saving | todo | 0 | T04.01 | 2026-10-19 |
 
