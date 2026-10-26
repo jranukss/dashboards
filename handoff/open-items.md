@@ -44,4 +44,4 @@ These contradict `product/decisions.md`, which wins. Not edited here; the owner 
 | REQUIREMENTS.md Check 5.x, lines 217 and 221 | "Run with Claude", "Link a session" | More options; linking is LATER |
 | REQUIREMENTS.md Open decisions 1, 2, 6 | Undecided | Decided: Q-042, Q-041/Q-045, Q-024 |
 
-| 13 | The canvas's own copy of the design system (`ds/cc` in the canvas) still has the pre-TR-005 bundle; the design system itself (`1792945762-258b`) is current. Republishing the canvas was refused five times with "You haven't viewed the latest version of this artifact". Only affects the accessible names of mocked DueRow, NavItem, Tabs and CommandTrigger on the canvas. | Designer (next session) | No |
+| 13 | Closed 2026-10-26: the canvas's own copy of the design system (`ds/cc`) was refreshed to design system `1793050119-adb8` (canvas `1793050199-53c8`). | Designer | No |

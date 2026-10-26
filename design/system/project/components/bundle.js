@@ -297,7 +297,7 @@
         onChange: function (e) { qs[1](e.target.value); os[1](true); as[1](0); }, onKeyDown: onKey,
         onFocus: function () { if (p.openOnFocus) os[1](true); }
       }),
-      open ? h('ul', { id: id + '-list', role: 'listbox', className: 'cc-combo__list' },
+      open ? h('ul', { id: id + '-list', role: 'listbox', tabIndex: -1, className: 'cc-combo__list' },
         shown.length ? shown.map(function (o, i) {
           return h('li', {
             key: o.value, id: id + '-opt-' + i, role: 'option', 'aria-selected': i === active ? 'true' : 'false',
@@ -495,7 +495,7 @@
     var who = from === 'you' ? 'You' : from === 'claude' ? 'Claude' : 'Assistant';
     return h('div', { className: cx('cc-msg', 'cc-msg--' + from, p.final && 'cc-msg--final', p.className) },
       h('span', { className: 'cc-msg__who caption' }, p.final ? "Claude's final message" : who, p.time ? ' · ' + p.time : '', sr(' said:')),
-      h('div', Object.assign({ className: 'cc-msg__bubble small' }, hasCode(p.children) || p.scrollable ? { tabIndex: 0, role: 'region', 'aria-label': who + "'s message with code; use arrow keys to scroll" } : {}), p.children),
+      h('div', Object.assign({ className: 'cc-msg__bubble small' }, hasCode(p.children) || p.scrollable ? { tabIndex: 0, role: 'region', 'aria-label': (from === 'you' ? 'Your' : who + "'s") + " message with code; use arrow keys to scroll" } : {}), p.children),
       p.failed ? h('span', { className: 'cc-msg__failed caption' }, h(Icon, { name: 'alert', size: 12 }), 'Not sent', p.onRetry ? h(Button, { size: 'sm', variant: 'ghost', icon: 'refresh', onClick: p.onRetry }, 'Try again') : null) : null,
       p.filed ? h('div', { className: cx('cc-msg__filed caption', p.undone && 'cc-msg__filed--undone') }, h(Icon, { name: p.undone ? 'undo' : 'check', size: 14 }), h('span', null, p.undone ? 'Undone. ' : h('b', null, 'Filed under ' + p.filed.client + ': '), p.undone ? null : p.filed.text)) : null,
       p.filed && !p.undone && p.undo !== false ? h(Button, { size: 'sm', variant: 'ghost', icon: 'undo', className: 'cc-msg__undo', onClick: p.onUndo, 'aria-label': 'Undo: ' + p.filed.text }, 'Undo') : null);
@@ -652,7 +652,7 @@
       h('div', { className: 'cc-panel__head' },
         items.length ? h(LiveDot, { tone: 'waiting', pulse: p.pulse }) : h('span', { className: 'cc-badge__dot', 'aria-hidden': 'true', style: { background: 'var(--status-waiting)', width: 8, height: 8 } }),
         h('h2', { id: 'cc-attn-h', className: 'cc-panel__title heading' }, 'Waiting for you'),
-        h('span', { className: 'cc-panel__aside caption' }, items.length ? items.length + (items.length === 1 ? ' question' : ' questions') : 'Nothing needs you')),
+        h('span', { className: 'cc-panel__aside caption' }, p.loading ? null : items.length ? items.length + (items.length === 1 ? ' question' : ' questions') : 'Nothing needs you')),
       p.loading ? h(Skeleton, { lines: 2, height: 14 }) : items.length === 0 ? h('p', { className: 'cc-attn__empty small' }, 'When a Claude session stops to ask you something, it shows up here and you get a notification.') : null,
       items.length ? h('ul', { className: 'cc-attn__list' }, shown.map(function (it, i) {
         return h('li', { key: it.id || i, className: 'cc-attn__item' },

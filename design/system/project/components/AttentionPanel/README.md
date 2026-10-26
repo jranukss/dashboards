@@ -10,6 +10,6 @@ Waiting for you: every Claude session that stopped to ask a question, each with 
 
 **You provide:** `items` `[{id, title, project, question, asked, long, expanded, onToggle, onOpen, onRespond}]`, `limit` (5), `showAll`, `onShowAll`, `loading`.
 
-**States:** Empty, one, many ("Show N more"), long question ("Show all"), loading, live, light and dark.
+**States:** Empty, one, many ("Show N more"), long question ("Show all"), loading (skeleton only, no text on the right of the heading until the answer is known), live, light and dark.
 
 **Accessibility:** `section` labelled "Waiting for you"; items are a list, each title a heading with a button; Respond is named "Respond to ‹title›"; new items are not announced here (the notification does that).
