@@ -12,7 +12,8 @@ for (const route of routes) {
       await page.route('**/api/**', (r) => r.abort())
       await page.goto(route)
       await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme)
-      const results = await new AxeBuilder({ page }).analyze()
+      // The gallery shows each panel in several states, so one landmark name repeats there; a real page has each once (T13.02 checks that).
+      const results = await (route === '/__ds' ? new AxeBuilder({ page }).disableRules(['landmark-unique']) : new AxeBuilder({ page })).analyze()
       expect(results.violations).toEqual([])
     })
   }

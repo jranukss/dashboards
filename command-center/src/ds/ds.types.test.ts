@@ -38,6 +38,11 @@ import { Banner, type BannerProps } from './organisms/Banner'
 import { PageHeader, type PageHeaderProps } from './organisms/PageHeader'
 import { ProjectCard, type ProjectCardProps } from './organisms/ProjectCard'
 import { Sidebar, type SidebarProject, type SidebarProps } from './organisms/Sidebar'
+import { AgendaPanel, type AgendaPanelProps } from './organisms/AgendaPanel'
+import { AttentionPanel, type AttentionItem, type AttentionPanelProps } from './organisms/AttentionPanel'
+import { ChatPanel, type ChatPanelProps } from './organisms/ChatPanel'
+import { ClaudeWorkingPanel, type ClaudeWorkingItem, type ClaudeWorkingPanelProps } from './organisms/ClaudeWorkingPanel'
+import { ClientNotes, type ClientNotesProps } from './organisms/ClientNotes'
 
 /*
  * AC 2: the props of the ported components match design/system/project/components/index.d.ts
@@ -87,6 +92,13 @@ same<Same<SidebarProps, DS.SidebarProps>>()
 same<Same<PageHeaderProps, DS.PageHeaderProps>>()
 same<Same<ProjectCardProps, DS.ProjectCardProps>>()
 same<Same<BannerProps, DS.BannerProps>>()
+same<Same<AgendaPanelProps, DS.AgendaPanelProps>>()
+same<Same<AttentionItem, DS.AttentionItem>>()
+same<Same<AttentionPanelProps, DS.AttentionPanelProps>>()
+same<Same<ClaudeWorkingItem, DS.ClaudeWorkingItem>>()
+same<Same<ClaudeWorkingPanelProps, DS.ClaudeWorkingPanelProps>>()
+same<Same<ChatPanelProps, DS.ChatPanelProps>>()
+same<Same<ClientNotesProps, DS.ClientNotesProps>>()
 
 const samples = {
   icon: { name: 'alert', size: 12, strokeWidth: 1.5, label: 'Overdue', className: 'x' } satisfies DS.IconProps,
@@ -252,6 +264,38 @@ test('T03.07 the sample props from index.d.ts render through the ported organism
     ),
   )
   for (const cls of ['aria-label="Main"', 'aria-expanded="true"', 'cc-nav__meta--danger', 'cc-side__ok', 'aria-label="Breadcrumb"', 'aria-current="page"', 'display-xl', 'cc-head__title--faded', 'cc-proj', 'cc-proj__path', 'cc-banner--accent', 'aria-label="Close notice"']) {
+    expect(html).toContain(cls)
+  }
+})
+
+const panelSamples = {
+  agendaPanel: { meetings: [{ time: '14:30', title: 'Acme weekly sync', next: true }], title: 'Rest of today', source: 'Updated 14:02', state: 'stale', refreshing: true, onRefresh: () => {}, loading: false, className: 'x' } satisfies DS.AgendaPanelProps,
+  attentionPanel: {
+    items: [{ id: 'a', title: 'Choose the SSO provider', project: { name: 'Acme', color: 'teal' }, question: 'Okta or Auth0?', asked: 'asked 2 min ago', long: true, expanded: true, onToggle: () => {}, onOpen: () => {}, onRespond: () => {} }],
+    pulse: true, limit: 3, showAll: true, onShowAll: () => {}, loading: false, className: 'x',
+  } satisfies DS.AttentionPanelProps,
+  claudeWorkingPanel: {
+    items: [{ id: 'w', title: 'Fix the login redirect', project: 'Acme', color: 'teal', running: '6 min', activity: 'Editing', href: '/t/1', onOpen: () => {} }],
+    pulse: true, title: 'Running now', limit: 3, showAll: true, onShowAll: () => {}, loading: false, className: 'x',
+  } satisfies DS.ClaudeWorkingPanelProps,
+  chatPanel: {
+    title: 'Claude', description: 'Ask', messages: [{ from: 'assistant', time: '14:01', text: 'Done', filed: { client: 'Acme', text: 'Note' }, undone: false, onUndo: () => {}, failed: true, onRetry: () => {}, final: true }],
+    placeholder: 'Write', hint: 'Enter sends', sendLabel: 'Send', inputId: 'c', inputLabel: 'Message', value: '', onChange: () => {}, onSend: () => {}, busy: true, busyText: 'Replying', emptyText: 'Empty', readOnly: false, className: 'x',
+  } satisfies DS.ChatPanelProps,
+  clientNotes: { client: 'Acme', notes: [{ text: 'Invoice', date: 'Fri, Oct 16', onEdit: () => {} }], editingIndex: 0, editor: createElement('textarea'), emptyText: 'None', readOnly: false, className: 'x' } satisfies DS.ClientNotesProps,
+}
+
+test('T03.09 the sample props from index.d.ts render through the ported panels', () => {
+  const html = renderToStaticMarkup(
+    createElement('div', null,
+      createElement(AgendaPanel, panelSamples.agendaPanel),
+      createElement(AttentionPanel, panelSamples.attentionPanel),
+      createElement(ClaudeWorkingPanel, panelSamples.claudeWorkingPanel),
+      createElement(ChatPanel, panelSamples.chatPanel),
+      createElement(ClientNotes, panelSamples.clientNotes),
+    ),
+  )
+  for (const cls of ['cc-panel__foot--stale', 'cc-meet--next', 'cc-attn__item', 'aria-expanded="true"', 'cc-work__row', 'role="log"', 'cc-msg--final', 'cc-chat__busy', 'cc-notes__item--editing']) {
     expect(html).toContain(cls)
   }
 })
