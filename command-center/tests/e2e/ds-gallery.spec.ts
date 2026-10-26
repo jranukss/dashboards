@@ -311,6 +311,12 @@ test('T03.14 a ChatMessage with a wide code block takes Tab and scrolls with the
   await expect(plain).toBeVisible()
 })
 
+test('T03.16 a You bubble that scrolls is named Your message with code, never the possessive of You', async ({ page }) => {
+  await open(page)
+  await expect(page.getByRole('region', { name: 'Your message with code; use arrow keys to scroll' }).first()).toBeAttached()
+  await expect(page.getByRole('region', { name: /You's message/ })).toHaveCount(0)
+})
+
 test('T03.13 a long Tag with an icon keeps the icon whole and cuts only the text (AC 1)', async ({ page }) => {
   await open(page)
   const tag = page.locator('#ds-tag .cc-tag[title^="Due Tuesday"]')

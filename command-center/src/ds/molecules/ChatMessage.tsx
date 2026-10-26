@@ -53,7 +53,7 @@ export function ChatMessage({ from = 'assistant', time, children, filed, undo, u
         {time ? ` · ${time}` : ''}
         <span className="cc-sr"> said:</span>
       </span>
-      <div className="cc-msg__bubble small" {...(hasCode(children) || scrollable ? { tabIndex: 0, role: 'region', 'aria-label': `${who}'s message with code; use arrow keys to scroll` } : {})}>
+      <div className="cc-msg__bubble small" {...(hasCode(children) || scrollable ? { tabIndex: 0, role: 'region', 'aria-label': `${from === 'you' ? 'Your' : `${who}'s`} message with code; use arrow keys to scroll` } : {})}>
         {children}
       </div>
       {failed ? (

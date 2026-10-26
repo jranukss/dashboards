@@ -37,6 +37,24 @@ test('T03.09 AttentionPanel empty explains itself and has no list (negative)', a
   expect(await axe(container)).toHaveNoViolations()
 })
 
+test('T03.16 AttentionPanel loading shows no aside text', () => {
+  const { container } = render(<AttentionPanel items={[]} loading />)
+  expect(container.querySelector('.cc-panel__aside')).toBeEmptyDOMElement()
+  expect(screen.queryByText('Nothing needs you')).toBeNull()
+  expect(screen.queryByText(/question/)).toBeNull()
+  expect(container.querySelector('.cc-skel')).not.toBeNull()
+})
+
+test('T03.16 AttentionPanel aside reads Nothing needs you / N question(s) once loaded', () => {
+  const { container, rerender } = render(<AttentionPanel items={[]} />)
+  const aside = () => container.querySelector('.cc-panel__aside')!.textContent
+  expect(aside()).toBe('Nothing needs you')
+  rerender(<AttentionPanel items={[item(1)]} />)
+  expect(aside()).toBe('1 question')
+  rerender(<AttentionPanel items={[item(1), item(2), item(3)]} />)
+  expect(aside()).toBe('3 questions')
+})
+
 test('T03.09 AttentionPanel shows five and "Show 2 more" expands to all seven', async () => {
   const onShowAll = vi.fn()
   const items = Array.from({ length: 7 }, (_, i) => item(i + 1))

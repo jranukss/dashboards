@@ -43,7 +43,7 @@ export function AttentionPanel({ items, pulse, limit = 5, showAll, onShowAll, lo
       <div className="cc-panel__head">
         {items.length ? <LiveDot tone="waiting" pulse={pulse} /> : <span className="cc-panel__idle cc-panel__idle--waiting" aria-hidden="true" />}
         <h2 id={headingId} className="cc-panel__title heading">Waiting for you</h2>
-        <span className="cc-panel__aside caption">{items.length ? `${items.length} ${items.length === 1 ? 'question' : 'questions'}` : 'Nothing needs you'}</span>
+        <span className="cc-panel__aside caption">{loading ? '' : items.length ? `${items.length} ${items.length === 1 ? 'question' : 'questions'}` : 'Nothing needs you'}</span>
       </div>
       {loading ? (
         <Skeleton lines={2} height={14} />
