@@ -29,9 +29,11 @@ npm run shots -- <route> [--dark] [--narrow]   # screenshot to test-results/shot
 ```
 
 `shots` in other shells:
-- Windows PowerShell drops a bare `--`, so quote it: `npm run shots '--' / --dark`.
+- Windows PowerShell 5.1 drops a bare `--`, and then npm swallows flags it does not know, so quote the separator: `npm run shots -- '--' / --dark`.
 - Git Bash turns a leading `/` into its install folder: `MSYS_NO_PATHCONV=1 npm run shots -- / --dark`, or leave the route out for `/`.
-- The script refuses a route that looks like a file path and any option it does not know.
+- The script refuses a route that looks like a file path or a URL (`//host`, `http://…`) and any option it does not know.
+
+Never set the same `CC_PORT` in two worktrees: the second server fails or, worse, answers for the first. `npm run e2e` picks a free port by itself.
 
 ## Where things are
 

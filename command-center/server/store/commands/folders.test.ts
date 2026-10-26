@@ -4,6 +4,7 @@ import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { makeSandbox, removeSandbox } from '../../../tests/fixtures/sandbox.ts'
 import { appFolders } from '../../host/folders.ts'
 import { resolveFolders } from './index.ts'
 
@@ -11,14 +12,14 @@ let root: string
 let folder: string
 
 beforeAll(async () => {
-  // Under the working folder, not the OS temp folder, which is never a project folder.
-  root = await fs.mkdtemp(path.join(process.cwd(), '.T02.05-'))
+  // Not the OS temp folder, which is never a project folder.
+  root = makeSandbox('T02.05')
   folder = path.join(root, 'work')
   await fs.mkdir(folder)
   await fs.writeFile(path.join(root, 'file.txt'), 'x')
 })
 
-afterAll(() => fs.rm(root, { recursive: true, force: true }))
+afterAll(() => removeSandbox(root))
 
 const create = (dir: unknown) => ({ type: 'project.create', payload: { folder: dir, name: 'x' } })
 

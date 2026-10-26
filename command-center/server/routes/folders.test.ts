@@ -1,11 +1,11 @@
-import { existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import type { Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Project } from '../../shared/model.ts'
-import { tempFolder } from '../../tests/fixtures/sandbox.ts'
+import { makeSandbox, removeSandbox, tempFolder } from '../../tests/fixtures/sandbox.ts'
 import { createApp } from '../app.ts'
 import type { App } from '../app.ts'
 import { isWithin, sameFolder } from '../host/folders.ts'
@@ -119,18 +119,18 @@ describe('GET /api/folders/suggestions', () => {
   })
 })
 
-/** The real classifier refuses everything under %TEMP%, so these folders live under the working folder. */
+/** The real classifier refuses everything under %TEMP%, so these folders live in the git-ignored test-results/sandbox. */
 describe('the data folder is never a project (BUG-022)', () => {
   let outside = ''
   beforeEach(() => {
-    outside = mkdtempSync(path.join(process.cwd(), '.T05.09-'))
+    outside = makeSandbox('T05.09')
   })
   // The server must stop writing before its data folder goes, so it is closed here, ahead of the outer hook.
   afterEach(async () => {
     await new Promise((resolve) => (server?.closeAllConnections(), server ? server.close(resolve) : resolve(undefined)))
     await app?.close()
     server = app = undefined
-    rmSync(outside, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 })
+    removeSandbox(outside)
   })
 
   async function startReal(ccData: string) {

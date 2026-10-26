@@ -22,10 +22,16 @@ export function parseShotsArgs(argv: string[], env: Record<string, string | unde
   const routes = argv.filter((a) => !a.startsWith('-'))
   if (routes.length > 1) throw new Error(`Give one route, not ${routes.length}: ${routes.join(', ')}`)
   const given = routes[0] ?? '/'
+  if (given.startsWith('//') || given.includes('://')) {
+    throw new Error(`"${given}" is not a route on this app. Give a path such as /__ds.`)
+  }
   if (/^[A-Za-z]:/.test(given) || given.includes('\\')) {
+    const gitBash = /[/\\]Git[/\\]/i.test(given)
     throw new Error(
-      `"${given}" is a file path, not a route. Git Bash rewrites a leading / into its install folder: ` +
-        'run with MSYS_NO_PATHCONV=1, or give the route without its leading slash (for example __ds, or nothing for /).',
+      `"${given}" is a file path, not a route. Routes start with / (for example /__ds).` +
+        (gitBash
+          ? ' Git Bash rewrites a leading / into its install folder: run with MSYS_NO_PATHCONV=1, or give the route without its leading slash (for example __ds, or nothing for /).'
+          : ''),
     )
   }
   const route = given.startsWith('/') ? given : `/${given}`
