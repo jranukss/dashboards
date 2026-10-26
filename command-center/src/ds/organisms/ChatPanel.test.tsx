@@ -77,6 +77,25 @@ test('T03.09 ChatPanel Enter during IME composition does not send (negative)', (
   expect(onSend).not.toHaveBeenCalled()
 })
 
+test.each([true, false])('T03.15 ChatPanel Enter with keyCode 229 does not send (isComposing %s) (negative)', (isComposing) => {
+  const onSend = vi.fn()
+  render(<ChatPanel messages={[]} value="こん" onChange={() => {}} onSend={onSend} />)
+  const input = screen.getByRole('textbox', { name: 'Message' })
+  input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', keyCode: 229, bubbles: true, isComposing }))
+  expect(onSend).not.toHaveBeenCalled()
+  expect(input).toHaveValue('こん')
+})
+
+test('T03.15 ChatPanel plain Enter (keyCode 13) sends; Shift+Enter does not', () => {
+  const onSend = vi.fn()
+  render(<ChatPanel messages={[]} value="hi" onChange={() => {}} onSend={onSend} />)
+  const input = screen.getByRole('textbox', { name: 'Message' })
+  input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', keyCode: 13, shiftKey: true, bubbles: true }))
+  expect(onSend).not.toHaveBeenCalled()
+  input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', keyCode: 13, bubbles: true }))
+  expect(onSend).toHaveBeenCalledOnce()
+})
+
 test('T03.09 ChatPanel replying disables the composer, shows the line, and focus returns when the reply ends', async () => {
   const { rerender } = render(<ChatPanel title="Claude" messages={[]} value="hi" onChange={() => {}} onSend={() => {}} />)
   const input = screen.getByRole('textbox', { name: 'Message' })

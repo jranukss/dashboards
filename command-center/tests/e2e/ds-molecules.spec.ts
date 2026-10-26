@@ -69,6 +69,19 @@ test('T03.04 Combobox with 40 options keeps the active option inside the scrolle
   expect(visible).toBe(true)
 })
 
+test('T03.15 one Tab leaves a scrolling Combobox', async ({ page }) => {
+  await open(page)
+  const box = page.getByRole('combobox', { name: 'Project (40)', exact: true })
+  await box.focus()
+  await page.keyboard.press('ArrowDown')
+  await expect(box).toHaveAttribute('aria-expanded', 'true')
+  await page.keyboard.press('Tab')
+  await expect(box).toHaveAttribute('aria-expanded', 'false')
+  const onListbox = await page.evaluate(() => document.activeElement?.getAttribute('role') === 'listbox')
+  expect(onListbox).toBe(false)
+  await expect(box).not.toBeFocused()
+})
+
 test('T03.04 Menu: Enter opens on the first item, Down twice moves, Escape returns focus to the button', async ({ page }) => {
   await open(page)
   const button = page.getByRole('button', { name: 'Weekly options' })

@@ -122,7 +122,7 @@ export function Combobox({ options, value, defaultValue, onChange, placeholder =
         onFocus={() => openOnFocus && !open && openAt(shown)}
       />
       {open ? (
-        <ul id={`${base}-list`} ref={listRef} role="listbox" aria-label="Options" className="cc-combo__list">
+        <ul id={`${base}-list`} ref={listRef} role="listbox" tabIndex={-1} aria-label="Options" className="cc-combo__list">
           {shown.length ? (
             shown.map((o, i) => (
               <li
