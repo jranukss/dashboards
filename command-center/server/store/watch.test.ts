@@ -149,3 +149,15 @@ describe('own writes (T02.02 AC 5)', () => {
     expect(reloads()).toEqual([])
   })
 })
+
+describe('a byte order mark on a hand edit (T02.10 AC 2)', () => {
+  it('a BOM-prefixed disk change is loaded', async () => {
+    const { store, file, logs, reloads } = await setup()
+    const data = JSON.parse(readFileSync(file, 'utf8')) as StoreData
+    data.projects.push({ ...handProject })
+    writeFileSync(file, '\ufeff' + JSON.stringify(data, null, 2))
+    await within(1000, () => store.get().projects.length === 1)
+    expect(reloads()).toHaveLength(1)
+    expect(logs).toEqual([])
+  })
+})

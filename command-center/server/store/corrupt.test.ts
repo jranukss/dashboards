@@ -59,3 +59,32 @@ describe('a corrupt cc-store.json (T02.03 AC 4)', () => {
     expect(readFileSync(path.join(dir, STORE_FILE), 'utf8')).toBe(newer)
   })
 })
+
+describe('a store saved with a UTF-8 byte order mark (T02.10)', () => {
+  it('loads and is saved without it', async () => {
+    const dir = setup([], '\ufeff' + withTask('bom'))
+    const store = await openStore(fileBackend(dir, { log: () => undefined }))
+    expect(store.get().tasks.map((t) => t.id)).toEqual(['bom'])
+    store.apply((d) => void (d.meta.lastProjectId = 'changed'))
+    await store.close()
+    const bytes = readFileSync(path.join(dir, STORE_FILE))
+    expect([...bytes.subarray(0, 3)]).not.toEqual([0xef, 0xbb, 0xbf])
+    expect(bytes[0]).toBe('{'.charCodeAt(0))
+    expect(readdirSync(dir).filter((f) => f.startsWith('cc-store.corrupt-'))).toEqual([])
+  })
+
+  it('restores from a backup that has one', async () => {
+    const dir = setup(['\ufeff' + withTask('bom-backup')], '{broken')
+    const store = await openStore(fileBackend(dir, { log: () => undefined }))
+    await store.close()
+    expect(store.get().tasks.map((t) => t.id)).toEqual(['bom-backup'])
+  })
+
+  it('refuses invalid JSON after the mark with the parser position, and replaces nothing (negative)', async () => {
+    const text = '\ufeff{"a": 1,\n "b" 2}'
+    const dir = setup([], text)
+    const error = await openStore(fileBackend(dir, { log: () => undefined })).catch((e: Error) => e)
+    expect((error as Error).message).toBe('cc-store.json is not valid JSON (line 2 column 6)')
+    expect(readFileSync(path.join(dir, STORE_FILE), 'utf8')).toBe(text)
+  })
+})
