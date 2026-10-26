@@ -19,6 +19,8 @@
  * - POST /api/machine/check  check again (Settings → Machine)
  * - POST /api/commands       one typed command on the store, `{type, payload, expect}` (ADR-003, T02.04)
  * - GET  /api/events         server-sent events: changes, reload, live, event, heartbeat (server/http/sse.ts, T02.06)
+ *
+ * The session follower (server/claude/follower.ts, T07.03) runs inside the app from startup, writing to the store.
  */
 import { spawn } from 'node:child_process'
 import type { ChildProcess } from 'node:child_process'
@@ -26,8 +28,10 @@ import { existsSync, promises as fs, readFileSync, readdirSync, realpathSync, st
 import type { Server } from 'node:http'
 import os from 'node:os'
 import path from 'node:path'
+import { createFollower } from './claude/follower.ts'
+import type { Follower } from './claude/follower.ts'
 import { createMachine } from './host/machine.ts'
-import { hostEnv } from './host/paths.ts'
+import { claudeHome, desktopData, hostEnv } from './host/paths.ts'
 import { createRouter, send } from './http/router.ts'
 import type { RequestHandler, Route } from './http/router.ts'
 import { createSse } from './http/sse.ts'
@@ -483,11 +487,31 @@ export function createApp(config: AppConfig): App {
   opened.catch((e: Error) => console.error(`Command Center could not open its data: ${e.message}`))
   let hub: Promise<Sse> | undefined
   const sse = () => (hub ??= opened.then((store) => createSse(store)))
+  const host = hostEnv(config.env)
+  // Follows every linked Claude session from startup on, with or without a tab open (R-CL-20, ADR-005).
+  const following: Promise<Follower | undefined> = opened.then(
+    (store) => {
+      const publish = (name: 'live' | 'event') => (data: object) => void sse().then((events) => events.publish(name, data))
+      const follower = createFollower({
+        store,
+        home: claudeHome(host).path,
+        desktopDir: () => {
+          const desktop = desktopData(host)
+          return desktop.state === 'found' ? desktop.path : undefined
+        },
+        publishLive: publish('live'),
+        publishEvent: publish('event'),
+      })
+      follower.start()
+      return follower
+    },
+    () => undefined,
+  )
   const storeFile = path.join(dataDir, 'store.json')
   const conversations = path.join(dataDir, 'conversations')
   /** Version of store.json: its modification time. Empty when there is no file yet. */
   const rev = () => (existsSync(storeFile) ? String(statSync(storeFile).mtimeMs) : '')
-  const machine = createMachine(dataDir, hostEnv(config.env))
+  const machine = createMachine(dataDir, host)
 
   const routes: Route[] = [
     { method: 'GET', path: '/api/health', handler: ({ res }) => send(res, 200, { ok: true }) },
@@ -618,6 +642,10 @@ export function createApp(config: AppConfig): App {
     },
   ]
 
-  const close = () => Promise.resolve(hub?.then((events) => events.close(), () => undefined)).then(() => opened.then((store) => store.close(), () => undefined))
+  const close = () =>
+    following
+      .then((follower) => follower?.stop())
+      .then(() => hub?.then((events) => events.close(), () => undefined))
+      .then(() => opened.then((store) => store.close(), () => undefined))
   return Object.assign(createRouter(routes, { port: config.port }), { close })
 }
