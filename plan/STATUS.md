@@ -1,12 +1,10 @@
 # Status
 
-2026-10-26 · 97 tickets in 13 epics · todo 53 · in-progress 0 · in-code-review 2 · in-qa 2 · in-review 1 · blocked 0 · done 39 · open bugs 0
+2026-10-26 · 97 tickets in 13 epics · todo 50 · in-progress 4 · in-code-review 0 · in-qa 1 · in-review 3 · blocked 0 · done 39 · open bugs 1
 
 Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done. Rules in `README.md`. The ticket files are the source of truth; rebuild this file from their `status:` lines when they disagree. **Only the tech lead edits the header, Next up and Bugs; other roles change only their own ticket's lines** (README, "STATUS.md has one writer for counts").
 
 ## Next up (dependencies all done)
-- [T01.11](epics/E01-foundations-runtime/T01.11-tooling-hygiene.md) Tooling hygiene: shots stays on localhost, sandbox folders under test-results, real DST and median in tests
-- [T02.10](epics/E02-data-store/T02.10-store-file-robustness.md) The store opens a file saved with a BOM and cleans up temp files left by a killed save
 - [T02.11](epics/E02-data-store/T02.11-pending-delete-edge-cases.md) Pending project deletes keep task ids unique and `deletedFolders` honest
 - [T09.03](epics/E09-home/T09.03-calendar-spike.md) Spike: the calendar call, its flags, speed and cost · with Juan
 - [T12.02](epics/E12-settings-hooks/T12.02-hooks-spike.md) Spike: how Claude Code runs our hook on Windows · with Juan
@@ -15,28 +13,31 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 - [T01.11](epics/E01-foundations-runtime/T01.11-tooling-hygiene.md) Tooling hygiene: shots stays on localhost, sandbox folders under test-results, real DST and median in tests · ticket/T01.11
 - [T02.10](epics/E02-data-store/T02.10-store-file-robustness.md) The store opens a file saved with a BOM and cleans up temp files left by a killed save · ticket/T02.10
 - [T03.10](epics/E03-design-system-port/T03.10-organisms-overlays-shell.md) Organisms and template: Dialog, Drawer, AppShell · ticket/T03.10
+- [T03.16](epics/E03-design-system-port/T03.16-tr008-tr009-chatmessage-attentionpanel.md) Port TR-008 and TR-009: "Your message with code" and no AttentionPanel aside while loading · ticket/T03.16
 
 ## In code review (code-reviewer)
+- None.
 
 ## In QA (qa-engineer)
 - [T01.12](epics/E01-foundations-runtime/T01.12-npm-start-robustness.md) `npm start` survives a vanished static file and refuses a bad CC_PORT clearly · ticket/T01.12
 
 ## Waiting for Juan
 In review (approve, then the main thread merges `ticket/<id>` into `v1`):
+- [T03.15](epics/E03-design-system-port/T03.15-qa-fixes-combobox-chatpanel.md) Port fixes from QA: Combobox list is not a tab stop; ChatPanel ignores the Enter that ends an IME composition · ticket/T03.15
 - [T07.11](epics/E07-claude-sessions/T07.11-status-registry-edge-cases.md) Question detection and session parsing edge cases (inline fences, full-width ?, null registry file, missing start time) · ticket/T07.11
 - [T08.01](epics/E08-general-conversations/T08.01-conversation-backend.md) Conversation backend for general tasks · ticket/T08.01
-- [T03.15](epics/E03-design-system-port/T03.15-qa-fixes-combobox-chatpanel.md) Port fixes from QA: Combobox list is not a tab stop; ChatPanel ignores the Enter that ends an IME composition · ticket/T03.15
 
 Questions and requests:
 - Open questions: none (TQ-001 to TQ-004 answered; TQ-004 A on 2026-10-26).
-- TR-008, TR-009, TR-010 (ux-designer): accepted 2026-10-26, option A each (design system 1793050119-adb8). Ported by T03.16 (TR-008, TR-009) and T03.15 (TR-010). The design-system update does not change `index.d.ts`, so `ds.types.test.ts` and typecheck stay green: no baseline failure.
+- TR-011 (ux-designer, record T03.10 shell and overlay departures in the handoff): not sent, the ux-designer was unreachable; text in `requests.md`.
+- TR-008, TR-009, TR-010: accepted 2026-10-26 (design system 1793050119-adb8); ported by T03.16 and T03.15. `index.d.ts` unchanged, so typecheck stays green.
 - Tickets that need Juan present (mode `with Juan`): T05.04, T09.03, T12.02, T13.03, T13.04, T13.05.
 
 ## Blocked
 - None.
 
 ## Bugs
-- Open: 0 (see `bugs.md`): none.
+- Open: 1 (see `bugs.md`): BUG-031.
 - Ticketed: BUG-002 (T01.11), BUG-004 (T01.11), BUG-005 (T01.12), BUG-006 (T01.12), BUG-007 (T04.01), BUG-008 (T07.11), BUG-009 (T01.11), BUG-011 (T01.11), BUG-012 (T02.10), BUG-013 (T02.10), BUG-015 (T07.11), BUG-016 (T07.11), BUG-017 (T03.15), BUG-020 (T02.11), BUG-021 (T02.11), BUG-022 (T05.09), BUG-024 (T07.11), BUG-026 (T03.15), BUG-027 (T03.16), BUG-028 (T03.16).
 - Merged into a ticket: BUG-003 (T01.11), BUG-010 (T04.01), BUG-023 (T06.01), BUG-025 (T04.01), BUG-029 (T08.03), BUG-030 (T08.03).
 - Fixed: BUG-018 (T03.13), BUG-019 (T02.09). Won't fix: BUG-001, BUG-014.
