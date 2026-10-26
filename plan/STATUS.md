@@ -20,14 +20,11 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 
 ## Waiting for Juan
 In review (approve, then the main thread merges `ticket/<id>` into `v1`):
-- [T03.09](epics/E03-design-system-port/T03.09-organisms-panels.md) Organisms: AgendaPanel, AttentionPanel, ClaudeWorkingPanel, ChatPanel, ClientNotes · `ticket/T03.09`
-- [T03.07](epics/E03-design-system-port/T03.07-organisms-1.md) Organisms: Sidebar, PageHeader, ProjectCard, Banner · `ticket/T03.07`
-- [T05.01](epics/E05-projects/T05.01-project-import.md) Import projects from the folders Claude has worked in · `ticket/T05.01`
-- [T11.01](epics/E11-command-bar/T11.01-command-parser.md) Command parser: plain English to one proposed action · `ticket/T11.01`
+- None.
 
 Questions and requests:
 - Open questions: none (TQ-001 to TQ-003 answered 2026-10-19).
-- TR-007 (ux-designer, ProjectCard accessible name): sent 2026-10-26 by the main thread, awaiting the answer. Not blocking: T03.07 is built with the recommended option.
+- TR-007 (ux-designer, ProjectCard accessible name): accepted 2026-10-26, option A, as built in T03.07.
 - Tickets that need Juan present (mode `with Juan`): T05.04, T09.03, T12.02, T13.03, T13.04, T13.05.
 
 ## Blocked
@@ -75,9 +72,9 @@ Questions and requests:
 | [T03.04](epics/E03-design-system-port/T03.04-molecules-1.md) | Molecules: Field, Segmented, SwatchGroup, Combobox, Menu, Tabs, NavItem | done | 0 | T03.02, T03.03 | 2026-10-21 |
 | [T03.05](epics/E03-design-system-port/T03.05-molecules-2.md) | Molecules: StatTile, StatusBar, MeetingRow, DueRow, EmptyState, CommandTrigger | done | 0 | T03.04 | 2026-10-25 |
 | [T03.06](epics/E03-design-system-port/T03.06-molecules-3.md) | Molecules: TaskCard, ChatMessage, Toast | done | 0 | T03.04 | 2026-10-25 |
-| [T03.07](epics/E03-design-system-port/T03.07-organisms-1.md) | Organisms: Sidebar, PageHeader, ProjectCard, Banner | in-review | 0 | T03.05 | 2026-10-26 |
+| [T03.07](epics/E03-design-system-port/T03.07-organisms-1.md) | Organisms: Sidebar, PageHeader, ProjectCard, Banner | done | 0 | T03.05 | 2026-10-26 |
 | [T03.08](epics/E03-design-system-port/T03.08-organisms-board.md) | Organisms: BoardColumn and Board | todo | 0 | T03.06, T03.12 | 2026-10-19 |
-| [T03.09](epics/E03-design-system-port/T03.09-organisms-panels.md) | Organisms: AgendaPanel, AttentionPanel, ClaudeWorkingPanel, ChatPanel, ClientNotes | in-review | 1 | T03.05, T03.06 | 2026-10-26 |
+| [T03.09](epics/E03-design-system-port/T03.09-organisms-panels.md) | Organisms: AgendaPanel, AttentionPanel, ClaudeWorkingPanel, ChatPanel, ClientNotes | done | 1 | T03.05, T03.06 | 2026-10-26 |
 | [T03.10](epics/E03-design-system-port/T03.10-organisms-overlays-shell.md) | Organisms and template: Dialog, Drawer, AppShell | todo | 0 | T03.07 | 2026-10-19 |
 | [T03.11](epics/E03-design-system-port/T03.11-label-in-name-navitem-tabs.md) | Label in Name for NavItem and Tabs (design system 1792945762-258b) | done | 0 | T03.05 | 2026-10-25 |
 | [T03.12](epics/E03-design-system-port/T03.12-menu-placement.md) | Menu placement: render outside clipping ancestors, flip and stay inside the viewport | done | 0 | T03.06 | 2026-10-26 |
@@ -96,7 +93,7 @@ Questions and requests:
 
 | Ticket | Title | Status | Rounds | Depends on | Updated |
 | --- | --- | --- | --- | --- | --- |
-| [T05.01](epics/E05-projects/T05.01-project-import.md) | Import projects from the folders Claude has worked in | in-review | 1 | T02.05, T01.07 | 2026-10-26 |
+| [T05.01](epics/E05-projects/T05.01-project-import.md) | Import projects from the folders Claude has worked in | done | 1 | T02.05, T01.07 | 2026-10-26 |
 | [T05.02](epics/E05-projects/T05.02-project-board-page.md) | Project board page (without drag yet) | todo | 0 | T04.01, T03.08, T05.01 | 2026-10-19 |
 | [T05.03](epics/E05-projects/T05.03-new-project-dialog.md) | New project dialog | todo | 0 | T05.01, T05.09, T04.02, T03.10 | 2026-10-26 |
 | [T05.04](epics/E05-projects/T05.04-native-folder-picker.md) | Native Windows folder dialog for Browse | todo | 0 | T05.03 | 2026-10-19 |
@@ -164,7 +161,7 @@ Questions and requests:
 
 | Ticket | Title | Status | Rounds | Depends on | Updated |
 | --- | --- | --- | --- | --- | --- |
-| [T11.01](epics/E11-command-bar/T11.01-command-parser.md) | Command parser: plain English to one proposed action | in-review | 0 | T01.08, T02.06 | 2026-10-26 |
+| [T11.01](epics/E11-command-bar/T11.01-command-parser.md) | Command parser: plain English to one proposed action | done | 0 | T01.08, T02.06 | 2026-10-26 |
 | [T11.02](epics/E11-command-bar/T11.02-command-bar-ui.md) | Command bar UI and performing the actions | todo | 0 | T11.01, T11.03, T06.01, T07.04, T08.02, T10.03, T09.01 | 2026-10-26 |
 | [T11.03](epics/E11-command-bar/T11.03-archived-marker-id.md) | Command parser: the archived marker carries the project's id and fires on a named archived project | todo | 0 | T11.01 | 2026-10-26 |
 
