@@ -269,3 +269,21 @@ Format:
 - Evidence: `command-center/test-results/qa/T03.09/attentionpanel-light.png` (last panel)
 - Suggested severity: minor (matches the bundle; decide with the ux-designer)
 - Status: ticket T03.16 (2026-10-26, tech lead): TR-009 accepted, option A (design system 1793050119-adb8)
+
+### BUG-029 · A project (non-general) task accepts a conversation through the API
+- Found on: T08.01 (QA round 1); same as CR08.01-01
+- Steps: with `npm run dev:fixtures -- --port 5288 --store default`, `curl -X POST http://127.0.0.1:5288/api/conversations/t-onboarding/send -H 'content-type: application/json' -H 'Origin: http://127.0.0.1:5288' -d '{"text":"hi"}'` (t-onboarding belongs to p-playground), then GET `/api/conversations/t-onboarding`.
+- Expected: refused (400 or 404): only general tasks have a conversation.
+- Actual: 202; GET lists `you` "hi" and a `claude` reply, so the project task now has a `chat`.
+- Evidence: curl output in the T08.01 QA round 1 section (no UI)
+- Suggested severity: minor (no UI reaches it yet)
+- Status: open (T08.03 already covers "general tasks only")
+
+### BUG-030 · A failed message shows twice once the transcript holds it and a terminal turn is added
+- Found on: T08.01 (QA round 1); extends CR08.01-03 (no retry needed)
+- Steps: on t-kevin send `{"text":"break it #scenario:error"}` (stub writes the prompt to the transcript, then fails; message saved with `failed: true`). Append a terminal turn to that transcript (a user and a claude line). GET `/api/conversations/t-kevin`.
+- Expected: "break it #scenario:error" once.
+- Actual: twice, once with `failed: true` and once from the transcript (before the terminal turn was added, GET showed it once).
+- Evidence: GET output in the T08.01 QA round 1 section
+- Suggested severity: minor (depends on whether the real CLI writes the prompt of a failed turn)
+- Status: open (T08.03 covers "no duplicate after a retry")
