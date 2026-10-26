@@ -9,10 +9,11 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 - [T12.02](epics/E12-settings-hooks/T12.02-hooks-spike.md) Spike: how Claude Code runs our hook on Windows · with Juan
 
 ## In progress (senior-engineer)
-- [T05.09](epics/E05-projects/T05.09-data-folder-never-a-project.md) ticket/T05.09
+- None.
 - [T08.01](epics/E08-general-conversations/T08.01-conversation-backend.md) ticket/T08.01
 
 ## In code review (code-reviewer)
+- [T05.09](epics/E05-projects/T05.09-data-folder-never-a-project.md) ticket/T05.09
 - [T11.03](epics/E11-command-bar/T11.03-archived-marker-id.md) Command parser: the archived marker carries the project's id and fires on a named archived project
 
 ## In QA (qa-engineer)
@@ -101,7 +102,7 @@ Questions and requests:
 | [T05.06](epics/E05-projects/T05.06-context-side-cards.md) | Context tab: Folder, Project and Background runs cards | todo | 0 | T05.05, T01.06 | 2026-10-19 |
 | [T05.07](epics/E05-projects/T05.07-archive-unarchive.md) | Archive and unarchive a project | todo | 0 | T05.06 | 2026-10-19 |
 | [T05.08](epics/E05-projects/T05.08-delete-project.md) | Delete a project with Undo | todo | 0 | T05.06 | 2026-10-19 |
-| [T05.09](epics/E05-projects/T05.09-data-folder-never-a-project.md) | The app's data folder is never a project, in any spelling, on every path (BUG-022) | in-progress | 0 | T05.01 | 2026-10-26 |
+| [T05.09](epics/E05-projects/T05.09-data-folder-never-a-project.md) | The app's data folder is never a project, in any spelling, on every path (BUG-022) | in-code-review | 0 | T05.01 | 2026-10-26 |
 
 ## E06 · Tasks and boards: add, drag, move, drawer, General tasks, Due dates
 
