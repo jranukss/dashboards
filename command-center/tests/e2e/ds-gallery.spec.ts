@@ -270,3 +270,44 @@ test('T03.03 under reduced motion no Skeleton shimmers (negative)', async ({ pag
   expect(await bars.count()).toBeGreaterThan(4)
   for (const bar of await bars.all()) await expect(bar).toHaveCSS('animation-name', 'none')
 })
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`T03.14 row, card and chat sections in ${colorScheme} have no axe violations`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme })
+    await open(page)
+    for (const s of ['meetingrow', 'duerow', 'taskcard', 'chatmessage']) {
+      await expect(page.locator(`#ds-${s}`)).toBeVisible()
+      const results = await new AxeBuilder({ page }).include(`#ds-${s}`).analyze()
+      expect(results.violations, `#ds-${s}`).toEqual([])
+    }
+  })
+}
+
+test('T03.14 long text clamps by CSS and the date block never wraps', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 })
+  await open(page)
+  const date = page.locator('#ds-duerow .cc-due__date', { hasText: 'Wednesday · Sept' })
+  await expect(date).toHaveCSS('white-space', 'nowrap')
+  expect((await date.boundingBox())!.width).toBeGreaterThanOrEqual(56)
+  const plain = page.locator('#ds-meetingrow .cc-meet:not(.cc-meet--next) .cc-meet__title', { hasText: 'Quarterly planning workshop for the customer portal single sign-on and billing rewrite with the whole platform team (Q4)' })
+  await expect(plain).toHaveCSS('-webkit-line-clamp', '2')
+  const callout = page.locator('#ds-meetingrow .cc-meet--next .cc-meet__title', { hasText: '(Q4)' })
+  expect(await callout.evaluate((el) => el.scrollHeight <= el.clientHeight)).toBe(true)
+  const title = page.locator('#ds-taskcard .cc-task__titletext[title^="Migrate every customer account to the new single sign-on provider and keep the old login working until the cut-over date is agreed with the support team and the"]')
+  await expect(title).toHaveCSS('-webkit-line-clamp', '3')
+  const question = page.locator('#ds-taskcard .cc-task__questiontext').last()
+  await expect(question).toHaveCSS('-webkit-line-clamp', '3')
+  expect(await question.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true)
+})
+
+test('T03.14 a ChatMessage with a wide code block takes Tab and scrolls with the arrow keys', async ({ page }) => {
+  await open(page)
+  const region = page.getByRole('region', { name: "Assistant's message with code; use arrow keys to scroll" })
+  await region.focus()
+  await expect(region).toBeFocused()
+  expect(await region.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true)
+  await page.keyboard.press('ArrowRight')
+  await expect.poll(() => region.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0)
+  const plain = page.locator('#ds-chatmessage .cc-msg__bubble:not([tabindex])').first()
+  await expect(plain).toBeVisible()
+})

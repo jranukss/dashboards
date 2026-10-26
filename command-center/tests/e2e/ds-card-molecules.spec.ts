@@ -135,8 +135,8 @@ test('T03.06 the open Move menu is not clipped by the card', async ({ page }) =>
 
 test('T03.06 a long title and a long question stop at 3 lines with an ellipsis (product TaskCard.md)', async ({ page }) => {
   await open(page)
-  const card = page.locator('#ds-taskcard article', { hasText: 'Migrate every customer account' })
-  for (const sel of ['.cc-task__open', '.cc-task__question > span']) {
+  const card = page.locator('#ds-taskcard article', { hasText: 'Migrate every customer account' }).first()
+  for (const sel of ['.cc-task__titletext', '.cc-task__questiontext']) {
     const lines = await card.locator(sel).evaluate((el) => {
       const cs = getComputedStyle(el)
       const content = el.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom)
