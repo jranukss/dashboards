@@ -66,21 +66,27 @@ export const STALE_TEMP_MS = 10 * 60 * 1000
 /**
  * Deletes our own temp files in `dir` that were last written more than 10 minutes before `now`. A
  * younger one may be a save in flight, and a file dated in the future (the clock moved back) is
- * kept too. Other names are never touched.
+ * kept too. Other names are never touched. One that cannot be deleted (Windows holds it open for
+ * antivirus or the indexer) is logged and skipped, so the others still go and the call never rejects.
  */
-export async function removeStaleTemps(dir: string, now: Date): Promise<void> {
+export async function removeStaleTemps(dir: string, now: Date, log: (message: string) => void = console.warn): Promise<void> {
   const names = (await fs.readdir(dir).catch(() => [] as string[])).filter((name) => TEMP_NAME.test(name))
   await Promise.all(
     names.map(async (name) => {
       const file = path.join(dir, name)
       const stat = await fs.stat(file).catch(() => undefined)
-      if (stat?.isFile() && now.getTime() - stat.mtimeMs > STALE_TEMP_MS) await fs.rm(file, { force: true })
+      if (!stat?.isFile() || now.getTime() - stat.mtimeMs <= STALE_TEMP_MS) return
+      try {
+        await fs.rm(file, { force: true })
+      } catch (e) {
+        log(`stale temp not removed: ${name}: ${(e as NodeJS.ErrnoException).code ?? 'unknown'}`)
+      }
     }),
   )
 }
 
-export async function pruneBackups(dir: string, now: Date): Promise<void> {
-  await removeStaleTemps(dir, now)
+export async function pruneBackups(dir: string, now: Date, log?: (message: string) => void): Promise<void> {
+  await removeStaleTemps(dir, now, log)
   const names = await fs.readdir(dir).catch(() => [] as string[])
   await Promise.all(backupsToDelete(names, now).map((name) => fs.rm(path.join(dir, name), { force: true })))
 }

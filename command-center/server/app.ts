@@ -39,6 +39,7 @@ import { createFollower } from './claude/follower.ts'
 import type { Follower } from './claude/follower.ts'
 import { parseCommand, MAX_TEXT_CHARS } from './command/parse.ts'
 import { claudeBin } from './host/locate.ts'
+import { logServer } from './host/log.ts'
 import { createMachine } from './host/machine.ts'
 import { claudeHome, desktopData, hostEnv } from './host/paths.ts'
 import { createRouter, send } from './http/router.ts'
@@ -495,7 +496,7 @@ export type App = RequestHandler & { close(): Promise<void> }
 export function createApp(config: AppConfig): App {
   const { dataDir } = config
   // Opened at startup, so a first start creates cc-store.json right away (T02.02 AC 1).
-  const opened = openStore(fileBackend(dataDir)).then((store) => {
+  const opened = openStore(fileBackend(dataDir, { log: (message) => void logServer(dataDir, 'store', message) })).then((store) => {
     // A process that died mid-Undo left rows that would hide records for good (T02.06 AC 6).
     finalizeAllPending(store)
     return store

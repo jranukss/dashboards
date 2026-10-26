@@ -1,7 +1,8 @@
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { afterAll, describe, expect, it } from 'vitest'
+import fsp from 'node:fs/promises'
+import { afterAll, afterEach, describe, expect, it, vi } from 'vitest'
 import { BACKUPS_DIR, fileBackend } from './backend.ts'
 import { KEEP_LAST, backupName, backupsToDelete, pruneBackups, writeBackup } from './backups.ts'
 import { emptyStore } from './store.ts'
@@ -107,5 +108,55 @@ describe('removeStaleTemps (T02.10 AC 4, 5)', () => {
     aged(old, 11)
     await pruneBackups(dir, now)
     expect(existsSync(old)).toBe(false)
+  })
+
+  describe('one that cannot be deleted (T02.12)', () => {
+    afterEach(() => vi.restoreAllMocks())
+
+    const setup = (name: string) => {
+      const dir = path.join(root, name)
+      mkdirSync(dir)
+      const temps = [1, 2, 3].map((n) => path.join(dir, `${backupName(at(0))}.77.${n}.tmp`))
+      temps.forEach((f) => aged(f, 60))
+      // 12 backups on one old day: the newest 10 are kept, the oldest 2 fall outside the rule.
+      const old = Array.from({ length: 12 }, (_, i) => backupName(at(20, i)))
+      old.forEach((n) => writeFileSync(path.join(dir, n), '{}'))
+      return { dir, temps, old }
+    }
+    const failOn = (locked: string) => {
+      const real = fsp.rm.bind(fsp)
+      return vi.spyOn(fsp, 'rm').mockImplementation(async (f, o) => {
+        if (f === locked) throw Object.assign(new Error('operation not permitted'), { code: 'EPERM' })
+        return real(f, o)
+      })
+    }
+
+    it('a temp that cannot be deleted does not stop pruning', async () => {
+      const { dir, temps, old } = setup('locked')
+      failOn(temps[1])
+      const log = vi.fn()
+
+      await expect(pruneBackups(dir, now, log)).resolves.toBeUndefined()
+
+      expect(existsSync(temps[0])).toBe(false)
+      expect(existsSync(temps[1])).toBe(true)
+      expect(existsSync(temps[2])).toBe(false)
+      expect(old.filter((n) => existsSync(path.join(dir, n)))).toEqual(old.slice(2))
+      expect(log).toHaveBeenCalledTimes(1)
+      expect(log).toHaveBeenCalledWith(`stale temp not removed: ${path.basename(temps[1])}: EPERM`)
+    })
+
+    it('the leftover is removed on the next prune once it can be', async () => {
+      const { dir, temps } = setup('unlocked')
+      failOn(temps[1])
+      await pruneBackups(dir, now, vi.fn())
+      vi.restoreAllMocks()
+
+      const log = vi.fn()
+      await pruneBackups(dir, now, log)
+
+      expect(existsSync(temps[1])).toBe(false)
+      expect(log).not.toHaveBeenCalled()
+    })
   })
 })
