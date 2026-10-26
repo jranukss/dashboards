@@ -3,8 +3,17 @@ import type { Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import os from 'node:os'
 import path from 'node:path'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { start } from './main.ts'
+
+// Lets a test make a file disappear between the existence check and the read.
+const vanish = vi.hoisted(() => ({ on: false }))
+vi.mock('node:fs', async (importOriginal) => {
+  const fs = await importOriginal<typeof import('node:fs')>()
+  const createReadStream = ((file: string, ...rest: unknown[]) =>
+    (fs.createReadStream as (...a: unknown[]) => unknown)(vanish.on ? `${file}.gone` : file, ...rest)) as typeof fs.createReadStream
+  return { ...fs, default: { ...fs, createReadStream }, createReadStream }
+})
 
 const appRoot = mkdtempSync(path.join(os.tmpdir(), 'cc-main-'))
 let server: Server
@@ -71,6 +80,19 @@ describe('main', () => {
   it('refuses methods other than GET and HEAD outside the API', async () => {
     const res = await fetch(`${base}/`, { method: 'POST', headers: { origin: base } })
     expect(res.status).toBe(405)
+  })
+
+  it('a static file that vanishes mid-request answers 404 and the server keeps serving', async () => {
+    vanish.on = true
+    try {
+      const res = await fetch(`${base}/assets/app.js`)
+      expect(res.status).toBe(404)
+      expect(await res.text()).toBe('')
+    } finally {
+      vanish.on = false
+    }
+    expect((await fetch(`${base}/api/health`)).status).toBe(200)
+    expect((await fetch(`${base}/assets/app.js`)).status).toBe(200)
   })
 
   it('fails with "port in use" when the port is taken', async () => {

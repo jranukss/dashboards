@@ -44,6 +44,18 @@ describe('loadConfig', () => {
     expect(loadConfig(appRoot, {})).toEqual({ appRoot, dataDir: path.join(appRoot, 'data'), port: 5280 })
   })
 
+  it('CC_PORT unset or empty is 5280; a valid value is used', () => {
+    expect(loadConfig(appRoot, { CC_PORT: '' }).port).toBe(5280)
+    expect(loadConfig(appRoot, { CC_PORT: '5293' }).port).toBe(5293)
+    expect(loadConfig(appRoot, { CC_PORT: '65535' }).port).toBe(65535)
+  })
+
+  it('rejects CC_PORT that is not a whole number from 1 to 65535', () => {
+    for (const value of ['abc', '0', '70000', '5293.5', '-1', ' 5293', '1e3']) {
+      expect(() => loadConfig(appRoot, { CC_PORT: value })).toThrow(`CC_PORT must be a whole number from 1 to 65535; it is "${value}".`)
+    }
+  })
+
   it('resolves a relative CC_DATA to a full path', () => {
     expect(loadConfig(appRoot, { CC_DATA: 'rel/data' }).dataDir).toBe(path.resolve('rel/data'))
   })
