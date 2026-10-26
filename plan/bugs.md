@@ -242,3 +242,30 @@ Format:
 - Evidence: `command-center/test-results/qa/T03.13/select-dark.png` (looks dark; the computed body value above is the finding)
 - Suggested severity: minor (check the real app shell in T04.x before it matters; one-line fix: `body { background: var(--bg) }`)
 - Status: open
+
+### BUG-026 · ChatPanel sends on the Enter that ends an IME composition in Safari-style keydown (keyCode 229, isComposing false)
+- Found on: T03.09 (QA round 1)
+- Steps: open `/__ds`, ChatPanel "Live composer". Type text, focus the composer, dispatch `keydown` `{key:'Enter'}` with `keyCode` 229 and `isComposing` false (what Safari fires for the Enter that confirms a composition, after `compositionend`).
+- Expected: ignored, like the `isComposing: true` case (which is ignored correctly).
+- Actual: the message is sent and the composer cleared. `ChatPanel.tsx:92` checks only `e.nativeEvent.isComposing`.
+- Evidence: observed values in the browser session (no screenshot); Chromium with real IME was not available to QA
+- Suggested severity: minor (only Safari; fix: also return when `e.keyCode === 229`)
+- Status: open
+
+### BUG-027 · ChatMessage code-region name reads "You's message with code; use arrow keys to scroll"
+- Found on: T03.09 (QA round 1), component from T03.14
+- Steps: open `/__ds`, ChatPanel section, "Long log"; read the `aria-label` of the focusable region in a user (You) bubble that holds code.
+- Expected: a correct name, for example "Your message with code; use arrow keys to scroll".
+- Actual: "You's message with code; use arrow keys to scroll". The same region is a tab stop even when nothing overflows (scrollWidth 286 = clientWidth 286).
+- Evidence: DOM query on `/__ds`: `role=region` elements with `aria-label*="code"`
+- Suggested severity: minor (copy; check the tab stop only when it scrolls is the design system's choice)
+- Status: open
+
+### BUG-028 · AttentionPanel Loading state shows the badge "Nothing needs you"
+- Found on: T03.09 (QA round 1)
+- Steps: open `/__ds`, AttentionPanel, "Loading" example.
+- Expected: no empty-state claim while loading (hide the count badge, or show nothing).
+- Actual: header reads "Nothing needs you" above the skeleton, which is false until data arrives.
+- Evidence: `command-center/test-results/qa/T03.09/attentionpanel-light.png` (last panel)
+- Suggested severity: minor (matches the bundle; decide with the ux-designer)
+- Status: open
