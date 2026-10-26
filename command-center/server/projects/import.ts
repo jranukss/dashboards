@@ -7,7 +7,7 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { listDesktopRecords } from '../claude/desktop.ts'
-import { notProjectKind, resolveFolder, sameFolder } from '../host/folders.ts'
+import { appFolders, notProjectKind, resolveFolder, sameFolder } from '../host/folders.ts'
 import { readHead } from '../host/files.ts'
 import { logServer } from '../host/log.ts'
 import { errorReason } from '../host/paths.ts'
@@ -61,14 +61,10 @@ interface HeadCache {
 
 export function createImporter({ claudeHome, desktopDir, dataDir, store, classify = notProjectKind, intervalMs = IMPORT_INTERVAL_MS }: ImporterOptions): Importer {
   const heads = new Map<string, HeadCache>()
-  /** The app's own folders for general tasks and notebooks: Claude works there, but they are not projects. */
-  const excluded = [path.join(dataDir, 'conversations'), path.join(dataDir, 'notebooks')]
   const log = (job: string, message: string) => logServer(dataDir, job, message)
 
-  async function excludedFolders(): Promise<string[]> {
-    const resolved = await Promise.all(excluded.map((folder) => resolveFolder(folder)))
-    return [...excluded, ...resolved.flatMap((r) => (r.ok ? [r.path] : []))]
-  }
+  /** The app's data folder: Claude works in its conversations and notebooks, but they are not projects. */
+  const excludedFolders = () => appFolders(dataDir)
 
   /** The `cwd` of a transcript. A first line that is not JSON throws, without quoting it. */
   async function headCwd(file: string): Promise<string | undefined> {

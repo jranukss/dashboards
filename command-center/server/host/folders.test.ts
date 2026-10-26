@@ -1,9 +1,9 @@
 import { execFileSync, spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
-import { notProjectKind, resolveFolder, sameFolder } from './folders.ts'
+import { appFolders, notProjectKind, resolveFolder, sameFolder } from './folders.ts'
 
 const win32 = process.platform === 'win32'
 const root = realpathSync.native(mkdtempSync(path.join(os.tmpdir(), 'cc-folders-')))
@@ -143,5 +143,17 @@ describe('notProjectKind', () => {
     expect(notProjectKind(path.join(user, 'Documents', 'temperature-app'), [data])).toBeUndefined()
     expect(notProjectKind(data + '-old', [data])).toBeUndefined()
     expect(notProjectKind(path.dirname(user), [])).toBeUndefined()
+  })
+})
+
+describe('appFolders', () => {
+  it('T05.09 gives the configured and the real form; only the configured one when the folder is missing (AC 1, AC 7)', async () => {
+    const real = path.join(root, 'app-data')
+    const link = path.join(root, 'app-data-link')
+    mkdirSync(real)
+    symlinkSync(real, link, 'junction')
+    expect(await appFolders(link)).toEqual([link, real])
+    const missing = path.join(root, 'not-yet')
+    expect(await appFolders(missing)).toEqual([missing])
   })
 })

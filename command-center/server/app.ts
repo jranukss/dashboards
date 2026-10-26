@@ -43,6 +43,7 @@ import { createSse } from './http/sse.ts'
 import type { Sse } from './http/sse.ts'
 import { createImporter } from './projects/import.ts'
 import type { Classify } from './projects/import.ts'
+import { appFolders } from './host/folders.ts'
 import { folderRoutes } from './routes/folders.ts'
 import { fileBackend } from './store/backend.ts'
 import { NO_HOOKS, resolveFolders, runCommand } from './store/commands/index.ts'
@@ -550,7 +551,7 @@ export function createApp(config: AppConfig): App {
       method: 'POST',
       path: '/api/commands',
       handler: async ({ req, res, body }) => {
-        const resolved = await resolveFolders(body, [dataDir])
+        const resolved = await resolveFolders(body, await appFolders(dataDir))
         // A delete belongs to the tab that made it, if that tab's event stream is still open.
         const conn = req.headers['x-cc-conn']
         const connId = typeof conn === 'string' && (await sse()).has(conn) ? conn : undefined
