@@ -46,7 +46,7 @@ Every requirement ID, screen, flow and component maps to at least one ticket, or
 | R-DATA-4 | MUST | T02.06 |
 | R-DATA-5 | MUST | T01.05, T02.02, T01.09, T02.10 |
 | R-DATA-6 | MUST | T02.03, T13.05 |
-| R-DATA-7 | SHOULD | T02.02 |
+| R-DATA-7 | SHOULD | T02.02, T02.12 |
 | R-DATA-8 | MUST NOT | T02.03, T04.01, T09.01 |
 | R-PROJ-1 | MUST | T05.01 |
 | R-PROJ-2 | MUST | T05.01, T05.09 |

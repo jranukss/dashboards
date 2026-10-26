@@ -25,3 +25,4 @@ All of Command Center's data lives in one versioned JSON file owned by the serve
 | [T02.09](T02.09-undo-delete-into-archived.md) | Undo of a task delete works even if its project was archived meanwhile | T02.05 | agent | S | yes |
 | [T02.10](T02.10-store-file-robustness.md) | The store opens a file saved with a BOM and cleans up temp files left by a killed save | — | agent | S | yes |
 | [T02.11](T02.11-pending-delete-edge-cases.md) | Pending project deletes keep task ids unique and `deletedFolders` honest | — | agent | S | yes |
+| [T02.12](T02.12-stale-temp-locked-file.md) | A locked stale temp file never stops backups from being pruned | T02.10 | agent | S | yes |
