@@ -33,6 +33,10 @@ import { SwatchGroup, type SwatchGroupProps } from './molecules/SwatchGroup'
 import { Tabs, type TabsProps } from './molecules/Tabs'
 import { TaskCard, type TaskCardProps } from './molecules/TaskCard'
 import { Toast, type ToastProps } from './molecules/Toast'
+import { Banner, type BannerProps } from './organisms/Banner'
+import { PageHeader, type PageHeaderProps } from './organisms/PageHeader'
+import { ProjectCard, type ProjectCardProps } from './organisms/ProjectCard'
+import { Sidebar, type SidebarProject, type SidebarProps } from './organisms/Sidebar'
 
 /*
  * AC 2: the props of the ported components match design/system/project/components/index.d.ts
@@ -77,6 +81,11 @@ same<Same<CommandTriggerProps, DS.CommandTriggerProps>>()
 same<Same<TaskCardProps, DS.TaskCardProps>>()
 same<Same<ChatMessageProps, DS.ChatMessageProps>>()
 same<Same<ToastProps, DS.ToastProps>>()
+same<Same<SidebarProject, DS.SidebarProject>>()
+same<Same<SidebarProps, DS.SidebarProps>>()
+same<Same<PageHeaderProps, DS.PageHeaderProps>>()
+same<Same<ProjectCardProps, DS.ProjectCardProps>>()
+same<Same<BannerProps, DS.BannerProps>>()
 
 const samples = {
   icon: { name: 'alert', size: 12, strokeWidth: 1.5, label: 'Overdue', className: 'x' } satisfies DS.IconProps,
@@ -206,6 +215,36 @@ test('T03.06 the sample props from index.d.ts render through TaskCard, ChatMessa
     ),
   )
   for (const cls of ['cc-task--dragging', 'cc-task__due--late', 'cc-prio', 'aria-roledescription="draggable"', 'aria-haspopup="menu"', 'cc-msg--final', 'cc-msg__failed', 'cc-msg__filed', 'cc-toast--warning', 'role="alert"', 'aria-keyshortcuts="Control+Z"']) {
+    expect(html).toContain(cls)
+  }
+})
+
+const organismSamples = {
+  sidebar: {
+    active: 'acme', title: 'Command Center', archivedOpen: true, settings: true, settingsHref: '/settings', dueMeta: 2, generalCount: 4, onNewProject: () => {}, className: 'x',
+    nav: [{ id: 'due', label: 'Due dates', icon: 'calendar', meta: 2, metaTone: 'danger', metaLabel: 'due today or overdue', href: '/due' }],
+    projects: [{ id: 'acme', name: 'Acme portal', color: 'teal', count: 5, href: '/p/acme' }],
+    archived: [{ id: 'old', name: 'Old site', color: 'rose', href: '/p/old' }],
+    notebooks: [{ id: 'weekly', label: 'Weekly sync notes', meta: 'Week 43', href: '/weekly' }],
+    status: [{ label: 'Claude CLI 2.1', ok: true, href: '/settings#machine' }],
+  } satisfies DS.SidebarProps,
+  pageHeader: {
+    title: 'Playground', color: 'green', faded: true, crumbs: [{ label: 'Home', href: '/' }, { label: 'Playground' }], eyebrow: 'Project', meta: 'Saved', actions: 'Add task', size: 'xl', className: 'x',
+  } satisfies DS.PageHeaderProps,
+  projectCard: { name: 'Playground', color: 'green', path: 'Documents\\playground', fullPath: 'C:\\Documents\\playground', counts: { progress: 1, review: 4 }, hadTasks: true, summary: '1 in progress', href: '/p/playground', loading: false, className: 'x' } satisfies DS.ProjectCardProps,
+  banner: { title: 'Archived.', children: 'Read-only.', tone: 'accent', icon: 'archive', action: 'Unarchive project', urgent: false, onClose: () => {}, closeLabel: 'Close notice', className: 'x' } satisfies DS.BannerProps,
+}
+
+test('T03.07 the sample props from index.d.ts render through the ported organisms', () => {
+  const html = renderToStaticMarkup(
+    createElement('div', null,
+      createElement(Sidebar, organismSamples.sidebar),
+      createElement(PageHeader, organismSamples.pageHeader),
+      createElement(ProjectCard, organismSamples.projectCard),
+      createElement(Banner, organismSamples.banner),
+    ),
+  )
+  for (const cls of ['aria-label="Main"', 'aria-expanded="true"', 'cc-nav__meta--danger', 'cc-side__ok', 'aria-label="Breadcrumb"', 'aria-current="page"', 'display-xl', 'cc-head__title--faded', 'cc-proj', 'cc-proj__path', 'cc-banner--accent', 'aria-label="Close notice"']) {
     expect(html).toContain(cls)
   }
 })
