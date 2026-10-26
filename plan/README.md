@@ -109,6 +109,7 @@ Nobody points the app at Juan's real `data/`, `~/.claude` or project folders. Th
   4. Pass to `in-review`, or fail back (`rounds + 1`).
   5. Log minor issues outside the acceptance criteria in `bugs.md`; they don't fail QA.
 - **Everyone:** change the ticket file and `STATUS.md` together, in one commit on `v1`.
+- **STATUS.md has one writer for counts (2026-10-26).** Several agents commit on `v1` at once, so whole-file STATUS.md edits collide. The engineer, reviewer and QA edit **only their own ticket's lines**: its entry in the stage lists (In progress, In code review, In QA, Waiting for Juan) and its row in the epic table. They never touch the header counts, Next up, the Bugs line or other tickets' lines. The tech lead rebuilds those from the ticket files. Before committing, `git pull`-style care applies locally: re-read STATUS.md, change your lines, and `git add` only the files you changed (never `git add -A` on `v1`).
 
 ## STATUS.md rules
 - **Header:** a line with the date, counts per status and the number of open bugs.

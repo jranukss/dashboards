@@ -12,4 +12,4 @@ A searchable picker for long lists: type to filter, arrows to move, Enter to pic
 
 **States:** Closed, open, filtered, no match, disabled, light and dark.
 
-**Accessibility:** ARIA 1.2 combobox: `role="combobox"`, `aria-expanded`, `aria-controls`, `aria-activedescendant`; listbox options with `aria-selected`; Escape closes; labelled by its `Field`.
+**Accessibility:** ARIA 1.2 combobox: `role="combobox"`, `aria-expanded`, `aria-controls`, `aria-activedescendant`; listbox options with `aria-selected`; Escape closes; labelled by its `Field`. Focus stays in the input: the open list is `tabindex="-1"`, so it never becomes a Tab stop when it scrolls (BUG-017); options are reached with the arrow keys.

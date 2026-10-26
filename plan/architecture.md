@@ -233,6 +233,13 @@ All under `/api`. Every request passes the guard (§8).
   - The question toast steps aside, waits behind action toasts, and merges into "Claude needs answers in N tasks" (Q-046, Q-047, Q-050).
   - Ctrl+Z runs Undo outside text fields.
   - The region moves left of the drawer while the drawer is open.
+- **Board owns its cards' handlers and status (T03.08, 2026-10-26):** the ported DS `Board` differs from bundle.js, where a task's own props won.
+  - Every card gets its lane's `status`. A task's own `status` is ignored.
+  - When the board has `onOpenTask` or `onTaskAction`, it wins over the task's `onOpen` or `onAction`. The task's own handler is only a fallback when the board has none.
+  - When the board has `onMove` and is not `readOnly`, the board builds the Move menu, and the task's `moveMenu` is ignored.
+  - `readOnly` is the board's OR the task's.
+  - Everything else is passed through per task: `action`, `actionLoading`, `live*`, `question`, `due*`, `dragging`, `onGripKeyDown`.
+  - So pages and `DragBoard` pass handlers once, at board level: `onOpenTask(task)` opens the drawer, `onTaskAction(task)` dispatches on `task.action` (start, open, respond, retry), and `onMove` handles moves. The card props they build from store tasks never set `onOpen`, `onAction`, `status` or `moveMenu`. The lane a task sits in comes from the store's status.
 - **Drag layer (hard requirement):**
   - `features/board/DragBoard.tsx` wraps the DS `Board` / `BoardColumn` / `TaskCard` with `@dnd-kit/core` and `@dnd-kit/sortable`:
     - mouse 5 px, touch 200 ms hold;

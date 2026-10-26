@@ -25,3 +25,4 @@ Any project task starts in Claude in one click; its card follows the session liv
 | [T07.08](T07.08-card-live-states-and-pulse.md) | Live lines on cards and the pulse-on-change rule | T07.03, T06.02 | agent | S | yes |
 | [T07.09](T07.09-archive-delete-stop-runs.md) | Archiving and deleting stop background runs | T07.05, T05.07, T05.08 | agent | S | no |
 | [T07.10](T07.10-question-toasts-and-notifications.md) | Question and finished toasts; Windows notifications | T07.06, T04.02 | agent | M | no |
+| [T07.11](T07.11-status-registry-edge-cases.md) | Question detection and session parsing edge cases | — | agent | S | yes |

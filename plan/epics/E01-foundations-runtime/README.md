@@ -1,6 +1,6 @@
 # E01 · Foundations: tooling and local runtime
 
-Status: done
+Status: in-progress
 
 ## Goal
 Command Center runs as one local Node process for dev and daily use, behind the localhost guard, with test tooling, OS helpers and fixture Claude folders ready for every later ticket.
@@ -25,3 +25,6 @@ Command Center runs as one local Node process for dev and daily use, behind the 
 | [T01.08](T01.08-claude-cli-helper.md) | One helper for `claude -p` calls, with timeouts and a cost log | T01.06, T01.07 | agent | S | yes |
 | [T01.09](T01.09-atomic-write-retry-budget.md) | Atomic-write retry budget and host test fixes (green npm test on Windows) | T01.05 | agent | S | yes |
 | [T01.10](T01.10-perf-tests-out-of-npm-test.md) | Timing budgets run in `npm run perf`, not in `npm test` | T01.01 | agent | S | yes |
+| [T01.11](T01.11-tooling-hygiene.md) | Tooling hygiene: shots stays on localhost, sandbox folders under test-results, real DST and median in tests | T05.09 | agent | S | yes |
+| [T01.12](T01.12-npm-start-robustness.md) | `npm start` survives a vanished static file and refuses a bad CC_PORT clearly | — | agent | S | yes |
+| [T01.13](T01.13-windows-test-flakiness.md) | Steady test runs on a busy Windows machine: perf re-measure on a miss, cleanup retries, process-test timeouts | T01.11 | agent | S | yes |

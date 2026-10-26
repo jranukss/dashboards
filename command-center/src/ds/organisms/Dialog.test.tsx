@@ -5,7 +5,9 @@ import { axe } from 'vitest-axe'
 import { expect, test, vi } from 'vitest'
 import { Button } from '../atoms/Button'
 import { TextInput } from '../atoms/TextInput'
+import { Combobox } from '../molecules/Combobox'
 import { Field } from '../molecules/Field'
+import { Menu } from '../molecules/Menu'
 import { Dialog } from './Dialog'
 
 const footer = (
@@ -173,16 +175,58 @@ test('T03.10 Dialog: a click inside the panel does not close it, and a press tha
   expect(onClose).not.toHaveBeenCalled()
 })
 
-test('T03.10 Dialog: Escape inside a Combobox-like layer that handled it does not close the dialog', async () => {
+test('T03.10 Dialog: Escape closes an open Combobox list first, then the Dialog on the next Escape', async () => {
   const user = userEvent.setup()
   const onClose = vi.fn()
   render(
     <Dialog title="New task" onClose={onClose}>
-      <input aria-label="Own Escape" onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation() } }} />
+      <Field label="Project" htmlFor="proj"><Combobox id="proj" options={['Acme portal', 'Globex billing']} /></Field>
     </Dialog>,
   )
-  await user.type(screen.getByRole('textbox', { name: 'Own Escape' }), '{Escape}')
+  const combo = screen.getByRole('combobox', { name: 'Project' })
+  await user.click(combo)
+  await user.keyboard('{ArrowDown}')
+  expect(combo).toHaveAttribute('aria-expanded', 'true')
+  await user.keyboard('{Escape}')
+  expect(combo).toHaveAttribute('aria-expanded', 'false')
   expect(onClose).not.toHaveBeenCalled()
+  await user.keyboard('{Escape}')
+  expect(onClose).toHaveBeenCalledTimes(1)
+})
+
+test('T03.10 Dialog: Escape closes an open Menu first, and the Menu list is drawn inside the modal so assistive tech can reach it', async () => {
+  const user = userEvent.setup()
+  const onClose = vi.fn()
+  render(
+    <Dialog title="More options" onClose={onClose}>
+      <Menu label="Mode" items={[{ label: 'Background' }, { label: 'Desktop' }]}>Mode</Menu>
+    </Dialog>,
+  )
+  await user.click(screen.getByRole('button', { name: 'Mode' }))
+  const list = screen.getByRole('menu')
+  expect(screen.getByRole('dialog')).toContainElement(list)
+  await user.keyboard('{Escape}')
+  expect(screen.queryByRole('menu')).toBeNull()
+  expect(onClose).not.toHaveBeenCalled()
+  await user.keyboard('{Escape}')
+  expect(onClose).toHaveBeenCalledTimes(1)
+})
+
+test('T03.10 Dialog: Tab wraps past a hidden last control instead of leaving the panel', async () => {
+  const user = userEvent.setup()
+  render(
+    <>
+      <Button>Behind</Button>
+      <Dialog title="Add task" footer={<><Button>Cancel</Button><Button hidden>Hidden</Button></>}>
+        <TextInput aria-label="Title" />
+      </Dialog>
+    </>,
+  )
+  screen.getByRole('button', { name: 'Cancel' }).focus()
+  await user.tab()
+  expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus()
+  await user.tab({ shift: true })
+  expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus()
 })
 
 test('T03.10 Dialog: when the opener left the page while open, focus goes to main instead of the body', async () => {

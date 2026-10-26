@@ -1,38 +1,45 @@
 # Status
 
-2026-10-26 · 88 tickets in 13 epics · todo 48 · in-progress 1 · in-code-review 3 · in-qa 0 · in-review 4 · blocked 0 · done 32 · open bugs 25
+2026-10-26 · 97 tickets in 13 epics · todo 53 · in-progress 0 · in-code-review 2 · in-qa 2 · in-review 1 · blocked 0 · done 39 · open bugs 0
 
-Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done. Rules in `README.md`. The ticket files are the source of truth; rebuild this file from their `status:` lines when they disagree.
+Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done. Rules in `README.md`. The ticket files are the source of truth; rebuild this file from their `status:` lines when they disagree. **Only the tech lead edits the header, Next up and Bugs; other roles change only their own ticket's lines** (README, "STATUS.md has one writer for counts").
 
 ## Next up (dependencies all done)
+- [T01.11](epics/E01-foundations-runtime/T01.11-tooling-hygiene.md) Tooling hygiene: shots stays on localhost, sandbox folders under test-results, real DST and median in tests
+- [T02.10](epics/E02-data-store/T02.10-store-file-robustness.md) The store opens a file saved with a BOM and cleans up temp files left by a killed save
+- [T02.11](epics/E02-data-store/T02.11-pending-delete-edge-cases.md) Pending project deletes keep task ids unique and `deletedFolders` honest
 - [T09.03](epics/E09-home/T09.03-calendar-spike.md) Spike: the calendar call, its flags, speed and cost · with Juan
 - [T12.02](epics/E12-settings-hooks/T12.02-hooks-spike.md) Spike: how Claude Code runs our hook on Windows · with Juan
 
 ## In progress (senior-engineer)
-- [T08.01](epics/E08-general-conversations/T08.01-conversation-backend.md) ticket/T08.01
+- [T01.11](epics/E01-foundations-runtime/T01.11-tooling-hygiene.md) Tooling hygiene: shots stays on localhost, sandbox folders under test-results, real DST and median in tests · ticket/T01.11
+- [T02.10](epics/E02-data-store/T02.10-store-file-robustness.md) The store opens a file saved with a BOM and cleans up temp files left by a killed save · ticket/T02.10
+- [T03.10](epics/E03-design-system-port/T03.10-organisms-overlays-shell.md) Organisms and template: Dialog, Drawer, AppShell · ticket/T03.10
 
 ## In code review (code-reviewer)
-- [T03.08](epics/E03-design-system-port/T03.08-organisms-board.md) Organisms: BoardColumn and Board
-- [T05.09](epics/E05-projects/T05.09-data-folder-never-a-project.md) ticket/T05.09
-- [T11.03](epics/E11-command-bar/T11.03-archived-marker-id.md) Command parser: the archived marker carries the project's id and fires on a named archived project
+- [T01.12](epics/E01-foundations-runtime/T01.12-npm-start-robustness.md) `npm start` survives a vanished static file and refuses a bad CC_PORT clearly · ticket/T01.12
 
 ## In QA (qa-engineer)
-- None.
+- [T03.15](epics/E03-design-system-port/T03.15-qa-fixes-combobox-chatpanel.md) Port fixes from QA: Combobox list is not a tab stop; ChatPanel ignores the Enter that ends an IME composition · ticket/T03.15
+- [T07.11](epics/E07-claude-sessions/T07.11-status-registry-edge-cases.md) Question detection and session parsing edge cases (inline fences, full-width ?, null registry file, missing start time) · ticket/T07.11
 
 ## Waiting for Juan
 In review (approve, then the main thread merges `ticket/<id>` into `v1`):
-- None.
+- [T08.01](epics/E08-general-conversations/T08.01-conversation-backend.md) Conversation backend for general tasks · ticket/T08.01
 
 Questions and requests:
-- Open questions: none (TQ-001 to TQ-003 answered 2026-10-19).
-- TR-007 (ux-designer, ProjectCard accessible name): accepted 2026-10-26, option A, as built in T03.07.
+- Open questions: none (TQ-001 to TQ-004 answered; TQ-004 A on 2026-10-26).
+- TR-008, TR-009, TR-010 (ux-designer): accepted 2026-10-26, option A each (design system 1793050119-adb8). Ported by T03.16 (TR-008, TR-009) and T03.15 (TR-010). The design-system update does not change `index.d.ts`, so `ds.types.test.ts` and typecheck stay green: no baseline failure.
 - Tickets that need Juan present (mode `with Juan`): T05.04, T09.03, T12.02, T13.03, T13.04, T13.05.
 
 ## Blocked
 - None.
 
 ## Bugs
-- Open: 25 (see `bugs.md`): BUG-001, BUG-002, BUG-003, BUG-004, BUG-005, BUG-006, BUG-008, BUG-009, BUG-010, BUG-011, BUG-012, BUG-013, BUG-014, BUG-015, BUG-016, BUG-017, BUG-018, BUG-020, BUG-021, BUG-023, BUG-024, BUG-025, BUG-026, BUG-027, BUG-028. Ticketed: BUG-007 (T04.01), BUG-022 (T05.09). Fixed: BUG-019 (T02.09).
+- Open: 0 (see `bugs.md`): none.
+- Ticketed: BUG-002 (T01.11), BUG-004 (T01.11), BUG-005 (T01.12), BUG-006 (T01.12), BUG-007 (T04.01), BUG-008 (T07.11), BUG-009 (T01.11), BUG-011 (T01.11), BUG-012 (T02.10), BUG-013 (T02.10), BUG-015 (T07.11), BUG-016 (T07.11), BUG-017 (T03.15), BUG-020 (T02.11), BUG-021 (T02.11), BUG-022 (T05.09), BUG-024 (T07.11), BUG-026 (T03.15), BUG-027 (T03.16), BUG-028 (T03.16).
+- Merged into a ticket: BUG-003 (T01.11), BUG-010 (T04.01), BUG-023 (T06.01), BUG-025 (T04.01), BUG-029 (T08.03), BUG-030 (T08.03).
+- Fixed: BUG-018 (T03.13), BUG-019 (T02.09). Won't fix: BUG-001, BUG-014.
 
 ## E01 · Foundations: tooling and local runtime
 
@@ -48,6 +55,9 @@ Questions and requests:
 | [T01.08](epics/E01-foundations-runtime/T01.08-claude-cli-helper.md) | One helper for `claude -p` calls, with timeouts and a cost log | done | 1 | T01.06, T01.07 | 2026-10-25 |
 | [T01.09](epics/E01-foundations-runtime/T01.09-atomic-write-retry-budget.md) | Atomic-write retry budget and host test fixes (green npm test on Windows) | done | 0 | T01.05 | 2026-10-20 |
 | [T01.10](epics/E01-foundations-runtime/T01.10-perf-tests-out-of-npm-test.md) | Timing budgets run in `npm run perf`, not in `npm test` | done | 0 | T01.01 | 2026-10-21 |
+| [T01.11](epics/E01-foundations-runtime/T01.11-tooling-hygiene.md) | Tooling hygiene: shots stays on localhost, sandbox folders under test-results, real DST and median in tests | in-progress | 0 | T05.09 | 2026-10-26 |
+| [T01.12](epics/E01-foundations-runtime/T01.12-npm-start-robustness.md) | `npm start` survives a vanished static file and refuses a bad CC_PORT clearly | in-code-review | 0 | — | 2026-10-26 |
+| [T01.13](epics/E01-foundations-runtime/T01.13-windows-test-flakiness.md) | Steady test runs on a busy Windows machine: perf re-measure on a miss, cleanup retries, process-test timeouts | todo | 0 | T01.11 | 2026-10-26 |
 
 ## E02 · Data: the store, commands and live updates
 
@@ -62,6 +72,8 @@ Questions and requests:
 | [T02.07](epics/E02-data-store/T02.07-selectors-and-counts.md) | Counts and selectors that agree everywhere | done | 0 | T02.01 | 2026-10-20 |
 | [T02.08](epics/E02-data-store/T02.08-fixture-stores.md) | Named fixture stores for the engineer and QA | done | 0 | T02.03, T01.07 | 2026-10-25 |
 | [T02.09](epics/E02-data-store/T02.09-undo-delete-into-archived.md) | Undo of a task delete works even if its project was archived meanwhile | done | 0 | T02.05 | 2026-10-25 |
+| [T02.10](epics/E02-data-store/T02.10-store-file-robustness.md) | The store opens a file saved with a BOM and cleans up temp files left by a killed save | in-progress | 0 | — | 2026-10-26 |
+| [T02.11](epics/E02-data-store/T02.11-pending-delete-edge-cases.md) | Pending project deletes keep task ids unique and `deletedFolders` honest | todo | 0 | — | 2026-10-26 |
 
 ## E03 · Design system port
 
@@ -74,13 +86,15 @@ Questions and requests:
 | [T03.05](epics/E03-design-system-port/T03.05-molecules-2.md) | Molecules: StatTile, StatusBar, MeetingRow, DueRow, EmptyState, CommandTrigger | done | 0 | T03.04 | 2026-10-25 |
 | [T03.06](epics/E03-design-system-port/T03.06-molecules-3.md) | Molecules: TaskCard, ChatMessage, Toast | done | 0 | T03.04 | 2026-10-25 |
 | [T03.07](epics/E03-design-system-port/T03.07-organisms-1.md) | Organisms: Sidebar, PageHeader, ProjectCard, Banner | done | 0 | T03.05 | 2026-10-26 |
-| [T03.08](epics/E03-design-system-port/T03.08-organisms-board.md) | Organisms: BoardColumn and Board | in-code-review | 0 | T03.06, T03.12 | 2026-10-26 |
+| [T03.08](epics/E03-design-system-port/T03.08-organisms-board.md) | Organisms: BoardColumn and Board | done | 0 | T03.06, T03.12 | 2026-10-26 |
 | [T03.09](epics/E03-design-system-port/T03.09-organisms-panels.md) | Organisms: AgendaPanel, AttentionPanel, ClaudeWorkingPanel, ChatPanel, ClientNotes | done | 1 | T03.05, T03.06 | 2026-10-26 |
-| [T03.10](epics/E03-design-system-port/T03.10-organisms-overlays-shell.md) | Organisms and template: Dialog, Drawer, AppShell | todo | 0 | T03.07 | 2026-10-19 |
+| [T03.10](epics/E03-design-system-port/T03.10-organisms-overlays-shell.md) | Organisms and template: Dialog, Drawer, AppShell | in-progress | 1 | T03.07 | 2026-10-26 |
 | [T03.11](epics/E03-design-system-port/T03.11-label-in-name-navitem-tabs.md) | Label in Name for NavItem and Tabs (design system 1792945762-258b) | done | 0 | T03.05 | 2026-10-25 |
 | [T03.12](epics/E03-design-system-port/T03.12-menu-placement.md) | Menu placement: render outside clipping ancestors, flip and stay inside the viewport | done | 0 | T03.06 | 2026-10-26 |
 | [T03.13](epics/E03-design-system-port/T03.13-tr006-atoms-and-forms.md) | Port TR-006 fixes: Tag, Button, Swatch, Select, DateInput, Segmented, Field/Combobox | done | 0 | T03.03, T03.04 | 2026-10-25 |
 | [T03.14](epics/E03-design-system-port/T03.14-tr006-rows-cards-chat.md) | Port TR-006 fixes: DueRow, MeetingRow, TaskCard, ChatMessage | done | 0 | T03.05, T03.06 | 2026-10-26 |
+| [T03.15](epics/E03-design-system-port/T03.15-qa-fixes-combobox-chatpanel.md) | Port fixes from QA: Combobox list is not a tab stop; ChatPanel ignores the Enter that ends an IME composition | in-qa | 0 | — | 2026-10-26 |
+| [T03.16](epics/E03-design-system-port/T03.16-tr008-tr009-chatmessage-attentionpanel.md) | Port TR-008 and TR-009: "Your message with code" and no AttentionPanel aside while loading | in-progress | 0 | — | 2026-10-26 |
 
 ## E04 · App shell, navigation and toasts
 
@@ -95,25 +109,25 @@ Questions and requests:
 | Ticket | Title | Status | Rounds | Depends on | Updated |
 | --- | --- | --- | --- | --- | --- |
 | [T05.01](epics/E05-projects/T05.01-project-import.md) | Import projects from the folders Claude has worked in | done | 1 | T02.05, T01.07 | 2026-10-26 |
-| [T05.02](epics/E05-projects/T05.02-project-board-page.md) | Project board page (without drag yet) | todo | 0 | T04.01, T03.08, T05.01 | 2026-10-19 |
+| [T05.02](epics/E05-projects/T05.02-project-board-page.md) | Project board page (without drag yet) | todo | 0 | T04.01, T03.08, T05.01 | 2026-10-26 |
 | [T05.03](epics/E05-projects/T05.03-new-project-dialog.md) | New project dialog | todo | 0 | T05.01, T05.09, T04.02, T03.10 | 2026-10-26 |
 | [T05.04](epics/E05-projects/T05.04-native-folder-picker.md) | Native Windows folder dialog for Browse | todo | 0 | T05.03 | 2026-10-19 |
 | [T05.05](epics/E05-projects/T05.05-claude-md-editor.md) | Context tab: the CLAUDE.md editor | todo | 0 | T05.02, T04.02 | 2026-10-19 |
 | [T05.06](epics/E05-projects/T05.06-context-side-cards.md) | Context tab: Folder, Project and Background runs cards | todo | 0 | T05.05, T01.06 | 2026-10-19 |
-| [T05.07](epics/E05-projects/T05.07-archive-unarchive.md) | Archive and unarchive a project | todo | 0 | T05.06 | 2026-10-19 |
+| [T05.07](epics/E05-projects/T05.07-archive-unarchive.md) | Archive and unarchive a project | todo | 0 | T05.06 | 2026-10-26 |
 | [T05.08](epics/E05-projects/T05.08-delete-project.md) | Delete a project with Undo | todo | 0 | T05.06 | 2026-10-19 |
-| [T05.09](epics/E05-projects/T05.09-data-folder-never-a-project.md) | The app's data folder is never a project, in any spelling, on every path (BUG-022) | in-code-review | 0 | T05.01 | 2026-10-26 |
+| [T05.09](epics/E05-projects/T05.09-data-folder-never-a-project.md) | The app's data folder is never a project, in any spelling, on every path (BUG-022) | done | 0 | T05.01 | 2026-10-26 |
 
 ## E06 · Tasks and boards: add, drag, move, drawer, General tasks, Due dates
 
 | Ticket | Title | Status | Rounds | Depends on | Updated |
 | --- | --- | --- | --- | --- | --- |
 | [T06.01](epics/E06-tasks-boards/T06.01-add-task-dialog.md) | Add task dialog | todo | 0 | T05.02, T04.02 | 2026-10-19 |
-| [T06.02](epics/E06-tasks-boards/T06.02-drag-layer.md) | Drag and drop on boards (hard requirement) | todo | 0 | T05.02, T02.04, T03.12 | 2026-10-19 |
-| [T06.03](epics/E06-tasks-boards/T06.03-grip-move-menu.md) | Move menu on the card grip | todo | 0 | T06.02 | 2026-10-19 |
-| [T06.04](epics/E06-tasks-boards/T06.04-task-drawer-shell.md) | Task drawer: header, title, details and fields | todo | 0 | T06.01 | 2026-10-19 |
+| [T06.02](epics/E06-tasks-boards/T06.02-drag-layer.md) | Drag and drop on boards (hard requirement) | todo | 0 | T05.02, T02.04, T03.12 | 2026-10-26 |
+| [T06.03](epics/E06-tasks-boards/T06.03-grip-move-menu.md) | Move menu on the card grip | todo | 0 | T06.02 | 2026-10-26 |
+| [T06.04](epics/E06-tasks-boards/T06.04-task-drawer-shell.md) | Task drawer: header, title, details and fields | todo | 0 | T06.01 | 2026-10-26 |
 | [T06.05](epics/E06-tasks-boards/T06.05-drawer-history-delete.md) | Task drawer: History and Delete task with Undo | todo | 0 | T06.04 | 2026-10-19 |
-| [T06.06](epics/E06-tasks-boards/T06.06-general-tasks-page.md) | General tasks page | todo | 0 | T06.02, T06.04 | 2026-10-19 |
+| [T06.06](epics/E06-tasks-boards/T06.06-general-tasks-page.md) | General tasks page | todo | 0 | T06.02, T06.04 | 2026-10-26 |
 | [T06.07](epics/E06-tasks-boards/T06.07-due-dates-page.md) | Due dates page | todo | 0 | T06.04, T02.07 | 2026-10-19 |
 
 ## E07 · Claude sessions: start, follow, respond (the core)
@@ -123,20 +137,22 @@ Questions and requests:
 | [T07.01](epics/E07-claude-sessions/T07.01-transcript-and-status.md) | Read transcripts and map them to a status | done | 2 | T01.07, T02.01 | 2026-10-21 |
 | [T07.02](epics/E07-claude-sessions/T07.02-desktop-records-and-linker.md) | Desktop session records, the live registry and session linking | done | 0 | T07.01 | 2026-10-25 |
 | [T07.03](epics/E07-claude-sessions/T07.03-session-follower.md) | The follower: keep every linked task in step with Claude | done | 0 | T07.02, T02.06, T01.10 | 2026-10-26 |
-| [T07.04](epics/E07-claude-sessions/T07.04-start-in-claude-desktop.md) | Start in Claude (desktop app), with launch pending and Try again | todo | 0 | T07.03, T06.04, T01.06 | 2026-10-19 |
+| [T07.04](epics/E07-claude-sessions/T07.04-start-in-claude-desktop.md) | Start in Claude (desktop app), with launch pending and Try again | todo | 0 | T07.03, T06.04, T01.06 | 2026-10-26 |
 | [T07.05](epics/E07-claude-sessions/T07.05-more-options-and-background.md) | More options dialog, background runs and Stop | todo | 0 | T07.04 | 2026-10-19 |
-| [T07.06](epics/E07-claude-sessions/T07.06-respond-and-open.md) | Respond, the reply box and Open in Claude | todo | 0 | T07.05 | 2026-10-19 |
+| [T07.06](epics/E07-claude-sessions/T07.06-respond-and-open.md) | Respond, the reply box and Open in Claude | todo | 0 | T07.05 | 2026-10-26 |
 | [T07.07](epics/E07-claude-sessions/T07.07-drawer-conversation-and-live-banner.md) | Drawer: the conversation, the live banner and session details | todo | 0 | T07.06 | 2026-10-19 |
-| [T07.08](epics/E07-claude-sessions/T07.08-card-live-states-and-pulse.md) | Live lines on cards and the pulse-on-change rule | todo | 0 | T07.03, T06.02 | 2026-10-25 |
+| [T07.08](epics/E07-claude-sessions/T07.08-card-live-states-and-pulse.md) | Live lines on cards and the pulse-on-change rule | todo | 0 | T07.03, T06.02 | 2026-10-26 |
 | [T07.09](epics/E07-claude-sessions/T07.09-archive-delete-stop-runs.md) | Archiving and deleting stop background runs | todo | 0 | T07.05, T05.07, T05.08 | 2026-10-19 |
 | [T07.10](epics/E07-claude-sessions/T07.10-question-toasts-and-notifications.md) | Question and finished toasts; Windows notifications | todo | 0 | T07.06, T04.02 | 2026-10-19 |
+| [T07.11](epics/E07-claude-sessions/T07.11-status-registry-edge-cases.md) | Question detection and session parsing edge cases (inline fences, full-width ?, null registry file, missing start time) | in-qa | 0 | — | 2026-10-26 |
 
 ## E08 · General-task conversations with Claude
 
 | Ticket | Title | Status | Rounds | Depends on | Updated |
 | --- | --- | --- | --- | --- | --- |
-| [T08.01](epics/E08-general-conversations/T08.01-conversation-backend.md) | Conversation backend for general tasks | in-progress | 0 | T07.01, T02.06, T01.08 | 2026-10-26 |
+| [T08.01](epics/E08-general-conversations/T08.01-conversation-backend.md) | Conversation backend for general tasks | in-review | 0 | T07.01, T02.06, T01.08 | 2026-10-26 |
 | [T08.02](epics/E08-general-conversations/T08.02-general-drawer-chat.md) | Drawer chat for general tasks | todo | 0 | T08.01, T06.04, T03.09 | 2026-10-19 |
+| [T08.03](epics/E08-general-conversations/T08.03-conversation-hardening.md) | Conversation backend hardening: general tasks only, no unhandled rejection, no duplicate after a retry | todo | 0 | T08.01 | 2026-10-26 |
 
 ## E09 · Home
 
@@ -164,7 +180,7 @@ Questions and requests:
 | --- | --- | --- | --- | --- | --- |
 | [T11.01](epics/E11-command-bar/T11.01-command-parser.md) | Command parser: plain English to one proposed action | done | 0 | T01.08, T02.06 | 2026-10-26 |
 | [T11.02](epics/E11-command-bar/T11.02-command-bar-ui.md) | Command bar UI and performing the actions | todo | 0 | T11.01, T11.03, T06.01, T07.04, T08.02, T10.03, T09.01 | 2026-10-26 |
-| [T11.03](epics/E11-command-bar/T11.03-archived-marker-id.md) | Command parser: the archived marker carries the project's id and fires on a named archived project | in-code-review | 0 | T11.01 | 2026-10-26 |
+| [T11.03](epics/E11-command-bar/T11.03-archived-marker-id.md) | Command parser: the archived marker carries the project's id and fires on a named archived project | done | 1 | T11.01 | 2026-10-26 |
 
 ## E12 · Settings and Claude Code hooks
 
@@ -182,7 +198,7 @@ Questions and requests:
 | Ticket | Title | Status | Rounds | Depends on | Updated |
 | --- | --- | --- | --- | --- | --- |
 | [T13.01](epics/E13-quality-release/T13.01-performance-500.md) | Performance with 500 tasks and 50 projects | todo | 0 | T06.06, T06.07, T09.02, T01.10 | 2026-10-19 |
-| [T13.02](epics/E13-quality-release/T13.02-accessibility-sweep.md) | Accessibility sweep of every page | todo | 0 | T09.05, T10.05, T11.02, T12.05, T05.08, T07.09 | 2026-10-19 |
+| [T13.02](epics/E13-quality-release/T13.02-accessibility-sweep.md) | Accessibility sweep of every page | todo | 0 | T09.05, T10.05, T11.02, T12.05, T05.08, T07.09 | 2026-10-26 |
 | [T13.03](epics/E13-quality-release/T13.03-terminal-window-focus.md) | Bring a running terminal session to the front (SHOULD) | todo | 0 | T07.06 | 2026-10-19 |
 | [T13.04](epics/E13-quality-release/T13.04-end-to-end-real-claude.md) | End-to-end check with the real Claude desktop app | todo | 0 | T07.10, T12.05, T09.02 | 2026-10-19 |
 | [T13.05](epics/E13-quality-release/T13.05-release-and-cleanup.md) | Release: daily use, README and POC cleanup | todo | 0 | T13.01, T13.02, T13.04 | 2026-10-19 |

@@ -36,3 +36,9 @@
 
 ## 2026-10-26 · TR-007
 - Docs only, no bundle change: ProjectCard link name is its visible text in order ("name folder summary"), status bar aria-hidden (WCAG 2.5.3, as TR-005). ChatPanel log is focusable (tabIndex 0); Enter sends, Shift+Enter adds a line, Enter during IME composition ignored (Q-029). Files: handoff/components.md, design/system ProjectCard and ChatPanel READMEs.
+
+## 2026-10-26 · TR-008, TR-009, TR-010
+- F-105 (TR-008): ChatMessage code region is named "Your message with code; use arrow keys to scroll" for `you`, "‹sender›'s message…" otherwise. The always-on tab stop stays (WCAG 2.1.1; the region can scroll).
+- F-106 (TR-009): AttentionPanel shows no text beside the heading while `loading` (the skeleton is the status); "Nothing needs you" only once the answer is known (WCAG 4.1.3 / Nielsen 1).
+- F-107 (TR-010): Combobox listbox is `tabIndex={-1}`; focus stays in the input (ARIA 1.2).
+- Files: design/system bundle.js, ChatMessage, AttentionPanel and Combobox READMEs, handoff/components.md; canvas ds/cc copy refreshed (also closes handoff open item 13). Design system 1793050119-adb8, canvas 1793050199-53c8. Checked by server-rendering; axe not run.

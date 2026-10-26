@@ -1,6 +1,6 @@
 # E02 · Data: the store, commands and live updates
 
-Status: done
+Status: in-progress
 
 ## Goal
 All of Command Center's data lives in one versioned JSON file owned by the server, changed only through typed commands that can't overwrite newer data, and pushed live to every tab.
@@ -23,3 +23,5 @@ All of Command Center's data lives in one versioned JSON file owned by the serve
 | [T02.07](T02.07-selectors-and-counts.md) | Counts and selectors that agree everywhere | T02.01 | agent | S | yes |
 | [T02.08](T02.08-fixture-stores.md) | Named fixture stores for the engineer and QA | T02.03, T01.07 | agent | S | no |
 | [T02.09](T02.09-undo-delete-into-archived.md) | Undo of a task delete works even if its project was archived meanwhile | T02.05 | agent | S | yes |
+| [T02.10](T02.10-store-file-robustness.md) | The store opens a file saved with a BOM and cleans up temp files left by a killed save | — | agent | S | yes |
+| [T02.11](T02.11-pending-delete-edge-cases.md) | Pending project deletes keep task ids unique and `deletedFolders` honest | — | agent | S | yes |

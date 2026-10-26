@@ -38,6 +38,8 @@ import { Tabs, type TabsProps } from './molecules/Tabs'
 import { TaskCard, type TaskCardProps } from './molecules/TaskCard'
 import { Toast, type ToastProps } from './molecules/Toast'
 import { Banner, type BannerProps } from './organisms/Banner'
+import { Board, type BoardProps } from './organisms/Board'
+import { BoardColumn, type BoardColumnProps } from './organisms/BoardColumn'
 import { PageHeader, type PageHeaderProps } from './organisms/PageHeader'
 import { ProjectCard, type ProjectCardProps } from './organisms/ProjectCard'
 import { Sidebar, type SidebarProject, type SidebarProps } from './organisms/Sidebar'
@@ -95,6 +97,8 @@ same<Same<SidebarProps, DS.SidebarProps>>()
 same<Same<PageHeaderProps, DS.PageHeaderProps>>()
 same<Same<ProjectCardProps, DS.ProjectCardProps>>()
 same<Same<BannerProps, DS.BannerProps>>()
+same<Same<BoardColumnProps, DS.BoardColumnProps>>()
+same<Same<BoardProps, DS.BoardProps>>()
 same<Same<AgendaPanelProps, DS.AgendaPanelProps>>()
 same<Same<AttentionItem, DS.AttentionItem>>()
 same<Same<AttentionPanelProps, DS.AttentionPanelProps>>()
@@ -254,6 +258,11 @@ const organismSamples = {
     title: 'Playground', color: 'green', faded: true, crumbs: [{ label: 'Home', href: '/' }, { label: 'Playground' }], eyebrow: 'Project', meta: 'Saved', actions: 'Add task', size: 'xl', className: 'x',
   } satisfies DS.PageHeaderProps,
   projectCard: { name: 'Playground', color: 'green', path: 'Documents\\playground', fullPath: 'C:\\Documents\\playground', counts: { progress: 1, review: 4 }, hadTasks: true, summary: '1 in progress', href: '/p/playground', loading: false, className: 'x' } satisfies DS.ProjectCardProps,
+  boardColumn: { status: 'done', count: 2, children: 'Cards', addable: true, onAdd: () => {}, addLabel: 'Add task to Playground', empty: 'Nothing yet', olderCount: 3, olderOpen: true, onShowOlder: () => {}, dropTarget: true, loading: false, readOnly: false, className: 'x' } satisfies DS.BoardColumnProps,
+  board: {
+    columns: [{ status: 'pending', tasks: [{ id: 'a', title: 'Alpha' }, { id: 'b', title: 'Bravo' }], olderCount: 1, olderOpen: false, onShowOlder: () => {}, dropTarget: true }, { status: 'done', tasks: [] }],
+    onOpenTask: () => {}, onTaskAction: () => {}, onMove: () => {}, onAdd: () => {}, addLabel: 'Add task to Playground', empty: 'No tasks yet', loading: false, readOnly: false, className: 'x',
+  } satisfies DS.BoardProps,
   banner: { title: 'Archived.', children: 'Read-only.', tone: 'accent', icon: 'archive', action: 'Unarchive project', urgent: false, onClose: () => {}, closeLabel: 'Close notice', className: 'x' } satisfies DS.BannerProps,
 }
 
@@ -264,9 +273,11 @@ test('T03.07 the sample props from index.d.ts render through the ported organism
       createElement(PageHeader, organismSamples.pageHeader),
       createElement(ProjectCard, organismSamples.projectCard),
       createElement(Banner, organismSamples.banner),
+      createElement(BoardColumn, organismSamples.boardColumn),
+      createElement(Board, organismSamples.board),
     ),
   )
-  for (const cls of ['aria-label="Main"', 'aria-expanded="true"', 'cc-nav__meta--danger', 'cc-side__ok', 'aria-label="Breadcrumb"', 'aria-current="page"', 'display-xl', 'cc-head__title--faded', 'cc-proj', 'cc-proj__path', 'cc-banner--accent', 'aria-label="Close notice"']) {
+  for (const cls of ['aria-label="Main"', 'aria-expanded="true"', 'cc-nav__meta--danger', 'cc-side__ok', 'aria-label="Breadcrumb"', 'aria-current="page"', 'display-xl', 'cc-head__title--faded', 'cc-proj', 'cc-proj__path', 'cc-banner--accent', 'aria-label="Close notice"', 'cc-lane--target', 'aria-label="Done, 2 tasks"', 'Hide older (3)', 'cc-board', 'aria-label="Pending, 2 tasks"']) {
     expect(html).toContain(cls)
   }
 })

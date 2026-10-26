@@ -1,4 +1,4 @@
-import { mkdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import type { Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
@@ -116,5 +116,58 @@ describe('GET /api/folders/suggestions', () => {
       { folder: dirs.Newer, name: 'Newer', lastActivityAt: 3_000_000 },
       { folder: dirs.Older, name: 'Older', lastActivityAt: 1_000_000 },
     ])
+  })
+})
+
+/** The real classifier refuses everything under %TEMP%, so these folders live under the working folder. */
+describe('the data folder is never a project (BUG-022)', () => {
+  let outside = ''
+  beforeEach(() => {
+    outside = mkdtempSync(path.join(process.cwd(), '.T05.09-'))
+  })
+  // The server must stop writing before its data folder goes, so it is closed here, ahead of the outer hook.
+  afterEach(async () => {
+    await new Promise((resolve) => (server?.closeAllConnections(), server ? server.close(resolve) : resolve(undefined)))
+    await app?.close()
+    server = app = undefined
+    rmSync(outside, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 })
+  })
+
+  async function startReal(ccData: string) {
+    const holder = { port: 0 }
+    app = createApp({ dataDir: ccData, port: () => holder.port, env: { ...process.env, CC_CLAUDE_HOME: claudeHome, CC_CLAUDE_DESKTOP: path.join(root, 'no-desktop') } })
+    server = createServer(app)
+    await new Promise<void>((resolve) => server!.listen(0, '127.0.0.1', resolve))
+    holder.port = (server.address() as AddressInfo).port
+    const origin = `http://127.0.0.1:${holder.port}`
+    const post = async (url: string, body: unknown) => {
+      const res = await fetch(`${origin}${url}`, { method: 'POST', headers: { 'content-type': 'application/json', origin }, body: JSON.stringify(body) })
+      return { status: res.status, body: await res.json() }
+    }
+    return {
+      check: (folderPath: string) => post('/api/folders/check', { folder: folderPath }),
+      create: (folderPath: string, name = 'X') => post('/api/commands', { type: 'project.create', payload: { name, color: 'cobalt', folder: folderPath } }),
+    }
+  }
+
+  it('T05.09 folders/check names the data folder notProject temp in both spellings (AC 4)', async () => {
+    const real = path.join(outside, 'data')
+    const link = path.join(outside, 'link')
+    mkdirSync(real)
+    symlinkSync(real, link, 'junction')
+    const api = await startReal(link)
+    expect((await api.check(real)).body).toMatchObject({ ok: true, notProject: 'temp' })
+    expect((await api.check(link)).body).toMatchObject({ ok: true, notProject: 'temp' })
+  })
+
+  it('T05.09 a missing CC_DATA folder: the first command does not throw, and the refusal holds once the store created it (AC 7)', async () => {
+    const data = path.join(outside, 'data')
+    const other = path.join(outside, 'data-other')
+    mkdirSync(other)
+    const api = await startReal(data)
+    expect(existsSync(data)).toBe(false)
+    expect((await api.create(other)).status).toBe(200)
+    expect(existsSync(data)).toBe(true)
+    expect(await api.create(data)).toMatchObject({ status: 400, body: { error: 'Pick a project folder, not a temporary folder.' } })
   })
 })

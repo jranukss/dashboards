@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, realpathSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, realpathSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -99,6 +99,15 @@ describe('the project import', () => {
       mkdirSync(dir, { recursive: true })
       transcript(dir)
     }
+    await importer().run()
+    expect(projects()).toEqual([])
+  })
+
+  it('T05.09 a transcript in the data folder, in any spelling, makes no project (AC 5)', async () => {
+    const link = path.join(root, 'data-link')
+    mkdirSync(dataDir, { recursive: true })
+    symlinkSync(dataDir, link, 'junction')
+    for (const dir of [dataDir, link, path.join(dataDir, 'backups')]) transcript(dir)
     await importer().run()
     expect(projects()).toEqual([])
   })

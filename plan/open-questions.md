@@ -42,3 +42,13 @@ All questions so far (TQ-001 to TQ-003) were answered by Juan on 2026-10-19; not
   B. Keep it, and add a demo data mode so the artifact still works. That takes extra work and goes against "no sample data" (R-DATA-8).
 - Recommendation: A. The canvas replaced the prototype as the place to iterate on the UI.
 - Status: answered 2026-10-19: **A** (T13.05 removes the single-file build).
+
+### TQ-004 · Can Juan keep talking to Claude in a general task's conversation after the task moves into a project? [non-blocking]
+- Affects: T08.02, T08.03, product/flows/general-task-conversation.md AC 4
+- Why it matters: the product says the conversation "stays with" the task, but not whether it stays usable. A project task otherwise talks to Claude through a session in the project folder (E07), so the drawer could show two ways to talk to Claude.
+- Options:
+  A. Keep it usable: the drawer shows the conversation with its composer; Start in Claude (E07) is offered as for any project task. Trade-off: two Claude threads on one card.
+  B. Read-only after the move: the conversation shows, the composer is replaced by Continue in terminal. Trade-off: one more state to design.
+  C. Ask the product owner and ux-designer to specify it.
+- Recommendation: A, because it is what "stays with it" most plainly means and needs no new design; starting a new conversation on a project task is refused either way (T08.03).
+- Status: answered 2026-10-26 by Juan: **A** (the conversation stays usable after the move; composer stays; Start in Claude is offered as for any project task). Landed in T08.02 (Scope, AC 5) and T08.03

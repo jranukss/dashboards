@@ -16,6 +16,16 @@ export interface ModalLayerProps {
   children: ReactNode
 }
 
+/** Not hidden, inert or `display: none` (itself or an ancestor inside the panel), so a hidden last control cannot break the wrap. */
+function rendered(el: HTMLElement, panel: HTMLElement) {
+  for (let node: HTMLElement | null = el; node; node = node === panel ? null : node.parentElement) {
+    if (node.hidden || node.hasAttribute('inert')) return false
+    const style = getComputedStyle(node)
+    if (style.display === 'none' || (node === el && style.visibility === 'hidden')) return false
+  }
+  return true
+}
+
 function pickInitial(panel: HTMLElement, mode: InitialFocus): HTMLElement | null {
   if (mode === 'title') return panel.querySelector<HTMLElement>('h2[tabindex="-1"]')
   const foot = Array.from(panel.querySelectorAll<HTMLElement>('.cc-dialog__foot :is(button:not(:disabled), a[href])'))
@@ -55,7 +65,9 @@ export function ModalLayer({ scrimClassName, initialFocus, keepTyped, onClose, c
     }
     const panel = scrim.current?.firstElementChild
     if (e.key !== 'Tab' || !(panel instanceof HTMLElement)) return
-    const items = Array.from(panel.querySelectorAll<HTMLElement>(focusable))
+    // Sorted into document order: a selector list is not guaranteed to come back in it.
+    const items = Array.from(panel.querySelectorAll<HTMLElement>(focusable)).filter((el) => rendered(el, panel))
+      .sort((x, y) => (x.compareDocumentPosition(y) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1))
     const active = document.activeElement
     if (items.length === 0) {
       e.preventDefault()

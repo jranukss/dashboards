@@ -88,4 +88,6 @@ test('T03.10 AppShell theme pins the subtree, and there is no sidebar wrapper wi
   const { container } = render(<AppShell theme="dark">Page</AppShell>)
   expect(container.firstElementChild).toHaveAttribute('data-theme', 'dark')
   expect(document.getElementById('cc-shell-side')).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Menu' })).toBeNull()
+  expect(document.querySelector('[aria-controls]')).toBeNull()
 })

@@ -44,11 +44,11 @@ export function AppShell({ sidebar, children, banner, theme, title, menuOpen, on
     <div className={cx('cc-root', 'cc-shell', open && 'cc-shell--menu', className)} data-theme={theme} onKeyDown={onKeyDown}>
       <a href="#cc-main" className="cc-skip cc-focus" onClick={skip}>Skip to content</a>
       <header ref={top} className="cc-shell__top">
-        <IconButton icon={open ? 'close' : 'menu'} label="Menu" variant="ghost" aria-expanded={open ? 'true' : 'false'} aria-controls="cc-shell-side" onClick={() => set(!open)} />
+        {sidebar ? <IconButton icon={open ? 'close' : 'menu'} label="Menu" variant="ghost" aria-expanded={open ? 'true' : 'false'} aria-controls="cc-shell-side" onClick={() => set(!open)} /> : null}
         <span className="cc-side__name">{title || 'Command Center'}</span>
       </header>
       {sidebar ? <div id="cc-shell-side" className="cc-shell__side">{sidebar}</div> : null}
-      {open ? <div className="cc-shell__scrim" aria-hidden="true" onClick={() => set(false)} /> : null}
+      {open && sidebar ? <div className="cc-shell__scrim" aria-hidden="true" onClick={() => set(false)} /> : null}
       <main id="cc-main" tabIndex={-1} className="cc-shell__main">
         {banner ?? null}
         {children}
