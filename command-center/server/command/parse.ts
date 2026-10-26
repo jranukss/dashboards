@@ -4,7 +4,7 @@
  * checked against it, so a made-up or archived project never reaches the client.
  */
 import { isoDate, isIsoDate } from '../../shared/dates.ts'
-import type { Store } from '../../shared/model.ts'
+import type { Project, Store } from '../../shared/model.ts'
 import { printJson } from '../claude/cli.ts'
 import type { ClaudeContext } from '../claude/cli.ts'
 import { ACTIONS, COMMAND_SCHEMA, MAX_CANDIDATES, MAX_TITLE_CHARS, PAGES, STATUSES } from './schema.ts'
@@ -98,7 +98,36 @@ export async function parseCommand(input: ParseInput, deps: ParseDeps): Promise<
   } catch (e) {
     return { result: 'unreachable', message: UNREACHABLE, reason: e instanceof Error ? e.message : undefined }
   }
-  return check(answer, deps.store)
+  const checked = check(answer, deps.store)
+  if (checked.result === 'proposal' && !needsProject(checked.proposal)) return checked
+  if (checked.result === 'proposal' || checked.result === 'not-understood') return namedArchived(input.text, deps.store) ?? checked
+  return checked
+}
+
+/** A proposal that is about a project but names none: Claude never sees archived projects, so it may have dropped one. */
+function needsProject(proposal: Proposal): boolean {
+  return proposal.action === 'add_task' && !proposal.projectId
+}
+
+const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+const mentions = (text: string, name: string) => new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegExp(name)}(?![\\p{L}\\p{N}])`, 'iu').test(text)
+
+/** An active project whose name contains the archived one and is also in the text: Juan named that one ("Old Site Redesign" vs "Old Site"). */
+function shadowedByActive(archived: Project, active: Project[], text: string): boolean {
+  const name = archived.name.toLowerCase()
+  return active.some((a) => a.name.length > archived.name.length && a.name.toLowerCase().includes(name) && mentions(text, a.name))
+}
+
+/**
+ * The archived project Juan's sentence names, if any (R-CMD-1): whole words, any letter case. When several match, the
+ * longest name wins (the most specific), and among projects sharing that name the most recently archived.
+ */
+function namedArchived(text: string, store: Store): ParseResult | undefined {
+  const active = store.projects.filter((p) => !p.closedAt)
+  const found = store.projects
+    .filter((p) => p.closedAt && mentions(text, p.name) && !shadowedByActive(p, active, text))
+    .sort((a, b) => b.name.length - a.name.length || (b.closedAt ?? 0) - (a.closedAt ?? 0))[0]
+  return found ? { result: 'archived', projectId: found.id, projectName: found.name } : undefined
 }
 
 const str = (v: unknown, max = MAX_TEXT_CHARS): string | undefined => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : undefined)
@@ -108,7 +137,7 @@ function projectRef(id: unknown, store: Store): { id?: string } | ParseResult {
   if (id === undefined || id === null || id === '') return {}
   const found = store.projects.find((p) => p.id === id)
   if (!found) return { result: 'not-understood' }
-  if (found.closedAt) return { result: 'archived', projectName: found.name }
+  if (found.closedAt) return { result: 'archived', projectId: found.id, projectName: found.name }
   return { id: found.id }
 }
 
