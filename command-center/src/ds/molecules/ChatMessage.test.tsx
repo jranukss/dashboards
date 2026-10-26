@@ -95,5 +95,23 @@ test('T03.14 ChatMessage scrollable forces the region for plain content; a plain
   expect(container.querySelector('.cc-msg__bubble')).not.toHaveAttribute('tabindex')
   expect(screen.queryByRole('region')).toBeNull()
   rerender(<ChatMessage from="you" scrollable>Hi</ChatMessage>)
-  expect(screen.getByRole('region', { name: "You's message with code; use arrow keys to scroll" })).toHaveAttribute('tabindex', '0')
+  expect(screen.getByRole('region', { name: 'Your message with code; use arrow keys to scroll' })).toHaveAttribute('tabindex', '0')
+})
+
+test('T03.16 a You code bubble is named Your message with code', () => {
+  render(<ChatMessage from="you"><pre><code>npm run verify</code></pre></ChatMessage>)
+  expect(screen.getByRole('region', { name: 'Your message with code; use arrow keys to scroll' })).toHaveAttribute('tabindex', '0')
+  expect(screen.queryByRole('region', { name: /You's/ })).toBeNull()
+  expect(screen.getByText('You')).toBeInTheDocument()
+})
+
+test("T03.16 Claude and Assistant code bubbles keep the sender's name", () => {
+  render(
+    <>
+      <ChatMessage from="claude"><pre><code>a</code></pre></ChatMessage>
+      <ChatMessage from="assistant"><pre><code>b</code></pre></ChatMessage>
+    </>,
+  )
+  expect(screen.getByRole('region', { name: "Claude's message with code; use arrow keys to scroll" })).toBeInTheDocument()
+  expect(screen.getByRole('region', { name: "Assistant's message with code; use arrow keys to scroll" })).toBeInTheDocument()
 })

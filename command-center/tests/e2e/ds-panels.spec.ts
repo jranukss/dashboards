@@ -58,6 +58,13 @@ test('T03.09 a ChatPanel code block wider than the bubble takes Tab and scrolls 
   expect(results.violations).toEqual([])
 })
 
+test('T03.16 the AttentionPanel Loading example has no text right of the heading', async ({ page }) => {
+  await open(page)
+  const loading = page.locator('#ds-attentionpanel section[aria-busy="true"]')
+  await expect(loading.locator('.cc-panel__aside')).toHaveText('')
+  await expect(loading).not.toContainText('Nothing needs you')
+})
+
 test('T03.09 AttentionPanel Show all expands a 2,000-character question and back', async ({ page }) => {
   await open(page)
   const panel = page.locator('#ds-attentionpanel section', { hasText: 'Decide the cut-over date' })
