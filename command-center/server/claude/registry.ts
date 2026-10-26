@@ -22,13 +22,14 @@ export async function readRegistry(home: string = claudeHome().path, alive: (pid
   const entries: RegistryEntry[] = []
   for (const name of await fs.readdir(dir).catch(() => [] as string[])) {
     if (!name.endsWith('.json')) continue
-    let raw: Record<string, unknown>
+    let raw: unknown
     try {
-      raw = JSON.parse(await fs.readFile(path.join(dir, name), 'utf8')) as Record<string, unknown>
+      raw = JSON.parse(await fs.readFile(path.join(dir, name), 'utf8'))
     } catch {
       continue
     }
-    const { pid, sessionId, cwd, status } = raw
+    if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) continue
+    const { pid, sessionId, cwd, status } = raw as Record<string, unknown>
     if (typeof pid !== 'number' || typeof sessionId !== 'string' || !sessionId || !alive(pid)) continue
     entries.push({ pid, sessionId, cwd: typeof cwd === 'string' ? cwd : undefined, status: status === 'busy' ? 'busy' : 'idle' })
   }

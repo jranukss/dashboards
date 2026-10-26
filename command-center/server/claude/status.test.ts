@@ -106,6 +106,24 @@ describe('deriveStatus rules', () => {
     expect(derive(ended('Output so far:\n```\nwhat?')).status).toBe('review')
   })
 
+  it('an inline ``` in prose does not hide a question', () => {
+    expect(derive(ended('Use ``` to fence. Did that work?')).status).toBe('waiting')
+  })
+
+  it('a ? inside a line-start fence is not a question, closed and unclosed', () => {
+    expect(derive(ended('Here is the code:\n```\nconst a = b ? c : d\n```\nDone.')).status).toBe('review')
+    expect(derive(ended('```\nopen fence with a ? inside')).status).toBe('review')
+    expect(derive(ended('  ~~~\nwhat ? why\n~~~\nDone.')).status).toBe('review')
+  })
+
+  it('a question right after a closing fence counts', () => {
+    expect(derive(ended('```\ncode\n```\nShall I go on?')).status).toBe('waiting')
+  })
+
+  it('a full-width question mark counts', () => {
+    expect(derive(ended('続けますか？')).status).toBe('waiting')
+  })
+
   it('a "?" only inside inline code is not a question', () => {
     expect(derive(ended('I changed the regex to `/colou?r/` and the tests pass.')).status).toBe('review')
   })
