@@ -25,6 +25,7 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 ## Waiting for Juan
 In review (approve, then the main thread merges `ticket/<id>` into `v1`):
 - [T08.01](epics/E08-general-conversations/T08.01-conversation-backend.md) Conversation backend for general tasks · ticket/T08.01
+- [T07.11](epics/E07-claude-sessions/T07.11-status-registry-edge-cases.md) Question detection and session parsing edge cases · ticket/T07.11
 
 Questions and requests:
 - Open questions: none (TQ-001 to TQ-004 answered; TQ-004 A on 2026-10-26).
