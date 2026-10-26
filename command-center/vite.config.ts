@@ -16,7 +16,8 @@ export default defineConfig(({ mode, isSsrBuild }) => ({
   define: {
     __CLAUDE_PROJECTS__: mode === 'single' && existsSync(snapshotFile) ? readFileSync(snapshotFile, 'utf8') : 'undefined',
   },
-  base: './',
+  // Absolute asset URLs, so a deep link such as /projects/x finds /assets/…; `--mode single` keeps './' until T13.05 removes it.
+  base: mode === 'single' ? './' : '/',
   // The server build (dist-server/) needs no copy of public/.
   build: { copyPublicDir: !isSsrBuild },
   // `npm run dev -- --port N` overrides CC_PORT. strictPort: a taken port fails instead of moving (one port per worktree).

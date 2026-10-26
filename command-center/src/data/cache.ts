@@ -55,6 +55,17 @@ const EMPTY: readonly never[] = []
 const laneKey = (projectId: string | undefined, status: Status) => `${projectId ?? 'general'}|${status}`
 const byName = (a: Project, b: Project) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' })
 
+/** Open task counts for the sidebar; a project without open tasks has no entry. */
+export interface OpenCounts {
+  general: number
+  byProject: Readonly<Record<string, number>>
+}
+
+export interface DueBadge {
+  count: number
+  overdue: boolean
+}
+
 interface ProjectLists {
   active: readonly Project[]
   archived: readonly Project[]
@@ -346,6 +357,36 @@ function createCache() {
     })
   }
 
+  /** Open (not Done) tasks per active project and in General tasks: the sidebar counts, equal to `openCount`. */
+  function openCounts(): OpenCounts {
+    return memo('open', () => {
+      const byProject: Record<string, number> = {}
+      let general = 0
+      for (const task of viewTasks.values()) {
+        if (task.status === 'done') continue
+        if (task.projectId === undefined) general++
+        else byProject[task.projectId] = (byProject[task.projectId] ?? 0) + 1
+      }
+      return { general, byProject }
+    })
+  }
+
+  /** Q-010: open tasks due on `today` (YYYY-MM-DD) or earlier, in General tasks and active projects; the same rule as `dueBadge`. */
+  function dueBadge(today: string): DueBadge {
+    return memo(`due|${today}`, () => {
+      const active = new Set(projectLists.active.map((p) => p.id))
+      let count = 0
+      let overdue = false
+      for (const task of viewTasks.values()) {
+        if (task.status === 'done' || task.due === undefined || task.due > today) continue
+        if (task.projectId !== undefined && !active.has(task.projectId)) continue
+        count++
+        if (task.due < today) overdue = true
+      }
+      return { count, overdue }
+    })
+  }
+
   return {
     // ---- for the hooks ----
     subscribe(listener: () => void) {
@@ -361,6 +402,8 @@ function createCache() {
       return status === 'done' && !showOlder ? recentOnly(lane) : lane
     },
     counts: countsOf,
+    openCounts,
+    dueBadge,
     connection: () => connection,
     loaded: () => loaded,
     /** Notebooks, settings, meta and the other top-level fields (everything but the two record lists). */
@@ -451,6 +494,15 @@ export const useLane = (scope: LaneScope, status: Status, { showOlder = false } 
 
 /** Tasks per status for a project, the general tasks or everything Home counts; the same numbers as `statusCounts`. */
 export const useCounts = (scope: Scope): Record<Status, number> => useRead(() => cache.counts(scope))
+
+/** Open tasks per active project and in General tasks (non-Done, any age). */
+export const useOpenCounts = (): OpenCounts => useRead(cache.openCounts)
+
+/** The Due dates badge for `today` (YYYY-MM-DD): how many open tasks are due by then, and whether any is late. */
+export const useDueBadge = (today: string): DueBadge => useRead(() => cache.dueBadge(today))
+
+/** Settings, notebooks and the other top-level fields (everything but the two record lists). */
+export const useFields = () => useRead(cache.fields)
 
 /** Whether the event stream is up. `unreachable` drives the banner and disables saving (T04.03). */
 export const useConnection = (): Connection => useRead(cache.connection)

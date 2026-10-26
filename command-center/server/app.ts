@@ -5,7 +5,6 @@
  *
  * - GET  /api/health        liveness check
  * - GET  /api/state         the v1 store, `{store, rev}` (server/store/, T02.02)
- * - GET/PUT /api/data       the app's data as one JSON file, <data>/store.json
  * - POST /api/chat          one turn of a general task's conversation (`claude -p`, read-only tools)
  * - POST /api/run           start Claude on a task in the project folder (background, desktop app or terminal)
  * - POST /api/reply         answer a background session (`claude -p --resume`)
@@ -530,7 +529,6 @@ export function createApp(config: AppConfig): App {
     },
     () => undefined,
   )
-  const storeFile = path.join(dataDir, 'store.json')
   const conversations = path.join(dataDir, 'conversations')
   const talking: Promise<Conversations> = opened.then((store) =>
     createConversations({
@@ -543,8 +541,6 @@ export function createApp(config: AppConfig): App {
     }),
   )
   talking.catch(() => {}) // `opened` reported why; the routes answer 500 from it
-  /** Version of store.json: its modification time. Empty when there is no file yet. */
-  const rev = () => (existsSync(storeFile) ? String(statSync(storeFile).mtimeMs) : '')
   const machine = createMachine(dataDir, host)
 
   const routes: Route[] = [
@@ -595,30 +591,6 @@ export function createApp(config: AppConfig): App {
     ...folderRoutes(ready),
 
     ...conversationRoutes(talking),
-
-    {
-      method: 'GET',
-      path: '/api/data',
-      handler: async ({ res }) => {
-        if (!existsSync(storeFile)) return send(res, 200, { data: null, rev: '' })
-        return send(res, 200, { data: JSON.parse(await fs.readFile(storeFile, 'utf8')), rev: rev() })
-      },
-    },
-
-    {
-      method: 'PUT',
-      path: '/api/data',
-      handler: async ({ res, body }) => {
-        // Optimistic concurrency: a tab saves on top of the version it loaded. If the file changed
-        // since (another tab, or an edit on disk), refuse and hand back the current data instead.
-        const { data, baseRev } = body as { data: unknown; baseRev: string }
-        if (rev() !== baseRev) return send(res, 409, { data: existsSync(storeFile) ? JSON.parse(await fs.readFile(storeFile, 'utf8')) : null, rev: rev() })
-        await fs.mkdir(dataDir, { recursive: true })
-        await fs.writeFile(storeFile + '.tmp', JSON.stringify(data, null, 1))
-        await fs.rename(storeFile + '.tmp', storeFile)
-        return send(res, 200, { rev: rev() })
-      },
-    },
 
     {
       method: 'POST',

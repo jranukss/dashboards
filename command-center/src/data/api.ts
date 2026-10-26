@@ -1,5 +1,6 @@
 /** The two calls the data layer makes to the local API (architecture §4). */
 import type { Command, CommandConflict, CommandResult } from '../../shared/commands.ts'
+import type { MachineReport } from '../../shared/machine.ts'
 import type { Store } from '../../shared/model.ts'
 
 /** What `POST /api/commands` answered, or `unreachable` when nothing did. */
@@ -32,4 +33,11 @@ export async function postCommand(command: Command, connId?: string): Promise<Co
   if (res.ok) return { kind: 'ok', result: body as CommandResult }
   if (res.status === 409) return { kind: 'conflict', conflict: body as CommandConflict }
   return { kind: 'refused', error: String(body?.error ?? `The server answered ${res.status}.`) }
+}
+
+/** `GET /api/machine`: what Command Center found on this computer (the sidebar's status lines). */
+export async function fetchMachine(): Promise<MachineReport> {
+  const res = await fetch('/api/machine')
+  if (!res.ok) throw new Error(`The server answered ${res.status}`)
+  return res.json()
 }

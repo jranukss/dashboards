@@ -53,21 +53,15 @@ describe('AppConfig', () => {
     }
   })
 
-  it('reads and writes the store in dataDir', async () => {
+  it('has no /api/data route: the browser cannot write the store (T04.01, BUG-007)', async () => {
     const dataDir = path.join(appRoot, 'custom-data')
     const server = await start({ appRoot, dataDir, port: 0 })
     try {
       const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
-      const { rev } = (await (await fetch(`${base}/api/data`)).json()) as { rev: string }
-      const put = await fetch(`${base}/api/data`, {
-        method: 'PUT',
-        headers: { origin: base, 'content-type': 'application/json' },
-        body: JSON.stringify({ data: { saved: true }, baseRev: rev }),
-      })
-      expect(put.status).toBe(200)
-      expect(await (await fetch(`${base}/api/data`)).json()).toMatchObject({ data: { saved: true } })
-      expect(existsSync(path.join(dataDir, 'store.json'))).toBe(true)
-      expect(existsSync(path.join(appRoot, 'data', 'store.json'))).toBe(false)
+      expect((await fetch(`${base}/api/data`)).status).toBe(404)
+      const put = await fetch(`${base}/api/data`, { method: 'PUT', headers: { origin: base, 'content-type': 'application/json' }, body: JSON.stringify({ data: { saved: true }, baseRev: '' }) })
+      expect(put.status).toBe(404)
+      expect(existsSync(path.join(dataDir, 'store.json'))).toBe(false)
     } finally {
       await new Promise((resolve) => server.close(resolve))
     }

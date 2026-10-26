@@ -72,41 +72,7 @@
   --color-project-teal: var(--project-teal);
 }
 
-/* Prototype palette, removed in T04.01. */
-@theme {
-  --color-app: #F4F5F7;
-  --color-line-2: #D5D8DF;
-  --color-accent-tint: #EEF2FD;
-  --color-pending-soft: #EEF0F3;
-  --color-pending-ink: #3D434F;
-  --color-progress-soft: #E3EBFF;
-  --color-progress-ink: #1F44B0;
-  --color-wait: #E07A12;
-  --color-wait-soft: #FFE9D1;
-  --color-wait-ink: #8A4300;
-  --color-wait-bg: #FFF6EC;
-  --color-wait-line: #F0B676;
-  --color-review-soft: #EFE6FF;
-  --color-review-ink: #5B2DB0;
-  --color-done-soft: #E1F3EA;
-  --color-done-ink: #1C6B45;
-}
-
 html, body, #root { height: 100%; }
-body { margin: 0; background: var(--color-app); color: var(--color-ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
 
 :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
-
-/* Prototype animations, removed in T04.01. The keyframes are poc-* so cc.css keeps its own cc-pulse. */
-@keyframes poc-pulse { 0%, 100% { box-shadow: 0 0 0 2px rgb(43 89 217 / 0.18); } 50% { box-shadow: 0 0 0 6px rgb(43 89 217 / 0.12); } }
-.cc-pulse { animation: poc-pulse 1.6s ease-in-out infinite; }
-@keyframes poc-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-.cc-in { animation: poc-in 0.22s ease-out both; }
-@keyframes poc-slide { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
-.cc-slide { animation: poc-slide 0.24s ease-out both; }
-@keyframes poc-flash { 0% { box-shadow: 0 0 0 0 rgb(224 122 18 / 0.5); } 100% { box-shadow: 0 0 0 10px rgb(224 122 18 / 0); } }
-.cc-flash { animation: poc-flash 1.2s ease-out 2; }
-
-@media (prefers-reduced-motion: reduce) {
-  .cc-pulse, .cc-in, .cc-slide, .cc-flash { animation: none; }
-}

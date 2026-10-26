@@ -57,3 +57,16 @@ test('T01.02 npm start loads the app', async ({ page }) => {
     await expect(page).toHaveTitle('Command Center')
   }
 })
+
+test('T04.01 deep link loads assets under npm start', async ({ page }) => {
+  const failed: string[] = []
+  const errors: string[] = []
+  page.on('response', (r) => r.status() >= 400 && failed.push(`${r.status()} ${r.url()}`))
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
+  const response = await page.goto(`${startURL}/projects/p-playground`)
+  expect(response?.status()).toBe(200)
+  await expect(page.getByRole('heading', { level: 1, name: 'Project board' })).toBeVisible()
+  await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible()
+  expect(failed).toEqual([])
+  expect(errors).toEqual([])
+})
