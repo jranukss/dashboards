@@ -330,3 +330,92 @@ test('T03.13 a Combobox in an invalid Field has aria-invalid and the error as it
   await expect(box).toHaveAttribute('aria-describedby', 'ds-cb-invalid-error')
   await expect(box).toHaveCSS('border-top-color', 'rgb(194, 51, 27)')
 })
+
+// T03.12: the Menu list is drawn on the body and placed from the button's rect.
+async function inside(page: Page, locator: ReturnType<Page['locator']>) {
+  const box = (await locator.boundingBox())!
+  const view = page.viewportSize()!
+  expect(box.x).toBeGreaterThanOrEqual(8 - 0.5)
+  expect(box.y).toBeGreaterThanOrEqual(8 - 0.5)
+  expect(box.x + box.width).toBeLessThanOrEqual(view.width - 8 + 0.5)
+  expect(box.y + box.height).toBeLessThanOrEqual(view.height - 8 + 0.5)
+}
+
+for (const size of [{ width: 1280, height: 500 }, { width: 360, height: 640 }]) {
+  test(`T03.12 a Menu near the bottom of a ${size.width}x${size.height} window opens fully inside it`, async ({ page }) => {
+    await page.setViewportSize(size)
+    await open(page)
+    const button = page.getByRole('button', { name: 'Menu in a scrolling container' })
+    await button.evaluate((el) => el.scrollIntoView({ block: 'end' }))
+    await button.click()
+    const list = page.getByRole('menu', { name: 'Menu in a scrolling container' })
+    await expect(list).toBeVisible()
+    await inside(page, list)
+    expect(await list.evaluate((el) => el.closest('.cc-menu__portal')?.parentElement?.tagName === 'MAIN' && !el.closest('.ds-gallery__scroller'))).toBe(true)
+  })
+
+  test(`T03.12 a Menu at the right edge stays 8 px inside a ${size.width}x${size.height} window`, async ({ page }) => {
+    await page.setViewportSize(size)
+    await open(page)
+    const button = page.getByRole('button', { name: 'Menu at the right edge' })
+    await button.scrollIntoViewIfNeeded()
+    await button.click()
+    const list = page.getByRole('menu', { name: 'Menu at the right edge' })
+    await inside(page, list)
+    const [l, b] = [(await list.boundingBox())!, (await button.boundingBox())!]
+    expect(b.x + b.width).toBeGreaterThan(size.width - 80)
+    expect(l.x + l.width).toBeLessThanOrEqual(b.x + b.width + 1)
+  })
+}
+
+test('T03.12 a window resize while a Menu is open keeps it attached and inside the window', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 500 })
+  await open(page)
+  const button = page.getByRole('button', { name: 'Menu at the right edge' })
+  await button.scrollIntoViewIfNeeded()
+  await button.click()
+  const list = page.getByRole('menu', { name: 'Menu at the right edge' })
+  await page.setViewportSize({ width: 600, height: 400 })
+  await button.scrollIntoViewIfNeeded()
+  await expect(list).toBeVisible()
+  await inside(page, list)
+  const [l, b] = [(await list.boundingBox())!, (await button.boundingBox())!]
+  expect(Math.abs(l.x + l.width - (b.x + b.width)) < 2 || Math.abs(l.x - b.x) < 2).toBe(true)
+})
+
+test('T03.12 scrolling the page with a Menu open keeps it attached to its button', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 500 })
+  await open(page)
+  const button = page.getByRole('button', { name: 'Menu at the right edge' })
+  await button.scrollIntoViewIfNeeded()
+  await button.click()
+  const list = page.getByRole('menu', { name: 'Menu at the right edge' })
+  await page.mouse.wheel(0, 40)
+  await expect.poll(async () => {
+    const [l, b] = [(await list.boundingBox())!, (await button.boundingBox())!]
+    return Math.min(Math.abs(l.y - (b.y + b.height + 4)), Math.abs(l.y + l.height - (b.y - 4)))
+  }).toBeLessThan(2)
+})
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`T03.12 the open Menu uses the ${colorScheme} tokens and has no axe violations`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme })
+    await open(page)
+    const button = page.getByRole('button', { name: 'Menu at the right edge' })
+    await button.scrollIntoViewIfNeeded()
+    await button.click()
+    const list = page.getByRole('menu', { name: 'Menu at the right edge' })
+    const bg = await list.evaluate((el) => getComputedStyle(el).backgroundColor)
+    const token = await page.evaluate(() => {
+      const probe = document.createElement('i')
+      probe.style.background = 'var(--overlay)'
+      document.body.append(probe)
+      const c = getComputedStyle(probe).backgroundColor
+      probe.remove()
+      return c
+    })
+    expect(bg).toBe(token)
+    const results = await new AxeBuilder({ page }).include('.cc-menu__portal').analyze()
+    expect(results.violations).toEqual([])
+  })
+}

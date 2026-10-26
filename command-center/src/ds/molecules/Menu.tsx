@@ -1,11 +1,20 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import type { IconName } from '../icons'
 import { cx } from '../model'
 import { Button } from '../atoms/Button'
 import { Icon } from '../atoms/Icon'
+import { placeMenu } from './menuPlacement'
 
 export type MenuItem =
-  | { label: string; icon?: IconName; hint?: string; onSelect?: () => void; danger?: boolean; disabled?: boolean }
+  | {
+      label: string
+      icon?: IconName
+      hint?: string
+      onSelect?: () => void
+      danger?: boolean
+      disabled?: boolean
+    }
   | { separator: true }
   | { heading: string }
 
@@ -32,18 +41,61 @@ export interface MenuProps {
 /**
  * A button that opens a short list of actions (WAI-ARIA menu button). Opening puts focus on the first
  * item; arrows, Home and End move, Escape closes and returns focus to the button, Tab closes, and so
- * does choosing an item or moving focus outside. The items are not Tab stops.
+ * does choosing an item or moving focus outside. The items are not Tab stops. The list is drawn in a
+ * portal on the page's `<main>` (or the body) and placed from the button's rect, so no ancestor clips it (see `placeMenu`).
  */
 export function Menu({ label, icon, children, items, align, variant, size, defaultOpen, triggerTitle, triggerRole, triggerClassName, onTriggerKeyDown, id, className }: MenuProps) {
   const generated = useId()
   const base = id ?? generated
   const [open, setOpen] = useState(!!defaultOpen)
   const root = useRef<HTMLDivElement>(null)
+  const list = useRef<HTMLDivElement>(null)
+  // Where the open list is drawn: the page's <main> (so it stays inside a landmark), else the body.
+  const [host, setHost] = useState<HTMLElement | null>(null)
+  useLayoutEffect(() => {
+    setHost(root.current?.closest<HTMLElement>('main, [role="main"]') ?? document.body)
+  }, [])
   // Which item takes focus after the menu renders: first or last; null once it has.
   const focusOn = useRef<'first' | 'last' | null>(null)
 
-  const enabled = () => Array.from(root.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)') ?? [])
+  const enabled = () => Array.from(list.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)') ?? [])
   const trigger = () => root.current?.querySelector<HTMLElement>(':scope > [aria-haspopup="menu"]')
+
+  useLayoutEffect(() => {
+    const el = list.current
+    const button = trigger()
+    if (!open || !host || !el || !button) return
+    const place = () => {
+      el.style.maxHeight = ''
+      const p = placeMenu({
+        trigger: button.getBoundingClientRect(),
+        list: {
+          width: el.offsetWidth,
+          height: el.scrollHeight + el.offsetHeight - el.clientHeight,
+        },
+        viewport: {
+          width: document.documentElement.clientWidth,
+          height: window.innerHeight,
+        },
+        align,
+      })
+      el.style.top = `${p.top}px`
+      el.style.left = `${p.left}px`
+      el.style.maxHeight = p.maxHeight === undefined ? '' : `${p.maxHeight}px`
+      el.classList.toggle('cc-menu__list--up', p.up)
+      el.classList.toggle('cc-menu__list--start', p.start)
+    }
+    const onScroll = (e: Event) => {
+      if (!(e.target instanceof Node && el.contains(e.target))) place()
+    }
+    place()
+    window.addEventListener('resize', place)
+    window.addEventListener('scroll', onScroll, true)
+    return () => {
+      window.removeEventListener('resize', place)
+      window.removeEventListener('scroll', onScroll, true)
+    }
+  }, [open, host, align])
 
   useEffect(() => {
     if (!open || !focusOn.current) return
@@ -105,7 +157,8 @@ export function Menu({ label, icon, children, items, align, variant, size, defau
       ref={root}
       className={cx('cc-menu', className)}
       onBlur={(e) => {
-        if (open && !e.currentTarget.contains(e.relatedTarget)) close(false)
+        const to = e.relatedTarget as Node | null
+        if (open && !e.currentTarget.contains(to) && !list.current?.contains(to)) close(false)
       }}
     >
       {icon && !children ? (
@@ -124,32 +177,49 @@ export function Menu({ label, icon, children, items, align, variant, size, defau
           {children ?? label}
         </Button>
       )}
-      {open ? (
-        <div id={base} role="menu" aria-labelledby={`${base}-btn`} className={cx('cc-menu__list', align === 'end' && 'cc-menu__list--end')} onKeyDown={onListKey}>
-          {items.map((it, i) => {
-            if ('separator' in it) return <div key={i} role="separator" className="cc-menu__sep" />
-            if ('heading' in it) return <div key={i} role="presentation" className="cc-menu__heading overline">{it.heading}</div>
-            return (
-              <button
-                key={i}
-                type="button"
-                role="menuitem"
-                tabIndex={-1}
-                disabled={it.disabled}
-                className={cx('cc-menu__item', it.danger && 'cc-menu__item--danger')}
-                onClick={() => {
-                  close(true)
-                  it.onSelect?.()
-                }}
+      {open && host
+        ? createPortal(
+            <div className="cc-menu__portal">
+              <div
+                ref={list}
+                id={base}
+                role="menu"
+                aria-labelledby={`${base}-btn`}
+                className={cx('cc-menu__list', 'cc-menu__list--fixed', align === 'end' && 'cc-menu__list--end')}
+                onKeyDown={onListKey}
               >
-                {it.icon ? <Icon name={it.icon} size={16} /> : <span className="cc-menu__noicon" aria-hidden="true" />}
-                <span className="cc-menu__label">{it.label}</span>
-                {it.hint ? <span className="cc-menu__hint caption">{it.hint}</span> : null}
-              </button>
-            )
-          })}
-        </div>
-      ) : null}
+                {items.map((it, i) => {
+                  if ('separator' in it) return <div key={i} role="separator" className="cc-menu__sep" />
+                  if ('heading' in it)
+                    return (
+                      <div key={i} role="presentation" className="cc-menu__heading overline">
+                        {it.heading}
+                      </div>
+                    )
+                  return (
+                    <button
+                      key={i}
+                      type="button"
+                      role="menuitem"
+                      tabIndex={-1}
+                      disabled={it.disabled}
+                      className={cx('cc-menu__item', it.danger && 'cc-menu__item--danger')}
+                      onClick={() => {
+                        close(true)
+                        it.onSelect?.()
+                      }}
+                    >
+                      {it.icon ? <Icon name={it.icon} size={16} /> : <span className="cc-menu__noicon" aria-hidden="true" />}
+                      <span className="cc-menu__label">{it.label}</span>
+                      {it.hint ? <span className="cc-menu__hint caption">{it.hint}</span> : null}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>,
+            host,
+          )
+        : null}
     </div>
   )
 }

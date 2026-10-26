@@ -1,5 +1,6 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
+import { render } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import type * as DS from '../../../design/system/project/components/index'
 import { Button, type ButtonProps } from './atoms/Button'
@@ -145,8 +146,14 @@ const moleculeSamples = {
   navItem: { label: 'Due dates', icon: 'calendar', color: 'teal', meta: 2, metaLabel: 'due today or overdue', metaTone: 'danger', active: true, href: '/due', onClick: () => {}, expanded: true, controls: 'sub', muted: true, faded: true, title: 'Due dates', className: 'x' } satisfies DS.NavItemProps,
 }
 
+/** The whole page as markup: an open Menu draws its list in a portal on the body, which the server renderer cannot do. */
+function inBody(el: ReturnType<typeof createElement>) {
+  render(el)
+  return document.body.innerHTML
+}
+
 test('T03.04 the sample props from index.d.ts render through the ported molecules', () => {
-  const html = renderToStaticMarkup(
+  const html = inBody(
     createElement('div', null,
       createElement(Field, moleculeSamples.field),
       createElement(Segmented, moleculeSamples.segmented),
@@ -172,7 +179,7 @@ const displaySamples = {
 }
 
 test('T03.05 the sample props from index.d.ts render through the ported display molecules', () => {
-  const html = renderToStaticMarkup(
+  const html = inBody(
     createElement('div', null,
       createElement(StatTile, displaySamples.statTile),
       createElement(StatusBar, displaySamples.statusBar),
@@ -198,7 +205,7 @@ const cardSamples = {
 }
 
 test('T03.06 the sample props from index.d.ts render through TaskCard, ChatMessage and Toast', () => {
-  const html = renderToStaticMarkup(
+  const html = inBody(
     createElement('div', null,
       createElement(TaskCard, cardSamples.taskCard),
       createElement(ChatMessage, cardSamples.chatMessage),

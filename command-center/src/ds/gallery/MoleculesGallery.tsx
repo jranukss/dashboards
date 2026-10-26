@@ -201,6 +201,14 @@ export function MoleculesGallery() {
             <Menu label="More weekly sync actions" icon="dots" variant="ghost" align="end" defaultOpen items={[{ label: 'Assistant instructions', icon: 'spark', onSelect: () => {} }, { label: 'Clients', icon: 'book', onSelect: () => {} }]} />
           </div>
         </State>
+        <State label="Placement: closed buttons at the right edge and the bottom of the window; the list opens inside the window, above when there is more room, and is not clipped by a scrolling container">
+          <div className="ds-gallery__end ds-gallery__edge">
+            <Menu label="Menu at the right edge" icon="dots" variant="ghost" items={moveItems} />
+          </div>
+          <div className="ds-gallery__scroller">
+            <Menu label="Menu in a scrolling container" icon="dots" variant="ghost" items={moveItems} />
+          </div>
+        </State>
       </Section>
 
       <Section id="ds-tabs" title="Tabs">
