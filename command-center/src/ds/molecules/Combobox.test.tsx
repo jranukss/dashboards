@@ -207,3 +207,20 @@ test('T03.13 a Field error puts aria-invalid and the error id on the Combobox in
   expect(screen.getAllByRole('alert')).toHaveLength(1)
   expect(await axe(container)).toHaveNoViolations()
 })
+
+test('T03.15 the listbox is not in the tab order', async () => {
+  render(<Labelled defaultOpen />)
+  expect(screen.getByRole('listbox')).toHaveAttribute('tabindex', '-1')
+})
+
+test('T03.15 clicking an option in a scrolled list chooses it', async () => {
+  const onChange = vi.fn()
+  const many = Array.from({ length: 40 }, (_, i) => ({ value: `p${i}`, label: `Project ${i + 1}` }))
+  render(<Combobox id="many" options={many} onChange={onChange} />)
+  await userEvent.tab()
+  await userEvent.keyboard('{ArrowDown>30/}')
+  await userEvent.click(screen.getByRole('option', { name: 'Project 31' }))
+  expect(onChange).toHaveBeenCalledWith('p30')
+  expect(screen.getByRole('combobox')).toHaveValue('Project 31')
+  expect(screen.queryByRole('listbox')).toBeNull()
+})
