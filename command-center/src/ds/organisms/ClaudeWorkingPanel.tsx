@@ -55,6 +55,7 @@ export function ClaudeWorkingPanel({ items, pulse, title = 'Claude is working on
             const content = (
               <>
                 <span className="cc-work__title body-strong">{it.title}</span>
+                {' '}
                 <span className="cc-work__meta caption">
                   {it.color ? <ColorDot color={it.color} size={8} /> : null}
                   {line}

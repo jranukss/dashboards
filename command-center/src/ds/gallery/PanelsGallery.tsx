@@ -161,10 +161,10 @@ export function PanelsGallery() {
           </div>
         </State>
         <State label="Empty log">
-          <div className="ds-gallery__chat"><ChatPanel inputId="ds-chat-empty" messages={[]} emptyText="Tell me what happened this week." value="" /></div>
+          <div className="ds-gallery__chat"><ChatPanel inputId="ds-chat-empty" messages={[]} emptyText="Tell me what happened this week." value="" onChange={none} /></div>
         </State>
         <State label="Replying (Claude: the composer is disabled and the line shows at the end of the log)">
-          <div className="ds-gallery__chat"><ChatPanel inputId="ds-chat-busy" title="Claude" messages={toolLog.slice(0, 1)} busy value="" /></div>
+          <div className="ds-gallery__chat"><ChatPanel inputId="ds-chat-busy" title="Claude" messages={toolLog.slice(0, 1)} busy value="" onChange={none} /></div>
         </State>
         <State label="Not sent, with Try again">
           <div className="ds-gallery__chat">
@@ -172,7 +172,7 @@ export function PanelsGallery() {
           </div>
         </State>
         <State label="Long log (scrolls inside, newest at the bottom)">
-          <div className="ds-gallery__chat"><ChatPanel inputId="ds-chat-long" messages={longLog} value="" /></div>
+          <div className="ds-gallery__chat"><ChatPanel inputId="ds-chat-long" messages={longLog} value="" onChange={none} /></div>
         </State>
         <State label="Read-only (a project task's transcript): no composer; a bubble that holds code is a focusable, named region and scrolls with the arrow keys">
           <div className="ds-gallery__chat ds-gallery__chat--narrow"><ChatPanel inputId="ds-chat-readonly" title="Claude" messages={toolLog} readOnly /></div>

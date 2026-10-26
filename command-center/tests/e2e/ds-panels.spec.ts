@@ -17,7 +17,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme)
     for (const s of sections) {
       await expect(page.locator(`#ds-${s}`)).toBeVisible()
-      const results = await new AxeBuilder({ page }).include(`#ds-${s}`).analyze()
+      // The gallery shows each panel in several states, so one landmark name repeats; a real page has each once (T13.02 checks that).
+      const results = await new AxeBuilder({ page }).include(`#ds-${s}`).disableRules(['landmark-unique']).analyze()
       expect(results.violations, `#ds-${s}`).toEqual([])
     }
   })
@@ -35,7 +36,7 @@ test('T03.09 in the ChatPanel example a, Shift+Enter, b, Enter sends one message
   await page.keyboard.press('Enter')
   await expect(input).toHaveValue('')
   await expect(input).toBeFocused()
-  await expect(panel).toContainText('sent: "a\nb"')
+  await expect(panel).toContainText(String.raw`sent: "a\nb"`)
 })
 
 test('T03.09 the ChatPanel log is role="log"', async ({ page }) => {
@@ -91,4 +92,11 @@ test('T03.09 at 360 px the panels do not scroll sideways', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 })
   await open(page)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+})
+
+test('T03.09 a ClaudeWorkingPanel row is named "‹title›, ‹project› · running N min" in the browser', async ({ page }) => {
+  await open(page)
+  const panel = page.locator('#ds-claudeworkingpanel')
+  await expect(panel.getByRole('link', { name: 'Fix the login redirect, Acme portal · running 6 min' })).toBeVisible()
+  await expect(panel.getByRole('button', { name: 'Plan the week, General task · replying' })).toBeVisible()
 })

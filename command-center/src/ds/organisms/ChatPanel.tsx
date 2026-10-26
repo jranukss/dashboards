@@ -99,7 +99,7 @@ export function ChatPanel({
         </h2>
         {description ? <p className="cc-chat__desc caption">{description}</p> : null}
       </div>
-      <div className="cc-chat__log" role="log" aria-label="Messages" aria-live="polite">
+      <div className="cc-chat__log cc-focus" tabIndex={0} role="log" aria-label="Messages" aria-live="polite">
         {messages.length === 0 && emptyText ? <p className="cc-chat__empty small">{emptyText}</p> : null}
         {messages.map(({ text, ...m }, i) => (
           <ChatMessage key={i} {...m}>{text}</ChatMessage>
