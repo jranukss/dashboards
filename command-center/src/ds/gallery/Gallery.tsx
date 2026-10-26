@@ -5,6 +5,7 @@ import { CardMoleculesGallery } from './CardMoleculesGallery'
 import { DisplayMoleculesGallery } from './DisplayMoleculesGallery'
 import { InputAtomsGallery } from './InputAtomsGallery'
 import { MoleculesGallery } from './MoleculesGallery'
+import { PanelsGallery } from './PanelsGallery'
 import './gallery.css'
 
 /**
@@ -133,6 +134,7 @@ export default function Gallery() {
         <MoleculesGallery />
         <DisplayMoleculesGallery />
         <CardMoleculesGallery />
+        <PanelsGallery />
       </main>
     </div>
   )
