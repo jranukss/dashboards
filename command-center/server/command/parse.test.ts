@@ -92,6 +92,17 @@ describe('parseCommand', () => {
     expect(await reply({ understood: false }, 'add a task to Old Site Redesign')).toEqual({ result: 'not-understood' })
   })
 
+  it('T11.03 an understood open on a page or an active project is never replaced', async () => {
+    const text = 'open it, not the old site'
+    expect(await reply({ action: 'open', target: 'weekly' }, text)).toEqual({ result: 'proposal', proposal: { action: 'open', target: 'weekly' } })
+    expect(await reply({ action: 'open', target: 'p-dashboards' }, text)).toEqual({ result: 'proposal', proposal: { action: 'open', target: 'p-dashboards' } })
+  })
+
+  it('T11.03 an active longer name that is not in the text does not hide the archived one', async () => {
+    data.projects.push(project('p-redesign', { name: 'Old site redesign' }))
+    expect(await reply({ understood: false }, 'add a task to the old site')).toEqual({ result: 'archived', projectId: 'p-oldsite', projectName: 'Old site' })
+  })
+
   it('T11.03 prompt has no archived names, ids or tasks', async () => {
     const bin = script('prompt', answering({ understood: false }))
     await parseCommand({ text: 'hello' }, { ...deps, claude: { ...deps.claude, bin } })
