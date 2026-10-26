@@ -12,4 +12,4 @@ A conversation surface: heading, message log and one composer.
 
 **States:** Empty log, sending, replying ("Assistant is writing…" / "Claude is replying…", composer disabled), not sent, long log (scrolls), read-only, light and dark.
 
-**Accessibility:** The log is `role="log"` (polite); composer labelled "Message"; the hint is linked to it; focus stays in the composer after sending.
+**Accessibility:** The log is `role="log"` (polite) and focusable (`tabIndex` 0) so it scrolls by keyboard; Enter sends, Shift+Enter adds a line, Enter during IME composition is ignored; composer labelled "Message"; the hint is linked to it; focus stays in the composer after sending.

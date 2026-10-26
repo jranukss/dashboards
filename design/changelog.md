@@ -33,3 +33,6 @@
 
 ## 2026-10-25 · TR-006
 - DS 1792968625-1a4f. F-091 to F-104 (one per TR-006 item 1 to 14): bundle.js (Select readOnly, DateInput focus, Combobox aria-invalid, TaskCard clamp spans, ChatMessage scroll region), bundle.css, index.d.ts and 12 component READMEs. The canvas's own copy of the bundle is still old (open item 13).
+
+## 2026-10-26 · TR-007
+- Docs only, no bundle change: ProjectCard link name is its visible text in order ("name folder summary"), status bar aria-hidden (WCAG 2.5.3, as TR-005). ChatPanel log is focusable (tabIndex 0); Enter sends, Shift+Enter adds a line, Enter during IME composition ignored (Q-029). Files: handoff/components.md, design/system ProjectCard and ChatPanel READMEs.

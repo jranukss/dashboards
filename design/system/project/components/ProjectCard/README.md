@@ -12,4 +12,4 @@ A project at a glance on Home: mark, name, folder, status bar and a one-line sum
 
 **States:** Default, hover, focus, no tasks yet, all done, loading, light and dark.
 
-**Accessibility:** A link named "‹name›, ‹summary›".
+**Accessibility:** A link whose accessible name is its visible text in order: "‹name› ‹folder› ‹summary›" (no `aria-label`; WCAG 2.5.3). The status bar is `aria-hidden`.
