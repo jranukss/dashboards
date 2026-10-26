@@ -1,6 +1,6 @@
 # Status
 
-2026-10-26 · 88 tickets in 13 epics · todo 52 · in-progress 1 · in-code-review 1 · in-qa 0 · in-review 2 · blocked 0 · done 32 · open bugs 22
+2026-10-26 · 88 tickets in 13 epics · todo 52 · in-progress 1 · in-code-review 0 · in-qa 1 · in-review 2 · blocked 0 · done 32 · open bugs 22
 
 Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done. Rules in `README.md`. The ticket files are the source of truth; rebuild this file from their `status:` lines when they disagree.
 
@@ -14,10 +14,10 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 - [T03.09](epics/E03-design-system-port/T03.09-organisms-panels.md) Organisms: AgendaPanel, AttentionPanel, ClaudeWorkingPanel, ChatPanel, ClientNotes · `ticket/T03.09` · round 2
 
 ## In code review (code-reviewer)
-- [T05.01](epics/E05-projects/T05.01-project-import.md) Import projects from the folders Claude has worked in · `ticket/T05.01`
+- None.
 
 ## In QA (qa-engineer)
-- None.
+- [T05.01](epics/E05-projects/T05.01-project-import.md) Import projects from the folders Claude has worked in · `ticket/T05.01`
 
 ## Waiting for Juan
 In review (approve, then the main thread merges `ticket/<id>` into `v1`):
@@ -95,7 +95,7 @@ Questions and requests:
 
 | Ticket | Title | Status | Rounds | Depends on | Updated |
 | --- | --- | --- | --- | --- | --- |
-| [T05.01](epics/E05-projects/T05.01-project-import.md) | Import projects from the folders Claude has worked in | in-code-review | 1 | T02.05, T01.07 | 2026-10-26 |
+| [T05.01](epics/E05-projects/T05.01-project-import.md) | Import projects from the folders Claude has worked in | in-qa | 1 | T02.05, T01.07 | 2026-10-26 |
 | [T05.02](epics/E05-projects/T05.02-project-board-page.md) | Project board page (without drag yet) | todo | 0 | T04.01, T03.08, T05.01 | 2026-10-19 |
 | [T05.03](epics/E05-projects/T05.03-new-project-dialog.md) | New project dialog | todo | 0 | T05.01, T05.09, T04.02, T03.10 | 2026-10-26 |
 | [T05.04](epics/E05-projects/T05.04-native-folder-picker.md) | Native Windows folder dialog for Browse | todo | 0 | T05.03 | 2026-10-19 |
