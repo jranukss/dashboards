@@ -71,3 +71,17 @@ export function notProjectKind(folder: string, excluded: readonly string[]): 'ho
   if (sameFolder(folder, os.homedir())) return 'home'
   if (SCRATCH.test(folder) || isWithin(folder, os.tmpdir()) || excluded.some((x) => isWithin(folder, x))) return 'temp'
 }
+
+/**
+ * The app's own data folder as `notProjectKind` should exclude it: as configured plus its real form
+ * when it exists. A short (8.3) or junction spelling of CC_DATA and the canonical folder being
+ * checked would otherwise never compare equal. Covers conversations, notebooks, backups and logs.
+ */
+export async function appFolders(dataDir: string): Promise<string[]> {
+  try {
+    const real = await realpathNative(dataDir)
+    return [dataDir, real]
+  } catch {
+    return [dataDir]
+  }
+}

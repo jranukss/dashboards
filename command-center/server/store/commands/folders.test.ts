@@ -1,8 +1,10 @@
+import { spawnSync } from 'node:child_process'
 import { realpathSync } from 'node:fs'
 import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { appFolders } from '../../host/folders.ts'
 import { resolveFolders } from './index.ts'
 
 let root: string
@@ -66,5 +68,47 @@ describe('resolveFolders (R-PROJ-2, R-OS-10, R-OS-11, R-RUN-6)', () => {
       await fs.rm(temp, { recursive: true, force: true })
     }
     expect(await refusal(create(folder), [root])).toBe('Pick a project folder, not a temporary folder.')
+  })
+})
+
+describe('the data folder in every spelling (BUG-022)', () => {
+  const TEMP = 'Pick a project folder, not a temporary folder.'
+  let data: string
+  let link: string
+
+  beforeAll(async () => {
+    data = path.join(root, 'data')
+    link = path.join(root, 'link')
+    await fs.mkdir(path.join(data, 'backups'), { recursive: true })
+    await fs.mkdir(path.join(data, 'conversations'))
+    await fs.mkdir(path.join(root, 'data-other'))
+    await fs.symlink(data, link, 'junction')
+  })
+
+  /** What `POST /api/commands` does: the app folders for the configured CC_DATA, then the folder check. */
+  const answer = async (ccData: string, target: string) => resolveFolders(create(target), await appFolders(ccData))
+
+  it('T05.09 refuses the data folder through a junction CC_DATA (AC 1)', async () => {
+    expect(await answer(link, data)).toMatchObject({ status: 400, body: { error: TEMP } })
+  })
+
+  it('T05.09 refuses its backups and conversations subfolders (AC 2)', async () => {
+    for (const sub of ['backups', 'conversations']) expect(await answer(link, path.join(data, sub))).toMatchObject({ status: 400, body: { error: TEMP } })
+  })
+
+  it('T05.09 refuses the data folder through the junction when CC_DATA is the long form (AC 3)', async () => {
+    expect(await answer(data, link)).toMatchObject({ status: 400, body: { error: TEMP } })
+  })
+
+  it('T05.09 refuses the data folder when CC_DATA is its 8.3 short form (AC 1)', async (ctx) => {
+    const result = spawnSync('cmd.exe', ['/d /s /c "for %I in ("' + data + '") do @echo %~sI"'], { windowsVerbatimArguments: true, encoding: 'utf8' })
+    const short = result.stdout.trim()
+    if (process.platform !== 'win32' || !short || short === data) return ctx.skip('8.3 names are off for this volume')
+    expect(await answer(short, data)).toMatchObject({ status: 400, body: { error: TEMP } })
+  })
+
+  it('T05.09 accepts a sibling whose name starts with the data folder name (AC 6)', async () => {
+    const other = path.join(root, 'data-other')
+    expect(await answer(link, other)).toEqual({ body: create(realpathSync.native(other)) })
   })
 })
