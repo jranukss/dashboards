@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useTheme, type ThemeSetting } from '../theme'
 import { AtomsGallery } from './AtomsGallery'
+import { BoardGallery } from './BoardGallery'
 import { CardMoleculesGallery } from './CardMoleculesGallery'
 import { DisplayMoleculesGallery } from './DisplayMoleculesGallery'
 import { InputAtomsGallery } from './InputAtomsGallery'
@@ -136,6 +137,7 @@ export default function Gallery() {
         <DisplayMoleculesGallery />
         <CardMoleculesGallery />
         <OrganismsGallery />
+        <BoardGallery />
         <PanelsGallery />
       </main>
     </div>

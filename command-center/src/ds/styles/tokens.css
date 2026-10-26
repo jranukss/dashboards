@@ -128,6 +128,8 @@
   --control-lg: 52px;
   --sidebar-width: 264px;
   --drawer-width: 560px;
+  --lane-width: 260px;
+  --lane-min-height: 420px;
   --font-display: "Bricolage Grotesque Variable", "Bricolage Grotesque", "Geist Variable", "Geist", system-ui, sans-serif;
   --font-sans: "Geist Variable", "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "Geist Mono Variable", "Geist Mono", ui-monospace, Consolas, monospace;
