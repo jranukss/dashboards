@@ -21,9 +21,6 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 
 ## Waiting for Juan
 In review (approve, then the main thread merges `ticket/<id>` into `v1`):
-- [T03.12](epics/E03-design-system-port/T03.12-menu-placement.md) Menu placement: render outside clipping ancestors, flip and stay inside the viewport · `ticket/T03.12` · QA passed (round 1), flip/shift, dark, 360 px and header menu checked
-- [T03.14](epics/E03-design-system-port/T03.14-tr006-rows-cards-chat.md) Port TR-006 fixes: DueRow, MeetingRow, TaskCard, ChatMessage · `ticket/T03.14` · QA passed (round 1), dark, 360 px and focus ring checked
-- [T07.03](epics/E07-claude-sessions/T07.03-session-follower.md) The follower: keep every linked task in step with Claude · `ticket/T07.03` · QA passed, no UI (API checks)
 
 Questions and requests:
 - Open questions: none (TQ-001 to TQ-003 answered 2026-10-19).
@@ -80,9 +77,9 @@ Questions and requests:
 | [T03.09](epics/E03-design-system-port/T03.09-organisms-panels.md) | Organisms: AgendaPanel, AttentionPanel, ClaudeWorkingPanel, ChatPanel, ClientNotes | blocked | 0 | T03.05, T03.06 | 2026-10-26 |
 | [T03.10](epics/E03-design-system-port/T03.10-organisms-overlays-shell.md) | Organisms and template: Dialog, Drawer, AppShell | todo | 0 | T03.07 | 2026-10-19 |
 | [T03.11](epics/E03-design-system-port/T03.11-label-in-name-navitem-tabs.md) | Label in Name for NavItem and Tabs (design system 1792945762-258b) | done | 0 | T03.05 | 2026-10-25 |
-| [T03.12](epics/E03-design-system-port/T03.12-menu-placement.md) | Menu placement: render outside clipping ancestors, flip and stay inside the viewport | in-review | 0 | T03.06 | 2026-10-25 |
+| [T03.12](epics/E03-design-system-port/T03.12-menu-placement.md) | Menu placement: render outside clipping ancestors, flip and stay inside the viewport | done | 0 | T03.06 | 2026-10-26 |
 | [T03.13](epics/E03-design-system-port/T03.13-tr006-atoms-and-forms.md) | Port TR-006 fixes: Tag, Button, Swatch, Select, DateInput, Segmented, Field/Combobox | done | 0 | T03.03, T03.04 | 2026-10-25 |
-| [T03.14](epics/E03-design-system-port/T03.14-tr006-rows-cards-chat.md) | Port TR-006 fixes: DueRow, MeetingRow, TaskCard, ChatMessage | in-review | 0 | T03.05, T03.06 | 2026-10-25 |
+| [T03.14](epics/E03-design-system-port/T03.14-tr006-rows-cards-chat.md) | Port TR-006 fixes: DueRow, MeetingRow, TaskCard, ChatMessage | done | 0 | T03.05, T03.06 | 2026-10-26 |
 
 ## E04 · App shell, navigation and toasts
 
@@ -123,7 +120,7 @@ Questions and requests:
 | --- | --- | --- | --- | --- | --- |
 | [T07.01](epics/E07-claude-sessions/T07.01-transcript-and-status.md) | Read transcripts and map them to a status | done | 2 | T01.07, T02.01 | 2026-10-21 |
 | [T07.02](epics/E07-claude-sessions/T07.02-desktop-records-and-linker.md) | Desktop session records, the live registry and session linking | done | 0 | T07.01 | 2026-10-25 |
-| [T07.03](epics/E07-claude-sessions/T07.03-session-follower.md) | The follower: keep every linked task in step with Claude | in-review | 0 | T07.02, T02.06, T01.10 | 2026-10-25 |
+| [T07.03](epics/E07-claude-sessions/T07.03-session-follower.md) | The follower: keep every linked task in step with Claude | done | 0 | T07.02, T02.06, T01.10 | 2026-10-26 |
 | [T07.04](epics/E07-claude-sessions/T07.04-start-in-claude-desktop.md) | Start in Claude (desktop app), with launch pending and Try again | todo | 0 | T07.03, T06.04, T01.06 | 2026-10-19 |
 | [T07.05](epics/E07-claude-sessions/T07.05-more-options-and-background.md) | More options dialog, background runs and Stop | todo | 0 | T07.04 | 2026-10-19 |
 | [T07.06](epics/E07-claude-sessions/T07.06-respond-and-open.md) | Respond, the reply box and Open in Claude | todo | 0 | T07.05 | 2026-10-19 |
