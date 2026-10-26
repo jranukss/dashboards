@@ -295,4 +295,4 @@ Format:
 - Actual: `document.elementFromPoint` at list top-left returns `.cc-menu__label` (Pending, Review), not an option; the wheel over that part scrolls the page, not the list. The right part of the list (scrollbar side) works. At the MCP default viewport the list was on top, so it depends on window height.
 - Evidence: test-results/qa/T03.15/03-overlap-1280-light.png (in the T03.15 worktree)
 - Suggested severity: minor (gallery page only)
-- Status: open
+- Status: won't fix (2026-10-26, tech lead): gallery only. The /__ds page keeps a Menu specimen permanently open next to the Combobox; in the app only one popup is open at a time (opening one closes the other), so the overlap cannot happen there. T13.02 checks popups on real pages
