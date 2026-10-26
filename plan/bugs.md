@@ -277,7 +277,7 @@ Format:
 - Actual: 202; GET lists `you` "hi" and a `claude` reply, so the project task now has a `chat`.
 - Evidence: curl output in the T08.01 QA round 1 section (no UI)
 - Suggested severity: minor (no UI reaches it yet)
-- Status: open (T08.03 already covers "general tasks only")
+- Status: merged into T08.03 (2026-10-26, tech lead): AC 1
 
 ### BUG-030 · A failed message shows twice once the transcript holds it and a terminal turn is added
 - Found on: T08.01 (QA round 1); extends CR08.01-03 (no retry needed)
@@ -286,4 +286,4 @@ Format:
 - Actual: twice, once with `failed: true` and once from the transcript (before the terminal turn was added, GET showed it once).
 - Evidence: GET output in the T08.01 QA round 1 section
 - Suggested severity: minor (depends on whether the real CLI writes the prompt of a failed turn)
-- Status: open (T08.03 covers "no duplicate after a retry")
+- Status: merged into T08.03 (2026-10-26, tech lead): new AC 6 (shows once, not failed, once later turns follow it)
