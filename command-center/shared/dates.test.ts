@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vitest'
+import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import { dueGroup, duration, isIsoDate, isoDate, relative, weekOf } from './dates.ts'
 
 const MIN = 60_000
@@ -17,11 +17,6 @@ describe('weekOf', () => {
 
   test('Tuesday is the last day of its own week', () => {
     expect(weekOf(new Date(2026, 9, 20, 9)).start).toBe('2026-10-14')
-  })
-
-  test('the US daylight-saving change on Nov 1 does not shift the week', () => {
-    expect(weekOf(new Date(2026, 10, 1, 1, 30))).toEqual({ start: '2026-10-28', end: '2026-11-03', due: '2026-11-03' })
-    expect(weekOf(new Date(2026, 10, 4, 0, 0))).toEqual({ start: '2026-11-04', end: '2026-11-10', due: '2026-11-10' })
   })
 
   test('weeks cross month and year ends', () => {
@@ -65,14 +60,6 @@ describe('dueGroup', () => {
     expect(dueGroup('2026-10-24', today)).toBe('next7')
     expect(dueGroup('2026-10-25', today)).toBe('later')
   })
-
-  test('the daylight-saving change on Nov 1 does not move a due date between groups', () => {
-    const sat = new Date(2026, 9, 31, 23, 30)
-    expect(dueGroup('2026-11-01', sat)).toBe('tomorrow')
-    expect(dueGroup('2026-11-07', sat)).toBe('next7')
-    expect(dueGroup('2026-11-08', sat)).toBe('later')
-    expect(dueGroup('2026-10-31', new Date(2026, 10, 1, 0, 30))).toBe('overdue')
-  })
 })
 
 describe('relative', () => {
@@ -89,11 +76,6 @@ describe('relative', () => {
     expect(relative('2026-10-24', today)).toBe('in 7 d')
     expect(relative('2026-10-16', today)).toBe('1 d late')
     expect(relative('2026-10-15', today)).toBe('2 d late')
-  })
-
-  test('counts calendar days across the daylight-saving change', () => {
-    expect(relative('2026-11-03', new Date(2026, 9, 31, 12))).toBe('in 3 d')
-    expect(relative('2026-10-31', new Date(2026, 10, 2, 12))).toBe('2 d late')
   })
 })
 
@@ -121,5 +103,40 @@ describe('duration', () => {
 
   test('negative spans (clock skew) read "now"', () => {
     expect(duration(-5 * MIN, now)).toBe('now')
+  })
+})
+
+/** Pinned to a zone with a clock change, so these prove the day maths on a machine without one (BUG-009). */
+describe('the daylight-saving change on Nov 1 (America/Chicago)', () => {
+  let saved: string | undefined
+  beforeAll(() => {
+    saved = process.env.TZ
+    process.env.TZ = 'America/Chicago'
+  })
+  afterAll(() => {
+    if (saved === undefined) delete process.env.TZ
+    else process.env.TZ = saved
+  })
+
+  test('DST tests run under a zone with a clock change', () => {
+    expect(new Date(2026, 9, 20).getTimezoneOffset()).not.toBe(new Date(2026, 10, 2).getTimezoneOffset())
+  })
+
+  test('the US daylight-saving change on Nov 1 does not shift the week', () => {
+    expect(weekOf(new Date(2026, 10, 1, 1, 30))).toEqual({ start: '2026-10-28', end: '2026-11-03', due: '2026-11-03' })
+    expect(weekOf(new Date(2026, 10, 4, 0, 0))).toEqual({ start: '2026-11-04', end: '2026-11-10', due: '2026-11-10' })
+  })
+
+  test('the daylight-saving change on Nov 1 does not move a due date between groups', () => {
+    const sat = new Date(2026, 9, 31, 23, 30)
+    expect(dueGroup('2026-11-01', sat)).toBe('tomorrow')
+    expect(dueGroup('2026-11-07', sat)).toBe('next7')
+    expect(dueGroup('2026-11-08', sat)).toBe('later')
+    expect(dueGroup('2026-10-31', new Date(2026, 10, 1, 0, 30))).toBe('overdue')
+  })
+
+  test('counts calendar days across the daylight-saving change', () => {
+    expect(relative('2026-11-03', new Date(2026, 9, 31, 12))).toBe('in 3 d')
+    expect(relative('2026-10-31', new Date(2026, 10, 2, 12))).toBe('2 d late')
   })
 })

@@ -41,6 +41,21 @@ export function tempFolder(prefix: string): string {
   return realpathSync.native(mkdtempSync(path.join(os.tmpdir(), prefix)))
 }
 
+const SANDBOX_ROOT = path.join(FIXTURES_DIR, '..', '..', 'test-results', 'sandbox')
+
+/**
+ * A new folder under `test-results/sandbox/` (git-ignored, outside the OS temp folder). Use it where a
+ * test needs a folder the real classifier accepts as a project, which anything under %TEMP% is not (R-PROJ-2).
+ */
+export function makeSandbox(prefix: string): string {
+  mkdirSync(SANDBOX_ROOT, { recursive: true })
+  return realpathSync.native(mkdtempSync(path.join(SANDBOX_ROOT, `${prefix}-`)))
+}
+
+export function removeSandbox(dir: string): void {
+  rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 })
+}
+
 /** A project folder with a long path and a space in its name, inside `root`. */
 export function makeSandboxProject(root: string = tempFolder('cc-sandbox-')): string {
   const dir = path.join(root, 'Fixture Playground Project')

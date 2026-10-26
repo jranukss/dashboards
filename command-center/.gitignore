@@ -31,3 +31,6 @@ dist-single
 # Test output (Vitest, Playwright, npm run shots)
 test-results/
 playwright-report/
+
+# Test sandboxes from before T01.11 (older branches, killed runs); now they live in test-results/sandbox
+/.T*-*/
