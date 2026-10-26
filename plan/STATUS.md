@@ -1,37 +1,39 @@
 # Status
 
-2026-10-26 · 86 tickets in 13 epics · todo 50 · in-progress 4 · in-code-review 0 · in-qa 0 · in-review 5 · blocked 0 · done 29 · open bugs 23
+2026-10-26 · 88 tickets in 13 epics · todo 52 · in-progress 1 · in-code-review 1 · in-qa 0 · in-review 2 · blocked 0 · done 32 · open bugs 22
 
 Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done. Rules in `README.md`. The ticket files are the source of truth; rebuild this file from their `status:` lines when they disagree.
 
 ## Next up (dependencies all done)
+- [T03.08](epics/E03-design-system-port/T03.08-organisms-board.md) Organisms: BoardColumn and Board
 - [T08.01](epics/E08-general-conversations/T08.01-conversation-backend.md) Conversation backend for general tasks
-- [T09.03](epics/E09-home/T09.03-calendar-spike.md) Spike: the calendar call, its flags, speed and cost
-- [T12.02](epics/E12-settings-hooks/T12.02-hooks-spike.md) Spike: how Claude Code runs our hook on Windows
+- [T09.03](epics/E09-home/T09.03-calendar-spike.md) Spike: the calendar call, its flags, speed and cost · with Juan
+- [T12.02](epics/E12-settings-hooks/T12.02-hooks-spike.md) Spike: how Claude Code runs our hook on Windows · with Juan
 
 ## In progress (senior-engineer)
-- [T05.01](epics/E05-projects/T05.01-project-import.md) Import projects from the folders Claude has worked in · `ticket/T05.01` · in code review (round 1 fixes)
-- [T03.09](epics/E03-design-system-port/T03.09-organisms-panels.md) Organisms: AgendaPanel, AttentionPanel, ClaudeWorkingPanel, ChatPanel, ClientNotes · `ticket/T03.09` · changes requested (round 1)
+- [T03.09](epics/E03-design-system-port/T03.09-organisms-panels.md) Organisms: AgendaPanel, AttentionPanel, ClaudeWorkingPanel, ChatPanel, ClientNotes · `ticket/T03.09` · round 2
 
 ## In code review (code-reviewer)
+- [T05.01](epics/E05-projects/T05.01-project-import.md) Import projects from the folders Claude has worked in · `ticket/T05.01`
 
 ## In QA (qa-engineer)
+- None.
 
 ## Waiting for Juan
 In review (approve, then the main thread merges `ticket/<id>` into `v1`):
-- [T03.07](epics/E03-design-system-port/T03.07-organisms-1.md) Organisms: Sidebar, PageHeader, ProjectCard, Banner · `ticket/T03.07` · QA passed (round 1)
-- [T11.01](epics/E11-command-bar/T11.01-command-parser.md) Command parser: plain English to one proposed action · `ticket/T11.01` · QA passed (round 1)
+- [T03.07](epics/E03-design-system-port/T03.07-organisms-1.md) Organisms: Sidebar, PageHeader, ProjectCard, Banner · `ticket/T03.07`
+- [T11.01](epics/E11-command-bar/T11.01-command-parser.md) Command parser: plain English to one proposed action · `ticket/T11.01`
 
 Questions and requests:
 - Open questions: none (TQ-001 to TQ-003 answered 2026-10-19).
-- TR-004 (product owner): resolved. Juan confirmed Q-052 and Q-053 on 2026-10-19; settings.md and the Settings artboard are updated.
+- TR-007 (ux-designer, ProjectCard accessible name): **not sent**, the ux-designer was not reachable; the main thread passes it on. Not blocking: T03.07 is built with the recommended option.
 - Tickets that need Juan present (mode `with Juan`): T05.04, T09.03, T12.02, T13.03, T13.04, T13.05.
 
 ## Blocked
-- None
+- None.
 
 ## Bugs
-- Open: 23 (see `bugs.md`): BUG-001 to BUG-025 except BUG-007 (ticket T04.01) and BUG-019 (fixed by T02.09).
+- Open: 22 (see `bugs.md`): BUG-001, BUG-002, BUG-003, BUG-004, BUG-005, BUG-006, BUG-008, BUG-009, BUG-010, BUG-011, BUG-012, BUG-013, BUG-014, BUG-015, BUG-016, BUG-017, BUG-018, BUG-020, BUG-021, BUG-023, BUG-024, BUG-025. Ticketed: BUG-007 (T04.01), BUG-022 (T05.09). Fixed: BUG-019 (T02.09).
 
 ## E01 · Foundations: tooling and local runtime
 
@@ -95,12 +97,13 @@ Questions and requests:
 | --- | --- | --- | --- | --- | --- |
 | [T05.01](epics/E05-projects/T05.01-project-import.md) | Import projects from the folders Claude has worked in | in-code-review | 1 | T02.05, T01.07 | 2026-10-26 |
 | [T05.02](epics/E05-projects/T05.02-project-board-page.md) | Project board page (without drag yet) | todo | 0 | T04.01, T03.08, T05.01 | 2026-10-19 |
-| [T05.03](epics/E05-projects/T05.03-new-project-dialog.md) | New project dialog | todo | 0 | T05.01, T04.02, T03.10 | 2026-10-19 |
+| [T05.03](epics/E05-projects/T05.03-new-project-dialog.md) | New project dialog | todo | 0 | T05.01, T05.09, T04.02, T03.10 | 2026-10-26 |
 | [T05.04](epics/E05-projects/T05.04-native-folder-picker.md) | Native Windows folder dialog for Browse | todo | 0 | T05.03 | 2026-10-19 |
 | [T05.05](epics/E05-projects/T05.05-claude-md-editor.md) | Context tab: the CLAUDE.md editor | todo | 0 | T05.02, T04.02 | 2026-10-19 |
 | [T05.06](epics/E05-projects/T05.06-context-side-cards.md) | Context tab: Folder, Project and Background runs cards | todo | 0 | T05.05, T01.06 | 2026-10-19 |
 | [T05.07](epics/E05-projects/T05.07-archive-unarchive.md) | Archive and unarchive a project | todo | 0 | T05.06 | 2026-10-19 |
 | [T05.08](epics/E05-projects/T05.08-delete-project.md) | Delete a project with Undo | todo | 0 | T05.06 | 2026-10-19 |
+| [T05.09](epics/E05-projects/T05.09-data-folder-never-a-project.md) | The app's data folder is never a project, in any spelling, on every path (BUG-022) | todo | 0 | T05.01 | 2026-10-26 |
 
 ## E06 · Tasks and boards: add, drag, move, drawer, General tasks, Due dates
 
@@ -160,8 +163,9 @@ Questions and requests:
 
 | Ticket | Title | Status | Rounds | Depends on | Updated |
 | --- | --- | --- | --- | --- | --- |
-| [T11.01](epics/E11-command-bar/T11.01-command-parser.md) | Command parser: plain English to one proposed action | in-qa | 0 | T01.08, T02.06 | 2026-10-26 |
-| [T11.02](epics/E11-command-bar/T11.02-command-bar-ui.md) | Command bar UI and performing the actions | todo | 0 | T11.01, T06.01, T07.04, T08.02, T10.03, T09.01 | 2026-10-19 |
+| [T11.01](epics/E11-command-bar/T11.01-command-parser.md) | Command parser: plain English to one proposed action | in-review | 0 | T01.08, T02.06 | 2026-10-26 |
+| [T11.02](epics/E11-command-bar/T11.02-command-bar-ui.md) | Command bar UI and performing the actions | todo | 0 | T11.01, T11.03, T06.01, T07.04, T08.02, T10.03, T09.01 | 2026-10-26 |
+| [T11.03](epics/E11-command-bar/T11.03-archived-marker-id.md) | Command parser: the archived marker carries the project's id and fires on a named archived project | todo | 0 | T11.01 | 2026-10-26 |
 
 ## E12 · Settings and Claude Code hooks
 

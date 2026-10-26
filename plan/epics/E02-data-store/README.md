@@ -1,6 +1,6 @@
 # E02 · Data: the store, commands and live updates
 
-Status: todo
+Status: done
 
 ## Goal
 All of Command Center's data lives in one versioned JSON file owned by the server, changed only through typed commands that can't overwrite newer data, and pushed live to every tab.

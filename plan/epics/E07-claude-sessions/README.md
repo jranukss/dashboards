@@ -1,6 +1,6 @@
 # E07 · Claude sessions: start, follow, respond (the core)
 
-Status: todo
+Status: in-progress
 
 ## Goal
 Any project task starts in Claude in one click; its card follows the session live (working, waiting with the question, in review with the final message), and Juan answers from the card, Home, a toast or a notification.

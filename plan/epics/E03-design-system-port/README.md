@@ -1,6 +1,6 @@
 # E03 · Design system port
 
-Status: todo
+Status: in-progress
 
 ## Goal
 The 44 CC design-system components exist as typed React 19 components in `src/ds/`, matching the handoff version, in light and dark, with their accessibility contracts tested.

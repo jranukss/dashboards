@@ -187,7 +187,7 @@ Format:
 - Actual: step 4 is refused (400 "P is archived. Unarchive it to change its tasks."); the pending delete stays, so Undo works again after an unarchive but only while the toast is open. After step 5 the task is gone for good; step 6 shows no trace of it. Tech lead accepted the refusal on 2026-10-21; logged because it loses a task. Suggested fix: let `task.undoDelete` restore into an archived project (the task returns to the read-only project as it was).
 - Evidence: `command-center/test-results/qa/T02.05/run2-T02.05.log` in the T02.05 worktree (line "CR05-06 flow")
 - Suggested severity: minor (needs a delete and an archive inside the toast window)
-- Status: fixed by T02.09 (QA passed 2026-10-25; awaiting Juan's merge)
+- Status: fixed by T02.09 (QA passed 2026-10-25; T02.09 done and merged into v1)
 
 ### BUG-020 · `task.create` with a client-chosen id equal to a task inside a pending project delete creates a duplicate id after Undo
 - Found on: T02.05 (QA round 1; reviewer note CR05-04)
@@ -214,7 +214,7 @@ Format:
 - Actual: 200, a project on the data folder is created. The resolved folder is canonical, but `app.ts` passes `[dataDir]` as configured so the within-check misses. With CC_DATA in the long form the same requests are refused.
 - Evidence: observed in the T02.05 QA round 1 section
 - Suggested severity: minor (needs a short or linked CC_DATA)
-- Status: open
+- Status: ticket T05.09 (2026-10-26, tech lead). One `appFolders(dataDir)` list (configured and real form) shared by `POST /api/commands`, the importer and `/api/folders/check`; T05.03 depends on it
 
 ### BUG-023 · `meta.lastProjectId` keeps pointing at a project after that project's delete is finalized
 - Found on: T02.05 (QA round 1)

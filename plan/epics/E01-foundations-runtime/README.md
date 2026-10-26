@@ -1,6 +1,6 @@
 # E01 · Foundations: tooling and local runtime
 
-Status: in-progress
+Status: done
 
 ## Goal
 Command Center runs as one local Node process for dev and daily use, behind the localhost guard, with test tooling, OS helpers and fixture Claude folders ready for every later ticket.

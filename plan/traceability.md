@@ -49,7 +49,7 @@ Every requirement ID, screen, flow and component maps to at least one ticket, or
 | R-DATA-7 | SHOULD | T02.02 |
 | R-DATA-8 | MUST NOT | T02.03, T04.01, T09.01 |
 | R-PROJ-1 | MUST | T05.01 |
-| R-PROJ-2 | MUST | T05.01 |
+| R-PROJ-2 | MUST | T05.01, T05.09 |
 | R-PROJ-3 | MUST | T02.05, T05.01, T05.08 |
 | R-PROJ-4 | MUST | T05.03, T05.04 |
 | R-PROJ-5 | Removed | Won't for v1: Removed 2026-10-17 (projects are folders) |
@@ -102,7 +102,7 @@ Every requirement ID, screen, flow and component maps to at least one ticket, or
 | R-NB-3 | MUST | T10.02 |
 | R-NB-2 | MUST | T10.05 |
 | R-MEET-1 | MUST | T09.03, T09.04 |
-| R-CMD-1 | MUST | T11.01, T11.02 |
+| R-CMD-1 | MUST | T11.01, T11.03, T11.02 |
 | R-Q-1 | MUST | T07.01 |
 | R-Q-2 | MUST | T06.02 |
 | R-Q-3 | MUST | T01.07, T02.08 |
@@ -133,11 +133,11 @@ Dialogs inside screens/dialogs.md: Add task T06.01 (+ checkbox T07.04), New proj
 
 | Flow | Tickets |
 | --- | --- |
-| add-project | T05.01, T05.03 |
+| add-project | T05.01, T05.09, T05.03 |
 | add-task | T06.01 |
 | answer-claude | T07.06, T07.10, T09.02 |
 | archive-and-unarchive | T05.07, T07.09 |
-| command-bar | T11.01, T11.02 |
+| command-bar | T11.01, T11.03, T11.02 |
 | copy-the-week | T10.05 |
 | delete-project | T05.08, T07.09 |
 | file-weekly-note | T10.02, T10.03 |
