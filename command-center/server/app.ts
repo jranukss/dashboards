@@ -19,6 +19,8 @@
  * - POST /api/machine/check  check again (Settings → Machine)
  * - POST /api/commands       one typed command on the store, `{type, payload, expect}` (ADR-003, T02.04)
  * - GET  /api/events         server-sent events: changes, reload, live, event, heartbeat (server/http/sse.ts, T02.06)
+ * - GET  /api/folders/suggestions  folders Claude worked in that are not projects (server/routes/folders.ts, T05.01)
+ * - POST /api/folders/check  one folder: usable, used by a project, or never a project
  *
  * The session follower (server/claude/follower.ts, T07.03) runs inside the app from startup, writing to the store.
  */
@@ -36,6 +38,9 @@ import { createRouter, send } from './http/router.ts'
 import type { RequestHandler, Route } from './http/router.ts'
 import { createSse } from './http/sse.ts'
 import type { Sse } from './http/sse.ts'
+import { createImporter } from './projects/import.ts'
+import type { Classify } from './projects/import.ts'
+import { folderRoutes } from './routes/folders.ts'
 import { fileBackend } from './store/backend.ts'
 import { NO_HOOKS, resolveFolders, runCommand } from './store/commands/index.ts'
 import { finalizeAllPending } from './store/pending.ts'
@@ -464,6 +469,8 @@ export interface AppConfig {
   port: () => number
   /** The environment the host locations come from (R-OS-4), default `process.env`; tests pass fixture folders. */
   env?: NodeJS.ProcessEnv
+  /** Which folders are never projects, default `notProjectKind`. Tests whose folders live under %TEMP% pass their own (T05.01). */
+  classify?: Classify
 }
 
 /** The port a listening server is bound to. */
@@ -485,9 +492,16 @@ export function createApp(config: AppConfig): App {
     return store
   })
   opened.catch((e: Error) => console.error(`Command Center could not open its data: ${e.message}`))
+  const host = hostEnv(config.env)
+  // The folders Claude worked in become projects: now, and every two minutes (T05.01).
+  const ready = opened.then((store) => {
+    const importer = createImporter({ claudeHome: claudeHome(host).path, desktopDir: desktopData(host).path, dataDir, store, classify: config.classify })
+    importer.start()
+    return { store, importer }
+  })
+  ready.catch(() => {}) // `opened` reported why; the routes answer 500 from it
   let hub: Promise<Sse> | undefined
   const sse = () => (hub ??= opened.then((store) => createSse(store)))
-  const host = hostEnv(config.env)
   // Follows every linked Claude session from startup on, with or without a tab open (R-CL-20, ADR-005).
   const following: Promise<Follower | undefined> = opened.then(
     (store) => {
@@ -543,6 +557,8 @@ export function createApp(config: AppConfig): App {
     },
 
     { method: 'GET', path: '/api/events', handler: async ({ req, res }) => (await sse()).connect(req, res) },
+
+    ...folderRoutes(ready),
 
     {
       method: 'GET',
@@ -646,6 +662,7 @@ export function createApp(config: AppConfig): App {
     following
       .then((follower) => follower?.stop())
       .then(() => hub?.then((events) => events.close(), () => undefined))
+      .then(() => ready.then(({ importer }) => importer.stop(), () => undefined))
       .then(() => opened.then((store) => store.close(), () => undefined))
   return Object.assign(createRouter(routes, { port: config.port }), { close })
 }
