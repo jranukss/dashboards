@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { task } from '../../tests/store-builders.ts'
 import type { Task } from '../../shared/model.ts'
 import type { DesktopRecord } from './desktop.ts'
-import { linkPendingLaunches, type DesktopTranscript } from './linker.ts'
+import { linkPendingLaunches, promptsMatch, type DesktopTranscript } from './linker.ts'
 
 const FOLDER = 'C:\\fixtures\\playground'
 const T0 = 1_792_400_000_000
@@ -103,5 +103,64 @@ describe('linkPendingLaunches', () => {
 
   it('returns nothing when no launch is pending', () => {
     expect(linkPendingLaunches([], [record(1, T0)], [], [])).toEqual([])
+  })
+
+  describe('by prompt (CR07.02-03)', () => {
+    const asking = (id: string, at: number, prompt: string) => launched(id, at, { prompt })
+
+    it("AC 7: the record whose first message is B's prompt links to B, and A stays pending", () => {
+      const tasks = [asking('a', T0, 'Fix the calendar'), asking('b', T0 + 1000, 'Write the release notes')]
+      const links = linkPendingLaunches(tasks, [record(1, T0 + 5000)], [], [], new Map([['cli-1', 'Write the release notes']]))
+      expect(links).toEqual([{ taskId: 'b', cliSessionId: 'cli-1', desktopSessionId: 'local_1' }])
+    })
+
+    it('AC 8: when no prompt matches, the oldest launch gets the session', () => {
+      const tasks = [asking('b', T0 + 1000, 'Write the release notes'), asking('a', T0, 'Fix the calendar')]
+      const links = linkPendingLaunches(tasks, [record(1, T0 + 5000)], [], [], new Map([['cli-1', 'Something else entirely']]))
+      expect(links.map((l) => l.taskId)).toEqual(['a'])
+    })
+
+    it('falls back to launch order when the first message is not known', () => {
+      const tasks = [asking('a', T0, 'x'), asking('b', T0 + 1000, 'y')]
+      expect(linkPendingLaunches(tasks, [record(1, T0 + 5000)], [], []).map((l) => l.taskId)).toEqual(['a'])
+    })
+
+    it('a prompt match wins over launch order whichever session comes first', () => {
+      const tasks = [asking('a', T0, 'Fix the calendar'), asking('b', T0 + 1000, 'Write the release notes')]
+      const firstMessages = new Map([
+        ['cli-1', 'something else'],
+        ['cli-2', 'Fix the calendar'],
+      ])
+      const links = linkPendingLaunches(tasks, [record(1, T0 + 5000), record(2, T0 + 6000)], [], [], firstMessages)
+      expect(links.map((l) => [l.taskId, l.cliSessionId])).toEqual([
+        ['a', 'cli-2'],
+        ['b', 'cli-1'],
+      ])
+    })
+
+    it('matches transcripts and hooks the same way', () => {
+      const tasks = [asking('a', T0, 'one'), asking('b', T0 + 1000, 'two')]
+      expect(linkPendingLaunches(tasks, [], [transcript('t-1', T0 + 4000)], [], new Map([['t-1', 'two']])).map((l) => l.taskId)).toEqual(['b'])
+      const hooks = [{ sessionId: 'h-1', cwd: FOLDER, at: T0 + 4000 }]
+      expect(linkPendingLaunches(tasks, [], [], hooks, new Map([['h-1', 'two']])).map((l) => l.taskId)).toEqual(['b'])
+    })
+
+    it('a match still needs the launch time and the folder', () => {
+      const late = [asking('a', T0, 'one'), asking('b', T0 + 60_000, 'two')]
+      expect(linkPendingLaunches(late, [record(1, T0 + 5000)], [], [], new Map([['cli-1', 'two']])).map((l) => l.taskId)).toEqual(['a'])
+      const elsewhere = task({ id: 'c', session: { kind: 'desktop', folder: 'C:\\fixtures\\other', prompt: 'two', startedAt: T0, launch: { at: T0 } } })
+      expect(linkPendingLaunches([asking('a', T0, 'one'), elsewhere], [record(1, T0 + 5000)], [], [], new Map([['cli-1', 'two']])).map((l) => l.taskId)).toEqual(['a'])
+    })
+  })
+
+  describe('promptsMatch', () => {
+    it('trims, and accepts an exact or prefix match either way', () => {
+      expect(promptsMatch('  Fix it  ', 'Fix it')).toBe(true)
+      expect(promptsMatch('Fix the calendar refresh\n\nDetails here', 'Fix the calendar refresh')).toBe(true)
+      expect(promptsMatch('Fix', 'Fix the calendar refresh')).toBe(true)
+      expect(promptsMatch('Fix the calendar', 'Write notes')).toBe(false)
+      expect(promptsMatch('', 'Write notes')).toBe(false)
+      expect(promptsMatch('Write notes', '   ')).toBe(false)
+    })
   })
 })
