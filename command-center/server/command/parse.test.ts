@@ -50,12 +50,53 @@ describe('parseCommand', () => {
     expect(out).toEqual({ result: 'proposal', proposal: { action: 'add_task', title: 'Hook up calendar', projectId: 'p-dashboards', due: '2026-10-23' } })
   })
 
-  it('T11.01 never returns a project id that does not exist or is archived', async () => {
+  it('T11.01 never returns a project id that does not exist', async () => {
     expect(await reply({ action: 'add_task', title: 'A', projectId: 'p-ghost' })).toEqual({ result: 'not-understood' })
-    const archived = await reply({ action: 'add_task', title: 'A', projectId: 'p-oldsite' })
-    expect(archived).toEqual({ result: 'archived', projectName: 'Old site' })
-    expect(JSON.stringify(archived)).not.toContain('p-oldsite')
-    expect(JSON.stringify(await reply({ action: 'open', target: 'p-oldsite' }))).not.toContain('p-oldsite')
+    expect(await reply({ action: 'open', target: 'p-ghost' })).toEqual({ result: 'not-understood' })
+  })
+
+  it('T11.03 archived id from Claude comes back with its id and name', async () => {
+    expect(await reply({ action: 'add_task', title: 'Fix footer', projectId: 'p-oldsite', due: '2026-10-23' })).toEqual({ result: 'archived', projectId: 'p-oldsite', projectName: 'Old site' })
+    expect(await reply({ action: 'open', target: 'p-oldsite' })).toEqual({ result: 'archived', projectId: 'p-oldsite', projectName: 'Old site' })
+  })
+
+  it('T11.03 not understood + archived name in the text gives the marker', async () => {
+    const marker = { result: 'archived', projectId: 'p-oldsite', projectName: 'Old site' }
+    const no = { understood: false, hint: '?' }
+    expect(await reply(no, 'add a task to the old site: fix footer')).toEqual(marker)
+    expect(await reply(no, 'ADD A TASK TO OLD SITE')).toEqual(marker)
+    expect(await reply({ action: 'add_task', title: 'Fix footer' }, 'add a task to the old site')).toEqual(marker)
+    expect(await reply(no, 'open the old site.')).toEqual(marker)
+    expect(await reply(no, 'add a task to the old sites')).toEqual({ result: 'not-understood', hint: '?' })
+    expect(await reply(no, 'hello')).toEqual({ result: 'not-understood', hint: '?' })
+  })
+
+  it('T11.03 same-name archived projects: the most recently archived wins', async () => {
+    data.projects.push(project('p-oldsite-2', { name: 'Old site', closedAt: 5 }), project('p-oldsite-0', { name: 'Old site', closedAt: 3 }))
+    expect(await reply({ understood: false }, 'add a task to the old site')).toEqual({ result: 'archived', projectId: 'p-oldsite-2', projectName: 'Old site' })
+  })
+
+  it('T11.03 unknown id: not understood, no id anywhere in the result', async () => {
+    const out = await reply({ action: 'add_task', title: 'A', projectId: 'p-nope' })
+    expect(out).toEqual({ result: 'not-understood' })
+    expect(JSON.stringify(out)).not.toContain('p-nope')
+  })
+
+  it('T11.03 understood proposal on an active project is never replaced', async () => {
+    const out = await reply({ action: 'add_task', title: 'A', projectId: 'p-dashboards' }, 'add a task to Dashboards, not the old site')
+    expect(out).toEqual({ result: 'proposal', proposal: { action: 'add_task', title: 'A', projectId: 'p-dashboards' } })
+  })
+
+  it('T11.03 an active project whose name contains the archived one is not mistaken for it', async () => {
+    data.projects.push(project('p-redesign', { name: 'Old site redesign' }))
+    expect(await reply({ understood: false }, 'add a task to Old Site Redesign')).toEqual({ result: 'not-understood' })
+  })
+
+  it('T11.03 prompt has no archived names, ids or tasks', async () => {
+    const bin = script('prompt', answering({ understood: false }))
+    await parseCommand({ text: 'hello' }, { ...deps, claude: { ...deps.claude, bin } })
+    const { stdin } = recorded(bin)
+    for (const hidden of ['p-oldsite', 'Old site', 't-old']) expect(stdin).not.toContain(hidden)
   })
 
   it("T11.01 says Couldn't reach Claude when Claude gives no answer in time", async () => {

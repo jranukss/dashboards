@@ -34,10 +34,9 @@ describe('POST /api/command/parse', () => {
     expect(await res.json()).toEqual({ result: 'proposal', proposal: { action: 'add_task', title: 'Hook up calendar', projectId: 'p-dashboards', due: '2026-10-23' } })
   })
 
-  it('T11.01 answers the archived marker, never the id', async () => {
+  it('T11.03 answers the archived marker with the project id', async () => {
     const out = await (await post({ text: '#reply:{"action":"add_task","title":"A","projectId":"p-oldsite"}' })).json()
-    expect(out).toMatchObject({ result: 'archived' })
-    expect(JSON.stringify(out)).not.toContain('p-oldsite')
+    expect(out).toMatchObject({ result: 'archived', projectId: 'p-oldsite' })
   })
 
   it('T11.01 refuses bad input and foreign origins', async () => {

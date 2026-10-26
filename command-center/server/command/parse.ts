@@ -98,7 +98,30 @@ export async function parseCommand(input: ParseInput, deps: ParseDeps): Promise<
   } catch (e) {
     return { result: 'unreachable', message: UNREACHABLE, reason: e instanceof Error ? e.message : undefined }
   }
-  return check(answer, deps.store)
+  const checked = check(answer, deps.store)
+  if (checked.result === 'proposal' && !needsProject(checked.proposal)) return checked
+  if (checked.result === 'proposal' || checked.result === 'not-understood') return namedArchived(input.text, deps.store) ?? checked
+  return checked
+}
+
+/** A proposal that is about a project but names none: Claude never sees archived projects, so it may have dropped one. */
+function needsProject(proposal: Proposal): boolean {
+  return (proposal.action === 'add_task' && !proposal.projectId) || proposal.action === 'open'
+}
+
+const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+const mentions = (text: string, name: string) => new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegExp(name)}(?![\\p{L}\\p{N}])`, 'iu').test(text)
+
+/**
+ * The archived project Juan's sentence names, if any (R-CMD-1): whole words, any letter case. When several share the
+ * name the most recently archived wins. A longer active name that contains it ("Old Site Redesign") means he named that one.
+ */
+function namedArchived(text: string, store: Store): ParseResult | undefined {
+  const active = store.projects.filter((p) => !p.closedAt)
+  const found = store.projects
+    .filter((p) => p.closedAt && mentions(text, p.name) && !active.some((a) => a.name.length > p.name.length && a.name.toLowerCase().includes(p.name.toLowerCase()) && mentions(text, a.name)))
+    .sort((a, b) => b.name.length - a.name.length || (b.closedAt ?? 0) - (a.closedAt ?? 0))[0]
+  return found ? { result: 'archived', projectId: found.id, projectName: found.name } : undefined
 }
 
 const str = (v: unknown, max = MAX_TEXT_CHARS): string | undefined => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : undefined)
@@ -108,7 +131,7 @@ function projectRef(id: unknown, store: Store): { id?: string } | ParseResult {
   if (id === undefined || id === null || id === '') return {}
   const found = store.projects.find((p) => p.id === id)
   if (!found) return { result: 'not-understood' }
-  if (found.closedAt) return { result: 'archived', projectName: found.name }
+  if (found.closedAt) return { result: 'archived', projectId: found.id, projectName: found.name }
   return { id: found.id }
 }
 

@@ -6,7 +6,7 @@
     { "text": "new task in Playground: write the release notes", "expect": { "result": "proposal", "action": "add_task", "projectId": "p-playground", "title": "release notes" } },
     { "text": "remind me to call the accountant tomorrow", "expect": { "result": "proposal", "action": "add_task", "due": "2026-10-18", "title": "accountant" } },
     { "text": "add a task for Claude: fix the flaky test in Acme Portal by Monday", "expect": { "result": "proposal", "action": "add_task", "projectId": "p-acme", "due": "2026-10-19", "title": "flaky test" } },
-    { "text": "add a task to the old site: update the footer", "expect": { "result": "not-understood" } },
+    { "text": "add a task to the old site: update the footer", "expect": { "result": "archived" } },
     { "text": "task: review the vendor contract by the end of the month", "expect": { "result": "proposal", "action": "add_task", "due": "2026-10-31", "title": "vendor contract" } },
     { "text": "start Claude on the login copy fix", "expect": { "result": "proposal", "action": "start_in_claude", "taskId": "t-login-copy" } },
     { "text": "have Claude work on the onboarding checklist", "expect": { "result": "proposal", "action": "start_in_claude", "taskId": "t-onboarding" } },

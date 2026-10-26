@@ -50,5 +50,5 @@ export interface Proposal {
 export type ParseResult =
   | { result: 'proposal'; proposal: Proposal }
   | { result: 'not-understood'; hint?: string }
-  | { result: 'archived'; projectName: string }
+  | { result: 'archived'; projectId: string; projectName: string }
   | { result: 'unreachable'; message: string; reason?: string }
