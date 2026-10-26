@@ -11,10 +11,10 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 
 ## In progress (senior-engineer)
 - [T01.11](epics/E01-foundations-runtime/T01.11-tooling-hygiene.md) Tooling hygiene: shots stays on localhost, sandbox folders under test-results, real DST and median in tests · ticket/T01.11
-- [T02.10](epics/E02-data-store/T02.10-store-file-robustness.md) The store opens a file saved with a BOM and cleans up temp files left by a killed save · ticket/T02.10
 - [T03.10](epics/E03-design-system-port/T03.10-organisms-overlays-shell.md) Organisms and template: Dialog, Drawer, AppShell · ticket/T03.10
 
 ## In code review (code-reviewer)
+- [T02.10](epics/E02-data-store/T02.10-store-file-robustness.md) The store opens a file saved with a BOM and cleans up temp files left by a killed save · ticket/T02.10
 - [T03.16](epics/E03-design-system-port/T03.16-tr008-tr009-chatmessage-attentionpanel.md) Port TR-008 and TR-009: "Your message with code" and no AttentionPanel aside while loading · ticket/T03.16
 
 ## In QA (qa-engineer)
@@ -72,7 +72,7 @@ Questions and requests:
 | [T02.07](epics/E02-data-store/T02.07-selectors-and-counts.md) | Counts and selectors that agree everywhere | done | 0 | T02.01 | 2026-10-20 |
 | [T02.08](epics/E02-data-store/T02.08-fixture-stores.md) | Named fixture stores for the engineer and QA | done | 0 | T02.03, T01.07 | 2026-10-25 |
 | [T02.09](epics/E02-data-store/T02.09-undo-delete-into-archived.md) | Undo of a task delete works even if its project was archived meanwhile | done | 0 | T02.05 | 2026-10-25 |
-| [T02.10](epics/E02-data-store/T02.10-store-file-robustness.md) | The store opens a file saved with a BOM and cleans up temp files left by a killed save | in-progress | 0 | — | 2026-10-26 |
+| [T02.10](epics/E02-data-store/T02.10-store-file-robustness.md) | The store opens a file saved with a BOM and cleans up temp files left by a killed save | in-code-review | 0 | — | 2026-10-26 |
 | [T02.11](epics/E02-data-store/T02.11-pending-delete-edge-cases.md) | Pending project deletes keep task ids unique and `deletedFolders` honest | todo | 0 | — | 2026-10-26 |
 
 ## E03 · Design system port
