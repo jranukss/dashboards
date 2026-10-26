@@ -38,6 +38,8 @@
 /* Room for the open lists and menus, which float over what follows them. */
 .ds-gallery__reserve { min-height: calc(var(--control-md) * 8); }
 .ds-gallery__reserve--menu { min-height: calc(var(--control-md) * 7); width: calc(var(--space-14) * 6); max-width: 100%; }
+.ds-gallery__edge { width: 100%; }
+.ds-gallery__scroller { overflow: auto; max-height: calc(var(--control-md) * 2); }
 .ds-gallery__end { display: flex; justify-content: flex-end; align-items: flex-start; }
 .ds-gallery__rail { display: flex; flex-direction: column; width: var(--sidebar-width); max-width: 100%; }
 .ds-gallery__tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(calc(var(--space-14) * 3), 100%), 1fr)); gap: var(--space-3); width: 100%; align-items: start; }

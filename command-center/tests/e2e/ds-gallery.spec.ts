@@ -270,6 +270,47 @@ test('T03.03 under reduced motion no Skeleton shimmers (negative)', async ({ pag
   for (const bar of await bars.all()) await expect(bar).toHaveCSS('animation-name', 'none')
 })
 
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`T03.14 row, card and chat sections in ${colorScheme} have no axe violations`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme })
+    await open(page)
+    for (const s of ['meetingrow', 'duerow', 'taskcard', 'chatmessage']) {
+      await expect(page.locator(`#ds-${s}`)).toBeVisible()
+      const results = await new AxeBuilder({ page }).include(`#ds-${s}`).analyze()
+      expect(results.violations, `#ds-${s}`).toEqual([])
+    }
+  })
+}
+
+test('T03.14 long text clamps by CSS and the date block never wraps', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 })
+  await open(page)
+  const date = page.locator('#ds-duerow .cc-due__date', { hasText: 'Wednesday · Sept' })
+  await expect(date).toHaveCSS('white-space', 'nowrap')
+  expect((await date.boundingBox())!.width).toBeGreaterThanOrEqual(56)
+  const plain = page.locator('#ds-meetingrow .cc-meet:not(.cc-meet--next) .cc-meet__title', { hasText: 'Quarterly planning workshop for the customer portal single sign-on and billing rewrite with the whole platform team (Q4)' })
+  await expect(plain).toHaveCSS('-webkit-line-clamp', '2')
+  const callout = page.locator('#ds-meetingrow .cc-meet--next .cc-meet__title', { hasText: '(Q4)' })
+  expect(await callout.evaluate((el) => el.scrollHeight <= el.clientHeight)).toBe(true)
+  const title = page.locator('#ds-taskcard .cc-task__titletext[title^="Migrate every customer account to the new single sign-on provider and keep the old login working until the cut-over date is agreed with the support team and the"]')
+  await expect(title).toHaveCSS('-webkit-line-clamp', '3')
+  const question = page.locator('#ds-taskcard .cc-task__questiontext').last()
+  await expect(question).toHaveCSS('-webkit-line-clamp', '3')
+  expect(await question.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true)
+})
+
+test('T03.14 a ChatMessage with a wide code block takes Tab and scrolls with the arrow keys', async ({ page }) => {
+  await open(page)
+  const region = page.getByRole('region', { name: "Assistant's message with code; use arrow keys to scroll" })
+  await region.focus()
+  await expect(region).toBeFocused()
+  expect(await region.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true)
+  await page.keyboard.press('ArrowRight')
+  await expect.poll(() => region.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0)
+  const plain = page.locator('#ds-chatmessage .cc-msg__bubble:not([tabindex])').first()
+  await expect(plain).toBeVisible()
+})
+
 test('T03.13 a long Tag with an icon keeps the icon whole and cuts only the text (AC 1)', async ({ page }) => {
   await open(page)
   const tag = page.locator('#ds-tag .cc-tag[title^="Due Tuesday"]')
@@ -330,3 +371,92 @@ test('T03.13 a Combobox in an invalid Field has aria-invalid and the error as it
   await expect(box).toHaveAttribute('aria-describedby', 'ds-cb-invalid-error')
   await expect(box).toHaveCSS('border-top-color', 'rgb(194, 51, 27)')
 })
+
+// T03.12: the Menu list is drawn on the body and placed from the button's rect.
+async function inside(page: Page, locator: ReturnType<Page['locator']>) {
+  const box = (await locator.boundingBox())!
+  const view = page.viewportSize()!
+  expect(box.x).toBeGreaterThanOrEqual(8 - 0.5)
+  expect(box.y).toBeGreaterThanOrEqual(8 - 0.5)
+  expect(box.x + box.width).toBeLessThanOrEqual(view.width - 8 + 0.5)
+  expect(box.y + box.height).toBeLessThanOrEqual(view.height - 8 + 0.5)
+}
+
+for (const size of [{ width: 1280, height: 500 }, { width: 360, height: 640 }]) {
+  test(`T03.12 a Menu near the bottom of a ${size.width}x${size.height} window opens fully inside it`, async ({ page }) => {
+    await page.setViewportSize(size)
+    await open(page)
+    const button = page.getByRole('button', { name: 'Menu in a scrolling container' })
+    await button.evaluate((el) => el.scrollIntoView({ block: 'end' }))
+    await button.click()
+    const list = page.getByRole('menu', { name: 'Menu in a scrolling container' })
+    await expect(list).toBeVisible()
+    await inside(page, list)
+    expect(await list.evaluate((el) => el.closest('.cc-menu__portal')?.parentElement?.tagName === 'MAIN' && !el.closest('.ds-gallery__scroller'))).toBe(true)
+  })
+
+  test(`T03.12 a Menu at the right edge stays 8 px inside a ${size.width}x${size.height} window`, async ({ page }) => {
+    await page.setViewportSize(size)
+    await open(page)
+    const button = page.getByRole('button', { name: 'Menu at the right edge' })
+    await button.scrollIntoViewIfNeeded()
+    await button.click()
+    const list = page.getByRole('menu', { name: 'Menu at the right edge' })
+    await inside(page, list)
+    const [l, b] = [(await list.boundingBox())!, (await button.boundingBox())!]
+    expect(b.x + b.width).toBeGreaterThan(size.width - 80)
+    expect(l.x + l.width).toBeLessThanOrEqual(b.x + b.width + 1)
+  })
+}
+
+test('T03.12 a window resize while a Menu is open keeps it attached and inside the window', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 500 })
+  await open(page)
+  const button = page.getByRole('button', { name: 'Menu at the right edge' })
+  await button.scrollIntoViewIfNeeded()
+  await button.click()
+  const list = page.getByRole('menu', { name: 'Menu at the right edge' })
+  await page.setViewportSize({ width: 600, height: 400 })
+  await button.scrollIntoViewIfNeeded()
+  await expect(list).toBeVisible()
+  await inside(page, list)
+  const [l, b] = [(await list.boundingBox())!, (await button.boundingBox())!]
+  expect(Math.abs(l.x + l.width - (b.x + b.width)) < 2 || Math.abs(l.x - b.x) < 2).toBe(true)
+})
+
+test('T03.12 scrolling the page with a Menu open keeps it attached to its button', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 500 })
+  await open(page)
+  const button = page.getByRole('button', { name: 'Menu at the right edge' })
+  await button.scrollIntoViewIfNeeded()
+  await button.click()
+  const list = page.getByRole('menu', { name: 'Menu at the right edge' })
+  await page.mouse.wheel(0, 40)
+  await expect.poll(async () => {
+    const [l, b] = [(await list.boundingBox())!, (await button.boundingBox())!]
+    return Math.min(Math.abs(l.y - (b.y + b.height + 4)), Math.abs(l.y + l.height - (b.y - 4)))
+  }).toBeLessThan(2)
+})
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`T03.12 the open Menu uses the ${colorScheme} tokens and has no axe violations`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme })
+    await open(page)
+    const button = page.getByRole('button', { name: 'Menu at the right edge' })
+    await button.scrollIntoViewIfNeeded()
+    await button.click()
+    const list = page.getByRole('menu', { name: 'Menu at the right edge' })
+    const bg = await list.evaluate((el) => getComputedStyle(el).backgroundColor)
+    const token = await page.evaluate(() => {
+      const probe = document.createElement('i')
+      probe.style.background = 'var(--overlay)'
+      document.body.append(probe)
+      const c = getComputedStyle(probe).backgroundColor
+      probe.remove()
+      return c
+    })
+    expect(bg).toBe(token)
+    const results = await new AxeBuilder({ page }).include('.cc-menu__portal').analyze()
+    expect(results.violations).toEqual([])
+  })
+}

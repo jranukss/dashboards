@@ -105,7 +105,7 @@ export function TaskCard({
       <div className="cc-task__top">
         <h3 className="cc-task__title body-strong">
           <button type="button" className="cc-task__open cc-focus" onClick={onOpen} aria-label={openName}>
-            {title}
+            <span className="cc-task__titletext" title={title}>{title}</span>
           </button>
         </h3>
         {readOnly ? null : moveMenu ? (
@@ -140,7 +140,7 @@ export function TaskCard({
           {live}
         </span>
       ) : null}
-      {question ? <p className="cc-task__question small"><span>{question}</span></p> : null}
+      {question ? <p className="cc-task__question small" title={question}><span className="cc-task__questiontext">{question}</span></p> : null}
       <div className="cc-task__meta caption">
         {claude ? <Tag tone="claude">Claude</Tag> : null}
         {project ? (

@@ -36,6 +36,8 @@ interface FileCache {
   size: number
   record: DesktopRecord
 }
+/** The desktop working folder of a transcript (none for a transcript the app did not start), by the file's modified time. */
+const cwds = new Map<string, { mtimeMs: number; cwd?: string }>()
 const dirs = new Map<string, DirCache>()
 const files = new Map<string, FileCache>()
 
@@ -106,7 +108,8 @@ function toRecord(raw: unknown): DesktopRecord | undefined {
 /**
  * The transcripts the desktop app started that appeared at or after `since` (epoch ms): the linker's
  * fallback when no record shows up. A file's birth is the earlier of its creation and last change,
- * because a copied or restored file can carry a creation time later than its content.
+ * because a copied or restored file can carry a creation time later than its content. A file's
+ * folder is read again only when the file changes, so a launch that waits for days costs no reads.
  */
 export async function listDesktopTranscripts(since: number, home: string = claudeHome().path): Promise<DesktopTranscript[]> {
   const root = path.join(home, 'projects')
@@ -119,7 +122,9 @@ export async function listDesktopTranscripts(since: number, home: string = claud
         const stat = await fs.stat(file)
         const bornAt = Math.min(stat.birthtimeMs, stat.mtimeMs)
         if (bornAt < since) continue
-        const cwd = await desktopCwd(file)
+        let known = cwds.get(file)
+        if (known?.mtimeMs !== stat.mtimeMs) cwds.set(file, (known = { mtimeMs: stat.mtimeMs, cwd: await desktopCwd(file) }))
+        const { cwd } = known
         if (cwd) found.push({ id: name.slice(0, -'.jsonl'.length), cwd, bornAt })
       } catch {
         // Deleted or locked while we looked.

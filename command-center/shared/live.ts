@@ -1,0 +1,26 @@
+/**
+ * Live session details: what Claude is doing right now. Never stored (architecture §3); the server
+ * keeps them in a `LiveMap` and sends them as `live` messages on the event stream.
+ */
+
+export type LiveState = 'working' | 'waiting' | 'finished'
+
+export interface LiveEntry {
+  state: LiveState
+  /** What Claude is doing now, e.g. "Editing calc.py". */
+  activity?: string
+  /** When the session started, epoch ms. */
+  startedAt: number
+  /** When its transcript last changed, epoch ms. */
+  lastActivityAt: number
+  /** Set while Claude writes a reply to a general task (Q-022). */
+  replying?: true
+  /** The task's project is archived: followed, but nothing is announced (Q-039). */
+  quiet?: true
+}
+
+/** One `live` message: the task's entry, or `state: 'none'` when it is no longer followed. */
+export type LiveMessage = ({ taskId: string } & LiveEntry) | { taskId: string; state: 'none' }
+
+/** An `event` message worth a toast or a notification: raised once per question and once per finish (R-CL-24, R-CL-25). */
+export type SessionEvent = { kind: 'question'; taskId: string; askedAt: number } | { kind: 'finished'; taskId: string; at: number }

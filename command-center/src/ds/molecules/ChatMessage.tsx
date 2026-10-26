@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { isValidElement, type ReactNode } from 'react'
 import { cx } from '../model'
 import { Button } from '../atoms/Button'
 import { Icon } from '../atoms/Icon'
@@ -18,14 +18,24 @@ export interface ChatMessageProps {
   onRetry?: () => void
   /** Claude's final message. */
   final?: boolean
+  /** Force the bubble to be a focusable scroll region; set automatically when the content holds a <pre>. */
+  scrollable?: boolean
   className?: string
+}
+
+/** A code block can scroll sideways, so the bubble needs a tab stop and a name (axe scrollable-region-focusable). */
+function hasCode(node: ReactNode, depth = 0): boolean {
+  if (depth > 4 || node == null || typeof node !== 'object') return false
+  if (Array.isArray(node)) return node.some((n) => hasCode(n, depth + 1))
+  if (!isValidElement<{ children?: ReactNode }>(node)) return false
+  return node.type === 'pre' || hasCode(node.props.children, depth + 1)
 }
 
 /**
  * One message in a conversation. The sender is visible text followed by a hidden "said:", so the message reads
  * "Claude · 14:02 said: …" (TR-005: the visible words come first). A tool step is one quiet line.
  */
-export function ChatMessage({ from = 'assistant', time, children, filed, undo, undone, onUndo, failed, onRetry, final, className }: ChatMessageProps) {
+export function ChatMessage({ from = 'assistant', time, children, filed, undo, undone, onUndo, failed, onRetry, final, scrollable, className }: ChatMessageProps) {
   if (from === 'tool') {
     return (
       <div className={cx('cc-msg', 'cc-msg--tool', 'caption', className)}>
@@ -43,7 +53,9 @@ export function ChatMessage({ from = 'assistant', time, children, filed, undo, u
         {time ? ` · ${time}` : ''}
         <span className="cc-sr"> said:</span>
       </span>
-      <div className="cc-msg__bubble small">{children}</div>
+      <div className="cc-msg__bubble small" {...(hasCode(children) || scrollable ? { tabIndex: 0, role: 'region', 'aria-label': `${who}'s message with code; use arrow keys to scroll` } : {})}>
+        {children}
+      </div>
       {failed ? (
         <span className="cc-msg__failed caption">
           <Icon name="alert" size={12} />
