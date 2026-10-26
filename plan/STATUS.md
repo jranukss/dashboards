@@ -5,7 +5,6 @@
 Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done. Rules in `README.md`. The ticket files are the source of truth; rebuild this file from their `status:` lines when they disagree.
 
 ## Next up (dependencies all done)
-- [T03.09](epics/E03-design-system-port/T03.09-organisms-panels.md) Organisms: AgendaPanel, AttentionPanel, ClaudeWorkingPanel, ChatPanel, ClientNotes
 - [T08.01](epics/E08-general-conversations/T08.01-conversation-backend.md) Conversation backend for general tasks
 - [T09.03](epics/E09-home/T09.03-calendar-spike.md) Spike: the calendar call, its flags, speed and cost
 - [T12.02](epics/E12-settings-hooks/T12.02-hooks-spike.md) Spike: how Claude Code runs our hook on Windows
@@ -75,7 +74,7 @@ Questions and requests:
 | [T03.06](epics/E03-design-system-port/T03.06-molecules-3.md) | Molecules: TaskCard, ChatMessage, Toast | done | 0 | T03.04 | 2026-10-25 |
 | [T03.07](epics/E03-design-system-port/T03.07-organisms-1.md) | Organisms: Sidebar, PageHeader, ProjectCard, Banner | in-progress | 0 | T03.05 | 2026-10-26 |
 | [T03.08](epics/E03-design-system-port/T03.08-organisms-board.md) | Organisms: BoardColumn and Board | todo | 0 | T03.06, T03.12 | 2026-10-19 |
-| [T03.09](epics/E03-design-system-port/T03.09-organisms-panels.md) | Organisms: AgendaPanel, AttentionPanel, ClaudeWorkingPanel, ChatPanel, ClientNotes | todo | 0 | T03.05, T03.06 | 2026-10-19 |
+| [T03.09](epics/E03-design-system-port/T03.09-organisms-panels.md) | Organisms: AgendaPanel, AttentionPanel, ClaudeWorkingPanel, ChatPanel, ClientNotes | in-progress | 0 | T03.05, T03.06 | 2026-10-26 |
 | [T03.10](epics/E03-design-system-port/T03.10-organisms-overlays-shell.md) | Organisms and template: Dialog, Drawer, AppShell | todo | 0 | T03.07 | 2026-10-19 |
 | [T03.11](epics/E03-design-system-port/T03.11-label-in-name-navitem-tabs.md) | Label in Name for NavItem and Tabs (design system 1792945762-258b) | done | 0 | T03.05 | 2026-10-25 |
 | [T03.12](epics/E03-design-system-port/T03.12-menu-placement.md) | Menu placement: render outside clipping ancestors, flip and stay inside the viewport | in-review | 0 | T03.06 | 2026-10-25 |
