@@ -13,9 +13,9 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 - [T03.07](epics/E03-design-system-port/T03.07-organisms-1.md) Organisms: Sidebar, PageHeader, ProjectCard, Banner · `ticket/T03.07`
 - [T03.09](epics/E03-design-system-port/T03.09-organisms-panels.md) Organisms: AgendaPanel, AttentionPanel, ClaudeWorkingPanel, ChatPanel, ClientNotes · `ticket/T03.09`
 - [T05.01](epics/E05-projects/T05.01-project-import.md) Import projects from the folders Claude has worked in · `ticket/T05.01` · unblocked 2026-10-26 by the tech lead (option A + `server/host/log.ts`; see the progress log); resume in the existing worktree
-- [T11.01](epics/E11-command-bar/T11.01-command-parser.md) Command parser: plain English to one proposed action · `ticket/T11.01`
 
 ## In code review (code-reviewer)
+- [T11.01](epics/E11-command-bar/T11.01-command-parser.md) Command parser: plain English to one proposed action · `ticket/T11.01`
 
 ## In QA (qa-engineer)
 
@@ -163,7 +163,7 @@ Questions and requests:
 
 | Ticket | Title | Status | Rounds | Depends on | Updated |
 | --- | --- | --- | --- | --- | --- |
-| [T11.01](epics/E11-command-bar/T11.01-command-parser.md) | Command parser: plain English to one proposed action | in-progress | 0 | T01.08, T02.06 | 2026-10-26 |
+| [T11.01](epics/E11-command-bar/T11.01-command-parser.md) | Command parser: plain English to one proposed action | in-code-review | 0 | T01.08, T02.06 | 2026-10-26 |
 | [T11.02](epics/E11-command-bar/T11.02-command-bar-ui.md) | Command bar UI and performing the actions | todo | 0 | T11.01, T06.01, T07.04, T08.02, T10.03, T09.01 | 2026-10-19 |
 
 ## E12 · Settings and Claude Code hooks
