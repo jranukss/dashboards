@@ -1,6 +1,6 @@
 # Status
 
-2026-10-25 · 86 tickets in 13 epics · todo 54 · in-progress 3 · in-code-review 0 · in-qa 1 · in-review 0 · blocked 0 · done 29 · open bugs 24
+2026-10-25 · 86 tickets in 13 epics · todo 54 · in-progress 2 · in-code-review 1 · in-qa 1 · in-review 0 · blocked 0 · done 29 · open bugs 24
 
 Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done. Rules in `README.md`. The ticket files are the source of truth; rebuild this file from their `status:` lines when they disagree.
 
@@ -14,10 +14,10 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 - [T12.02](epics/E12-settings-hooks/T12.02-hooks-spike.md) Spike: how Claude Code runs our hook on Windows
 
 ## In progress (senior-engineer)
-- [T03.14](epics/E03-design-system-port/T03.14-tr006-rows-cards-chat.md) Port TR-006 fixes: DueRow, MeetingRow, TaskCard, ChatMessage · `ticket/T03.14`
 - [T03.12](epics/E03-design-system-port/T03.12-menu-placement.md) Menu placement: render outside clipping ancestors, flip and stay inside the viewport · `ticket/T03.12`
 
 ## In code review (code-reviewer)
+- [T03.14](epics/E03-design-system-port/T03.14-tr006-rows-cards-chat.md) Port TR-006 fixes: DueRow, MeetingRow, TaskCard, ChatMessage · `ticket/T03.14`
 
 ## In QA (qa-engineer)
 - [T07.03](epics/E07-claude-sessions/T07.03-session-follower.md) The follower: keep every linked task in step with Claude · `ticket/T07.03`
@@ -83,7 +83,7 @@ Questions and requests:
 | [T03.11](epics/E03-design-system-port/T03.11-label-in-name-navitem-tabs.md) | Label in Name for NavItem and Tabs (design system 1792945762-258b) | done | 0 | T03.05 | 2026-10-25 |
 | [T03.12](epics/E03-design-system-port/T03.12-menu-placement.md) | Menu placement: render outside clipping ancestors, flip and stay inside the viewport | in-progress | 0 | T03.06 | 2026-10-25 |
 | [T03.13](epics/E03-design-system-port/T03.13-tr006-atoms-and-forms.md) | Port TR-006 fixes: Tag, Button, Swatch, Select, DateInput, Segmented, Field/Combobox | done | 0 | T03.03, T03.04 | 2026-10-25 |
-| [T03.14](epics/E03-design-system-port/T03.14-tr006-rows-cards-chat.md) | Port TR-006 fixes: DueRow, MeetingRow, TaskCard, ChatMessage | in-progress | 0 | T03.05, T03.06 | 2026-10-25 |
+| [T03.14](epics/E03-design-system-port/T03.14-tr006-rows-cards-chat.md) | Port TR-006 fixes: DueRow, MeetingRow, TaskCard, ChatMessage | in-code-review | 0 | T03.05, T03.06 | 2026-10-25 |
 
 ## E04 · App shell, navigation and toasts
 
@@ -129,7 +129,7 @@ Questions and requests:
 | [T07.05](epics/E07-claude-sessions/T07.05-more-options-and-background.md) | More options dialog, background runs and Stop | todo | 0 | T07.04 | 2026-10-19 |
 | [T07.06](epics/E07-claude-sessions/T07.06-respond-and-open.md) | Respond, the reply box and Open in Claude | todo | 0 | T07.05 | 2026-10-19 |
 | [T07.07](epics/E07-claude-sessions/T07.07-drawer-conversation-and-live-banner.md) | Drawer: the conversation, the live banner and session details | todo | 0 | T07.06 | 2026-10-19 |
-| [T07.08](epics/E07-claude-sessions/T07.08-card-live-states-and-pulse.md) | Live lines on cards and the pulse-on-change rule | todo | 0 | T07.03, T06.02 | 2026-10-19 |
+| [T07.08](epics/E07-claude-sessions/T07.08-card-live-states-and-pulse.md) | Live lines on cards and the pulse-on-change rule | todo | 0 | T07.03, T06.02 | 2026-10-25 |
 | [T07.09](epics/E07-claude-sessions/T07.09-archive-delete-stop-runs.md) | Archiving and deleting stop background runs | todo | 0 | T07.05, T05.07, T05.08 | 2026-10-19 |
 | [T07.10](epics/E07-claude-sessions/T07.10-question-toasts-and-notifications.md) | Question and finished toasts; Windows notifications | todo | 0 | T07.06, T04.02 | 2026-10-19 |
 
