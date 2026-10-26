@@ -287,3 +287,12 @@ Format:
 - Evidence: GET output in the T08.01 QA round 1 section
 - Suggested severity: minor (depends on whether the real CLI writes the prompt of a failed turn)
 - Status: merged into T08.03 (2026-10-26, tech lead): new AC 6 (shows once, not failed, once later turns follow it)
+
+### BUG-031 · On /__ds at 1280x720 the open Menu sample covers the lower-left of the open "Project (40)" Combobox list
+- Found on: T03.15 (QA round 1); not caused by it (the ticket's diff touches no gallery layout)
+- Steps: open `/__ds` at 1280x720, click "Project (40)" (`#ds-cb-many`) so the list opens; the "Move to" Menu sample below it is drawn over the list's left 220 px.
+- Expected: the open list sits above the Menu sample, or the gallery leaves room, so the whole list can be reached with the mouse wheel.
+- Actual: `document.elementFromPoint` at list top-left returns `.cc-menu__label` (Pending, Review), not an option; the wheel over that part scrolls the page, not the list. The right part of the list (scrollbar side) works. At the MCP default viewport the list was on top, so it depends on window height.
+- Evidence: test-results/qa/T03.15/03-overlap-1280-light.png (in the T03.15 worktree)
+- Suggested severity: minor (gallery page only)
+- Status: open
