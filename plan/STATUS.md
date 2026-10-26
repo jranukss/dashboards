@@ -26,7 +26,7 @@ In review (approve, then the main thread merges `ticket/<id>` into `v1`):
 
 Questions and requests:
 - Open questions: none (TQ-001 to TQ-003 answered 2026-10-19).
-- TR-007 (ux-designer, ProjectCard accessible name): **not sent**, the ux-designer was not reachable; the main thread passes it on. Not blocking: T03.07 is built with the recommended option.
+- TR-007 (ux-designer, ProjectCard accessible name): sent 2026-10-26 by the main thread, awaiting the answer. Not blocking: T03.07 is built with the recommended option.
 - Tickets that need Juan present (mode `with Juan`): T05.04, T09.03, T12.02, T13.03, T13.04, T13.05.
 
 ## Blocked
