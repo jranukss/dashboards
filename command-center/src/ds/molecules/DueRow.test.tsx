@@ -65,3 +65,10 @@ test('T03.05 DueRow keeps a long title whole in the name and cuts it only by CSS
   expect(row).toHaveAccessibleName(new RegExp(`${title}`))
   expect(row.querySelector('.cc-due__title')).toHaveTextContent(title)
 })
+
+test('T03.14 DueRow keeps the date block in one piece: long date text stays whole inside the block', () => {
+  render(<DueRow day="30" month="Wednesday · Sept" title="Call" status="pending" fullDate="Wednesday, September 30" />)
+  const date = screen.getByRole('button').querySelector('.cc-due__date')!
+  expect(date).toHaveTextContent('30')
+  expect(date).toHaveTextContent('Wednesday · Sept')
+})

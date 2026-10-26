@@ -8,7 +8,11 @@ import { Section, State } from './parts'
 const none = () => {}
 const acme = { name: 'Acme portal', color: 'teal' }
 const longTitle = 'Migrate every customer account to the new single sign-on provider and keep the old login working until the cut-over date is agreed with the support team'
+const title180 = "Migrate every customer account to the new single sign-on provider and keep the old login working until the cut-over date is agreed with the support team and the sales and IT teams."
+const question2000 = "Should the old login stay available for customers who have not moved yet, or should we switch it off? ".repeat(20).slice(0, 2000)
 const longQuestion = 'Should the old login stay available for customers who have not moved yet, or should we switch it off on the cut-over date and send everyone a reminder by email two weeks before that day?'
+
+const wideCode = "npx playwright test --grep @drag --project=chromium --reporter=line --workers=1 --retries=0 --timeout=60000 --max-failures=1 tests/e2e/board.spec.ts"
 
 /** The card molecules of T03.06: a task card, a chat message and a toast, each in every state. */
 export function CardMoleculesGallery() {
@@ -95,6 +99,11 @@ export function CardMoleculesGallery() {
             <TaskCard title={longTitle} status="waiting" claude live="Waiting for you" question={longQuestion} project={{ name: 'Acme customer portal and billing', color: 'violet' }} due="Oct 19" dueState="late" dueLate="2 d late" priority="high" action="respond" onOpen={none} onAction={none} onGripKeyDown={grip} moveMenu={moveMenu} />
           </div>
         </State>
+        <State label="TR-006 long text: a 180-character title and a 2,000-character question each stop at 3 lines with an ellipsis; the full text is in the name and the title tooltip">
+          <div className="ds-gallery__cards">
+            <TaskCard title={title180} status="waiting" claude live="Waiting for you" question={question2000} project={acme} due="Oct 19" dueState="late" dueLate="2 d late" priority="high" action="respond" onOpen={none} onAction={none} />
+          </div>
+        </State>
       </Section>
 
       <Section id="ds-chatmessage" title="ChatMessage">
@@ -126,12 +135,21 @@ export function CardMoleculesGallery() {
             <ChatMessage from="you" time="14:05" failed onRetry={() => setLog('onRetry called')}>Add a note for Globex: send the quote.</ChatMessage>
           </div>
         </State>
-        <State label="Overflow: long text wraps and code scrolls inside the bubble (a scrolling block must be focusable, so the page that renders code gives its pre tabIndex 0)">
+        <State label="Overflow: long text wraps and code scrolls inside the bubble (a bubble that holds code is a focusable, named region, so keys can scroll it)">
           <div className="ds-gallery__chat ds-gallery__chat--narrow">
             <ChatMessage from="claude" time="14:06">
               Here is the whole plan in one very long sentence that keeps going so that the bubble has to wrap it onto several lines without growing past its column.
-              <pre tabIndex={0}><code>{'const redirect = new URL(returnTo, window.location.origin).toString() // a long line of code'}</code></pre>
+              <pre><code>{'const redirect = new URL(returnTo, window.location.origin).toString() // a long line of code'}</code></pre>
             </ChatMessage>
+          </div>
+        </State>
+        <State label="TR-006 wide code block: Tab to the bubble (a region named for the sender), then the arrow keys scroll it; scrollable forces the same for other content">
+          <div className="ds-gallery__chat ds-gallery__chat--narrow">
+            <ChatMessage from="assistant" time="14:07">
+              Run this once:
+              <pre><code>{wideCode}</code></pre>
+            </ChatMessage>
+            <ChatMessage from="you" time="14:07" scrollable>A plain message forced to be a scroll region.</ChatMessage>
           </div>
         </State>
       </Section>

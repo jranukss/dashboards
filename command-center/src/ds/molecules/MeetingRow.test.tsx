@@ -42,3 +42,13 @@ test('T03.05 MeetingRow shows no prep notes or prep action (negative)', () => {
   expect(screen.queryByText(/prep/i)).toBeNull()
   expect(screen.getAllByRole('link')).toHaveLength(1)
 })
+
+test('T03.14 MeetingRow keeps a long title whole in the DOM for the 2-line clamp and the callout (CSS cuts the plain row)', () => {
+  const title = 'Quarterly planning workshop for the customer portal single sign-on and billing rewrite with the whole platform team (Q4)'
+  const { container, rerender } = render(<MeetingRow time="09:15" title={title} />)
+  expect(container.querySelector('.cc-meet__title')).toHaveTextContent(title)
+  expect(container.firstElementChild).not.toHaveClass('cc-meet--next')
+  rerender(<MeetingRow next time="09:15" title={title} />)
+  expect(container.firstElementChild).toHaveClass('cc-meet--next')
+  expect(container.querySelector('.cc-meet__title')).toHaveTextContent(title)
+})
