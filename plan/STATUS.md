@@ -11,10 +11,9 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 
 ## In progress (senior-engineer)
 - [T08.03](epics/E08-general-conversations/T08.03-conversation-hardening.md) Conversation backend hardening: general tasks only, no unhandled rejection, no duplicate after a retry · ticket/T08.03
-- [T02.12](epics/E02-data-store/T02.12-stale-temp-locked-file.md) A locked stale temp file never stops backups from being pruned · ticket/T02.12
 
 ## In code review (code-reviewer)
-- None.
+- [T02.12](epics/E02-data-store/T02.12-stale-temp-locked-file.md) A locked stale temp file never stops backups from being pruned · ticket/T02.12
 
 ## In QA (qa-engineer)
 - None.
@@ -70,7 +69,7 @@ Questions and requests:
 | [T02.09](epics/E02-data-store/T02.09-undo-delete-into-archived.md) | Undo of a task delete works even if its project was archived meanwhile | done | 0 | T02.05 | 2026-10-25 |
 | [T02.10](epics/E02-data-store/T02.10-store-file-robustness.md) | The store opens a file saved with a BOM and cleans up temp files left by a killed save | done | 0 | — | 2026-10-26 |
 | [T02.11](epics/E02-data-store/T02.11-pending-delete-edge-cases.md) | Pending project deletes keep task ids unique and `deletedFolders` honest | todo | 0 | — | 2026-10-26 |
-| [T02.12](epics/E02-data-store/T02.12-stale-temp-locked-file.md) | A locked stale temp file never stops backups from being pruned | in-progress | 0 | T02.10 | 2026-10-26 |
+| [T02.12](epics/E02-data-store/T02.12-stale-temp-locked-file.md) | A locked stale temp file never stops backups from being pruned | in-code-review | 0 | T02.10 | 2026-10-26 |
 
 ## E03 · Design system port
 
