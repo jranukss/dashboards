@@ -59,4 +59,8 @@
 .ds-gallery__wide--banner { max-width: calc(var(--space-14) * 13); }
 .ds-gallery__heads { width: 100%; max-width: calc(var(--space-14) * 14); padding: var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--bg); }
 .ds-gallery__heads--narrow { max-width: calc(var(--space-14) * 6); }
+/* A board fills the column and scrolls inside it; the menu example leaves room below the open Move menu. */
+.ds-gallery__board { width: 100%; min-width: 0; }
+.ds-gallery__board--menu { min-height: calc(var(--control-md) * 9); }
+.ds-gallery__board-narrow { width: calc(var(--space-14) * 6); max-width: 100%; }
 @media (max-width: 767px) { .ds-gallery { padding: var(--space-4); } }
