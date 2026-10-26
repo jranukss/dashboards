@@ -1,6 +1,6 @@
 # Status
 
-2026-10-25 · 86 tickets in 13 epics · todo 54 · in-progress 2 · in-code-review 0 · in-qa 2 · in-review 1 · blocked 0 · done 29 · open bugs 24
+2026-10-26 · 86 tickets in 13 epics · todo 50 · in-progress 4 · in-code-review 0 · in-qa 0 · in-review 3 · blocked 0 · done 29 · open bugs 23
 
 Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done. Rules in `README.md`. The ticket files are the source of truth; rebuild this file from their `status:` lines when they disagree.
 
@@ -10,6 +10,9 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 - [T12.02](epics/E12-settings-hooks/T12.02-hooks-spike.md) Spike: how Claude Code runs our hook on Windows
 
 ## In progress (senior-engineer)
+- [T03.07](epics/E03-design-system-port/T03.07-organisms-1.md) Organisms: Sidebar, PageHeader, ProjectCard, Banner · `ticket/T03.07`
+- [T03.09](epics/E03-design-system-port/T03.09-organisms-panels.md) Organisms: AgendaPanel, AttentionPanel, ClaudeWorkingPanel, ChatPanel, ClientNotes · `ticket/T03.09`
+- [T05.01](epics/E05-projects/T05.01-project-import.md) Import projects from the folders Claude has worked in · `ticket/T05.01` · unblocked 2026-10-26 by the tech lead (option A + `server/host/log.ts`; see the progress log); resume in the existing worktree
 - [T11.01](epics/E11-command-bar/T11.01-command-parser.md) Command parser: plain English to one proposed action · `ticket/T11.01`
 
 ## In code review (code-reviewer)
@@ -28,10 +31,10 @@ Questions and requests:
 - Tickets that need Juan present (mode `with Juan`): T05.04, T09.03, T12.02, T13.03, T13.04, T13.05.
 
 ## Blocked
-- [T05.01](epics/E05-projects/T05.01-project-import.md) Import projects: tech lead unreachable; needs a decision on how AC 1 and QA step 2 work given that `notProjectKind` treats every sandbox under %TEMP% as temp. Unblocks when the tech lead answers (option A proposed in the ticket log).
+- None.
 
 ## Bugs
-- Open: 18 (see `bugs.md`): BUG-001 to BUG-018.
+- Open: 23 (see `bugs.md`): BUG-001 to BUG-025 except BUG-007 (ticket T04.01) and BUG-019 (fixed by T02.09).
 
 ## E01 · Foundations: tooling and local runtime
 
@@ -93,7 +96,7 @@ Questions and requests:
 
 | Ticket | Title | Status | Rounds | Depends on | Updated |
 | --- | --- | --- | --- | --- | --- |
-| [T05.01](epics/E05-projects/T05.01-project-import.md) | Import projects from the folders Claude has worked in | blocked | 0 | T02.05, T01.07 | 2026-10-26 |
+| [T05.01](epics/E05-projects/T05.01-project-import.md) | Import projects from the folders Claude has worked in | in-progress | 0 | T02.05, T01.07 | 2026-10-26 |
 | [T05.02](epics/E05-projects/T05.02-project-board-page.md) | Project board page (without drag yet) | todo | 0 | T04.01, T03.08, T05.01 | 2026-10-19 |
 | [T05.03](epics/E05-projects/T05.03-new-project-dialog.md) | New project dialog | todo | 0 | T05.01, T04.02, T03.10 | 2026-10-19 |
 | [T05.04](epics/E05-projects/T05.04-native-folder-picker.md) | Native Windows folder dialog for Browse | todo | 0 | T05.03 | 2026-10-19 |
