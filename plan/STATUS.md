@@ -8,12 +8,12 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 - [T01.12](epics/E01-foundations-runtime/T01.12-npm-start-robustness.md) `npm start` survives a vanished static file and refuses a bad CC_PORT clearly
 - [T02.10](epics/E02-data-store/T02.10-store-file-robustness.md) The store opens a file saved with a BOM and cleans up temp files left by a killed save
 - [T02.11](epics/E02-data-store/T02.11-pending-delete-edge-cases.md) Pending project deletes keep task ids unique and `deletedFolders` honest
-- [T03.15](epics/E03-design-system-port/T03.15-qa-fixes-combobox-chatpanel.md) Port fixes from QA: Combobox list is not a tab stop; ChatPanel ignores the Enter that ends an IME composition
 - [T09.03](epics/E09-home/T09.03-calendar-spike.md) Spike: the calendar call, its flags, speed and cost · with Juan
 - [T12.02](epics/E12-settings-hooks/T12.02-hooks-spike.md) Spike: how Claude Code runs our hook on Windows · with Juan
 
 ## In progress (senior-engineer)
 - [T03.10](epics/E03-design-system-port/T03.10-organisms-overlays-shell.md) Organisms and template: Dialog, Drawer, AppShell · ticket/T03.10
+- [T03.15](epics/E03-design-system-port/T03.15-qa-fixes-combobox-chatpanel.md) Port fixes from QA: Combobox list is not a tab stop; ChatPanel ignores the Enter that ends an IME composition · ticket/T03.15
 - [T07.11](epics/E07-claude-sessions/T07.11-status-registry-edge-cases.md) Question detection and session parsing edge cases · ticket/T07.11
 
 ## In code review (code-reviewer)
@@ -90,7 +90,7 @@ Questions and requests:
 | [T03.12](epics/E03-design-system-port/T03.12-menu-placement.md) | Menu placement: render outside clipping ancestors, flip and stay inside the viewport | done | 0 | T03.06 | 2026-10-26 |
 | [T03.13](epics/E03-design-system-port/T03.13-tr006-atoms-and-forms.md) | Port TR-006 fixes: Tag, Button, Swatch, Select, DateInput, Segmented, Field/Combobox | done | 0 | T03.03, T03.04 | 2026-10-25 |
 | [T03.14](epics/E03-design-system-port/T03.14-tr006-rows-cards-chat.md) | Port TR-006 fixes: DueRow, MeetingRow, TaskCard, ChatMessage | done | 0 | T03.05, T03.06 | 2026-10-26 |
-| [T03.15](epics/E03-design-system-port/T03.15-qa-fixes-combobox-chatpanel.md) | Port fixes from QA: Combobox list is not a tab stop; ChatPanel ignores the Enter that ends an IME composition | todo | 0 | — | 2026-10-26 |
+| [T03.15](epics/E03-design-system-port/T03.15-qa-fixes-combobox-chatpanel.md) | Port fixes from QA: Combobox list is not a tab stop; ChatPanel ignores the Enter that ends an IME composition | in-progress | 0 | — | 2026-10-26 |
 
 ## E04 · App shell, navigation and toasts
 
