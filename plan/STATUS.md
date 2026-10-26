@@ -1,6 +1,6 @@
 # Status
 
-2026-10-26 · 88 tickets in 13 epics · todo 51 · in-progress 2 · in-code-review 0 · in-qa 0 · in-review 4 · blocked 0 · done 32 · open bugs 25
+2026-10-26 · 88 tickets in 13 epics · todo 49 · in-progress 3 · in-code-review 0 · in-qa 0 · in-review 4 · blocked 0 · done 32 · open bugs 25
 
 Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done. Rules in `README.md`. The ticket files are the source of truth; rebuild this file from their `status:` lines when they disagree.
 
@@ -10,7 +10,7 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 
 ## In progress (senior-engineer)
 - [T05.09](epics/E05-projects/T05.09-data-folder-never-a-project.md) ticket/T05.09
-- None.
+- [T08.01](epics/E08-general-conversations/T08.01-conversation-backend.md) ticket/T08.01
 
 ## In code review (code-reviewer)
 
