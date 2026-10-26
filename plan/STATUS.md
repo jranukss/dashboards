@@ -1,11 +1,10 @@
 # Status
 
-2026-10-26 · 88 tickets in 13 epics · todo 52 · in-progress 1 · in-code-review 0 · in-qa 0 · in-review 4 · blocked 0 · done 32 · open bugs 25
+2026-10-26 · 88 tickets in 13 epics · todo 51 · in-progress 2 · in-code-review 0 · in-qa 0 · in-review 4 · blocked 0 · done 32 · open bugs 25
 
 Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done. Rules in `README.md`. The ticket files are the source of truth; rebuild this file from their `status:` lines when they disagree.
 
 ## Next up (dependencies all done)
-- [T08.01](epics/E08-general-conversations/T08.01-conversation-backend.md) Conversation backend for general tasks
 - [T09.03](epics/E09-home/T09.03-calendar-spike.md) Spike: the calendar call, its flags, speed and cost · with Juan
 - [T12.02](epics/E12-settings-hooks/T12.02-hooks-spike.md) Spike: how Claude Code runs our hook on Windows · with Juan
 
@@ -134,7 +133,7 @@ Questions and requests:
 
 | Ticket | Title | Status | Rounds | Depends on | Updated |
 | --- | --- | --- | --- | --- | --- |
-| [T08.01](epics/E08-general-conversations/T08.01-conversation-backend.md) | Conversation backend for general tasks | todo | 0 | T07.01, T02.06, T01.08 | 2026-10-19 |
+| [T08.01](epics/E08-general-conversations/T08.01-conversation-backend.md) | Conversation backend for general tasks | in-progress | 0 | T07.01, T02.06, T01.08 | 2026-10-26 |
 | [T08.02](epics/E08-general-conversations/T08.02-general-drawer-chat.md) | Drawer chat for general tasks | todo | 0 | T08.01, T06.04, T03.09 | 2026-10-19 |
 
 ## E09 · Home
