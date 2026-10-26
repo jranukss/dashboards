@@ -29,6 +29,9 @@ export interface TranscriptInfo {
   turns: number
 }
 
+/** How much of the end of a transcript a conversation is rebuilt from. */
+export const CONVERSATION_BYTES = 8 * 1024 * 1024
+
 const SESSION_ID = /^[\w-]{1,128}$/
 const transcriptPaths = new Map<string, string>()
 
@@ -77,6 +80,8 @@ export function describeTool(name: string, input: Record<string, unknown> = {}):
 interface Entry {
   type?: string
   isMeta?: boolean
+  isSidechain?: boolean
+  timestamp?: string
   entrypoint?: string
   message?: { content?: unknown }
 }
@@ -127,8 +132,55 @@ export async function firstUserMessage(file: string): Promise<string | undefined
       continue
     }
     if (entry.type !== 'user' || entry.isMeta) continue
-    const { content } = entry.message ?? {}
-    const text = typeof content === 'string' ? content : Array.isArray(content) ? (content as Content[]).flatMap((c) => (c.type === 'text' && typeof c.text === 'string' ? [c.text] : [])).join('\n') : ''
-    if (text.trim()) return text.trim()
+    const text = textOf(entry.message?.content)
+    if (text) return text
   }
+}
+
+/** The text of a message's content, trimmed: the string itself, or its text blocks joined. Tool calls and results have none. */
+function textOf(content: unknown): string {
+  if (typeof content === 'string') return content.trim()
+  if (!Array.isArray(content)) return ''
+  return (content as Content[])
+    .flatMap((c) => (c.type === 'text' && typeof c.text === 'string' ? [c.text] : []))
+    .join('\n')
+    .trim()
+}
+
+/** One thing said in a conversation, as the transcript has it. */
+export interface Said {
+  from: 'you' | 'claude'
+  text: string
+  at: number
+}
+
+/**
+ * What Juan and Claude said, in order, from the end of a transcript (R-CL-41). Tool calls and results are
+ * left out. A turn's answer is the last text Claude wrote in it, which is what `claude -p` returns as its result.
+ */
+export async function readConversation(file: string): Promise<Said[]> {
+  const said: Said[] = []
+  /** The index in `said` of Claude's answer in the turn being read. */
+  let answer: number | undefined
+  for (const line of await readTail(file, CONVERSATION_BYTES)) {
+    let entry: Entry
+    try {
+      entry = JSON.parse(line) as Entry
+    } catch {
+      continue
+    }
+    if (entry.isMeta || entry.isSidechain || (entry.type !== 'user' && entry.type !== 'assistant')) continue
+    const at = Date.parse(entry.timestamp ?? '')
+    const text = textOf(entry.message?.content)
+    if (Number.isNaN(at) || !text) continue
+    if (entry.type === 'user') {
+      said.push({ from: 'you', text, at })
+      answer = undefined
+    } else if (answer === undefined) {
+      answer = said.push({ from: 'claude', text, at }) - 1
+    } else {
+      said[answer] = { from: 'claude', text, at }
+    }
+  }
+  return said
 }
