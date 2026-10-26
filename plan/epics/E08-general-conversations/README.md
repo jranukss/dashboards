@@ -16,3 +16,4 @@ Any general task can have a conversation with Claude, saved with the task, conti
 | --- | --- | --- | --- | --- | --- |
 | [T08.01](T08.01-conversation-backend.md) | Conversation backend for general tasks | T07.01, T02.06, T01.08 | agent | M | yes |
 | [T08.02](T08.02-general-drawer-chat.md) | Drawer chat for general tasks | T08.01, T06.04, T03.09 | agent | M | no |
+| [T08.03](T08.03-conversation-hardening.md) | Conversation backend hardening: general tasks only, no unhandled rejection, no duplicate after a retry | T08.01 | agent | S | yes |

@@ -176,7 +176,7 @@ Dialogs inside screens/dialogs.md: Add task T06.01 (+ checkbox T07.04), New proj
 | TaskCard | T03.06 | T05.02, T07.04, T07.08 |
 | MeetingRow | T03.05 | T09.05 |
 | DueRow | T03.05 | T06.07 |
-| ChatMessage | T03.06 | T07.07, T10.03 |
+| ChatMessage | T03.06, T03.16 | T07.07, T10.03 |
 | Toast | T03.06 | T04.02, T07.10 |
 | EmptyState | T03.05 | T05.02 |
 | CommandTrigger | T03.05 | T09.01, T11.02 |
@@ -186,7 +186,7 @@ Dialogs inside screens/dialogs.md: Add task T06.01 (+ checkbox T07.04), New proj
 | Board | T03.08 | T05.02, T06.02 |
 | ProjectCard | T03.07 | T09.01 |
 | AgendaPanel | T03.09 | T09.05 |
-| AttentionPanel | T03.09 | T09.02 |
+| AttentionPanel | T03.09, T03.16 | T09.02 |
 | ClaudeWorkingPanel | T03.09 | T09.02 |
 | ChatPanel | T03.09, T03.15 | T08.02, T10.03 |
 | ClientNotes | T03.09 | T10.01, T10.04 |

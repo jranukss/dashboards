@@ -169,7 +169,7 @@ Format:
 - Actual: the first Tab puts focus on the `listbox` element itself (`#ds-cb-many-list`, no tabindex, no `aria-activedescendant`; Chromium makes a scrolling box keyboard focusable) while the list stays open and `aria-expanded="true"`; the second Tab closes it and moves on. A keyboard or screen-reader user gets an extra Tab stop on a listbox with no active option. A fix could be `tabindex="-1"` on the listbox.
 - Evidence: observed values in the T03.04 ticket's QA round 1 section
 - Suggested severity: minor
-- Status: ticket T03.15 (2026-10-26, tech lead); TR-010 asks the ux-designer to mirror it in the design system
+- Status: ticket T03.15 (2026-10-26, tech lead); TR-010 accepted 2026-10-26 (design system 1793050119-adb8 mirrors it)
 
 ### BUG-018 · Button colour transitions (0.15 s) still run under reduced motion
 - Found on: T03.04 (QA round 1)
@@ -259,7 +259,7 @@ Format:
 - Actual: "You's message with code; use arrow keys to scroll". The same region is a tab stop even when nothing overflows (scrollWidth 286 = clientWidth 286).
 - Evidence: DOM query on `/__ds`: `role=region` elements with `aria-label*="code"`
 - Suggested severity: minor (copy; check the tab stop only when it scrolls is the design system's choice)
-- Status: open, waiting for TR-008 (ux-designer, not sent: unreachable) (2026-10-26, tech lead). The name comes from the design system (bundle.js:498, ChatMessage README); the port follows the answer in a follow-up ticket
+- Status: ticket T03.16 (2026-10-26, tech lead): TR-008 accepted, option A (design system 1793050119-adb8)
 
 ### BUG-028 · AttentionPanel Loading state shows the badge "Nothing needs you"
 - Found on: T03.09 (QA round 1)
@@ -268,4 +268,4 @@ Format:
 - Actual: header reads "Nothing needs you" above the skeleton, which is false until data arrives.
 - Evidence: `command-center/test-results/qa/T03.09/attentionpanel-light.png` (last panel)
 - Suggested severity: minor (matches the bundle; decide with the ux-designer)
-- Status: open, waiting for TR-009 (ux-designer, not sent: unreachable) (2026-10-26, tech lead). "Nothing needs you" while loading is in the design system (bundle.js:655); the port follows the answer in a follow-up ticket
+- Status: ticket T03.16 (2026-10-26, tech lead): TR-009 accepted, option A (design system 1793050119-adb8)
