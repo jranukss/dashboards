@@ -1,6 +1,6 @@
 # Status
 
-2026-10-26 · 88 tickets in 13 epics · todo 47 · in-progress 2 · in-code-review 1 · in-qa 1 · in-review 5 · blocked 0 · done 32 · open bugs 25
+2026-10-26 · 88 tickets in 13 epics · todo 47 · in-progress 2 · in-code-review 1 · in-qa 0 · in-review 6 · blocked 0 · done 32 · open bugs 25
 
 Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done. Rules in `README.md`. The ticket files are the source of truth; rebuild this file from their `status:` lines when they disagree.
 
@@ -15,10 +15,10 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 ## In code review (code-reviewer)
 
 ## In QA (qa-engineer)
-- [T03.08](epics/E03-design-system-port/T03.08-organisms-board.md) ticket/T03.08
 
 ## Waiting for Juan
 In review (approve, then the main thread merges `ticket/<id>` into `v1`):
+- [T03.08](epics/E03-design-system-port/T03.08-organisms-board.md) ticket/T03.08 · QA passed 2026-10-26, round 1, no failures
 - [T05.09](epics/E05-projects/T05.09-data-folder-never-a-project.md) ticket/T05.09 · QA passed 2026-10-26, backend only
 
 Questions and requests:
@@ -72,7 +72,7 @@ Questions and requests:
 | [T03.05](epics/E03-design-system-port/T03.05-molecules-2.md) | Molecules: StatTile, StatusBar, MeetingRow, DueRow, EmptyState, CommandTrigger | done | 0 | T03.04 | 2026-10-25 |
 | [T03.06](epics/E03-design-system-port/T03.06-molecules-3.md) | Molecules: TaskCard, ChatMessage, Toast | done | 0 | T03.04 | 2026-10-25 |
 | [T03.07](epics/E03-design-system-port/T03.07-organisms-1.md) | Organisms: Sidebar, PageHeader, ProjectCard, Banner | done | 0 | T03.05 | 2026-10-26 |
-| [T03.08](epics/E03-design-system-port/T03.08-organisms-board.md) | Organisms: BoardColumn and Board | in-qa | 0 | T03.06, T03.12 | 2026-10-26 |
+| [T03.08](epics/E03-design-system-port/T03.08-organisms-board.md) | Organisms: BoardColumn and Board | in-review | 0 | T03.06, T03.12 | 2026-10-26 |
 | [T03.09](epics/E03-design-system-port/T03.09-organisms-panels.md) | Organisms: AgendaPanel, AttentionPanel, ClaudeWorkingPanel, ChatPanel, ClientNotes | done | 1 | T03.05, T03.06 | 2026-10-26 |
 | [T03.10](epics/E03-design-system-port/T03.10-organisms-overlays-shell.md) | Organisms and template: Dialog, Drawer, AppShell | in-progress | 0 | T03.07 | 2026-10-26 |
 | [T03.11](epics/E03-design-system-port/T03.11-label-in-name-navitem-tabs.md) | Label in Name for NavItem and Tabs (design system 1792945762-258b) | done | 0 | T03.05 | 2026-10-25 |
