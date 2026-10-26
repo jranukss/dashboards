@@ -296,3 +296,12 @@ Format:
 - Evidence: test-results/qa/T03.15/03-overlap-1280-light.png (in the T03.15 worktree)
 - Suggested severity: minor (gallery page only)
 - Status: won't fix (2026-10-26, tech lead): gallery only. The /__ds page keeps a Menu specimen permanently open next to the Combobox; in the app only one popup is open at a time (opening one closes the other), so the overlap cannot happen there. T13.02 checks popups on real pages
+
+### BUG-032 · One stale temp file that cannot be deleted stops backups from being pruned
+- Found on: T02.10 (QA round 1); same as reviewer note CR02.10-01; already ticketed as T02.12
+- Steps: Windows. Server running with a fixture CC_DATA. Put `cc-store-2026-10-26T10-00-00-000.json.999.7.tmp` in `backups/`, set its modified time 1 hour back, and hold it open with `[IO.File]::Open(path,'Open','ReadWrite','None')` in PowerShell. Make 16 changes (`POST /api/commands` task.create) so there are more than 10 backups.
+- Expected: backups are pruned to the last 10 plus the newest per day (10 here); the one temp that cannot go is skipped.
+- Actual: 21 backups remain; each save logs `Command Center could not update the backups ...: EBUSY: resource busy or locked, unlink '...999.7.tmp'`. `removeStaleTemps` rejects before the prune step runs.
+- Evidence: dev server log and `ls backups` in the T02.10 QA round 1 section
+- Suggested severity: minor (needs a locked temp that is over 10 minutes old)
+- Status: ticketed as T02.12
