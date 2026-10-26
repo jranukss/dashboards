@@ -125,7 +125,7 @@ export function OrganismsGallery() {
       </Section>
 
       <Section id="ds-projectcard" title="ProjectCard">
-        <State label="Default (link named name, summary) and hover (raised); Tab shows the focus ring">
+        <State label="Default (a link named by its name, folder and summary) and hover (raised); Tab shows the focus ring">
           <div className="ds-gallery__cards">
             <ProjectCard name="Acme portal" color="teal" path="clients\acme-portal" fullPath="C:\Users\Juan Ramirez\Documents\clients\acme-portal" href={here} counts={{ pending: 3, progress: 1, waiting: 1, review: 2, done: 8 }} />
             <ProjectCard name="Playground" color="green" path="Documents\playground" href={here} counts={{ progress: 2 }} />
@@ -151,22 +151,22 @@ export function OrganismsGallery() {
 
       <Section id="ds-banner" title="Banner">
         <State label="Neutral with one action (role status): archived project">
-          <div className="ds-gallery__wide">
+          <div className="ds-gallery__wide ds-gallery__wide--banner">
             <Banner title="This project is archived." action={<Button size="sm" icon="archive">Unarchive project</Button>}>Its tasks are read-only.</Banner>
           </div>
         </State>
         <State label="Warning with an action (role alert): folder missing">
-          <div className="ds-gallery__wide">
+          <div className="ds-gallery__wide ds-gallery__wide--banner">
             <Banner tone="warning" title="The folder is missing." action={<Button size="sm">Change folder</Button>}>Claude cannot start tasks until it is back.</Banner>
           </div>
         </State>
         <State label="Warning without an action: server unreachable">
-          <div className="ds-gallery__wide">
+          <div className="ds-gallery__wide ds-gallery__wide--banner">
             <Banner tone="warning" title="Cannot reach the server.">Changes are not saved until it is back.</Banner>
           </div>
         </State>
         <State label="Accent, closable (one-time notice): Close is a labelled icon button">
-          <div className="ds-gallery__wide">
+          <div className="ds-gallery__wide ds-gallery__wide--banner">
             <Banner tone="accent" icon="spark" title="Get notified when Claude needs you." action={<Button size="sm" href={here}>Open Settings</Button>} onClose={none} closeLabel="Close notice">Install the Claude Code hooks to know at once.</Banner>
           </div>
         </State>
