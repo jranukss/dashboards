@@ -17,10 +17,10 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 - [T07.11](epics/E07-claude-sessions/T07.11-status-registry-edge-cases.md) Question detection and session parsing edge cases · ticket/T07.11
 
 ## In code review (code-reviewer)
-- [T08.01](epics/E08-general-conversations/T08.01-conversation-backend.md) Conversation backend for general tasks · ticket/T08.01
+- None.
 
 ## In QA (qa-engineer)
-- None.
+- [T08.01](epics/E08-general-conversations/T08.01-conversation-backend.md) Conversation backend for general tasks · ticket/T08.01
 
 ## Waiting for Juan
 In review (approve, then the main thread merges `ticket/<id>` into `v1`):
@@ -146,7 +146,7 @@ Questions and requests:
 
 | Ticket | Title | Status | Rounds | Depends on | Updated |
 | --- | --- | --- | --- | --- | --- |
-| [T08.01](epics/E08-general-conversations/T08.01-conversation-backend.md) | Conversation backend for general tasks | in-code-review | 0 | T07.01, T02.06, T01.08 | 2026-10-26 |
+| [T08.01](epics/E08-general-conversations/T08.01-conversation-backend.md) | Conversation backend for general tasks | in-qa | 0 | T07.01, T02.06, T01.08 | 2026-10-26 |
 | [T08.02](epics/E08-general-conversations/T08.02-general-drawer-chat.md) | Drawer chat for general tasks | todo | 0 | T08.01, T06.04, T03.09 | 2026-10-19 |
 
 ## E09 · Home
