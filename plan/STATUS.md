@@ -12,6 +12,7 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 - [T12.02](epics/E12-settings-hooks/T12.02-hooks-spike.md) Spike: how Claude Code runs our hook on Windows · with Juan
 
 ## In progress (senior-engineer)
+- [T01.11](epics/E01-foundations-runtime/T01.11-tooling-hygiene.md) Tooling hygiene: shots stays on localhost, sandbox folders under test-results, real DST and median in tests · ticket/T01.11
 - [T02.10](epics/E02-data-store/T02.10-store-file-robustness.md) The store opens a file saved with a BOM and cleans up temp files left by a killed save · ticket/T02.10
 
 ## In code review (code-reviewer)
