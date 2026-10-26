@@ -1,6 +1,6 @@
 # Status
 
-2026-10-26 · 96 tickets in 13 epics · todo 52 · in-progress 4 · in-code-review 0 · in-qa 1 · in-review 0 · blocked 0 · done 39 · open bugs 0
+2026-10-26 · 96 tickets in 13 epics · todo 52 · in-progress 3 · in-code-review 1 · in-qa 0 · in-review 1 · blocked 0 · done 39 · open bugs 2
 
 Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done. Rules in `README.md`. The ticket files are the source of truth; rebuild this file from their `status:` lines when they disagree. **Only the tech lead edits the header, Next up and Bugs; other roles change only their own ticket's lines** (README, "STATUS.md has one writer for counts").
 
@@ -18,7 +18,7 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 - [T07.11](epics/E07-claude-sessions/T07.11-status-registry-edge-cases.md) Question detection and session parsing edge cases (inline fences, full-width ?, null registry file, missing start time) · ticket/T07.11
 
 ## In code review (code-reviewer)
-- None.
+- [T03.15](epics/E03-design-system-port/T03.15-qa-fixes-combobox-chatpanel.md) Port fixes from QA: Combobox list is not a tab stop; ChatPanel ignores the Enter that ends an IME composition · ticket/T03.15
 
 ## In QA (qa-engineer)
 - None.
@@ -26,10 +26,9 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 ## Waiting for Juan
 In review (approve, then the main thread merges `ticket/<id>` into `v1`):
 - [T08.01](epics/E08-general-conversations/T08.01-conversation-backend.md) Conversation backend for general tasks · ticket/T08.01
-- [T03.15](epics/E03-design-system-port/T03.15-qa-fixes-combobox-chatpanel.md) Port fixes from QA: Combobox list is not a tab stop; ChatPanel ignores the Enter that ends an IME composition · ticket/T03.15 (QA passed)
 
 Questions and requests:
-- Open questions: TQ-004 (non-blocking, planned as A): can Juan keep talking to Claude in a general task's conversation after it moves into a project? See `open-questions.md`.
+- Open questions: none (TQ-001 to TQ-004 answered; TQ-004 A on 2026-10-26).
 - TR-008, TR-009, TR-010 (ux-designer): accepted 2026-10-26, option A each (design system 1793050119-adb8). Ported by T03.16 (TR-008, TR-009) and T03.15 (TR-010). The design-system update does not change `index.d.ts`, so `ds.types.test.ts` and typecheck stay green: no baseline failure.
 - Tickets that need Juan present (mode `with Juan`): T05.04, T09.03, T12.02, T13.03, T13.04, T13.05.
 
@@ -37,7 +36,7 @@ Questions and requests:
 - None.
 
 ## Bugs
-- Open: 2 (see `bugs.md`): BUG-029, BUG-030 (both within T08.03).
+- Open: 2 (see `bugs.md`): BUG-029, BUG-030.
 - Ticketed: BUG-002 (T01.11), BUG-004 (T01.11), BUG-005 (T01.12), BUG-006 (T01.12), BUG-007 (T04.01), BUG-008 (T07.11), BUG-009 (T01.11), BUG-011 (T01.11), BUG-012 (T02.10), BUG-013 (T02.10), BUG-015 (T07.11), BUG-016 (T07.11), BUG-017 (T03.15), BUG-020 (T02.11), BUG-021 (T02.11), BUG-022 (T05.09), BUG-024 (T07.11), BUG-026 (T03.15), BUG-027 (T03.16), BUG-028 (T03.16).
 - Merged into a ticket: BUG-003 (T01.11), BUG-010 (T04.01), BUG-023 (T06.01), BUG-025 (T04.01).
 - Fixed: BUG-018 (T03.13), BUG-019 (T02.09). Won't fix: BUG-001, BUG-014.
