@@ -10,6 +10,7 @@ import { pathToFileURL } from 'node:url'
 import { createApp, listeningPort } from './app.ts'
 import { loadConfig, requireNode } from './config.ts'
 import type { Config } from './config.ts'
+import { logServer } from './host/log.ts'
 
 /** Only the loopback interface: nothing on the network can reach the server (R-RUN-2). */
 export const HOST = '127.0.0.1'
@@ -29,15 +30,24 @@ async function isFile(p: string) {
   return (await fs.stat(p).catch(() => undefined))?.isFile() ?? false
 }
 
-function sendFile(req: IncomingMessage, res: ServerResponse, file: string) {
+/** Streams `file`. If it vanishes after the existence check: 404 when nothing was sent yet, else the connection is dropped. */
+function sendFile(config: Config, distDir: string, req: IncomingMessage, res: ServerResponse, file: string) {
   res.statusCode = 200
   res.setHeader('content-type', TYPES[path.extname(file).toLowerCase()] ?? 'application/octet-stream')
   if (req.method === 'HEAD') return res.end()
-  createReadStream(file).pipe(res)
+  const stream = createReadStream(file)
+  stream.on('error', () => {
+    void logServer(config.dataDir, 'static', `static file vanished: ${path.relative(distDir, file)}`)
+    if (res.headersSent) return res.destroy()
+    res.removeHeader('content-type')
+    res.statusCode = 404
+    res.end()
+  })
+  stream.pipe(res)
 }
 
 /** A file from dist/, or index.html for app routes (paths with no file extension). */
-async function serveStatic(distDir: string, req: IncomingMessage, res: ServerResponse) {
+async function serveStatic(config: Config, distDir: string, req: IncomingMessage, res: ServerResponse) {
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     res.statusCode = 405
     res.setHeader('allow', 'GET, HEAD')
@@ -51,13 +61,13 @@ async function serveStatic(distDir: string, req: IncomingMessage, res: ServerRes
     return res.end()
   }
   const file = path.join(distDir, pathname)
-  if (file.startsWith(distDir + path.sep) && (await isFile(file))) return sendFile(req, res, file)
+  if (file.startsWith(distDir + path.sep) && (await isFile(file))) return sendFile(config, distDir, req, res, file)
   if (path.extname(pathname)) {
     res.statusCode = 404
     return res.end()
   }
   const index = path.join(distDir, 'index.html')
-  if (await isFile(index)) return sendFile(req, res, index)
+  if (await isFile(index)) return sendFile(config, distDir, req, res, index)
   res.statusCode = 503
   res.setHeader('content-type', 'text/plain; charset=utf-8')
   res.end('The app is not built yet. Run npm run build, then npm start.')
@@ -68,7 +78,7 @@ export function start(config: Config, makeApp = createApp): Promise<Server> {
   const distDir = path.join(config.appRoot, 'dist')
   const server = createServer()
   const app = makeApp({ dataDir: config.dataDir, port: () => listeningPort(server) })
-  server.on('request', (req, res) => app(req, res, () => void serveStatic(distDir, req, res)))
+  server.on('request', (req, res) => app(req, res, () => void serveStatic(config, distDir, req, res)))
   server.on('close', () => void app.close())
   return new Promise((resolve, reject) => {
     server.once('error', (e: NodeJS.ErrnoException) => {
@@ -82,7 +92,13 @@ export function start(config: Config, makeApp = createApp): Promise<Server> {
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   requireNode()
   // Built to dist-server/main.js, so the app folder is one level up (as it is for server/main.ts).
-  const config = loadConfig(path.resolve(import.meta.dirname, '..'))
+  let config: Config
+  try {
+    config = loadConfig(path.resolve(import.meta.dirname, '..'))
+  } catch (e) {
+    console.error((e as Error).message)
+    process.exit(1)
+  }
   start(config).then(
     (server) => console.log(`Command Center listening on http://${HOST}:${listeningPort(server)}`),
     (e: Error) => {

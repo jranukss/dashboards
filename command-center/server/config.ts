@@ -16,11 +16,19 @@ export interface Config {
   readonly port: number
 }
 
+function parsePort(value: string | undefined): number {
+  if (!value) return DEFAULT_PORT
+  const port = /^\d+$/.test(value) ? Number(value) : NaN
+  if (!(port >= 1 && port <= 65535)) throw new Error(`CC_PORT must be a whole number from 1 to 65535; it is "${value}".`)
+  return port
+}
+
+/** Throws when `CC_PORT` is set to something that is not a port. */
 export function loadConfig(appRoot: string, env: NodeJS.ProcessEnv = process.env): Config {
   return Object.freeze({
     appRoot,
     dataDir: env.CC_DATA ? path.resolve(env.CC_DATA) : path.join(appRoot, 'data'),
-    port: Number(env.CC_PORT) || DEFAULT_PORT,
+    port: parsePort(env.CC_PORT),
   })
 }
 
