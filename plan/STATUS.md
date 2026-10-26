@@ -20,14 +20,6 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 
 ## Waiting for Juan
 In review (approve, then the main thread merges `ticket/<id>` into `v1`):
-- [T03.10](epics/E03-design-system-port/T03.10-organisms-overlays-shell.md) Organisms and template: Dialog, Drawer, AppShell · ticket/T03.10
-- [T03.16](epics/E03-design-system-port/T03.16-tr008-tr009-chatmessage-attentionpanel.md) Port TR-008 and TR-009: "Your message with code" and no AttentionPanel aside while loading · ticket/T03.16
-- [T01.11](epics/E01-foundations-runtime/T01.11-tooling-hygiene.md) Tooling hygiene: shots stays on localhost, sandbox folders under test-results, real DST and median in tests · ticket/T01.11
-- [T01.12](epics/E01-foundations-runtime/T01.12-npm-start-robustness.md) `npm start` survives a vanished static file and refuses a bad CC_PORT clearly · ticket/T01.12
-- [T03.15](epics/E03-design-system-port/T03.15-qa-fixes-combobox-chatpanel.md) Port fixes from QA: Combobox list is not a tab stop; ChatPanel ignores the Enter that ends an IME composition · ticket/T03.15
-- [T07.11](epics/E07-claude-sessions/T07.11-status-registry-edge-cases.md) Question detection and session parsing edge cases (inline fences, full-width ?, null registry file, missing start time) · ticket/T07.11
-- [T02.10](epics/E02-data-store/T02.10-store-file-robustness.md) The store opens a file saved with a BOM and cleans up temp files left by a killed save · ticket/T02.10
-- [T08.01](epics/E08-general-conversations/T08.01-conversation-backend.md) Conversation backend for general tasks · ticket/T08.01
 
 Questions and requests:
 - Open questions: none (TQ-001 to TQ-004 answered; TQ-004 A on 2026-10-26).
@@ -58,8 +50,8 @@ Questions and requests:
 | [T01.08](epics/E01-foundations-runtime/T01.08-claude-cli-helper.md) | One helper for `claude -p` calls, with timeouts and a cost log | done | 1 | T01.06, T01.07 | 2026-10-25 |
 | [T01.09](epics/E01-foundations-runtime/T01.09-atomic-write-retry-budget.md) | Atomic-write retry budget and host test fixes (green npm test on Windows) | done | 0 | T01.05 | 2026-10-20 |
 | [T01.10](epics/E01-foundations-runtime/T01.10-perf-tests-out-of-npm-test.md) | Timing budgets run in `npm run perf`, not in `npm test` | done | 0 | T01.01 | 2026-10-21 |
-| [T01.11](epics/E01-foundations-runtime/T01.11-tooling-hygiene.md) | Tooling hygiene: shots stays on localhost, sandbox folders under test-results, real DST and median in tests | in-review | 0 | T05.09 | 2026-10-26 |
-| [T01.12](epics/E01-foundations-runtime/T01.12-npm-start-robustness.md) | `npm start` survives a vanished static file and refuses a bad CC_PORT clearly | in-review | 0 | — | 2026-10-26 |
+| [T01.11](epics/E01-foundations-runtime/T01.11-tooling-hygiene.md) | Tooling hygiene: shots stays on localhost, sandbox folders under test-results, real DST and median in tests | done | 0 | T05.09 | 2026-10-26 |
+| [T01.12](epics/E01-foundations-runtime/T01.12-npm-start-robustness.md) | `npm start` survives a vanished static file and refuses a bad CC_PORT clearly | done | 0 | — | 2026-10-26 |
 | [T01.13](epics/E01-foundations-runtime/T01.13-windows-test-flakiness.md) | Steady test runs on a busy Windows machine: perf re-measure on a miss, cleanup retries, process-test timeouts | todo | 0 | T01.11 | 2026-10-26 |
 
 ## E02 · Data: the store, commands and live updates
@@ -75,7 +67,7 @@ Questions and requests:
 | [T02.07](epics/E02-data-store/T02.07-selectors-and-counts.md) | Counts and selectors that agree everywhere | done | 0 | T02.01 | 2026-10-20 |
 | [T02.08](epics/E02-data-store/T02.08-fixture-stores.md) | Named fixture stores for the engineer and QA | done | 0 | T02.03, T01.07 | 2026-10-25 |
 | [T02.09](epics/E02-data-store/T02.09-undo-delete-into-archived.md) | Undo of a task delete works even if its project was archived meanwhile | done | 0 | T02.05 | 2026-10-25 |
-| [T02.10](epics/E02-data-store/T02.10-store-file-robustness.md) | The store opens a file saved with a BOM and cleans up temp files left by a killed save | in-review | 0 | — | 2026-10-26 |
+| [T02.10](epics/E02-data-store/T02.10-store-file-robustness.md) | The store opens a file saved with a BOM and cleans up temp files left by a killed save | done | 0 | — | 2026-10-26 |
 | [T02.11](epics/E02-data-store/T02.11-pending-delete-edge-cases.md) | Pending project deletes keep task ids unique and `deletedFolders` honest | todo | 0 | — | 2026-10-26 |
 | [T02.12](epics/E02-data-store/T02.12-stale-temp-locked-file.md) | A locked stale temp file never stops backups from being pruned | todo | 0 | T02.10 | 2026-10-26 |
 
@@ -92,13 +84,13 @@ Questions and requests:
 | [T03.07](epics/E03-design-system-port/T03.07-organisms-1.md) | Organisms: Sidebar, PageHeader, ProjectCard, Banner | done | 0 | T03.05 | 2026-10-26 |
 | [T03.08](epics/E03-design-system-port/T03.08-organisms-board.md) | Organisms: BoardColumn and Board | done | 0 | T03.06, T03.12 | 2026-10-26 |
 | [T03.09](epics/E03-design-system-port/T03.09-organisms-panels.md) | Organisms: AgendaPanel, AttentionPanel, ClaudeWorkingPanel, ChatPanel, ClientNotes | done | 1 | T03.05, T03.06 | 2026-10-26 |
-| [T03.10](epics/E03-design-system-port/T03.10-organisms-overlays-shell.md) | Organisms and template: Dialog, Drawer, AppShell | in-review | 1 | T03.07 | 2026-10-26 |
+| [T03.10](epics/E03-design-system-port/T03.10-organisms-overlays-shell.md) | Organisms and template: Dialog, Drawer, AppShell | done | 1 | T03.07 | 2026-10-26 |
 | [T03.11](epics/E03-design-system-port/T03.11-label-in-name-navitem-tabs.md) | Label in Name for NavItem and Tabs (design system 1792945762-258b) | done | 0 | T03.05 | 2026-10-25 |
 | [T03.12](epics/E03-design-system-port/T03.12-menu-placement.md) | Menu placement: render outside clipping ancestors, flip and stay inside the viewport | done | 0 | T03.06 | 2026-10-26 |
 | [T03.13](epics/E03-design-system-port/T03.13-tr006-atoms-and-forms.md) | Port TR-006 fixes: Tag, Button, Swatch, Select, DateInput, Segmented, Field/Combobox | done | 0 | T03.03, T03.04 | 2026-10-25 |
 | [T03.14](epics/E03-design-system-port/T03.14-tr006-rows-cards-chat.md) | Port TR-006 fixes: DueRow, MeetingRow, TaskCard, ChatMessage | done | 0 | T03.05, T03.06 | 2026-10-26 |
-| [T03.15](epics/E03-design-system-port/T03.15-qa-fixes-combobox-chatpanel.md) | Port fixes from QA: Combobox list is not a tab stop; ChatPanel ignores the Enter that ends an IME composition | in-review | 0 | — | 2026-10-26 |
-| [T03.16](epics/E03-design-system-port/T03.16-tr008-tr009-chatmessage-attentionpanel.md) | Port TR-008 and TR-009: "Your message with code" and no AttentionPanel aside while loading | in-review | 0 | — | 2026-10-26 |
+| [T03.15](epics/E03-design-system-port/T03.15-qa-fixes-combobox-chatpanel.md) | Port fixes from QA: Combobox list is not a tab stop; ChatPanel ignores the Enter that ends an IME composition | done | 0 | — | 2026-10-26 |
+| [T03.16](epics/E03-design-system-port/T03.16-tr008-tr009-chatmessage-attentionpanel.md) | Port TR-008 and TR-009: "Your message with code" and no AttentionPanel aside while loading | done | 0 | — | 2026-10-26 |
 
 ## E04 · App shell, navigation and toasts
 
@@ -148,13 +140,13 @@ Questions and requests:
 | [T07.08](epics/E07-claude-sessions/T07.08-card-live-states-and-pulse.md) | Live lines on cards and the pulse-on-change rule | todo | 0 | T07.03, T06.02 | 2026-10-26 |
 | [T07.09](epics/E07-claude-sessions/T07.09-archive-delete-stop-runs.md) | Archiving and deleting stop background runs | todo | 0 | T07.05, T05.07, T05.08 | 2026-10-19 |
 | [T07.10](epics/E07-claude-sessions/T07.10-question-toasts-and-notifications.md) | Question and finished toasts; Windows notifications | todo | 0 | T07.06, T04.02 | 2026-10-19 |
-| [T07.11](epics/E07-claude-sessions/T07.11-status-registry-edge-cases.md) | Question detection and session parsing edge cases (inline fences, full-width ?, null registry file, missing start time) | in-review | 0 | — | 2026-10-26 |
+| [T07.11](epics/E07-claude-sessions/T07.11-status-registry-edge-cases.md) | Question detection and session parsing edge cases (inline fences, full-width ?, null registry file, missing start time) | done | 0 | — | 2026-10-26 |
 
 ## E08 · General-task conversations with Claude
 
 | Ticket | Title | Status | Rounds | Depends on | Updated |
 | --- | --- | --- | --- | --- | --- |
-| [T08.01](epics/E08-general-conversations/T08.01-conversation-backend.md) | Conversation backend for general tasks | in-review | 0 | T07.01, T02.06, T01.08 | 2026-10-26 |
+| [T08.01](epics/E08-general-conversations/T08.01-conversation-backend.md) | Conversation backend for general tasks | done | 0 | T07.01, T02.06, T01.08 | 2026-10-26 |
 | [T08.02](epics/E08-general-conversations/T08.02-general-drawer-chat.md) | Drawer chat for general tasks | todo | 0 | T08.01, T06.04, T03.09 | 2026-10-19 |
 | [T08.03](epics/E08-general-conversations/T08.03-conversation-hardening.md) | Conversation backend hardening: general tasks only, no unhandled rejection, no duplicate after a retry | todo | 0 | T08.01 | 2026-10-26 |
 
