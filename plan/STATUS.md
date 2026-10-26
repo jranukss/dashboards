@@ -14,6 +14,7 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 
 ## In code review (code-reviewer)
 - [T02.12](epics/E02-data-store/T02.12-stale-temp-locked-file.md) A locked stale temp file never stops backups from being pruned · ticket/T02.12
+- [T04.01](epics/E04-app-shell/T04.01-shell-router-sidebar.md) App shell, routes and the live sidebar; prototype UI removed · ticket/T04.01
 
 ## In QA (qa-engineer)
 - None.
@@ -96,7 +97,7 @@ Questions and requests:
 
 | Ticket | Title | Status | Rounds | Depends on | Updated |
 | --- | --- | --- | --- | --- | --- |
-| [T04.01](epics/E04-app-shell/T04.01-shell-router-sidebar.md) | App shell, routes and the live sidebar; prototype UI removed | in-progress | 0 | T02.06, T02.07, T02.08, T03.07, T03.10 | 2026-10-26 |
+| [T04.01](epics/E04-app-shell/T04.01-shell-router-sidebar.md) | App shell, routes and the live sidebar; prototype UI removed | in-code-review | 0 | T02.06, T02.07, T02.08, T03.07, T03.10 | 2026-10-26 |
 | [T04.02](epics/E04-app-shell/T04.02-toast-system.md) | Toasts: one region, the queue rules and Ctrl+Z Undo | todo | 0 | T04.01, T03.06, T02.09 | 2026-10-19 |
 | [T04.03](epics/E04-app-shell/T04.03-server-unreachable.md) | Server-unreachable banner and disabled saving | todo | 0 | T04.01 | 2026-10-19 |
 
