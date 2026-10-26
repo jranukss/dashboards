@@ -2,7 +2,7 @@ import { renameSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
 import { withFixtureEnv } from '../../tests/fixtures/sandbox.ts'
-import { describeTool, findTranscript, readTranscriptTail, TAIL_BYTES } from './transcript.ts'
+import { describeTool, findTranscript, firstUserMessage, readTranscriptTail, TAIL_BYTES } from './transcript.ts'
 
 const fixture = withFixtureEnv()
 afterAll(() => rmSync(fixture.root, { recursive: true, force: true }))
@@ -87,5 +87,33 @@ describe('readTranscriptTail', () => {
     const info = await readTranscriptTail(file)
     expect(info.turns).toBeLessThan(count / 1.5)
     expect(info).toMatchObject({ endedTurn: true, lastText: 'All done.' })
+  })
+})
+
+describe('firstUserMessage', () => {
+  const line = (entry: object) => JSON.stringify(entry)
+  const write = (name: string, lines: string[]) => {
+    const file = path.join(fixture.root, name)
+    writeFileSync(file, lines.map((l) => `${l}\n`).join(''))
+    return file
+  }
+
+  it('is the first real user message, trimmed, from the fixture transcript', async () => {
+    expect(await firstUserMessage((await findTranscript('fx-working', fixture.claudeHome))!)).toBe('Wire the calendar refresh to the Refresh button on Home.')
+  })
+
+  it('skips meta entries, tool results and lines that are not JSON, and joins text blocks', async () => {
+    const file = write('first.jsonl', [
+      'not json',
+      line({ type: 'user', isMeta: true, message: { role: 'user', content: 'caveat' } }),
+      line({ type: 'user', message: { role: 'user', content: [{ type: 'tool_result', content: 'x' }] } }),
+      line({ type: 'user', message: { role: 'user', content: [{ type: 'text', text: '  Fix the bug ' }, { type: 'text', text: 'in calc.py' }] } }),
+      line({ type: 'user', message: { role: 'user', content: 'a later message' } }),
+    ])
+    expect(await firstUserMessage(file)).toBe('Fix the bug \nin calc.py')
+  })
+
+  it('is undefined before a user message is saved', async () => {
+    expect(await firstUserMessage(write('empty.jsonl', [line({ type: 'permission-mode' })]))).toBeUndefined()
   })
 })

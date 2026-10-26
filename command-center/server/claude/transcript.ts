@@ -6,11 +6,13 @@
 import { existsSync } from 'node:fs'
 import fs from 'node:fs/promises'
 import path from 'node:path'
-import { readTail } from '../host/files.ts'
+import { readHead, readTail } from '../host/files.ts'
 import { claudeHome } from '../host/paths.ts'
 
 /** How much of the end of a transcript is read on each poll. */
 export const TAIL_BYTES = 192 * 1024
+/** How much of the start is read to find the first message. */
+const HEAD_BYTES = 64 * 1024
 
 export interface TranscriptInfo {
   /** What Claude is doing now, e.g. "Editing calc.py"; undefined before its first step. */
@@ -113,4 +115,20 @@ export async function readTranscriptTail(file: string): Promise<TranscriptInfo> 
     }
   }
   return info
+}
+
+/** The text of the first message Juan sent in a session, trimmed; undefined until one is saved. Matches a pending launch to its session (R-CL-11). */
+export async function firstUserMessage(file: string): Promise<string | undefined> {
+  for (const line of await readHead(file, HEAD_BYTES)) {
+    let entry: Entry
+    try {
+      entry = JSON.parse(line) as Entry
+    } catch {
+      continue
+    }
+    if (entry.type !== 'user' || entry.isMeta) continue
+    const { content } = entry.message ?? {}
+    const text = typeof content === 'string' ? content : Array.isArray(content) ? (content as Content[]).flatMap((c) => (c.type === 'text' && typeof c.text === 'string' ? [c.text] : [])).join('\n') : ''
+    if (text.trim()) return text.trim()
+  }
 }

@@ -49,7 +49,8 @@ export interface Importer {
   notProject(folder: string): Promise<'home' | 'temp' | undefined>
   /** Runs now and then every `intervalMs`. */
   start(): void
-  stop(): void
+  /** Stops the timer and waits for a scan in flight, so the store can close after it. */
+  stop(): Promise<void>
 }
 
 interface HeadCache {
@@ -197,9 +198,10 @@ export function createImporter({ claudeHome, desktopDir, dataDir, store, classif
       timer = setInterval(() => void importer.run(), intervalMs)
       timer.unref()
     },
-    stop() {
+    async stop() {
       clearInterval(timer)
       timer = undefined
+      await running
     },
   }
   return importer

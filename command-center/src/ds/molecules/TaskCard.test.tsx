@@ -171,3 +171,22 @@ test('T03.06 TaskCard has no axe violations in its states', async () => {
   )
   expect(await axe(container)).toHaveNoViolations()
 })
+
+test('T03.14 TaskCard clamped title and question keep the full text in title and, for the title, in the accessible name', async () => {
+  const title = 'Migrate every customer account to the new single sign-on provider and keep the old login working until the cut-over date is agreed with the support team and the sales and IT teams.'
+  const question = 'Should the old login stay available for customers who have not moved yet? '.repeat(27).slice(0, 2000).trim()
+  const { container } = render(<TaskCard title={title} status="waiting" question={question} due="Oct 19" dueState="late" dueLate="2 d late" priority="high" action="respond" onOpen={() => {}} onAction={() => {}} />)
+  const open = screen.getByRole('button', { name: (name) => name.startsWith(`${title}, Waiting`) })
+  const text = open.querySelector('.cc-task__titletext')!
+  expect(text).toHaveAttribute('title', title)
+  expect(text).toHaveTextContent(title)
+  const q = container.querySelector('.cc-task__question')!
+  expect(q).toHaveAttribute('title', question)
+  expect(q.querySelector('.cc-task__questiontext')).toHaveTextContent(question)
+  expect(await axe(container)).toHaveNoViolations()
+})
+
+test('T03.14 TaskCard without a question has no question block (negative)', () => {
+  const { container } = render(<TaskCard title="Plain" status="pending" onOpen={() => {}} />)
+  expect(container.querySelector('.cc-task__question')).toBeNull()
+})

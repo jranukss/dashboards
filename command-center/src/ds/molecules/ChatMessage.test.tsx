@@ -76,3 +76,24 @@ test('T03.06 ChatMessage not sent shows "Not sent" with Try again only when onRe
   rerender(<ChatMessage from="you">Hello</ChatMessage>)
   expect(container.querySelector('.cc-msg__failed')).toBeNull()
 })
+
+test('T03.14 ChatMessage with a code block is a focusable region named for the sender, and axe is clean', async () => {
+  const { container } = render(
+    <ChatMessage from="claude" time="14:07">
+      Run this:
+      <pre><code>npx playwright test --grep @drag --project=chromium --reporter=line --workers=1</code></pre>
+    </ChatMessage>,
+  )
+  const region = screen.getByRole('region', { name: "Claude's message with code; use arrow keys to scroll" })
+  expect(region).toHaveClass('cc-msg__bubble')
+  expect(region).toHaveAttribute('tabindex', '0')
+  expect(await axe(container)).toHaveNoViolations()
+})
+
+test('T03.14 ChatMessage scrollable forces the region for plain content; a plain message has no tabindex (negative)', () => {
+  const { container, rerender } = render(<ChatMessage from="you">Hi</ChatMessage>)
+  expect(container.querySelector('.cc-msg__bubble')).not.toHaveAttribute('tabindex')
+  expect(screen.queryByRole('region')).toBeNull()
+  rerender(<ChatMessage from="you" scrollable>Hi</ChatMessage>)
+  expect(screen.getByRole('region', { name: "You's message with code; use arrow keys to scroll" })).toHaveAttribute('tabindex', '0')
+})

@@ -197,4 +197,13 @@ describe('the project import', () => {
     runCommand(store, { type: 'project.create', payload: { folder: folder('Used') } })
     expect((await importer().suggestions()).map((s) => s.name)).toEqual(['New', 'Old'])
   })
+
+  it('T05.01 stop waits for a scan in flight, so the store can close after it', async () => {
+    transcript(folder('One'))
+    transcript(folder('Two'))
+    const job = importer()
+    void job.run()
+    await job.stop()
+    expect(projects().map((p) => p.name).sort()).toEqual(['One', 'Two'])
+  })
 })

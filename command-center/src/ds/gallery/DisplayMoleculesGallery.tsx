@@ -10,6 +10,7 @@ import { STATUSES } from '../model'
 import { Section, State } from './parts'
 
 const none = () => {}
+const title120 = "Quarterly planning workshop for the customer portal single sign-on and billing rewrite with the whole platform team (Q4)"
 const example = 'Tell Claude what to do: “add a task to Dashboards: hook up calendar, due Friday”'
 
 /** The display molecules of T03.05: counts, bars, meetings, due rows, empty areas and the command trigger. */
@@ -103,6 +104,12 @@ export function DisplayMoleculesGallery() {
             <MeetingRow next time="09:15" end="10:45" startsIn="in 40 min" title="Quarterly planning workshop for the customer portal single sign-on and billing rewrite with the whole platform team" meta="1 h 30 min · 12 people" joinUrl="https://meet.example.com/plan" />
           </div>
         </State>
+        <State label="TR-006 long title: a plain row shows 2 lines then an ellipsis; the callout shows the title in full">
+          <div className="ds-gallery__meetings">
+            <MeetingRow time="09:15" title={title120} meta="1 h · 12 people" joinUrl="https://meet.example.com/plan" />
+            <MeetingRow next time="09:15" end="10:15" startsIn="in 40 min" title={title120} meta="1 h · 12 people" joinUrl="https://meet.example.com/plan" />
+          </div>
+        </State>
       </Section>
 
       <Section id="ds-duerow" title="DueRow">
@@ -126,6 +133,12 @@ export function DisplayMoleculesGallery() {
         <State label="Overflow: the title is cut with an ellipsis; the full title is in the name">
           <div className="ds-gallery__rows ds-gallery__rows--narrow">
             <DueRow day="30" month="Oct · Fri" title="Write the migration plan for moving every customer account to the new single sign-on provider" project={{ name: 'Acme customer portal and billing', color: 'violet' }} status="progress" relative="in 9 d" fullDate="Fri, Oct 30" onClick={none} />
+          </div>
+        </State>
+        <State label="TR-006 long date text: the date block never wraps, it is at least 56 px wide and grows with its text">
+          <div className="ds-gallery__rows ds-gallery__rows--narrow">
+            <DueRow day="30" month="Wednesday · Sept" title="Call the accountant" status="pending" relative="in 9 d" fullDate="Wednesday, September 30" onClick={none} />
+            <DueRow day="3" month="Oct · Sat" title="Call the accountant" status="pending" relative="in 9 d" fullDate="Sat, Oct 3" onClick={none} />
           </div>
         </State>
       </Section>
