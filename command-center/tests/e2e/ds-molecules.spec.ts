@@ -102,7 +102,7 @@ test('T03.04 Segmented options, Menu items and NavItems are 44 px tall and show 
     await expect(t).toHaveCSS('outline-width', '2px')
     expect((await t.boundingBox())!.height).toBe(44)
   }
-  expect((await page.locator('#ds-menu').getByRole('menuitem', { name: 'Pending' }).first().boundingBox())!.height).toBe(44)
+  expect((await page.getByRole('menuitem', { name: 'Pending' }).first().boundingBox())!.height).toBe(44)
 })
 
 test('T03.04 Segmented options fill the width below 400 px (360 px viewport)', async ({ page }) => {

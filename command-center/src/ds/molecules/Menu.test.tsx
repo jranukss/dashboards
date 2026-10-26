@@ -164,3 +164,45 @@ test('T03.04 defaultOpen shows the menu without taking focus', () => {
   expect(screen.getByRole('button', { name: 'Move' })).toHaveAttribute('aria-expanded', 'true')
   expect(document.body).toHaveFocus()
 })
+
+test('T03.12 the open list is a portal on document.body, outside the clipping ancestor, with the portal styles', async () => {
+  const { container } = render(
+    <div style={{ overflow: 'hidden' }}>
+      <Menu label="Move" icon="grip" items={items()} />
+    </div>,
+  )
+  await userEvent.click(screen.getByRole('button', { name: 'Move' }))
+  const menu = screen.getByRole('menu', { name: 'Move' })
+  expect(container.contains(menu)).toBe(false)
+  expect(menu.closest('.cc-menu__portal')?.parentElement).toBe(document.body)
+  expect(menu).toHaveClass('cc-menu__list--fixed')
+  expect(menu.style.top).not.toBe('')
+  expect(menu.style.left).not.toBe('')
+})
+
+test('T03.12 moving focus between items of the portal list keeps it open; arrows, Escape and focus return still work', async () => {
+  const { container } = render(<Menu label="Move" icon="grip" items={items()} />)
+  await userEvent.click(screen.getByRole('button', { name: 'Move' }))
+  await userEvent.keyboard('{ArrowDown}')
+  expect(screen.getByRole('menu')).toBeInTheDocument()
+  expect(screen.getByRole('menuitem', { name: /In progress/ })).toHaveFocus()
+  expect(screen.getByRole('menu')).toBeInTheDocument()
+  await userEvent.keyboard('{Escape}')
+  expect(screen.queryByRole('menu')).toBeNull()
+  expect(screen.getByRole('button', { name: 'Move' })).toHaveFocus()
+  expect(container.querySelector('[role="menu"]')).toBeNull()
+})
+
+test('T03.12 the list is removed from the body on close and a resize while open repositions it', async () => {
+  render(<Menu label="Move" icon="grip" items={items()} />)
+  const button = screen.getByRole('button', { name: 'Move' })
+  vi.spyOn(button, 'getBoundingClientRect').mockReturnValue({ top: 10, left: 20, right: 52, bottom: 42, width: 32, height: 32, x: 20, y: 10, toJSON: () => ({}) })
+  await userEvent.click(button)
+  const menu = screen.getByRole('menu')
+  expect(menu.style.top).toBe('46px')
+  vi.spyOn(button, 'getBoundingClientRect').mockReturnValue({ top: 60, left: 20, right: 52, bottom: 92, width: 32, height: 32, x: 20, y: 60, toJSON: () => ({}) })
+  window.dispatchEvent(new Event('resize'))
+  expect(menu.style.top).toBe('96px')
+  await userEvent.click(button)
+  expect(document.body.querySelector('[role="menu"]')).toBeNull()
+})

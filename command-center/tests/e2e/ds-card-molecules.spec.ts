@@ -44,7 +44,7 @@ test('T03.06 Tab goes title, grip, action on a TaskCard; Enter opens the Move me
 
   await page.keyboard.press('Enter')
   await expect(grip).toHaveAttribute('aria-expanded', 'true')
-  await expect(card.getByRole('menuitem', { name: 'Move to top' })).toBeFocused()
+  await expect(page.getByRole('menu', { name: 'Move Send the proposal to Acme' }).getByRole('menuitem', { name: 'Move to top' })).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(page.locator('#ds-taskcard')).toContainText('last call: onMove called: Move to top')
   await expect(grip).toBeFocused()
@@ -68,6 +68,9 @@ test('T03.06 the focus ring goes around the whole TaskCard when the title has fo
 test('T03.06 clicking anywhere on the card body hits the title button', async ({ page }) => {
   await open(page)
   const card = page.locator('#ds-taskcard article', { hasText: 'Send the proposal to Acme' })
+  // The gallery pins one Move menu open; close it so its fixed list does not cover this card.
+  await page.getByRole('button', { name: 'Move Review the billing PR' }).first().focus()
+  await page.keyboard.press('Escape')
   await card.scrollIntoViewIfNeeded()
   const meta = (await card.locator('.cc-task__meta').boundingBox())!
   await page.mouse.click(meta.x + meta.width - 4, meta.y + meta.height / 2)
@@ -125,11 +128,10 @@ test('T03.06 the open Move menu is not clipped by the card', async ({ page }) =>
   await open(page)
   const card = page.locator('#ds-taskcard article', { hasText: 'Review the billing PR' }).first()
   await card.scrollIntoViewIfNeeded()
-  const list = card.getByRole('menu')
+  const list = page.getByRole('menu', { name: 'Move Review the billing PR' })
   await expect(list).toBeVisible()
-  const [c, m] = [(await card.boundingBox())!, (await list.boundingBox())!]
-  expect(m.y + m.height).toBeGreaterThan(c.y + c.height)
-  const last = card.getByRole('menuitem', { name: 'Move to In review' })
+  await expect(card.getByRole('menu')).toHaveCount(0)
+  const last = list.getByRole('menuitem', { name: 'Move to In review' })
   expect(await last.evaluate((el) => { const r = el.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === el || el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)) })).toBe(true)
 })
 
