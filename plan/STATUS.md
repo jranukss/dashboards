@@ -10,9 +10,9 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 - [T12.02](epics/E12-settings-hooks/T12.02-hooks-spike.md) Spike: how Claude Code runs our hook on Windows · with Juan
 
 ## In progress (senior-engineer)
-- [T08.03](epics/E08-general-conversations/T08.03-conversation-hardening.md) Conversation backend hardening: general tasks only, no unhandled rejection, no duplicate after a retry · ticket/T08.03
 
 ## In code review (code-reviewer)
+- [T08.03](epics/E08-general-conversations/T08.03-conversation-hardening.md) Conversation backend hardening: general tasks only, no unhandled rejection, no duplicate after a retry · ticket/T08.03
 - [T02.12](epics/E02-data-store/T02.12-stale-temp-locked-file.md) A locked stale temp file never stops backups from being pruned · ticket/T02.12
 - [T04.01](epics/E04-app-shell/T04.01-shell-router-sidebar.md) App shell, routes and the live sidebar; prototype UI removed · ticket/T04.01
 
@@ -149,7 +149,7 @@ Questions and requests:
 | --- | --- | --- | --- | --- | --- |
 | [T08.01](epics/E08-general-conversations/T08.01-conversation-backend.md) | Conversation backend for general tasks | done | 0 | T07.01, T02.06, T01.08 | 2026-10-26 |
 | [T08.02](epics/E08-general-conversations/T08.02-general-drawer-chat.md) | Drawer chat for general tasks | todo | 0 | T08.01, T06.04, T03.09 | 2026-10-19 |
-| [T08.03](epics/E08-general-conversations/T08.03-conversation-hardening.md) | Conversation backend hardening: general tasks only, no unhandled rejection, no duplicate after a retry | in-progress | 0 | T08.01 | 2026-10-26 |
+| [T08.03](epics/E08-general-conversations/T08.03-conversation-hardening.md) | Conversation backend hardening: general tasks only, no unhandled rejection, no duplicate after a retry | in-code-review | 0 | T08.01 | 2026-10-26 |
 
 ## E09 · Home
 
