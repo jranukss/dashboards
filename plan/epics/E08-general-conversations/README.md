@@ -1,6 +1,6 @@
 # E08 · General-task conversations with Claude
 
-Status: todo
+Status: in-progress
 
 ## Goal
 Any general task can have a conversation with Claude, saved with the task, continued in a terminal, and kept when the task moves into a project.

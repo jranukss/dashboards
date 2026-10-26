@@ -25,7 +25,7 @@ Format:
 - Actual: both report `1 passed` and exit 0. The second log shows `[WebServer] Error: Port 5293 is already in use`, but Playwright still ran its test against the first worktree's server. Both runs checked the port before either server was listening, so `reuseExistingServer: false` did not catch it.
 - Evidence: test-results/qa/T01.01/explore-same-ccport-a.log and explore-same-ccport-b.log (in the T01.01 worktree)
 - Suggested severity: minor (needs the same CC_PORT set by hand in two places; the default free-port path is fine)
-- Status: open
+- Status: won't fix in code (2026-10-26, tech lead): only with the same CC_PORT set by hand in two worktrees; `npm run e2e` picks a free port and plan/README.md gives each worktree its own. T01.11 adds a README warning
 
 ### BUG-002 · shots follows a `//host` route off the dev server and screenshots an outside site
 - Found on: T01.01 (QA round 2); same as code review finding CR01.01-05
@@ -34,7 +34,7 @@ Format:
 - Actual: exit 0. It wrote `test-results/shots/example-com.png`, a screenshot of the real example.com fetched from the internet. `new URL(route, baseURL)` treats `//` as protocol-relative.
 - Evidence: test-results/qa/T01.01/r2-bash-example-com.png (in the T01.01 worktree)
 - Suggested severity: minor (only someone typing the command can trigger it, but the script leaves localhost)
-- Status: open
+- Status: ticket T01.11 (2026-10-26, tech lead)
 
 ### BUG-003 · In Windows PowerShell, a mistyped shots option with a bare `--` gives a light shot and exit 0
 - Found on: T01.01 (QA round 2); same as code review finding CR01.01-04 (ruled non-blocking)
@@ -43,7 +43,7 @@ Format:
 - Actual: npm swallows `--drak` and the script writes `root.png` (light) with exit 0. The name and the printed `prefers-color-scheme: light` show it, but nothing flags the typo, and the README does not mention it.
 - Evidence: test-results/qa/T01.01/r2-ps-root.png (in the T01.01 worktree)
 - Suggested severity: minor
-- Status: open
+- Status: merged into T01.11 (2026-10-26, tech lead): README documents the quoted `'--'` form for PowerShell 5.1; npm's own flag handling is not ours to change
 
 ### BUG-004 · shots' file-path message blames Git Bash when the path was typed in cmd or PowerShell
 - Found on: T01.01 (QA round 2); same as code review finding CR01.01-06
@@ -52,7 +52,7 @@ Format:
 - Actual: `"C:\x" is a file path, not a route. Git Bash rewrites a leading / into its install folder: run with MSYS_NO_PATHCONV=1…`, which is wrong advice in cmd and PowerShell. Exit 1, no image (correct).
 - Evidence: the command output in the T01.01 ticket's QA round 2 table
 - Suggested severity: cosmetic
-- Status: open
+- Status: ticket T01.11 (2026-10-26, tech lead)
 
 ### BUG-005 · `npm start` crashes when a static file disappears between the check and the read
 - Found on: T01.02 (QA round 1); same as code review finding CR01.02-01
@@ -61,7 +61,7 @@ Format:
 - Actual: `Error: ENOENT … open '…\dist\assets\index-QYBGA-aO.js'`, "Unhandled 'error' event" on a ReadStream (main.ts `createReadStream(file).pipe(res)` has no error listener), and the process exits with code 1. Juan's daily server goes down.
 - Evidence: the server log quoted in the T01.02 ticket's QA round 1 (Exploration)
 - Suggested severity: minor (needs a race; only during a rebuild)
-- Status: open
+- Status: ticket T01.12 (2026-10-26, tech lead)
 
 ### BUG-006 · An invalid CC_PORT is silently replaced by 5280, or fails with a raw RangeError
 - Found on: T01.02 (QA round 1); same as code review finding CR01.02-02
@@ -70,7 +70,7 @@ Format:
 - Actual: `abc` and `0` print `Command Center listening on http://127.0.0.1:5280` with no warning. `70000` and `5293.5` print `options.port should be >= 0 and < 65536. Received type number (70000).` and exit 1.
 - Evidence: the command output in the T01.02 ticket's QA round 1 (Exploration)
 - Suggested severity: minor
-- Status: open
+- Status: ticket T01.12 (2026-10-26, tech lead)
 
 ### BUG-007 · An empty CC_DATA gets filled from the browser's localStorage, so "isolated" test runs can copy real data
 - Found on: T01.02 (QA round 1); POC client behaviour in `src/state/store.tsx` (loadData reads localStorage, then the persist effect PUTs it when `/api/data` is null). Not code from this ticket.
@@ -88,7 +88,7 @@ Format:
 - Actual: `"Invalid Date"` (NaN fails every `<` check and falls through to `toLocaleDateString`).
 - Evidence: the exploration list in the T02.01 ticket's QA round 1
 - Suggested severity: minor (no caller exists yet; T07.x and T09.x will pass session times into it)
-- Status: open
+- Status: ticket T07.11 (2026-10-26, tech lead): non-finite input returns "now"
 
 ### BUG-009 · The daylight-saving tests never run under a zone with DST on Juan's machine
 - Found on: T02.01 (QA round 1)
@@ -97,7 +97,7 @@ Format:
 - Actual: the machine zone is America/Costa_Rica, with offset 360 on both dates (no DST). Git Bash overwrites `TZ`, so step 2 also prints America/Costa_Rica. The DST tests pass without ever crossing a clock change, so a regression that uses ms-based day maths would go unnoticed. (`$env:TZ` in PowerShell does work: under Chicago, all 32 shared tests pass.)
 - Evidence: the "Note on the Evidence" in the T02.01 ticket's QA round 1
 - Suggested severity: minor (test coverage; the code is correct today)
-- Status: open
+- Status: ticket T01.11 (2026-10-26, tech lead): the DST tests pin TZ themselves and assert the pin took
 
 ### BUG-010 · In dark, `body` keeps the light `--color-app` background
 - Found on: T03.02 (QA round 1)
@@ -106,7 +106,7 @@ Format:
 - Actual: `--bg` is #0c0f14, but body is rgb(244, 245, 247). src/index.css:96 sets `body { background: var(--color-app) }`, and `--color-app` is hard-coded `#F4F5F7` (src/index.css:77, from the POC/Tailwind theme) with no dark value. The gallery paints its own dark background, so it is not visible there today, but a light flash or strip can show in dark.
 - Evidence: values read in the browser during T03.02 QA round 1 (see the ticket's QA section); full-page dark shot test-results/qa/T03.02/07-gallery-dark.png (in the T03.02 worktree) looks correct only because the gallery covers the body.
 - Suggested severity: minor
-- Status: open
+- Status: merged into T04.01 (2026-10-26, tech lead): body paints `--bg`, AC 8
 
 ### BUG-011 · `medianMs` reports the upper middle value, not the median, for an even run count
 - Found on: T01.10 (QA round 1); same as code review finding CRT01.10-01 (non-blocking)
@@ -115,7 +115,7 @@ Format:
 - Actual: `runs=6 demo: median 4.00 ms of 6 runs (1.00, 2.00, 3.02, 4.00, 5.00, 6.00)`; it returns 4.00. `tests/perf.ts:13` takes `sorted[Math.floor(runs / 2)]`. The current caller uses the default 5 runs, so today's result is correct; T05.01, T07.03 and T13.01 will reuse the helper.
 - Evidence: test-results/qa/T01.10/explore-median-even-runs.log (in the T01.10 worktree)
 - Suggested severity: minor
-- Status: open
+- Status: ticket T01.11 (2026-10-26, tech lead)
 
 ### BUG-012 · A store saved with a UTF-8 BOM is refused as "not valid JSON"
 - Found on: T02.02 (QA round 1)
@@ -124,7 +124,7 @@ Format:
 - Actual: the server logs "cc-store.json changed on disk but was not loaded: cc-store.json is not valid JSON. Keeping the data in memory." and keeps the old data; the next save will overwrite the hand edit. At startup, `GET /api/state` → 500 `{"error":"cc-store.json is not valid JSON"}`. The file is left untouched, so no data is lost. The same bytes without the 3-byte BOM reload at once. The message gives no position, which is confusing because the file looks valid in any editor. `parseStore` (`server/store/backend.ts`) calls `JSON.parse(text)` on the raw text.
 - Evidence: `test-results/qa/T02.02/dev1.log` (last "not valid JSON" line), `dev3.log` (startup), in the T02.02 worktree; the T02.02 ticket's QA round 1 section
 - Suggested severity: minor (T02.03's `migrate()` may be the natural place to strip a BOM)
-- Status: open
+- Status: ticket T02.10 (2026-10-26, tech lead)
 
 ### BUG-013 · A process killed mid-save leaves temp files in data/ and data/backups/ that are never removed
 - Found on: T02.02 (QA round 1)
@@ -133,7 +133,7 @@ Format:
 - Actual: 3 temp files in `data/` and 12 in `data/backups/` (about 12 MB in all) stay after a clean save. `pruneBackups` only matches `cc-store-*.json`. The main file and every `.json` backup were valid, so no data was lost. The leftover in `data/` was noted as harmless in the round 0 Evidence; the ones in `backups/` weren't mentioned.
 - Evidence: `kill.ts` output in the T02.02 ticket's QA round 1 section
 - Suggested severity: minor
-- Status: open
+- Status: ticket T02.10 (2026-10-26, tech lead): stale temp files (over 10 minutes old, our name pattern only) removed at open and on prune
 
 ### BUG-014 · DateInput: Clear is disabled while the date field still shows a partly typed date
 - Found on: T03.03 (QA round 1)
@@ -142,7 +142,7 @@ Format:
 - Actual: the field shows `mm/23/2026`, but its value is `""` (Chromium reports a partial date as empty). So "Clear due date" is disabled and the gallery caption says "value: none". To get rid of the leftover day and year, you have to Backspace each segment. This follows the components.md rule "empty (Clear disabled)" and bundle.js, so it may be a design question (for example, check `validity.badInput` as well as the value).
 - Evidence: test-results/qa/T03.03/explore-date-partial-light.png (in the T03.03 worktree); the T03.03 ticket's QA round 1 section
 - Suggested severity: minor
-- Status: open
+- Status: won't fix (2026-10-26, tech lead): matches components.md DateInput ("empty: Clear disabled"); Chromium reports a partial date as empty and nothing is saved, so no data is wrong. Revisit only if the ux-designer changes the contract
 
 ### BUG-015 · A question is missed when the message mentions ``` in prose (an unclosed fence hides everything after it)
 - Found on: T07.01 (QA round 1)
@@ -151,7 +151,7 @@ Format:
 - Actual: review. The fence rule treats the inline ``` as an unclosed fence that runs to the end of the message, so the `?` is dropped. Rare: it needs ``` written inline in a sentence with no closing fence.
 - Evidence: probe output in the T07.01 ticket's QA round 1 section
 - Suggested severity: minor
-- Status: open
+- Status: ticket T07.11 (2026-10-26, tech lead): a fence opens only at the start of a line (CommonMark)
 
 ### BUG-016 · A question that ends with a full-width question mark (？) is not detected
 - Found on: T07.01 (QA round 1)
@@ -160,7 +160,7 @@ Format:
 - Actual: review, because only ASCII `?` is checked. Matters if Claude answers in Japanese or Chinese. R-CL-23 says `?`, so this may be won't fix.
 - Evidence: probe output in the T07.01 ticket's QA round 1 section
 - Suggested severity: minor
-- Status: open
+- Status: ticket T07.11 (2026-10-26, tech lead): `？` counts as `?` (reading of R-CL-23, see decisions.md)
 
 ### BUG-017 · Combobox: with a scrolling list, Tab moves focus into the listbox instead of leaving the field
 - Found on: T03.04 (QA round 1)
@@ -169,7 +169,7 @@ Format:
 - Actual: the first Tab puts focus on the `listbox` element itself (`#ds-cb-many-list`, no tabindex, no `aria-activedescendant`; Chromium makes a scrolling box keyboard focusable) while the list stays open and `aria-expanded="true"`; the second Tab closes it and moves on. A keyboard or screen-reader user gets an extra Tab stop on a listbox with no active option. A fix could be `tabindex="-1"` on the listbox.
 - Evidence: observed values in the T03.04 ticket's QA round 1 section
 - Suggested severity: minor
-- Status: open
+- Status: ticket T03.15 (2026-10-26, tech lead); TR-010 asks the ux-designer to mirror it in the design system
 
 ### BUG-018 · Button colour transitions (0.15 s) still run under reduced motion
 - Found on: T03.04 (QA round 1)
@@ -178,7 +178,7 @@ Format:
 - Actual: no `animation` anywhere, but the `.cc-btn` atom (T03.02) has `transition-duration: 0.15s` on three properties. It is a short colour fade, not movement, so it is only cosmetic; flagged because the rule says reduced motion means none.
 - Evidence: observed values in the T03.04 ticket's QA round 1 section
 - Suggested severity: minor
-- Status: open
+- Status: fixed by T03.13 (2026-10-26, tech lead): cc.css `@media (prefers-reduced-motion: reduce) { .cc-btn { transition: none } }` (TR-006); recheck in T13.02
 
 ### BUG-019 · A task deleted just before its project is archived cannot be undone, and is lost when the toast closes
 - Found on: T02.05 (QA round 1; reviewer note CR05-06)
@@ -196,7 +196,7 @@ Format:
 - Actual: step 3 returns 200, and after step 4 `/api/state` has two tasks with the same id. The UI never picks ids, so this needs a hand-made request.
 - Evidence: `command-center/test-results/qa/T02.05/run2-T02.05.log` ("CR05-04")
 - Suggested severity: minor
-- Status: open
+- Status: ticket T02.11 (2026-10-26, tech lead)
 
 ### BUG-021 · A project delete finalized after a new project took the same folder leaves that folder in `deletedFolders`
 - Found on: T02.05 (QA round 1; reviewer note CR05-01)
@@ -205,7 +205,7 @@ Format:
 - Actual: `deletedFolders` is `[F]` while the new project uses F. Also, `project.undoDelete` does not forget the folder. Harmless for import (folders in use are skipped) but the list is wrong.
 - Evidence: `command-center/test-results/qa/T02.05/run2-T02.05.log` ("CR05-01")
 - Suggested severity: minor
-- Status: open
+- Status: ticket T02.11 (2026-10-26, tech lead)
 
 ### BUG-022 · With CC_DATA given as an 8.3 short or linked path, the app's own data folder is accepted as a project folder
 - Found on: T02.05 (QA round 1; reviewer note CR05-05)
@@ -223,7 +223,7 @@ Format:
 - Actual: `meta.lastProjectId` is still P's id. T06.01 (Add task default project) reads it, so it must check that the project exists and is active, or finalize must clear it.
 - Evidence: `command-center/test-results/qa/T02.05/run2-T02.05.log` (last line)
 - Suggested severity: minor (add to T06.01's Context)
-- Status: open
+- Status: merged into T06.01 (2026-10-26, tech lead): the Add task default uses `meta.lastProjectId` only when it names an active project (AC 7)
 
 ### BUG-024 · `readRegistry` throws when a registry file holds the JSON `null`
 - Found on: T07.02 (QA round 1)
@@ -232,7 +232,7 @@ Format:
 - Actual: `TypeError: Cannot destructure property 'pid' of 'raw' as it is null` at registry.ts:31; no entries are returned and the caller (the T07.03 follower) would see the throw. `[]`, numbers, strings, torn JSON and entries with a bad pid are all skipped correctly; only `null` escapes.
 - Evidence: `%TEMP%\T07.02-explore.log` (script: scratchpad `T07.02-explore.mts`); stack seen on first run
 - Suggested severity: minor (needs a file that is exactly `null`; Claude does not write one). Fix: check `raw && typeof raw === 'object'` before destructuring.
-- Status: open
+- Status: ticket T07.11 (2026-10-26, tech lead)
 
 ### BUG-025 · `body` keeps the light app colour in the dark theme (`--color-app` is not themed)
 - Found on: T03.13 (QA round 1)
@@ -241,7 +241,7 @@ Format:
 - Actual: `rgb(244, 245, 247)` (`--color-app: #F4F5F7`, `src/index.css` lines 77 and 96). The gallery root paints its own dark background over it, so the screenshots look right; the body colour only shows where nothing covers it (overscroll, areas below short content, a page without that wrapper).
 - Evidence: `command-center/test-results/qa/T03.13/select-dark.png` (looks dark; the computed body value above is the finding)
 - Suggested severity: minor (check the real app shell in T04.x before it matters; one-line fix: `body { background: var(--bg) }`)
-- Status: open
+- Status: merged into T04.01 (2026-10-26, tech lead); duplicate of BUG-010
 
 ### BUG-026 · ChatPanel sends on the Enter that ends an IME composition in Safari-style keydown (keyCode 229, isComposing false)
 - Found on: T03.09 (QA round 1)
@@ -250,7 +250,7 @@ Format:
 - Actual: the message is sent and the composer cleared. `ChatPanel.tsx:92` checks only `e.nativeEvent.isComposing`.
 - Evidence: observed values in the browser session (no screenshot); Chromium with real IME was not available to QA
 - Suggested severity: minor (only Safari; fix: also return when `e.keyCode === 229`)
-- Status: open
+- Status: ticket T03.15 (2026-10-26, tech lead)
 
 ### BUG-027 · ChatMessage code-region name reads "You's message with code; use arrow keys to scroll"
 - Found on: T03.09 (QA round 1), component from T03.14
@@ -259,7 +259,7 @@ Format:
 - Actual: "You's message with code; use arrow keys to scroll". The same region is a tab stop even when nothing overflows (scrollWidth 286 = clientWidth 286).
 - Evidence: DOM query on `/__ds`: `role=region` elements with `aria-label*="code"`
 - Suggested severity: minor (copy; check the tab stop only when it scrolls is the design system's choice)
-- Status: open
+- Status: open, waiting for TR-008 (ux-designer, not sent: unreachable) (2026-10-26, tech lead). The name comes from the design system (bundle.js:498, ChatMessage README); the port follows the answer in a follow-up ticket
 
 ### BUG-028 · AttentionPanel Loading state shows the badge "Nothing needs you"
 - Found on: T03.09 (QA round 1)
@@ -268,4 +268,4 @@ Format:
 - Actual: header reads "Nothing needs you" above the skeleton, which is false until data arrives.
 - Evidence: `command-center/test-results/qa/T03.09/attentionpanel-light.png` (last panel)
 - Suggested severity: minor (matches the bundle; decide with the ux-designer)
-- Status: open
+- Status: open, waiting for TR-009 (ux-designer, not sent: unreachable) (2026-10-26, tech lead). "Nothing needs you" while loading is in the design system (bundle.js:655); the port follows the answer in a follow-up ticket

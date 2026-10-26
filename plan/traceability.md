@@ -6,7 +6,7 @@ Every requirement ID, screen, flow and component maps to at least one ticket, or
 
 | ID | Level | Tickets |
 | --- | --- | --- |
-| R-RUN-1 | MUST | T01.02, T13.05 |
+| R-RUN-1 | MUST | T01.02, T13.05, T01.12 |
 | R-RUN-2 | MUST | T01.03, T12.04 |
 | R-RUN-3 | MUST | T01.04 |
 | R-RUN-4 | MUST | T01.02 |
@@ -15,7 +15,7 @@ Every requirement ID, screen, flow and component maps to at least one ticket, or
 | R-OS-1 | MUST | T01.04 |
 | R-OS-2 | MUST | T01.04, T07.02 |
 | R-OS-3 | MUST | T01.04 |
-| R-OS-4 | MUST | T01.04 |
+| R-OS-4 | MUST | T01.04, T01.12 |
 | R-OS-5 | MUST | T01.04, T04.01, T12.01 |
 | R-OS-6 | MUST | T01.04, T12.01 |
 | R-OS-10 | MUST | T01.05 |
@@ -42,9 +42,9 @@ Every requirement ID, screen, flow and component maps to at least one ticket, or
 | R-OS-70 | LATER | Won't for v1: LATER: opt-in network binding |
 | R-DATA-1 | MUST | T02.02, T12.03 |
 | R-DATA-2 | MUST | T12.03 |
-| R-DATA-3 | MUST | T02.04, T02.06, T04.02 |
+| R-DATA-3 | MUST | T02.04, T02.06, T04.02, T02.11 |
 | R-DATA-4 | MUST | T02.06 |
-| R-DATA-5 | MUST | T01.05, T02.02, T01.09 |
+| R-DATA-5 | MUST | T01.05, T02.02, T01.09, T02.10 |
 | R-DATA-6 | MUST | T02.03, T13.05 |
 | R-DATA-7 | SHOULD | T02.02 |
 | R-DATA-8 | MUST NOT | T02.03, T04.01, T09.01 |
@@ -78,7 +78,7 @@ Every requirement ID, screen, flow and component maps to at least one ticket, or
 | R-CL-20 | MUST | T07.03 |
 | R-CL-21 | MUST | T07.01 |
 | R-CL-22 | MUST | T07.01, T07.03, T07.08 |
-| R-CL-23 | MUST | T07.01 |
+| R-CL-23 | MUST | T07.01, T07.11 |
 | R-CL-24 | MUST | T07.01, T07.07 |
 | R-CL-25 | MUST | T07.10 |
 | R-CL-26 | MUST | T07.03 |
@@ -105,7 +105,7 @@ Every requirement ID, screen, flow and component maps to at least one ticket, or
 | R-CMD-1 | MUST | T11.01, T11.03, T11.02 |
 | R-Q-1 | MUST | T07.01 |
 | R-Q-2 | MUST | T06.02 |
-| R-Q-3 | MUST | T01.07, T02.08 |
+| R-Q-3 | MUST | T01.07, T02.08, T01.11 |
 | R-Q-4 | MUST | T02.07, T07.03, T13.01, T01.10 |
 | R-Q-5 | MUST | T03.01, T06.03, T13.02 |
 | R-Q-6 | MUST | T01.01, T13.05, T01.10 |
@@ -139,7 +139,7 @@ Dialogs inside screens/dialogs.md: Add task T06.01 (+ checkbox T07.04), New proj
 | archive-and-unarchive | T05.07, T07.09 |
 | command-bar | T11.01, T11.03, T11.02 |
 | copy-the-week | T10.05 |
-| delete-project | T05.08, T07.09 |
+| delete-project | T05.08, T07.09, T02.11 |
 | file-weekly-note | T10.02, T10.03 |
 | general-task-conversation | T08.01, T08.02 |
 | install-claude-hooks | T12.03, T12.04, T12.05 |
@@ -167,7 +167,7 @@ Dialogs inside screens/dialogs.md: Add task T06.01 (+ checkbox T07.04), New proj
 | Field | T03.04 | T05.03 |
 | Segmented | T03.04 | T05.06, T12.01 |
 | SwatchGroup | T03.04 | T05.03 |
-| Combobox | T03.04 | T06.01 |
+| Combobox | T03.04, T03.15 | T06.01 |
 | Menu | T03.04 | T06.03, T10.04 |
 | Tabs | T03.04 | T05.02 |
 | NavItem | T03.04 | T04.01 |
@@ -188,7 +188,7 @@ Dialogs inside screens/dialogs.md: Add task T06.01 (+ checkbox T07.04), New proj
 | AgendaPanel | T03.09 | T09.05 |
 | AttentionPanel | T03.09 | T09.02 |
 | ClaudeWorkingPanel | T03.09 | T09.02 |
-| ChatPanel | T03.09 | T08.02, T10.03 |
+| ChatPanel | T03.09, T03.15 | T08.02, T10.03 |
 | ClientNotes | T03.09 | T10.01, T10.04 |
 | Dialog | T03.10 | T11.02 |
 | Drawer | T03.10 | T06.04 |
