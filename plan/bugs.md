@@ -233,3 +233,12 @@ Format:
 - Evidence: `%TEMP%\T07.02-explore.log` (script: scratchpad `T07.02-explore.mts`); stack seen on first run
 - Suggested severity: minor (needs a file that is exactly `null`; Claude does not write one). Fix: check `raw && typeof raw === 'object'` before destructuring.
 - Status: open
+
+### BUG-025 · `body` keeps the light app colour in the dark theme (`--color-app` is not themed)
+- Found on: T03.13 (QA round 1)
+- Steps: open `/__ds` with the OS colour scheme dark (`browser_emulate_media` colorScheme dark), so `html[data-theme="dark"]`. In the console run `getComputedStyle(document.body).backgroundColor`.
+- Expected: a dark colour (the `--bg` token is `#0c0f14` in dark).
+- Actual: `rgb(244, 245, 247)` (`--color-app: #F4F5F7`, `src/index.css` lines 77 and 96). The gallery root paints its own dark background over it, so the screenshots look right; the body colour only shows where nothing covers it (overscroll, areas below short content, a page without that wrapper).
+- Evidence: `command-center/test-results/qa/T03.13/select-dark.png` (looks dark; the computed body value above is the finding)
+- Suggested severity: minor (check the real app shell in T04.x before it matters; one-line fix: `body { background: var(--bg) }`)
+- Status: open

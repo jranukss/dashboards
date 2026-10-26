@@ -17,8 +17,8 @@
 .cc-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: var(--control-md); padding: 0 var(--space-4); border-radius: var(--radius-md); border: 1px solid transparent; font-family: var(--font-sans); font-size: var(--font-size-body); font-weight: 600; line-height: 1; white-space: nowrap; cursor: pointer; text-decoration: none; transition: background-color .15s ease, border-color .15s ease, color .15s ease, transform .1s ease; }
 .cc-btn:active { transform: translateY(1px); }
 .cc-btn:disabled { opacity: .45; cursor: not-allowed; transform: none; }
-/* T03.02 (QAT03.02-01, design-spec Motion): no press movement under reduced motion; colour transitions stay. */
-@media (prefers-reduced-motion: reduce) { .cc-btn { transition: background-color .15s ease, border-color .15s ease, color .15s ease; } .cc-btn:active { transform: none; } }
+/* T03.13 (TR-006, design-spec Motion): under reduced motion the press does not move and no transition runs. */
+@media (prefers-reduced-motion: reduce) { .cc-btn { transition: none; } .cc-btn:active { transform: none; } }
 .cc-btn--sm { min-height: var(--control-sm); padding: 0 var(--space-3); font-size: var(--font-size-small); border-radius: var(--radius-control); }
 .cc-btn--lg { min-height: var(--control-lg); padding: 0 var(--space-5); font-size: var(--font-size-control-lg); }
 .cc-btn--primary { background: var(--accent); color: var(--on-accent); }
@@ -40,9 +40,10 @@
 .cc-badge--review { background: var(--status-review-soft); color: var(--status-review-ink); }
 .cc-badge--done { background: var(--status-done-soft); color: var(--status-done-ink); }
 
-.cc-tag { display: inline-flex; align-items: center; gap: var(--space-1); height: var(--chip-size); padding: 0 7px; border-radius: var(--radius-sm); white-space: nowrap; align-self: flex-start; max-width: 100%; }
+.cc-tag { display: inline-flex; align-items: center; gap: var(--space-1); height: var(--chip-size); min-width: 0; padding: 0 7px; border-radius: var(--radius-sm); white-space: nowrap; align-self: flex-start; max-width: 100%; }
 /* T03.02: the overflow state in handoff/components.md (cut with an ellipsis; the full text goes in `title`). */
 .cc-tag__text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.cc-tag .cc-icon { flex: none; }
 .cc-tag--neutral { background: var(--status-pending-soft); color: var(--ink-2); }
 .cc-tag--claude { background: var(--claude); color: var(--on-claude); }
 .cc-tag--outline { border: 1px solid var(--line-control); color: var(--ink-2); }
@@ -297,8 +298,12 @@ a.cc-side__statusline:hover { color: var(--ink); text-decoration: underline; }
 
 /* Inputs: invalid, disabled, read-only */
 .cc-input[aria-invalid="true"], .cc-textarea[aria-invalid="true"], .cc-select[aria-invalid="true"] { border-color: var(--danger); box-shadow: inset 0 0 0 1px var(--danger); }
-.cc-input:disabled, .cc-textarea:disabled, .cc-select:disabled { background: var(--surface-2); color: var(--muted); cursor: not-allowed; }
+.cc-input:disabled, .cc-textarea:disabled, .cc-select:disabled { background-color: var(--surface-2); color: var(--muted); cursor: not-allowed; }
 .cc-input:read-only:not([type="date"]), .cc-textarea:read-only { background: var(--surface-2); }
+/* Select (T03.13): the disabled arrow is line-control; read-only has no arrow and no hover change but stays focusable. */
+.cc-select:disabled { background-image: linear-gradient(45deg, transparent 50%, var(--line-control) 50%), linear-gradient(135deg, var(--line-control) 50%, transparent 50%); }
+.cc-select--readonly { background-color: var(--surface-2); background-image: none; padding-right: var(--space-3); color: var(--ink-2); cursor: default; }
+.cc-select--readonly:hover { border-color: var(--line-control); }
 .cc-field__error { display: inline-flex; align-items: center; gap: var(--space-1-5); color: var(--danger); }
 .cc-date { display: flex; gap: var(--space-2); align-items: center; }
 .cc-date__input { flex: 1; min-width: 0; font-family: var(--font-mono); }
@@ -306,6 +311,10 @@ a.cc-side__statusline:hover { color: var(--ink); text-decoration: underline; }
 /* Segmented: the selected option also shows a check, so it is not shadow alone */
 .cc-seg { flex-wrap: wrap; }
 .cc-seg__check { color: var(--accent); }
+/* Segmented disabled (T03.13): no opacity on text; the selected option keeps its check on a flat fill. */
+.cc-seg[aria-disabled="true"] .cc-seg__opt { color: var(--muted); cursor: not-allowed; }
+.cc-seg[aria-disabled="true"] .cc-seg__opt[aria-checked="true"] { background: var(--surface-2); color: var(--ink-2); box-shadow: none; }
+.cc-seg[aria-disabled="true"] .cc-seg__check { color: var(--muted); }
 
 /* Swatch group */
 .cc-swatches { display: flex; flex-direction: column; gap: var(--space-2); }

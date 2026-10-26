@@ -109,13 +109,12 @@ test('T03.02 a Button press moves 1px with motion allowed', async ({ page }) => 
   expect(transform).toBe('matrix(1, 0, 0, 1, 0, 1)')
 })
 
-test('T03.02 under reduced motion a Button press does not move; colours still fade and spinners turn slowly (negative, QAT03.02-01)', async ({ page }) => {
+test('T03.13 under reduced motion a Button press does not move and no transition runs; spinners turn slowly (negative, QAT03.02-01)', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await open(page)
   const { button, transform } = await pressedTransform(page, 'Try me')
   expect(transform).toBe('none')
-  const transition = await button.evaluate((el) => getComputedStyle(el).transitionProperty)
-  expect(transition).toBe('background-color, border-color, color')
+  await expect(button).toHaveCSS('transition-duration', '0s')
   const close = page.locator('#ds-iconbutton').getByRole('button', { name: 'Close' })
   await close.hover()
   await page.mouse.down()
@@ -128,10 +127,10 @@ test('T03.02 under reduced motion a Button press does not move; colours still fa
 
 test('T03.02 an overflowing Tag is cut with an ellipsis and keeps its full text in title', async ({ page }) => {
   await open(page)
-  const text = page.locator('#ds-tag .cc-tag[title] .cc-tag__text')
+  const text = page.locator('#ds-tag .cc-tag[title$="CLAUDE.md"] .cc-tag__text')
   await expect(text).toHaveCSS('text-overflow', 'ellipsis')
   expect(await text.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true)
-  await expect(page.locator('#ds-tag .cc-tag[title]')).toHaveAttribute('title', 'docs/architecture/decisions/CLAUDE.md')
+  await expect(page.locator('#ds-tag .cc-tag[title$="CLAUDE.md"]')).toHaveAttribute('title', 'docs/architecture/decisions/CLAUDE.md')
 })
 
 // The T03.03 atoms.
@@ -310,4 +309,65 @@ test('T03.14 a ChatMessage with a wide code block takes Tab and scrolls with the
   await expect.poll(() => region.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0)
   const plain = page.locator('#ds-chatmessage .cc-msg__bubble:not([tabindex])').first()
   await expect(plain).toBeVisible()
+})
+
+test('T03.13 a long Tag with an icon keeps the icon whole and cuts only the text (AC 1)', async ({ page }) => {
+  await open(page)
+  const tag = page.locator('#ds-tag .cc-tag[title^="Due Tuesday"]')
+  const box = await tag.boundingBox()
+  const parent = await tag.locator('xpath=..').boundingBox()
+  expect(box!.width).toBeLessThanOrEqual(parent!.width)
+  const icon = await tag.locator('svg').boundingBox()
+  expect(icon!.width).toBe(12)
+  expect(await tag.locator('.cc-tag__text').evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true)
+})
+
+test('T03.13 a read-only Select is focusable and a click or arrow key does not change it; a disabled one looks different (AC 4)', async ({ page }) => {
+  await open(page)
+  const ro = page.getByLabel('Project (archived)', { exact: true })
+  await expect(ro).toHaveAttribute('aria-readonly', 'true')
+  await ro.focus()
+  await expect(ro).toBeFocused()
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('g')
+  await ro.click()
+  await expect(ro).toHaveValue('Acme')
+  await expect(ro).toBeFocused()
+  await expect(ro).toHaveCSS('background-image', 'none')
+  const off = page.getByLabel('Terminal', { exact: true })
+  await expect(off).toBeDisabled()
+  expect(await off.evaluate((el) => getComputedStyle(el).backgroundImage)).toContain('gradient')
+  await page.keyboard.press('Tab')
+  await expect(ro).not.toBeFocused()
+})
+
+test('T03.13 DateInput: Clear by Enter empties the field and moves focus to it (AC 5)', async ({ page }) => {
+  await open(page)
+  const due = page.getByLabel('Due', { exact: true })
+  await due.fill('2026-11-05')
+  const clear = page.locator('#ds-dateinput').getByRole('button', { name: 'Clear due date' }).first()
+  await clear.focus()
+  await page.keyboard.press('Enter')
+  await expect(due).toHaveValue('')
+  await expect(clear).toBeDisabled()
+  await expect(due).toBeFocused()
+})
+
+test('T03.13 a disabled Segmented keeps its check and uses no opacity on text (AC 6)', async ({ page }) => {
+  await open(page)
+  const group = page.getByRole('radiogroup', { name: 'Priority (archived)' })
+  const on = group.getByRole('radio', { name: 'High' })
+  await expect(on).toHaveAttribute('aria-checked', 'true')
+  await expect(on.locator('svg')).toBeVisible()
+  await expect(on).toHaveCSS('box-shadow', 'none')
+  await expect(on).toHaveCSS('opacity', '1')
+  await expect(group.getByRole('radio', { name: 'Low' })).toHaveCSS('cursor', 'not-allowed')
+})
+
+test('T03.13 a Combobox in an invalid Field has aria-invalid and the error as its description (AC 7)', async ({ page }) => {
+  await open(page)
+  const box = page.getByRole('combobox', { name: 'Project (invalid)' })
+  await expect(box).toHaveAttribute('aria-invalid', 'true')
+  await expect(box).toHaveAttribute('aria-describedby', 'ds-cb-invalid-error')
+  await expect(box).toHaveCSS('border-top-color', 'rgb(194, 51, 27)')
 })
