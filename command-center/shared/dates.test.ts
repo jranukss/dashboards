@@ -119,6 +119,12 @@ describe('duration', () => {
     expect(duration(DAY, now)).toBe('Oct 17')
   })
 
+  test('duration of NaN or Infinity is now', () => {
+    expect(duration(Number.NaN, now)).toBe('now')
+    expect(duration(Infinity, now)).toBe('now')
+    expect(duration(5 * MIN, now)).toBe('5 min')
+  })
+
   test('negative spans (clock skew) read "now"', () => {
     expect(duration(-5 * MIN, now)).toBe('now')
   })

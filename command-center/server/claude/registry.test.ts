@@ -36,6 +36,15 @@ describe('readRegistry', () => {
     expect(entries.every((e) => e.pid === process.pid && e.sessionId)).toBe(true)
   })
 
+  it('null and array files are skipped', async () => {
+    const dir = path.join(fixture.claudeHome, 'sessions')
+    writeFileSync(path.join(dir, 'odd.json'), 'null')
+    writeFileSync(path.join(dir, 'arr.json'), '[]')
+    const entries = await readRegistry(fixture.claudeHome)
+    expect(entries.every((e) => e.pid === process.pid && e.sessionId)).toBe(true)
+    expect(entries.length).toBeGreaterThan(0)
+  })
+
   it('asks the given check which pids are alive', async () => {
     const entries = await readRegistry(fixture.claudeHome, (pid) => pid === 999999)
     expect(entries.map((e) => e.sessionId)).toEqual(['fx-needs-input'])

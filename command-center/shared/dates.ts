@@ -63,7 +63,7 @@ export function relative(due: string, today: Date): string {
 
 /** How long something has been going: "now", "N min", "N h", then the start date ("Oct 16"). */
 export function duration(ms: number, now = Date.now()): string {
-  if (ms < MIN) return 'now'
+  if (!Number.isFinite(ms) || ms < MIN) return 'now'
   if (ms < HOUR) return `${Math.floor(ms / MIN)} min`
   if (ms < DAY) return `${Math.floor(ms / HOUR)} h`
   return new Date(now - ms).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })

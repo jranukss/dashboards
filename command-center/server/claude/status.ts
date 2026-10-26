@@ -57,13 +57,26 @@ export function deriveStatus({ transcript, background, hook }: StatusInput, now:
 function asksSomething(text: string, background: boolean): boolean {
   if (background) return text.split('\n').some((line) => line.trim() === NEEDS_INPUT)
   // Code and links are not prose: `a ? b : c` or `?page=2` is not a question.
-  const prose = text
-    .replace(/```[\s\S]*?(?:```|$)|~~~[\s\S]*?(?:~~~|$)/g, ' ')
+  const prose = withoutFences(text)
     .replace(/`[^`\n]*`/g, ' ')
     // A link ends on a non-punctuation character, so the "?" after "see https://x.y/z?" stays.
     .replace(/https?:\/\/\S*[^\s.,;:!?)\]'"]/g, ' ')
     .trimEnd()
-  return prose.slice(-QUESTION_WINDOW).includes('?')
+  return /[?？]/.test(prose.slice(-QUESTION_WINDOW))
+}
+
+/** Drops fenced code blocks. A fence opens only at the start of a line (up to 3 spaces of indent); an unclosed one runs to the end. */
+function withoutFences(text: string): string {
+  let open: string | undefined
+  const kept: string[] = []
+  for (const line of text.split('\n')) {
+    const fence = /^ {0,3}(`{3,}|~{3,})/.exec(line)?.[1]
+    if (!open) {
+      if (fence) open = fence[0]
+      else kept.push(line)
+    } else if (fence?.[0] === open) open = undefined
+  }
+  return kept.join('\n')
 }
 
 function withoutMarker(text: string): string {
