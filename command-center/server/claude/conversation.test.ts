@@ -1,6 +1,6 @@
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { LiveMessage, Replied } from '../../shared/live.ts'
 import type { Task } from '../../shared/model.ts'
 import { appendLines, transcriptWriter } from '../../tests/fixtures/claude-lines.mjs'
@@ -9,7 +9,7 @@ import { project, task } from '../../tests/store-builders.ts'
 import { fileBackend } from '../store/backend.ts'
 import { openStore } from '../store/store.ts'
 import type { Store } from '../store/store.ts'
-import { createConversations, TRANSCRIPT_GONE } from './conversation.ts'
+import { createConversations, NOT_GENERAL, TRANSCRIPT_GONE } from './conversation.ts'
 import type { Conversations } from './conversation.ts'
 import { findTranscript } from './transcript.ts'
 
@@ -63,6 +63,19 @@ async function sendAndWait(id: string, text: string) {
   return sent
 }
 
+/** A message whose call failed, but whose words had already reached the session's transcript. */
+async function failedAfterReaching(id: string, text: string) {
+  env.CC_TEST_FAIL = '1'
+  await sendAndWait(id, text)
+  env.CC_TEST_FAIL = ''
+  const sessionId = get(id).chat!.sessionId
+  const dir = path.join(home, 'projects', 'fixture')
+  mkdirSync(dir, { recursive: true })
+  const file = path.join(dir, `${sessionId}.jsonl`)
+  appendLines(file, [transcriptWriter({ sessionId, cwd, now: () => new Date(Date.now() + 1) }).user(text)])
+  return file
+}
+
 beforeEach(async () => {
   root = tempFolder('cc-conversation-')
   home = path.join(root, 'claude')
@@ -74,7 +87,7 @@ beforeEach(async () => {
   store = await openStore(fileBackend(path.join(root, 'data'), { log: () => undefined }))
   store.apply((d) => {
     d.projects.push(project('p-play'))
-    d.tasks.push(task({ id: 't-general', status: 'pending' }), task({ id: 't-other', status: 'progress' }))
+    d.tasks.push(task({ id: 't-general', status: 'pending' }), task({ id: 't-other', status: 'progress' }), task({ id: 't-project', projectId: 'p-play' }))
   })
   live = []
   replied = []
@@ -183,6 +196,84 @@ describe('conversation: sending', { timeout: 30_000 }, () => {
     await quiet.send('t-general', 'Anyone there?')
     await until(() => get('t-general').chat!.messages[0]!.failed === true)
     expect(replied).toEqual([])
+  })
+})
+
+describe('conversation: hardening', { timeout: 30_000 }, () => {
+  it('T08.03 AC 1: a project task cannot start a conversation', async () => {
+    expect(await talk.send('t-project', 'Hello')).toEqual({ ok: false, reason: 'not-general', message: NOT_GENERAL })
+    expect(get('t-project').chat).toBeUndefined()
+    expect(recorded()).toHaveLength(0)
+  })
+
+  it('T08.03 AC 2: a moved task keeps its conversation and can send', async () => {
+    await sendAndWait('t-general', 'Before the move')
+    await until(() => replied.length === 1)
+    store.apply((d) => {
+      d.tasks.find((t) => t.id === 't-general')!.projectId = 'p-play'
+    })
+    expect(await sendAndWait('t-general', 'After the move')).toEqual({ ok: true })
+    await until(() => replied.length === 2)
+    expect(get('t-general').chat!.messages.map((m) => m.from)).toEqual(['you', 'claude', 'you', 'claude'])
+    expect(recorded()[1]!.args).toContain('--resume')
+  })
+
+  it('T08.03 AC 3: a reply settling after the store failed is logged, not an unhandled rejection', async () => {
+    const unhandled = vi.fn()
+    process.on('unhandledRejection', unhandled)
+    try {
+      await talk.send('t-general', 'Hello')
+      vi.spyOn(store, 'apply').mockImplementation(() => {
+        throw new Error('the store is closed')
+      })
+      await until(() => recorded().length > 0 && !talk.live.get('t-general'))
+      const log = path.join(root, 'data', 'logs', 'server.log')
+      const logged = () => (existsSync(log) ? readFileSync(log, 'utf8') : '')
+      await until(() => logged().includes('\n'))
+      expect(logged()).toMatch(/\[conversation\] conversation reply not saved: t-general: the store is closed/)
+      await new Promise((r) => setTimeout(r, 50))
+      expect(unhandled).not.toHaveBeenCalled()
+      expect(replied).toEqual([])
+      // The task is free again.
+      vi.restoreAllMocks()
+      expect(await talk.send('t-general', 'Again')).toEqual({ ok: true })
+      await until(() => replied.length === 1)
+    } finally {
+      process.off('unhandledRejection', unhandled)
+      vi.restoreAllMocks()
+    }
+  })
+
+  it('T08.03 AC 4: a same-text retry after a failed message that reached the transcript shows once', async () => {
+    await failedAfterReaching('t-general', 'Please look')
+    await sendAndWait('t-general', 'Please look')
+    await until(() => replied.length === 1)
+
+    const rebuilt = await talk.rebuild('t-general')
+    expect(rebuilt!.messages.map((m) => `${m.from}:${m.text}`)).toEqual(['you:Please look', expect.stringMatching(/^claude:Done\./)])
+    expect(rebuilt!.messages[0]!.failed).toBeUndefined()
+  })
+
+  it('T08.03 AC 5: two real identical messages both show', async () => {
+    await sendAndWait('t-general', 'yes')
+    await until(() => replied.length === 1)
+    await sendAndWait('t-general', 'yes')
+    await until(() => replied.length === 2)
+
+    const rebuilt = await talk.rebuild('t-general')
+    expect(rebuilt!.messages.map((m) => m.from)).toEqual(['you', 'claude', 'you', 'claude'])
+  })
+
+  it('T08.03 AC 6: a failed message held by the transcript shows once, unfailed, after a terminal turn', async () => {
+    const file = await failedAfterReaching('t-general', 'Break it')
+    expect((await talk.rebuild('t-general'))!.messages).toMatchObject([{ text: 'Break it', failed: true }])
+    const chat = get('t-general').chat!
+    const w = transcriptWriter({ sessionId: chat.sessionId, cwd, entrypoint: 'cli', now: () => new Date(Date.now() + 60_000) })
+    appendLines(file, [w.user('And from the terminal'), w.text('The terminal answer.')])
+
+    const rebuilt = await talk.rebuild('t-general')
+    expect(rebuilt!.messages.map((m) => `${m.from}:${m.text}`)).toEqual(['you:Break it', 'you:And from the terminal', 'claude:The terminal answer.'])
+    expect(rebuilt!.messages[0]!.failed).toBeUndefined()
   })
 })
 

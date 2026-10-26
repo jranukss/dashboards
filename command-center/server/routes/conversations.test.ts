@@ -72,6 +72,13 @@ describe('conversation routes', () => {
     expect((await again.json()).error).toMatch(/transcript is gone/)
   })
 
+  it('T08.03 send on a project task without a conversation is 400 and calls no CLI', async () => {
+    const res = await post('t-onboarding', { text: 'hi' })
+    expect(res.status).toBe(400)
+    expect((await res.json()).error).toBe('Only general tasks can start a conversation with Claude here.')
+    expect(await (await get('t-onboarding')).json()).toEqual({ messages: [], transcriptMissing: false })
+  })
+
   it('T08.01 refuses bad input, an unknown task and foreign origins', async () => {
     expect((await post('t-kevin', {})).status).toBe(400)
     expect((await post('t-kevin', { text: 3 })).status).toBe(400)

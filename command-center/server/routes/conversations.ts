@@ -8,6 +8,7 @@ import { send } from '../http/router.ts'
 
 const REFUSED_STATUS: Record<Exclude<SendResult, { ok: true }>['reason'], number> = {
   'bad-text': 400,
+  'not-general': 400,
   'unknown-task': 404,
   replying: 409,
   'transcript-missing': 409,
