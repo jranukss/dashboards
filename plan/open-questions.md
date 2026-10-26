@@ -51,4 +51,4 @@ All questions so far (TQ-001 to TQ-003) were answered by Juan on 2026-10-19; not
   B. Read-only after the move: the conversation shows, the composer is replaced by Continue in terminal. Trade-off: one more state to design.
   C. Ask the product owner and ux-designer to specify it.
 - Recommendation: A, because it is what "stays with it" most plainly means and needs no new design; starting a new conversation on a project task is refused either way (T08.03).
-- Status: open (planned as A in T08.03, "assumed, pending TQ-004")
+- Status: answered 2026-10-26 by Juan: **A** (the conversation stays usable after the move; composer stays; Start in Claude is offered as for any project task). Landed in T08.02 (Scope, AC 5) and T08.03

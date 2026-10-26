@@ -179,3 +179,6 @@ Juan asked the main thread to run tickets non-stop. When code review and QA both
 ## 2026-10-26 · TR-008, TR-009, TR-010 answered (tech lead)
 - The ux-designer accepted all three, option A (design system `1793050119-adb8`, canvas `1793050199-53c8`, commit 32302ac). New port ticket **T03.16** (ChatMessage "Your message with code…", AttentionPanel aside empty while loading) closes BUG-027 and BUG-028. **TR-010** matches what T03.15 already builds (`tabindex="-1"` on the open list), so T03.15's scope and criteria stand; only its Context line changed.
 - **No typecheck baseline failure:** 32302ac does not touch `design/system/project/components/index.d.ts`, which is all `src/ds/ds.types.test.ts` compares, so `npm run typecheck` stays green and T03.16 does not need to jump the queue. Drove it: the README rule on design-system updates.
+
+## 2026-10-26 · TQ-004 answered (Juan)
+- **Option A:** a general task moved into a project keeps its conversation usable; the composer stays, and Start in Claude is offered as for any project task. Starting a **new** conversation on a project task is still refused (T08.03). Landed in T08.02 (Scope line, AC 5) and T08.03 (Context, `send` rule no longer assumed).
