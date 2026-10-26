@@ -1,6 +1,6 @@
 # Status
 
-2026-10-26 · 88 tickets in 13 epics · todo 47 · in-progress 2 · in-code-review 3 · in-qa 0 · in-review 4 · blocked 0 · done 32 · open bugs 25
+2026-10-26 · 88 tickets in 13 epics · todo 47 · in-progress 2 · in-code-review 2 · in-qa 1 · in-review 4 · blocked 0 · done 32 · open bugs 25
 
 Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done. Rules in `README.md`. The ticket files are the source of truth; rebuild this file from their `status:` lines when they disagree.
 
@@ -14,10 +14,9 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 
 ## In code review (code-reviewer)
 - [T03.08](epics/E03-design-system-port/T03.08-organisms-board.md) Organisms: BoardColumn and Board
-- [T05.09](epics/E05-projects/T05.09-data-folder-never-a-project.md) ticket/T05.09
 
 ## In QA (qa-engineer)
-- None.
+- [T05.09](epics/E05-projects/T05.09-data-folder-never-a-project.md) ticket/T05.09
 
 ## Waiting for Juan
 In review (approve, then the main thread merges `ticket/<id>` into `v1`):
@@ -102,7 +101,7 @@ Questions and requests:
 | [T05.06](epics/E05-projects/T05.06-context-side-cards.md) | Context tab: Folder, Project and Background runs cards | todo | 0 | T05.05, T01.06 | 2026-10-19 |
 | [T05.07](epics/E05-projects/T05.07-archive-unarchive.md) | Archive and unarchive a project | todo | 0 | T05.06 | 2026-10-19 |
 | [T05.08](epics/E05-projects/T05.08-delete-project.md) | Delete a project with Undo | todo | 0 | T05.06 | 2026-10-19 |
-| [T05.09](epics/E05-projects/T05.09-data-folder-never-a-project.md) | The app's data folder is never a project, in any spelling, on every path (BUG-022) | in-code-review | 0 | T05.01 | 2026-10-26 |
+| [T05.09](epics/E05-projects/T05.09-data-folder-never-a-project.md) | The app's data folder is never a project, in any spelling, on every path (BUG-022) | in-qa | 0 | T05.01 | 2026-10-26 |
 
 ## E06 · Tasks and boards: add, drag, move, drawer, General tasks, Due dates
 
