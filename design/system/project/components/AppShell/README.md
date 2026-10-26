@@ -12,4 +12,4 @@ The page frame: sidebar on the left, the page in a padded main column; below 768
 
 **States:** Light, dark, wide, narrow (top bar with Menu; sidebar as an overlay), menu open, light and dark.
 
-**Accessibility:** A "Skip to content" link is the first focusable element; `nav` + `main#cc-main`; the menu button has `aria-expanded`.
+**Accessibility:** A "Skip to content" link is the first focusable element; `nav` + `main#cc-main`; the menu button has `aria-expanded`. The narrow top bar is a `<header>` (banner landmark). Gallery note: the build shows AppShell in iframes of `/__ds?shell=wide|narrow|open` (dev only), because it is a full-page frame.

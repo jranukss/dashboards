@@ -42,3 +42,7 @@
 - F-106 (TR-009): AttentionPanel shows no text beside the heading while `loading` (the skeleton is the status); "Nothing needs you" only once the answer is known (WCAG 4.1.3 / Nielsen 1).
 - F-107 (TR-010): Combobox listbox is `tabIndex={-1}`; focus stays in the input (ARIA 1.2).
 - Files: design/system bundle.js, ChatMessage, AttentionPanel and Combobox READMEs, handoff/components.md; canvas ds/cc copy refreshed (also closes handoff open item 13). Design system 1793050119-adb8, canvas 1793050199-53c8. Checked by server-rendering; axe not run.
+
+## 2026-10-26 · TR-011
+- Records T03.10's accepted departures. Drawer root is a `div` (was `aside`) with `role="dialog"` `aria-modal`; AppShell narrow top bar is a `<header>`; modality is Tab trap + `aria-modal` + scrim, not `inert`; gallery shows AppShell by iframe (dev only). Open risk: a Menu inside a Dialog or Drawer portals outside the `aria-modal` subtree (T06.04 AC 8).
+- Files: design/system bundle.js (two tag changes, parses), Drawer, Dialog, AppShell READMEs, handoff/components.md. Not republished to the claude.ai artifacts in this run.

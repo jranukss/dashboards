@@ -743,7 +743,7 @@
 
   function Drawer(p) {
     var id = useId(p.id, 'cc-drawer');
-    var panel = h('aside', { className: cx('cc-drawer', p.inline && 'cc-drawer--inline', p.className), role: 'dialog', 'aria-modal': p.inline ? undefined : 'true', 'aria-labelledby': id + '-title' },
+    var panel = h('div', { className: cx('cc-drawer', p.inline && 'cc-drawer--inline', p.className), role: 'dialog', 'aria-modal': p.inline ? undefined : 'true', 'aria-labelledby': id + '-title' },
       h('div', { className: 'cc-drawer__head' },
         h('div', { style: { flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 8 } }, p.eyebrow ? h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' } }, p.eyebrow) : null,
           h('div', { className: 'cc-drawer__titlerow' }, h('h2', { id: id + '-title', className: 'cc-drawer__title title', tabIndex: -1 }, p.title), p.titleAction || null)),
@@ -772,7 +772,7 @@
     function toggle() { ms[1](!open); if (p.onMenuToggle) p.onMenuToggle(!open); }
     return h('div', { className: cx('cc-root', 'cc-shell', open && 'cc-shell--menu', p.className), 'data-theme': p.theme || undefined },
       h('a', { href: '#cc-main', className: 'cc-skip cc-focus' }, 'Skip to content'),
-      h('div', { className: 'cc-shell__top' },
+      h('header', { className: 'cc-shell__top' },
         h('button', { type: 'button', className: 'cc-btn cc-btn--icon cc-btn--ghost cc-focus', 'aria-label': 'Menu', 'aria-expanded': open ? 'true' : 'false', 'aria-controls': 'cc-shell-side', onClick: toggle }, h(Icon, { name: open ? 'close' : 'menu', size: 18 })),
         h('span', { className: 'cc-side__name' }, p.title || 'Command Center')),
       p.sidebar ? h('div', { id: 'cc-shell-side', className: 'cc-shell__side' }, p.sidebar) : null,

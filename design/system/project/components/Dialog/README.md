@@ -12,4 +12,4 @@ A modal for a decision or a short form: title, optional description, body and fo
 
 **States:** Open, submitting (primary loading), invalid (Field errors), server refused (`error`), narrow (bottom sheet, buttons fill), light and dark.
 
-**Accessibility:** `role="dialog"` or `alertdialog`, `aria-modal`, labelled by the title and described by the description; focus trapped; initial focus: first field, Cancel for destructive ones.
+**Accessibility:** `role="dialog"` or `alertdialog`, `aria-modal`, labelled by the title and described by the description; focus trapped; initial focus: first field, Cancel for destructive ones. Modality is the Tab trap, `aria-modal` and the scrim, not `inert` (toasts must stay clickable). Known limit: a Menu or pop-up list opened inside a Dialog portals outside the `aria-modal` subtree (see Drawer; T06.04 AC 8).

@@ -12,4 +12,4 @@ A side panel over the page for one task: header, scrolling body and a footer.
 
 **States:** Open, loading, read-only, live (updates in place), overflow (body scrolls; header and footer stay), narrow (full width), light and dark.
 
-**Accessibility:** `role="dialog"`, `aria-modal`, labelled by the title; focus trapped; Close is 44px.
+**Accessibility:** A `div` with `role="dialog"` and `aria-modal="true"`, labelled by the title (not an `aside`: axe forbids `role="dialog"` on `aside`). Focus trapped; Close is 44px. Modality is the Tab trap, `aria-modal` and the scrim, not the `inert` attribute: Menu lists render into `main` and toasts must stay clickable. Known limit: a Menu or other pop-up list opened inside the Drawer portals outside the `aria-modal` subtree, so a screen reader may not reach it as part of the dialog; keep such lists short and check them (T06.04 AC 8).
