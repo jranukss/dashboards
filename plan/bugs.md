@@ -305,3 +305,11 @@ Format:
 - Evidence: dev server log and `ls backups` in the T02.10 QA round 1 section
 - Suggested severity: minor (needs a locked temp that is over 10 minutes old)
 - Status: ticketed as T02.12
+
+### BUG-033 · On /__ds, a Dialog whose opener is removed while it is open returns focus to the body
+- Found on: T03.10 (QA round 1, exploration)
+- Steps: open `/__ds`, open the "Open dialog" dialog, remove the opener in the console (`[...document.querySelectorAll('button')].find(b => b.textContent === 'Open dialog').remove()`), press Escape.
+- Expected: focus lands on a sensible element.
+- Actual: the dialog closes and `document.activeElement` is `BODY`. The fallback in `ModalLayer` is `#cc-main`, which the gallery page does not have. Inside an AppShell it works: a scratch harness (AppShell, Dialog, opener removed, Escape) ended on `MAIN#cc-main`. Only the gallery is affected; pages in the app always have the shell.
+- Evidence: scripted run, described in the T03.10 QA round 1 section
+- Suggested severity: minor (gallery page only; re-check on the first page that removes an opener, for example deleting a task from its drawer)
