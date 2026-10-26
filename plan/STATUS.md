@@ -1,6 +1,6 @@
 # Status
 
-2026-10-26 · 96 tickets in 13 epics · todo 52 · in-progress 3 · in-code-review 1 · in-qa 0 · in-review 1 · blocked 0 · done 39 · open bugs 0
+2026-10-26 · 97 tickets in 13 epics · todo 53 · in-progress 0 · in-code-review 2 · in-qa 2 · in-review 1 · blocked 0 · done 39 · open bugs 0
 
 Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done. Rules in `README.md`. The ticket files are the source of truth; rebuild this file from their `status:` lines when they disagree. **Only the tech lead edits the header, Next up and Bugs; other roles change only their own ticket's lines** (README, "STATUS.md has one writer for counts").
 
@@ -13,14 +13,15 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 - [T12.02](epics/E12-settings-hooks/T12.02-hooks-spike.md) Spike: how Claude Code runs our hook on Windows · with Juan
 
 ## In progress (senior-engineer)
-- [T01.12](epics/E01-foundations-runtime/T01.12-npm-start-robustness.md) `npm start` survives a vanished static file and refuses a bad CC_PORT clearly · ticket/T01.12
+- None.
 
 ## In code review (code-reviewer)
+- [T01.12](epics/E01-foundations-runtime/T01.12-npm-start-robustness.md) `npm start` survives a vanished static file and refuses a bad CC_PORT clearly · ticket/T01.12
 - [T03.10](epics/E03-design-system-port/T03.10-organisms-overlays-shell.md) Organisms and template: Dialog, Drawer, AppShell · ticket/T03.10
 
 ## In QA (qa-engineer)
 - [T03.15](epics/E03-design-system-port/T03.15-qa-fixes-combobox-chatpanel.md) Port fixes from QA: Combobox list is not a tab stop; ChatPanel ignores the Enter that ends an IME composition · ticket/T03.15
-- [T07.11](epics/E07-claude-sessions/T07.11-status-registry-edge-cases.md) Question detection and session parsing edge cases · ticket/T07.11
+- [T07.11](epics/E07-claude-sessions/T07.11-status-registry-edge-cases.md) Question detection and session parsing edge cases (inline fences, full-width ?, null registry file, missing start time) · ticket/T07.11
 
 ## Waiting for Juan
 In review (approve, then the main thread merges `ticket/<id>` into `v1`):
@@ -56,6 +57,7 @@ Questions and requests:
 | [T01.10](epics/E01-foundations-runtime/T01.10-perf-tests-out-of-npm-test.md) | Timing budgets run in `npm run perf`, not in `npm test` | done | 0 | T01.01 | 2026-10-21 |
 | [T01.11](epics/E01-foundations-runtime/T01.11-tooling-hygiene.md) | Tooling hygiene: shots stays on localhost, sandbox folders under test-results, real DST and median in tests | todo | 0 | T05.09 | 2026-10-26 |
 | [T01.12](epics/E01-foundations-runtime/T01.12-npm-start-robustness.md) | `npm start` survives a vanished static file and refuses a bad CC_PORT clearly | in-code-review | 0 | — | 2026-10-26 |
+| [T01.13](epics/E01-foundations-runtime/T01.13-windows-test-flakiness.md) | Steady test runs on a busy Windows machine: perf re-measure on a miss, cleanup retries, process-test timeouts | todo | 0 | T01.11 | 2026-10-26 |
 
 ## E02 · Data: the store, commands and live updates
 

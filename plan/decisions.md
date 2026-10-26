@@ -182,3 +182,6 @@ Juan asked the main thread to run tickets non-stop. When code review and QA both
 
 ## 2026-10-26 · TQ-004 answered (Juan)
 - **Option A:** a general task moved into a project keeps its conversation usable; the composer stays, and Start in Claude is offered as for any project task. Starting a **new** conversation on a project task is still refused (T08.03). Landed in T08.02 (Scope line, AC 5) and T08.03 (Context, `send` rule no longer assumed).
+
+## 2026-10-26 · Perf and Windows test flakiness (tech lead)
+- **New ticket T01.13, after T01.11, not folded into it.** T01.11 already has seven small items and owns `medianMs` and the sandbox helper; T01.13 builds on both. Budgets stay as they are (T02.07's 20 ms for all counts and the others): a perf test re-measures once on a miss and fails only when both medians are over, so a real regression still fails. Test cleanup uses `maxRetries`/`retryDelay` and warns instead of failing; process-spawning tests in parse.test.ts and fixtures.test.ts get 20 s, the global 5 s stays. Drove it: quality (a budget that flakes trains people to ignore it, but loosening it would hide regressions) and Windows file locking (EBUSY, as in T01.09).
