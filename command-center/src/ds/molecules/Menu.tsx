@@ -42,7 +42,7 @@ export interface MenuProps {
  * A button that opens a short list of actions (WAI-ARIA menu button). Opening puts focus on the first
  * item; arrows, Home and End move, Escape closes and returns focus to the button, Tab closes, and so
  * does choosing an item or moving focus outside. The items are not Tab stops. The list is drawn in a
- * portal on the page's `<main>` (or the body) and placed from the button's rect, so no ancestor clips it (see `placeMenu`).
+ * portal on the enclosing modal layer, the page's `<main>` or the body and placed from the button's rect, so no ancestor clips it (see `placeMenu`).
  */
 export function Menu({ label, icon, children, items, align, variant, size, defaultOpen, triggerTitle, triggerRole, triggerClassName, onTriggerKeyDown, id, className }: MenuProps) {
   const generated = useId()
@@ -50,10 +50,10 @@ export function Menu({ label, icon, children, items, align, variant, size, defau
   const [open, setOpen] = useState(!!defaultOpen)
   const root = useRef<HTMLDivElement>(null)
   const list = useRef<HTMLDivElement>(null)
-  // Where the open list is drawn: the page's <main> (so it stays inside a landmark), else the body.
+  // Where the open list is drawn: the open Dialog or Drawer when the Menu is in one (an aria-modal subtree hides everything outside it), else the page's <main> (so it stays inside a landmark), else the body.
   const [host, setHost] = useState<HTMLElement | null>(null)
   useLayoutEffect(() => {
-    setHost(root.current?.closest<HTMLElement>('main, [role="main"]') ?? document.body)
+    setHost(root.current?.closest<HTMLElement>('[aria-modal="true"], main, [role="main"]') ?? document.body)
   }, [])
   // Which item takes focus after the menu renders: first or last; null once it has.
   const focusOn = useRef<'first' | 'last' | null>(null)

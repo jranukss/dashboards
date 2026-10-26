@@ -59,6 +59,12 @@
 .ds-gallery__wide--banner { max-width: calc(var(--space-14) * 13); }
 .ds-gallery__heads { width: 100%; max-width: calc(var(--space-14) * 14); padding: var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--bg); }
 .ds-gallery__heads--narrow { max-width: calc(var(--space-14) * 6); }
+/* Dialog, Drawer and AppShell specimens */
+.ds-gallery__overlay { display: flex; width: 100%; }
+.ds-gallery__overlay--short .cc-drawer--inline { height: calc(var(--space-14) * 7); min-height: 0; }
+.ds-gallery__frame { width: 100%; height: calc(var(--space-14) * 9); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--bg); }
+.ds-gallery__frame--narrow, .ds-gallery__frame--open { box-sizing: content-box; width: calc(var(--space-14) * 6 + var(--space-6)); max-width: 100%; }
+
 /* A board fills the column and scrolls inside it; the menu example leaves room below the open Move menu. */
 .ds-gallery__board { width: 100%; min-width: 0; }
 .ds-gallery__board--menu { min-height: calc(var(--control-md) * 9); }

@@ -18,6 +18,9 @@ import { Tag, type TagProps } from './atoms/Tag'
 import { TextArea, type TextAreaProps } from './atoms/TextArea'
 import { TextInput, type TextInputProps } from './atoms/TextInput'
 import { icons, type IconName } from './icons'
+import { AppShell, type AppShellProps } from './organisms/AppShell'
+import { Dialog, type DialogProps } from './organisms/Dialog'
+import { Drawer, type DrawerProps } from './organisms/Drawer'
 import { CommandTrigger, type CommandTriggerProps } from './molecules/CommandTrigger'
 import { ChatMessage, type ChatMessageProps } from './molecules/ChatMessage'
 import { Combobox, type ComboboxOption, type ComboboxProps } from './molecules/Combobox'
@@ -314,4 +317,30 @@ test('T03.09 the sample props from index.d.ts render through the ported panels',
 test('T03.02 the icon set is the 32 names of CC.icons', () => {
   expect(icons).toHaveLength(32)
   expect(icons).toEqual(expect.arrayContaining(['settings', 'stop', 'alert', 'chevronDown', 'spark']))
+})
+
+same<Same<DialogProps, DS.DialogProps>>()
+same<Same<DrawerProps, DS.DrawerProps>>()
+same<Same<AppShellProps, DS.AppShellProps>>()
+
+const overlaySamples = {
+  dialog: {
+    title: 'Delete Playground?', description: 'Its tasks go too.', children: 'Body', footer: 'Footer', open: true, inline: true, size: 'confirm', width: 500, role: 'alertdialog', bare: false,
+    error: 'The server refused.', onClose: () => {}, id: 'd', className: 'x',
+  } satisfies DS.DialogProps,
+  drawer: { title: 'Fix the login copy', titleAction: 'Edit', eyebrow: 'In progress', children: 'Body', footer: 'Footer', open: true, inline: true, loading: false, onClose: () => {}, id: 'w', className: 'x' } satisfies DS.DrawerProps,
+  appShell: { sidebar: createElement('nav'), children: 'Page', banner: 'Banner', theme: 'dark', title: 'Command Center', menuOpen: true, onMenuToggle: (_open: boolean) => {}, className: 'x' } satisfies DS.AppShellProps,
+}
+
+test('T03.10 the sample props from index.d.ts render through the ported Dialog, Drawer and AppShell', () => {
+  const html = renderToStaticMarkup(
+    createElement('div', null,
+      createElement(Dialog, overlaySamples.dialog),
+      createElement(Drawer, overlaySamples.drawer),
+      createElement(AppShell, overlaySamples.appShell),
+    ),
+  )
+  for (const cls of ['role="alertdialog"', 'cc-dialog__error', 'cc-drawer--inline', 'cc-shell--menu', 'data-theme="dark"', 'Skip to content']) {
+    expect(html).toContain(cls)
+  }
 })
