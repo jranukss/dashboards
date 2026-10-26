@@ -1,10 +1,13 @@
 import { spawnSync } from 'node:child_process'
-import { readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { afterAll, describe, expect, it } from 'vitest'
+import { afterAll, describe, expect, it, vi } from 'vitest'
 import { FIXTURE_CWD, NEEDS_INPUT, projectDirName } from './claude-lines.mjs'
-import { FIXTURES_DIR, STALLED_TRANSCRIPT, tempFolder, withFixtureEnv } from './sandbox.ts'
+import { FIXTURES_DIR, removeSandbox, STALLED_TRANSCRIPT, tempFolder, withFixtureEnv } from './sandbox.ts'
+
+// These tests start child processes, which a busy Windows machine can take longer than 5 s to start (T01.13).
+vi.setConfig({ testTimeout: 20_000 })
 
 const filesUnder = (dir: string) =>
   readdirSync(dir, { recursive: true, withFileTypes: true })
@@ -125,7 +128,7 @@ describe('no real data in the fixtures (AC 5, R-Q-3)', () => {
 describe('withFixtureEnv', () => {
   const fixture = withFixtureEnv()
   const temp = realpathSync.native(os.tmpdir()).toLowerCase() + path.sep
-  afterAll(() => rmSync(fixture.root, { recursive: true, force: true }))
+  afterAll(() => removeSandbox(fixture.root))
 
   it('puts every folder in the OS temp folder, by its long path', () => {
     for (const dir of [fixture.root, fixture.dataDir, fixture.claudeHome, fixture.desktop, fixture.projectDir, fixture.env.USERPROFILE, fixture.env.APPDATA, fixture.env.LOCALAPPDATA]) {
@@ -162,7 +165,7 @@ describe('fixture:sim', () => {
   const fixture = withFixtureEnv()
   const envFile = path.join(fixture.root, 'env.json')
   writeFileSync(envFile, JSON.stringify({ claudeHome: fixture.claudeHome }))
-  afterAll(() => rmSync(fixture.root, { recursive: true, force: true }))
+  afterAll(() => removeSandbox(fixture.root))
   const sim = (...args: string[]) => spawnSync(process.execPath, [path.join(FIXTURES_DIR, 'sim.mjs'), ...args], { env: { ...process.env, CC_FIXTURE_ENV: envFile }, encoding: 'utf8' })
   const copy = (id: string) => path.join(fixture.claudeHome, 'projects', projectDirName(fixture.projectDir), `${id}.jsonl`)
   const last = (id: string) => JSON.parse(readFileSync(copy(id), 'utf8').trim().split('\n').at(-1)!)
@@ -200,6 +203,6 @@ describe('fixture:sim', () => {
     const run = spawnSync(process.execPath, [path.join(FIXTURES_DIR, 'sim.mjs'), 'fx-working', 'ask'], { env: { ...process.env, CC_FIXTURE_ENV: outside }, encoding: 'utf8' })
     expect(run.status).toBe(1)
     expect(run.stderr).toMatch(/inside/)
-    rmSync(path.dirname(outside), { recursive: true, force: true })
+    removeSandbox(path.dirname(outside))
   })
 })

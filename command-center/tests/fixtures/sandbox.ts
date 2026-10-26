@@ -52,8 +52,17 @@ export function makeSandbox(prefix: string): string {
   return realpathSync.native(mkdtempSync(path.join(SANDBOX_ROOT, `${prefix}-`)))
 }
 
+/**
+ * Deletes a test folder, retrying while Windows, an antivirus or the search indexer still holds a file in it.
+ * A folder that cannot be deleted is left behind with a warning: it is under temp or `test-results/`, and
+ * it must not fail the run.
+ */
 export function removeSandbox(dir: string): void {
-  rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 })
+  try {
+    rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 })
+  } catch (err) {
+    console.warn(`could not remove test folder ${dir}: ${(err as Error).message}`)
+  }
 }
 
 /** A project folder with a long path and a space in its name, inside `root`. */

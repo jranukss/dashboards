@@ -1,6 +1,7 @@
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { afterAll, describe, expect, it, vi } from 'vitest'
+import { withinBudget } from '../../tests/perf.ts'
 import { tempFolder } from '../../tests/fixtures/sandbox.ts'
 import { fileBackend } from '../store/backend.ts'
 import { openStore } from '../store/store.ts'
@@ -29,11 +30,8 @@ describe('project import timing', () => {
     await importer.run()
     const firstMs = Date.now() - first
     expect(store.get().projects).toHaveLength(20)
-    const second = Date.now()
-    await importer.run()
-    const secondMs = Date.now() - second
-    console.log(`first scan ${firstMs} ms, second scan ${secondMs} ms`)
-    expect(secondMs).toBeLessThan(200)
+    console.log(`first scan ${firstMs} ms`)
+    await withinBudget('second scan, 2,000 transcripts', () => importer.run().then(() => undefined), 200)
     await store.close()
   }, 60_000)
 })

@@ -1,14 +1,18 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import os from 'node:os'
 import path from 'node:path'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { MachineReport, MachineRowId } from '../../shared/machine.ts'
+import { removeSandbox } from '../../tests/fixtures/sandbox.ts'
 import { rawRequest } from '../../tests/request.ts'
 import { createApp } from '../app.ts'
 import { createMachine } from './machine.ts'
 import { hostEnv } from './paths.ts'
+
+// These tests start child processes, which a busy Windows machine can take longer than 5 s to start (T01.13).
+vi.setConfig({ testTimeout: 20_000 })
 
 let root = ''
 let env: NodeJS.ProcessEnv = {}
@@ -24,7 +28,7 @@ beforeEach(() => {
     ComSpec: path.join(root, 'missing-cmd.exe'),
   }
 })
-afterEach(() => rmSync(root, { recursive: true, force: true }))
+afterEach(() => removeSandbox(root))
 
 function file(dir: string, name: string): string {
   mkdirSync(dir, { recursive: true })

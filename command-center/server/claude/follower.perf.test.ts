@@ -1,16 +1,9 @@
 import { afterAll, describe, expect, it } from 'vitest'
+import { withinBudget } from '../../tests/perf.ts'
 import { createHarness, T0 } from '../../tests/follow-harness.ts'
 
 const harness = await createHarness()
 afterAll(() => harness.close())
-
-const timed = async (label: string) => {
-  const start = performance.now()
-  await harness.poll()
-  const ms = performance.now() - start
-  console.log(`${label}: ${ms.toFixed(1)} ms`)
-  return ms
-}
 
 describe('follower poll timing', () => {
   it('T07.03 a poll of 30 tracked sessions takes under 300 ms, changed or not (R-Q-4)', async () => {
@@ -20,12 +13,21 @@ describe('follower poll timing', () => {
       for (let step = 0; step < 40; step++) harness.say(`cli-t${i}`, 'work', T0 + step)
     }
     await harness.poll()
-    const steady = [await timed('steady 1'), await timed('steady 2'), await timed('steady 3')]
-    expect(Math.max(...steady)).toBeLessThan(300)
+    await withinBudget('steady poll, 30 sessions', () => harness.poll(), 300)
 
-    // Every session ends its turn at once: 30 transitions written in one change.
-    for (let i = 0; i < 30; i++) harness.say(`cli-t${i}`, 'finish', T0 + 10_000)
-    expect(await timed('30 transitions')).toBeLessThan(300)
+    // Every session ends its turn at once: 30 transitions written in one change. Each run first puts
+    // the sessions back to work, so the timed poll is the same 30 transitions every time.
+    let at = T0 + 10_000
+    const everySession = (what: 'work' | 'finish') => {
+      at += 1000
+      for (let i = 0; i < 30; i++) harness.say(`cli-t${i}`, what, at)
+    }
+    const backToWork = async () => {
+      everySession('work')
+      await harness.poll()
+      everySession('finish')
+    }
+    await withinBudget('30 transitions in one poll', () => harness.poll(), 300, { before: backToWork })
     expect(harness.task('t29').status).toBe('review')
-  })
+  }, 60_000)
 })
