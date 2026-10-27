@@ -1,10 +1,11 @@
-import { useEffect, useState, type MouseEvent } from 'react'
-import { useLocation, useNavigate } from 'react-router'
+import { useEffect, useState } from 'react'
+import { useLocation } from 'react-router'
 import type { MachineReport, MachineRow } from '../../shared/machine.ts'
 import { fetchMachine } from '../data/api.ts'
 import { useDueBadge, useFields, useLoaded, useOpenCounts, useProjects } from '../data/cache.ts'
 import { Sidebar, type SidebarProject, type SidebarProps } from '../ds/organisms/Sidebar'
 import { activeId } from './activeId.ts'
+import { useInAppLinks } from './inAppLinks.ts'
 import { useToday } from './today.ts'
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
@@ -40,7 +41,6 @@ function useMachineReport() {
  * navigate inside the app (the design-system rows are plain anchors); `onNavigate` lets the shell close its overlay.
  */
 export function SidebarContainer({ onNavigate }: { onNavigate?: () => void }) {
-  const navigate = useNavigate()
   const { pathname } = useLocation()
   const loaded = useLoaded()
   const { active, archived } = useProjects()
@@ -60,16 +60,7 @@ export function SidebarContainer({ onNavigate }: { onNavigate?: () => void }) {
     { id: 'general', label: 'General tasks', icon: 'list', meta: loaded ? open.general : undefined, href: '/general' },
   ]
 
-  const onClick = (e: MouseEvent<HTMLDivElement>) => {
-    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
-    const link = (e.target as Element).closest('a[href]')
-    if (!link || link.getAttribute('target')) return
-    const url = new URL((link as HTMLAnchorElement).href)
-    if (url.origin !== location.origin) return
-    e.preventDefault()
-    navigate(`${url.pathname}${url.search}${url.hash}`)
-    onNavigate?.()
-  }
+  const onClick = useInAppLinks(onNavigate)
 
   return (
     // `contents` keeps the wrapper out of the shell's layout; it only catches the rows' clicks.

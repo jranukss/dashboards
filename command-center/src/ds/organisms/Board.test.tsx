@@ -119,3 +119,40 @@ test('T03.08 Board is the sideways-scrolling container and takes a class', () =>
   const { container } = render(<Board columns={columns()} className="x" />)
   expect(container.firstElementChild).toHaveClass('cc-board', 'x')
 })
+
+test('T05.02 board-level handlers, status and Move menu win over the task\'s own', async () => {
+  const own = { onOpen: vi.fn(), onAction: vi.fn(), onMenu: vi.fn() }
+  const onOpenTask = vi.fn()
+  const onTaskAction = vi.fn()
+  const onMove = vi.fn()
+  const task: TaskCardProps = {
+    id: 'a',
+    title: 'Alpha',
+    action: 'start',
+    status: 'done',
+    onOpen: own.onOpen,
+    onAction: own.onAction,
+    moveMenu: [{ label: 'Own item', onSelect: own.onMenu }],
+  }
+  const cols = [
+    { status: 'pending' as const, tasks: [task] },
+    { status: 'review' as const, tasks: [] },
+    { status: 'done' as const, tasks: [] },
+  ]
+  render(<Board columns={cols} onOpenTask={onOpenTask} onTaskAction={onTaskAction} onMove={onMove} />)
+
+  await userEvent.click(screen.getByRole('button', { name: 'Alpha, Pending' }))
+  expect(screen.queryByRole('button', { name: 'Alpha, Done' })).toBeNull()
+  expect(onOpenTask).toHaveBeenCalledWith(task)
+  await userEvent.click(screen.getByRole('button', { name: 'Start in Claude: Alpha' }))
+  expect(onTaskAction).toHaveBeenCalledWith(task)
+
+  await userEvent.click(screen.getByRole('button', { name: 'Move Alpha' }))
+  expect(screen.getAllByRole('menuitem').map((i) => i.textContent)).toEqual(['Move to top', 'Move up', 'Move down', 'Move to bottom', 'In review', 'Done'])
+  await userEvent.click(screen.getByRole('menuitem', { name: 'In review' }))
+  expect(onMove).toHaveBeenCalledWith(task, 'review', 0)
+
+  expect(own.onOpen).not.toHaveBeenCalled()
+  expect(own.onAction).not.toHaveBeenCalled()
+  expect(own.onMenu).not.toHaveBeenCalled()
+})
