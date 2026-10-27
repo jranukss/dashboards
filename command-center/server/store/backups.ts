@@ -85,8 +85,13 @@ export async function removeStaleTemps(dir: string, now: Date, log: (message: st
   )
 }
 
+/** Applies the retention rule. A backup that cannot be deleted is logged and skipped; the call never rejects for it. */
 export async function pruneBackups(dir: string, now: Date, log?: (message: string) => void): Promise<void> {
   await removeStaleTemps(dir, now, log)
   const names = await fs.readdir(dir).catch(() => [] as string[])
-  await Promise.all(backupsToDelete(names, now).map((name) => fs.rm(path.join(dir, name), { force: true })))
+  const old = backupsToDelete(names, now)
+  const results = await Promise.allSettled(old.map((name) => fs.rm(path.join(dir, name), { force: true })))
+  results.forEach((result, i) => {
+    if (result.status === 'rejected') (log ?? console.warn)(`backup not removed: ${old[i]}: ${(result.reason as NodeJS.ErrnoException).code ?? 'unknown'}`)
+  })
 }

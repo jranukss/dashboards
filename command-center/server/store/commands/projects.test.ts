@@ -247,4 +247,27 @@ describe('project.delete, undoDelete and finalize (AC 1, 2)', () => {
     expect(refused(run('task.undoDelete', { id: taskPending }))).toBe('That project no longer exists.')
     expect(store.get().tasks).toEqual([])
   })
+
+  it('finalize does not list a folder a live project uses (AC 3)', async () => {
+    const { run, store } = await setup()
+    const { pendingDeleteId } = ok(run('project.delete', { id: 'p-play' }, { rev: 1 }))
+    ok(run('project.create', { folder: 'c:\\WORK\\p-play' }))
+    ok(run('pendingDelete.finalize', { id: pendingDeleteId }))
+    expect(store.get().deletedFolders).toEqual([])
+  })
+
+  it('undoDelete forgets the restored project folder (AC 4)', async () => {
+    const { run, store } = await setup()
+    store.get().deletedFolders.push('C:\\work\\p-play')
+    const { pendingDeleteId } = ok(run('project.delete', { id: 'p-play' }, { rev: 1 }))
+    ok(run('project.undoDelete', { id: pendingDeleteId }))
+    expect(store.get().deletedFolders).toEqual([])
+  })
+
+  it('finalize lists the folder when nobody uses it (AC 5)', async () => {
+    const { run, store } = await setup()
+    const { pendingDeleteId } = ok(run('project.delete', { id: 'p-play' }, { rev: 1 }))
+    ok(run('pendingDelete.finalize', { id: pendingDeleteId }))
+    expect(store.get().deletedFolders).toEqual(['C:\\work\\p-play'])
+  })
 })
