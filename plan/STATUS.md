@@ -19,7 +19,6 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 
 ## Waiting for Juan
 In review (approve, then the main thread merges `ticket/<id>` into `v1`):
-- [T08.03](epics/E08-general-conversations/T08.03-conversation-hardening.md) Conversation backend hardening: general tasks only, no unhandled rejection, no duplicate after a retry · ticket/T08.03
 
 Questions and requests:
 - Open questions: none (TQ-001 to TQ-004 answered; TQ-004 A on 2026-10-26).
@@ -149,7 +148,7 @@ Questions and requests:
 | --- | --- | --- | --- | --- | --- |
 | [T08.01](epics/E08-general-conversations/T08.01-conversation-backend.md) | Conversation backend for general tasks | done | 0 | T07.01, T02.06, T01.08 | 2026-10-26 |
 | [T08.02](epics/E08-general-conversations/T08.02-general-drawer-chat.md) | Drawer chat for general tasks | todo | 0 | T08.01, T06.04, T03.09 | 2026-10-19 |
-| [T08.03](epics/E08-general-conversations/T08.03-conversation-hardening.md) | Conversation backend hardening: general tasks only, no unhandled rejection, no duplicate after a retry | in-review | 0 | T08.01 | 2026-10-26 |
+| [T08.03](epics/E08-general-conversations/T08.03-conversation-hardening.md) | Conversation backend hardening: general tasks only, no unhandled rejection, no duplicate after a retry | done | 0 | T08.01 | 2026-10-27 |
 
 ## E09 · Home
 
