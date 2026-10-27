@@ -64,7 +64,7 @@ export function fileBackend(dataDir: string, { now = () => new Date(), log = con
     const at = now()
     try {
       await writeBackup(backups, text, at)
-      await pruneBackups(backups, at)
+      await pruneBackups(backups, at, log)
     } catch (e) {
       log(`Command Center could not update the backups in ${backups}: ${(e as Error).message}`)
     }
@@ -110,8 +110,8 @@ export function fileBackend(dataDir: string, { now = () => new Date(), log = con
 
   return {
     async load() {
-      await removeStaleTemps(dataDir, now()).catch(() => undefined)
-      await removeStaleTemps(backups, now()).catch(() => undefined)
+      await removeStaleTemps(dataDir, now(), log).catch(() => undefined)
+      await removeStaleTemps(backups, now(), log).catch(() => undefined)
       let text: string
       try {
         text = await fs.readFile(file, 'utf8')
