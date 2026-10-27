@@ -13,6 +13,7 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 ## In progress (senior-engineer)
 - [T01.14](epics/E01-foundations-runtime/T01.14-e2e-under-load.md) End-to-end tests stay green while other worktrees are busy: worker count, slow axe specs, no fixed waits · ticket/T01.14
 - [T04.02](epics/E04-app-shell/T04.02-toast-system.md) Toasts: one region, the queue rules and Ctrl+Z Undo · ticket/T04.02
+- [T03.17](epics/E03-design-system-port/T03.17-tr012-tr013-boardcolumn-pageheader.md) Port TR-012 and TR-013: no lane counts while loading; PageHeader actions before meta in the Tab order · ticket/T03.17
 
 ## In code review (code-reviewer)
 - None.
@@ -30,7 +31,7 @@ Questions and requests:
 - Tickets that need Juan present (mode `with Juan`): T05.04, T09.03, T12.02, T13.03, T13.04, T13.05.
 
 ## Blocked
-- [T03.17](epics/E03-design-system-port/T03.17-tr012-tr013-boardcolumn-pageheader.md) Port TR-012 and TR-013: no lane counts while loading; PageHeader actions before meta in the Tab order · waiting for the ux-designer's answers to TR-012 and TR-013 (not sent on 2026-10-26: unreachable; text in `plan/requests.md`). Unblocks: both answers. If either is rejected, the tech lead rewrites that half of this ticket before it starts. The criteria below assume option A for both.
+- None.
 
 ## Bugs
 - Open: 0 (see `bugs.md`): none.
@@ -94,7 +95,7 @@ Questions and requests:
 | [T03.14](epics/E03-design-system-port/T03.14-tr006-rows-cards-chat.md) | Port TR-006 fixes: DueRow, MeetingRow, TaskCard, ChatMessage | done | 0 | T03.05, T03.06 | 2026-10-26 |
 | [T03.15](epics/E03-design-system-port/T03.15-qa-fixes-combobox-chatpanel.md) | Port fixes from QA: Combobox list is not a tab stop; ChatPanel ignores the Enter that ends an IME composition | done | 0 | — | 2026-10-26 |
 | [T03.16](epics/E03-design-system-port/T03.16-tr008-tr009-chatmessage-attentionpanel.md) | Port TR-008 and TR-009: "Your message with code" and no AttentionPanel aside while loading | done | 0 | — | 2026-10-26 |
-| [T03.17](epics/E03-design-system-port/T03.17-tr012-tr013-boardcolumn-pageheader.md) | Port TR-012 and TR-013: no lane counts while loading; PageHeader actions before meta in the Tab order | blocked | 0 | T05.02 | 2026-10-26 |
+| [T03.17](epics/E03-design-system-port/T03.17-tr012-tr013-boardcolumn-pageheader.md) | Port TR-012 and TR-013: no lane counts while loading; PageHeader actions before meta in the Tab order | in-progress | 0 | T05.02 | 2026-10-26 |
 
 ## E04 · App shell, navigation and toasts
 
