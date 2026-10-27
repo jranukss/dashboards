@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 
 // Every page and the /__ds gallery, in light and dark, with no axe violations. Later tickets add their routes here.
-const routes = ['/__ds']
+const routes = ['/__ds', '/']
 
 for (const route of routes) {
   for (const colorScheme of ['light', 'dark'] as const) {

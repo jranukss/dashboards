@@ -2,8 +2,7 @@
 
 Local dashboard for projects, tasks (yours and Claude's), notebooks (weekly sync notes) and today's meetings. See `../SPEC.md`.
 
-**Status: UI prototype.** It runs on sample data with a simulated Claude. Nothing reads `~/.claude`,
-calls `claude`, or reads your calendar yet.
+**Status: v1 in progress.** The shell, routes and live sidebar read the local store; most pages are placeholders until their epics.
 
 Needs Node 22.12 or newer. `CC_DATA` moves the data folder (default `data/`), `CC_PORT` the port.
 
@@ -39,14 +38,8 @@ Never set the same `CC_PORT` in two worktrees: the second server fails or, worse
 
 | | |
 | --- | --- |
-| `src/state/types.ts` | Project, Task, ClaudeSession, Note, Meeting |
-| `src/state/store.tsx` | All state and actions, saved to localStorage, plus the Claude simulator (`tick`) |
-| `src/state/seed.ts` | Sample data. Meetings are placed around the current time |
-| `src/lib/parseCommand.ts` | Plain-English command parser, standing in for `claude -p` |
-| `src/views/` | Home, project board, notebooks, general tasks, due dates |
-| `src/features/` | Command bar, add task, take note, run with Claude, task drawer, new project |
-
-To swap in the real backends, replace the simulator, the parser, the sample meetings and the
-localStorage persistence. The components stay the same.
-
-Prototype controls (bottom of the sidebar) turn the Claude simulator on or off and restore the sample data.
+| `src/app/` | Entry, routes, providers and the live sidebar |
+| `src/pages/` | Pages (placeholders until their epics) |
+| `src/data/` | The client cache, fed by `GET /api/state` and the event stream, and the command client |
+| `src/ds/` | The design system, with a dev-only gallery at `/__ds` |
+| `server/`, `shared/` | The local API and the model shared with the browser |

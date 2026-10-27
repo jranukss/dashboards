@@ -2,10 +2,10 @@ import { act, render, screen } from '@testing-library/react'
 import { useEffect } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { CommandConflict, CommandResult } from '../../shared/commands.ts'
-import { statusCounts } from '../../shared/counts.ts'
+import { dueBadge, openCount, statusCounts } from '../../shared/counts.ts'
 import type { Project, Status, Store, Task } from '../../shared/model.ts'
 import { DAY, NOW, project, store as makeStore, task } from '../../tests/store-builders.ts'
-import { BACKOFF_MS, SILENCE_MS, cache, useConnection, useCounts, useLane, useLoaded, useProject, useProjects, useTask } from './cache.ts'
+import { BACKOFF_MS, SILENCE_MS, cache, useConnection, useCounts, useDueBadge, useLane, useLoaded, useOpenCounts, useProject, useProjects, useTask } from './cache.ts'
 import { onConflict, onUnreachable, send } from './commands.ts'
 
 /** The browser's EventSource, driven by the test. */
@@ -523,6 +523,47 @@ function LaneTitles({ scope, status, id = 'lane' }: { scope: 'general' | { proje
   const lane = useLane(scope, status)
   return <p data-testid={id}>{lane.map((t) => t.title).join(',')}</p>
 }
+
+describe('sidebar counts', () => {
+  const today = '2026-10-20'
+  const data = () =>
+    makeStore(
+      [project('p1'), project('old', { closedAt: NOW })],
+      [
+        task({ projectId: 'p1', due: '2026-10-19' }),
+        task({ projectId: 'p1', status: 'progress', due: today }),
+        task({ projectId: 'p1', status: 'done', due: '2026-10-01' }),
+        task({ projectId: 'old', due: '2026-10-01' }),
+        task({ due: '2026-10-21' }),
+        task({ status: 'review' }),
+      ],
+    )
+
+  function Counts() {
+    const open = useOpenCounts()
+    const due = useDueBadge(today)
+    return <p data-testid="counts">{`p1 ${open.byProject.p1} · general ${open.general} · due ${due.count} ${due.overdue}`}</p>
+  }
+
+  it('counts open tasks and the Due dates badge like the shared helpers, leaving archived projects out', async () => {
+    render(<Counts />)
+    await connect(data())
+    expect(screen.getByTestId('counts')).toHaveTextContent('p1 2 · general 2 · due 2 true')
+    expect(openCount(data(), 'p1')).toBe(2)
+    expect(dueBadge(data(), new Date(2026, 9, 20))).toEqual({ count: 2, overdue: true })
+  })
+
+  it('moves the badge when a task changes, without a reload', async () => {
+    const late = task({ id: 'late', projectId: 'p1', due: today })
+    render(<Counts />)
+    await connect(makeStore([project('p1')], [late]))
+    expect(screen.getByTestId('counts')).toHaveTextContent('due 1 false')
+    await message('changes', changes(2, [{ ...late, due: '2026-10-19', rev: 2 }]))
+    expect(screen.getByTestId('counts')).toHaveTextContent('due 1 true')
+    await message('changes', changes(3, [{ ...late, status: 'done', due: '2026-10-19', rev: 3 }]))
+    expect(screen.getByTestId('counts')).toHaveTextContent('p1 undefined · general 0 · due 0 false')
+  })
+})
 
 describe('indexes', () => {
   const proj = (id: string, over: Partial<Project> = {}) => project(id, over)
