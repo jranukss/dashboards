@@ -32,6 +32,8 @@ npm run shots -- <route> [--dark] [--narrow]   # screenshot to test-results/shot
 - Git Bash turns a leading `/` into its install folder: `MSYS_NO_PATHCONV=1 npm run shots -- / --dark`, or leave the route out for `/`.
 - The script refuses a route that looks like a file path or a URL (`//host`, `http://…`) and any option it does not know.
 
+When another worktree is running tests, use `CC_E2E_WORKERS=2 npm run verify` (Git Bash). In PowerShell: `$env:CC_E2E_WORKERS=2; npm run verify`. Unset or invalid means Playwright's default worker count.
+
 Never set the same `CC_PORT` in two worktrees: the second server fails or, worse, answers for the first. `npm run e2e` picks a free port by itself.
 
 ## Where things are

@@ -12,9 +12,11 @@ async function open(page: Page) {
 
 for (const colorScheme of ['light', 'dark'] as const) {
   test(`T03.09 panel sections in ${colorScheme} have no axe violations`, async ({ page }) => {
-    await page.emulateMedia({ colorScheme })
+    test.slow()
+    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' })
     await open(page)
     await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme)
+    await page.evaluate(() => document.fonts.ready)
     for (const s of sections) {
       await expect(page.locator(`#ds-${s}`)).toBeVisible()
       // The gallery shows each panel in several states, so one landmark name repeats; a real page has each once (T13.02 checks that).

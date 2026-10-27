@@ -1,5 +1,6 @@
 import { defineConfig, devices } from '@playwright/test'
 import { withFixtureEnv } from './tests/fixtures/sandbox.ts'
+import { e2eWorkers } from './tests/e2e-workers.ts'
 import { runPort } from './tests/port.ts'
 
 // Each run picks its own free port (unless CC_PORT says otherwise), so parallel worktrees never collide.
@@ -15,6 +16,9 @@ export default defineConfig({
   outputDir: 'test-results/e2e',
   reporter: [['list'], ['html', { open: 'never', outputFolder: 'playwright-report' }]],
   forbidOnly: true,
+  // CC_E2E_WORKERS=2 keeps a run steady while another worktree is testing; unset or invalid means Playwright's default.
+  workers: e2eWorkers(process.env.CC_E2E_WORKERS),
+  expect: { timeout: 10_000 },
   use: { baseURL, trace: 'retain-on-failure' },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: {
