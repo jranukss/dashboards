@@ -58,6 +58,18 @@ test('T03.07 PageHeader renders eyebrow, meta and the actions it is given, and n
   expect(container.querySelector('.cc-head__actions')).toBeNull()
 })
 
+test('T03.17 PageHeader puts actions before meta in the DOM so Tab reaches them first (TR-013)', () => {
+  const { container } = render(
+    <PageHeader title="Playground" crumbs={[{ label: 'Home', href: '/' }, { label: 'Playground' }]} eyebrow="Project"
+      meta={<a href="/claude-md">CLAUDE.md</a>} actions={<><Button>Add task</Button><Button variant="secondary">Archive project</Button></>} />,
+  )
+  const order = [...container.querySelectorAll('a, button')].map((el) => el.textContent)
+  expect(order).toEqual(['Home', 'Add task', 'Archive project', 'CLAUDE.md'])
+  const head = container.querySelector('header')!
+  expect([...head.children].map((c) => c.className.split(' ')[0])).toEqual(['cc-head__crumb', 'cc-head__eyebrow', 'cc-head__title', 'cc-head__actions', 'cc-head__meta'])
+  expect(container.querySelector('.cc-head__main')).toBeNull()
+})
+
 test('T03.07 PageHeader long path: the meta keeps the full text in a tooltip', () => {
   const path = 'C:\\Users\\Juan Ramirez\\Documents\\clients\\acme-portal\\services\\billing\\command-center-playground'
   render(<PageHeader title="Playground" meta={<span className="cc-head__path mono" title={path}>{path}</span>} />)
