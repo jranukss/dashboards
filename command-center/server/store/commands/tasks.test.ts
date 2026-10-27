@@ -101,6 +101,17 @@ describe('task.create', () => {
   })
 })
 
+describe('task ids inside a pending project delete (T02.11 AC 1, 2)', () => {
+  it('task.create refuses an id held inside a pending project delete', async () => {
+    const id = '0b6f3c2e-8a51-4c1e-9f0d-2a7b5e9c1d34'
+    const { run, store } = await setup([task(id)])
+    const { pendingDeleteId } = ok(run('project.delete', { id: 'p-play' }, { rev: 1 }))
+    expect(refused(run('task.create', { id, title: 'Clash' }))).toBe('That task id is already in use.')
+    ok(run('project.undoDelete', { id: pendingDeleteId }))
+    expect(store.get().tasks.filter((t) => t.id === id)).toHaveLength(1)
+  })
+})
+
 describe('titles (AC 6)', () => {
   it('refuses a title of only spaces or 201 characters, on create and patch (negative)', async () => {
     const { run, get, store } = await setup([task('t-a', { title: 'Old' })])

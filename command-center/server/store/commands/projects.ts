@@ -65,6 +65,7 @@ function assertFolderFree(draft: Store, folder: string, self?: Project) {
   throw new Refused(other.closedAt === undefined ? `${other.name} already uses this folder.` : `${other.name} is archived. Unarchive it instead?`)
 }
 
+/** Invariant: `deletedFolders` never lists a folder a live project (active or archived) uses. */
 const forgetFolder = (draft: Store, folder: string) => {
   draft.deletedFolders = draft.deletedFolders.filter((f) => !sameFolder(f, folder))
 }
@@ -154,6 +155,7 @@ export const undoDeleteProject: Handler = (draft, payload) => {
   if (draft.projects.some((p) => sameFolder(p.folder, project.folder))) throw new Refused('Another project uses this folder now.')
   draft.pendingDeletes = draft.pendingDeletes.filter((d) => d !== pending)
   draft.projects.push({ ...project, rev: project.rev + 1 })
+  forgetFolder(draft, project.folder)
   draft.tasks.push(...tasks.map((t) => ({ ...t, rev: t.rev + 1 })))
 }
 
@@ -164,5 +166,6 @@ export const finalizePendingDelete: Handler = (draft, payload) => {
   if (!pending) throw new Conflict([])
   draft.pendingDeletes = draft.pendingDeletes.filter((d) => d !== pending)
   const folder = pending.project?.folder
-  if (folder !== undefined && !draft.deletedFolders.some((f) => sameFolder(f, folder))) draft.deletedFolders.push(folder)
+  const inUse = folder !== undefined && draft.projects.some((p) => sameFolder(p.folder, folder))
+  if (folder !== undefined && !inUse && !draft.deletedFolders.some((f) => sameFolder(f, folder))) draft.deletedFolders.push(folder)
 }

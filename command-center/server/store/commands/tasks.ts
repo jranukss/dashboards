@@ -60,7 +60,8 @@ function assertEditable(draft: Store, task: Task) {
 function newId(draft: Store, value: unknown): string {
   if (value === undefined) return randomUUID()
   if (!isText(value) || !UUID.test(value)) throw new Refused('A new task id must be a UUID.')
-  if (draft.tasks.some((t) => t.id === value) || draft.pendingDeletes.some((d) => d.recordId === value)) throw new Refused('That task id is already in use.')
+  const held = draft.tasks.some((t) => t.id === value) || draft.pendingDeletes.some((d) => d.recordId === value || d.tasks?.some((t) => t.id === value))
+  if (held) throw new Refused('That task id is already in use.')
   return value
 }
 
