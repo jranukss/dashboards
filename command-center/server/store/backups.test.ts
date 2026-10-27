@@ -146,6 +146,21 @@ describe('removeStaleTemps (T02.10 AC 4, 5)', () => {
       expect(log).toHaveBeenCalledWith(`stale temp not removed: ${path.basename(temps[1])}: EPERM`)
     })
 
+    it('an undeletable backup does not stop the prune (T02.11 AC 6)', async () => {
+      const dir = path.join(root, 'locked-backup')
+      mkdirSync(dir)
+      const old = Array.from({ length: 15 }, (_, i) => backupName(at(20, i)))
+      old.forEach((n) => writeFileSync(path.join(dir, n), '{}'))
+      failOn(path.join(dir, old[1]))
+      const log = vi.fn()
+
+      await expect(pruneBackups(dir, now, log)).resolves.toBeUndefined()
+
+      expect(old.filter((n) => existsSync(path.join(dir, n)))).toEqual([old[1], ...old.slice(5)])
+      expect(log).toHaveBeenCalledTimes(1)
+      expect(log).toHaveBeenCalledWith(`backup not removed: ${old[1]}: EPERM`)
+    })
+
     it('the leftover is removed on the next prune once it can be', async () => {
       const { dir, temps } = setup('unlocked')
       failOn(temps[1])

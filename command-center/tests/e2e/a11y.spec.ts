@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
+import { startFixtureServer } from '../fixture-server.ts'
 
 // Every page and the /__ds gallery, in light and dark, with no axe violations. Later tickets add their routes here.
 const routes = ['/__ds', '/']
@@ -15,6 +16,8 @@ for (const route of routes) {
       await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme)
       await page.evaluate(() => document.fonts.ready)
       // The gallery shows each panel in several states, so one landmark name repeats there; a real page has each once (T13.02 checks that).
+      // With the API refused, a real page shows the unreachable banner (T04.03), so axe also checks it.
+      if (route === '/') await expect(page.getByRole('alert')).toContainText("Can't reach Command Center's server.")
       const results = await (route === '/__ds' ? new AxeBuilder({ page }).disableRules(['landmark-unique']) : new AxeBuilder({ page })).analyze()
       expect(results.violations).toEqual([])
     })
@@ -38,3 +41,29 @@ for (const colorScheme of ['light', 'dark'] as const) {
     }
   })
 }
+
+// Pages with data need a server on fixture data (R-Q-3): the project board with tasks, and with an empty board, a missing folder and the warning.
+test.describe('project board', () => {
+  let run: Awaited<ReturnType<typeof startFixtureServer>>
+  test.beforeAll(async () => {
+    test.setTimeout(120_000)
+    run = await startFixtureServer('default')
+  })
+  test.afterAll(async () => {
+    await run.stop()
+  })
+
+  for (const route of ['/projects/p-playground', '/projects/p-acme']) {
+    for (const colorScheme of ['light', 'dark'] as const) {
+      test(`T05.02 a11y ${route} in ${colorScheme} has no axe violations`, async ({ page }) => {
+        await page.emulateMedia({ colorScheme })
+        await page.goto(`${run.url}${route}`)
+        await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme)
+        await expect(page.getByRole('navigation', { name: 'Project sections' }).getByRole('link', { name: /^Board/ })).toBeVisible()
+        await expect(page.getByRole('link', { name: /CLAUDE\.md/ })).toBeVisible()
+        const results = await new AxeBuilder({ page }).analyze()
+        expect(results.violations).toEqual([])
+      })
+    }
+  }
+})

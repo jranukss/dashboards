@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { Route, Routes } from 'react-router'
 import { Placeholder } from '../pages/Placeholder.tsx'
+import { ProjectBoard } from '../pages/ProjectBoard.tsx'
 import { AppLayout } from './AppLayout.tsx'
 
 // The design system gallery is dev only (its AppShell specimens are frames of the same route, ?shell=): in a build `import.meta.env.DEV` is false, so Vite drops it.
@@ -11,7 +12,7 @@ export function AppRoutes() {
     <Routes>
       <Route element={<AppLayout />}>
         <Route index element={<Placeholder title="Home" epic="E09" />} />
-        <Route path="projects/:id" element={<Placeholder title="Project board" epic="E05" />} />
+        <Route path="projects/:id" element={<ProjectBoard />} />
         <Route path="projects/:id/context" element={<Placeholder title="Project context" epic="E05" />} />
         <Route path="general" element={<Placeholder title="General tasks" epic="E06" />} />
         <Route path="due" element={<Placeholder title="Due dates" epic="E06" />} />
