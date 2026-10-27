@@ -566,24 +566,24 @@
 
   function PageHeader(p) {
     var crumbs = list(p.crumbs);
+    /* TR-013: actions come before meta in the DOM (Tab order: crumb, actions, meta links); CSS grid keeps the look. */
     return h('header', { className: cx('cc-head', p.className) },
-      h('div', { className: 'cc-head__main' },
-        crumbs.length ? h('nav', { className: 'cc-head__crumb small', 'aria-label': 'Breadcrumb' }, h('ol', { className: 'cc-head__crumbs' }, crumbs.map(function (c, i) {
-          var last = i === crumbs.length - 1;
-          return h('li', { key: i }, i ? h(Icon, { name: 'chevron', size: 12 }) : null, c.href && !last ? h('a', { href: c.href }, c.label) : h('span', { 'aria-current': last ? 'page' : undefined }, c.label));
-        }))) : null,
-        p.eyebrow ? h('div', { className: 'small', style: { color: 'var(--muted)' } }, p.eyebrow) : null,
-        h('h1', { className: cx('cc-head__title', p.size === 'xl' ? 'display-xl' : 'display', p.faded && 'cc-head__title--faded') }, p.color ? h('span', { className: 'cc-head__mark', 'aria-hidden': 'true', style: { background: projectColor(p.color), opacity: p.faded ? 0.45 : 1 } }) : null, p.title),
-        p.meta ? h('div', { className: 'cc-head__meta small' }, p.meta) : null),
-      p.actions ? h('div', { className: 'cc-head__actions' }, p.actions) : null);
+      crumbs.length ? h('nav', { className: 'cc-head__crumb small', 'aria-label': 'Breadcrumb' }, h('ol', { className: 'cc-head__crumbs' }, crumbs.map(function (c, i) {
+        var last = i === crumbs.length - 1;
+        return h('li', { key: i }, i ? h(Icon, { name: 'chevron', size: 12 }) : null, c.href && !last ? h('a', { href: c.href }, c.label) : h('span', { 'aria-current': last ? 'page' : undefined }, c.label));
+      }))) : null,
+      p.eyebrow ? h('div', { className: 'small', style: { color: 'var(--muted)' } }, p.eyebrow) : null,
+      h('h1', { className: cx('cc-head__title', p.size === 'xl' ? 'display-xl' : 'display', p.faded && 'cc-head__title--faded') }, p.color ? h('span', { className: 'cc-head__mark', 'aria-hidden': 'true', style: { background: projectColor(p.color), opacity: p.faded ? 0.45 : 1 } }) : null, p.title),
+      p.actions ? h('div', { className: 'cc-head__actions' }, p.actions) : null,
+      p.meta ? h('div', { className: 'cc-head__meta small' }, p.meta) : null);
   }
 
   function BoardColumn(p) {
     var s = STATUS[p.status] ? p.status : 'pending';
     var count = p.count != null ? p.count : React.Children.count(p.children);
     var showEmpty = count === 0 && p.empty && !p.readOnly;
-    return h('section', { className: cx('cc-lane', p.dropTarget && 'cc-lane--target', p.className), 'aria-label': STATUS[s].label + ', ' + count + (count === 1 ? ' task' : ' tasks') },
-      h('div', { className: 'cc-lane__head' }, h(StatusBadge, { status: s }), h('span', { className: 'cc-lane__count mono-sm', 'aria-hidden': 'true' }, pad2(count))),
+    return h('section', { className: cx('cc-lane', p.dropTarget && 'cc-lane--target', p.className), 'aria-label': STATUS[s].label + (p.loading ? ', loading' : ', ' + count + (count === 1 ? ' task' : ' tasks')) },
+      h('div', { className: 'cc-lane__head' }, h(StatusBadge, { status: s }), p.loading ? null : h('span', { className: 'cc-lane__count mono-sm', 'aria-hidden': 'true' }, pad2(count))),
       p.loading ? h(Fragment, null, h(TaskCard, { loading: true, title: '' }), h(TaskCard, { loading: true, title: '' })) : p.children,
       showEmpty ? p.empty : null,
       count === 0 && p.readOnly ? h('p', { className: 'cc-lane__empty caption' }, 'Nothing here') : null,
@@ -743,7 +743,7 @@
 
   function Drawer(p) {
     var id = useId(p.id, 'cc-drawer');
-    var panel = h('aside', { className: cx('cc-drawer', p.inline && 'cc-drawer--inline', p.className), role: 'dialog', 'aria-modal': p.inline ? undefined : 'true', 'aria-labelledby': id + '-title' },
+    var panel = h('div', { className: cx('cc-drawer', p.inline && 'cc-drawer--inline', p.className), role: 'dialog', 'aria-modal': p.inline ? undefined : 'true', 'aria-labelledby': id + '-title' },
       h('div', { className: 'cc-drawer__head' },
         h('div', { style: { flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 8 } }, p.eyebrow ? h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' } }, p.eyebrow) : null,
           h('div', { className: 'cc-drawer__titlerow' }, h('h2', { id: id + '-title', className: 'cc-drawer__title title', tabIndex: -1 }, p.title), p.titleAction || null)),
@@ -772,7 +772,7 @@
     function toggle() { ms[1](!open); if (p.onMenuToggle) p.onMenuToggle(!open); }
     return h('div', { className: cx('cc-root', 'cc-shell', open && 'cc-shell--menu', p.className), 'data-theme': p.theme || undefined },
       h('a', { href: '#cc-main', className: 'cc-skip cc-focus' }, 'Skip to content'),
-      h('div', { className: 'cc-shell__top' },
+      h('header', { className: 'cc-shell__top' },
         h('button', { type: 'button', className: 'cc-btn cc-btn--icon cc-btn--ghost cc-focus', 'aria-label': 'Menu', 'aria-expanded': open ? 'true' : 'false', 'aria-controls': 'cc-shell-side', onClick: toggle }, h(Icon, { name: open ? 'close' : 'menu', size: 18 })),
         h('span', { className: 'cc-side__name' }, p.title || 'Command Center')),
       p.sidebar ? h('div', { id: 'cc-shell-side', className: 'cc-shell__side' }, p.sidebar) : null,

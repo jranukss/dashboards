@@ -46,3 +46,8 @@
 ## 2026-10-26 · TR-011
 - Records T03.10's accepted departures. Drawer root is a `div` (was `aside`) with `role="dialog"` `aria-modal`; AppShell narrow top bar is a `<header>`; modality is Tab trap + `aria-modal` + scrim, not `inert`; gallery shows AppShell by iframe (dev only). Open risk: a Menu inside a Dialog or Drawer portals outside the `aria-modal` subtree (T06.04 AC 8).
 - Files: design/system bundle.js (two tag changes, parses), Drawer, Dialog, AppShell READMEs, handoff/components.md. Not republished to the claude.ai artifacts in this run.
+
+## 2026-10-26 · TR-012, TR-013
+- TR-012: BoardColumn shows no lane count while `loading`, and its section is named "‹status›, loading" (was "0 tasks").
+- TR-013: PageHeader DOM order is crumb, eyebrow, title, actions, meta (was meta before actions); CSS grid keeps the layout, actions drop below the meta under 640px. `.cc-head__main` removed from the component, kept in CSS for static artboards.
+- Files: design/system bundle.js, bundle.css, BoardColumn and PageHeader READMEs; canvas ds/cc copy refreshed (also picks up TR-011's Drawer and AppShell tags); handoff/components.md. Parses and server-renders; not republished to the claude.ai artifacts, axe not run.
