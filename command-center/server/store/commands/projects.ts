@@ -166,6 +166,7 @@ export const finalizePendingDelete: Handler = (draft, payload) => {
   if (!pending) throw new Conflict([])
   draft.pendingDeletes = draft.pendingDeletes.filter((d) => d !== pending)
   const folder = pending.project?.folder
+  // Invariant: deletedFolders never lists a folder a live project uses.
   const inUse = folder !== undefined && draft.projects.some((p) => sameFolder(p.folder, folder))
   if (folder !== undefined && !inUse && !draft.deletedFolders.some((f) => sameFolder(f, folder))) draft.deletedFolders.push(folder)
 }
