@@ -9,6 +9,7 @@ import { randomUUID } from 'node:crypto'
 import fs from 'node:fs/promises'
 import type { LiveMessage, Replied } from '../../shared/live.ts'
 import type { TaskChat } from '../../shared/model.ts'
+import { logServer } from '../host/log.ts'
 import type { Store } from '../store/store.ts'
 import { printJson } from './cli.ts'
 import type { ClaudeContext } from './cli.ts'
@@ -20,11 +21,12 @@ import { findTranscript, readConversation } from './transcript.ts'
 export const MAX_MESSAGE_CHARS = 20_000
 /** How long one reply may take: it can search the web and read files. */
 export const REPLY_TIMEOUT_MS = 180_000
+export const NOT_GENERAL = 'Only general tasks can start a conversation with Claude here.'
 export const TRANSCRIPT_GONE = "Can't continue this conversation: its transcript is gone."
 
 export type Message = TaskChat['messages'][number]
 
-export type SendResult = { ok: true } | { ok: false; reason: 'unknown-task' | 'bad-text' | 'replying' | 'transcript-missing'; message: string }
+export type SendResult = { ok: true } | { ok: false; reason: 'unknown-task' | 'bad-text' | 'not-general' | 'replying' | 'transcript-missing'; message: string }
 
 export interface Conversation {
   messages: Message[]
@@ -57,15 +59,32 @@ export interface Conversations {
 
 const refuse = (reason: Exclude<SendResult, { ok: true }>['reason'], message: string): SendResult => ({ ok: false, reason, message })
 
-/** The saved messages plus the transcript's messages they do not have, in the order they were said. */
+/** A user turn the transcript holds twice in a row, with no answer between, was sent again after a failed attempt that reached Claude. */
+function withoutRepeatedAttempts(said: readonly Message[], saved: readonly Message[]): Message[] {
+  return said.filter((s, i) => {
+    const before = said[i - 1]
+    return !(s.from === 'you' && before?.from === 'you' && before.text === s.text && saved.some((m) => m.from === 'you' && m.text.trim() === s.text))
+  })
+}
+
+/**
+ * The saved messages plus the transcript's messages they do not have, in the order they were said.
+ * A saved message marked failed that the transcript holds, with turns after it, was received after all (BUG-030).
+ */
 function merge(saved: readonly Message[], said: readonly Message[]): Message[] {
-  const unmatched = [...said]
-  for (const m of saved) {
+  const heard = withoutRepeatedAttempts(said, saved)
+  const unmatched = [...heard]
+  const kept = saved.map((m) => {
     const i = unmatched.findIndex((s) => s.from === m.from && s.text === m.text.trim())
-    if (i >= 0) unmatched.splice(i, 1)
-  }
+    if (i < 0) return m
+    const at = heard.indexOf(unmatched[i]!)
+    unmatched.splice(i, 1)
+    if (!m.failed || at === heard.length - 1) return m
+    const { failed: _failed, ...received } = m
+    return received
+  })
   // A stable sort keeps a saved message before a transcript message with the same time.
-  return [...saved, ...unmatched].sort((a, b) => a.at - b.at)
+  return [...kept, ...unmatched].sort((a, b) => a.at - b.at)
 }
 
 /** Claude answered at least once, so the conversation has a transcript to continue. */
@@ -101,9 +120,12 @@ export function createConversations({ store, home, cwd, claude, publishLive, pub
     } catch {
       reply = undefined
     }
-    settle(taskId, text, reply)
-    replying.delete(taskId)
-    live.set(taskId, undefined)
+    try {
+      settle(taskId, text, reply)
+    } finally {
+      replying.delete(taskId)
+      live.set(taskId, undefined)
+    }
     if (reply !== undefined) publishReplied({ taskId, at: now() })
   }
 
@@ -114,6 +136,8 @@ export function createConversations({ store, home, cwd, claude, publishLive, pub
       if (typeof text !== 'string' || !text.trim() || text.length > MAX_MESSAGE_CHARS) return refuse('bad-text', `Write a message of up to ${MAX_MESSAGE_CHARS} characters.`)
       const task = store.get().tasks.find((t) => t.id === taskId)
       if (!task) return refuse('unknown-task', 'That task is not here any more.')
+      // A task moved into a project keeps the conversation it has (TQ-004); a new one starts on a general task only.
+      if (task.projectId && !task.chat) return refuse('not-general', NOT_GENERAL)
       // Taken before anything is awaited, so two sends cannot both start.
       if (replying.has(taskId)) return refuse('replying', 'Claude is still replying.')
       replying.add(taskId)
@@ -136,7 +160,9 @@ export function createConversations({ store, home, cwd, claude, publishLive, pub
           else chat.messages.push({ from: 'you', text, at })
           t.updatedAt = at
         })
-        void ask(taskId, text, [transcript ? '--resume' : '--session-id', sessionId])
+        void ask(taskId, text, [transcript ? '--resume' : '--session-id', sessionId]).catch((e: unknown) =>
+          logServer(claude().dataDir, 'conversation', `conversation reply not saved: ${taskId}: ${e instanceof Error ? e.message : String(e)}`),
+        )
         return { ok: true }
       } catch (e) {
         replying.delete(taskId)
