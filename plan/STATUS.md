@@ -9,7 +9,7 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 - [T12.02](epics/E12-settings-hooks/T12.02-hooks-spike.md) Spike: how Claude Code runs our hook on Windows · with Juan
 
 ## In progress (senior-engineer)
-- None.
+- [T04.02](epics/E04-app-shell/T04.02-toast-system.md) Toasts: one region, the queue rules and Ctrl+Z Undo · ticket/T04.02
 
 ## In code review (code-reviewer)
 - None.
