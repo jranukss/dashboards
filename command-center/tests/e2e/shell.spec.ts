@@ -43,7 +43,7 @@ test('T04.01 the sidebar navigates without reloading, and opens the archived dis
   await nav.getByRole('link', { name: /^Dashboards/ }).click()
   await expect(page).toHaveURL(/\/projects\/p-dashboards$/)
   await expect(nav.getByRole('link', { name: /^Dashboards/ })).toHaveAttribute('aria-current', 'page')
-  await expect(page.getByRole('heading', { level: 1, name: 'Project board' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Dashboards' })).toBeVisible()
   expect(await page.evaluate(() => (window as unknown as { kept?: boolean }).kept)).toBe(true)
 
   await page.goto(`${runs.default.url}/projects/p-oldsite`)
