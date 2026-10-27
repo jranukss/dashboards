@@ -89,6 +89,7 @@ function createCache() {
   let nextOp = 1
   let serverRev = -1
   let loaded = false
+  let loadedAt: number | undefined
   let connection: Connection = 'connecting'
   let connId: string | undefined
   let source: EventSource | undefined
@@ -219,6 +220,7 @@ function createCache() {
   function applyChange(change: Change) {
     if (change.rev <= serverRev) return
     serverRev = change.rev
+    loadedAt = Date.now()
     applyRecords({ tasks: change.tasks, projects: change.projects, deletedTasks: change.deleted.tasks, deletedProjects: change.deleted.projects, fields: change.fields })
   }
 
@@ -238,6 +240,7 @@ function createCache() {
           replaceAll(state.store)
           serverRev = state.rev
           loaded = true
+          loadedAt = Date.now()
           failures = 0
           const waiting = held
           held = []
@@ -406,6 +409,8 @@ function createCache() {
     dueBadge,
     connection: () => connection,
     loaded: () => loaded,
+    /** When the page last got data from the server (epoch ms), or undefined before the first state. */
+    loadedAt: () => loadedAt,
     /** Notebooks, settings, meta and the other top-level fields (everything but the two record lists). */
     fields: () => fields,
 
@@ -466,6 +471,7 @@ function createCache() {
       projectLists = { active: EMPTY, archived: EMPTY }
       serverRev = -1
       loaded = false
+      loadedAt = undefined
       connection = 'connecting'
       connId = undefined
       failures = 0
@@ -506,6 +512,9 @@ export const useFields = () => useRead(cache.fields)
 
 /** Whether the event stream is up. `unreachable` drives the banner and disables saving (T04.03). */
 export const useConnection = (): Connection => useRead(cache.connection)
+
+/** When data last arrived from the server (epoch ms); undefined until the first state. */
+export const useLoadedAt = (): number | undefined => useRead(cache.loadedAt)
 
 /** False until the first state arrived. */
 export const useLoaded = (): boolean => useRead(cache.loaded)
