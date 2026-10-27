@@ -19,8 +19,7 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 
 ## Waiting for Juan
 In review (approve, then the main thread merges `ticket/<id>` into `v1`):
-- [T04.01](epics/E04-app-shell/T04.01-shell-router-sidebar.md) App shell, routes and the live sidebar; prototype UI removed · ticket/T04.01 · QA passed 2026-10-26
-- [T01.13](epics/E01-foundations-runtime/T01.13-windows-test-flakiness.md) Steady test runs on a busy Windows machine · ticket/T01.13 · QA passed 2026-10-26 (AC 5 partly: e2e flakes under load, see ticket)
+- [T02.11](epics/E02-data-store/T02.11-pending-delete-edge-cases.md) Pending project deletes keep task ids unique and `deletedFolders` honest · ticket/T02.11 · QA passed 2026-10-26
 
 Questions and requests:
 - Open questions: none (TQ-001 to TQ-004 answered; TQ-004 A on 2026-10-26).
@@ -53,7 +52,7 @@ Questions and requests:
 | [T01.10](epics/E01-foundations-runtime/T01.10-perf-tests-out-of-npm-test.md) | Timing budgets run in `npm run perf`, not in `npm test` | done | 0 | T01.01 | 2026-10-21 |
 | [T01.11](epics/E01-foundations-runtime/T01.11-tooling-hygiene.md) | Tooling hygiene: shots stays on localhost, sandbox folders under test-results, real DST and median in tests | done | 0 | T05.09 | 2026-10-26 |
 | [T01.12](epics/E01-foundations-runtime/T01.12-npm-start-robustness.md) | `npm start` survives a vanished static file and refuses a bad CC_PORT clearly | done | 0 | — | 2026-10-26 |
-| [T01.13](epics/E01-foundations-runtime/T01.13-windows-test-flakiness.md) | Steady test runs on a busy Windows machine: perf re-measure on a miss, cleanup retries, process-test timeouts | in-review | 0 | T01.11 | 2026-10-26 |
+| [T01.13](epics/E01-foundations-runtime/T01.13-windows-test-flakiness.md) | Steady test runs on a busy Windows machine: perf re-measure on a miss, cleanup retries, process-test timeouts | done | 0 | T01.11 | 2026-10-27 |
 | [T01.14](epics/E01-foundations-runtime/T01.14-e2e-under-load.md) | End-to-end tests stay green while other worktrees are busy: worker count, slow axe specs, no fixed waits | todo | 0 | T01.13 | 2026-10-26 |
 
 ## E02 · Data: the store, commands and live updates
@@ -70,7 +69,7 @@ Questions and requests:
 | [T02.08](epics/E02-data-store/T02.08-fixture-stores.md) | Named fixture stores for the engineer and QA | done | 0 | T02.03, T01.07 | 2026-10-25 |
 | [T02.09](epics/E02-data-store/T02.09-undo-delete-into-archived.md) | Undo of a task delete works even if its project was archived meanwhile | done | 0 | T02.05 | 2026-10-25 |
 | [T02.10](epics/E02-data-store/T02.10-store-file-robustness.md) | The store opens a file saved with a BOM and cleans up temp files left by a killed save | done | 0 | — | 2026-10-26 |
-| [T02.11](epics/E02-data-store/T02.11-pending-delete-edge-cases.md) | Pending project deletes keep task ids unique and `deletedFolders` honest | in-qa | 0 | T02.12 | 2026-10-26 |
+| [T02.11](epics/E02-data-store/T02.11-pending-delete-edge-cases.md) | Pending project deletes keep task ids unique and `deletedFolders` honest | in-review | 0 | T02.12 | 2026-10-26 |
 | [T02.12](epics/E02-data-store/T02.12-stale-temp-locked-file.md) | A locked stale temp file never stops backups from being pruned | done | 0 | T02.10 | 2026-10-27 |
 
 ## E03 · Design system port
@@ -98,7 +97,7 @@ Questions and requests:
 
 | Ticket | Title | Status | Rounds | Depends on | Updated |
 | --- | --- | --- | --- | --- | --- |
-| [T04.01](epics/E04-app-shell/T04.01-shell-router-sidebar.md) | App shell, routes and the live sidebar; prototype UI removed | in-review | 1 | T02.06, T02.07, T02.08, T03.07, T03.10 | 2026-10-26 |
+| [T04.01](epics/E04-app-shell/T04.01-shell-router-sidebar.md) | App shell, routes and the live sidebar; prototype UI removed | done | 1 | T02.06, T02.07, T02.08, T03.07, T03.10 | 2026-10-27 |
 | [T04.02](epics/E04-app-shell/T04.02-toast-system.md) | Toasts: one region, the queue rules and Ctrl+Z Undo | todo | 0 | T04.01, T03.06, T02.09 | 2026-10-19 |
 | [T04.03](epics/E04-app-shell/T04.03-server-unreachable.md) | Server-unreachable banner and disabled saving | todo | 0 | T04.01 | 2026-10-19 |
 
