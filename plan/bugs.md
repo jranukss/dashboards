@@ -304,7 +304,7 @@ Format:
 - Actual: 21 backups remain; each save logs `Command Center could not update the backups ...: EBUSY: resource busy or locked, unlink '...999.7.tmp'`. `removeStaleTemps` rejects before the prune step runs.
 - Evidence: dev server log and `ls backups` in the T02.10 QA round 1 section
 - Suggested severity: minor (needs a locked temp that is over 10 minutes old)
-- Status: ticketed as T02.12
+- Status: ticket T02.12
 
 ### BUG-033 · On /__ds, a Dialog whose opener is removed while it is open returns focus to the body
 - Found on: T03.10 (QA round 1, exploration)
@@ -313,6 +313,7 @@ Format:
 - Actual: the dialog closes and `document.activeElement` is `BODY`. The fallback in `ModalLayer` is `#cc-main`, which the gallery page does not have. Inside an AppShell it works: a scratch harness (AppShell, Dialog, opener removed, Escape) ended on `MAIN#cc-main`. Only the gallery is affected; pages in the app always have the shell.
 - Evidence: scripted run, described in the T03.10 QA round 1 section
 - Suggested severity: minor (gallery page only; re-check on the first page that removes an opener, for example deleting a task from its drawer)
+- Status: merged into T06.05 (2026-10-26, tech lead): QA step 3 checks focus lands on `main#cc-main` after Delete task removes the opener card. Gallery-only otherwise (the gallery has no `#cc-main`); won't fix there
 
 ### BUG-034 · A stale temp that stays locked is logged on every load and every save, not once
 - Found on: T02.12 (QA round 1)
@@ -321,5 +322,5 @@ Format:
 - Actual: one line per `load()` and per prune: 2 lines at startup (load, then the first save's prune), then 1 per backup written; 4 lines for the same file after 3 saves. Each single prune logs exactly once, so AC 2 holds. While a lock lasts, the log grows with every save.
 - Evidence: server.log excerpt in the T02.12 QA round 1 section
 - Suggested severity: minor (needs a locked temp over 10 minutes old; only log noise)
-- Status: open
+- Status: won't fix (2026-10-26, Juan accepted per-prune logging): a temp that stays locked logs one line per load or prune; rare and short-lived, and each line helps find the lock
 

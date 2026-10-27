@@ -28,3 +28,4 @@ Command Center runs as one local Node process for dev and daily use, behind the 
 | [T01.11](T01.11-tooling-hygiene.md) | Tooling hygiene: shots stays on localhost, sandbox folders under test-results, real DST and median in tests | T05.09 | agent | S | yes |
 | [T01.12](T01.12-npm-start-robustness.md) | `npm start` survives a vanished static file and refuses a bad CC_PORT clearly | — | agent | S | yes |
 | [T01.13](T01.13-windows-test-flakiness.md) | Steady test runs on a busy Windows machine: perf re-measure on a miss, cleanup retries, process-test timeouts | T01.11 | agent | S | yes |
+| [T01.14](T01.14-e2e-under-load.md) | End-to-end tests stay green while other worktrees are busy: worker count, slow axe specs, no fixed waits | T01.13 | agent | S | yes |
