@@ -4,6 +4,10 @@ import path from 'node:path'
 import { expect, test } from '@playwright/test'
 import { startFixtureServer as startStore } from '../fixture-server.ts'
 import { freePort } from '../port.ts'
+import { START_TIMEOUT_MS } from '../start-wait.ts'
+
+// A slow start is allowed START_TIMEOUT_MS, so a test may take longer than Playwright's 30 s default.
+test.describe.configure({ timeout: START_TIMEOUT_MS + 60_000 })
 
 const script = path.resolve(import.meta.dirname, '../fixtures/dev-fixtures.mjs')
 
@@ -54,6 +58,10 @@ test('T02.08 dev:fixtures --store empty and big, and removes its temp folders wh
     await big.stop()
   }
   expect(existsSync(projectFolder)).toBe(false)
+})
+
+test('T01.13 a dev:fixtures that never starts fails with its own output (negative)', async () => {
+  await expect(startStore('nope')).rejects.toThrow(/exited\.[\s\S]*unknown store "nope"/)
 })
 
 test('T02.08 dev:fixtures refuses an unknown store (negative)', async () => {

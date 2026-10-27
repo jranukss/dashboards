@@ -1,16 +1,19 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { afterAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Store } from '../../shared/model.ts'
-import { STUB_CLAUDE, tempFolder } from '../../tests/fixtures/sandbox.ts'
+import { removeSandbox, STUB_CLAUDE, tempFolder } from '../../tests/fixtures/sandbox.ts'
 import { project, store as buildStore, task } from '../../tests/store-builders.ts'
 import type { ClaudeContext } from '../claude/cli.ts'
 import { PARSE_TIMEOUT_MS, parseCommand, UNREACHABLE } from './parse.ts'
 import type { ParseDeps } from './parse.ts'
 
+// These tests start child processes, which a busy Windows machine can take longer than 5 s to start (T01.13).
+vi.setConfig({ testTimeout: 20_000 })
+
 const scripts = mkdtempSync(path.join(os.tmpdir(), 'cc-parse-scripts-'))
-afterAll(() => rmSync(scripts, { recursive: true, force: true }))
+afterAll(() => removeSandbox(scripts))
 
 // Saturday 17 October 2026, as in the ticket.
 const SATURDAY = new Date(2026, 9, 17, 10, 0)
@@ -29,7 +32,7 @@ beforeEach(() => {
   const claude: ClaudeContext = { bin: STUB_CLAUDE, dataDir, env: { ...process.env, CC_CLAUDE_HOME: home } }
   deps = { store: data, claude, cwd: dataDir, now: SATURDAY }
   return () => {
-    for (const dir of [home, dataDir]) rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 })
+    for (const dir of [home, dataDir]) removeSandbox(dir)
   }
 })
 

@@ -1,9 +1,9 @@
 import { spawn } from 'node:child_process'
 import type { ChildProcess } from 'node:child_process'
 import path from 'node:path'
-import { expect } from '@playwright/test'
 import type { Store } from '../shared/model.ts'
 import { freePort } from './port.ts'
+import { waitForStart } from './start-wait.ts'
 
 const script = path.resolve(import.meta.dirname, 'fixtures/dev-fixtures.mjs')
 
@@ -16,11 +16,25 @@ export async function startFixtureServer(name: string) {
   let out = ''
   child.stdout!.on('data', (d) => (out += d))
   child.stderr!.on('data', (d) => (out += d))
-  const exited = new Promise<void>((resolve) => child.on('exit', () => resolve()))
+  let gone = false
+  const exited = new Promise<void>((resolve) =>
+    child.on('exit', () => {
+      gone = true
+      resolve()
+    }),
+  )
   const url = `http://127.0.0.1:${port}`
-  await expect
-    .poll(async () => (await fetch(`${url}/api/health`).catch(() => undefined))?.ok ?? false, { timeout: 60_000, message: 'dev:fixtures did not start' })
-    .toBe(true)
+  try {
+    await waitForStart(
+      async () => (await fetch(`${url}/api/health`).catch(() => undefined))?.ok ?? false,
+      () => gone,
+      () => out,
+    )
+  } catch (err) {
+    child.kill()
+    await exited
+    throw err
+  }
   const state = async () => ((await (await fetch(`${url}/api/state`)).json()) as { store: Store }).store
   const stop = async () => {
     child.disconnect()

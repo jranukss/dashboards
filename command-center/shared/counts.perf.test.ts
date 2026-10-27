@@ -1,11 +1,11 @@
-import { describe, expect, test } from 'vitest'
+import { describe, test } from 'vitest'
 import { dueBadge, dueGroups, laneTasks, olderDoneCount, openCount, projectsAlphabetical, statusCounts, waitingCount } from './counts.ts'
 import { STATUSES } from './status.ts'
-import { medianMs } from '../tests/perf.ts'
+import { withinBudget } from '../tests/perf.ts'
 import { DAY, NOW, project, store, task, TODAY } from '../tests/store-builders.ts'
 
 describe('performance', () => {
-  test('all counts for 500 tasks and 50 projects take under 20 ms (AC 6)', () => {
+  test('all counts for 500 tasks and 50 projects take under 20 ms (AC 6)', async () => {
     const projects = Array.from({ length: 50 }, (_, i) => project(`p${i}`, { name: `Project ${i}`, closedAt: i % 10 === 0 ? NOW : undefined }))
     const tasks = Array.from({ length: 500 }, (_, i) =>
       task({
@@ -30,6 +30,6 @@ describe('performance', () => {
       for (const st of STATUSES) laneTasks(s, { projectId: 'p1' }, st, { now: NOW })
       olderDoneCount(s, { projectId: 'p1' }, NOW)
     }
-    expect(medianMs('all counts, 500 tasks and 50 projects', all)).toBeLessThan(20)
+    await withinBudget('all counts, 500 tasks and 50 projects', all, 20)
   })
 })
