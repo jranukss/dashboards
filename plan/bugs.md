@@ -348,3 +348,11 @@ Format:
 - Actual: the not-found page shows, and the Home row has `aria-current="page"` and the active highlight. (`/projects/p-missing` correctly marks nothing.)
 - Evidence: `test-results/qa/T04.01/04-notfound-light.png` in the T04.01 worktree
 - Suggested severity: minor
+
+### BUG-038 · e2e "T03.07 organism sections in dark have no axe violations" failed once under load, passes alone
+- Found on: T02.11 (QA round 1, full `npm run verify`)
+- Steps: `npm run verify` in the T02.11 worktree (machine busy); the test at `tests/e2e/ds-organisms.spec.ts:14` failed once with an axe violation in dark; rerunning the file alone: 13 of 13 passed.
+- Expected: the same result every run.
+- Actual: one run failed, the rerun passed. T02.11 touches no UI, so it is not caused by that change (likely a check taken mid-transition; same family as T01.13).
+- Evidence: `test-results/e2e/ds-organisms-T03-07-organi-4dd5c-dark-have-no-axe-violations-chromium/error-context.md` in the T02.11 worktree
+- Suggested severity: minor
