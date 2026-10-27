@@ -16,10 +16,10 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 - [T05.02](epics/E05-projects/T05.02-project-board-page.md) Project board page (without drag yet) · ticket/T05.02
 
 ## In code review (code-reviewer)
-- [T04.03](epics/E04-app-shell/T04.03-server-unreachable.md) Server-unreachable banner and disabled saving · ticket/T04.03
+- None.
 
 ## In QA (qa-engineer)
-- None.
+- [T04.03](epics/E04-app-shell/T04.03-server-unreachable.md) Server-unreachable banner and disabled saving · ticket/T04.03
 
 ## Waiting for Juan
 In review (approve, then the main thread merges `ticket/<id>` into `v1`):
@@ -103,7 +103,7 @@ Questions and requests:
 | --- | --- | --- | --- | --- | --- |
 | [T04.01](epics/E04-app-shell/T04.01-shell-router-sidebar.md) | App shell, routes and the live sidebar; prototype UI removed | done | 1 | T02.06, T02.07, T02.08, T03.07, T03.10 | 2026-10-27 |
 | [T04.02](epics/E04-app-shell/T04.02-toast-system.md) | Toasts: one region, the queue rules and Ctrl+Z Undo | in-progress | 0 | T04.01, T03.06, T02.09 | 2026-10-26 |
-| [T04.03](epics/E04-app-shell/T04.03-server-unreachable.md) | Server-unreachable banner and disabled saving | in-code-review | 0 | T04.01 | 2026-10-26 |
+| [T04.03](epics/E04-app-shell/T04.03-server-unreachable.md) | Server-unreachable banner and disabled saving | in-qa | 0 | T04.01 | 2026-10-26 |
 | [T04.04](epics/E04-app-shell/T04.04-shell-nav-fixes.md) | Shell fixes: scrim close returns focus to Menu, same-page links add no history, unknown URLs mark no row | todo | 0 | T04.01 | 2026-10-26 |
 
 ## E05 · Projects: import, board page, Context tab, archive and delete
