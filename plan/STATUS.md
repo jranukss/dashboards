@@ -13,6 +13,7 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 ## In progress (senior-engineer)
 - [T01.14](epics/E01-foundations-runtime/T01.14-e2e-under-load.md) End-to-end tests stay green while other worktrees are busy: worker count, slow axe specs, no fixed waits · ticket/T01.14
 - [T04.02](epics/E04-app-shell/T04.02-toast-system.md) Toasts: one region, the queue rules and Ctrl+Z Undo · ticket/T04.02
+- [T06.02](epics/E06-tasks-boards/T06.02-drag-layer.md) Drag and drop on boards (hard requirement) · ticket/T06.02
 - [T03.17](epics/E03-design-system-port/T03.17-tr012-tr013-boardcolumn-pageheader.md) Port TR-012 and TR-013: no lane counts while loading; PageHeader actions before meta in the Tab order · ticket/T03.17
 
 ## In code review (code-reviewer)
@@ -126,7 +127,7 @@ Questions and requests:
 | Ticket | Title | Status | Rounds | Depends on | Updated |
 | --- | --- | --- | --- | --- | --- |
 | [T06.01](epics/E06-tasks-boards/T06.01-add-task-dialog.md) | Add task dialog | todo | 0 | T05.02, T04.02, T04.03 | 2026-10-19 |
-| [T06.02](epics/E06-tasks-boards/T06.02-drag-layer.md) | Drag and drop on boards (hard requirement) | todo | 0 | T05.02, T02.04, T03.12, T04.03 | 2026-10-26 |
+| [T06.02](epics/E06-tasks-boards/T06.02-drag-layer.md) | Drag and drop on boards (hard requirement) | in-progress | 0 | T05.02, T02.04, T03.12, T04.03 | 2026-10-26 |
 | [T06.03](epics/E06-tasks-boards/T06.03-grip-move-menu.md) | Move menu on the card grip | todo | 0 | T06.02, T04.03 | 2026-10-26 |
 | [T06.04](epics/E06-tasks-boards/T06.04-task-drawer-shell.md) | Task drawer: header, title, details and fields | todo | 0 | T06.01, T04.03 | 2026-10-26 |
 | [T06.05](epics/E06-tasks-boards/T06.05-drawer-history-delete.md) | Task drawer: History and Delete task with Undo | todo | 0 | T06.04, T04.03 | 2026-10-19 |
