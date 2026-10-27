@@ -1,6 +1,6 @@
 # Status
 
-2026-10-26 · 100 tickets in 13 epics · todo 44 · in-progress 3 · in-code-review 0 · in-qa 1 · in-review 0 · blocked 0 · done 52 · open bugs 0
+2026-10-26 · 102 tickets in 13 epics · todo 45 · in-progress 2 · in-code-review 0 · in-qa 1 · in-review 0 · blocked 1 · done 53 · open bugs 0
 
 Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done. Rules in `README.md`. The ticket files are the source of truth; rebuild this file from their `status:` lines when they disagree. **Only the tech lead edits the header, Next up and Bugs; other roles change only their own ticket's lines** (README, "STATUS.md has one writer for counts").
 
@@ -12,24 +12,26 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 
 ## In progress (senior-engineer)
 - [T01.14](epics/E01-foundations-runtime/T01.14-e2e-under-load.md) End-to-end tests stay green while other worktrees are busy: worker count, slow axe specs, no fixed waits · ticket/T01.14
+- [T04.02](epics/E04-app-shell/T04.02-toast-system.md) Toasts: one region, the queue rules and Ctrl+Z Undo · ticket/T04.02
 
 ## In code review (code-reviewer)
-- [T04.02](epics/E04-app-shell/T04.02-toast-system.md) Toasts: one region, the queue rules and Ctrl+Z Undo · ticket/T04.02
+- None.
 
 ## In QA (qa-engineer)
 - [T05.02](epics/E05-projects/T05.02-project-board-page.md) Project board page (without drag yet) · ticket/T05.02
 
 ## Waiting for Juan
 In review (approve, then the main thread merges `ticket/<id>` into `v1`):
+- None.
 
 Questions and requests:
 - Open questions: none (TQ-001 to TQ-004 answered; TQ-004 A on 2026-10-26).
-- TR-011 (ux-designer, record T03.10 shell and overlay departures in the handoff): not sent, the ux-designer was unreachable; text in `requests.md`.
-- TR-008, TR-009, TR-010: accepted 2026-10-26 (design system 1793050119-adb8); ported by T03.16 and T03.15. `index.d.ts` unchanged, so typecheck stays green.
+- Not sent (ux-designer unreachable; text in `requests.md`): TR-011 (record T03.10 shell and overlay departures in the handoff), TR-012 (no lane counts while loading), TR-013 (PageHeader actions before meta). T03.17 waits for TR-012 and TR-013.
+- TR-008, TR-009, TR-010: accepted 2026-10-26 (design system 1793050119-adb8); ported by T03.16 and T03.15.
 - Tickets that need Juan present (mode `with Juan`): T05.04, T09.03, T12.02, T13.03, T13.04, T13.05.
 
 ## Blocked
-- None.
+- [T03.17](epics/E03-design-system-port/T03.17-tr012-tr013-boardcolumn-pageheader.md) Port TR-012 and TR-013: no lane counts while loading; PageHeader actions before meta in the Tab order · waiting for the ux-designer's answers to TR-012 and TR-013 (not sent on 2026-10-26: unreachable; text in `plan/requests.md`). Unblocks: both answers. If either is rejected, the tech lead rewrites that half of this ticket before it starts. The criteria below assume option A for both.
 
 ## Bugs
 - Open: 0 (see `bugs.md`): none.
@@ -93,15 +95,17 @@ Questions and requests:
 | [T03.14](epics/E03-design-system-port/T03.14-tr006-rows-cards-chat.md) | Port TR-006 fixes: DueRow, MeetingRow, TaskCard, ChatMessage | done | 0 | T03.05, T03.06 | 2026-10-26 |
 | [T03.15](epics/E03-design-system-port/T03.15-qa-fixes-combobox-chatpanel.md) | Port fixes from QA: Combobox list is not a tab stop; ChatPanel ignores the Enter that ends an IME composition | done | 0 | — | 2026-10-26 |
 | [T03.16](epics/E03-design-system-port/T03.16-tr008-tr009-chatmessage-attentionpanel.md) | Port TR-008 and TR-009: "Your message with code" and no AttentionPanel aside while loading | done | 0 | — | 2026-10-26 |
+| [T03.17](epics/E03-design-system-port/T03.17-tr012-tr013-boardcolumn-pageheader.md) | Port TR-012 and TR-013: no lane counts while loading; PageHeader actions before meta in the Tab order | blocked | 0 | T05.02 | 2026-10-26 |
 
 ## E04 · App shell, navigation and toasts
 
 | Ticket | Title | Status | Rounds | Depends on | Updated |
 | --- | --- | --- | --- | --- | --- |
 | [T04.01](epics/E04-app-shell/T04.01-shell-router-sidebar.md) | App shell, routes and the live sidebar; prototype UI removed | done | 1 | T02.06, T02.07, T02.08, T03.07, T03.10 | 2026-10-27 |
-| [T04.02](epics/E04-app-shell/T04.02-toast-system.md) | Toasts: one region, the queue rules and Ctrl+Z Undo | in-code-review | 0 | T04.01, T03.06, T02.09 | 2026-10-26 |
+| [T04.02](epics/E04-app-shell/T04.02-toast-system.md) | Toasts: one region, the queue rules and Ctrl+Z Undo | in-progress | 0 | T04.01, T03.06, T02.09 | 2026-10-26 |
 | [T04.03](epics/E04-app-shell/T04.03-server-unreachable.md) | Server-unreachable banner and disabled saving | done | 0 | T04.01 | 2026-10-27 |
 | [T04.04](epics/E04-app-shell/T04.04-shell-nav-fixes.md) | Shell fixes: scrim close returns focus to Menu, same-page links add no history, unknown URLs mark no row | todo | 0 | T04.01 | 2026-10-26 |
+| [T04.05](epics/E04-app-shell/T04.05-undo-toast-cansave.md) | The Undo toast and Ctrl+Z wait while the server is unreachable | todo | 0 | T04.02, T04.03 | 2026-10-26 |
 
 ## E05 · Projects: import, board page, Context tab, archive and delete
 

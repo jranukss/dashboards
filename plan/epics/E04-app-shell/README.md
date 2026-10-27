@@ -18,3 +18,4 @@ The real app shell replaces the prototype: the sidebar with live counts, routes 
 | [T04.02](T04.02-toast-system.md) | Toasts: one region, the queue rules and Ctrl+Z Undo | T04.01, T03.06 | agent | M | no |
 | [T04.03](T04.03-server-unreachable.md) | Server-unreachable banner and disabled saving | T04.01 | agent | S | yes |
 | [T04.04](T04.04-shell-nav-fixes.md) | Shell fixes: scrim close returns focus to Menu, same-page links add no history, unknown URLs mark no row | T04.01 | agent | S | yes |
+| [T04.05](T04.05-undo-toast-cansave.md) | The Undo toast and Ctrl+Z wait while the server is unreachable | T04.02, T04.03 | agent | S | yes |
