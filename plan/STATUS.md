@@ -19,7 +19,6 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 
 ## In QA (qa-engineer)
 - [T05.02](epics/E05-projects/T05.02-project-board-page.md) Project board page (without drag yet) · ticket/T05.02
-- None.
 
 ## Waiting for Juan
 In review (approve, then the main thread merges `ticket/<id>` into `v1`):
