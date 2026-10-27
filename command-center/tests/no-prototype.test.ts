@@ -5,12 +5,12 @@ import { expect, test } from 'vitest'
 const root = path.join(import.meta.dirname, '..')
 
 /** Every source file of the app, the server and the shared model. */
-const sources = (readdirSync(root, { recursive: true, encoding: 'utf8' }) as string[])
-  .map((f) => f.split(path.sep).join('/'))
-  .filter((f) => /^(src|server|shared)\/.*\.(ts|tsx)$/.test(f))
+const sources = ['src', 'server', 'shared']
+  .flatMap((dir) => (readdirSync(path.join(root, dir), { recursive: true, encoding: 'utf8' }) as string[]).map((f) => `${dir}/${f.split(path.sep).join('/')}`))
+  .filter((f) => /\.(ts|tsx)$/.test(f))
 
 test('T04.01 the prototype UI and its sample data are gone (negative; R-DATA-8)', () => {
-  for (const dir of ['src/state', 'src/views', 'src/components']) expect(existsSync(path.join(root, dir)), dir).toBe(false)
+  for (const dir of ['src/state', 'src/views', 'src/components', 'src/features']) expect(existsSync(path.join(root, dir)), dir).toBe(false)
   for (const name of ['chatSim', 'notebookAgent', 'parseCommand', 'seed', 'folders', 'util']) expect(existsSync(path.join(root, 'src/lib', `${name}.ts`)), name).toBe(false)
   for (const file of ['src/App.tsx', 'src/main.tsx']) expect(existsSync(path.join(root, file)), file).toBe(false)
 })

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type MouseEvent } from 'react'
+import { useEffect, useState, type MouseEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import type { MachineReport, MachineRow } from '../../shared/machine.ts'
 import { fetchMachine } from '../data/api.ts'
@@ -49,14 +49,8 @@ export function SidebarContainer({ onNavigate }: { onNavigate?: () => void }) {
   const due = useDueBadge(today)
   const notebook = useFields().notebooks?.[0]
   const report = useMachineReport()
-  const box = useRef<HTMLDivElement>(null)
   const current = activeId(pathname)
   const onArchivedPage = archived.some((p) => p.id === current)
-
-  // The disclosure opens by itself on an archived project's page (Sidebar.md); the design-system Sidebar only reads its initial state.
-  useEffect(() => {
-    if (onArchivedPage) box.current?.querySelector<HTMLButtonElement>('.cc-side__archived[aria-expanded="false"]')?.click()
-  }, [onArchivedPage, current])
 
   const project = (p: { id: string; name: string; color: SidebarProject['color'] }, count?: number): SidebarProject => ({ id: p.id, name: p.name, color: p.color, count, href: `/projects/${p.id}` })
   const dueWeekday = notebook?.dueWeekday ?? 2
@@ -79,8 +73,11 @@ export function SidebarContainer({ onNavigate }: { onNavigate?: () => void }) {
 
   return (
     // `contents` keeps the wrapper out of the shell's layout; it only catches the rows' clicks.
-    <div ref={box} className="contents" onClick={onClick}>
+    <div className="contents" onClick={onClick}>
+      {/* The ds Sidebar reads `archivedOpen` once, so the key remounts it open when an archived project's page is reached (Sidebar.md). */}
       <Sidebar
+        key={String(onArchivedPage)}
+        archivedOpen={onArchivedPage}
         active={current}
         nav={nav}
         notebooks={[{ id: 'weekly-sync', label: 'Weekly sync notes', meta: new Date(`${today}T00:00:00`).getDay() === dueWeekday ? 'due today' : `due ${WEEKDAYS[dueWeekday]}`, href: '/notebooks/weekly-sync' }]}

@@ -128,3 +128,12 @@ for (const scheme of ['light', 'dark'] as const) {
     expect(results.violations).toEqual([])
   })
 }
+
+test('T04.01 an unknown address shows Page not found inside the shell, and a chosen row in the overlay hands focus to main', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 })
+  await page.goto(`${runs.empty.url}/nowhere`)
+  await expect(page.getByRole('heading', { level: 1, name: 'Page not found' })).toBeVisible()
+  await page.getByRole('button', { name: 'Menu' }).click()
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Home' }).click()
+  await expect(page.locator('main#cc-main')).toBeFocused()
+})

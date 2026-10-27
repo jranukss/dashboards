@@ -7,9 +7,14 @@ import { SidebarContainer } from './SidebarContainer.tsx'
 /** The frame of every app page: providers, the shell with the live sidebar, and the page in `main`. */
 export function AppLayout() {
   const [menuOpen, setMenuOpen] = useState(false)
+  // Choosing a row removes the focused link from the page, so focus goes to the page itself.
+  const closeMenu = () => {
+    setMenuOpen(false)
+    document.getElementById('cc-main')?.focus()
+  }
   return (
     <Providers>
-      <AppShell menuOpen={menuOpen} onMenuToggle={setMenuOpen} sidebar={<SidebarContainer onNavigate={() => setMenuOpen(false)} />}>
+      <AppShell menuOpen={menuOpen} onMenuToggle={setMenuOpen} sidebar={<SidebarContainer onNavigate={closeMenu} />}>
         <Outlet />
       </AppShell>
     </Providers>
