@@ -76,6 +76,17 @@ test('T03.10 AppShell: Escape and a scrim click close the open menu, and Escape 
   expect(container.querySelector('.cc-shell__scrim')).toBeNull()
 })
 
+test('T04.04 AppShell: scrim click closes the overlay and focuses the Menu button, never the body', async () => {
+  const user = userEvent.setup()
+  const { container } = render(<AppShell sidebar={sidebar}>Page</AppShell>)
+  const menu = screen.getByRole('button', { name: 'Menu' })
+  await user.click(menu)
+  await user.click(container.querySelector('.cc-shell__scrim') as HTMLElement)
+  expect(menu).toHaveAttribute('aria-expanded', 'false')
+  expect(menu).toHaveFocus()
+  expect(document.body).not.toHaveFocus()
+})
+
 test('T03.10 AppShell: Escape with the menu closed does nothing (negative)', async () => {
   const user = userEvent.setup()
   const onMenuToggle = vi.fn()

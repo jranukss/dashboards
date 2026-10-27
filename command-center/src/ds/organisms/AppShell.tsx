@@ -19,7 +19,7 @@ export interface AppShellProps {
 
 /**
  * The page frame: sidebar on the left, the page in a padded main column. Below 768px the sidebar
- * goes behind a Menu button in a top bar (the page's banner landmark) and opens as an overlay; Escape and a scrim click close it. The
+ * goes behind a Menu button in a top bar (the page's banner landmark) and opens as an overlay; Escape and a scrim click close it and return focus to the Menu button. The
  * first Tab stop is "Skip to content", which moves focus to `main#cc-main`.
  */
 export function AppShell({ sidebar, children, banner, theme, title, menuOpen, onMenuToggle, className }: AppShellProps) {
@@ -30,11 +30,14 @@ export function AppShell({ sidebar, children, banner, theme, title, menuOpen, on
     setOwn(next)
     onMenuToggle?.(next)
   }
+  const closeToMenu = () => {
+    set(false)
+    top.current?.querySelector('button')?.focus()
+  }
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.key !== 'Escape' || !open || e.defaultPrevented) return
     e.preventDefault()
-    set(false)
-    top.current?.querySelector('button')?.focus()
+    closeToMenu()
   }
   const skip = (e: MouseEvent<HTMLAnchorElement>) => {
     e.preventDefault()
@@ -48,7 +51,7 @@ export function AppShell({ sidebar, children, banner, theme, title, menuOpen, on
         <span className="cc-side__name">{title || 'Command Center'}</span>
       </header>
       {sidebar ? <div id="cc-shell-side" className="cc-shell__side">{sidebar}</div> : null}
-      {open && sidebar ? <div className="cc-shell__scrim" aria-hidden="true" onClick={() => set(false)} /> : null}
+      {open && sidebar ? <div className="cc-shell__scrim" aria-hidden="true" onClick={closeToMenu} /> : null}
       <main id="cc-main" tabIndex={-1} className="cc-shell__main">
         {banner ?? null}
         {children}
