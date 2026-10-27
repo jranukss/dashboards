@@ -68,7 +68,7 @@ Questions and requests:
 | [T02.08](epics/E02-data-store/T02.08-fixture-stores.md) | Named fixture stores for the engineer and QA | done | 0 | T02.03, T01.07 | 2026-10-25 |
 | [T02.09](epics/E02-data-store/T02.09-undo-delete-into-archived.md) | Undo of a task delete works even if its project was archived meanwhile | done | 0 | T02.05 | 2026-10-25 |
 | [T02.10](epics/E02-data-store/T02.10-store-file-robustness.md) | The store opens a file saved with a BOM and cleans up temp files left by a killed save | done | 0 | — | 2026-10-26 |
-| [T02.11](epics/E02-data-store/T02.11-pending-delete-edge-cases.md) | Pending project deletes keep task ids unique and `deletedFolders` honest | in-code-review | 0 | T02.12 | 2026-10-26 |
+| [T02.11](epics/E02-data-store/T02.11-pending-delete-edge-cases.md) | Pending project deletes keep task ids unique and `deletedFolders` honest | in-qa | 0 | T02.12 | 2026-10-26 |
 | [T02.12](epics/E02-data-store/T02.12-stale-temp-locked-file.md) | A locked stale temp file never stops backups from being pruned | done | 0 | T02.10 | 2026-10-27 |
 
 ## E03 · Design system port
