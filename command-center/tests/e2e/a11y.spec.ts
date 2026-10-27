@@ -13,6 +13,8 @@ for (const route of routes) {
       await page.goto(route)
       await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme)
       // The gallery shows each panel in several states, so one landmark name repeats there; a real page has each once (T13.02 checks that).
+      // With the API refused, a real page shows the unreachable banner (T04.03), so axe also checks it.
+      if (route === '/') await expect(page.getByRole('alert')).toContainText("Can't reach Command Center's server.")
       const results = await (route === '/__ds' ? new AxeBuilder({ page }).disableRules(['landmark-unique']) : new AxeBuilder({ page })).analyze()
       expect(results.violations).toEqual([])
     })

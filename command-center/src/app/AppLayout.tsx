@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Outlet } from 'react-router'
 import { AppShell } from '../ds/organisms/AppShell'
+import { ConnectionBanner } from './ConnectionBanner.tsx'
 import { Providers } from './providers.tsx'
 import { SidebarContainer } from './SidebarContainer.tsx'
 
@@ -14,7 +15,7 @@ export function AppLayout() {
   }
   return (
     <Providers>
-      <AppShell menuOpen={menuOpen} onMenuToggle={setMenuOpen} sidebar={<SidebarContainer onNavigate={closeMenu} />}>
+      <AppShell banner={<ConnectionBanner />} menuOpen={menuOpen} onMenuToggle={setMenuOpen} sidebar={<SidebarContainer onNavigate={closeMenu} />}>
         <Outlet />
       </AppShell>
     </Providers>
