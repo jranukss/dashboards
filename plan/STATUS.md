@@ -12,13 +12,14 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 - None.
 
 ## In code review (code-reviewer)
-- [T04.01](epics/E04-app-shell/T04.01-shell-router-sidebar.md) App shell, routes and the live sidebar; prototype UI removed · ticket/T04.01
+- None.
 
 ## In QA (qa-engineer)
 - [T01.13](epics/E01-foundations-runtime/T01.13-windows-test-flakiness.md) Steady test runs on a busy Windows machine: perf re-measure on a miss, cleanup retries, process-test timeouts · ticket/T01.13
 
 ## Waiting for Juan
 In review (approve, then the main thread merges `ticket/<id>` into `v1`):
+- [T04.01](epics/E04-app-shell/T04.01-shell-router-sidebar.md) App shell, routes and the live sidebar; prototype UI removed · ticket/T04.01 · QA passed 2026-10-26
 
 Questions and requests:
 - Open questions: none (TQ-001 to TQ-004 answered; TQ-004 A on 2026-10-26).
@@ -96,7 +97,7 @@ Questions and requests:
 
 | Ticket | Title | Status | Rounds | Depends on | Updated |
 | --- | --- | --- | --- | --- | --- |
-| [T04.01](epics/E04-app-shell/T04.01-shell-router-sidebar.md) | App shell, routes and the live sidebar; prototype UI removed | in-qa | 1 | T02.06, T02.07, T02.08, T03.07, T03.10 | 2026-10-26 |
+| [T04.01](epics/E04-app-shell/T04.01-shell-router-sidebar.md) | App shell, routes and the live sidebar; prototype UI removed | in-review | 1 | T02.06, T02.07, T02.08, T03.07, T03.10 | 2026-10-26 |
 | [T04.02](epics/E04-app-shell/T04.02-toast-system.md) | Toasts: one region, the queue rules and Ctrl+Z Undo | todo | 0 | T04.01, T03.06, T02.09 | 2026-10-19 |
 | [T04.03](epics/E04-app-shell/T04.03-server-unreachable.md) | Server-unreachable banner and disabled saving | todo | 0 | T04.01 | 2026-10-19 |
 

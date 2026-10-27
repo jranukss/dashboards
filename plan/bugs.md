@@ -324,3 +324,27 @@ Format:
 - Suggested severity: minor (needs a locked temp over 10 minutes old; only log noise)
 - Status: won't fix (2026-10-26, Juan accepted per-prune logging): a temp that stays locked logs one line per load or prune; rare and short-lived, and each line helps find the lock
 
+
+### BUG-035 · Closing the 360 px sidebar overlay with a scrim click leaves focus on the body
+- Found on: T04.01 (QA round 1)
+- Steps: open `/` at 360x800, click Menu, click the scrim strip at the right edge (x 350, y 400).
+- Expected: the overlay closes and focus goes back to the Menu button (as it does after Escape, and to `main#cc-main` after choosing a row).
+- Actual: the overlay closes and `document.activeElement` is `BODY`. Mouse-only path: a keyboard user cannot click the scrim, and Escape returns focus to the Menu button correctly.
+- Evidence: scripted run, `test-results/qa/T04.01/06-narrow-overlay-open-light-360.png` (overlay open) in the T04.01 worktree
+- Suggested severity: minor (mouse-only; tech lead to confirm against the focus-to-body ruling of 2026-10-21)
+
+### BUG-036 · Clicking the sidebar link of the page you are on adds a history entry each time
+- Found on: T04.01 (QA round 1, exploration)
+- Steps: open `/`, click "Playground" in the sidebar, then click "Playground" five more times; read `history.length`.
+- Expected: no new entries (same URL, so replace, as a react-router `Link` does).
+- Actual: `history.length` goes from 3 to 8; Back then needs six presses to leave the page. `SidebarContainer.onClick` calls `navigate(...)` without `replace` when the target equals the current location.
+- Evidence: scripted run (headless Playwright against `dev:fixtures --store default`)
+- Suggested severity: minor
+
+### BUG-037 · An unknown URL marks "Home" as the current page in the sidebar
+- Found on: T04.01 (QA round 1, exploration)
+- Steps: open `/nope` (any path with no route).
+- Expected: the "Page not found" page, with no sidebar row marked current.
+- Actual: the not-found page shows, and the Home row has `aria-current="page"` and the active highlight. (`/projects/p-missing` correctly marks nothing.)
+- Evidence: `test-results/qa/T04.01/04-notfound-light.png` in the T04.01 worktree
+- Suggested severity: minor
