@@ -1,6 +1,7 @@
 /// <reference lib="dom" />
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { readyForAxe } from './ready-for-axe.ts'
 
 // The /__ds gallery sections for the T03.02 atoms. No data needed; the prototype API is blocked (R-Q-3).
 const sections = ['icon', 'button', 'iconbutton', 'statusbadge', 'tag', 'colordot', 'livedot', 'kbd']
@@ -13,10 +14,7 @@ async function open(page: Page) {
 for (const colorScheme of ['light', 'dark'] as const) {
   test(`T03.02 atom sections in ${colorScheme} have no axe violations`, async ({ page }) => {
     test.slow()
-    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' })
-    await open(page)
-    await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme)
-    await page.evaluate(() => document.fonts.ready)
+    await readyForAxe(page, colorScheme, () => open(page))
     for (const s of sections) {
       const section = page.locator(`#ds-${s}`)
       await expect(section).toBeVisible()
@@ -141,10 +139,7 @@ const inputSections = ['textinput', 'textarea', 'select', 'swatch', 'dateinput',
 for (const colorScheme of ['light', 'dark'] as const) {
   test(`T03.03 input atom sections in ${colorScheme} have no axe violations`, async ({ page }) => {
     test.slow()
-    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' })
-    await open(page)
-    await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme)
-    await page.evaluate(() => document.fonts.ready)
+    await readyForAxe(page, colorScheme, () => open(page))
     for (const s of inputSections) {
       await expect(page.locator(`#ds-${s}`)).toBeVisible()
       const results = await new AxeBuilder({ page }).include(`#ds-${s}`).analyze()
@@ -277,9 +272,7 @@ test('T03.03 under reduced motion no Skeleton shimmers (negative)', async ({ pag
 for (const colorScheme of ['light', 'dark'] as const) {
   test(`T03.14 row, card and chat sections in ${colorScheme} have no axe violations`, async ({ page }) => {
     test.slow()
-    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' })
-    await open(page)
-    await page.evaluate(() => document.fonts.ready)
+    await readyForAxe(page, colorScheme, () => open(page))
     for (const s of ['meetingrow', 'duerow', 'taskcard', 'chatmessage']) {
       await expect(page.locator(`#ds-${s}`)).toBeVisible()
       const results = await new AxeBuilder({ page }).include(`#ds-${s}`).analyze()
@@ -453,9 +446,7 @@ test('T03.12 scrolling the page with a Menu open keeps it attached to its button
 for (const colorScheme of ['light', 'dark'] as const) {
   test(`T03.12 the open Menu uses the ${colorScheme} tokens and has no axe violations`, async ({ page }) => {
     test.slow()
-    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' })
-    await open(page)
-    await page.evaluate(() => document.fonts.ready)
+    await readyForAxe(page, colorScheme, () => open(page))
     const button = page.getByRole('button', { name: 'Menu at the right edge' })
     await button.scrollIntoViewIfNeeded()
     await button.click()

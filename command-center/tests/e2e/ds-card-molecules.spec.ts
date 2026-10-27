@@ -1,6 +1,7 @@
 /// <reference lib="dom" />
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { readyForAxe } from './ready-for-axe.ts'
 
 // The /__ds gallery sections for the T03.06 molecules. No data needed; the prototype API is blocked (R-Q-3).
 const sections = ['taskcard', 'chatmessage', 'toast']
@@ -13,10 +14,7 @@ async function open(page: Page) {
 for (const colorScheme of ['light', 'dark'] as const) {
   test(`T03.06 card molecule sections in ${colorScheme} have no axe violations`, async ({ page }) => {
     test.slow()
-    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' })
-    await open(page)
-    await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme)
-    await page.evaluate(() => document.fonts.ready)
+    await readyForAxe(page, colorScheme, () => open(page))
     for (const s of sections) {
       await expect(page.locator(`#ds-${s}`)).toBeVisible()
       const results = await new AxeBuilder({ page }).include(`#ds-${s}`).analyze()
