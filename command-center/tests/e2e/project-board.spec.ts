@@ -114,8 +114,23 @@ test('T05.02 while the state loads the lanes show skeleton cards and no counts',
   })
   await page.goto(`${url}/projects/p-playground`)
   await expect(page.locator('.cc-task--loading').first()).toBeVisible()
-  await expect(page.locator('.cc-lane__count').first()).toBeHidden()
+  await expect(page.locator('.cc-lane__count')).toHaveCount(0)
+  await expect(page.getByRole('region', { name: 'Pending, loading' })).toBeVisible()
   await expect(page.getByRole('img', { name: /pending/ })).toHaveCount(0)
   await expect(page.getByText('Fix login copy')).toBeVisible()
   await expect(page.locator('.cc-lane__count').first()).toBeVisible()
+})
+
+test('T03.17 Tab goes crumb, Add task, Archive project, the CLAUDE.md link, then the Board tab', async ({ page }) => {
+  await page.goto(`${url}/projects/p-playground`)
+  await expect(page.getByText('Fix login copy')).toBeVisible()
+  await page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Home' }).focus()
+  const next = async (name: RegExp | string, role: 'button' | 'link') => {
+    await page.keyboard.press('Tab')
+    await expect(page.getByRole(role, { name }).and(page.locator(':focus'))).toBeVisible()
+  }
+  await next('Add task', 'button')
+  await next('Archive project', 'button')
+  await next(/CLAUDE\.md/, 'link')
+  await next(/^Board/, 'link')
 })

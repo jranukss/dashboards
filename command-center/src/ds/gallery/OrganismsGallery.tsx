@@ -107,7 +107,7 @@ export function OrganismsGallery() {
             />
           </div>
         </State>
-        <State label="Narrow (320 px): the actions wrap below the title (inert, for the same reason)">
+        <State label="Narrow (a viewport under 640 px): the actions go below the title (inert, for the same reason)">
           <div className="ds-gallery__heads ds-gallery__heads--narrow" inert>
             <PageHeader
               crumbs={[{ label: 'Home', href: '#ds-pageheader' }, { label: 'Acme portal' }]}
