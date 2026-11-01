@@ -214,7 +214,7 @@ describe('T04.02 focus after a toast leaves (QA04.02-01)', () => {
       </>,
     )
   const opener = () => screen.getByRole('button', { name: 'Opener' })
-  const viewToast = (run = vi.fn()) => act(() => toast({ tone: 'success', text: 'Task added', action: { label: 'View', run } }))
+  const viewToast = (run: () => void = vi.fn()) => act(() => toast({ tone: 'success', text: 'Task added', action: { label: 'View', run } }))
 
   for (const [name, key] of [['Enter', '{Enter}'], ['Space', ' ']] as const) {
     it(`focus returns to the opener after Close (${name})`, async () => {
