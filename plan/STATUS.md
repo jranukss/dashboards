@@ -5,7 +5,6 @@
 Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done. Rules in `README.md`. The ticket files are the source of truth; rebuild this file from their `status:` lines when they disagree. **Only the tech lead edits the header, Next up and Bugs; other roles change only their own ticket's lines** (README, "STATUS.md has one writer for counts").
 
 ## Next up (dependencies all done)
-- [T05.03](epics/E05-projects/T05.03-new-project-dialog.md) New project dialog
 - [T05.05](epics/E05-projects/T05.05-claude-md-editor.md) Context tab: the CLAUDE.md editor
 - [T06.01](epics/E06-tasks-boards/T06.01-add-task-dialog.md) Add task dialog
 - [T09.03](epics/E09-home/T09.03-calendar-spike.md) Spike: the calendar call, its flags, speed and cost · with Juan
@@ -13,6 +12,7 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 - [T12.02](epics/E12-settings-hooks/T12.02-hooks-spike.md) Spike: how Claude Code runs our hook on Windows · with Juan
 
 ## In progress (senior-engineer)
+- [T05.03](epics/E05-projects/T05.03-new-project-dialog.md) New project dialog · ticket/T05.03
 
 ## In code review (code-reviewer)
 - [T06.02](epics/E06-tasks-boards/T06.02-drag-layer.md) Drag and drop on boards (hard requirement) · ticket/T06.02
@@ -112,7 +112,7 @@ Questions and requests:
 | --- | --- | --- | --- | --- | --- |
 | [T05.01](epics/E05-projects/T05.01-project-import.md) | Import projects from the folders Claude has worked in | done | 1 | T02.05, T01.07 | 2026-10-26 |
 | [T05.02](epics/E05-projects/T05.02-project-board-page.md) | Project board page (without drag yet) | done | 0 | T04.01, T03.08, T05.01 | 2026-10-27 |
-| [T05.03](epics/E05-projects/T05.03-new-project-dialog.md) | New project dialog | todo | 0 | T05.01, T05.09, T04.02, T03.10, T04.03 | 2026-10-26 |
+| [T05.03](epics/E05-projects/T05.03-new-project-dialog.md) | New project dialog | in-progress | 0 | T05.01, T05.09, T04.02, T03.10, T04.03 | 2026-11-01 |
 | [T05.04](epics/E05-projects/T05.04-native-folder-picker.md) | Native Windows folder dialog for Browse | todo | 0 | T05.03 | 2026-10-19 |
 | [T05.05](epics/E05-projects/T05.05-claude-md-editor.md) | Context tab: the CLAUDE.md editor | todo | 0 | T05.02, T04.02, T04.03 | 2026-10-19 |
 | [T05.06](epics/E05-projects/T05.06-context-side-cards.md) | Context tab: Folder, Project and Background runs cards | todo | 0 | T05.05, T01.06, T04.03 | 2026-10-19 |
