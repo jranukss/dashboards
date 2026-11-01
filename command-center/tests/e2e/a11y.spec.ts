@@ -49,6 +49,17 @@ test.describe('project board', () => {
     await run.stop()
   })
 
+  for (const colorScheme of ['light', 'dark'] as const) {
+    test(`T04.04 a11y /nope in ${colorScheme} has no axe violations`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme })
+      await page.goto(`${run.url}/nope`)
+      await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme)
+      await expect(page.getByRole('heading', { level: 1, name: 'Page not found' })).toBeVisible()
+      const results = await new AxeBuilder({ page }).analyze()
+      expect(results.violations).toEqual([])
+    })
+  }
+
   for (const route of ['/projects/p-playground', '/projects/p-acme']) {
     for (const colorScheme of ['light', 'dark'] as const) {
       test(`T05.02 a11y ${route} in ${colorScheme} has no axe violations`, async ({ page }) => {

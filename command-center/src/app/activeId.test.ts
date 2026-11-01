@@ -15,6 +15,11 @@ it.each([
   expect(activeId(path)).toBe(id)
 })
 
+it('an unknown path has no active id; / is Home', () => {
+  expect(activeId('/nope')).toBeUndefined()
+  expect(activeId('/')).toBe('home')
+})
+
 it('has no row for a path the app does not know', () => {
   expect(activeId('/nowhere')).toBeUndefined()
 })
