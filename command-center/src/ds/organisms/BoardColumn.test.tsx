@@ -97,6 +97,21 @@ test('T03.08 BoardColumn loading shows two busy skeleton cards instead of its ch
   expect(screen.queryByText('Hidden')).toBeNull()
 })
 
+test('T03.17 BoardColumn draws no count while loading, and is named "‹status›, loading" (TR-012, negative: never 00)', () => {
+  const { container } = render(<BoardColumn status="pending" loading />)
+  expect(container.querySelector('.cc-lane__count')).toBeNull()
+  expect(container).not.toHaveTextContent('00')
+  expect(screen.getByRole('region', { name: 'Pending, loading' })).toBeInTheDocument()
+  expect(screen.queryByRole('region', { name: /0 tasks/ })).toBeNull()
+})
+
+test('T03.17 BoardColumn shows its count again once loaded', () => {
+  const { container, rerender } = render(<BoardColumn status="pending" loading>{cards(3)}</BoardColumn>)
+  rerender(<BoardColumn status="pending">{cards(3)}</BoardColumn>)
+  expect(container.querySelector('.cc-lane__count')).toHaveTextContent('03')
+  expect(screen.getByRole('region', { name: 'Pending, 3 tasks' })).toBeInTheDocument()
+})
+
 test('T03.08 BoardColumn unknown status falls back to Pending', () => {
   render(<BoardColumn status={'nope' as never} />)
   expect(screen.getByRole('region', { name: 'Pending, 0 tasks' })).toBeInTheDocument()

@@ -88,11 +88,16 @@ test('T03.07 a long PageHeader path ends in an ellipsis with the full path in th
   expect(await title.evaluate((el) => el.getBoundingClientRect().height > parseFloat(getComputedStyle(el).lineHeight) * 1.5)).toBe(true)
 })
 
-test('T03.07 the narrow PageHeader puts the actions below the title', async ({ page }) => {
+test('T03.07 the PageHeader puts the actions below the title in a viewport under 640 px, and beside it otherwise (TR-013)', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 })
   await open(page)
   const head = page.locator('#ds-pageheader .ds-gallery__heads--narrow header')
   const [h1, actions] = [(await head.locator('h1').boundingBox())!, (await head.locator('.cc-head__actions').boundingBox())!]
   expect(actions.y).toBeGreaterThanOrEqual(h1.y + h1.height)
+  await page.setViewportSize({ width: 1280, height: 800 })
+  const wide = page.locator('#ds-pageheader .ds-gallery__heads--narrow header')
+  const beside = [(await wide.locator('h1').boundingBox())!, (await wide.locator('.cc-head__actions').boundingBox())!]
+  expect(beside[1].y).toBeLessThan(beside[0].y + beside[0].height)
 })
 
 test('T03.07 ProjectCard links are named by name, folder and summary; the long path keeps its tooltip', async ({ page }) => {
