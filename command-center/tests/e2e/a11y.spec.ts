@@ -110,7 +110,8 @@ test.describe('project board', () => {
         await page.goto(`${run.url}${route}`)
         await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme)
         await expect(page.getByRole('navigation', { name: 'Project sections' }).getByRole('link', { name: /^Board/ })).toBeVisible()
-        await expect(page.getByRole('link', { name: /CLAUDE\.md/ })).toBeVisible()
+        // A missing folder has no CLAUDE.md tag (BUG-040); its banner shows instead.
+        await expect(route === '/projects/p-acme' ? page.getByRole('alert').filter({ hasText: "folder isn't on this machine" }) : page.getByRole('link', { name: /CLAUDE\.md/ })).toBeVisible()
         const results = await new AxeBuilder({ page }).analyze()
         expect(results.violations).toEqual([])
       })
