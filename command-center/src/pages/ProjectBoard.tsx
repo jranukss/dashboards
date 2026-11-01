@@ -6,7 +6,6 @@ import { useFolderFacts } from '../data/claudeMd.ts'
 import { Skeleton } from '../ds/atoms/Skeleton'
 import { EmptyState } from '../ds/molecules/EmptyState'
 import { StatusBar } from '../ds/molecules/StatusBar'
-import { Tabs } from '../ds/molecules/Tabs'
 import type { BoardLane } from '../ds/organisms/Board'
 import { DragBoard } from '../features/board/DragBoard.tsx'
 import { toast } from '../features/toasts/useToast.ts'
@@ -14,6 +13,7 @@ import { STATUS_LABEL } from '../../shared/status.ts'
 import { boardSummary, cardProps } from './boardCards.ts'
 import { Placeholder } from './Placeholder.tsx'
 import { ProjectHeader } from './ProjectHeader.tsx'
+import { ProjectTabs } from './ProjectTabs.tsx'
 
 /**
  * A project's board: header, status bar, tabs and the five lanes (product/screens/project-board.md).
@@ -63,14 +63,7 @@ export function ProjectBoard() {
         )}
       </div>
       <div className="flex flex-col gap-3">
-        <Tabs
-          label="Project sections"
-          active="board"
-          tabs={[
-            { id: 'board', label: 'Board', count: ready ? open : undefined, href: `/projects/${id}` },
-            { id: 'context', label: 'Context', href: context },
-          ]}
-        />
+        <ProjectTabs id={id} active="board" count={open} ready={ready} />
         <p className="caption text-muted">Drag cards to reorder or move them · tasks with a Claude conversation move on their own</p>
         {/* Cards and the empty state are h3: this keeps the outline h1, h2, h3. */}
         <h2 className="cc-sr">Tasks</h2>

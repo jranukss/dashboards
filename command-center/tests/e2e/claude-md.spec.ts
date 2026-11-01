@@ -184,3 +184,59 @@ test('T05.05 a project whose folder is missing says so and offers no Create CLAU
   await expect(page.getByRole('textbox')).toHaveCount(0)
   await expect(page.getByRole('link', { name: /CLAUDE.md/ })).toHaveCount(0)
 })
+
+const tabLink = (page: Page, name: RegExp) => page.getByRole('navigation', { name: 'Project sections' }).getByRole('link', { name })
+
+test('T05.05 switching tabs keeps focus on the active tab (AC 9)', async ({ page }) => {
+  await page.goto(`${run.url}/projects/p-dashboards`)
+  for (const how of ['Enter', 'click'] as const) {
+    await tabLink(page, /^Context/).focus()
+    if (how === 'Enter') await page.keyboard.press('Enter')
+    else await tabLink(page, /^Context/).click()
+    await expect(page).toHaveURL(/\/context$/)
+    await expect(tabLink(page, /^Context/)).toBeFocused()
+    await expect(tabLink(page, /^Context/)).toHaveAttribute('aria-current', 'page')
+    // The file is read after the page shows, so wait for the editor before tabbing into it.
+    await expect(editor(page)).toBeVisible()
+    await page.keyboard.press('Tab')
+    await expect(editor(page)).toBeFocused()
+
+    await tabLink(page, /^Board/).focus()
+    if (how === 'Enter') await page.keyboard.press('Enter')
+    else await tabLink(page, /^Board/).click()
+    await expect(page).toHaveURL(/\/projects\/p-dashboards$/)
+    await expect(tabLink(page, /^Board/)).toBeFocused()
+    await expect(tabLink(page, /^Board/)).toHaveAttribute('aria-current', 'page')
+    // The Context tab comes next, then the first card.
+    await page.keyboard.press('Tab')
+    await expect(tabLink(page, /^Context/)).toBeFocused()
+    await expect(page.locator('.cc-card').first()).toBeVisible()
+    await page.keyboard.press('Tab')
+    await expect(page.locator('.cc-board :focus')).toHaveCount(1)
+  }
+})
+
+test('T05.05 Discard or Keep editing from the Board tab leaves focus on the Board tab (AC 10)', async ({ page }) => {
+  await page.goto(`${run.url}/projects/p-dashboards/context`)
+  await editor(page).fill('Edited\n')
+  const dialog = page.getByRole('alertdialog', { name: 'Discard changes to CLAUDE.md?' })
+  await tabLink(page, /^Board/).click()
+  await dialog.getByRole('button', { name: 'Keep editing' }).click()
+  await expect(tabLink(page, /^Board/)).toBeFocused()
+  await expect(editor(page)).toHaveValue('Edited\n')
+  await tabLink(page, /^Board/).click()
+  await dialog.getByRole('button', { name: 'Discard' }).click()
+  await expect(page).toHaveURL(/\/projects\/p-dashboards$/)
+  await expect(tabLink(page, /^Board/)).toBeFocused()
+})
+
+test('T05.05 no focus move on load or sidebar navigation (AC 11, negative)', async ({ page }) => {
+  for (const url of ['/projects/p-dashboards/context', '/projects/p-dashboards']) {
+    await page.goto(`${run.url}${url}`)
+    await expect(tabLink(page, /^Board/)).toBeVisible()
+    expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true)
+  }
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /^Playground/ }).click()
+  await expect(page).toHaveURL(/\/projects\/p-playground$/)
+  await expect(page.locator('main#cc-main')).toBeFocused()
+})

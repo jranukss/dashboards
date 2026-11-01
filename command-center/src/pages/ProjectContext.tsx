@@ -3,12 +3,13 @@ import { useNavigate, useParams } from 'react-router'
 import { useLoaded, useOpenCounts, useProject } from '../data/cache.ts'
 import { useFolderFacts } from '../data/claudeMd.ts'
 import { Button } from '../ds/atoms/Button'
-import { Tabs } from '../ds/molecules/Tabs'
 import { Dialog } from '../ds/organisms/Dialog'
 import { ClaudeMdCard } from '../features/claudeMd/ClaudeMdCard.tsx'
 import { useLeaveGuard } from '../features/claudeMd/useLeaveGuard.ts'
 import { Placeholder } from './Placeholder.tsx'
 import { ProjectHeader } from './ProjectHeader.tsx'
+import { ProjectTabs } from './ProjectTabs.tsx'
+import { carryTabFocus } from './tabFocus.ts'
 
 /**
  * A project's Context tab (product/screens/project-context.md): the CLAUDE.md editor and what else Claude reads.
@@ -34,14 +35,7 @@ export function ProjectContext() {
     <>
       <ProjectHeader project={project} facts={facts} claudeHref="#claude-md" />
       <div className="flex flex-col gap-3">
-        <Tabs
-          label="Project sections"
-          active="context"
-          tabs={[
-            { id: 'board', label: 'Board', count: ready ? open : undefined, href: `/projects/${id}` },
-            { id: 'context', label: 'Context', href: `/projects/${id}/context` },
-          ]}
-        />
+        <ProjectTabs id={id} active="context" count={open} ready={ready} />
         <div className="flex flex-wrap items-start gap-6">
           <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-6">
             {ready && <ClaudeMdCard key={id} projectId={id} onWritten={refresh} onDirtyChange={setDirty} />}
@@ -70,6 +64,7 @@ export function ProjectContext() {
                 const to = leaving
                 setDirty(false)
                 setLeaving(undefined)
+                carryTabFocus()
                 if (to) navigate(to)
               }}
             >
