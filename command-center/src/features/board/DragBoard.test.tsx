@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
 import type { BoardLane } from '../../ds/organisms/Board'
 import { CANNOT_SAVE_REASON } from '../../data/useCanSave.ts'
@@ -29,4 +29,15 @@ test('T06.02 the grip keeps its own title and handle while the server is reachab
   const grip = screen.getByRole('button', { name: 'Move Write' })
   expect(grip).not.toHaveAttribute('title', CANNOT_SAVE_REASON)
   expect(grip).toHaveAttribute('aria-describedby')
+})
+
+test('T06.02 a click on a card calls the board onOpenTask with that card, not the card own handler (AC 5)', () => {
+  const own = vi.fn()
+  const open = vi.fn()
+  const lanes = columns.map((lane) => (lane.status === 'pending' ? { ...lane, tasks: [{ id: 't1', title: 'Write', onOpen: own }] } : lane))
+  render(<DragBoard scope={{ projectId: 'p' }} columns={lanes} onOpenTask={open} />)
+  fireEvent.click(screen.getByRole('button', { name: /^Write/ }))
+  expect(open).toHaveBeenCalledTimes(1)
+  expect(open.mock.calls[0]![0]).toMatchObject({ id: 't1', title: 'Write' })
+  expect(own).not.toHaveBeenCalled()
 })

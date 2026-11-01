@@ -55,6 +55,18 @@ async function dragTo(page: Page, source: Locator, target: Locator, at: 'top' | 
   if (release) await page.mouse.up()
 }
 
+/**
+ * The first arrow after a pick-up. dnd-kit's keyboard sensor starts listening a moment after the pick-up is announced,
+ * so a key pressed at once can be lost; press it again until the card has moved. A person cannot press that fast.
+ */
+async function firstMove(page: Page, key: string) {
+  const live = liveRegion(page)
+  await expect(async () => {
+    if (/^Picked up/.test((await live.textContent()) ?? '')) await page.keyboard.press(key)
+    await expect(live).toHaveText(/^Moved to/, { timeout: 500 })
+  }).toPass({ timeout: 10_000 })
+}
+
 const storeTasks = async () => new Map((await run.state()).tasks.map((t) => [t.id, t] as const))
 const orders = (tasks: Map<string, Task>) => Object.fromEntries([...tasks].map(([id, t]) => [id, `${t.status}:${t.order}`]))
 
@@ -73,6 +85,8 @@ test('T06.02 @drag reorder with the mouse persists', async ({ page }) => {
 
   await expect.poll(() => titles(pending)).toEqual(['Fix login copy', 'Write onboarding checklist', RECONCILE, 'Renew the staging certificate'])
   await expect(page.locator('.cc-task--dragging')).toHaveCount(0)
+  // A reorder inside one lane shows no "Moved" toast.
+  await expect(page.getByText(/^Moved “/)).toHaveCount(0)
   await expect.poll(async () => (await storeTasks()).get('t-login-copy')!.order).toBeLessThan(1024)
   const after = orders(await storeTasks())
   // Only the moved task's own order changed.
@@ -99,6 +113,7 @@ test('T06.02 @drag cross-lane between two cards', async ({ page }) => {
   const before = orders(await storeTasks())
   await dragTo(page, card(lane(page, /^Pending/), 'Renew the staging certificate'), card(review, 'Update the contributor guide'), 'top')
   await expect.poll(() => titles(review)).toEqual(['Tidy the README', 'Renew the staging certificate', 'Update the contributor guide', 'Check the footer links'])
+  await expect(page.getByText('Moved “Renew the staging certificate” to In review')).toBeVisible()
   await expect(lane(page, /^Pending/)).toHaveAccessibleName('Pending, 3 tasks')
   const tasks = await storeTasks()
   const moved = tasks.get('t-overdue')!
@@ -150,7 +165,7 @@ test('T06.02 @drag keyboard Space Right Right Space announces', async ({ page })
   await page.keyboard.press('Space')
   await expect(live).toHaveText('Picked up Fix login copy. Position 2 of 4 in Pending.')
   await expect(page.locator('.cc-task--dragging')).toHaveCount(1)
-  await page.keyboard.press('ArrowRight')
+  await firstMove(page, 'ArrowRight')
   await expect(live).toHaveText(/^Moved to In progress, position \d of 2\.$/)
   await page.keyboard.press('ArrowRight')
   await expect(live).toHaveText(/^Moved to Waiting for you, position \d of 3\.$/)
@@ -169,7 +184,9 @@ test('T06.02 @drag keyboard moves within a lane and Escape cancels', async ({ pa
   const live = liveRegion(page)
   await grip(page, 'Fix login copy').focus()
   await page.keyboard.press('Space')
-  await page.keyboard.press('ArrowDown')
+  // dnd-kit's keyboard sensor listens a moment after the pick-up; keys pressed before it would be lost.
+  await expect(live).toHaveText(/^Picked up Fix login copy/)
+  await firstMove(page, 'ArrowDown')
   await expect(live).toHaveText('Moved to Pending, position 3 of 4.')
   await page.keyboard.press('ArrowUp')
   await page.keyboard.press('ArrowUp')
@@ -179,7 +196,8 @@ test('T06.02 @drag keyboard moves within a lane and Escape cancels', async ({ pa
 
   await grip(page, 'Fix login copy').focus()
   await page.keyboard.press('Space')
-  await page.keyboard.press('ArrowRight')
+  await expect(live).toHaveText(/^Picked up Fix login copy/)
+  await firstMove(page, 'ArrowRight')
   await page.keyboard.press('Escape')
   await expect(live).toHaveText('Cancelled. Fix login copy is back in Pending.')
   await expect.poll(() => titles(pending)).toEqual(['Fix login copy', 'Write onboarding checklist', RECONCILE, 'Renew the staging certificate'])
