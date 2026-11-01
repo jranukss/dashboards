@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import type { Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
@@ -45,8 +45,8 @@ afterEach(async () => {
 })
 
 describe('PUT /api/projects/:id/claude-md', () => {
-  it('T05.03 PUT spawns nothing (no git, no other process) and leaves no .git folder', async () => {
-    const dir = path.join(root, 'work', 'Fresh')
+  /** Starts the app on a project in a new folder and waits for its start-up work, so only the PUT is measured. */
+  async function startOn(dir: string) {
     mkdirSync(dir, { recursive: true })
     const dataDir = path.join(root, 'data')
     const store = await openStore(fileBackend(dataDir))
@@ -58,12 +58,29 @@ describe('PUT /api/projects/:id/claude-md', () => {
     await new Promise<void>((resolve) => server!.listen(0, '127.0.0.1', resolve))
     holder.port = (server.address() as AddressInfo).port
     const origin = `http://127.0.0.1:${holder.port}`
-    // Let the start-up work finish first, so only the PUT is measured.
     await fetch(`${origin}/api/state`, { headers: { origin } })
     await new Promise((resolve) => setTimeout(resolve, 300))
     spies.calls.length = 0
-    const res = await fetch(`${origin}/api/projects/p/claude-md`, { method: 'PUT', headers: { origin, 'content-type': 'application/json' }, body: JSON.stringify({ text: 'Be brief.' }) })
+    return (body: unknown) => fetch(`${origin}/api/projects/p/claude-md`, { method: 'PUT', headers: { origin, 'content-type': 'application/json' }, body: JSON.stringify(body) })
+  }
+
+  it('T05.03 PUT spawns nothing (no git, no other process) and leaves no .git folder', async () => {
+    const dir = path.join(root, 'work', 'Fresh')
+    const put = await startOn(dir)
+    const res = await put({ text: 'Be brief.' })
     expect(res.status).toBe(200)
+    expect(spies.calls).toEqual([])
+    expect(existsSync(path.join(dir, '.git'))).toBe(false)
+  })
+
+  it('T05.05 a save over an existing file (expectMtime) spawns nothing either (AC 5)', async () => {
+    const dir = path.join(root, 'work', 'Saved')
+    mkdirSync(dir, { recursive: true })
+    writeFileSync(path.join(dir, 'CLAUDE.md'), 'one')
+    const put = await startOn(dir)
+    const res = await put({ text: 'two', expectMtime: statSync(path.join(dir, 'CLAUDE.md')).mtimeMs })
+    expect(res.status).toBe(200)
+    expect(readFileSync(path.join(dir, 'CLAUDE.md'), 'utf8')).toBe('two')
     expect(spies.calls).toEqual([])
     expect(existsSync(path.join(dir, '.git'))).toBe(false)
   })
