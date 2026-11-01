@@ -10,7 +10,9 @@ const sources = ['src', 'server', 'shared']
   .filter((f) => /\.(ts|tsx)$/.test(f))
 
 test('T04.01 the prototype UI and its sample data are gone (negative; R-DATA-8)', () => {
-  for (const dir of ['src/state', 'src/views', 'src/components', 'src/features']) expect(existsSync(path.join(root, dir)), dir).toBe(false)
+  for (const dir of ['src/state', 'src/views', 'src/components']) expect(existsSync(path.join(root, dir)), dir).toBe(false)
+  // `src/features/<name>/` is where v1's features live; only the prototype's own top-level files are gone.
+  for (const name of ['AddTaskDialog', 'CloseProject', 'CommandBar', 'NewProjectDialog', 'RunClaudeDialog', 'TaskChat', 'TaskCode', 'TaskDrawer']) expect(existsSync(path.join(root, 'src/features', `${name}.tsx`)), name).toBe(false)
   for (const name of ['chatSim', 'notebookAgent', 'parseCommand', 'seed', 'folders', 'util']) expect(existsSync(path.join(root, 'src/lib', `${name}.ts`)), name).toBe(false)
   for (const file of ['src/App.tsx', 'src/main.tsx']) expect(existsSync(path.join(root, file)), file).toBe(false)
 })
