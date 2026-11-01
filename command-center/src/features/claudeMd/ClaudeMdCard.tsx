@@ -133,7 +133,7 @@ export function ClaudeMdCard({ projectId, onWritten, onDirtyChange }: ClaudeMdCa
   return (
     <section id="claude-md" className="cc-card cc-panel" aria-labelledby={heading}>
       <div className="cc-panel__head flex-wrap items-baseline">
-        <h2 id={heading} className="cc-panel__title heading mono" style={{ flex: 'none' }}>CLAUDE.md</h2>
+        <h2 id={heading} className="cc-panel__title heading" style={{ flex: 'none', fontFamily: 'var(--font-mono)' }}>CLAUDE.md</h2>
         <span className="caption text-muted flex-[1_1_280px]">
           Instructions Claude reads at the start of every conversation in this project: tasks you run from here and sessions you open in a terminal.
         </span>
