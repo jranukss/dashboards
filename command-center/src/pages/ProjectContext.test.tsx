@@ -1,0 +1,180 @@
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter, Outlet, Route, Routes, useLocation } from 'react-router'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { Project } from '../../shared/model.ts'
+import { useInAppLinks } from '../app/inAppLinks.ts'
+import { toastStore } from '../features/toasts/useToast.ts'
+import { ProjectContext } from './ProjectContext.tsx'
+
+const playground: Project = { id: 'p-1', name: 'Playground', color: 'cobalt', folder: 'C:\\work\\playground', createdAt: 1, rev: 1 }
+vi.mock('../data/cache.ts', () => ({
+  useLoaded: () => true,
+  useProject: (id: string) => (id === 'p-1' ? playground : undefined),
+  useOpenCounts: () => ({ byProject: { 'p-1': 3 }, general: 0 }),
+  useConnection: () => 'connected',
+}))
+
+let file: { exists: boolean; text?: string; eol?: string; mtime?: number }
+let folderMissing: boolean
+let puts: unknown[]
+
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
+
+beforeEach(() => {
+  file = { exists: true, text: 'one\n', eol: 'lf', mtime: 10 }
+  folderMissing = false
+  puts = []
+  toastStore.reset()
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (_url: string, init?: RequestInit) => {
+      if (init?.method === 'PUT') {
+        puts.push(JSON.parse(String(init.body)))
+        file = { exists: true, text: JSON.parse(String(init.body)).text, eol: 'lf', mtime: 20 }
+        return json({ ok: true, mtime: 20 })
+      }
+      return json({ folderMissing, ...file })
+    }),
+  )
+})
+afterEach(() => vi.unstubAllGlobals())
+
+function Where() {
+  const { pathname, hash } = useLocation()
+  return <p data-testid="where">{pathname + hash}</p>
+}
+
+/** The part of AppLayout that turns a page's plain links into router navigation. */
+function Layout() {
+  const onPageClick = useInAppLinks()
+  return (
+    <div onClick={onPageClick}>
+      <Outlet />
+    </div>
+  )
+}
+
+function open(path = '/projects/p-1/context') {
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <Routes>
+        <Route element={<Layout />}>
+          <Route path="projects/:id/context" element={<ProjectContext />} />
+          <Route path="projects/:id" element={<p>The board</p>} />
+        </Route>
+      </Routes>
+      <Where />
+    </MemoryRouter>,
+  )
+  return userEvent.setup()
+}
+
+const editor = () => screen.findByRole('textbox', { name: 'CLAUDE.md' })
+const boardTab = () => within(screen.getByRole('navigation', { name: 'Project sections' })).getByRole('link', { name: /^Board/ })
+const where = () => screen.getByTestId('where').textContent
+
+/** A click on a link as the AppLayout would see it: the router handles it unless the guard stops it first. */
+const clickLink = (link: HTMLElement) => fireEvent.click(link)
+
+describe('T05.05 ProjectContext', () => {
+  it('shows the project header, the Context tab as current, the CLAUDE.md card and the other-files card', async () => {
+    open()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Playground' })).toBeInTheDocument()
+    expect(within(screen.getByRole('navigation', { name: 'Project sections' })).getByRole('link', { name: 'Context' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('region', { name: 'CLAUDE.md' })).toHaveAttribute('id', 'claude-md')
+    expect(screen.getByRole('heading', { name: 'Other files Claude reads here' })).toBeInTheDocument()
+    await editor()
+    // The header's tag points at the card on this page.
+    expect(await screen.findByRole('link', { name: 'CLAUDE.md, open in Context' })).toHaveAttribute('href', '#claude-md')
+  })
+
+  it('unsaved changes and a click on the Board tab ask first; Keep editing stays, with the text and focus back on the tab (AC 4)', async () => {
+    const user = open()
+    await user.type(await editor(), 'more')
+    boardTab().focus()
+    clickLink(boardTab())
+    const dialog = await screen.findByRole('alertdialog', { name: 'Discard changes to CLAUDE.md?' })
+    expect(where()).toBe('/projects/p-1/context')
+    await user.click(within(dialog).getByRole('button', { name: 'Keep editing' }))
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    expect(where()).toBe('/projects/p-1/context')
+    expect(screen.getByRole('textbox', { name: 'CLAUDE.md' })).toHaveValue('one\nmore')
+    expect(boardTab()).toHaveFocus()
+  })
+
+  it('Discard leaves for the page that was asked for and writes nothing (AC 4)', async () => {
+    const user = open()
+    await user.type(await editor(), 'more')
+    clickLink(boardTab())
+    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Discard' }))
+    expect(await screen.findByText('The board')).toBeInTheDocument()
+    expect(where()).toBe('/projects/p-1')
+    expect(puts).toEqual([])
+  })
+
+  it('a Board tab click with nothing unsaved goes straight through (negative)', async () => {
+    open()
+    await editor()
+    clickLink(boardTab())
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    expect(await screen.findByText('The board')).toBeInTheDocument()
+    expect(where()).toBe('/projects/p-1')
+  })
+
+  it('saved changes are not guarded any more (negative)', async () => {
+    const user = open()
+    await user.type(await editor(), 'more')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(puts).toHaveLength(1))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled())
+    clickLink(boardTab())
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    expect(await screen.findByText('The board')).toBeInTheDocument()
+  })
+
+  it('a link to this same page (the CLAUDE.md tag, #claude-md) does not ask (negative)', async () => {
+    const user = open()
+    await user.type(await editor(), 'more')
+    clickLink(await screen.findByRole('link', { name: 'CLAUDE.md, open in Context' }))
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+  })
+
+  it('a reload or closing the tab is warned about while there are unsaved changes only', async () => {
+    const user = open()
+    const box = await editor()
+    const before = new Event('beforeunload', { cancelable: true })
+    window.dispatchEvent(before)
+    expect(before.defaultPrevented).toBe(false)
+    await user.type(box, 'more')
+    const during = new Event('beforeunload', { cancelable: true })
+    window.dispatchEvent(during)
+    expect(during.defaultPrevented).toBe(true)
+  })
+
+  it('the header link updates after the first save without a reload or a window focus (AC 8)', async () => {
+    file = { exists: false }
+    const user = open()
+    expect(await screen.findByRole('link', { name: 'Create CLAUDE.md' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Create CLAUDE.md' }))
+    await editor()
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByRole('link', { name: 'CLAUDE.md, open in Context' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Create CLAUDE.md' })).toBeNull()
+  })
+
+  it('a missing folder shows no Create CLAUDE.md tag or link in the header (BUG-040, negative)', async () => {
+    file = { exists: false }
+    folderMissing = true
+    open()
+    await waitFor(() => expect(screen.getByRole('region', { name: 'CLAUDE.md' })).toHaveTextContent("folder isn't on this machine"))
+    expect(screen.queryByRole('link', { name: 'Create CLAUDE.md' })).toBeNull()
+    expect(screen.queryByRole('link', { name: /CLAUDE.md/ })).toBeNull()
+  })
+
+  it('an unknown project shows the not-found page, not an editor (negative)', async () => {
+    open('/projects/nope/context')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Project not found' })).toBeInTheDocument()
+    expect(screen.queryByRole('textbox')).toBeNull()
+  })
+})

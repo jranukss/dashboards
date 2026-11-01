@@ -84,6 +84,25 @@ test.describe('project board', () => {
     })
   }
 
+  // The Context tab: the editor on an existing file, the empty state with no file, and the folder-missing error.
+  for (const [route, ready] of [
+    ['/projects/p-dashboards/context', 'textbox'],
+    ['/projects/p-playground/context', 'heading'],
+    ['/projects/p-acme/context', 'alert'],
+  ] as const) {
+    for (const colorScheme of ['light', 'dark'] as const) {
+      test(`T05.05 a11y ${route} in ${colorScheme} has no axe violations`, async ({ page }) => {
+        await page.emulateMedia({ colorScheme })
+        await page.goto(`${run.url}${route}`)
+        await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme)
+        const card = page.getByRole('region', { name: 'CLAUDE.md' })
+        await expect(ready === 'textbox' ? card.getByRole('textbox') : ready === 'heading' ? card.getByRole('heading', { name: 'This folder has no CLAUDE.md yet' }) : card.getByRole('alert')).toBeVisible()
+        const results = await new AxeBuilder({ page }).analyze()
+        expect(results.violations).toEqual([])
+      })
+    }
+  }
+
   for (const route of ['/projects/p-playground', '/projects/p-acme']) {
     for (const colorScheme of ['light', 'dark'] as const) {
       test(`T05.02 a11y ${route} in ${colorScheme} has no axe violations`, async ({ page }) => {
@@ -91,7 +110,8 @@ test.describe('project board', () => {
         await page.goto(`${run.url}${route}`)
         await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme)
         await expect(page.getByRole('navigation', { name: 'Project sections' }).getByRole('link', { name: /^Board/ })).toBeVisible()
-        await expect(page.getByRole('link', { name: /CLAUDE\.md/ })).toBeVisible()
+        // A missing folder has no CLAUDE.md tag (BUG-040); its banner shows instead.
+        await expect(route === '/projects/p-acme' ? page.getByRole('alert').filter({ hasText: "folder isn't on this machine" }) : page.getByRole('link', { name: /CLAUDE\.md/ })).toBeVisible()
         const results = await new AxeBuilder({ page }).analyze()
         expect(results.violations).toEqual([])
       })
