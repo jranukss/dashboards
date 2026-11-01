@@ -124,13 +124,14 @@ describe('T05.05 ClaudeMdCard', () => {
     await waitFor(() => expect(save()).toBeDisabled())
   })
 
-  it('Discard on a new file goes back to the EmptyState without writing anything', async () => {
+  it('Discard on a new file goes back to the EmptyState with focus on Create CLAUDE.md, writing nothing', async () => {
     disk = { exists: false }
     const { user } = open()
     await user.click(await screen.findByRole('button', { name: 'Create CLAUDE.md' }))
     await editor()
     await user.click(discard())
     expect(await screen.findByRole('heading', { name: 'This folder has no CLAUDE.md yet' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Create CLAUDE.md' })).toHaveFocus()
     expect(puts).toEqual([])
   })
 

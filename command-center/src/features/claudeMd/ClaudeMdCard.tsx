@@ -42,6 +42,8 @@ export function ClaudeMdCard({ projectId, onWritten, onDirtyChange }: ClaudeMdCa
   const [conflict, setConflict] = useState<{ text: string; mtime: number }>()
   // Set when a control that Juan was using is about to go (Save turns disabled, the EmptyState's button goes): the editor takes focus once the page has re-rendered.
   const [focusEditor, setFocusEditor] = useState(0)
+  // The same for the EmptyState's button after Discard on a file that was never saved.
+  const [focusCreate, setFocusCreate] = useState(0)
 
   useEffect(() => {
     let current = true
@@ -65,6 +67,10 @@ export function ClaudeMdCard({ projectId, onWritten, onDirtyChange }: ClaudeMdCa
     if (focusEditor) document.getElementById(editorId)?.focus()
   }, [focusEditor, editorId])
 
+  useEffect(() => {
+    if (focusCreate) document.querySelector<HTMLElement>('#claude-md .cc-empty button')?.focus()
+  }, [focusCreate])
+
   const editing = view.kind === 'edit'
   const creating = editing && view.mtime === undefined
   const changed = editing && draft !== view.base
@@ -86,6 +92,7 @@ export function ClaudeMdCard({ projectId, onWritten, onDirtyChange }: ClaudeMdCa
     setWriteError(undefined)
     if (creating) {
       setView({ kind: 'none' })
+      setFocusCreate((n) => n + 1)
       return
     }
     setDraft(view.base)

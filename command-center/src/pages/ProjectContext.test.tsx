@@ -163,6 +163,15 @@ describe('T05.05 ProjectContext', () => {
     expect(screen.queryByRole('link', { name: 'Create CLAUDE.md' })).toBeNull()
   })
 
+  it('a missing folder shows no Create CLAUDE.md tag or link in the header (BUG-040, negative)', async () => {
+    file = { exists: false }
+    folderMissing = true
+    open()
+    await waitFor(() => expect(screen.getByRole('region', { name: 'CLAUDE.md' })).toHaveTextContent("folder isn't on this machine"))
+    expect(screen.queryByRole('link', { name: 'Create CLAUDE.md' })).toBeNull()
+    expect(screen.queryByRole('link', { name: /CLAUDE.md/ })).toBeNull()
+  })
+
   it('an unknown project shows the not-found page, not an editor (negative)', async () => {
     open('/projects/nope/context')
     expect(await screen.findByRole('heading', { level: 1, name: 'Project not found' })).toBeInTheDocument()

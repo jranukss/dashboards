@@ -9,7 +9,7 @@ import { PageHeader } from '../ds/organisms/PageHeader'
 /**
  * The project page's top, the same on the Board and Context tabs: the folder-missing banner, the title with the folder
  * and the CLAUDE.md tag, and the actions. `claudeHref` is where the tag goes: the Context tab, or the card on it.
- * The Add task and Archive project buttons do nothing yet (T06.01, T05.07).
+ * No CLAUDE.md tag while the folder is missing (BUG-040): the banner says what to do first. The Add task and Archive project buttons do nothing yet (T06.01, T05.07).
  */
 export function ProjectHeader({ project, facts, claudeHref, changeFolderHref }: { project: Project | undefined; facts: FolderFacts | undefined; claudeHref: string; changeFolderHref?: string }) {
   const navigate = useNavigate()
@@ -28,7 +28,7 @@ export function ProjectHeader({ project, facts, claudeHref, changeFolderHref }: 
           project && (
             <>
               <span className="mono-sm cc-head__path" title={project.folder}>{project.folder}</span>
-              {facts && (
+              {facts && !facts.folderMissing && (
                 <a href={claudeHref} className="cc-focus" aria-label={facts.exists ? 'CLAUDE.md, open in Context' : 'Create CLAUDE.md'}>
                   <Tag tone="outline" mono icon={facts.exists ? undefined : 'plus'}>CLAUDE.md</Tag>
                 </a>
