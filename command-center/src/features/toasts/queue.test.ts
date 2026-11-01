@@ -1,0 +1,105 @@
+import { describe, expect, it, vi } from 'vitest'
+import { QUESTION_ID, hasTimer, initialQueue, questionCount, questionText, reduce, shown, undoOf } from './queue.ts'
+import type { QueueAction, QueueState, ToastSpec } from './queue.ts'
+
+const run = (actions: QueueAction[], from: QueueState = initialQueue) => actions.reduce(reduce, from)
+const show = (spec: Partial<ToastSpec> & { text: string }): QueueAction => ({ type: 'show', spec: { tone: 'success', ...spec } })
+const undo = (text = 'Deleted Fix login copy'): QueueAction => show({ text, action: { label: 'Undo', run: () => undefined } })
+const ask = (count: number, respond = () => undefined) => questionCount({ count, project: 'Dashboards', respond })
+
+describe('T04.02 toast queue (Toast.md acceptance criteria)', () => {
+  it('AC 1: an Undo toast has no timer and stays until closed or replaced, however long', () => {
+    const state = run([undo()])
+    expect(shown(state)?.text).toBe('Deleted Fix login copy')
+    expect(hasTimer(shown(state)!)).toBe(false)
+    expect(undoOf(state)).toBe(shown(state))
+    expect(shown(run([{ type: 'close' }], state))).toBeNull()
+    expect(shown(run([show({ text: 'Copied path' })], state))?.text).toBe('Copied path')
+  })
+
+  it('AC 1: the Undo action runs once and closes the toast', () => {
+    const state = run([undo()])
+    const closed = run([{ type: 'action', id: shown(state)!.id }], state)
+    expect(shown(closed)).toBeNull()
+    expect(undoOf(closed)).toBeNull()
+  })
+
+  it('AC 2: Ctrl+Z has an Undo to run only while an Undo toast shows', () => {
+    expect(undoOf(initialQueue)).toBeNull()
+    expect(undoOf(run([show({ text: 'Saved CLAUDE.md' })]))).toBeNull()
+    expect(undoOf(run([show({ text: 'Task added', action: { label: 'View', run: () => undefined } })]))).toBeNull()
+    expect(undoOf(run([undo()]))?.action?.label).toBe('Undo')
+  })
+
+  it('AC 3: the queue does not react to typing, so the Undo toast stays (the text-field check is in ToastRegion.test)', () => {
+    const state = run([undo()])
+    expect(undoOf(state)).not.toBeNull()
+    expect(run([], state)).toBe(state)
+  })
+
+  it('AC 4: a toast without an action has a 5 s timer, one with an action or marked persistent has none', () => {
+    expect(hasTimer(shown(run([show({ text: 'Copied path' })]))!)).toBe(true)
+    expect(hasTimer(shown(run([show({ text: 'Task added', action: { label: 'View', run: () => undefined } })]))!)).toBe(false)
+    expect(hasTimer(shown(run([show({ text: 'Stay', persistent: true })]))!)).toBe(false)
+  })
+
+  it('AC 5: a short toast makes the question toast step aside, and it comes back with the current count', () => {
+    let state = run([ask(1)])
+    expect(shown(state)).toMatchObject({ id: QUESTION_ID, tone: 'warning', text: 'Claude needs an answer in Dashboards', question: true })
+    state = run([undo()], state)
+    expect(shown(state)?.text).toBe('Deleted Fix login copy')
+    state = run([ask(2), { type: 'close', id: shown(state)!.id }], state)
+    expect(shown(state)?.text).toBe('Claude needs answers in 2 tasks')
+  })
+
+  it('AC 6: a question arriving while an Undo toast shows waits; the Undo is not replaced (Q-050)', () => {
+    let state = run([undo(), ask(1)])
+    expect(shown(state)?.text).toBe('Deleted Fix login copy')
+    expect(undoOf(state)).not.toBeNull()
+    state = run([{ type: 'close' }], state)
+    expect(shown(state)?.text).toBe('Claude needs an answer in Dashboards')
+  })
+
+  it('AC 6: a question waits behind a short toast too', () => {
+    const state = run([show({ text: 'Copied path' }), ask(1)])
+    expect(shown(state)?.text).toBe('Copied path')
+  })
+
+  it('AC 7: three questions merge into one toast; after two are answered it names the project', () => {
+    const state = run([ask(3)])
+    expect(shown(state)?.text).toBe('Claude needs answers in 3 tasks')
+    expect(shown(run([ask(1)], state))?.text).toBe('Claude needs an answer in Dashboards')
+    expect(questionText({ count: 1, respond: () => undefined })).toBe('Claude needs an answer')
+  })
+
+  it('AC 7: Respond is the question toast action and runs what the caller gave', () => {
+    const respond = vi.fn()
+    shown(run([ask(3, respond)]))!.action!.run()
+    expect(respond).toHaveBeenCalledOnce()
+  })
+
+  it('AC 8: once the Undo toast is closed or replaced there is nothing to undo', () => {
+    const state = run([undo('Deleted Playground')])
+    expect(undoOf(run([{ type: 'close' }], state))).toBeNull()
+    expect(undoOf(run([show({ text: 'Archived Old Site' })], state))).toBeNull()
+  })
+
+  it('a question toast Juan closed stays away until a new question arrives, and 0 clears it', () => {
+    let state = run([ask(2), { type: 'close' }])
+    expect(shown(state)).toBeNull()
+    expect(shown(run([ask(1)], state))).toBeNull()
+    expect(shown(run([ask(2)], state))).toBeNull()
+    expect(shown(run([ask(3)], state))?.text).toBe('Claude needs answers in 3 tasks')
+    state = run([ask(0), ask(1)], state)
+    expect(shown(state)?.text).toBe('Claude needs an answer in Dashboards')
+    expect(shown(run([ask(0)], state))).toBeNull()
+  })
+
+  it('using the question action closes it; closing a replaced toast by its old id changes nothing', () => {
+    const state = run([ask(1)])
+    expect(shown(run([{ type: 'action', id: QUESTION_ID }], state))).toBeNull()
+    const first = shown(run([show({ text: 'one' })]))!
+    const second = run([show({ text: 'one' }), show({ text: 'two' })])
+    expect(run([{ type: 'close', id: first.id }], second)).toBe(second)
+  })
+})

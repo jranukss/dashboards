@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
-import { MemoryRouter, useLocation } from 'react-router'
+import { MemoryRouter, useLocation, useNavigationType } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { MachineReport } from '../../shared/machine.ts'
 import type { Store } from '../../shared/model.ts'
@@ -47,7 +47,7 @@ vi.stubGlobal(
 )
 
 function Where() {
-  return <p data-testid="where">{useLocation().pathname}</p>
+  return <p data-testid="where" data-how={useNavigationType()}>{useLocation().pathname}</p>
 }
 
 async function open(store: Store, path = '/') {
@@ -132,6 +132,25 @@ describe('SidebarContainer', () => {
     fireEvent.click(screen.getByRole('link', { name: /Alpha/ }))
     expect(screen.getByTestId('where')).toHaveTextContent('/projects/p-a')
     expect(screen.getByRole('link', { name: /Alpha/ })).toHaveAttribute('aria-current', 'page')
+  })
+
+  it('clicking the current page replaces instead of pushing, and another page pushes (BUG-036)', async () => {
+    await open(makeStore([project('p-a', { name: 'Alpha' }), project('p-b', { name: 'Beta' })], []), '/projects/p-a')
+    fireEvent.click(screen.getByRole('link', { name: /Alpha/ }))
+    expect(screen.getByTestId('where')).toHaveAttribute('data-how', 'REPLACE')
+    fireEvent.click(screen.getByRole('link', { name: /Beta/ }))
+    expect(screen.getByTestId('where')).toHaveAttribute('data-how', 'PUSH')
+    expect(screen.getByTestId('where')).toHaveTextContent('/projects/p-b')
+  })
+
+  it('marks no row current on an address that belongs to none (BUG-037)', async () => {
+    await open(makeStore([project('p-a')], []), '/nope')
+    expect(document.querySelector('[aria-current="page"]')).toBeNull()
+  })
+
+  it('marks Home current on / (BUG-037)', async () => {
+    await open(makeStore([project('p-a')], []), '/')
+    expect(screen.getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page')
   })
 
   it('shows the Claude CLI status line, linking to Settings, Machine', async () => {

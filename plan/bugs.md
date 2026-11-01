@@ -376,3 +376,12 @@ Format:
 - Actual: the tag reads "Create CLAUDE.md" and goes to `/projects/p-acme/context`. (`GET /api/projects/p-acme/claude-md` answers `{"exists":false,"folderMissing":true}`, so the page has what it needs.)
 - Evidence: `test-results/qa/T05.02/07-acme-light.png` in the T05.02 worktree
 - Suggested severity: minor (decide with T05.05, which owns the Context tab)
+
+### BUG-041 · On /__ds, a toast closed by keyboard with its opener gone or disabled leaves focus on BODY
+- Found on: T04.02 (QA round 2)
+- Steps: open `/__ds` (dev only); focus "Drawer open"; fire "Deleted task, Undo" (click it from the console so focus stays); Tab twice to the toast's Close; in the console set `Drawer open`.disabled = true; press Enter on Close.
+- Expected: AC 10 and the Scope bullet: focus falls back to `main#cc-main`, else the first `main`.
+- Actual: `document.activeElement` is BODY. The gallery page's `<main>` has no id and no `tabIndex={-1}`, so `focus()` on it does nothing. On `/` (AppLayout, `main#cc-main` with tabindex -1) the same test lands on `MAIN#cc-main` as required.
+- Evidence: observed values above; no screenshot (focus state only)
+- Suggested severity: minor (dev-only page; make the fallback set tabindex -1 on the first `main` before focusing, or give the gallery main `tabIndex={-1}`)
+
