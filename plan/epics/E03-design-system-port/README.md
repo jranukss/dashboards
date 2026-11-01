@@ -30,3 +30,4 @@ The 44 CC design-system components exist as typed React 19 components in `src/ds
 | [T03.14](T03.14-tr006-rows-cards-chat.md) | Port TR-006 fixes: DueRow, MeetingRow, TaskCard, ChatMessage | T03.05, T03.06 | agent | S | yes |
 | [T03.15](T03.15-qa-fixes-combobox-chatpanel.md) | Port fixes from QA: Combobox list is not a tab stop; ChatPanel ignores the Enter that ends an IME composition | — | agent | S | yes |
 | [T03.16](T03.16-tr008-tr009-chatmessage-attentionpanel.md) | Port TR-008 and TR-009: "Your message with code" and no AttentionPanel aside while loading | — | agent | S | yes |
+| [T03.17](T03.17-tr012-tr013-boardcolumn-pageheader.md) | Port TR-012 and TR-013: no lane counts while loading; PageHeader actions before meta in the Tab order | T05.02 | agent | S | yes |

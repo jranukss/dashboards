@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import type { RefObject } from 'react'
 import { onConflict } from '../../data/commands.ts'
 import { cx } from '../../ds/model'
 import { Toast } from '../../ds/molecules/Toast'
@@ -43,6 +44,57 @@ function ToastSlot({ item }: { item: ToastItem }) {
   )
 }
 
+/** An element that can take focus back: still on the page, enabled, visible and outside the toast region. */
+function canTakeFocus(el: HTMLElement | null, region: HTMLElement | null): el is HTMLElement {
+  if (!el || !el.isConnected || region?.contains(el)) return false
+  if ((el as HTMLButtonElement).disabled) return false
+  return !el.closest('[inert], [hidden]')
+}
+
+/**
+ * Toasts never take focus, but Juan can Tab into one. Remember where he came from; when the toast holding
+ * focus leaves the page, put focus back there (else on `main`), unless the action already moved it (QA04.02-01).
+ */
+function useFocusReturn(region: RefObject<HTMLDivElement | null>, toastId: number | undefined) {
+  const opener = useRef<HTMLElement | null>(null)
+  const held = useRef<Element | null>(null)
+
+  useEffect(() => {
+    const node = region.current
+    if (!node) return
+    const onFocusIn = (e: FocusEvent) => {
+      const from = e.relatedTarget
+      if (!(from instanceof Node && node.contains(from))) opener.current = from instanceof HTMLElement ? from : null
+      held.current = e.target as Element
+    }
+    const onFocusOut = () =>
+      queueMicrotask(() => {
+        if (held.current?.isConnected && !node.contains(document.activeElement)) held.current = null
+      })
+    node.addEventListener('focusin', onFocusIn)
+    node.addEventListener('focusout', onFocusOut)
+    return () => {
+      node.removeEventListener('focusin', onFocusIn)
+      node.removeEventListener('focusout', onFocusOut)
+    }
+  }, [region])
+
+  useEffect(() => {
+    const lost = held.current
+    if (!lost || lost.isConnected) return
+    held.current = null
+    const back = opener.current
+    opener.current = null
+    // The store can re-render in the middle of the click handler; look once the action has returned.
+    queueMicrotask(() => {
+      const active = document.activeElement
+      if (active && active !== document.body && active.isConnected) return
+      const target = canTakeFocus(back, region.current) ? back : (document.getElementById('cc-main') ?? document.querySelector<HTMLElement>('main'))
+      target?.focus()
+    })
+  }, [toastId, region])
+}
+
 /**
  * The one toast region of the app (Toast.md, handoff dialogs-and-toasts): bottom centre, or to the left of
  * the drawer while it is open. It also owns the keyboard path (Ctrl+Z runs the showing Undo) and shows the
@@ -50,6 +102,8 @@ function ToastSlot({ item }: { item: ToastItem }) {
  */
 export function ToastRegion({ drawerOpen = false }: { drawerOpen?: boolean }) {
   const item = useShownToast()
+  const region = useRef<HTMLDivElement>(null)
+  useFocusReturn(region, item?.id)
 
   useEffect(() => onConflict(() => toast({ tone: 'info', text: NEWER_DATA })), [])
 
@@ -66,5 +120,5 @@ export function ToastRegion({ drawerOpen = false }: { drawerOpen?: boolean }) {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [])
 
-  return <div className={cx('cc-toast-region', drawerOpen && 'cc-toast-region--drawer')}>{item ? <ToastSlot key={item.id} item={item} /> : null}</div>
+  return <div ref={region} className={cx('cc-toast-region', drawerOpen && 'cc-toast-region--drawer')}>{item ? <ToastSlot key={item.id} item={item} /> : null}</div>
 }

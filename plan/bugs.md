@@ -332,6 +332,7 @@ Format:
 - Actual: the overlay closes and `document.activeElement` is `BODY`. Mouse-only path: a keyboard user cannot click the scrim, and Escape returns focus to the Menu button correctly.
 - Evidence: scripted run, `test-results/qa/T04.01/06-narrow-overlay-open-light-360.png` (overlay open) in the T04.01 worktree
 - Suggested severity: minor (mouse-only; tech lead to confirm against the focus-to-body ruling of 2026-10-21)
+- Status: ticket T04.04 (2026-10-26, tech lead): focus never drops to the body (2026-10-21 rule)
 
 ### BUG-036 · Clicking the sidebar link of the page you are on adds a history entry each time
 - Found on: T04.01 (QA round 1, exploration)
@@ -340,6 +341,7 @@ Format:
 - Actual: `history.length` goes from 3 to 8; Back then needs six presses to leave the page. `SidebarContainer.onClick` calls `navigate(...)` without `replace` when the target equals the current location.
 - Evidence: scripted run (headless Playwright against `dev:fixtures --store default`)
 - Suggested severity: minor
+- Status: ticket T04.04 (2026-10-26, tech lead)
 
 ### BUG-037 · An unknown URL marks "Home" as the current page in the sidebar
 - Found on: T04.01 (QA round 1, exploration)
@@ -348,6 +350,7 @@ Format:
 - Actual: the not-found page shows, and the Home row has `aria-current="page"` and the active highlight. (`/projects/p-missing` correctly marks nothing.)
 - Evidence: `test-results/qa/T04.01/04-notfound-light.png` in the T04.01 worktree
 - Suggested severity: minor
+- Status: ticket T04.04 (2026-10-26, tech lead)
 
 ### BUG-038 · e2e "T03.07 organism sections in dark have no axe violations" failed once under load, passes alone
 - Found on: T02.11 (QA round 1, full `npm run verify`)
@@ -356,3 +359,20 @@ Format:
 - Actual: one run failed, the rerun passed. T02.11 touches no UI, so it is not caused by that change (likely a check taken mid-transition; same family as T01.13).
 - Evidence: `test-results/e2e/ds-organisms-T03-07-organi-4dd5c-dark-have-no-axe-violations-chromium/error-context.md` in the T02.11 worktree
 - Suggested severity: minor
+- Status: merged into T01.14 (2026-10-26, tech lead): AC 6, wait for theme and fonts and emulate reduced motion before dark axe
+
+### BUG-039 · The project board shows live Add task and Archive project buttons, and the lane Add task row, while it is still loading
+- Found on: T05.02 (QA round 1)
+- Steps: open `/projects/p-playground` with the API slowed by 3 s (Playwright `route('**/api/**')` delay); look at the page at 0.7 s.
+- Expected: a loading page offers no actions on a project that is not loaded yet (the title is the placeholder "Project", the tasks are skeletons).
+- Actual: header "Add task" and "Archive project" are enabled and the Pending lane shows its dashed "Add task" row under the skeleton cards. Today they are inert; once T06.01 and T05.07 wire them, they would act on an unknown project.
+- Evidence: `test-results/qa/T05.02/08-loading-light.png` in the T05.02 worktree
+- Suggested severity: minor (fold into T06.01 / T05.07: disable until the project is loaded)
+
+### BUG-040 · A project whose folder is missing still shows the "Create CLAUDE.md" tag
+- Found on: T05.02 (QA round 1)
+- Steps: open `/projects/p-acme` (folder missing, banner shown); look at the tag next to the path; click it.
+- Expected: no offer to create a file in a folder that does not exist (or the tag says why it cannot), since the banner above says to change the folder first.
+- Actual: the tag reads "Create CLAUDE.md" and goes to `/projects/p-acme/context`. (`GET /api/projects/p-acme/claude-md` answers `{"exists":false,"folderMissing":true}`, so the page has what it needs.)
+- Evidence: `test-results/qa/T05.02/07-acme-light.png` in the T05.02 worktree
+- Suggested severity: minor (decide with T05.05, which owns the Context tab)

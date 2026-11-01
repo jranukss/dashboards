@@ -192,8 +192,16 @@ a.cc-side__statusline:hover { color: var(--ink); text-decoration: underline; }
 .cc-side__off { width: 7px; height: 7px; border-radius: var(--radius-full); background: var(--status-pending); }
 .cc-side__archived { padding-left: 4px; }
 
-.cc-head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-4) var(--space-6); }
-.cc-head__main { flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.cc-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--space-6); row-gap: 0; align-items: start; }
+/* TR-013: DOM order is crumb, eyebrow, title, actions, meta so Tab reaches the actions first; the grid keeps them in the right column. */
+.cc-head > :not(.cc-head__actions) { grid-column: 1; min-width: 0; }
+.cc-head > :not(.cc-head__actions):not(:first-child) { margin-top: var(--space-2); }
+.cc-head__main { display: flex; flex-direction: column; gap: var(--space-2); }
+.cc-head__actions { grid-column: 2; grid-row: 1 / span 4; align-self: end; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); }
+@media (max-width: 639px) {
+  .cc-head { grid-template-columns: minmax(0, 1fr); }
+  .cc-head__actions { grid-column: 1; grid-row: auto; order: 1; justify-content: flex-start; margin-top: var(--space-4); }
+}
 .cc-head__crumb { color: var(--muted); }
 .cc-head__crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .cc-head__crumbs li { display: inline-flex; align-items: center; gap: 6px; }
@@ -203,7 +211,6 @@ a.cc-side__statusline:hover { color: var(--ink); text-decoration: underline; }
 .cc-head__title { margin: 0; display: flex; align-items: center; gap: 12px; color: var(--ink); text-wrap: balance; }
 .cc-head__mark { width: 16px; height: 16px; border-radius: 5px; flex: none; }
 .cc-head__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; color: var(--muted); min-width: 0; }
-.cc-head__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 
 .cc-board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(260px, 1fr); gap: var(--space-3); overflow-x: auto; padding-bottom: var(--space-2); }
 .cc-lane { display: flex; flex-direction: column; gap: 10px; min-height: 420px; padding: var(--space-3); border-radius: var(--radius-lg); background: var(--lane); }

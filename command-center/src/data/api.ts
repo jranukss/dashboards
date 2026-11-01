@@ -41,3 +41,10 @@ export async function fetchMachine(): Promise<MachineReport> {
   if (!res.ok) throw new Error(`The server answered ${res.status}`)
   return res.json()
 }
+
+/** `GET /api/projects/:id/claude-md`: whether the project's folder is still here and holds a CLAUDE.md. */
+export async function fetchClaudeMd(projectId: string): Promise<{ exists: boolean; folderMissing: boolean }> {
+  const res = await fetch(`/api/projects/${encodeURIComponent(projectId)}/claude-md`)
+  if (!res.ok) throw new Error(`The server answered ${res.status}`)
+  return res.json()
+}

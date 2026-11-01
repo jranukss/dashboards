@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { store } from '../../../tests/store-builders.ts'
 import { cache } from '../../data/cache.ts'
@@ -194,5 +195,131 @@ describe('T04.02 ToastRegion', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
     await tick(0)
     expect(screen.queryByRole('status')).toBeNull()
+  })
+})
+
+describe('T04.02 focus after a toast leaves (QA04.02-01)', () => {
+  // user-event waits on real timers; the one test that needs the 5 s timer fakes them itself.
+  beforeEach(() => vi.useRealTimers())
+  const user = () => userEvent.setup({ delay: null })
+  const withOpener = (extra?: React.ReactNode) =>
+    render(
+      <>
+        <main id="cc-main" tabIndex={-1}>
+          <input aria-label="Field" />
+          {extra}
+          <button>Opener</button>
+        </main>
+        <ToastRegion />
+      </>,
+    )
+  const opener = () => screen.getByRole('button', { name: 'Opener' })
+  const viewToast = (run = vi.fn()) => act(() => toast({ tone: 'success', text: 'Task added', action: { label: 'View', run } }))
+
+  for (const [name, key] of [['Enter', '{Enter}'], ['Space', ' ']] as const) {
+    it(`focus returns to the opener after Close (${name})`, async () => {
+      const u = user()
+      withOpener()
+      opener().focus()
+      viewToast()
+      await u.tab()
+      await u.tab()
+      expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus()
+      await u.keyboard(key)
+      expect(screen.queryByRole('status')).toBeNull()
+      expect(opener()).toHaveFocus()
+    })
+  }
+
+  it('focus returns to the opener after an action that does not move focus', async () => {
+    const u = user()
+    withOpener()
+    opener().focus()
+    const run = vi.fn()
+    undoToast(run)
+    await u.tab()
+    expect(screen.getByRole('button', { name: 'Undo' })).toHaveFocus()
+    await u.keyboard('{Enter}')
+    expect(run).toHaveBeenCalled()
+    expect(opener()).toHaveFocus()
+  })
+
+  it('focus falls back to main#cc-main when the opener is gone', async () => {
+    const u = user()
+    const { rerender } = render(
+      <>
+        <main id="cc-main" tabIndex={-1}><button>Opener</button></main>
+        <ToastRegion />
+      </>,
+    )
+    opener().focus()
+    viewToast()
+    await u.tab()
+    await u.tab()
+    rerender(
+      <>
+        <main id="cc-main" tabIndex={-1} />
+        <ToastRegion />
+      </>,
+    )
+    await u.keyboard('{Enter}')
+    expect(document.getElementById('cc-main')).toHaveFocus()
+  })
+
+  it('focus falls back to main#cc-main when the opener is disabled', async () => {
+    const u = user()
+    withOpener()
+    opener().focus()
+    viewToast()
+    await u.tab()
+    await u.tab()
+    opener().setAttribute('disabled', '')
+    await u.keyboard('{Enter}')
+    expect(document.getElementById('cc-main')).toHaveFocus()
+  })
+
+  it('replacement while focused returns focus to the opener, not the new toast', async () => {
+    const u = user()
+    withOpener()
+    opener().focus()
+    viewToast()
+    await u.tab()
+    await u.tab()
+    await act(async () => toast({ tone: 'success', text: 'Copied path' }))
+    expect(screen.getByRole('status')).toHaveTextContent('Copied path')
+    expect(opener()).toHaveFocus()
+  })
+
+  it('no focus move when focus is outside the region', async () => {
+    withOpener()
+    const field = screen.getByRole('textbox', { name: 'Field' })
+    field.focus()
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
+    act(() => toast({ tone: 'success', text: 'Copied path' }))
+    await tick(5100)
+    expect(screen.queryByRole('status')).toBeNull()
+    expect(field).toHaveFocus()
+
+    const run = vi.fn()
+    undoToast(run)
+    act(() => toast({ tone: 'success', text: 'Copied path' }))
+    expect(field).toHaveFocus()
+
+    ;(document.activeElement as HTMLElement).blur()
+    undoToast(run)
+    ctrlZ()
+    expect(run).toHaveBeenCalled()
+    expect(document.body).toHaveFocus()
+  })
+
+  it('an action that focuses another element keeps that focus', async () => {
+    const u = user()
+    const other = <button>Elsewhere</button>
+    withOpener(other)
+    opener().focus()
+    viewToast(() => screen.getByRole('button', { name: 'Elsewhere' }).focus())
+    await u.tab()
+    await u.keyboard('{Enter}')
+    expect(screen.getByRole('button', { name: 'Elsewhere' })).toHaveFocus()
   })
 })

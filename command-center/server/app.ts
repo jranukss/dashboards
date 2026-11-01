@@ -21,6 +21,7 @@
  * - GET  /api/events         server-sent events: changes, reload, live, event, replied, heartbeat (server/http/sse.ts, T02.06)
  * - GET  /api/folders/suggestions  folders Claude worked in that are not projects (server/routes/folders.ts, T05.01)
  * - POST /api/folders/check  one folder: usable, used by a project, or never a project
+ * - GET  /api/projects/:id/claude-md  whether the project's folder is here and holds a CLAUDE.md, `{exists, folderMissing}` (server/routes/projects.ts, T05.02)
  * - POST /api/conversations/:taskId/send  a message in a general task's conversation; 202, the reply comes as `replied` (server/routes/conversations.ts, T08.01)
  * - GET  /api/conversations/:taskId  the conversation rebuilt from its transcript, `{messages, transcriptMissing}`
  *
@@ -50,6 +51,7 @@ import type { Classify } from './projects/import.ts'
 import { appFolders } from './host/folders.ts'
 import { conversationRoutes } from './routes/conversations.ts'
 import { folderRoutes } from './routes/folders.ts'
+import { projectRoutes } from './routes/projects.ts'
 import { fileBackend } from './store/backend.ts'
 import { NO_HOOKS, resolveFolders, runCommand } from './store/commands/index.ts'
 import { finalizeAllPending } from './store/pending.ts'
@@ -590,6 +592,8 @@ export function createApp(config: AppConfig): App {
     { method: 'GET', path: '/api/events', handler: async ({ req, res }) => (await sse()).connect(req, res) },
 
     ...folderRoutes(ready),
+
+    ...projectRoutes(opened),
 
     ...conversationRoutes(talking),
 

@@ -78,3 +78,18 @@ for (const colorScheme of ['light', 'dark'] as const) {
     expect((await new AxeBuilder({ page }).include('.cc-toast-region').analyze()).violations).toEqual([])
   })
 }
+
+test('T04.02 keyboard close returns focus', async ({ page }) => {
+  const trigger = page.locator('#ds-toast-queue').getByRole('button', { name: 'Task added, View', exact: true })
+  await trigger.focus()
+  await page.keyboard.press('Enter')
+  await expect(region(page).getByRole('status')).toBeVisible()
+  // The region follows the playground buttons, so Tab goes through them and into the toast from the last one: that is where focus must come back to.
+  const lastButton = page.locator('#ds-toast-queue').getByRole('button', { name: 'Drawer open', exact: true })
+  const close = region(page).getByRole('button', { name: 'Close' })
+  for (let i = 0; i < 80 && !(await close.evaluate((el) => el === document.activeElement)); i++) await page.keyboard.press('Tab')
+  await expect(close).toBeFocused()
+  await page.keyboard.press('Space')
+  await expect(region(page).getByRole('status')).toBeHidden()
+  await expect(lastButton).toBeFocused()
+})

@@ -12,4 +12,6 @@ One status lane of a board: badge, count, task cards and, for Pending, Add task.
 
 **States:** Default, drop target (accent outline and tint), empty, read-only ("Nothing here"), Done with older tasks, loading (two skeleton cards), light and dark.
 
-**Accessibility:** `section` named "Pending, 3 tasks"; Add task is a button named "Add task to ‹project›".
+**Loading (TR-012):** no count is drawn (not even `00`) and the section is named "Pending, loading"; the count appears once the tasks are known.
+
+**Accessibility:** `section` named "Pending, 3 tasks" (or "Pending, loading"); Add task is a button named "Add task to ‹project›".
