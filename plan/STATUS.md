@@ -15,9 +15,9 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 - [T12.02](epics/E12-settings-hooks/T12.02-hooks-spike.md) Spike: how Claude Code runs our hook on Windows · with Juan
 
 ## In progress (senior-engineer)
-- [T05.05](epics/E05-projects/T05.05-claude-md-editor.md) Context tab: the CLAUDE.md editor · ticket/T05.05
 
 ## In code review (code-reviewer)
+- [T05.05](epics/E05-projects/T05.05-claude-md-editor.md) Context tab: the CLAUDE.md editor · ticket/T05.05
 
 ## In QA (qa-engineer)
 
