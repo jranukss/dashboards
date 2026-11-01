@@ -19,12 +19,11 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 
 ## Waiting for Juan
 In review (approve, then the main thread merges `ticket/<id>` into `v1`):
-- [T03.17](epics/E03-design-system-port/T03.17-tr012-tr013-boardcolumn-pageheader.md) Port TR-012 and TR-013: no lane counts while loading; PageHeader actions before meta in the Tab order · ticket/T03.17
 
 Questions and requests:
 - Open questions: none (TQ-001 to TQ-004 answered; TQ-004 A on 2026-10-26).
 - Not sent (ux-designer unreachable; text in `requests.md`): TR-014 (record where focus goes after a toast closes; T04.02 builds option A meanwhile).
-- TR-011, TR-012, TR-013: accepted 2026-10-26; TR-012 and TR-013 are being ported by T03.17.
+- TR-011, TR-012, TR-013: accepted 2026-10-26; ported by T03.17.
 - TR-008, TR-009, TR-010: accepted 2026-10-26 (design system 1793050119-adb8); ported by T03.16 and T03.15.
 - Tickets that need Juan present (mode `with Juan`): T05.04, T09.03, T12.02, T13.03, T13.04, T13.05.
 
@@ -93,7 +92,7 @@ Questions and requests:
 | [T03.14](epics/E03-design-system-port/T03.14-tr006-rows-cards-chat.md) | Port TR-006 fixes: DueRow, MeetingRow, TaskCard, ChatMessage | done | 0 | T03.05, T03.06 | 2026-10-26 |
 | [T03.15](epics/E03-design-system-port/T03.15-qa-fixes-combobox-chatpanel.md) | Port fixes from QA: Combobox list is not a tab stop; ChatPanel ignores the Enter that ends an IME composition | done | 0 | — | 2026-10-26 |
 | [T03.16](epics/E03-design-system-port/T03.16-tr008-tr009-chatmessage-attentionpanel.md) | Port TR-008 and TR-009: "Your message with code" and no AttentionPanel aside while loading | done | 0 | — | 2026-10-26 |
-| [T03.17](epics/E03-design-system-port/T03.17-tr012-tr013-boardcolumn-pageheader.md) | Port TR-012 and TR-013: no lane counts while loading; PageHeader actions before meta in the Tab order | in-qa | 0 | T05.02 | 2026-11-01 |
+| [T03.17](epics/E03-design-system-port/T03.17-tr012-tr013-boardcolumn-pageheader.md) | Port TR-012 and TR-013: no lane counts while loading; PageHeader actions before meta in the Tab order | done | 0 | T05.02 | 2026-11-01 |
 
 ## E04 · App shell, navigation and toasts
 
