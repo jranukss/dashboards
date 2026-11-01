@@ -376,6 +376,7 @@ Format:
 - Actual: the tag reads "Create CLAUDE.md" and goes to `/projects/p-acme/context`. (`GET /api/projects/p-acme/claude-md` answers `{"exists":false,"folderMissing":true}`, so the page has what it needs.)
 - Evidence: `test-results/qa/T05.02/07-acme-light.png` in the T05.02 worktree
 - Suggested severity: minor (decide with T05.05, which owns the Context tab)
+- Fixed in T05.05 (round 1, to confirm by the tech lead): the header shows no CLAUDE.md tag while the folder is missing; the Context card shows the folder error and no Create CLAUDE.md.
 
 ### BUG-041 · On /__ds, a toast closed by keyboard with its opener gone or disabled leaves focus on BODY
 - Found on: T04.02 (QA round 2)
