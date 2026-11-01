@@ -38,15 +38,15 @@ test('T04.05 when the server drops while Undo has focus, focus goes back to wher
     await page.goto(`${run.url}/__ds`)
     const queue = page.locator('#ds-toast-queue')
     await queue.scrollIntoViewIfNeeded()
-    const opener = queue.getByRole('button', { name: 'Deleted task, Undo', exact: true })
-    await opener.focus()
+    await queue.getByRole('button', { name: 'Deleted task, Undo', exact: true }).focus()
     await page.keyboard.press('Enter')
     const undo = page.locator('.cc-toast-region').getByRole('button', { name: 'Undo' })
     for (let i = 0; i < 80 && !(await undo.evaluate((el) => el === document.activeElement)); i++) await page.keyboard.press('Tab')
     await expect(undo).toBeFocused()
     await run.stop()
     await expect(undo).toBeDisabled({ timeout: 30_000 })
-    await expect(opener.or(queue.getByRole('button', { name: 'Drawer open', exact: true }))).toBeFocused()
+    // The region follows the playground buttons, so Tab enters the toast from the last one: that is the opener.
+    await expect(queue.getByRole('button', { name: 'Drawer open', exact: true })).toBeFocused()
   } finally {
     await run.stop().catch(() => {})
   }
