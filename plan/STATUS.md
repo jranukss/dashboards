@@ -10,9 +10,9 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 - [T12.02](epics/E12-settings-hooks/T12.02-hooks-spike.md) Spike: how Claude Code runs our hook on Windows · with Juan
 
 ## In progress (senior-engineer)
-- [T06.02](epics/E06-tasks-boards/T06.02-drag-layer.md) Drag and drop on boards (hard requirement) · ticket/T06.02
 
 ## In code review (code-reviewer)
+- [T06.02](epics/E06-tasks-boards/T06.02-drag-layer.md) Drag and drop on boards (hard requirement) · ticket/T06.02
 
 ## In QA (qa-engineer)
 
@@ -122,7 +122,7 @@ Questions and requests:
 | Ticket | Title | Status | Rounds | Depends on | Updated |
 | --- | --- | --- | --- | --- | --- |
 | [T06.01](epics/E06-tasks-boards/T06.01-add-task-dialog.md) | Add task dialog | todo | 0 | T05.02, T04.02, T04.03 | 2026-10-19 |
-| [T06.02](epics/E06-tasks-boards/T06.02-drag-layer.md) | Drag and drop on boards (hard requirement) | in-progress | 0 | T05.02, T02.04, T03.12, T04.03 | 2026-10-26 |
+| [T06.02](epics/E06-tasks-boards/T06.02-drag-layer.md) | Drag and drop on boards (hard requirement) | in-code-review | 0 | T05.02, T02.04, T03.12, T04.03 | 2026-11-01 |
 | [T06.03](epics/E06-tasks-boards/T06.03-grip-move-menu.md) | Move menu on the card grip | todo | 0 | T06.02, T04.03 | 2026-10-26 |
 | [T06.04](epics/E06-tasks-boards/T06.04-task-drawer-shell.md) | Task drawer: header, title, details and fields | todo | 0 | T06.01, T04.03 | 2026-10-26 |
 | [T06.05](epics/E06-tasks-boards/T06.05-drawer-history-delete.md) | Task drawer: History and Delete task with Undo | todo | 0 | T06.04, T04.03 | 2026-10-19 |
