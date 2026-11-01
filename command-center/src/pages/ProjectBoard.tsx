@@ -1,22 +1,19 @@
 import { useState } from 'react'
-import { useNavigate, useParams } from 'react-router'
+import { useParams } from 'react-router'
 import { useToday } from '../app/today.ts'
 import { useCounts, useLane, useLoaded, useOpenCounts, useProject } from '../data/cache.ts'
 import { useFolderFacts } from '../data/claudeMd.ts'
-import { Button } from '../ds/atoms/Button'
 import { Skeleton } from '../ds/atoms/Skeleton'
-import { Tag } from '../ds/atoms/Tag'
 import { EmptyState } from '../ds/molecules/EmptyState'
 import { StatusBar } from '../ds/molecules/StatusBar'
 import { Tabs } from '../ds/molecules/Tabs'
-import { Banner } from '../ds/organisms/Banner'
 import type { BoardLane } from '../ds/organisms/Board'
-import { PageHeader } from '../ds/organisms/PageHeader'
 import { DragBoard } from '../features/board/DragBoard.tsx'
 import { toast } from '../features/toasts/useToast.ts'
 import { STATUS_LABEL } from '../../shared/status.ts'
 import { boardSummary, cardProps } from './boardCards.ts'
 import { Placeholder } from './Placeholder.tsx'
+import { ProjectHeader } from './ProjectHeader.tsx'
 
 /**
  * A project's board: header, status bar, tabs and the five lanes (product/screens/project-board.md).
@@ -24,10 +21,9 @@ import { Placeholder } from './Placeholder.tsx'
  */
 export function ProjectBoard() {
   const { id = '' } = useParams()
-  const navigate = useNavigate()
   const loaded = useLoaded()
   const project = useProject(id)
-  const facts = useFolderFacts(project?.id)
+  const { facts } = useFolderFacts(project?.id)
   const today = new Date(`${useToday()}T00:00:00`)
   const [showOlder, setShowOlder] = useState(false)
   const scope = { projectId: id }
@@ -55,34 +51,7 @@ export function ProjectBoard() {
 
   return (
     <>
-      {facts?.folderMissing && (
-        <Banner tone="warning" action={<Button size="sm" onClick={() => navigate(context)}>Change folder</Button>}>
-          This project's folder isn't on this machine any more: {project?.folder}.
-        </Banner>
-      )}
-      <PageHeader
-        crumbs={[{ label: 'Home', href: '/' }, { label: 'Projects' }]}
-        title={project?.name ?? 'Project'}
-        color={project?.color}
-        meta={
-          project && (
-            <>
-              <span className="mono-sm cc-head__path" title={project.folder}>{project.folder}</span>
-              {facts && (
-                <a href={context} className="cc-focus" aria-label={facts.exists ? 'CLAUDE.md, open in Context' : 'Create CLAUDE.md'}>
-                  <Tag tone="outline" mono icon={facts.exists ? undefined : 'plus'}>CLAUDE.md</Tag>
-                </a>
-              )}
-            </>
-          )
-        }
-        actions={
-          <>
-            <Button variant="primary" icon="plus">Add task</Button>
-            <Button icon="archive">Archive project</Button>
-          </>
-        }
-      />
+      <ProjectHeader project={project} facts={facts} claudeHref={context} changeFolderHref={context} />
       <div className="flex flex-col gap-2" aria-busy={!ready}>
         {ready ? (
           <>

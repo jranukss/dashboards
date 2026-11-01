@@ -44,8 +44,17 @@ export async function fetchMachine(): Promise<MachineReport> {
   return res.json()
 }
 
-/** `GET /api/projects/:id/claude-md`: whether the project's folder is still here and holds a CLAUDE.md. */
-export async function fetchClaudeMd(projectId: string): Promise<{ exists: boolean; folderMissing: boolean }> {
+/** What `GET /api/projects/:id/claude-md` says: the folder, and the file's text (LF line breaks) with the mtime to send back on save. `readError` is why an existing file can't be edited. */
+export interface ClaudeMdRead {
+  exists: boolean
+  folderMissing: boolean
+  text?: string
+  eol?: 'crlf' | 'lf'
+  mtime?: number
+  readError?: string
+}
+
+export async function fetchClaudeMd(projectId: string): Promise<ClaudeMdRead> {
   const res = await fetch(`/api/projects/${encodeURIComponent(projectId)}/claude-md`)
   if (!res.ok) throw new Error(`The server answered ${res.status}`)
   return res.json()
@@ -83,18 +92,27 @@ export async function pickFolder(): Promise<{ path: string } | { cancelled: true
   return res.json()
 }
 
-/** What `PUT /api/projects/:id/claude-md` answered, or why it didn't (`error` is written for Juan; `reason` is set when the folder can't be used). */
-export type ClaudeMdWrite = { ok: true } | { ok: false; error: string; reason?: FolderReason }
+/**
+ * What `PUT /api/projects/:id/claude-md` answered, or why it didn't (`error` is written for Juan; `reason` is set when the
+ * folder can't be used; `disk` is the file as it is now when it is not the one Juan opened).
+ */
+export type ClaudeMdWrite = { ok: true; mtime: number } | { ok: false; error: string; reason?: FolderReason; disk?: { text: string; mtime: number } }
 
-/** Creates the project's CLAUDE.md from the typed instructions. Never rejects. */
-export async function createClaudeMd(projectId: string, text: string): Promise<ClaudeMdWrite> {
+async function putClaudeMd(projectId: string, payload: { text: string; expectMtime?: number }): Promise<ClaudeMdWrite> {
   let res: Response
   try {
-    res = await fetch(`/api/projects/${encodeURIComponent(projectId)}/claude-md`, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text }) })
+    res = await fetch(`/api/projects/${encodeURIComponent(projectId)}/claude-md`, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) })
   } catch {
     return { ok: false, error: "Command Center's server isn't reachable." }
   }
   const body = await res.json().catch(() => undefined)
-  if (res.ok) return { ok: true }
-  return { ok: false, error: String(body?.error ?? `The server answered ${res.status}.`), ...(isFolderReason(body?.reason) && { reason: body.reason }) }
+  if (res.ok) return { ok: true, mtime: Number(body?.mtime) }
+  const disk = typeof body?.diskText === 'string' && typeof body?.mtime === 'number' ? { text: body.diskText, mtime: body.mtime } : undefined
+  return { ok: false, error: String(body?.error ?? `The server answered ${res.status}.`), ...(isFolderReason(body?.reason) && { reason: body.reason }), ...(disk && { disk }) }
 }
+
+/** Creates the project's CLAUDE.md from the typed instructions; never replaces a file (409 with `disk` instead). Never rejects. */
+export const createClaudeMd = (projectId: string, text: string): Promise<ClaudeMdWrite> => putClaudeMd(projectId, { text })
+
+/** Saves over the CLAUDE.md Juan opened, unless its mtime is no longer `expectMtime` (409 with `disk`). Never rejects. */
+export const overwriteClaudeMd = (projectId: string, text: string, expectMtime: number): Promise<ClaudeMdWrite> => putClaudeMd(projectId, { text, expectMtime })
