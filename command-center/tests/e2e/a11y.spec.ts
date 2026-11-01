@@ -44,6 +44,21 @@ for (const colorScheme of ['light', 'dark'] as const) {
   })
 }
 
+// The Add task dialog, open over Home. The API is refused, so Add task is disabled as it is while the server is down.
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`T06.01 a11y / with the Add task dialog open in ${colorScheme} has no axe violations`, async ({ page }) => {
+    await readyForAxe(page, colorScheme, async () => {
+      await page.route('**/api/**', (r) => r.abort())
+      await page.goto('/')
+    })
+    await page.getByRole('main').getByRole('button', { name: 'Add task' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Add task' })
+    await expect(dialog).toBeVisible()
+    const results = await new AxeBuilder({ page }).analyze()
+    expect(results.violations).toEqual([])
+  })
+}
+
 // TR-005: NavItem and Tabs names start with their visible text; no rule is excluded, label-content-name-mismatch included.
 for (const colorScheme of ['light', 'dark'] as const) {
   test(`T03.11 axe on the NavItem and Tabs gallery sections in ${colorScheme} has no violations`, async ({ page }) => {

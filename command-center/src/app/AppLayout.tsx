@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Outlet } from 'react-router'
 import { AppShell } from '../ds/organisms/AppShell'
+import { AddTaskProvider } from '../features/dialogs/AddTaskProvider.tsx'
 import { NewProjectProvider } from '../features/dialogs/NewProjectProvider.tsx'
 import { ToastRegion } from '../features/toasts/ToastRegion.tsx'
 import { ConnectionBanner } from './ConnectionBanner.tsx'
@@ -20,12 +21,14 @@ export function AppLayout() {
   return (
     <Providers>
       <NewProjectProvider onDone={() => setMenuOpen(false)}>
-        <AppShell banner={<ConnectionBanner />} menuOpen={menuOpen} onMenuToggle={setMenuOpen} sidebar={<SidebarContainer onNavigate={closeMenu} />}>
-          {/* `contents` keeps the wrapper out of the shell's column; it only catches the page's links. */}
-          <div className="contents" onClick={onPageClick}>
-            <Outlet />
-          </div>
-        </AppShell>
+        <AddTaskProvider>
+          <AppShell banner={<ConnectionBanner />} menuOpen={menuOpen} onMenuToggle={setMenuOpen} sidebar={<SidebarContainer onNavigate={closeMenu} />}>
+            {/* `contents` keeps the wrapper out of the shell's column; it only catches the page's links. */}
+            <div className="contents" onClick={onPageClick}>
+              <Outlet />
+            </div>
+          </AppShell>
+        </AddTaskProvider>
       </NewProjectProvider>
       <ToastRegion />
     </Providers>
