@@ -8,6 +8,9 @@ import { TextArea } from '../../ds/atoms/TextArea'
 import { ToastRegion } from './ToastRegion.tsx'
 import { NEWER_DATA, UNDO_REFUSED, questionCount, toast, toastStore } from './useToast.ts'
 
+let canSave = true
+vi.mock('../../data/useCanSave.ts', async (original) => ({ ...(await original<typeof import('../../data/useCanSave.ts')>()), useCanSave: () => canSave }))
+
 /** A fake server: commands answer `status`; the state answers an empty store. */
 let status = 200
 vi.stubGlobal(
@@ -21,6 +24,7 @@ vi.stubGlobal(
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
   status = 200
+  canSave = true
 })
 
 afterEach(() => {
@@ -321,5 +325,28 @@ describe('T04.02 focus after a toast leaves (QA04.02-01)', () => {
     await u.tab()
     await u.keyboard('{Enter}')
     expect(screen.getByRole('button', { name: 'Elsewhere' })).toHaveFocus()
+  })
+})
+
+describe('T04.05 saving actions wait for the server', () => {
+  it('Ctrl+Z sends nothing while useCanSave is false', () => {
+    canSave = false
+    const run = vi.fn()
+    render(<ToastRegion />)
+    undoToast(run)
+    ctrlZ()
+    expect(run).not.toHaveBeenCalled()
+    expect(screen.getByRole('status')).toHaveTextContent('Deleted Fix login copy')
+  })
+
+  it('Ctrl+Z works again once useCanSave is true', () => {
+    canSave = false
+    const run = vi.fn()
+    const { rerender } = render(<ToastRegion />)
+    undoToast(run)
+    canSave = true
+    rerender(<ToastRegion drawerOpen />)
+    ctrlZ()
+    expect(run).toHaveBeenCalledTimes(1)
   })
 })

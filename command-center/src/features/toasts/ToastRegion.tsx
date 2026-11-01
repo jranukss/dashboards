@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { RefObject } from 'react'
 import { onConflict } from '../../data/commands.ts'
+import { useCanSave } from '../../data/useCanSave.ts'
 import { cx } from '../../ds/model'
 import { Toast } from '../../ds/molecules/Toast'
 import { AUTO_CLOSE_MS, hasTimer, undoOf } from './queue.ts'
@@ -103,6 +104,7 @@ function useFocusReturn(region: RefObject<HTMLDivElement | null>, toastId: numbe
 export function ToastRegion({ drawerOpen = false }: { drawerOpen?: boolean }) {
   const item = useShownToast()
   const region = useRef<HTMLDivElement>(null)
+  const canSave = useCanSave()
   useFocusReturn(region, item?.id)
 
   useEffect(() => onConflict(() => toast({ tone: 'info', text: NEWER_DATA })), [])
@@ -110,7 +112,7 @@ export function ToastRegion({ drawerOpen = false }: { drawerOpen?: boolean }) {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key.toLowerCase() !== 'z' || !e.ctrlKey || e.shiftKey || e.altKey || e.metaKey || e.repeat || e.defaultPrevented) return
-      if (isTextField(e.target)) return
+      if (isTextField(e.target) || !canSave) return
       const undo = undoOf(toastStore.getState())
       if (!undo) return
       e.preventDefault()
@@ -118,7 +120,7 @@ export function ToastRegion({ drawerOpen = false }: { drawerOpen?: boolean }) {
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [])
+  }, [canSave])
 
   return <div ref={region} className={cx('cc-toast-region', drawerOpen && 'cc-toast-region--drawer')}>{item ? <ToastSlot key={item.id} item={item} /> : null}</div>
 }
