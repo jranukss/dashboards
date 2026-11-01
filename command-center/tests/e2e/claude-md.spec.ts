@@ -210,7 +210,7 @@ test('T05.05 switching tabs keeps focus on the active tab (AC 9)', async ({ page
     // The Context tab comes next, then the first card.
     await page.keyboard.press('Tab')
     await expect(tabLink(page, /^Context/)).toBeFocused()
-    await expect(page.locator('.cc-card').first()).toBeVisible()
+    await expect(page.locator('.cc-board .cc-task').first()).toBeVisible()
     await page.keyboard.press('Tab')
     await expect(page.locator('.cc-board :focus')).toHaveCount(1)
   }
