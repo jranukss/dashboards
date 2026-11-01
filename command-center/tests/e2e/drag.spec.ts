@@ -12,6 +12,7 @@ import { startFixtureServer } from '../fixture-server.ts'
 // Pending: onboarding, login copy, quarterly onboarding check, staging certificate; In progress: Wire calendar refresh;
 // Waiting: 2; In review: Tidy the README, Update the contributor guide, Check the footer links; Done: 1 recent, 1 older.
 // Every test starts its own server, because a drop writes to the store.
+const RECONCILE = "Reconcile the quarterly onboarding checklist with the support handbook, the staging runbook and the vendor access list before the next release review..............................."
 const CANNOT_SAVE = "Can't save: Command Center's server isn't reachable."
 let run: Awaited<ReturnType<typeof startFixtureServer>>
 let url = ''
@@ -43,10 +44,10 @@ async function centre(target: Locator) {
 }
 
 /** Presses the middle of `source`, moves past the 5 px threshold, then slowly to `at` of `target`, and lets go when `release` is true. */
-async function dragTo(page: Page, source: Locator, target: Locator, at: 'top' | 'bottom' | 'middle', release = true) {
+async function dragTo(page: Page, source: Locator, target: Locator, at: 'top' | 'bottom' | 'below' | 'middle', release = true) {
   const from = await centre(source)
   const { box } = await centre(target)
-  const to = { x: box.x + box.width / 2, y: at === 'top' ? box.y + 6 : at === 'bottom' ? box.y + box.height - 6 : box.y + box.height / 2 }
+  const to = { x: box.x + box.width / 2, y: at === 'top' ? box.y + 6 : at === 'bottom' ? box.y + box.height - 6 : at === 'below' ? box.y + box.height + 90 : box.y + box.height / 2 }
   await page.mouse.move(from.x, from.y)
   await page.mouse.down()
   await page.mouse.move(from.x + 8, from.y + 8, { steps: 4 })
@@ -61,7 +62,7 @@ test('T06.02 @drag reorder with the mouse persists', async ({ page }) => {
   await open(page)
   const pending = lane(page, /^Pending/)
   const before = orders(await storeTasks())
-  expect(await titles(pending)).toEqual(['Write onboarding checklist', 'Fix login copy', 'Reconcile the quarterly onboarding check', 'Renew the staging certificate'])
+  expect(await titles(pending)).toEqual(['Write onboarding checklist', 'Fix login copy', RECONCILE, 'Renew the staging certificate'])
 
   await dragTo(page, card(pending, 'Fix login copy'), card(pending, 'Write onboarding checklist'), 'top', false)
   // Lifted: the overlay copy, the highlighted lane and a dimmed placeholder holding the slot.
@@ -70,7 +71,7 @@ test('T06.02 @drag reorder with the mouse persists', async ({ page }) => {
   await page.screenshot({ path: 'test-results/shots/T06.02-dragging.png' })
   await page.mouse.up()
 
-  await expect.poll(() => titles(pending)).toEqual(['Fix login copy', 'Write onboarding checklist', 'Reconcile the quarterly onboarding check', 'Renew the staging certificate'])
+  await expect.poll(() => titles(pending)).toEqual(['Fix login copy', 'Write onboarding checklist', RECONCILE, 'Renew the staging certificate'])
   await expect(page.locator('.cc-task--dragging')).toHaveCount(0)
   await expect.poll(async () => (await storeTasks()).get('t-login-copy')!.order).toBeLessThan(1024)
   const after = orders(await storeTasks())
@@ -79,17 +80,17 @@ test('T06.02 @drag reorder with the mouse persists', async ({ page }) => {
 
   await page.reload()
   await expect(card(lane(page, /^Pending/), 'Fix login copy')).toBeVisible()
-  expect(await titles(lane(page, /^Pending/))).toEqual(['Fix login copy', 'Write onboarding checklist', 'Reconcile the quarterly onboarding check', 'Renew the staging certificate'])
+  expect(await titles(lane(page, /^Pending/))).toEqual(['Fix login copy', 'Write onboarding checklist', RECONCILE, 'Renew the staging certificate'])
 })
 
 test('T06.02 @drag reorder down and to the bottom of a lane', async ({ page }) => {
   await open(page)
   const pending = lane(page, /^Pending/)
   await dragTo(page, card(pending, 'Write onboarding checklist'), card(pending, 'Renew the staging certificate'), 'bottom')
-  await expect.poll(() => titles(pending)).toEqual(['Fix login copy', 'Reconcile the quarterly onboarding check', 'Renew the staging certificate', 'Write onboarding checklist'])
+  await expect.poll(() => titles(pending)).toEqual(['Fix login copy', RECONCILE, 'Renew the staging certificate', 'Write onboarding checklist'])
   await page.reload()
   await expect(card(lane(page, /^Pending/), 'Fix login copy')).toBeVisible()
-  expect(await titles(lane(page, /^Pending/))).toEqual(['Fix login copy', 'Reconcile the quarterly onboarding check', 'Renew the staging certificate', 'Write onboarding checklist'])
+  expect(await titles(lane(page, /^Pending/))).toEqual(['Fix login copy', RECONCILE, 'Renew the staging certificate', 'Write onboarding checklist'])
 })
 
 test('T06.02 @drag cross-lane between two cards', async ({ page }) => {
@@ -116,7 +117,7 @@ test('T06.02 @drag cross-lane to the top, the bottom and into an empty lane', as
   const review = lane(page, /^In review/)
   await dragTo(page, card(lane(page, /^Pending/), 'Fix login copy'), card(review, 'Tidy the README'), 'top')
   await expect.poll(() => titles(review)).toEqual(['Fix login copy', 'Tidy the README', 'Update the contributor guide', 'Check the footer links'])
-  await dragTo(page, card(lane(page, /^Pending/), 'Write onboarding checklist'), card(review, 'Check the footer links'), 'bottom')
+  await dragTo(page, card(lane(page, /^Pending/), 'Write onboarding checklist'), card(review, 'Check the footer links'), 'below')
   await expect.poll(() => titles(review)).toEqual(['Fix login copy', 'Tidy the README', 'Update the contributor guide', 'Check the footer links', 'Write onboarding checklist'])
   // Waiting is not empty, so empty a lane first: move In progress's only card away, then drop another into it.
   const progress = lane(page, /^In progress/)
@@ -129,9 +130,11 @@ test('T06.02 @drag cross-lane to the top, the bottom and into an empty lane', as
 })
 
 test('T06.02 @drag a card dropped into Done lands above the hidden older tasks', async ({ page }) => {
+  // Wide enough to show all five lanes: the pointer cannot drop outside the window.
+  await page.setViewportSize({ width: 1700, height: 800 })
   await open(page)
   const done = lane(page, /^Done/)
-  await dragTo(page, card(lane(page, /^Pending/), 'Fix login copy'), card(done, 'Draft the release notes'), 'bottom')
+  await dragTo(page, card(lane(page, /^Pending/), 'Fix login copy'), card(done, 'Draft the release notes'), 'below')
   await expect.poll(() => titles(done)).toEqual(['Draft the release notes', 'Fix login copy'])
   await done.getByRole('button', { name: /^Show older/ }).click()
   expect(await titles(done)).toEqual(['Draft the release notes', 'Fix login copy', 'Set up the shared calendar'])
@@ -172,14 +175,14 @@ test('T06.02 @drag keyboard moves within a lane and Escape cancels', async ({ pa
   await page.keyboard.press('ArrowUp')
   await expect(live).toHaveText('Moved to Pending, position 1 of 4.')
   await page.keyboard.press('Space')
-  await expect.poll(() => titles(pending)).toEqual(['Fix login copy', 'Write onboarding checklist', 'Reconcile the quarterly onboarding check', 'Renew the staging certificate'])
+  await expect.poll(() => titles(pending)).toEqual(['Fix login copy', 'Write onboarding checklist', RECONCILE, 'Renew the staging certificate'])
 
   await grip(page, 'Fix login copy').focus()
   await page.keyboard.press('Space')
   await page.keyboard.press('ArrowRight')
   await page.keyboard.press('Escape')
   await expect(live).toHaveText('Cancelled. Fix login copy is back in Pending.')
-  await expect.poll(() => titles(pending)).toEqual(['Fix login copy', 'Write onboarding checklist', 'Reconcile the quarterly onboarding check', 'Renew the staging certificate'])
+  await expect.poll(() => titles(pending)).toEqual(['Fix login copy', 'Write onboarding checklist', RECONCILE, 'Renew the staging certificate'])
   expect((await storeTasks()).get('t-login-copy')!.status).toBe('pending')
 })
 
@@ -191,7 +194,7 @@ test('T06.02 @drag dropping outside every lane cancels', async ({ page }) => {
   await page.mouse.move(2, 2, { steps: 20 })
   await page.mouse.up()
   await expect(page.locator('.cc-task--dragging')).toHaveCount(0)
-  expect(await titles(pending)).toEqual(['Write onboarding checklist', 'Fix login copy', 'Reconcile the quarterly onboarding check', 'Renew the staging certificate'])
+  expect(await titles(pending)).toEqual(['Write onboarding checklist', 'Fix login copy', RECONCILE, 'Renew the staging certificate'])
   expect(orders(await storeTasks())).toEqual(before)
 })
 
@@ -206,7 +209,7 @@ test('T06.02 @drag click without moving starts no drag and moves nothing', async
   await page.mouse.move(at.x + 2, at.y + 2, { steps: 2 })
   await expect(page.locator('.cc-task--dragging')).toHaveCount(0)
   await page.mouse.up()
-  expect(await titles(pending)).toEqual(['Write onboarding checklist', 'Fix login copy', 'Reconcile the quarterly onboarding check', 'Renew the staging certificate'])
+  expect(await titles(pending)).toEqual(['Write onboarding checklist', 'Fix login copy', RECONCILE, 'Renew the staging certificate'])
   expect(orders(await storeTasks())).toEqual(before)
 })
 
@@ -249,7 +252,7 @@ test('T06.02 @drag live update during drag', async ({ page }) => {
 
   await page.mouse.up()
   await expect.poll(() => titles(review)).toEqual(['Wire calendar refresh', 'Tidy the README', 'Update the contributor guide', 'Check the footer links'])
-  await expect.poll(() => titles(lane(page, /^Pending/))).toEqual(['Write onboarding checklist', 'Reconcile the quarterly onboarding check', 'Renew the staging certificate', 'Fix login copy'])
+  await expect.poll(() => titles(lane(page, /^Pending/))).toEqual(['Write onboarding checklist', RECONCILE, 'Renew the staging certificate', 'Fix login copy'])
   await expect(progress).toHaveAccessibleName('In progress, 0 tasks')
 })
 
@@ -258,13 +261,13 @@ test('T06.02 @drag fast repeated drags land every card', async ({ page }) => {
   const pending = lane(page, /^Pending/)
   const review = lane(page, /^In review/)
   await dragTo(page, card(pending, 'Renew the staging certificate'), card(review, 'Tidy the README'), 'top')
-  await dragTo(page, card(pending, 'Reconcile the quarterly onboarding check'), card(review, 'Tidy the README'), 'top')
+  await dragTo(page, card(pending, RECONCILE), card(review, 'Tidy the README'), 'top')
   await dragTo(page, card(pending, 'Fix login copy'), card(pending, 'Write onboarding checklist'), 'top')
-  await expect.poll(() => titles(review)).toEqual(['Renew the staging certificate', 'Reconcile the quarterly onboarding check', 'Tidy the README', 'Update the contributor guide', 'Check the footer links'])
+  await expect.poll(() => titles(review)).toEqual(['Renew the staging certificate', RECONCILE, 'Tidy the README', 'Update the contributor guide', 'Check the footer links'])
   await expect.poll(() => titles(pending)).toEqual(['Fix login copy', 'Write onboarding checklist'])
   await page.reload()
   await expect(card(lane(page, /^Pending/), 'Fix login copy')).toBeVisible()
-  expect(await titles(lane(page, /^In review/))).toEqual(['Renew the staging certificate', 'Reconcile the quarterly onboarding check', 'Tidy the README', 'Update the contributor guide', 'Check the footer links'])
+  expect(await titles(lane(page, /^In review/))).toEqual(['Renew the staging certificate', RECONCILE, 'Tidy the README', 'Update the contributor guide', 'Check the footer links'])
   expect(await titles(lane(page, /^Pending/))).toEqual(['Fix login copy', 'Write onboarding checklist'])
 })
 
@@ -284,21 +287,21 @@ test('T06.02 @drag no drag while the server is unreachable, drag again once it i
   await dragTo(page, card(pending, 'Fix login copy'), card(pending, 'Write onboarding checklist'), 'top', false)
   await expect(page.locator('.cc-task--dragging')).toHaveCount(0)
   await page.mouse.up()
-  expect(await titles(pending)).toEqual(['Write onboarding checklist', 'Fix login copy', 'Reconcile the quarterly onboarding check', 'Renew the staging certificate'])
+  expect(await titles(pending)).toEqual(['Write onboarding checklist', 'Fix login copy', RECONCILE, 'Renew the staging certificate'])
   // Keyboard: Space on the grip picks nothing up.
   await grip(page, 'Fix login copy').focus()
   await page.keyboard.press('Space')
   await page.keyboard.press('ArrowRight')
   await expect(page.locator('.cc-task--dragging')).toHaveCount(0)
   await page.keyboard.press('Space')
-  expect(await titles(pending)).toEqual(['Write onboarding checklist', 'Fix login copy', 'Reconcile the quarterly onboarding check', 'Renew the staging certificate'])
+  expect(await titles(pending)).toEqual(['Write onboarding checklist', 'Fix login copy', RECONCILE, 'Renew the staging certificate'])
   expect(requests).toEqual([])
 
   run = await startFixtureServer('default', port)
   await expect(page.getByRole('alert')).toHaveCount(0, { timeout: 30_000 })
   await expect(grip(page, 'Fix login copy')).not.toHaveAttribute('title', CANNOT_SAVE)
   await dragTo(page, card(pending, 'Fix login copy'), card(pending, 'Write onboarding checklist'), 'top')
-  await expect.poll(() => titles(pending)).toEqual(['Fix login copy', 'Write onboarding checklist', 'Reconcile the quarterly onboarding check', 'Renew the staging certificate'])
+  await expect.poll(() => titles(pending)).toEqual(['Fix login copy', 'Write onboarding checklist', RECONCILE, 'Renew the staging certificate'])
   expect(requests.length).toBe(1)
 })
 
@@ -346,7 +349,7 @@ test.describe('touch', () => {
     await expect(page.locator('.cc-task--dragging')).toHaveCount(0)
     await release()
     await expect.poll(() => board.evaluate((el) => el.scrollLeft)).toBeGreaterThan(before)
-    expect(await titles(pending)).toEqual(['Write onboarding checklist', 'Fix login copy', 'Reconcile the quarterly onboarding check', 'Renew the staging certificate'])
+    expect(await titles(pending)).toEqual(['Write onboarding checklist', 'Fix login copy', RECONCILE, 'Renew the staging certificate'])
     await board.evaluate((el) => el.scrollTo({ left: 0 }))
 
     // Hold 200 ms, then move: the card is lifted and lands above the first card.
@@ -355,7 +358,7 @@ test.describe('touch', () => {
     const let_go = await finger(page, { x: at.x, y: at.y }, { x: first.x, y: first.box.y + 6 }, 300, 12, 20)
     await expect(page.locator('.cc-task--dragging')).toHaveCount(1)
     await let_go()
-    await expect.poll(() => titles(pending)).toEqual(['Fix login copy', 'Write onboarding checklist', 'Reconcile the quarterly onboarding check', 'Renew the staging certificate'])
+    await expect.poll(() => titles(pending)).toEqual(['Fix login copy', 'Write onboarding checklist', RECONCILE, 'Renew the staging certificate'])
     expect((await storeTasks()).get('t-login-copy')!.order).toBeLessThan(1024)
   })
 })

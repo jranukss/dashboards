@@ -43,6 +43,12 @@ interface Drag {
 /** Cards do not slide aside: the layout itself moves, one step at a time, and the dragged card's slot is its placeholder. */
 const noShift: SortingStrategy = () => null
 
+/**
+ * Only the board itself scrolls while a card is held. The card's overlay can hang below the window while the pointer is
+ * inside it, and scrolling the page for that shifts every measured slot (the page then snaps back, the drop finds nothing).
+ */
+const scrollsSideways = (el: Element) => el.scrollWidth > el.clientWidth
+
 const DRAG_INSTRUCTIONS = 'To move a task, focus its grip and press Space. Arrow keys move it within and between lanes. Press Space again to drop it, or Escape to cancel.'
 
 const layoutOf = (columns: BoardLane[]): Layout =>
@@ -83,7 +89,8 @@ function SortableCard({ task, status, readOnly, canSave, onOpenTask, onTaskActio
   return (
     <div
       ref={ref}
-      className={cx(isDragging && 'opacity-45')}
+      // A filter, not `opacity`: the dimmed slot is a placeholder, not content, and axe would count opacity against the text's contrast.
+      className={cx(isDragging && '[filter:opacity(.45)]')}
       onMouseDown={draggable ? listenerOf<MouseEventHandler>(listeners, 'onMouseDown') : undefined}
       onTouchStart={draggable ? listenerOf<TouchEventHandler>(listeners, 'onTouchStart') : undefined}
     >
@@ -133,6 +140,11 @@ export function DragBoard({ scope, columns, onOpenTask, onTaskAction, onMoved, o
   const hopped = useRef(false)
   // What the live region said last while the card moved, and what it says when the drag ends (the handlers run before the announcements).
   const spoken = useRef({ over: '', end: '' })
+
+  // Where the pointer is while a card is held (null for the keyboard).
+  const pointerY = useRef<number | null>(null)
+  // The card the held one is over. dnd-kit reports a change of card only, so moving within it is followed from the pointer.
+  const overNow = useRef<{ id: string | number; rect: { top: number; height: number } } | null>(null)
 
   const hold = (next: Drag | null) => {
     dragRef.current = next
@@ -184,27 +196,27 @@ export function DragBoard({ scope, columns, onOpenTask, onTaskAction, onMoved, o
   )
 
   const reset = () => {
+    pointerY.current = null
+    overNow.current = null
     lastOver.current = null
     hopped.current = false
   }
 
-  const onDragStart = ({ active }: DragStartEvent) => {
+  const onDragStart = ({ active, activatorEvent }: DragStartEvent) => {
     reset()
+    if (!(activatorEvent instanceof KeyboardEvent)) pointerY.current = (activatorEvent instanceof TouchEvent ? activatorEvent.touches[0] : (activatorEvent as MouseEvent))?.clientY ?? null
     const layout = layoutOf(props.current.columns)
     const id = String(active.id)
     const from = laneOf(layout, id)
     if (from) hold({ id, from, index: layout[from]!.indexOf(id), start: layout, layout })
   }
 
-  const onDragOver = ({ active, over }: DragOverEvent) => {
+  /** Puts the held card where the pointer (or the keyboard's box) says, relative to the card it is over. */
+  const settle = (over: { id: string | number; rect: { top: number; height: number } }, boxTop: number | undefined) => {
     const d = dragRef.current
     if (!d) return
-    // Over nothing: the card goes back to its slot, so dropping there cancels.
-    if (!over) {
-      if (!hopped.current) hold({ ...d, layout: d.start })
-      return
-    }
-    const below = !!active.rect.current.translated && active.rect.current.translated.top > over.rect.top + over.rect.height / 2
+    const y = pointerY.current ?? boxTop
+    const below = y !== undefined && y > over.rect.top + over.rect.height / 2
     const from = laneOf(d.layout, d.id)
     const to = isLaneDropId(over.id) ? laneOfDropId(over.id) : laneOf(d.layout, String(over.id))
     // At most one lane change per frame, so a card can never bounce between two lanes.
@@ -214,6 +226,34 @@ export function DragBoard({ scope, columns, onOpenTask, onTaskAction, onMoved, o
     if (from !== to) hopped.current = true
     hold({ ...d, layout })
   }
+
+  const onDragOver = ({ active, over }: DragOverEvent) => {
+    const d = dragRef.current
+    if (!d) return
+    overNow.current = over ? { id: over.id, rect: { top: over.rect.top, height: over.rect.height } } : null
+    // Over nothing: the card goes back to its slot, so dropping there cancels.
+    if (!over) {
+      if (!hopped.current) hold({ ...d, layout: d.start })
+      return
+    }
+    settle(over, active.rect.current.translated?.top)
+  }
+
+  const holding = drag !== null
+  useEffect(() => {
+    if (!holding) return
+    const follow = (event: MouseEvent | TouchEvent) => {
+      if (pointerY.current === null) return
+      pointerY.current = ('touches' in event ? event.touches[0] : event)?.clientY ?? pointerY.current
+      if (overNow.current && !isLaneDropId(overNow.current.id)) settle(overNow.current, undefined)
+    }
+    document.addEventListener('mousemove', follow)
+    document.addEventListener('touchmove', follow)
+    return () => {
+      document.removeEventListener('mousemove', follow)
+      document.removeEventListener('touchmove', follow)
+    }
+  }, [holding])
 
   const onDragEnd = ({ over }: DragEndEvent) => {
     const d = dragRef.current
@@ -253,8 +293,9 @@ export function DragBoard({ scope, columns, onOpenTask, onTaskAction, onMoved, o
   const where = (id: string | number) => (dragRef.current ? positionOf(dragRef.current.layout, String(id)) : undefined)
   const announcements: Announcements = {
     onDragStart: ({ active }) => {
-      spoken.current.over = ''
       const at = where(active.id)
+      // The first onDragOver repeats the pick-up position; it must not replace "Picked up".
+      spoken.current.over = at ? `Moved to ${STATUS_LABEL[at.status]}, position ${at.position} of ${at.total}.` : ''
       return `Picked up ${title(active.id)}.${at ? ` Position ${at.position} of ${at.total} in ${STATUS_LABEL[at.status]}.` : ''}`
     },
     onDragOver: ({ active }) => {
@@ -275,6 +316,7 @@ export function DragBoard({ scope, columns, onOpenTask, onTaskAction, onMoved, o
     <DndContext
       sensors={sensors}
       collisionDetection={collisionDetection}
+      autoScroll={{ canScroll: scrollsSideways }}
       accessibility={{ announcements, screenReaderInstructions: { draggable: DRAG_INSTRUCTIONS } }}
       onDragStart={onDragStart}
       onDragOver={onDragOver}

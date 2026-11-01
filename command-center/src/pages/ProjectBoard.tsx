@@ -13,6 +13,8 @@ import { Banner } from '../ds/organisms/Banner'
 import type { BoardLane } from '../ds/organisms/Board'
 import { PageHeader } from '../ds/organisms/PageHeader'
 import { DragBoard } from '../features/board/DragBoard.tsx'
+import { toast } from '../features/toasts/useToast.ts'
+import { STATUS_LABEL } from '../../shared/status.ts'
 import { boardSummary, cardProps } from './boardCards.ts'
 import { Placeholder } from './Placeholder.tsx'
 
@@ -106,6 +108,7 @@ export function ProjectBoard() {
         <DragBoard
           scope={scope}
           columns={columns}
+          onMoved={(task, status) => toast({ tone: 'info', text: `Moved “${task.title}” to ${STATUS_LABEL[status]}` })}
           readOnly={project?.closedAt !== undefined}
           loading={!ready}
           // The lane headers would read 00 while the cards are still skeletons (Tailwind turns a bare _ into a space, hence the escapes).
