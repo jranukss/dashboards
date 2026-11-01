@@ -1,4 +1,4 @@
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import type { Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
@@ -27,6 +27,8 @@ afterEach(async () => {
   rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 })
 })
 
+const CRLF = String.fromCharCode(13, 10)
+
 const project = (id: string, folder: string): Project => ({ id, name: id, color: 'cobalt', folder, createdAt: 1, rev: 1 })
 
 async function start(projects: Project[]) {
@@ -40,10 +42,16 @@ async function start(projects: Project[]) {
   await new Promise<void>((resolve) => server!.listen(0, '127.0.0.1', resolve))
   holder.port = (server.address() as AddressInfo).port
   const origin = `http://127.0.0.1:${holder.port}`
-  return async (id: string) => {
+  const get = async (id: string) => {
     const res = await fetch(`${origin}/api/projects/${id}/claude-md`, { headers: { origin } })
     return { status: res.status, body: await res.json() }
   }
+  return Object.assign(get, {
+    put: async (id: string, body: unknown) => {
+      const res = await fetch(`${origin}/api/projects/${id}/claude-md`, { method: 'PUT', headers: { origin, 'content-type': 'application/json' }, body: JSON.stringify(body) })
+      return { status: res.status, body: await res.json() }
+    },
+  })
 }
 
 describe('GET /api/projects/:id/claude-md', () => {
@@ -72,5 +80,52 @@ describe('GET /api/projects/:id/claude-md', () => {
     await start([])
     const res = await fetch(`http://127.0.0.1:${(server!.address() as AddressInfo).port}/api/projects/x/claude-md`, { headers: { origin: 'http://evil.example' } })
     expect(res.status).toBe(403)
+  })
+})
+
+describe('PUT /api/projects/:id/claude-md', () => {
+  const work = (name: string) => {
+    const dir = path.join(root, 'work', name)
+    mkdirSync(dir, { recursive: true })
+    return dir
+  }
+
+  it('T05.03 PUT writes the text as given and answers ok', async () => {
+    const dir = work('Fresh')
+    const api = await start([project('fresh', dir)])
+    const text = ['Be brief.', 'Two.'].join(CRLF)
+    expect(await api.put('fresh', { text })).toEqual({ status: 200, body: { ok: true } })
+    expect(readFileSync(path.join(dir, 'CLAUDE.md'), 'utf8')).toBe(text)
+    expect(await api('fresh')).toEqual({ status: 200, body: { exists: true, folderMissing: false } })
+  })
+
+  it('T05.03 PUT answers 409 for an existing CLAUDE.md and leaves it unchanged (negative)', async () => {
+    const dir = work('Has')
+    writeFileSync(path.join(dir, 'CLAUDE.md'), 'mine' + CRLF)
+    const api = await start([project('has', dir)])
+    expect(await api.put('has', { text: 'other' })).toEqual({ status: 409, body: { error: 'The folder already has a CLAUDE.md.' } })
+    expect(readFileSync(path.join(dir, 'CLAUDE.md'))).toEqual(Buffer.from('mine' + CRLF))
+  })
+
+  it('T05.03 PUT refuses a text that is not a string, or is over 1 MB, and accepts exactly 1,000,000 bytes (negative)', async () => {
+    const dir = work('Limits')
+    const api = await start([project('limits', dir)])
+    const error = { error: 'The instructions must be text of up to 1 MB.' }
+    expect(await api.put('limits', { text: 5 })).toEqual({ status: 400, body: error })
+    expect(await api.put('limits', {})).toEqual({ status: 400, body: error })
+    // 333,334 three-byte characters are 1,000,002 bytes: the byte count is what counts, not the length.
+    expect(await api.put('limits', { text: '日'.repeat(333_334) })).toEqual({ status: 400, body: error })
+    expect(await api.put('limits', { text: 'a'.repeat(1_000_001) })).toEqual({ status: 400, body: error })
+    expect(existsSync(path.join(dir, 'CLAUDE.md'))).toBe(false)
+    expect((await api.put('limits', { text: 'a'.repeat(1_000_000) })).status).toBe(200)
+  })
+
+  it('T05.03 PUT answers 404 for an unknown project and 422 with the reason when the folder is gone; nothing is written (negative)', async () => {
+    const gone = path.join(root, 'work', 'Gone')
+    const api = await start([project('gone', gone)])
+    expect(await api.put('nobody', { text: 'x' })).toEqual({ status: 404, body: { error: 'That project is not here any more.' } })
+    expect(await api.put('gone', { text: 'x' })).toEqual({ status: 422, body: { error: "The project's folder can't be used.", reason: 'missing' } })
+    expect(existsSync(gone)).toBe(false)
+    expect(readdirSync(root).sort()).toEqual(['data'])
   })
 })

@@ -20,8 +20,10 @@
  * - POST /api/command/parse  command bar text → one proposed action, `{text, currentProjectId?}` (server/command/, T11.01)
  * - GET  /api/events         server-sent events: changes, reload, live, event, replied, heartbeat (server/http/sse.ts, T02.06)
  * - GET  /api/folders/suggestions  folders Claude worked in that are not projects (server/routes/folders.ts, T05.01)
- * - POST /api/folders/check  one folder: usable, used by a project, or never a project
+ * - POST /api/folders/check  one folder: usable (with `claudeMd`), used by a project, or never a project
+ * - POST /api/folders/pick   Browse: `{path}`, `{cancelled: true}`, or an error; `CC_FOLDER_PICK_RESULT` stands in until T05.04 (T05.03)
  * - GET  /api/projects/:id/claude-md  whether the project's folder is here and holds a CLAUDE.md, `{exists, folderMissing}` (server/routes/projects.ts, T05.02)
+ * - PUT  /api/projects/:id/claude-md  create the project's CLAUDE.md from `{text}`; never replaces one (T05.03)
  * - POST /api/conversations/:taskId/send  a message in a general task's conversation; 202, the reply comes as `replied` (server/routes/conversations.ts, T08.01)
  * - GET  /api/conversations/:taskId  the conversation rebuilt from its transcript, `{messages, transcriptMissing}`
  *
@@ -591,7 +593,7 @@ export function createApp(config: AppConfig): App {
 
     { method: 'GET', path: '/api/events', handler: async ({ req, res }) => (await sse()).connect(req, res) },
 
-    ...folderRoutes(ready),
+    ...folderRoutes(ready, config.env),
 
     ...projectRoutes(opened),
 
