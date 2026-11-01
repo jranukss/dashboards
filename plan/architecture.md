@@ -120,10 +120,10 @@ All under `/api`. Every request passes the guard (§8).
 | `GET /api/events` | SSE stream: `changes {records, deleted, rev}`, `live {taskId, …}`, `reload`, `toast-worthy events` (question, finished, replied, filed) | Heartbeat every 15 s; client reconnects and refetches state |
 | `POST /api/commands` | `{ type, payload, expect }` → `200 {rev, changed}` or `409 {current}` | Typed commands in `shared/commands.ts` (§4.1) |
 | `GET /api/machine`, `POST /api/machine/check` | Machine report (R-OS-5, R-OS-6), Check again | |
-| `POST /api/folders/check` | resolveFolder result and reason (R-OS-10, R-OS-11, R-PROJ-2) | Used on blur in New project and Change folder |
+| `POST /api/folders/check` | resolveFolder result and reason (R-OS-10, R-OS-11, R-PROJ-2); the plain ok answer also says `claudeMd: boolean` | Used on blur in New project and Change folder |
 | `GET /api/folders/suggestions` | Folders Claude worked in that are not projects | |
-| `POST /api/folders/pick` | Native folder dialog (ADR-008) | Returns `{path}` or `{cancelled}` |
-| `GET/PUT /api/projects/:id/claude-md` | Read `{text, eol, mtime, exists}`; write with `expectMtime` (409 when changed) | R-PROJ-6 |
+| `POST /api/folders/pick` | Native folder dialog (ADR-008) | Returns `{path}` or `{cancelled}`; `CC_FOLDER_PICK_RESULT` stands in for the dialog in tests (T05.03) |
+| `GET/PUT /api/projects/:id/claude-md` | Read `{text, eol, mtime, exists}`; PUT without `expectMtime` creates only (`wx`, 409 when the file exists; T05.03), with `expectMtime` overwrites (409 when changed; T05.05) | R-PROJ-6, R-OS-61 |
 | `POST /api/open` | `{target: 'folder' \| 'conversation' \| 'copy' \| 'terminal', taskId?, projectId?}` | Deep links and opener (ADR-007) |
 | `POST /api/claude/start` | Start in Claude, desktop or background (R-CL-1 to R-CL-6, R-CL-40) | |
 | `POST /api/claude/reply`, `/stop`, `/retry` | Background reply (R-CL-30), Stop (R-CL-34), Try again (R-CL-5) | |
@@ -279,7 +279,7 @@ All under `/api`. Every request passes the guard (§8).
   - Every folder from the page or the data goes through `resolveFolder` (R-OS-10).
   - CLAUDE.md writes are limited to `<validated folder>/CLAUDE.md` (R-OS-61).
   - Data writes stay under `data/`.
-  - There is no endpoint that reads or writes an arbitrary path. `folders/check` returns only a reason and the canonical path.
+  - There is no endpoint that reads or writes an arbitrary path. `folders/check` returns only a reason, the canonical path and whether a CLAUDE.md exists there.
 - **Processes:** argument arrays only. The deep-link prompt is URL-encoded. No shell strings anywhere except the documented `cmd.exe /c start "" cmd.exe /k <argv…>` fallback, where every argument is quoted by `host/terminal.ts` and tested.
 - **Secrets:** the hook token lives in `data/hooks/config.json`, never in Claude's settings file. No API keys exist (the CLI's own login is used).
 

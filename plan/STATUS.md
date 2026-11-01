@@ -1,11 +1,10 @@
 # Status
 
-2026-11-01 · 102 tickets in 13 epics · todo 42 · in-progress 1 · in-code-review 1 · in-qa 0 · in-review 0 · blocked 0 · done 58 · open bugs 0
+2026-11-01 · 103 tickets in 13 epics · todo 42 · in-progress 1 · in-code-review 0 · in-qa 1 · in-review 0 · blocked 0 · done 59 · open bugs 0
 
 Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done. Rules in `README.md`. The ticket files are the source of truth; rebuild this file from their `status:` lines when they disagree. **Only the tech lead edits the header, Next up and Bugs; other roles change only their own ticket's lines** (README, "STATUS.md has one writer for counts").
 
 ## Next up (dependencies all done)
-- [T05.05](epics/E05-projects/T05.05-claude-md-editor.md) Context tab: the CLAUDE.md editor
 - [T06.01](epics/E06-tasks-boards/T06.01-add-task-dialog.md) Add task dialog
 - [T09.03](epics/E09-home/T09.03-calendar-spike.md) Spike: the calendar call, its flags, speed and cost · with Juan
 - [T10.01](epics/E10-weekly-sync/T10.01-weekly-page-and-cycle.md) Weekly sync notes page and the week cycle
@@ -24,7 +23,7 @@ In review (approve, then the main thread merges `ticket/<id>` into `v1`):
 
 Questions and requests:
 - Open questions: none (TQ-001 to TQ-004 answered; TQ-004 A on 2026-10-26).
-- Not sent (ux-designer unreachable; text in `requests.md`): TR-014 (record where focus goes after a toast closes; T04.02 builds option A meanwhile).
+- Not sent (ux-designer unreachable; text in `requests.md`): TR-014 (record where focus goes after a toast closes; T04.02 builds option A meanwhile), TR-015 (Toast action disabled while unreachable; T04.05 built A), TR-016 (two New project messages and the suggestions list; T05.03 builds A).
 - TR-011, TR-012, TR-013: accepted 2026-10-26; ported by T03.17.
 - TR-008, TR-009, TR-010: accepted 2026-10-26 (design system 1793050119-adb8); ported by T03.16 and T03.15.
 - Tickets that need Juan present (mode `with Juan`): T05.04, T09.03, T12.02, T13.03, T13.04, T13.05.
@@ -112,9 +111,9 @@ Questions and requests:
 | --- | --- | --- | --- | --- | --- |
 | [T05.01](epics/E05-projects/T05.01-project-import.md) | Import projects from the folders Claude has worked in | done | 1 | T02.05, T01.07 | 2026-10-26 |
 | [T05.02](epics/E05-projects/T05.02-project-board-page.md) | Project board page (without drag yet) | done | 0 | T04.01, T03.08, T05.01 | 2026-10-27 |
-| [T05.03](epics/E05-projects/T05.03-new-project-dialog.md) | New project dialog | blocked | 0 | T05.01, T05.09, T04.02, T03.10, T04.03 | 2026-11-01 |
-| [T05.04](epics/E05-projects/T05.04-native-folder-picker.md) | Native Windows folder dialog for Browse | todo | 0 | T05.03 | 2026-10-19 |
-| [T05.05](epics/E05-projects/T05.05-claude-md-editor.md) | Context tab: the CLAUDE.md editor | todo | 0 | T05.02, T04.02, T04.03 | 2026-10-19 |
+| [T05.03](epics/E05-projects/T05.03-new-project-dialog.md) | New project dialog | in-progress | 0 | T05.01, T05.09, T04.02, T03.10, T04.03 | 2026-11-01 |
+| [T05.04](epics/E05-projects/T05.04-native-folder-picker.md) | Native Windows folder dialog for Browse | todo | 0 | T05.03 | 2026-11-01 |
+| [T05.05](epics/E05-projects/T05.05-claude-md-editor.md) | Context tab: the CLAUDE.md editor | todo | 0 | T05.02, T04.02, T04.03, T05.03 | 2026-11-01 |
 | [T05.06](epics/E05-projects/T05.06-context-side-cards.md) | Context tab: Folder, Project and Background runs cards | todo | 0 | T05.05, T01.06, T04.03 | 2026-10-19 |
 | [T05.07](epics/E05-projects/T05.07-archive-unarchive.md) | Archive and unarchive a project | todo | 0 | T05.06, T04.03 | 2026-10-26 |
 | [T05.08](epics/E05-projects/T05.08-delete-project.md) | Delete a project with Undo | todo | 0 | T05.06, T04.03 | 2026-10-19 |
@@ -131,6 +130,7 @@ Questions and requests:
 | [T06.05](epics/E06-tasks-boards/T06.05-drawer-history-delete.md) | Task drawer: History and Delete task with Undo | todo | 0 | T06.04, T04.03 | 2026-10-19 |
 | [T06.06](epics/E06-tasks-boards/T06.06-general-tasks-page.md) | General tasks page | todo | 0 | T06.02, T06.04, T04.03 | 2026-10-26 |
 | [T06.07](epics/E06-tasks-boards/T06.07-due-dates-page.md) | Due dates page | todo | 0 | T06.04, T02.07 | 2026-10-19 |
+| [T06.08](epics/E06-tasks-boards/T06.08-vertical-autoscroll.md) | Page scrolls up and down while dragging a card | todo | 0 | T06.02 | 2026-11-01 |
 
 ## E07 · Claude sessions: start, follow, respond (the core)
 
@@ -160,7 +160,7 @@ Questions and requests:
 
 | Ticket | Title | Status | Rounds | Depends on | Updated |
 | --- | --- | --- | --- | --- | --- |
-| [T09.01](epics/E09-home/T09.01-home-layout-and-counts.md) | Home: header, stat tiles and project cards | todo | 0 | T04.01, T02.07, T03.07, T06.01 | 2026-10-19 |
+| [T09.01](epics/E09-home/T09.01-home-layout-and-counts.md) | Home: header, stat tiles and project cards | todo | 0 | T04.01, T02.07, T03.07, T06.01, T05.03 | 2026-10-19 |
 | [T09.02](epics/E09-home/T09.02-waiting-and-working-panels.md) | Home: Waiting for you and Claude is working on | todo | 0 | T09.01, T07.06, T07.08 | 2026-10-19 |
 | [T09.03](epics/E09-home/T09.03-calendar-spike.md) | Spike: the calendar call, its flags, speed and cost | todo | 0 | T01.08 | 2026-10-19 |
 | [T09.04](epics/E09-home/T09.04-calendar-backend.md) | Calendar backend: cache, refresh and states | todo | 0 | T09.03, T02.06 | 2026-10-19 |

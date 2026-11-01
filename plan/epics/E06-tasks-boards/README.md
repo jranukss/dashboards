@@ -8,6 +8,7 @@ Tasks are added through one dialog, moved by drag and drop (mouse, touch, keyboa
 ## What Juan can verify when it is done
 - Add task from any page; the card lands at the bottom of Pending.
 - Drag a card to reorder and to another lane between two cards; reload: it stays.
+- In a short window, hold a dragged card near the top or bottom edge: the page scrolls and the drop lands where aimed.
 - Click a grip: the Move menu moves the card without dragging.
 - Open a card: the drawer edits title, details, status, project, due date and priority; Delete task has Undo.
 - General tasks shows three lanes; Due dates groups tasks Overdue to Later.
@@ -23,3 +24,4 @@ Tasks are added through one dialog, moved by drag and drop (mouse, touch, keyboa
 | [T06.05](T06.05-drawer-history-delete.md) | Task drawer: History and Delete task with Undo | T06.04 | agent | S | no |
 | [T06.06](T06.06-general-tasks-page.md) | General tasks page | T06.02, T06.04 | agent | S | yes |
 | [T06.07](T06.07-due-dates-page.md) | Due dates page | T06.04, T02.07 | agent | M | yes |
+| [T06.08](T06.08-vertical-autoscroll.md) | Page scrolls up and down while dragging a card | T06.02 | agent | S | no (T06.03 also edits DragBoard.tsx) |
