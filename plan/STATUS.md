@@ -1,6 +1,6 @@
 # Status
 
-2026-11-01 · 102 tickets in 13 epics · todo 42 · in-progress 2 · in-code-review 0 · in-qa 0 · in-review 0 · blocked 0 · done 58 · open bugs 0
+2026-11-01 · 102 tickets in 13 epics · todo 42 · in-progress 1 · in-code-review 1 · in-qa 0 · in-review 0 · blocked 0 · done 58 · open bugs 0
 
 Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done. Rules in `README.md`. The ticket files are the source of truth; rebuild this file from their `status:` lines when they disagree. **Only the tech lead edits the header, Next up and Bugs; other roles change only their own ticket's lines** (README, "STATUS.md has one writer for counts").
 
