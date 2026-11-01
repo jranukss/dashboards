@@ -20,7 +20,9 @@ Projects appear on their own from the folders Claude works in, or are added by p
 | [T05.09](T05.09-data-folder-never-a-project.md) | The app's data folder is never a project, in any spelling, on every path (BUG-022) | T05.01 | agent | S | yes |
 | [T05.03](T05.03-new-project-dialog.md) | New project dialog | T05.01, T05.09, T04.02, T03.10 | agent | M | no |
 | [T05.04](T05.04-native-folder-picker.md) | Native Windows folder dialog for Browse | T05.03 | with Juan | S | yes |
-| [T05.05](T05.05-claude-md-editor.md) | Context tab: the CLAUDE.md editor | T05.02, T04.02 | agent | M | no |
+| [T05.05](T05.05-claude-md-editor.md) | Context tab: the CLAUDE.md editor | T05.02, T04.02, T04.03, T05.03 | agent | M | no |
 | [T05.06](T05.06-context-side-cards.md) | Context tab: Folder, Project and Background runs cards | T05.05, T01.06 | agent | M | no |
 | [T05.07](T05.07-archive-unarchive.md) | Archive and unarchive a project | T05.06 | agent | M | no |
 | [T05.08](T05.08-delete-project.md) | Delete a project with Undo | T05.06 | agent | S | yes |
+| [T05.10](T05.10-leave-guard-back-and-commands.md) | The CLAUDE.md leave guard also stops browser Back and in-app navigation by code (CR05.05-03) | T05.05 | agent | M | yes |
+| [T05.11](T05.11-new-project-dialog-polish.md) | New project dialog: mono suggestion paths and a full-width Folder field at 360 px (BUG-043, BUG-044) | T05.03 | agent | S | yes |

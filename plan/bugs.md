@@ -376,7 +376,8 @@ Format:
 - Actual: the tag reads "Create CLAUDE.md" and goes to `/projects/p-acme/context`. (`GET /api/projects/p-acme/claude-md` answers `{"exists":false,"folderMissing":true}`, so the page has what it needs.)
 - Evidence: `test-results/qa/T05.02/07-acme-light.png` in the T05.02 worktree
 - Suggested severity: minor (decide with T05.05, which owns the Context tab)
-- Fixed in T05.05 (round 1, to confirm by the tech lead): the header shows no CLAUDE.md tag while the folder is missing; the Context card shows the folder error and no Create CLAUDE.md.
+- Fixed in T05.05 (round 1): the header shows no CLAUDE.md tag while the folder is missing; the Context card shows the folder error and no Create CLAUDE.md.
+- Status: merged into T05.05 (2026-11-01, tech lead): scope widening confirmed, T05.05 AC 12; QA verified it in T05.05 round 1. Closes when T05.05 merges.
 
 ### BUG-041 · On /__ds, a toast closed by keyboard with its opener gone or disabled leaves focus on BODY
 - Found on: T04.02 (QA round 2)
@@ -404,6 +405,7 @@ Format:
 - Actual: the suggestion buttons render in the sans font (`Geist Variable`, 14 px). The button has the classes `cc-nav cc-focus mono-sm`, and `.cc-nav` sets `font-family` after `.mono-sm` (the same cascade clash the engineer already fixed for `.cc-input.mono`).
 - Evidence: `test-results/qa/T05.03/shots/10-suggestions-light.png` in the T05.03 worktree; computed `font-family` of `[role=dialog] li button`.
 - Suggested severity: minor (cosmetic)
+- Status: ticketed as T05.11 (2026-11-01, tech lead), with BUG-044: same dialog, T05.03 is done; fix locally, never in `.cc-nav`.
 
 ### BUG-044 · New project dialog at 360 px: the Folder input is only about 130 px wide
 - Found on: T05.03 (QA round 1)
@@ -412,3 +414,4 @@ Format:
 - Actual: the input and Browse share one row; Browse is about 108 px wide, so the input is about 132 px (it shows roughly "C:\Users\Juar") and the "where the work lives" hint wraps to two lines beside the label. Nothing overflows sideways and it is usable, but it is cramped.
 - Evidence: `test-results/qa/T05.03/shots/14-sheet-light-360.png`, `14-sheet-dark-360.png`
 - Suggested severity: minor (stack Browse under the input below 768 px, or shrink it to the icon)
+- Status: ticketed as T05.11 (2026-11-01, tech lead): below 768 px the input takes the full row and Browse sits under it.
