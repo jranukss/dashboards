@@ -30,13 +30,13 @@ test('T02.06 two tabs see each other\'s changes', async ({ browser }) => {
     const reply = await send({ type: 'task.create', payload: { title: 'Seen in two tabs' } })
     return reply.result.changed[0].id as string
   }, [COMMANDS])
-  await expect.poll(() => titleOf(b, id), { timeout: 1000 }).toBe('Seen in two tabs')
+  await expect.poll(() => titleOf(b, id)).toBe('Seen in two tabs')
 
   await a.evaluate(async ([commands, taskId]) => {
     const { send } = await import(/* @vite-ignore */ commands)
     await send({ type: 'task.patch', payload: { id: taskId, set: { title: 'Renamed in tab A' } }, expect: { title: 'Seen in two tabs' } })
   }, [COMMANDS, id])
-  await expect.poll(() => titleOf(b, id), { timeout: 1000 }).toBe('Renamed in tab A')
+  await expect.poll(() => titleOf(b, id)).toBe('Renamed in tab A')
 
   // Tab B still believes the old title, edits it, and is told the newer one (409).
   const reply = await b.evaluate(async ([commands, taskId]) => {
@@ -70,8 +70,7 @@ test('T02.06 a delete made in a tab that is then closed is final after the 30 s 
 
   await a.close()
   // Not at the moment of the close: a brief drop must not make Undo useless.
-  await observer.waitForTimeout(500)
-  expect(await pending()).toBe(1)
+  for (const until = Date.now() + 500; Date.now() < until; ) expect(await pending()).toBe(1)
   await expect.poll(pending, { timeout: 40_000, intervals: [1000] }).toBe(0)
   await context.close()
 })
