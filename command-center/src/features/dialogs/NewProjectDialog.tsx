@@ -198,12 +198,13 @@ export function NewProjectDialog({ onClose }: { onClose: () => void }) {
       {/* Enter in a single-line field creates the project (Dialog.md); the footer's button is outside this wrapper. */}
       <div className="contents" onKeyDown={(e) => e.key === 'Enter' && e.target instanceof HTMLInputElement && canSave && !busy && void create()}>
         <div className="flex flex-col gap-2">
-          <div className="flex items-start gap-2">
+          {/* At 360 px the sheet's padding leaves the input 278 px; a 4 px bleed each side brings it to 286 (AC 2) without touching the shared Dialog. */}
+          <div className="-mx-1 flex flex-col gap-2 md:mx-0 md:flex-row md:items-start">
             <Field label="Folder" htmlFor={folderId} hint="where the work lives" error={message} className="min-w-0 flex-1">
               <TextInput id={folderId} className="mono" value={folder} readOnly={busy} autoComplete="off" spellCheck={false} onChange={onFolderChange} onBlur={() => folder.trim() && !result && void check(folder)} />
             </Field>
-            {/* Level with the input, below the label: the Field's error can make the row taller. */}
-            <div className="small pt-[calc(1lh+var(--space-1-5))]">
+            {/* From 768 px up: level with the input, below the label (the Field's error can make the row taller). Below it Browse sits under the input. */}
+            <div className="small md:pt-[calc(1lh+var(--space-1-5))]">
               <Button id={browseId} icon="folder" loading={picking} onClick={() => void browse()}>Browse</Button>
             </div>
           </div>
@@ -222,7 +223,10 @@ export function NewProjectDialog({ onClose }: { onClose: () => void }) {
               <ul aria-labelledby={`${base}-worked`} className="m-0 flex list-none flex-col gap-0.5 p-0">
                 {suggestions.slice(0, SUGGESTIONS_SHOWN).map((s) => (
                   <li key={s.folder}>
-                    <button type="button" className="cc-nav cc-focus mono-sm" title={s.folder} onClick={() => void take(s.folder)}>{s.folder}</button>
+                    <button type="button" className="cc-nav cc-focus" title={s.folder} onClick={() => void take(s.folder)}>
+                      {/* .cc-nav sets the sans family after .mono-sm, so the path carries the mono class itself. */}
+                      <span className="mono-sm min-w-0 break-all">{s.folder}</span>
+                    </button>
                   </li>
                 ))}
               </ul>

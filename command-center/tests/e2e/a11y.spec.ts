@@ -44,6 +44,24 @@ for (const colorScheme of ['light', 'dark'] as const) {
   })
 }
 
+// T05.11: the same dialog at 360 px (a bottom sheet) with suggestions listed.
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`T05.11 a11y / with the New project dialog open at 360 px in ${colorScheme} has no axe violations`, async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 800 })
+    await readyForAxe(page, colorScheme, async () => {
+      await page.route('**/api/**', (r) => r.abort())
+      await page.route('**/api/folders/suggestions', (r) => r.fulfill({ json: [{ folder: 'C:/work/a-long-folder-name/with/many/parts/inside', name: 'inside', lastActivityAt: 1 }] }))
+      await page.goto('/')
+    })
+    await page.getByRole('button', { name: 'Menu' }).click()
+    await page.getByRole('button', { name: 'New project' }).click()
+    await expect(page.getByRole('dialog', { name: 'New project' })).toBeVisible()
+    await expect(page.getByRole('dialog').getByRole('list', { name: 'Folders Claude has worked in' })).toBeVisible()
+    const results = await new AxeBuilder({ page }).analyze()
+    expect(results.violations).toEqual([])
+  })
+}
+
 // TR-005: NavItem and Tabs names start with their visible text; no rule is excluded, label-content-name-mismatch included.
 for (const colorScheme of ['light', 'dark'] as const) {
   test(`T03.11 axe on the NavItem and Tabs gallery sections in ${colorScheme} has no violations`, async ({ page }) => {
