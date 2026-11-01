@@ -1,9 +1,11 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
 import type { BoardLane } from '../../ds/organisms/Board'
 import { CANNOT_SAVE_REASON } from '../../data/useCanSave.ts'
 import { DragBoard } from './DragBoard.tsx'
 
+const sent = vi.hoisted(() => vi.fn())
+vi.mock('../../data/commands.ts', () => ({ send: sent }))
 const canSave = vi.hoisted(() => ({ value: true }))
 vi.mock('../../data/useCanSave.ts', async (original) => ({ ...(await original<typeof import('../../data/useCanSave.ts')>()), useCanSave: () => canSave.value }))
 
@@ -14,6 +16,7 @@ const columns: BoardLane[] = (['pending', 'progress', 'waiting', 'review', 'done
 
 afterEach(() => {
   canSave.value = true
+  sent.mockClear()
 })
 
 test('T06.02 the grip shows CANNOT_SAVE_REASON and has no keyboard handle while the server is unreachable', () => {
@@ -40,4 +43,29 @@ test('T06.02 a click on a card calls the board onOpenTask with that card, not th
   expect(open).toHaveBeenCalledTimes(1)
   expect(open.mock.calls[0]![0]).toMatchObject({ id: 't1', title: 'Write' })
   expect(own).not.toHaveBeenCalled()
+})
+
+test('T06.03 saving controls are disabled with the reason while the server is unreachable', async () => {
+  const lanes = columns.map((lane) => (lane.status === 'pending' ? { ...lane, tasks: [{ id: 't1', title: 'Write' }, { id: 't2', title: 'Review' }] } : lane))
+  canSave.value = false
+  const { rerender } = render(<DragBoard scope={{ projectId: 'p' }} columns={lanes} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Move Write' }))
+  // The menu still opens; every item is off and says why.
+  const items = await screen.findAllByRole('menuitem')
+  expect(items.map((item) => item.textContent)).toEqual(['Move to top', 'Move up', 'Move down', 'Move to bottom', 'In progress', 'Waiting for you', 'In review', 'Done'])
+  await waitFor(() => items.forEach((item) => expect(item).toHaveAttribute('title', CANNOT_SAVE_REASON)))
+  for (const item of items) {
+    expect(item).toBeDisabled()
+    fireEvent.click(item)
+  }
+  expect(sent).not.toHaveBeenCalled()
+
+  // The server is back: the open menu works again without a reload, and no stale reason is left.
+  canSave.value = true
+  rerender(<DragBoard scope={{ projectId: 'p' }} columns={lanes} />)
+  await waitFor(() => expect(screen.getByRole('menuitem', { name: 'Move down' })).toBeEnabled())
+  expect(screen.getByRole('menuitem', { name: 'Move down' })).not.toHaveAttribute('title')
+  expect(screen.getByRole('menuitem', { name: 'Done' })).toBeEnabled()
+  // The first card is still at the top of its lane: only the items that would move it are off.
+  expect(screen.getByRole('menuitem', { name: 'Move to top' })).toBeDisabled()
 })

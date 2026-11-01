@@ -123,8 +123,9 @@ export function TaskCard({
             triggerClassName="cc-task__grip"
             onTriggerKeyDown={(e) => {
               if (e.key === ' ') {
-                e.preventDefault()
+                // The handler goes first: dnd-kit ignores a key whose default is already prevented, so the keyboard drag would never start.
                 onGripKeyDown?.(e)
+                e.preventDefault()
               }
             }}
           />
