@@ -415,3 +415,11 @@ Format:
 - Evidence: `test-results/qa/T05.03/shots/14-sheet-light-360.png`, `14-sheet-dark-360.png`
 - Suggested severity: minor (stack Browse under the input below 768 px, or shrink it to the icon)
 - Status: ticketed as T05.11 (2026-11-01, tech lead): below 768 px the input takes the full row and Browse sits under it.
+
+### BUG-045 · Autoscroll: holding still in the bottom-right corner scrolls the page but never the board sideways until the mouse moves
+- Found on: T06.08 (QA round 1; same as code-review note CR06.08-01)
+- Steps: 1000x420 window, `/projects/p-playground` with 12 cards in Pending (add tasks), scroll so a card is in view, press a card, move to the bottom-right corner (20 px from the right edge of the board and the bottom of the window) and hold the button without moving.
+- Expected: both edges are "held", so after the page reached its end the board also scrolls sideways (the Evidence line says so).
+- Actual: the page scrolls to its end (scrollY 948) and then nothing moves for 3 s (`scrollLeft` stays 0). Moving the pointer by 1 px makes the board scroll sideways at once, to its end (676). A real hand jitters, so it is rarely noticeable; a perfectly still pointer (or a held touch) just stops after the page scroll.
+- Evidence: `test-results/qa/T06.08/corner-hold-1000x420-light.png` in the T06.08 worktree
+- Suggested severity: minor (dnd-kit keeps the first scroller that has speed until the pointer moves; also correct the Evidence sentence)

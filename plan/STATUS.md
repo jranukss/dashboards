@@ -1,6 +1,6 @@
 # Status
 
-2026-11-01 · 105 tickets in 13 epics · todo 42 · in-progress 1 · in-code-review 0 · in-qa 1 · in-review 0 · blocked 0 · done 61 · open bugs 1
+2026-11-01 · 105 tickets in 13 epics · todo 42 · in-progress 1 · in-code-review 0 · in-qa 0 · in-review 1 · blocked 0 · done 61 · open bugs 2
 
 Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done. Rules in `README.md`. The ticket files are the source of truth; rebuild this file from their `status:` lines when they disagree. **Only the tech lead edits the header, Next up and Bugs; other roles change only their own ticket's lines** (README, "STATUS.md has one writer for counts").
 
@@ -20,10 +20,10 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 ## In code review (code-reviewer)
 
 ## In QA (qa-engineer)
-- [T06.08](epics/E06-tasks-boards/T06.08-vertical-autoscroll.md) Autoscroll while dragging: page scrolls up and down; narrow edge bands (BUG-042) · ticket/T06.08
 
 ## Waiting for Juan
 In review (approve, then the main thread merges `ticket/<id>` into `v1`):
+- [T06.08](epics/E06-tasks-boards/T06.08-vertical-autoscroll.md) Autoscroll while dragging: page scrolls up and down; narrow edge bands (BUG-042) · ticket/T06.08 · QA passed 2026-11-01 (BUG-045 minor logged)
 
 Questions and requests:
 - Open questions: none (TQ-001 to TQ-004 answered; TQ-004 A on 2026-10-26).
@@ -136,7 +136,7 @@ Questions and requests:
 | [T06.05](epics/E06-tasks-boards/T06.05-drawer-history-delete.md) | Task drawer: History and Delete task with Undo | todo | 0 | T06.04, T04.03 | 2026-10-19 |
 | [T06.06](epics/E06-tasks-boards/T06.06-general-tasks-page.md) | General tasks page | todo | 0 | T06.02, T06.04, T04.03 | 2026-10-26 |
 | [T06.07](epics/E06-tasks-boards/T06.07-due-dates-page.md) | Due dates page | todo | 0 | T06.04, T02.07 | 2026-10-19 |
-| [T06.08](epics/E06-tasks-boards/T06.08-vertical-autoscroll.md) | Autoscroll while dragging: page scrolls up and down; narrow edge bands (BUG-042) | in-qa | 0 | T06.02 | 2026-11-01 |
+| [T06.08](epics/E06-tasks-boards/T06.08-vertical-autoscroll.md) | Autoscroll while dragging: page scrolls up and down; narrow edge bands (BUG-042) | in-review | 0 | T06.02 | 2026-11-01 |
 
 ## E07 · Claude sessions: start, follow, respond (the core)
 
