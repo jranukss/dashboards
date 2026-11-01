@@ -385,3 +385,11 @@ Format:
 - Evidence: observed values above; no screenshot (focus state only)
 - Suggested severity: minor (dev-only page; make the fallback set tabindex -1 on the first `main` before focusing, or give the gallery main `tabIndex={-1}`)
 
+
+### BUG-042 · On a 1400 px window the sideways autoscroll zone covers the whole In review lane, so a slow drop there lands in Done
+- Found on: T06.02 (QA round 1)
+- Steps: open the Playground board at 1400x900 (board scrolled to the left, In review is the last full lane at the right edge). Press the "Renew the staging certificate" card, move slowly to the top of "Update the contributor guide" in In review, pause 150 ms, release.
+- Expected: the card lands in In review, between the neighbours under the pointer (it does at 1800 px wide, where nothing scrolls).
+- Actual: the pointer sits inside the right-hand autoscroll band, the board keeps scrolling sideways under the held pointer, and the drop lands in Done ("Dropped ... in Done, position 2 of 2"). Moving the pointer back to the left of the band before releasing avoids it; the user has to know to do that, or to scroll the board first.
+- Evidence: `test-results/qa/T06.02/step3-lifted-light.png` in the T06.02 worktree (Done lane highlighted while the pointer is over In review)
+- Suggested severity: minor (dnd-kit's default 20 percent edge band; a smaller band or a start delay on sideways autoscroll would help)
