@@ -317,6 +317,19 @@ describe('T04.02 focus after a toast leaves (QA04.02-01)', () => {
     expect(document.body).toHaveFocus()
   })
 
+  it('focus on Undo goes back to the opener when Undo becomes disabled, not to the page', async () => {
+    const u = user()
+    const { rerender } = render(<><button>Opener</button><ToastRegion /></>)
+    screen.getByRole('button', { name: 'Opener' }).focus()
+    undoToast()
+    await u.tab()
+    expect(screen.getByRole('button', { name: 'Undo' })).toHaveFocus()
+    canSave = false
+    rerender(<><button>Opener</button><ToastRegion /></>)
+    await act(async () => {})
+    expect(screen.getByRole('button', { name: 'Opener' })).toHaveFocus()
+  })
+
   it('an action that focuses another element keeps that focus', async () => {
     const u = user()
     const other = <button>Elsewhere</button>
