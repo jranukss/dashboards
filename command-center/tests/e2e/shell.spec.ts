@@ -137,3 +137,36 @@ test('T04.01 an unknown address shows Page not found inside the shell, and a cho
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Home' }).click()
   await expect(page.locator('main#cc-main')).toBeFocused()
 })
+
+test('T04.04 scrim click returns focus to Menu at 360 px', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 })
+  await page.goto(`${runs.default.url}/`)
+  const menu = page.getByRole('button', { name: 'Menu' })
+  await menu.click()
+  await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible()
+  await page.mouse.click(350, 400)
+  await expect(page.getByRole('navigation', { name: 'Main' })).toBeHidden()
+  await expect(menu).toBeFocused()
+})
+
+test('T04.04 repeated clicks on the current page add no history; another page still pushes', async ({ page }) => {
+  await page.goto(`${runs.default.url}/`)
+  const nav = page.getByRole('navigation', { name: 'Main' })
+  await nav.getByRole('link', { name: /Playground/ }).click()
+  await expect(page).toHaveURL(/\/projects\/p-playground$/)
+  const before = await page.evaluate(() => history.length)
+  for (let i = 0; i < 5; i++) await nav.getByRole('link', { name: /Playground/ }).click()
+  expect(await page.evaluate(() => history.length)).toBe(before)
+  await page.goBack()
+  await expect(page).toHaveURL(`${runs.default.url}/`)
+})
+
+test('T04.04 an unknown address marks no sidebar row current; / marks Home (negative)', async ({ page }) => {
+  await page.goto(`${runs.default.url}/nope`)
+  await expect(page.getByRole('heading', { level: 1, name: 'Page not found' })).toBeVisible()
+  const nav = page.getByRole('navigation', { name: 'Main' })
+  await expect(nav.getByRole('link', { name: 'Home' })).toBeVisible()
+  await expect(nav.locator('[aria-current="page"]')).toHaveCount(0)
+  await page.goto(`${runs.default.url}/`)
+  await expect(nav.getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page')
+})
