@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { RefObject } from 'react'
 import { onConflict } from '../../data/commands.ts'
+import { CANNOT_SAVE_REASON, useCanSave } from '../../data/useCanSave.ts'
 import { cx } from '../../ds/model'
 import { Toast } from '../../ds/molecules/Toast'
 import { AUTO_CLOSE_MS, hasTimer, undoOf } from './queue.ts'
@@ -29,15 +30,16 @@ function useAutoClose(item: ToastItem, paused: boolean) {
 }
 
 /** One toast with its own hover, focus and timer, so a replacement starts clean. */
-function ToastSlot({ item }: { item: ToastItem }) {
+function ToastSlot({ item, canSave }: { item: ToastItem; canSave: boolean }) {
   const [hovered, setHovered] = useState(false)
   const [focused, setFocused] = useState(false)
   useAutoClose(item, hovered || focused)
   const { action } = item
   const isUndo = action?.label === 'Undo'
+  const waiting = isUndo && !canSave
   return (
     <div onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}>
-      <Toast tone={item.tone} action={action?.label} onAction={() => activate(item)} shortcut={isUndo ? 'Ctrl Z' : undefined} onClose={() => closeToast(item.id)}>
+      <Toast tone={item.tone} action={action?.label} onAction={() => activate(item)} actionDisabled={waiting} actionTitle={waiting ? CANNOT_SAVE_REASON : undefined} shortcut={isUndo ? 'Ctrl Z' : undefined} onClose={() => closeToast(item.id)}>
         {item.text}
       </Toast>
     </div>
@@ -53,9 +55,9 @@ function canTakeFocus(el: HTMLElement | null, region: HTMLElement | null): el is
 
 /**
  * Toasts never take focus, but Juan can Tab into one. Remember where he came from; when the toast holding
- * focus leaves the page, put focus back there (else on `main`), unless the action already moved it (QA04.02-01).
+ * focus leaves the page or its focused button is disabled, put focus back there (else on `main`), unless the action already moved it (QA04.02-01).
  */
-function useFocusReturn(region: RefObject<HTMLDivElement | null>, toastId: number | undefined) {
+function useFocusReturn(region: RefObject<HTMLDivElement | null>, toastId: number | undefined, canSave: boolean) {
   const opener = useRef<HTMLElement | null>(null)
   const held = useRef<Element | null>(null)
 
@@ -69,7 +71,7 @@ function useFocusReturn(region: RefObject<HTMLDivElement | null>, toastId: numbe
     }
     const onFocusOut = () =>
       queueMicrotask(() => {
-        if (held.current?.isConnected && !node.contains(document.activeElement)) held.current = null
+        if (held.current?.isConnected && !(held.current as HTMLButtonElement).disabled && !node.contains(document.activeElement)) held.current = null
       })
     node.addEventListener('focusin', onFocusIn)
     node.addEventListener('focusout', onFocusOut)
@@ -81,18 +83,19 @@ function useFocusReturn(region: RefObject<HTMLDivElement | null>, toastId: numbe
 
   useEffect(() => {
     const lost = held.current
-    if (!lost || lost.isConnected) return
+    // A button that was focused and is now disabled (Undo while the server is down) has lost focus just like a removed one.
+    if (!lost || (lost.isConnected && !(lost as HTMLButtonElement).disabled)) return
     held.current = null
     const back = opener.current
     opener.current = null
     // The store can re-render in the middle of the click handler; look once the action has returned.
     queueMicrotask(() => {
       const active = document.activeElement
-      if (active && active !== document.body && active.isConnected) return
+      if (active && active !== document.body && active !== lost && active.isConnected) return
       const target = canTakeFocus(back, region.current) ? back : (document.getElementById('cc-main') ?? document.querySelector<HTMLElement>('main'))
       target?.focus()
     })
-  }, [toastId, region])
+  }, [toastId, canSave, region])
 }
 
 /**
@@ -103,14 +106,15 @@ function useFocusReturn(region: RefObject<HTMLDivElement | null>, toastId: numbe
 export function ToastRegion({ drawerOpen = false }: { drawerOpen?: boolean }) {
   const item = useShownToast()
   const region = useRef<HTMLDivElement>(null)
-  useFocusReturn(region, item?.id)
+  const canSave = useCanSave()
+  useFocusReturn(region, item?.id, canSave)
 
   useEffect(() => onConflict(() => toast({ tone: 'info', text: NEWER_DATA })), [])
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key.toLowerCase() !== 'z' || !e.ctrlKey || e.shiftKey || e.altKey || e.metaKey || e.repeat || e.defaultPrevented) return
-      if (isTextField(e.target)) return
+      if (isTextField(e.target) || !canSave) return
       const undo = undoOf(toastStore.getState())
       if (!undo) return
       e.preventDefault()
@@ -118,7 +122,7 @@ export function ToastRegion({ drawerOpen = false }: { drawerOpen?: boolean }) {
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [])
+  }, [canSave])
 
-  return <div ref={region} className={cx('cc-toast-region', drawerOpen && 'cc-toast-region--drawer')}>{item ? <ToastSlot key={item.id} item={item} /> : null}</div>
+  return <div ref={region} className={cx('cc-toast-region', drawerOpen && 'cc-toast-region--drawer')}>{item ? <ToastSlot key={item.id} item={item} canSave={canSave} /> : null}</div>
 }

@@ -9,6 +9,13 @@ test.beforeEach(async ({ page }) => {
   await page.locator('#ds-toast-queue').scrollIntoViewIfNeeded()
 })
 
+// The playground's toasts run no commands, but Undo is a saving action: it waits while the fixture server is cut off (T04.05).
+const reachServer = async (page: import('@playwright/test').Page) => {
+  await page.unroute('**/api/**')
+  await page.goto('/__ds')
+  await page.locator('#ds-toast-queue').scrollIntoViewIfNeeded()
+}
+
 const fire = (page: import('@playwright/test').Page, name: string) => page.locator('#ds-toast-queue').getByRole('button', { name, exact: true }).click()
 const region = (page: import('@playwright/test').Page) => page.locator('.cc-toast-region')
 
@@ -24,6 +31,7 @@ test('T04.02 a toast without an action closes after 5 s, and not while hovered',
 })
 
 test('T04.02 Ctrl+Z runs the Undo outside a text field and closes the toast; the Undo toast has no timer', async ({ page }) => {
+  await reachServer(page)
   await fire(page, 'Deleted task, Undo')
   const toast = region(page).getByRole('status')
   await expect(toast).toContainText('Deleted “1:1 with Kevin”')
@@ -54,6 +62,7 @@ test('T04.02 the question toast steps aside for a toast and waits behind an Undo
 })
 
 test('T04.02 an Undo the server refuses explains itself', async ({ page }) => {
+  await reachServer(page)
   await fire(page, 'Deleted task, Undo refused')
   await region(page).getByRole('button', { name: 'Undo' }).click()
   await expect(region(page).getByRole('status')).toContainText("Couldn't undo: this was already deleted for good.")
@@ -92,4 +101,30 @@ test('T04.02 keyboard close returns focus', async ({ page }) => {
   await page.keyboard.press('Space')
   await expect(region(page).getByRole('status')).toBeHidden()
   await expect(lastButton).toBeFocused()
+})
+
+test('T04.05 while the server is unreachable Undo is disabled with the reason and Ctrl+Z does nothing; Close works', async ({ page }) => {
+  await fire(page, 'Deleted task, Undo')
+  const toast = region(page).getByRole('status')
+  const undo = region(page).getByRole('button', { name: 'Undo' })
+  await expect(undo).toBeDisabled()
+  await expect(undo).toHaveAttribute('title', "Can't save: Command Center's server isn't reachable.")
+  await page.locator('body').click({ position: { x: 1, y: 1 } })
+  await page.keyboard.press('Control+z')
+  await page.waitForTimeout(5600)
+  await expect(toast).toBeVisible()
+  await region(page).getByRole('button', { name: 'Close' }).click()
+  await expect(toast).toBeHidden()
+})
+
+test('T04.05 View stays enabled while the server is unreachable', async ({ page }) => {
+  await fire(page, 'Task added, View')
+  await expect(region(page).getByRole('button', { name: 'View' })).toBeEnabled()
+})
+
+test('T04.05 the server coming back enables Undo without a reload', async ({ page }) => {
+  await fire(page, 'Deleted task, Undo')
+  await expect(region(page).getByRole('button', { name: 'Undo' })).toBeDisabled()
+  await page.unroute('**/api/**')
+  await expect(region(page).getByRole('button', { name: 'Undo' })).toBeEnabled({ timeout: 20_000 })
 })

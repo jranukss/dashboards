@@ -30,3 +30,24 @@ test('T04.03 the banner shows while the server is down and goes away when it is 
     await run.stop().catch(() => {})
   }
 })
+
+test('T04.05 when the server drops while Undo has focus, focus goes back to where it came from, not to BODY', async ({ page }) => {
+  test.setTimeout(120_000)
+  const run = await startFixtureServer('default')
+  try {
+    await page.goto(`${run.url}/__ds`)
+    const queue = page.locator('#ds-toast-queue')
+    await queue.scrollIntoViewIfNeeded()
+    await queue.getByRole('button', { name: 'Deleted task, Undo', exact: true }).focus()
+    await page.keyboard.press('Enter')
+    const undo = page.locator('.cc-toast-region').getByRole('button', { name: 'Undo' })
+    for (let i = 0; i < 80 && !(await undo.evaluate((el) => el === document.activeElement)); i++) await page.keyboard.press('Tab')
+    await expect(undo).toBeFocused()
+    await run.stop()
+    await expect(undo).toBeDisabled({ timeout: 30_000 })
+    // The region follows the playground buttons, so Tab enters the toast from the last one: that is the opener.
+    await expect(queue.getByRole('button', { name: 'Drawer open', exact: true })).toBeFocused()
+  } finally {
+    await run.stop().catch(() => {})
+  }
+})
