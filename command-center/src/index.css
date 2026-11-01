@@ -76,3 +76,6 @@ html, body, #root { height: 100%; }
 body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
 
 :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+
+/* An input that holds a path: the .mono type style, which .cc-input's own font would otherwise override (New project's Folder). */
+.cc-input.mono { font-family: var(--font-mono); }

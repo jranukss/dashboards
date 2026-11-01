@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import type { Server } from 'node:http'
@@ -51,18 +52,22 @@ const folder = (name: string) => {
 const project = (dir: string, name: string, extra: Partial<Project> = {}): Project => ({ id: `id-${name}`, name, color: 'cobalt', folder: dir, createdAt: 1, rev: 1, ...extra })
 
 /** A server over a data folder that `seed` filled first. */
-async function start(seed: (store: Store) => void = () => {}) {
+async function start(seed: (store: Store) => void = () => {}, extraEnv: NodeJS.ProcessEnv = {}) {
   const store = await openStore(fileBackend(dataDir))
   seed(store)
   await store.close()
   const holder = { port: 0 }
-  app = createApp({ dataDir, port: () => holder.port, env: { ...process.env, CC_CLAUDE_HOME: claudeHome, CC_CLAUDE_DESKTOP: path.join(root, 'no-desktop') }, classify })
+  app = createApp({ dataDir, port: () => holder.port, env: { ...process.env, CC_CLAUDE_HOME: claudeHome, CC_CLAUDE_DESKTOP: path.join(root, 'no-desktop'), ...extraEnv }, classify })
   server = createServer(app)
   await new Promise<void>((resolve) => server!.listen(0, '127.0.0.1', resolve))
   holder.port = (server.address() as AddressInfo).port
   const origin = `http://127.0.0.1:${holder.port}`
   return {
     check: async (input: unknown) => (await fetch(`${origin}/api/folders/check`, { method: 'POST', headers: { 'content-type': 'application/json', origin }, body: JSON.stringify({ folder: input }) })).json(),
+    pick: async () => {
+      const res = await fetch(`${origin}/api/folders/pick`, { method: 'POST', headers: { 'content-type': 'application/json', origin }, body: '{}' })
+      return { status: res.status, body: await res.json() }
+    },
     suggestions: async () => (await fetch(`${origin}/api/folders/suggestions`, { headers: { origin } })).json(),
   }
 }
@@ -86,10 +91,51 @@ describe('POST /api/folders/check', () => {
     mkdirSync(inside)
     expect(await api.check(home)).toEqual({ ok: true, path: home, notProject: 'home' })
     expect(await api.check(inside)).toEqual({ ok: true, path: inside, notProject: 'temp' })
-    expect(await api.check(folder('Fresh'))).toEqual({ ok: true, path: folder('Fresh') })
+    expect(await api.check(folder('Fresh'))).toEqual({ ok: true, path: folder('Fresh'), claudeMd: false })
     expect(await api.check(path.join(root, 'nowhere'))).toEqual({ ok: false, reason: 'missing' })
     expect(await api.check('relative/dir')).toEqual({ ok: false, reason: 'not-absolute' })
     expect(await api.check(42)).toEqual({ ok: false, reason: 'not-absolute' })
+  })
+})
+
+describe('POST /api/folders/check: CLAUDE.md', () => {
+  it('T05.03 says whether the folder has a CLAUDE.md file; a folder of that name is not one (AC 9)', async () => {
+    const withFile = folder('With')
+    const asFolder = folder('AsFolder')
+    writeFileSync(path.join(withFile, 'CLAUDE.md'), '# x')
+    mkdirSync(path.join(asFolder, 'CLAUDE.md'))
+    const api = await start()
+    expect(await api.check(withFile)).toEqual({ ok: true, path: withFile, claudeMd: true })
+    expect(await api.check(asFolder)).toEqual({ ok: true, path: asFolder, claudeMd: false })
+  })
+
+  it('T05.03 leaves claudeMd out of the usedBy and notProject answers', async () => {
+    const used = folder('Used')
+    writeFileSync(path.join(used, 'CLAUDE.md'), '# x')
+    const inside = path.join(fakeTemp, 'run-2')
+    mkdirSync(inside)
+    writeFileSync(path.join(inside, 'CLAUDE.md'), '# x')
+    const api = await start((store) => store.apply((d) => void d.projects.push(project(used, 'Used'))))
+    expect(await api.check(used)).toEqual({ ok: true, path: used, usedBy: { id: 'id-Used', name: 'Used', archived: false } })
+    expect(await api.check(inside)).toEqual({ ok: true, path: inside, notProject: 'temp' })
+  })
+})
+
+describe('POST /api/folders/pick', () => {
+  it('T05.03 folders/pick answers 501 when nothing is set, 500 for error, cancelled for cancel and the path otherwise (AC 5)', async () => {
+    for (const [value, expected] of [
+      [undefined, { status: 501, body: { error: "The folder picker isn't available yet." } }],
+      ['', { status: 501, body: { error: "The folder picker isn't available yet." } }],
+      ['error', { status: 500, body: { error: 'The folder picker failed.' } }],
+      ['cancel', { status: 200, body: { cancelled: true } }],
+      [path.join(root, 'anywhere'), { status: 200, body: { path: path.join(root, 'anywhere') } }],
+    ] as const) {
+      const api = await start(() => {}, { CC_FOLDER_PICK_RESULT: value })
+      expect(await api.pick()).toEqual(expected)
+      await new Promise((resolve) => (server?.closeAllConnections(), server!.close(resolve)))
+      await app?.close()
+      server = app = undefined
+    }
   })
 })
 
@@ -158,6 +204,18 @@ describe('the data folder is never a project (BUG-022)', () => {
     const api = await startReal(link)
     expect((await api.check(real)).body).toMatchObject({ ok: true, notProject: 'temp' })
     expect((await api.check(link)).body).toMatchObject({ ok: true, notProject: 'temp' })
+  })
+
+  // The sandbox is on a Windows volume with 8.3 names; elsewhere a short path does not exist.
+  it.skipIf(process.platform !== 'win32')('T05.03 project.create stores the long path of an 8.3 short path (AC 2)', async () => {
+    const long = path.join(outside, 'Long Project Name')
+    mkdirSync(long)
+    const short = spawnSync('cmd.exe', ['/d', '/c', `for %I in ("${long}") do @echo %~sI`], { encoding: 'utf8', windowsVerbatimArguments: true }).stdout.trim()
+    expect(short).not.toBe(long)
+    const api = await startReal(path.join(outside, 'data'))
+    const created = await api.create(short, 'Long')
+    expect(created.status).toBe(200)
+    expect((created.body as { projects: Project[] }).projects[0].folder).toBe(long)
   })
 
   it('T05.09 a missing CC_DATA folder: the first command does not throw, and the refusal holds once the store created it (AC 7)', async () => {
