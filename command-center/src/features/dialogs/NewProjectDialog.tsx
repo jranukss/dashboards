@@ -198,8 +198,7 @@ export function NewProjectDialog({ onClose }: { onClose: () => void }) {
       {/* Enter in a single-line field creates the project (Dialog.md); the footer's button is outside this wrapper. */}
       <div className="contents" onKeyDown={(e) => e.key === 'Enter' && e.target instanceof HTMLInputElement && canSave && !busy && void create()}>
         <div className="flex flex-col gap-2">
-          {/* At 360 px the sheet's padding leaves the input 278 px; a 4 px bleed each side brings it to 286 (AC 2) without touching the shared Dialog. */}
-          <div className="-mx-1 flex flex-col gap-2 md:mx-0 md:flex-row md:items-start">
+          <div className="flex flex-col gap-2 md:flex-row md:items-start">
             <Field label="Folder" htmlFor={folderId} hint="where the work lives" error={message} className="min-w-0 flex-1">
               <TextInput id={folderId} className="mono" value={folder} readOnly={busy} autoComplete="off" spellCheck={false} onChange={onFolderChange} onBlur={() => folder.trim() && !result && void check(folder)} />
             </Field>

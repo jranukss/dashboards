@@ -231,8 +231,15 @@ test('T05.11 360 px: Folder input full width, Browse below, no sideways scroll (
   const { dialog, folder } = await openWithSuggestions(page, { width: 360, height: 800 })
   const input = (await folder.boundingBox())!
   const browse = (await dialog.getByRole('button', { name: 'Browse' }).boundingBox())!
-  // Layout width: the bounding box is scaled while the dialog's opening animation runs.
-  expect(await folder.evaluate((el) => (el as HTMLElement).offsetWidth)).toBeGreaterThanOrEqual(280)
+  // Layout edges (offsetLeft summed up the chain, offsetWidth): the bounding box is scaled while the dialog's opening animation runs.
+  const edges = (el: Element) => {
+    let left = 0
+    for (let node = el as HTMLElement | null; node; node = node.offsetParent as HTMLElement | null) left += node.offsetLeft
+    return { left, width: (el as HTMLElement).offsetWidth }
+  }
+  const [folderEdges, nameEdges] = [await folder.evaluate(edges), await dialog.getByRole('textbox', { name: 'Name' }).evaluate(edges)]
+  expect(Math.abs(folderEdges.left - nameEdges.left)).toBeLessThanOrEqual(1)
+  expect(Math.abs(folderEdges.width - nameEdges.width)).toBeLessThanOrEqual(1)
   expect(browse.y).toBeGreaterThanOrEqual(input.y + input.height)
   await folder.fill(LONG_PATH)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
