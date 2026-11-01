@@ -1,6 +1,6 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, Outlet, Route, Routes, useLocation } from 'react-router'
+import { createMemoryRouter, Outlet, RouterProvider, useLocation } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Project } from '../../shared/model.ts'
 import { useInAppLinks } from '../app/inAppLinks.ts'
@@ -51,22 +51,27 @@ function Layout() {
   return (
     <div onClick={onPageClick}>
       <Outlet />
+      <Where />
     </div>
   )
 }
 
-function open(path = '/projects/p-1/context') {
-  render(
-    <MemoryRouter initialEntries={[path]}>
-      <Routes>
-        <Route element={<Layout />}>
-          <Route path="projects/:id/context" element={<ProjectContext />} />
-          <Route path="projects/:id" element={<p>The board</p>} />
-        </Route>
-      </Routes>
-      <Where />
-    </MemoryRouter>,
+let router: ReturnType<typeof createMemoryRouter>
+
+function open(path = '/projects/p-1/context', history = [path]) {
+  router = createMemoryRouter(
+    [
+      {
+        element: <Layout />,
+        children: [
+          { path: 'projects/:id/context', element: <ProjectContext /> },
+          { path: 'projects/:id', element: <p>The board</p> },
+        ],
+      },
+    ],
+    { initialEntries: history, initialIndex: history.length - 1 },
   )
+  render(<RouterProvider router={router} />)
   return userEvent.setup()
 }
 
@@ -113,6 +118,41 @@ describe('T05.05 ProjectContext', () => {
     expect(puts).toEqual([])
   })
 
+  it('T05.10 Back from unsaved changes asks first; Keep editing stays with the text, Discard goes back (AC 1)', async () => {
+    const user = open('/projects/p-1/context', ['/projects/p-1', '/projects/p-1/context'])
+    await user.type(await editor(), 'more')
+    await act(() => router.navigate(-1))
+    const dialog = await screen.findByRole('alertdialog', { name: 'Discard changes to CLAUDE.md?' })
+    expect(where()).toBe('/projects/p-1/context')
+    await user.click(within(dialog).getByRole('button', { name: 'Keep editing' }))
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    expect(where()).toBe('/projects/p-1/context')
+    expect(screen.getByRole('textbox', { name: 'CLAUDE.md' })).toHaveValue('one\nmore')
+    await act(() => router.navigate(-1))
+    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Discard' }))
+    expect(await screen.findByText('The board')).toBeInTheDocument()
+    expect(where()).toBe('/projects/p-1')
+    expect(puts).toEqual([])
+  })
+
+  it('T05.10 a navigation by code asks first too, once (AC 2, AC 3)', async () => {
+    const user = open()
+    await user.type(await editor(), 'more')
+    await act(() => router.navigate('/projects/p-2'))
+    expect(await screen.findAllByRole('alertdialog')).toHaveLength(1)
+    expect(where()).toBe('/projects/p-1/context')
+    await user.click(screen.getByRole('button', { name: 'Keep editing' }))
+    expect(screen.getByRole('textbox', { name: 'CLAUDE.md' })).toHaveValue('one\nmore')
+  })
+
+  it('T05.10 Back with nothing unsaved goes straight through (AC 4, negative)', async () => {
+    open('/projects/p-1/context', ['/projects/p-1', '/projects/p-1/context'])
+    await editor()
+    await act(() => router.navigate(-1))
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    expect(await screen.findByText('The board')).toBeInTheDocument()
+  })
+
   it('a Board tab click with nothing unsaved goes straight through (negative)', async () => {
     open()
     await editor()
@@ -133,11 +173,12 @@ describe('T05.05 ProjectContext', () => {
     expect(await screen.findByText('The board')).toBeInTheDocument()
   })
 
-  it('a link to this same page (the CLAUDE.md tag, #claude-md) does not ask (negative)', async () => {
+  it('a change of hash on this same page (the CLAUDE.md tag, #claude-md) does not ask (negative)', async () => {
     const user = open()
     await user.type(await editor(), 'more')
-    clickLink(await screen.findByRole('link', { name: 'CLAUDE.md, open in Context' }))
+    await act(() => router.navigate('/projects/p-1/context#claude-md'))
     expect(screen.queryByRole('alertdialog')).toBeNull()
+    expect(where()).toBe('/projects/p-1/context#claude-md')
   })
 
   it('a reload or closing the tab is warned about while there are unsaved changes only', async () => {

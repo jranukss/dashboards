@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react'
-import { Route, Routes } from 'react-router'
+import { createBrowserRouter, createRoutesFromElements, Route } from 'react-router'
 import { Placeholder } from '../pages/Placeholder.tsx'
 import { ProjectBoard } from '../pages/ProjectBoard.tsx'
 import { ProjectContext } from '../pages/ProjectContext.tsx'
@@ -8,29 +8,31 @@ import { AppLayout } from './AppLayout.tsx'
 // The design system gallery is dev only (its AppShell specimens are frames of the same route, ?shell=): in a build `import.meta.env.DEV` is false, so Vite drops it.
 const DesignSystem = import.meta.env.DEV ? lazy(() => (location.search.startsWith('?shell=') ? import('../ds/gallery/ShellFrame.tsx') : import('../ds/gallery/Gallery.tsx'))) : null
 
-export function AppRoutes() {
-  return (
-    <Routes>
-      <Route element={<AppLayout />}>
-        <Route index element={<Placeholder title="Home" epic="E09" />} />
-        <Route path="projects/:id" element={<ProjectBoard />} />
-        <Route path="projects/:id/context" element={<ProjectContext />} />
-        <Route path="general" element={<Placeholder title="General tasks" epic="E06" />} />
-        <Route path="due" element={<Placeholder title="Due dates" epic="E06" />} />
-        <Route path="notebooks/weekly-sync" element={<Placeholder title="Weekly sync notes" epic="E10" />} />
-        <Route path="settings" element={<Placeholder title="Settings" epic="E12" />} />
-        <Route path="*" element={<Placeholder title="Page not found" note="There is nothing at this address." />} />
-      </Route>
-      {DesignSystem && (
-        <Route
-          path="__ds"
-          element={
-            <Suspense>
-              <DesignSystem />
-            </Suspense>
-          }
-        />
-      )}
-    </Routes>
+/** The app's router. A data router, because `useBlocker` (the CLAUDE.md leave guard) works only under one; there are no loaders or actions. */
+export const createAppRouter = () =>
+  createBrowserRouter(
+    createRoutesFromElements(
+      <>
+        <Route element={<AppLayout />}>
+          <Route index element={<Placeholder title="Home" epic="E09" />} />
+          <Route path="projects/:id" element={<ProjectBoard />} />
+          <Route path="projects/:id/context" element={<ProjectContext />} />
+          <Route path="general" element={<Placeholder title="General tasks" epic="E06" />} />
+          <Route path="due" element={<Placeholder title="Due dates" epic="E06" />} />
+          <Route path="notebooks/weekly-sync" element={<Placeholder title="Weekly sync notes" epic="E10" />} />
+          <Route path="settings" element={<Placeholder title="Settings" epic="E12" />} />
+          <Route path="*" element={<Placeholder title="Page not found" note="There is nothing at this address." />} />
+        </Route>
+        {DesignSystem && (
+          <Route
+            path="__ds"
+            element={
+              <Suspense>
+                <DesignSystem />
+              </Suspense>
+            }
+          />
+        )}
+      </>,
+    ),
   )
-}

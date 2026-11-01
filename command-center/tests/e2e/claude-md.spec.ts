@@ -1,19 +1,23 @@
-import { chmodSync, existsSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 import { startFixtureServer } from '../fixture-server.ts'
+import { makeSandbox, removeSandbox } from '../fixtures/sandbox.ts'
 
 // The `default` fixture store (R-Q-3): Playground's folder has no CLAUDE.md, Dashboards' has a CRLF one. Both folders are in the git-ignored sandbox.
 let run: Awaited<ReturnType<typeof startFixtureServer>>
+let outside = ''
 
 test.beforeAll(async () => {
   test.setTimeout(120_000)
   run = await startFixtureServer('default')
+  outside = makeSandbox('T05.10')
 })
 
 test.afterAll(async () => {
   await run.stop()
+  removeSandbox(outside)
 })
 
 const CR = String.fromCharCode(13)
@@ -239,4 +243,89 @@ test('T05.05 no focus move on load or sidebar navigation (AC 11, negative)', asy
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /^Playground/ }).click()
   await expect(page).toHaveURL(/\/projects\/p-playground$/)
   await expect(page.locator('main#cc-main')).toBeFocused()
+})
+
+const dialogOf = (page: Page) => page.getByRole('alertdialog', { name: 'Discard changes to CLAUDE.md?' })
+
+/** Context reached from the Board, with a line added. */
+async function dirtyFromBoard(page: Page) {
+  await page.goto(`${run.url}/projects/p-dashboards`)
+  await tabLink(page, /^Context/).click()
+  await expect(page).toHaveURL(/\/context$/)
+  await editor(page).fill('Edited\n')
+}
+
+test('T05.10 Back from a dirty editor asks first (AC 1)', async ({ page }) => {
+  await dirtyFromBoard(page)
+  await page.goBack()
+  await expect(dialogOf(page)).toBeVisible()
+  await expect(dialogOf(page).getByRole('button', { name: 'Keep editing' })).toBeFocused()
+  await expect(page).toHaveURL(/\/projects\/p-dashboards\/context$/)
+  await expect(dialogOf(page)).toHaveCSS('opacity', '1')
+  await page.screenshot({ path: 'test-results/shots/T05.10-back-dialog-light.png' })
+  await dialogOf(page).getByRole('button', { name: 'Keep editing' }).click()
+  await expect(editor(page)).toHaveValue('Edited\n')
+  await expect(editor(page)).toBeFocused()
+  await expect(page).toHaveURL(/\/context$/)
+  await page.goBack()
+  await dialogOf(page).getByRole('button', { name: 'Discard' }).click()
+  await expect(page).toHaveURL(/\/projects\/p-dashboards$/)
+  await expect(page.locator('main#cc-main')).toBeFocused()
+  expect(readFileSync(await claudeMd('p-dashboards'), 'utf8')).toBe(FIXTURE_TEXT)
+})
+
+test('T05.10 Create project while dirty asks first (AC 2)', async ({ page }) => {
+  const folder = path.join(outside, 'Guarded New Project')
+  mkdirSync(folder, { recursive: true })
+  await dirtyFromBoard(page)
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'New project' }).click()
+  const form = page.getByRole('dialog', { name: 'New project' })
+  await form.getByRole('textbox', { name: 'Folder' }).fill(folder)
+  await form.getByRole('textbox', { name: 'Folder' }).press('Tab')
+  await form.getByRole('button', { name: 'Create project' }).click()
+  await expect(dialogOf(page)).toBeVisible()
+  await expect(page).toHaveURL(/\/projects\/p-dashboards\/context$/)
+  await dialogOf(page).getByRole('button', { name: 'Keep editing' }).click()
+  await expect(editor(page)).toHaveValue('Edited\n')
+  await expect(page).toHaveURL(/\/projects\/p-dashboards\/context$/)
+})
+
+test('T05.10 a link asks once (AC 3)', async ({ page }) => {
+  await dirtyFromBoard(page)
+  await tabLink(page, /^Board/).click()
+  await expect(dialogOf(page)).toHaveCount(1)
+  await dialogOf(page).getByRole('button', { name: 'Keep editing' }).click()
+  await expect(dialogOf(page)).toHaveCount(0)
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Home' }).click()
+  await expect(dialogOf(page)).toHaveCount(1)
+  await dialogOf(page).getByRole('button', { name: 'Discard' }).click()
+  await expect(page).toHaveURL(`${run.url}/`)
+  await expect(page.locator('main#cc-main')).toBeFocused()
+  await expect(dialogOf(page)).toHaveCount(0)
+})
+
+test('T05.10 clean editor: Back and links go through (AC 4, negative)', async ({ page }) => {
+  await page.goto(`${run.url}/projects/p-dashboards`)
+  await tabLink(page, /^Context/).click()
+  await expect(editor(page)).toBeVisible()
+  await page.goBack()
+  await expect(page).toHaveURL(/\/projects\/p-dashboards$/)
+  await tabLink(page, /^Context/).click()
+  await expect(editor(page)).toBeVisible()
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Home' }).click()
+  await expect(page).toHaveURL(`${run.url}/`)
+  await expect(page.getByRole('alertdialog')).toHaveCount(0)
+})
+
+test('T05.10 a reload or closing the tab still gets the browser question while dirty (AC 5)', async ({ page }) => {
+  await dirtyFromBoard(page)
+  const asked = new Promise<string>((resolve) =>
+    page.once('dialog', async (d) => {
+      resolve(d.type())
+      await d.dismiss()
+    }),
+  )
+  // Dismissing the question keeps the page, so the reload never finishes.
+  await page.reload({ timeout: 2000 }).catch(() => undefined)
+  expect(await asked).toBe('beforeunload')
 })
