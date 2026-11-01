@@ -1,0 +1,365 @@
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import type { KeyboardEventHandler, MouseEventHandler, ReactNode, TouchEventHandler } from 'react'
+import {
+  DndContext, DragOverlay, KeyboardSensor, MouseSensor, TouchSensor, getFirstCollision, closestCenter, pointerWithin, rectIntersection, useDroppable, useSensor, useSensors,
+} from '@dnd-kit/core'
+import type { Announcements, CollisionDetection, DragEndEvent, DragOverEvent, DragStartEvent, KeyboardCoordinateGetter } from '@dnd-kit/core'
+import { SortableContext, sortableKeyboardCoordinates, useSortable } from '@dnd-kit/sortable'
+import type { SortingStrategy } from '@dnd-kit/sortable'
+import type { Status } from '../../../shared/model.ts'
+import { STATUS_LABEL } from '../../../shared/status.ts'
+import { cache } from '../../data/cache.ts'
+import type { LaneScope } from '../../data/cache.ts'
+import { send } from '../../data/commands.ts'
+import { CANNOT_SAVE_REASON, useCanSave } from '../../data/useCanSave.ts'
+import { cx } from '../../ds/model'
+import { TaskCard } from '../../ds/molecules/TaskCard'
+import type { TaskCardProps } from '../../ds/molecules/TaskCard'
+import type { BoardLane, BoardProps } from '../../ds/organisms/Board'
+import { BoardColumn } from '../../ds/organisms/BoardColumn'
+import { isLaneDropId, laneDropId, laneOf, laneOfDropId, moveInLayout, neighbours, positionOf } from './placement.ts'
+import type { Layout } from './placement.ts'
+
+export interface DragBoardProps extends Pick<BoardProps, 'onOpenTask' | 'onTaskAction' | 'onAdd' | 'addLabel' | 'empty' | 'loading' | 'readOnly' | 'className'> {
+  /** Whose tasks the lanes hold: a drop is placed among every task of the lane, the hidden older Done ones too. */
+  scope: LaneScope
+  /** The lanes as `Board` takes them. Every card needs an `id`; a card with none cannot be dragged and is left out. */
+  columns: BoardLane[]
+  /** A drop saved in another lane (the page shows the "Moved “‹task›” to ‹status›" toast). */
+  onMoved?: (task: TaskCardProps, status: Status) => void
+}
+
+/** What a drag in progress holds. `layout` is the arrangement the board shows until the drop. */
+interface Drag {
+  id: string
+  from: Status
+  /** Index in `from` when the card was picked up. */
+  index: number
+  /** The lanes as they were at pick-up: what dropping over nothing goes back to. */
+  start: Layout
+  layout: Layout
+}
+
+/** Cards do not slide aside: the layout itself moves, one step at a time, and the dragged card's slot is its placeholder. */
+const noShift: SortingStrategy = () => null
+
+/**
+ * Only the board itself scrolls while a card is held. The card's overlay can hang below the window while the pointer is
+ * inside it, and scrolling the page for that shifts every measured slot (the page then snaps back, the drop finds nothing).
+ */
+const scrollsSideways = (el: Element) => el.scrollWidth > el.clientWidth
+
+const DRAG_INSTRUCTIONS = 'To move a task, focus its grip and press Space. Arrow keys move it within and between lanes. Press Space again to drop it, or Escape to cancel.'
+
+const layoutOf = (columns: BoardLane[]): Layout =>
+  Object.fromEntries(columns.map((lane) => [lane.status, lane.tasks.flatMap((t) => (t.id === undefined ? [] : [t.id]))]))
+
+const listenerOf = <T,>(listeners: Record<string, unknown> | undefined, name: string) => listeners?.[name] as T | undefined
+
+const gripTitles = new WeakMap<HTMLElement, string>()
+
+/** One card: a wrapper the sensors listen on around the design system's TaskCard. */
+function SortableCard({ task, status, readOnly, canSave, onOpenTask, onTaskAction }: {
+  task: TaskCardProps
+  status: Status
+  readOnly?: boolean
+  canSave: boolean
+  onOpenTask?: DragBoardProps['onOpenTask']
+  onTaskAction?: DragBoardProps['onTaskAction']
+}) {
+  const { setNodeRef, setActivatorNodeRef, attributes, listeners, isDragging } = useSortable({ id: task.id!, disabled: readOnly })
+  const node = useRef<HTMLDivElement | null>(null)
+  const ref = useCallback((el: HTMLDivElement | null) => {
+    node.current = el
+    setNodeRef(el)
+  }, [setNodeRef])
+  const draggable = !readOnly && canSave
+
+  // TaskCard fixes the grip's `title` and accepts no ref, so the grip is found in its wrapper (the sensors need it as the keyboard handle).
+  useLayoutEffect(() => {
+    const grip = node.current?.querySelector<HTMLElement>('.cc-task__grip')
+    setActivatorNodeRef(grip ?? null)
+    if (!grip) return
+    if (!gripTitles.has(grip)) gripTitles.set(grip, grip.title)
+    grip.title = canSave ? gripTitles.get(grip)! : CANNOT_SAVE_REASON
+    if (draggable) grip.setAttribute('aria-describedby', attributes['aria-describedby'])
+    else grip.removeAttribute('aria-describedby')
+  })
+
+  return (
+    <div
+      ref={ref}
+      // A filter, not `opacity`: the dimmed slot is a placeholder, not content, and axe would count opacity against the text's contrast.
+      className={cx(isDragging && '[filter:opacity(.45)]')}
+      onMouseDown={draggable ? listenerOf<MouseEventHandler>(listeners, 'onMouseDown') : undefined}
+      onTouchStart={draggable ? listenerOf<TouchEventHandler>(listeners, 'onTouchStart') : undefined}
+    >
+      <TaskCard
+        {...task}
+        status={status}
+        readOnly={readOnly || task.readOnly}
+        onOpen={onOpenTask ? () => onOpenTask(task) : task.onOpen}
+        onAction={onTaskAction ? () => onTaskAction(task) : task.onAction}
+        onGripKeyDown={draggable ? listenerOf<KeyboardEventHandler>(listeners, 'onKeyDown') : undefined}
+      />
+    </div>
+  )
+}
+
+/** The lane's droppable is its `<section>`, which the design system renders without a ref. */
+function DropLane({ status, disabled, children }: { status: Status; disabled?: boolean; children: ReactNode }) {
+  const { setNodeRef } = useDroppable({ id: laneDropId(status), disabled })
+  const ref = useCallback((el: HTMLElement | null) => setNodeRef((el?.firstElementChild as HTMLElement | null) ?? null), [setNodeRef])
+  return (
+    <div ref={ref} className="contents">
+      {children}
+    </div>
+  )
+}
+
+/**
+ * The board with drag and drop (R-TASK-4, R-TASK-5; hard requirement). It lays out the design system's
+ * BoardColumn and TaskCard itself, because the Board renders its cards without a place for the sensors; it
+ * follows the Board's rules (architecture §6): the lane sets a card's `status`, and the board-level
+ * `onOpenTask` and `onTaskAction` win over a card's own.
+ *
+ * Mouse: press and move 5 px. Touch: hold 200 ms. Keyboard: Space on the grip, arrows, Space, Escape.
+ * While a card is held the lanes keep the arrangement they had at pick-up (a card Claude moved meanwhile
+ * jumps after the drop), and the drop is saved as one `task.place` from the lane's live data.
+ */
+export function DragBoard({ scope, columns, onOpenTask, onTaskAction, onMoved, onAdd, addLabel, empty, loading, readOnly, className }: DragBoardProps) {
+  const canSave = useCanSave()
+  const [drag, setDrag] = useState<Drag | null>(null)
+  const dragRef = useRef<Drag | null>(null)
+  const props = useRef({ columns, scope, onMoved })
+  useLayoutEffect(() => {
+    props.current = { columns, scope, onMoved }
+  })
+  // The collision that last put the card over something, and whether the card changed lane within this frame.
+  const lastOver = useRef<string | null>(null)
+  const hopped = useRef(false)
+  // What the live region said last while the card moved, and what it says when the drag ends (the handlers run before the announcements).
+  const spoken = useRef({ over: '', end: '' })
+
+  // Where the pointer is while a card is held (null for the keyboard).
+  const pointerY = useRef<number | null>(null)
+  // The card the held one is over. dnd-kit reports a change of card only, so moving within it is followed from the pointer.
+  const overNow = useRef<{ id: string | number; rect: { top: number; height: number } } | null>(null)
+
+  const hold = (next: Drag | null) => {
+    dragRef.current = next
+    setDrag(next)
+  }
+
+  const shown = drag?.layout ?? layoutOf(columns)
+  const cards = useMemo(() => new Map(columns.flatMap((lane) => lane.tasks.flatMap((t): [string, TaskCardProps][] => (t.id === undefined ? [] : [[t.id, t]])))), [columns])
+
+  useEffect(() => {
+    // Let the layout settle for a frame after a card changed lane before it may change lane again.
+    const frame = requestAnimationFrame(() => (hopped.current = false))
+    return () => cancelAnimationFrame(frame)
+  }, [drag?.layout])
+
+  const collisionDetection: CollisionDetection = useCallback((args) => {
+    const hits = pointerWithin(args)
+    let overId = getFirstCollision(hits.length ? hits : rectIntersection(args), 'id')
+    if (overId == null) return hopped.current && lastOver.current ? [{ id: lastOver.current }] : []
+    if (isLaneDropId(overId)) {
+      // Over a lane's own space: aim at its closest card, or at the lane when it has none (the card goes to its end).
+      const ids = new Set(dragRef.current?.layout[laneOfDropId(overId)])
+      const closest = closestCenter({ ...args, droppableContainers: args.droppableContainers.filter((c) => ids.has(String(c.id))) })[0]?.id
+      if (closest !== undefined) overId = closest
+    }
+    lastOver.current = String(overId)
+    return [{ id: overId }]
+  }, [])
+
+  // Left and Right jump to the neighbouring lane at the same height; Up and Down move within the lane.
+  const keyboardCoordinates: KeyboardCoordinateGetter = useCallback((event, args) => {
+    const step = event.code === 'ArrowRight' ? 1 : event.code === 'ArrowLeft' ? -1 : 0
+    if (!step) return sortableKeyboardCoordinates(event, args)
+    event.preventDefault()
+    const { active, collisionRect, droppableRects } = args.context
+    const lanes = props.current.columns.map((lane) => lane.status)
+    const current = active && dragRef.current ? laneOf(dragRef.current.layout, String(active.id)) : undefined
+    const next = current && lanes[lanes.indexOf(current) + step]
+    const box = next && droppableRects.get(laneDropId(next))
+    if (!collisionRect || !box) return undefined
+    const top = Math.min(Math.max(collisionRect.top, box.top + 44), box.top + box.height - collisionRect.height)
+    return { x: box.left + (box.width - collisionRect.width) / 2, y: top }
+  }, [])
+
+  const sensors = useSensors(
+    useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 6 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: keyboardCoordinates, keyboardCodes: { start: ['Space'], cancel: ['Escape'], end: ['Space'] } }),
+  )
+
+  const reset = () => {
+    pointerY.current = null
+    overNow.current = null
+    lastOver.current = null
+    hopped.current = false
+  }
+
+  const onDragStart = ({ active, activatorEvent }: DragStartEvent) => {
+    reset()
+    if (!(activatorEvent instanceof KeyboardEvent)) pointerY.current = (activatorEvent instanceof TouchEvent ? activatorEvent.touches[0] : (activatorEvent as MouseEvent))?.clientY ?? null
+    const layout = layoutOf(props.current.columns)
+    const id = String(active.id)
+    const from = laneOf(layout, id)
+    if (from) hold({ id, from, index: layout[from]!.indexOf(id), start: layout, layout })
+  }
+
+  /** Puts the held card where the pointer (or the keyboard's box) says, relative to the card it is over. */
+  const settle = (over: { id: string | number; rect: { top: number; height: number } }, boxTop: number | undefined) => {
+    const d = dragRef.current
+    if (!d) return
+    const y = pointerY.current ?? boxTop
+    const below = y !== undefined && y > over.rect.top + over.rect.height / 2
+    const from = laneOf(d.layout, d.id)
+    const to = isLaneDropId(over.id) ? laneOfDropId(over.id) : laneOf(d.layout, String(over.id))
+    // At most one lane change per frame, so a card can never bounce between two lanes.
+    if (from !== to && hopped.current) return
+    const layout = moveInLayout(d.layout, d.id, String(over.id), below)
+    if (layout === d.layout) return
+    if (from !== to) hopped.current = true
+    hold({ ...d, layout })
+  }
+
+  const onDragOver = ({ active, over }: DragOverEvent) => {
+    const d = dragRef.current
+    if (!d) return
+    overNow.current = over ? { id: over.id, rect: { top: over.rect.top, height: over.rect.height } } : null
+    // Over nothing: the card goes back to its slot, so dropping there cancels.
+    if (!over) {
+      if (!hopped.current) hold({ ...d, layout: d.start })
+      return
+    }
+    settle(over, active.rect.current.translated?.top)
+  }
+
+  const holding = drag !== null
+  useEffect(() => {
+    if (!holding) return
+    const follow = (event: MouseEvent | TouchEvent) => {
+      if (pointerY.current === null) return
+      pointerY.current = ('touches' in event ? event.touches[0] : event)?.clientY ?? pointerY.current
+      if (overNow.current && !isLaneDropId(overNow.current.id)) settle(overNow.current, undefined)
+    }
+    document.addEventListener('mousemove', follow)
+    document.addEventListener('touchmove', follow)
+    return () => {
+      document.removeEventListener('mousemove', follow)
+      document.removeEventListener('touchmove', follow)
+    }
+  }, [holding])
+
+  const onDragEnd = ({ over }: DragEndEvent) => {
+    const d = dragRef.current
+    reset()
+    if (!d) return
+    const at = positionOf(d.layout, d.id)
+    const lane = at && d.layout[at.status]
+    const task = cache.task(d.id)
+    hold(null)
+    if (!over || !at || !lane) {
+      spoken.current.end = `Cancelled. ${title(d.id)} is back in ${STATUS_LABEL[d.from]}.`
+      return
+    }
+    spoken.current.end = `Dropped ${title(d.id)} in ${STATUS_LABEL[at.status]}, position ${at.position} of ${at.total}.`
+    if (!task || (at.status === d.from && at.position - 1 === d.index)) return
+    // The lane as it is now, older Done tasks included, and the task's own place as it is now (R-TASK-5b, e).
+    const here = cache.lane(props.current.scope, at.status, true).map((t) => t.id)
+    const card = cards.get(d.id)
+    const { onMoved: moved } = props.current
+    void send({
+      type: 'task.place',
+      payload: { id: d.id, status: at.status, ...neighbours(here, lane, d.id) },
+      expect: { status: task.status, order: task.order },
+    }).then((reply) => {
+      if (reply.kind === 'ok' && task.status !== at.status && card) moved?.(card, at.status)
+    })
+  }
+
+  const onDragCancel = () => {
+    const d = dragRef.current
+    reset()
+    hold(null)
+    if (d) spoken.current.end = `Cancelled. ${title(d.id)} is back in ${STATUS_LABEL[d.from]}.`
+  }
+
+  const title = (id: string | number) => cards.get(String(id))?.title ?? 'task'
+  const where = (id: string | number) => (dragRef.current ? positionOf(dragRef.current.layout, String(id)) : undefined)
+  const announcements: Announcements = {
+    onDragStart: ({ active }) => {
+      const at = where(active.id)
+      // The first onDragOver repeats the pick-up position; it must not replace "Picked up".
+      spoken.current.over = at ? `Moved to ${STATUS_LABEL[at.status]}, position ${at.position} of ${at.total}.` : ''
+      return `Picked up ${title(active.id)}.${at ? ` Position ${at.position} of ${at.total} in ${STATUS_LABEL[at.status]}.` : ''}`
+    },
+    onDragOver: ({ active }) => {
+      const at = where(active.id)
+      const text = at ? `Moved to ${STATUS_LABEL[at.status]}, position ${at.position} of ${at.total}.` : ''
+      if (!text || text === spoken.current.over) return undefined
+      spoken.current.over = text
+      return text
+    },
+    onDragEnd: () => spoken.current.end,
+    onDragCancel: () => spoken.current.end,
+  }
+
+  const target = drag ? laneOf(drag.layout, drag.id) : undefined
+  const lifted = drag && target ? cards.get(drag.id) : undefined
+
+  return (
+    <DndContext
+      sensors={sensors}
+      collisionDetection={collisionDetection}
+      autoScroll={{ canScroll: scrollsSideways }}
+      accessibility={{ announcements, screenReaderInstructions: { draggable: DRAG_INSTRUCTIONS } }}
+      onDragStart={onDragStart}
+      onDragOver={onDragOver}
+      onDragEnd={onDragEnd}
+      onDragCancel={onDragCancel}
+    >
+      <div className={cx('cc-board', className)}>
+        {columns.map((lane) => {
+          const pending = lane.status === 'pending'
+          const ids = (shown[lane.status] ?? []).filter((id) => cards.has(id))
+          return (
+            <DropLane key={lane.status} status={lane.status} disabled={readOnly}>
+              <BoardColumn
+                status={lane.status}
+                count={ids.length}
+                readOnly={readOnly}
+                loading={loading}
+                addable={!readOnly && pending}
+                onAdd={pending ? onAdd : undefined}
+                addLabel={addLabel}
+                empty={pending ? empty : null}
+                olderCount={lane.olderCount}
+                olderOpen={lane.olderOpen}
+                onShowOlder={lane.onShowOlder}
+                dropTarget={lane.dropTarget ?? lane.status === target}
+              >
+                <SortableContext items={ids} strategy={noShift}>
+                  {ids.map((id) => (
+                    <SortableCard key={id} task={cards.get(id)!} status={lane.status} readOnly={readOnly} canSave={canSave} onOpenTask={onOpenTask} onTaskAction={onTaskAction} />
+                  ))}
+                </SortableContext>
+              </BoardColumn>
+            </DropLane>
+          )
+        })}
+      </div>
+      <DragOverlay dropAnimation={null}>
+        {lifted && target ? (
+          <div aria-hidden="true" inert>
+            <TaskCard {...lifted} status={target} dragging />
+          </div>
+        ) : null}
+      </DragOverlay>
+    </DndContext>
+  )
+}
