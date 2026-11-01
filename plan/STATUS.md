@@ -12,7 +12,6 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 ## In progress (senior-engineer)
 - [T01.14](epics/E01-foundations-runtime/T01.14-e2e-under-load.md) End-to-end tests stay green while other worktrees are busy: worker count, slow axe specs, no fixed waits · ticket/T01.14
 - [T06.02](epics/E06-tasks-boards/T06.02-drag-layer.md) Drag and drop on boards (hard requirement) · ticket/T06.02
-- [T04.02](epics/E04-app-shell/T04.02-toast-system.md) Toasts: one region, the queue rules and Ctrl+Z Undo · ticket/T04.02 · in QA (code review passed round 2; focus returns after a toast closes, AC 9 to 13)
 
 ## In code review (code-reviewer)
 - [T03.17](epics/E03-design-system-port/T03.17-tr012-tr013-boardcolumn-pageheader.md) Port TR-012 and TR-013: no lane counts while loading; PageHeader actions before meta in the Tab order · ticket/T03.17
@@ -22,6 +21,7 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 
 ## Waiting for Juan
 In review (approve, then the main thread merges `ticket/<id>` into `v1`):
+- [T04.02](epics/E04-app-shell/T04.02-toast-system.md) Toasts: one region, the queue rules and Ctrl+Z Undo · ticket/T04.02 · QA passed round 2 (BUG-041 minor)
 
 Questions and requests:
 - Open questions: none (TQ-001 to TQ-004 answered; TQ-004 A on 2026-10-26).
