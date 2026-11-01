@@ -1,19 +1,18 @@
 # Status
 
-2026-10-26 · 102 tickets in 13 epics · todo 45 · in-progress 2 · in-code-review 0 · in-qa 1 · in-review 0 · blocked 1 · done 53 · open bugs 0
+2026-11-01 · 102 tickets in 13 epics · todo 43 · in-progress 4 · in-code-review 0 · in-qa 1 · in-review 0 · blocked 0 · done 54 · open bugs 0
 
 Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done. Rules in `README.md`. The ticket files are the source of truth; rebuild this file from their `status:` lines when they disagree. **Only the tech lead edits the header, Next up and Bugs; other roles change only their own ticket's lines** (README, "STATUS.md has one writer for counts").
 
 ## Next up (dependencies all done)
-- [T04.04](epics/E04-app-shell/T04.04-shell-nav-fixes.md) Shell fixes: scrim close returns focus to Menu, same-page links add no history, unknown URLs mark no row
 - [T09.03](epics/E09-home/T09.03-calendar-spike.md) Spike: the calendar call, its flags, speed and cost · with Juan
 - [T10.01](epics/E10-weekly-sync/T10.01-weekly-page-and-cycle.md) Weekly sync notes page and the week cycle
 - [T12.02](epics/E12-settings-hooks/T12.02-hooks-spike.md) Spike: how Claude Code runs our hook on Windows · with Juan
 
 ## In progress (senior-engineer)
 - [T01.14](epics/E01-foundations-runtime/T01.14-e2e-under-load.md) End-to-end tests stay green while other worktrees are busy: worker count, slow axe specs, no fixed waits · ticket/T01.14
-- [T04.02](epics/E04-app-shell/T04.02-toast-system.md) Toasts: one region, the queue rules and Ctrl+Z Undo · ticket/T04.02
 - [T06.02](epics/E06-tasks-boards/T06.02-drag-layer.md) Drag and drop on boards (hard requirement) · ticket/T06.02
+- [T04.02](epics/E04-app-shell/T04.02-toast-system.md) Toasts: one region, the queue rules and Ctrl+Z Undo · ticket/T04.02 · in code review (round 1 fix for QA04.02-01: focus returns after a toast closes, AC 9 to 13)
 - [T03.17](epics/E03-design-system-port/T03.17-tr012-tr013-boardcolumn-pageheader.md) Port TR-012 and TR-013: no lane counts while loading; PageHeader actions before meta in the Tab order · ticket/T03.17
 
 ## In code review (code-reviewer)
@@ -27,7 +26,8 @@ In review (approve, then the main thread merges `ticket/<id>` into `v1`):
 
 Questions and requests:
 - Open questions: none (TQ-001 to TQ-004 answered; TQ-004 A on 2026-10-26).
-- Not sent (ux-designer unreachable; text in `requests.md`): TR-011 (record T03.10 shell and overlay departures in the handoff), TR-012 (no lane counts while loading), TR-013 (PageHeader actions before meta). T03.17 waits for TR-012 and TR-013.
+- Not sent (ux-designer unreachable; text in `requests.md`): TR-014 (record where focus goes after a toast closes; T04.02 builds option A meanwhile).
+- TR-011, TR-012, TR-013: accepted 2026-10-26; TR-012 and TR-013 are being ported by T03.17.
 - TR-008, TR-009, TR-010: accepted 2026-10-26 (design system 1793050119-adb8); ported by T03.16 and T03.15.
 - Tickets that need Juan present (mode `with Juan`): T05.04, T09.03, T12.02, T13.03, T13.04, T13.05.
 
@@ -103,9 +103,9 @@ Questions and requests:
 | Ticket | Title | Status | Rounds | Depends on | Updated |
 | --- | --- | --- | --- | --- | --- |
 | [T04.01](epics/E04-app-shell/T04.01-shell-router-sidebar.md) | App shell, routes and the live sidebar; prototype UI removed | done | 1 | T02.06, T02.07, T02.08, T03.07, T03.10 | 2026-10-27 |
-| [T04.02](epics/E04-app-shell/T04.02-toast-system.md) | Toasts: one region, the queue rules and Ctrl+Z Undo | in-progress | 0 | T04.01, T03.06, T02.09 | 2026-10-26 |
+| [T04.02](epics/E04-app-shell/T04.02-toast-system.md) | Toasts: one region, the queue rules and Ctrl+Z Undo | in-code-review | 1 | T04.01, T03.06, T02.09 | 2026-11-01 |
 | [T04.03](epics/E04-app-shell/T04.03-server-unreachable.md) | Server-unreachable banner and disabled saving | done | 0 | T04.01 | 2026-10-27 |
-| [T04.04](epics/E04-app-shell/T04.04-shell-nav-fixes.md) | Shell fixes: scrim close returns focus to Menu, same-page links add no history, unknown URLs mark no row | in-progress | 0 | T04.01 | 2026-10-26 |
+| [T04.04](epics/E04-app-shell/T04.04-shell-nav-fixes.md) | Shell fixes: scrim close returns focus to Menu, same-page links add no history, unknown URLs mark no row | done | 0 | T04.01 | 2026-11-01 |
 | [T04.05](epics/E04-app-shell/T04.05-undo-toast-cansave.md) | The Undo toast and Ctrl+Z wait while the server is unreachable | todo | 0 | T04.02, T04.03 | 2026-10-26 |
 
 ## E05 · Projects: import, board page, Context tab, archive and delete

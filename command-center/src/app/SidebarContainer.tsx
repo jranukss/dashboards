@@ -41,7 +41,7 @@ function useMachineReport() {
  * navigate inside the app (the design-system rows are plain anchors); `onNavigate` lets the shell close its overlay.
  */
 export function SidebarContainer({ onNavigate }: { onNavigate?: () => void }) {
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
   const loaded = useLoaded()
   const { active, archived } = useProjects()
   const open = useOpenCounts()
@@ -60,7 +60,7 @@ export function SidebarContainer({ onNavigate }: { onNavigate?: () => void }) {
     { id: 'general', label: 'General tasks', icon: 'list', meta: loaded ? open.general : undefined, href: '/general' },
   ]
 
-  const onClick = useInAppLinks(onNavigate)
+  const onClick = useInAppLinks(onNavigate, `${pathname}${search}`)
 
   return (
     // `contents` keeps the wrapper out of the shell's layout; it only catches the rows' clicks.
@@ -69,7 +69,8 @@ export function SidebarContainer({ onNavigate }: { onNavigate?: () => void }) {
       <Sidebar
         key={String(onArchivedPage)}
         archivedOpen={onArchivedPage}
-        active={current}
+        // An empty id keeps the Sidebar's default (Home) off an address that belongs to no row.
+        active={current ?? ''}
         nav={nav}
         notebooks={[{ id: 'weekly-sync', label: 'Weekly sync notes', meta: new Date(`${today}T00:00:00`).getDay() === dueWeekday ? 'due today' : `due ${WEEKDAYS[dueWeekday]}`, href: '/notebooks/weekly-sync' }]}
         projects={active.map((p) => project(p, loaded ? (open.byProject[p.id] ?? 0) : undefined))}
