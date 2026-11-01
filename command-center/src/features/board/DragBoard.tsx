@@ -3,7 +3,7 @@ import type { KeyboardEventHandler, MouseEventHandler, ReactNode, TouchEventHand
 import {
   DndContext, DragOverlay, KeyboardSensor, MouseSensor, TouchSensor, getFirstCollision, closestCenter, pointerWithin, rectIntersection, useDroppable, useSensor, useSensors,
 } from '@dnd-kit/core'
-import type { Announcements, CollisionDetection, DragEndEvent, DragOverEvent, DragStartEvent, KeyboardCoordinateGetter } from '@dnd-kit/core'
+import type { Announcements, ClientRect, CollisionDetection, DroppableContainer, DragEndEvent, DragOverEvent, DragStartEvent, KeyboardCoordinateGetter } from '@dnd-kit/core'
 import { SortableContext, sortableKeyboardCoordinates, useSortable } from '@dnd-kit/sortable'
 import type { SortingStrategy } from '@dnd-kit/sortable'
 import type { Status } from '../../../shared/model.ts'
@@ -44,10 +44,29 @@ interface Drag {
 const noShift: SortingStrategy = () => null
 
 /**
- * Only the board itself scrolls while a card is held. The card's overlay can hang below the window while the pointer is
- * inside it, and scrolling the page for that shifts every measured slot (the page then snaps back, the drop finds nothing).
+ * Only the page (up and down) and the board (sideways) scroll while a card is held, never a lane or a card. The page
+ * scrolls from the pointer's place, not the card's: the overlay of a tall card can hang below the window while the
+ * pointer is well inside it, and scrolling for that shifts every measured slot (the drop then finds nothing).
  */
 const scrollsSideways = (el: Element) => el.scrollWidth > el.clientWidth
+const canScroll = (el: Element) => el === document.scrollingElement || scrollsSideways(el)
+
+/**
+ * How deep an autoscroll band is at most, from the edge of the scrolling area (BUG-042). dnd-kit's default is 20 percent
+ * of the area on each side, which at 1400 px covers a whole lane and sent a slow drop on the last visible lane to the next one.
+ */
+const EDGE_BAND_PX = 64
+
+/** dnd-kit takes the band as a fraction of the scrolling area: the board's width sideways, the window's height up and down. */
+const bandsFor = (boardWidth: number, windowHeight: number) => ({
+  x: Math.min(0.2, EDGE_BAND_PX / Math.max(boardWidth, 1)),
+  y: Math.min(0.2, EDGE_BAND_PX / Math.max(windowHeight, 1)),
+})
+
+const clientRect = (el: Element): ClientRect => {
+  const { top, left, right, bottom, width, height } = el.getBoundingClientRect()
+  return { top, left, right, bottom, width, height }
+}
 
 const DRAG_INSTRUCTIONS = 'To move a task, focus its grip and press Space. Arrow keys move it within and between lanes. Press Space again to drop it, or Escape to cancel.'
 
@@ -141,10 +160,20 @@ export function DragBoard({ scope, columns, onOpenTask, onTaskAction, onMoved, o
   // What the live region said last while the card moved, and what it says when the drag ends (the handlers run before the announcements).
   const spoken = useRef({ over: '', end: '' })
 
-  // Where the pointer is while a card is held (null for the keyboard).
+  // Where the pointer is while a card is held (null for the keyboard), and where it was at pick-up.
   const pointerY = useRef<number | null>(null)
+  const origin = useRef<{ x: number; y: number } | null>(null)
   // The card the held one is over. dnd-kit reports a change of card only, so moving within it is followed from the pointer.
   const overNow = useRef<{ id: string | number; rect: { top: number; height: number } } | null>(null)
+  // The droppables of the latest collision pass: their rectangles are read live, because dnd-kit's are measured at pick-up.
+  const droppables = useRef<DroppableContainer[]>([])
+  const liveRect = (id: string | number) => {
+    const node = droppables.current.find((c) => c.id === id)?.node.current
+    return node ? clientRect(node) : undefined
+  }
+
+  const board = useRef<HTMLDivElement | null>(null)
+  const [bands, setBands] = useState(() => bandsFor(window.innerWidth, window.innerHeight))
 
   const hold = (next: Drag | null) => {
     dragRef.current = next
@@ -160,7 +189,21 @@ export function DragBoard({ scope, columns, onOpenTask, onTaskAction, onMoved, o
     return () => cancelAnimationFrame(frame)
   }, [drag?.layout])
 
-  const collisionDetection: CollisionDetection = useCallback((args) => {
+  const collisionDetection: CollisionDetection = useCallback((detected) => {
+    droppables.current = detected.droppableContainers
+    let args = detected
+    const { pointerCoordinates: pointer, active } = detected
+    const initial = active.rect.current.initial
+    if (pointer && origin.current && initial) {
+      // The page scrolls under a held pointer, and dnd-kit compares the pointer (in the window) with slot rectangles
+      // measured at pick-up (before the scroll). Everything is read from the page as it is now instead (R-TASK-5 a).
+      const droppableRects = new Map<string | number, ClientRect>()
+      for (const c of detected.droppableContainers) if (c.node.current) droppableRects.set(c.id, clientRect(c.node.current))
+      const dx = pointer.x - origin.current.x
+      const dy = pointer.y - origin.current.y
+      const collisionRect = { ...initial, top: initial.top + dy, bottom: initial.bottom + dy, left: initial.left + dx, right: initial.right + dx }
+      args = { ...detected, droppableRects, collisionRect }
+    }
     const hits = pointerWithin(args)
     let overId = getFirstCollision(hits.length ? hits : rectIntersection(args), 'id')
     if (overId == null) return hopped.current && lastOver.current ? [{ id: lastOver.current }] : []
@@ -197,6 +240,7 @@ export function DragBoard({ scope, columns, onOpenTask, onTaskAction, onMoved, o
 
   const reset = () => {
     pointerY.current = null
+    origin.current = null
     overNow.current = null
     lastOver.current = null
     hopped.current = false
@@ -204,7 +248,12 @@ export function DragBoard({ scope, columns, onOpenTask, onTaskAction, onMoved, o
 
   const onDragStart = ({ active, activatorEvent }: DragStartEvent) => {
     reset()
-    if (!(activatorEvent instanceof KeyboardEvent)) pointerY.current = (activatorEvent instanceof TouchEvent ? activatorEvent.touches[0] : (activatorEvent as MouseEvent))?.clientY ?? null
+    setBands(bandsFor(board.current?.clientWidth ?? window.innerWidth, window.innerHeight))
+    if (!(activatorEvent instanceof KeyboardEvent)) {
+      const point = activatorEvent instanceof TouchEvent ? activatorEvent.touches[0] : (activatorEvent as MouseEvent)
+      pointerY.current = point?.clientY ?? null
+      origin.current = point ? { x: point.clientX, y: point.clientY } : null
+    }
     const layout = layoutOf(props.current.columns)
     const id = String(active.id)
     const from = laneOf(layout, id)
@@ -230,13 +279,15 @@ export function DragBoard({ scope, columns, onOpenTask, onTaskAction, onMoved, o
   const onDragOver = ({ active, over }: DragOverEvent) => {
     const d = dragRef.current
     if (!d) return
-    overNow.current = over ? { id: over.id, rect: { top: over.rect.top, height: over.rect.height } } : null
+    // With the pointer, the card's rectangle is read from the page now; dnd-kit's was measured at pick-up.
+    const rect = over && (pointerY.current !== null ? (liveRect(over.id) ?? over.rect) : over.rect)
+    overNow.current = over && rect ? { id: over.id, rect: { top: rect.top, height: rect.height } } : null
     // Over nothing: the card goes back to its slot, so dropping there cancels.
     if (!over) {
       if (!hopped.current) hold({ ...d, layout: d.start })
       return
     }
-    settle(over, active.rect.current.translated?.top)
+    settle(overNow.current ?? over, active.rect.current.translated?.top)
   }
 
   const holding = drag !== null
@@ -245,7 +296,9 @@ export function DragBoard({ scope, columns, onOpenTask, onTaskAction, onMoved, o
     const follow = (event: MouseEvent | TouchEvent) => {
       if (pointerY.current === null) return
       pointerY.current = ('touches' in event ? event.touches[0] : event)?.clientY ?? pointerY.current
-      if (overNow.current && !isLaneDropId(overNow.current.id)) settle(overNow.current, undefined)
+      const now = overNow.current
+      const rect = now && liveRect(now.id)
+      if (now && rect && !isLaneDropId(now.id)) settle({ id: now.id, rect }, undefined)
     }
     document.addEventListener('mousemove', follow)
     document.addEventListener('touchmove', follow)
@@ -316,14 +369,14 @@ export function DragBoard({ scope, columns, onOpenTask, onTaskAction, onMoved, o
     <DndContext
       sensors={sensors}
       collisionDetection={collisionDetection}
-      autoScroll={{ canScroll: scrollsSideways }}
+      autoScroll={{ canScroll, threshold: bands }}
       accessibility={{ announcements, screenReaderInstructions: { draggable: DRAG_INSTRUCTIONS } }}
       onDragStart={onDragStart}
       onDragOver={onDragOver}
       onDragEnd={onDragEnd}
       onDragCancel={onDragCancel}
     >
-      <div className={cx('cc-board', className)}>
+      <div ref={board} className={cx('cc-board', className)}>
         {columns.map((lane) => {
           const pending = lane.status === 'pending'
           const ids = (shown[lane.status] ?? []).filter((id) => cards.has(id))
