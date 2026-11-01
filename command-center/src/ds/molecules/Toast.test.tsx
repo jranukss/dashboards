@@ -54,3 +54,22 @@ test('T03.06 Toast never takes focus, and wraps a long text', () => {
   expect(document.body).toHaveFocus()
   expect(screen.getByRole('status').querySelector('.cc-toast__text')).toBeInTheDocument()
 })
+
+test('T04.05 Toast actionDisabled and actionTitle disable the action and set its title', async () => {
+  const onAction = vi.fn()
+  render(<Toast action="Undo" shortcut="Ctrl Z" onAction={onAction} actionDisabled actionTitle="Not now.">Deleted</Toast>)
+  const undo = screen.getByRole('button', { name: 'Undo' })
+  expect(undo).toBeDisabled()
+  expect(undo).toHaveAttribute('title', 'Not now.')
+  expect(screen.getByText('Ctrl Z')).toBeInTheDocument()
+  await userEvent.click(undo)
+  expect(onAction).not.toHaveBeenCalled()
+})
+
+test('T04.05 Toast without the new props leaves the action enabled with no title', () => {
+  render(<Toast action="Undo" onAction={vi.fn()}>Deleted</Toast>)
+  const undo = screen.getByRole('button', { name: 'Undo' })
+  expect(undo).toBeEnabled()
+  expect(undo).not.toHaveAttribute('title')
+  expect(undo).not.toHaveAttribute('disabled')
+})

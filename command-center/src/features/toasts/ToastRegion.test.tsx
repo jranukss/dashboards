@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { store } from '../../../tests/store-builders.ts'
 import { cache } from '../../data/cache.ts'
 import { send } from '../../data/commands.ts'
+import { CANNOT_SAVE_REASON } from '../../data/useCanSave.ts'
 import { TextArea } from '../../ds/atoms/TextArea'
 import { ToastRegion } from './ToastRegion.tsx'
 import { NEWER_DATA, UNDO_REFUSED, questionCount, toast, toastStore } from './useToast.ts'
@@ -348,5 +349,43 @@ describe('T04.05 saving actions wait for the server', () => {
     rerender(<ToastRegion drawerOpen />)
     ctrlZ()
     expect(run).toHaveBeenCalledTimes(1)
+  })
+
+  it('Undo is disabled with the reason while useCanSave is false, enabled again when true', () => {
+    canSave = false
+    const run = vi.fn()
+    const { rerender } = render(<ToastRegion />)
+    undoToast(run)
+    const undo = screen.getByRole('button', { name: 'Undo' })
+    expect(undo).toBeDisabled()
+    expect(undo).toHaveAttribute('title', CANNOT_SAVE_REASON)
+    canSave = true
+    rerender(<ToastRegion drawerOpen />)
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Undo' })).not.toHaveAttribute('title')
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(run).toHaveBeenCalledTimes(1)
+  })
+
+  it('View stays enabled while unreachable', () => {
+    canSave = false
+    const run = vi.fn()
+    render(<ToastRegion />)
+    act(() => toast({ tone: 'success', text: 'Task added', action: { label: 'View', run } }))
+    const view = screen.getByRole('button', { name: 'View' })
+    expect(view).toBeEnabled()
+    expect(view).not.toHaveAttribute('title')
+    fireEvent.click(view)
+    expect(run).toHaveBeenCalledTimes(1)
+  })
+
+  it('a disabled Undo toast stays open and Close works', async () => {
+    canSave = false
+    render(<ToastRegion />)
+    undoToast()
+    await tick(60_000)
+    expect(screen.getByRole('status')).toHaveTextContent('Deleted Fix login copy')
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    expect(screen.queryByRole('status')).toBeNull()
   })
 })

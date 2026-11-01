@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { RefObject } from 'react'
 import { onConflict } from '../../data/commands.ts'
-import { useCanSave } from '../../data/useCanSave.ts'
+import { CANNOT_SAVE_REASON, useCanSave } from '../../data/useCanSave.ts'
 import { cx } from '../../ds/model'
 import { Toast } from '../../ds/molecules/Toast'
 import { AUTO_CLOSE_MS, hasTimer, undoOf } from './queue.ts'
@@ -30,15 +30,16 @@ function useAutoClose(item: ToastItem, paused: boolean) {
 }
 
 /** One toast with its own hover, focus and timer, so a replacement starts clean. */
-function ToastSlot({ item }: { item: ToastItem }) {
+function ToastSlot({ item, canSave }: { item: ToastItem; canSave: boolean }) {
   const [hovered, setHovered] = useState(false)
   const [focused, setFocused] = useState(false)
   useAutoClose(item, hovered || focused)
   const { action } = item
   const isUndo = action?.label === 'Undo'
+  const waiting = isUndo && !canSave
   return (
     <div onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}>
-      <Toast tone={item.tone} action={action?.label} onAction={() => activate(item)} shortcut={isUndo ? 'Ctrl Z' : undefined} onClose={() => closeToast(item.id)}>
+      <Toast tone={item.tone} action={action?.label} onAction={() => activate(item)} actionDisabled={waiting} actionTitle={waiting ? CANNOT_SAVE_REASON : undefined} shortcut={isUndo ? 'Ctrl Z' : undefined} onClose={() => closeToast(item.id)}>
         {item.text}
       </Toast>
     </div>
@@ -122,5 +123,5 @@ export function ToastRegion({ drawerOpen = false }: { drawerOpen?: boolean }) {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [canSave])
 
-  return <div ref={region} className={cx('cc-toast-region', drawerOpen && 'cc-toast-region--drawer')}>{item ? <ToastSlot key={item.id} item={item} /> : null}</div>
+  return <div ref={region} className={cx('cc-toast-region', drawerOpen && 'cc-toast-region--drawer')}>{item ? <ToastSlot key={item.id} item={item} canSave={canSave} /> : null}</div>
 }
