@@ -1,15 +1,19 @@
 # Status
 
-2026-11-01 · 102 tickets in 13 epics · todo 43 · in-progress 4 · in-code-review 0 · in-qa 1 · in-review 0 · blocked 0 · done 54 · open bugs 0
+2026-11-01 · 102 tickets in 13 epics · todo 42 · in-progress 2 · in-code-review 0 · in-qa 0 · in-review 0 · blocked 0 · done 58 · open bugs 0
 
 Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done. Rules in `README.md`. The ticket files are the source of truth; rebuild this file from their `status:` lines when they disagree. **Only the tech lead edits the header, Next up and Bugs; other roles change only their own ticket's lines** (README, "STATUS.md has one writer for counts").
 
 ## Next up (dependencies all done)
+- [T05.03](epics/E05-projects/T05.03-new-project-dialog.md) New project dialog
+- [T05.05](epics/E05-projects/T05.05-claude-md-editor.md) Context tab: the CLAUDE.md editor
+- [T06.01](epics/E06-tasks-boards/T06.01-add-task-dialog.md) Add task dialog
 - [T09.03](epics/E09-home/T09.03-calendar-spike.md) Spike: the calendar call, its flags, speed and cost · with Juan
 - [T10.01](epics/E10-weekly-sync/T10.01-weekly-page-and-cycle.md) Weekly sync notes page and the week cycle
 - [T12.02](epics/E12-settings-hooks/T12.02-hooks-spike.md) Spike: how Claude Code runs our hook on Windows · with Juan
 
 ## In progress (senior-engineer)
+- [T04.05](epics/E04-app-shell/T04.05-undo-toast-cansave.md) The Undo toast and Ctrl+Z wait while the server is unreachable · ticket/T04.05
 
 ## In code review (code-reviewer)
 - [T06.02](epics/E06-tasks-boards/T06.02-drag-layer.md) Drag and drop on boards (hard requirement) · ticket/T06.02
