@@ -1,23 +1,24 @@
 # Status
 
-2026-11-01 · 102 tickets in 13 epics · todo 43 · in-progress 4 · in-code-review 0 · in-qa 1 · in-review 0 · blocked 0 · done 54 · open bugs 0
+2026-11-01 · 102 tickets in 13 epics · todo 42 · in-progress 1 · in-code-review 1 · in-qa 0 · in-review 0 · blocked 0 · done 58 · open bugs 0
 
 Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done. Rules in `README.md`. The ticket files are the source of truth; rebuild this file from their `status:` lines when they disagree. **Only the tech lead edits the header, Next up and Bugs; other roles change only their own ticket's lines** (README, "STATUS.md has one writer for counts").
 
 ## Next up (dependencies all done)
+- [T05.03](epics/E05-projects/T05.03-new-project-dialog.md) New project dialog
+- [T05.05](epics/E05-projects/T05.05-claude-md-editor.md) Context tab: the CLAUDE.md editor
+- [T06.01](epics/E06-tasks-boards/T06.01-add-task-dialog.md) Add task dialog
 - [T09.03](epics/E09-home/T09.03-calendar-spike.md) Spike: the calendar call, its flags, speed and cost · with Juan
 - [T10.01](epics/E10-weekly-sync/T10.01-weekly-page-and-cycle.md) Weekly sync notes page and the week cycle
 - [T12.02](epics/E12-settings-hooks/T12.02-hooks-spike.md) Spike: how Claude Code runs our hook on Windows · with Juan
 
 ## In progress (senior-engineer)
 - [T06.02](epics/E06-tasks-boards/T06.02-drag-layer.md) Drag and drop on boards (hard requirement) · ticket/T06.02
+- [T04.05](epics/E04-app-shell/T04.05-undo-toast-cansave.md) The Undo toast and Ctrl+Z wait while the server is unreachable · ticket/T04.05
 
 ## In code review (code-reviewer)
-- [T01.14](epics/E01-foundations-runtime/T01.14-e2e-under-load.md) End-to-end tests stay green while other worktrees are busy: worker count, slow axe specs, no fixed waits · ticket/T01.14
-- [T03.17](epics/E03-design-system-port/T03.17-tr012-tr013-boardcolumn-pageheader.md) Port TR-012 and TR-013: no lane counts while loading; PageHeader actions before meta in the Tab order · ticket/T03.17
 
 ## In QA (qa-engineer)
-- None.
 
 ## Waiting for Juan
 In review (approve, then the main thread merges `ticket/<id>` into `v1`):
@@ -25,7 +26,7 @@ In review (approve, then the main thread merges `ticket/<id>` into `v1`):
 Questions and requests:
 - Open questions: none (TQ-001 to TQ-004 answered; TQ-004 A on 2026-10-26).
 - Not sent (ux-designer unreachable; text in `requests.md`): TR-014 (record where focus goes after a toast closes; T04.02 builds option A meanwhile).
-- TR-011, TR-012, TR-013: accepted 2026-10-26; TR-012 and TR-013 are being ported by T03.17.
+- TR-011, TR-012, TR-013: accepted 2026-10-26; ported by T03.17.
 - TR-008, TR-009, TR-010: accepted 2026-10-26 (design system 1793050119-adb8); ported by T03.16 and T03.15.
 - Tickets that need Juan present (mode `with Juan`): T05.04, T09.03, T12.02, T13.03, T13.04, T13.05.
 
@@ -55,7 +56,7 @@ Questions and requests:
 | [T01.11](epics/E01-foundations-runtime/T01.11-tooling-hygiene.md) | Tooling hygiene: shots stays on localhost, sandbox folders under test-results, real DST and median in tests | done | 0 | T05.09 | 2026-10-26 |
 | [T01.12](epics/E01-foundations-runtime/T01.12-npm-start-robustness.md) | `npm start` survives a vanished static file and refuses a bad CC_PORT clearly | done | 0 | — | 2026-10-26 |
 | [T01.13](epics/E01-foundations-runtime/T01.13-windows-test-flakiness.md) | Steady test runs on a busy Windows machine: perf re-measure on a miss, cleanup retries, process-test timeouts | done | 0 | T01.11 | 2026-10-27 |
-| [T01.14](epics/E01-foundations-runtime/T01.14-e2e-under-load.md) | End-to-end tests stay green while other worktrees are busy: worker count, slow axe specs, no fixed waits | in-code-review | 1 | T01.13 | 2026-11-01 |
+| [T01.14](epics/E01-foundations-runtime/T01.14-e2e-under-load.md) | End-to-end tests stay green while other worktrees are busy: worker count, slow axe specs, no fixed waits | done | 1 | T01.13 | 2026-11-01 |
 
 ## E02 · Data: the store, commands and live updates
 
@@ -94,7 +95,7 @@ Questions and requests:
 | [T03.14](epics/E03-design-system-port/T03.14-tr006-rows-cards-chat.md) | Port TR-006 fixes: DueRow, MeetingRow, TaskCard, ChatMessage | done | 0 | T03.05, T03.06 | 2026-10-26 |
 | [T03.15](epics/E03-design-system-port/T03.15-qa-fixes-combobox-chatpanel.md) | Port fixes from QA: Combobox list is not a tab stop; ChatPanel ignores the Enter that ends an IME composition | done | 0 | — | 2026-10-26 |
 | [T03.16](epics/E03-design-system-port/T03.16-tr008-tr009-chatmessage-attentionpanel.md) | Port TR-008 and TR-009: "Your message with code" and no AttentionPanel aside while loading | done | 0 | — | 2026-10-26 |
-| [T03.17](epics/E03-design-system-port/T03.17-tr012-tr013-boardcolumn-pageheader.md) | Port TR-012 and TR-013: no lane counts while loading; PageHeader actions before meta in the Tab order | in-code-review | 0 | T05.02 | 2026-11-01 |
+| [T03.17](epics/E03-design-system-port/T03.17-tr012-tr013-boardcolumn-pageheader.md) | Port TR-012 and TR-013: no lane counts while loading; PageHeader actions before meta in the Tab order | done | 0 | T05.02 | 2026-11-01 |
 
 ## E04 · App shell, navigation and toasts
 
@@ -104,7 +105,7 @@ Questions and requests:
 | [T04.02](epics/E04-app-shell/T04.02-toast-system.md) | Toasts: one region, the queue rules and Ctrl+Z Undo | done | 1 | T04.01, T03.06, T02.09 | 2026-11-01 |
 | [T04.03](epics/E04-app-shell/T04.03-server-unreachable.md) | Server-unreachable banner and disabled saving | done | 0 | T04.01 | 2026-10-27 |
 | [T04.04](epics/E04-app-shell/T04.04-shell-nav-fixes.md) | Shell fixes: scrim close returns focus to Menu, same-page links add no history, unknown URLs mark no row | done | 0 | T04.01 | 2026-11-01 |
-| [T04.05](epics/E04-app-shell/T04.05-undo-toast-cansave.md) | The Undo toast and Ctrl+Z wait while the server is unreachable | todo | 0 | T04.02, T04.03 | 2026-10-26 |
+| [T04.05](epics/E04-app-shell/T04.05-undo-toast-cansave.md) | The Undo toast and Ctrl+Z wait while the server is unreachable | blocked | 0 | T04.02, T04.03 | 2026-11-01 |
 
 ## E05 · Projects: import, board page, Context tab, archive and delete
 
@@ -125,7 +126,7 @@ Questions and requests:
 | Ticket | Title | Status | Rounds | Depends on | Updated |
 | --- | --- | --- | --- | --- | --- |
 | [T06.01](epics/E06-tasks-boards/T06.01-add-task-dialog.md) | Add task dialog | todo | 0 | T05.02, T04.02, T04.03 | 2026-10-19 |
-| [T06.02](epics/E06-tasks-boards/T06.02-drag-layer.md) | Drag and drop on boards (hard requirement) | in-progress | 0 | T05.02, T02.04, T03.12, T04.03 | 2026-10-26 |
+| [T06.02](epics/E06-tasks-boards/T06.02-drag-layer.md) | Drag and drop on boards (hard requirement) | in-progress | 1 | T05.02, T02.04, T03.12, T04.03 | 2026-11-01 |
 | [T06.03](epics/E06-tasks-boards/T06.03-grip-move-menu.md) | Move menu on the card grip | todo | 0 | T06.02, T04.03 | 2026-10-26 |
 | [T06.04](epics/E06-tasks-boards/T06.04-task-drawer-shell.md) | Task drawer: header, title, details and fields | todo | 0 | T06.01, T04.03 | 2026-10-26 |
 | [T06.05](epics/E06-tasks-boards/T06.05-drawer-history-delete.md) | Task drawer: History and Delete task with Undo | todo | 0 | T06.04, T04.03 | 2026-10-19 |

@@ -111,8 +111,6 @@ export function ProjectBoard() {
           onMoved={(task, status) => toast({ tone: 'info', text: `Moved “${task.title}” to ${STATUS_LABEL[status]}` })}
           readOnly={project?.closedAt !== undefined}
           loading={!ready}
-          // The lane headers would read 00 while the cards are still skeletons (Tailwind turns a bare _ into a space, hence the escapes).
-          className={!ready ? String.raw`[&_.cc-lane\_\_count]:invisible` : undefined}
           addLabel={`Add task to ${project?.name ?? 'project'}`}
           empty={empty && <EmptyState compact title={`No tasks in ${project?.name} yet`} action="Add task" />}
         />

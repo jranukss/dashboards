@@ -31,7 +31,7 @@ export interface BoardColumnProps {
 const pad2 = (n: number) => String(n).padStart(2, '0')
 
 /**
- * One status lane. It is a section named "‹status›, N tasks"; it never scrolls on its own and is never hidden
+ * One status lane. It is a section named "‹status›, N tasks" ("‹status›, loading" with no count while loading, TR-012); it never scrolls on its own and is never hidden
  * when empty. While `empty` shows, the lane's own Add task row is hidden (CR-011).
  */
 export function BoardColumn({
@@ -41,10 +41,10 @@ export function BoardColumn({
   const count = given ?? Children.count(children)
   const showEmpty = !loading && count === 0 && Boolean(empty) && !readOnly
   return (
-    <section className={cx('cc-lane', dropTarget && 'cc-lane--target', className)} aria-label={`${STATUS_LABEL[s]}, ${count} ${count === 1 ? 'task' : 'tasks'}`}>
+    <section className={cx('cc-lane', dropTarget && 'cc-lane--target', className)} aria-label={`${STATUS_LABEL[s]}, ${loading ? 'loading' : `${count} ${count === 1 ? 'task' : 'tasks'}`}`}>
       <div className="cc-lane__head">
         <StatusBadge status={s} />
-        <span className="cc-lane__count mono-sm" aria-hidden="true">{pad2(count)}</span>
+        {loading ? null : <span className="cc-lane__count mono-sm" aria-hidden="true">{pad2(count)}</span>}
       </div>
       {loading ? (
         <>
