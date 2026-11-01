@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process'
+import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import type { Server } from 'node:http'
@@ -210,7 +210,7 @@ describe('the data folder is never a project (BUG-022)', () => {
   it.skipIf(process.platform !== 'win32')('T05.03 project.create stores the long path of an 8.3 short path (AC 2)', async () => {
     const long = path.join(outside, 'Long Project Name')
     mkdirSync(long)
-    const short = execFileSync('cmd.exe', ['/d', '/c', `for %I in ("${long}") do @echo %~sI`], { encoding: 'utf8', windowsVerbatimArguments: true }).trim()
+    const short = spawnSync('cmd.exe', ['/d', '/c', `for %I in ("${long}") do @echo %~sI`], { encoding: 'utf8', windowsVerbatimArguments: true }).stdout.trim()
     expect(short).not.toBe(long)
     const api = await startReal(path.join(outside, 'data'))
     const created = await api.create(short, 'Long')

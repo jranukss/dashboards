@@ -3,6 +3,7 @@ import { useLocation } from 'react-router'
 import type { MachineReport, MachineRow } from '../../shared/machine.ts'
 import { fetchMachine } from '../data/api.ts'
 import { useDueBadge, useFields, useLoaded, useOpenCounts, useProjects } from '../data/cache.ts'
+import { useNewProjectDialog } from '../features/dialogs/useNewProjectDialog.ts'
 import { Sidebar, type SidebarProject, type SidebarProps } from '../ds/organisms/Sidebar'
 import { activeId } from './activeId.ts'
 import { useInAppLinks } from './inAppLinks.ts'
@@ -49,6 +50,7 @@ export function SidebarContainer({ onNavigate }: { onNavigate?: () => void }) {
   const due = useDueBadge(today)
   const notebook = useFields().notebooks?.[0]
   const report = useMachineReport()
+  const newProject = useNewProjectDialog()
   const current = activeId(pathname)
   const onArchivedPage = archived.some((p) => p.id === current)
 
@@ -77,6 +79,7 @@ export function SidebarContainer({ onNavigate }: { onNavigate?: () => void }) {
         archived={archived.map((p) => project(p))}
         settingsHref="/settings"
         status={statusLines(report)}
+        onNewProject={newProject.open}
       />
     </div>
   )
