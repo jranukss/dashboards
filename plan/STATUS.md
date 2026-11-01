@@ -1,11 +1,13 @@
 # Status
 
-2026-11-01 · 103 tickets in 13 epics · todo 42 · in-progress 1 · in-code-review 0 · in-qa 0 · in-review 0 · blocked 0 · done 60 · open bugs 2
+2026-11-01 · 105 tickets in 13 epics · todo 42 · in-progress 1 · in-code-review 0 · in-qa 1 · in-review 0 · blocked 0 · done 61 · open bugs 1
 
 Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done. Rules in `README.md`. The ticket files are the source of truth; rebuild this file from their `status:` lines when they disagree. **Only the tech lead edits the header, Next up and Bugs; other roles change only their own ticket's lines** (README, "STATUS.md has one writer for counts").
 
 ## Next up (dependencies all done)
 - [T06.03](epics/E06-tasks-boards/T06.03-grip-move-menu.md) Move menu on the card grip · after T06.08 is merged, or at least not at the same time (both edit DragBoard.tsx)
+- [T05.04](epics/E05-projects/T05.04-native-folder-picker.md) Native Windows folder dialog for Browse · with Juan
+- [T05.11](epics/E05-projects/T05.11-new-project-dialog-polish.md) New project dialog: mono suggestion paths and a full-width Folder field at 360 px (BUG-043, BUG-044)
 - [T06.01](epics/E06-tasks-boards/T06.01-add-task-dialog.md) Add task dialog
 - [T07.08](epics/E07-claude-sessions/T07.08-card-live-states-and-pulse.md) Live lines on cards and the pulse-on-change rule
 - [T09.03](epics/E09-home/T09.03-calendar-spike.md) Spike: the calendar call, its flags, speed and cost · with Juan
@@ -16,9 +18,9 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 - [T05.05](epics/E05-projects/T05.05-claude-md-editor.md) Context tab: the CLAUDE.md editor · ticket/T05.05
 
 ## In code review (code-reviewer)
-- [T06.08](epics/E06-tasks-boards/T06.08-vertical-autoscroll.md) Autoscroll while dragging (BUG-042) · ticket/T06.08
 
 ## In QA (qa-engineer)
+- [T06.08](epics/E06-tasks-boards/T06.08-vertical-autoscroll.md) Autoscroll while dragging: page scrolls up and down; narrow edge bands (BUG-042) · ticket/T06.08
 
 ## Waiting for Juan
 In review (approve, then the main thread merges `ticket/<id>` into `v1`):
@@ -34,9 +36,9 @@ Questions and requests:
 - None.
 
 ## Bugs
-- Open: 2 (see `bugs.md`): BUG-040 (CLAUDE.md tag on a missing folder; to decide with T05.05), BUG-041 (gallery toast focus fallback); not triaged in this run.
-- Ticketed: BUG-042 (T06.08, raised from minor: drag is a hard requirement), BUG-002 (T01.11), BUG-004 (T01.11), BUG-005 (T01.12), BUG-006 (T01.12), BUG-007 (T04.01), BUG-008 (T07.11), BUG-009 (T01.11), BUG-011 (T01.11), BUG-012 (T02.10), BUG-013 (T02.10), BUG-015 (T07.11), BUG-016 (T07.11), BUG-017 (T03.15), BUG-020 (T02.11), BUG-021 (T02.11), BUG-022 (T05.09), BUG-024 (T07.11), BUG-026 (T03.15), BUG-027 (T03.16), BUG-028 (T03.16), BUG-032 (T02.12), BUG-035 (T04.04), BUG-036 (T04.04), BUG-037 (T04.04).
-- Merged into a ticket: BUG-003 (T01.11), BUG-010 (T04.01), BUG-023 (T06.01), BUG-025 (T04.01), BUG-029 (T08.03), BUG-030 (T08.03), BUG-033 (T06.05), BUG-038 (T01.14).
+- Open: 1 (see `bugs.md`): BUG-041 (gallery toast focus fallback); not triaged in this run.
+- Ticketed: BUG-043 (T05.11), BUG-044 (T05.11), BUG-042 (T06.08, raised from minor: drag is a hard requirement), BUG-002 (T01.11), BUG-004 (T01.11), BUG-005 (T01.12), BUG-006 (T01.12), BUG-007 (T04.01), BUG-008 (T07.11), BUG-009 (T01.11), BUG-011 (T01.11), BUG-012 (T02.10), BUG-013 (T02.10), BUG-015 (T07.11), BUG-016 (T07.11), BUG-017 (T03.15), BUG-020 (T02.11), BUG-021 (T02.11), BUG-022 (T05.09), BUG-024 (T07.11), BUG-026 (T03.15), BUG-027 (T03.16), BUG-028 (T03.16), BUG-032 (T02.12), BUG-035 (T04.04), BUG-036 (T04.04), BUG-037 (T04.04).
+- Merged into a ticket: BUG-040 (T05.05, confirmed 2026-11-01), BUG-003 (T01.11), BUG-010 (T04.01), BUG-023 (T06.01), BUG-025 (T04.01), BUG-029 (T08.03), BUG-030 (T08.03), BUG-033 (T06.05), BUG-038 (T01.14).
 - Fixed: BUG-018 (T03.13), BUG-019 (T02.09). Won't fix: BUG-001, BUG-014, BUG-031, BUG-034.
 
 ## E01 · Foundations: tooling and local runtime
@@ -115,11 +117,13 @@ Questions and requests:
 | [T05.02](epics/E05-projects/T05.02-project-board-page.md) | Project board page (without drag yet) | done | 0 | T04.01, T03.08, T05.01 | 2026-10-27 |
 | [T05.03](epics/E05-projects/T05.03-new-project-dialog.md) | New project dialog | done | 0 | T05.01, T05.09, T04.02, T03.10, T04.03 | 2026-11-01 |
 | [T05.04](epics/E05-projects/T05.04-native-folder-picker.md) | Native Windows folder dialog for Browse | todo | 0 | T05.03 | 2026-11-01 |
-| [T05.05](epics/E05-projects/T05.05-claude-md-editor.md) | Context tab: the CLAUDE.md editor | in-progress | 1 | T05.02, T04.02, T04.03, T05.03 | 2026-11-01 |
+| [T05.05](epics/E05-projects/T05.05-claude-md-editor.md) | Context tab: the CLAUDE.md editor | in-progress | 2 | T05.02, T04.02, T04.03, T05.03 | 2026-11-01 |
 | [T05.06](epics/E05-projects/T05.06-context-side-cards.md) | Context tab: Folder, Project and Background runs cards | todo | 0 | T05.05, T01.06, T04.03 | 2026-10-19 |
 | [T05.07](epics/E05-projects/T05.07-archive-unarchive.md) | Archive and unarchive a project | todo | 0 | T05.06, T04.03 | 2026-10-26 |
 | [T05.08](epics/E05-projects/T05.08-delete-project.md) | Delete a project with Undo | todo | 0 | T05.06, T04.03 | 2026-10-19 |
 | [T05.09](epics/E05-projects/T05.09-data-folder-never-a-project.md) | The app's data folder is never a project, in any spelling, on every path (BUG-022) | done | 0 | T05.01 | 2026-10-26 |
+| [T05.10](epics/E05-projects/T05.10-leave-guard-back-and-commands.md) | The CLAUDE.md leave guard also stops browser Back and in-app navigation by code | todo | 0 | T05.05 | 2026-11-01 |
+| [T05.11](epics/E05-projects/T05.11-new-project-dialog-polish.md) | New project dialog: mono suggestion paths and a full-width Folder field at 360 px (BUG-043, BUG-044) | todo | 0 | T05.03 | 2026-11-01 |
 
 ## E06 · Tasks and boards: add, drag, move, drawer, General tasks, Due dates
 
@@ -132,7 +136,7 @@ Questions and requests:
 | [T06.05](epics/E06-tasks-boards/T06.05-drawer-history-delete.md) | Task drawer: History and Delete task with Undo | todo | 0 | T06.04, T04.03 | 2026-10-19 |
 | [T06.06](epics/E06-tasks-boards/T06.06-general-tasks-page.md) | General tasks page | todo | 0 | T06.02, T06.04, T04.03 | 2026-10-26 |
 | [T06.07](epics/E06-tasks-boards/T06.07-due-dates-page.md) | Due dates page | todo | 0 | T06.04, T02.07 | 2026-10-19 |
-| [T06.08](epics/E06-tasks-boards/T06.08-vertical-autoscroll.md) | Autoscroll while dragging: page scrolls up and down; narrow edge bands (BUG-042) | in-code-review | 0 | T06.02 | 2026-11-01 |
+| [T06.08](epics/E06-tasks-boards/T06.08-vertical-autoscroll.md) | Autoscroll while dragging: page scrolls up and down; narrow edge bands (BUG-042) | in-qa | 0 | T06.02 | 2026-11-01 |
 
 ## E07 · Claude sessions: start, follow, respond (the core)
 
@@ -202,7 +206,7 @@ Questions and requests:
 | Ticket | Title | Status | Rounds | Depends on | Updated |
 | --- | --- | --- | --- | --- | --- |
 | [T13.01](epics/E13-quality-release/T13.01-performance-500.md) | Performance with 500 tasks and 50 projects | todo | 0 | T06.06, T06.07, T09.02, T01.10 | 2026-10-19 |
-| [T13.02](epics/E13-quality-release/T13.02-accessibility-sweep.md) | Accessibility sweep of every page | todo | 0 | T09.05, T10.05, T11.02, T12.05, T05.08, T07.09 | 2026-10-26 |
+| [T13.02](epics/E13-quality-release/T13.02-accessibility-sweep.md) | Accessibility sweep of every page | todo | 0 | T09.05, T10.05, T11.02, T12.05, T05.08, T07.09, T05.10 | 2026-11-01 |
 | [T13.03](epics/E13-quality-release/T13.03-terminal-window-focus.md) | Bring a running terminal session to the front (SHOULD) | todo | 0 | T07.06 | 2026-10-19 |
 | [T13.04](epics/E13-quality-release/T13.04-end-to-end-real-claude.md) | End-to-end check with the real Claude desktop app | todo | 0 | T07.10, T12.05, T09.02 | 2026-10-19 |
 | [T13.05](epics/E13-quality-release/T13.05-release-and-cleanup.md) | Release: daily use, README and POC cleanup | todo | 0 | T13.01, T13.02, T13.04 | 2026-10-19 |

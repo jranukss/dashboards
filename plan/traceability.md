@@ -51,9 +51,9 @@ Every requirement ID, screen, flow and component maps to at least one ticket, or
 | R-PROJ-1 | MUST | T05.01 |
 | R-PROJ-2 | MUST | T05.01, T05.09 |
 | R-PROJ-3 | MUST | T02.05, T05.01, T05.08 |
-| R-PROJ-4 | MUST | T05.03, T05.04 |
+| R-PROJ-4 | MUST | T05.03, T05.04, T05.11 |
 | R-PROJ-5 | Removed | Won't for v1: Removed 2026-10-17 (projects are folders) |
-| R-PROJ-6 | MUST | T05.05 |
+| R-PROJ-6 | MUST | T05.05, T05.10 |
 | R-PROJ-7 | MUST | T02.05, T04.01, T05.07, T05.08, T07.09 |
 | R-TASK-1 | MUST | T02.01, T02.04, T06.04, T06.05 |
 | R-TASK-2 | MUST | T02.01, T05.02, T06.06 |
