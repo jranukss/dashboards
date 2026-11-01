@@ -10,14 +10,15 @@ import { EmptyState } from '../ds/molecules/EmptyState'
 import { StatusBar } from '../ds/molecules/StatusBar'
 import { Tabs } from '../ds/molecules/Tabs'
 import { Banner } from '../ds/organisms/Banner'
-import { Board, type BoardLane } from '../ds/organisms/Board'
+import type { BoardLane } from '../ds/organisms/Board'
 import { PageHeader } from '../ds/organisms/PageHeader'
+import { DragBoard } from '../features/board/DragBoard.tsx'
 import { boardSummary, cardProps } from './boardCards.ts'
 import { Placeholder } from './Placeholder.tsx'
 
 /**
  * A project's board: header, status bar, tabs and the five lanes (product/screens/project-board.md).
- * The drawer, Add task, Archive, drag and the card actions come with their own tickets, so those controls do nothing yet.
+ * The drawer, Add task, Archive and the card actions come with their own tickets, so those controls do nothing yet.
  */
 export function ProjectBoard() {
   const { id = '' } = useParams()
@@ -102,8 +103,10 @@ export function ProjectBoard() {
         <p className="caption text-muted">Drag cards to reorder or move them · tasks with a Claude conversation move on their own</p>
         {/* Cards and the empty state are h3: this keeps the outline h1, h2, h3. */}
         <h2 className="cc-sr">Tasks</h2>
-        <Board
+        <DragBoard
+          scope={scope}
           columns={columns}
+          readOnly={project?.closedAt !== undefined}
           loading={!ready}
           // The lane headers would read 00 while the cards are still skeletons (Tailwind turns a bare _ into a space, hence the escapes).
           className={!ready ? String.raw`[&_.cc-lane\_\_count]:invisible` : undefined}
