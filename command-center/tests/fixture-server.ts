@@ -7,11 +7,12 @@ import { waitForStart } from './start-wait.ts'
 
 const script = path.resolve(import.meta.dirname, 'fixtures/dev-fixtures.mjs')
 
-/** Runs `npm run dev:fixtures -- --port N --store <name>` as the script does, with an IPC channel so the test can stop it. `onPort` starts it again where an earlier one stopped. */
-export async function startFixtureServer(name: string, onPort?: number) {
+/** Runs `npm run dev:fixtures -- --port N --store <name>` as the script does, with an IPC channel so the test can stop it. `env` adds variables for the server (CC_FOLDER_PICK_RESULT). `onPort` starts it again where an earlier one stopped. */
+export async function startFixtureServer(name: string, onPort?: number, env: Record<string, string> = {}) {
   const port = onPort ?? (await freePort())
   const child: ChildProcess = spawn(process.execPath, ['--experimental-strip-types', '--no-warnings=ExperimentalWarning', script, '--port', String(port), '--store', name], {
     stdio: ['ignore', 'pipe', 'pipe', 'ipc'],
+    env: { ...process.env, ...env },
   })
   let out = ''
   child.stdout!.on('data', (d) => (out += d))
