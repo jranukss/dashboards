@@ -24,4 +24,4 @@ Tasks are added through one dialog, moved by drag and drop (mouse, touch, keyboa
 | [T06.05](T06.05-drawer-history-delete.md) | Task drawer: History and Delete task with Undo | T06.04 | agent | S | no |
 | [T06.06](T06.06-general-tasks-page.md) | General tasks page | T06.02, T06.04 | agent | S | yes |
 | [T06.07](T06.07-due-dates-page.md) | Due dates page | T06.04, T02.07 | agent | M | yes |
-| [T06.08](T06.08-vertical-autoscroll.md) | Page scrolls up and down while dragging a card | T06.02 | agent | S | no (T06.03 also edits DragBoard.tsx) |
+| [T06.08](T06.08-vertical-autoscroll.md) | Autoscroll while dragging: page scrolls up and down; narrow edge bands (BUG-042) | T06.02 | agent | M | no (T06.03 also edits DragBoard.tsx) |

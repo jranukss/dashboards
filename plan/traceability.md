@@ -59,7 +59,7 @@ Every requirement ID, screen, flow and component maps to at least one ticket, or
 | R-TASK-2 | MUST | T02.01, T05.02, T06.06 |
 | R-TASK-3 | MUST | T02.04, T06.01 |
 | R-TASK-4 | MUST | T06.02, T06.08 |
-| R-TASK-5 | MUST | T06.02 |
+| R-TASK-5 | MUST | T06.02, T06.08 |
 | R-TASK-6 | MUST | T02.07, T05.02, T06.07 |
 | R-TASK-7 | MUST | T06.06, T08.01 |
 | R-CL-1 | MUST | T07.04, T13.04 |

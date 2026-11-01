@@ -1,11 +1,14 @@
 # Status
 
-2026-11-01 · 103 tickets in 13 epics · todo 42 · in-progress 1 · in-code-review 0 · in-qa 1 · in-review 0 · blocked 0 · done 59 · open bugs 0
+2026-11-01 · 103 tickets in 13 epics · todo 42 · in-progress 1 · in-code-review 0 · in-qa 0 · in-review 0 · blocked 0 · done 60 · open bugs 2
 
 Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done. Rules in `README.md`. The ticket files are the source of truth; rebuild this file from their `status:` lines when they disagree. **Only the tech lead edits the header, Next up and Bugs; other roles change only their own ticket's lines** (README, "STATUS.md has one writer for counts").
 
 ## Next up (dependencies all done)
+- [T06.08](epics/E06-tasks-boards/T06.08-vertical-autoscroll.md) Autoscroll while dragging: page scrolls up and down; narrow edge bands (BUG-042) · first: hard requirement (BUG-042, CR06.02-02); not at the same time as T06.03 (both edit DragBoard.tsx)
+- [T06.03](epics/E06-tasks-boards/T06.03-grip-move-menu.md) Move menu on the card grip · after T06.08 is merged, or at least not at the same time (both edit DragBoard.tsx)
 - [T06.01](epics/E06-tasks-boards/T06.01-add-task-dialog.md) Add task dialog
+- [T07.08](epics/E07-claude-sessions/T07.08-card-live-states-and-pulse.md) Live lines on cards and the pulse-on-change rule
 - [T09.03](epics/E09-home/T09.03-calendar-spike.md) Spike: the calendar call, its flags, speed and cost · with Juan
 - [T10.01](epics/E10-weekly-sync/T10.01-weekly-page-and-cycle.md) Weekly sync notes page and the week cycle
 - [T12.02](epics/E12-settings-hooks/T12.02-hooks-spike.md) Spike: how Claude Code runs our hook on Windows · with Juan
@@ -31,8 +34,8 @@ Questions and requests:
 - None.
 
 ## Bugs
-- Open: 0 (see `bugs.md`): none.
-- Ticketed: BUG-002 (T01.11), BUG-004 (T01.11), BUG-005 (T01.12), BUG-006 (T01.12), BUG-007 (T04.01), BUG-008 (T07.11), BUG-009 (T01.11), BUG-011 (T01.11), BUG-012 (T02.10), BUG-013 (T02.10), BUG-015 (T07.11), BUG-016 (T07.11), BUG-017 (T03.15), BUG-020 (T02.11), BUG-021 (T02.11), BUG-022 (T05.09), BUG-024 (T07.11), BUG-026 (T03.15), BUG-027 (T03.16), BUG-028 (T03.16), BUG-032 (T02.12), BUG-035 (T04.04), BUG-036 (T04.04), BUG-037 (T04.04).
+- Open: 2 (see `bugs.md`): BUG-040 (CLAUDE.md tag on a missing folder; to decide with T05.05), BUG-041 (gallery toast focus fallback); not triaged in this run.
+- Ticketed: BUG-042 (T06.08, raised from minor: drag is a hard requirement), BUG-002 (T01.11), BUG-004 (T01.11), BUG-005 (T01.12), BUG-006 (T01.12), BUG-007 (T04.01), BUG-008 (T07.11), BUG-009 (T01.11), BUG-011 (T01.11), BUG-012 (T02.10), BUG-013 (T02.10), BUG-015 (T07.11), BUG-016 (T07.11), BUG-017 (T03.15), BUG-020 (T02.11), BUG-021 (T02.11), BUG-022 (T05.09), BUG-024 (T07.11), BUG-026 (T03.15), BUG-027 (T03.16), BUG-028 (T03.16), BUG-032 (T02.12), BUG-035 (T04.04), BUG-036 (T04.04), BUG-037 (T04.04).
 - Merged into a ticket: BUG-003 (T01.11), BUG-010 (T04.01), BUG-023 (T06.01), BUG-025 (T04.01), BUG-029 (T08.03), BUG-030 (T08.03), BUG-033 (T06.05), BUG-038 (T01.14).
 - Fixed: BUG-018 (T03.13), BUG-019 (T02.09). Won't fix: BUG-001, BUG-014, BUG-031, BUG-034.
 
@@ -129,7 +132,7 @@ Questions and requests:
 | [T06.05](epics/E06-tasks-boards/T06.05-drawer-history-delete.md) | Task drawer: History and Delete task with Undo | todo | 0 | T06.04, T04.03 | 2026-10-19 |
 | [T06.06](epics/E06-tasks-boards/T06.06-general-tasks-page.md) | General tasks page | todo | 0 | T06.02, T06.04, T04.03 | 2026-10-26 |
 | [T06.07](epics/E06-tasks-boards/T06.07-due-dates-page.md) | Due dates page | todo | 0 | T06.04, T02.07 | 2026-10-19 |
-| [T06.08](epics/E06-tasks-boards/T06.08-vertical-autoscroll.md) | Page scrolls up and down while dragging a card | todo | 0 | T06.02 | 2026-11-01 |
+| [T06.08](epics/E06-tasks-boards/T06.08-vertical-autoscroll.md) | Autoscroll while dragging: page scrolls up and down; narrow edge bands (BUG-042) | todo | 0 | T06.02 | 2026-11-01 |
 
 ## E07 · Claude sessions: start, follow, respond (the core)
 
