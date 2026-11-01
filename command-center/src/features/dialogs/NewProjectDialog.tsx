@@ -198,11 +198,14 @@ export function NewProjectDialog({ onClose }: { onClose: () => void }) {
       {/* Enter in a single-line field creates the project (Dialog.md); the footer's button is outside this wrapper. */}
       <div className="contents" onKeyDown={(e) => e.key === 'Enter' && e.target instanceof HTMLInputElement && canSave && !busy && void create()}>
         <div className="flex flex-col gap-2">
-          <div className="flex items-end gap-2">
+          <div className="flex items-start gap-2">
             <Field label="Folder" htmlFor={folderId} hint="where the work lives" error={message} className="min-w-0 flex-1">
               <TextInput id={folderId} className="mono" value={folder} readOnly={busy} autoComplete="off" spellCheck={false} onChange={onFolderChange} onBlur={() => folder.trim() && !result && void check(folder)} />
             </Field>
-            <Button id={browseId} icon="folder" loading={picking} onClick={() => void browse()}>Browse</Button>
+            {/* Level with the input, below the label: the Field's error can make the row taller. */}
+            <div className="small pt-[calc(1lh+var(--space-1-5))]">
+              <Button id={browseId} icon="folder" loading={picking} onClick={() => void browse()}>Browse</Button>
+            </div>
           </div>
           {used && (
             <div className="small">
