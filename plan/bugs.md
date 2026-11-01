@@ -394,3 +394,20 @@ Format:
 - Evidence: `test-results/qa/T06.02/step3-lifted-light.png` in the T06.02 worktree (Done lane highlighted while the pointer is over In review)
 - Suggested severity: minor (dnd-kit's default 20 percent edge band; a smaller band or a start delay on sideways autoscroll would help)
 - Status: merged into T06.08 (2026-11-01, tech lead): raised from minor; drag and drop is a hard requirement and 1280 to 1400 px is a normal laptop width. Autoscroll edge bands at most 64 px on both axes; AC 8 to 13 with real-mouse tests at 1280, 1400 and 1800 px (slow drop on In review lands in In review, board stays scrolled left; sideways autoscroll still works at the very edge)
+
+
+### BUG-043 · New project dialog: the "Folders Claude has worked in" paths are not in the mono font
+- Found on: T05.03 (QA round 1)
+- Steps: with a folder Claude has worked in that is not a project yet (fixture: add a transcript with a `cwd` outside %TEMP% to the QA claude-home), open New project at 1280 px.
+- Expected: Scope says "each the full path in mono" (like the Folder input, `Geist Mono`).
+- Actual: the suggestion buttons render in the sans font (`Geist Variable`, 14 px). The button has the classes `cc-nav cc-focus mono-sm`, and `.cc-nav` sets `font-family` after `.mono-sm` (the same cascade clash the engineer already fixed for `.cc-input.mono`).
+- Evidence: `test-results/qa/T05.03/shots/10-suggestions-light.png` in the T05.03 worktree; computed `font-family` of `[role=dialog] li button`.
+- Suggested severity: minor (cosmetic)
+
+### BUG-044 · New project dialog at 360 px: the Folder input is only about 130 px wide
+- Found on: T05.03 (QA round 1)
+- Steps: open `/` at 360x800, Menu, New project.
+- Expected: a Folder field wide enough to see and edit a path; Juan types or pastes full paths there.
+- Actual: the input and Browse share one row; Browse is about 108 px wide, so the input is about 132 px (it shows roughly "C:\Users\Juar") and the "where the work lives" hint wraps to two lines beside the label. Nothing overflows sideways and it is usable, but it is cramped.
+- Evidence: `test-results/qa/T05.03/shots/14-sheet-light-360.png`, `14-sheet-dark-360.png`
+- Suggested severity: minor (stack Browse under the input below 768 px, or shrink it to the icon)
