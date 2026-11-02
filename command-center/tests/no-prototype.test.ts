@@ -23,7 +23,9 @@ test('T04.01 no source file imports a deleted prototype module', () => {
   expect(sources.filter((f) => gone.test(readFileSync(path.join(root, f), 'utf8')))).toEqual([])
 })
 
-test('T04.01 nothing in the browser code stores data in localStorage or writes to /api/data (BUG-007)', () => {
-  const offenders = sources.filter((f) => f.startsWith('src/') && /localStorage|\/api\/data/.test(readFileSync(path.join(root, f), 'utf8')) && !f.endsWith('.test.tsx'))
+// BUG-007 was the prototype keeping the whole store in the browser under `command-center:v3` and writing it to /api/data. The task drawer's
+// per-task details drafts (`cc:draft:<id>`, T06.04) are the one allowed use of localStorage.
+test('T04.01 nothing in the browser code uses the prototype store key or writes to /api/data (BUG-007)', () => {
+  const offenders = sources.filter((f) => f.startsWith('src/') && /command-center:v3|\/api\/data/.test(readFileSync(path.join(root, f), 'utf8')) && !f.endsWith('.test.tsx'))
   expect(offenders).toEqual([])
 })

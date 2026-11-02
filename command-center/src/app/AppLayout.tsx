@@ -1,6 +1,8 @@
 import { useState } from 'react'
-import { Outlet } from 'react-router'
+import { Outlet, useSearchParams } from 'react-router'
 import { AppShell } from '../ds/organisms/AppShell'
+import { TaskDrawer } from '../features/drawer/TaskDrawer.tsx'
+import { TASK_PARAM } from '../features/drawer/useOpenTask.ts'
 import { AddTaskProvider } from '../features/dialogs/AddTaskProvider.tsx'
 import { NewProjectProvider } from '../features/dialogs/NewProjectProvider.tsx'
 import { ToastRegion } from '../features/toasts/ToastRegion.tsx'
@@ -18,6 +20,7 @@ export function AppLayout() {
     document.getElementById('cc-main')?.focus()
   }
   const onPageClick = useInAppLinks()
+  const drawerOpen = useSearchParams()[0].has(TASK_PARAM)
   return (
     <Providers>
       <NewProjectProvider onDone={() => setMenuOpen(false)}>
@@ -26,11 +29,12 @@ export function AppLayout() {
             {/* `contents` keeps the wrapper out of the shell's column; it only catches the page's links. */}
             <div className="contents" onClick={onPageClick}>
               <Outlet />
+              <TaskDrawer />
             </div>
           </AppShell>
         </AddTaskProvider>
       </NewProjectProvider>
-      <ToastRegion />
+      <ToastRegion drawerOpen={drawerOpen} />
     </Providers>
   )
 }

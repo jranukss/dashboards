@@ -79,3 +79,6 @@ body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--f
 
 /* An input that holds a path: the .mono type style, which .cc-input's own font would otherwise override (New project's Folder). */
 .cc-input.mono { font-family: var(--font-mono); }
+
+/* The task drawer's Edit title: the input takes the heading's place (it stays in the DOM as the dialog's name). */
+.cc-drawer--editing-title .cc-drawer__title { display: none; }

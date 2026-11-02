@@ -25,3 +25,5 @@ Tasks are added through one dialog, moved by drag and drop (mouse, touch, keyboa
 | [T06.06](T06.06-general-tasks-page.md) | General tasks page | T06.02, T06.04 | agent | S | yes |
 | [T06.07](T06.07-due-dates-page.md) | Due dates page | T06.04, T02.07 | agent | M | yes |
 | [T06.08](T06.08-vertical-autoscroll.md) | Autoscroll while dragging: page scrolls up and down; narrow edge bands (BUG-042) | T06.02 | agent | M | no (T06.03 also edits DragBoard.tsx) |
+| [T06.09](T06.09-drag-tests-sync-points.md) | Drag tests wait on the board, not the clock (autoscroll drops) | T06.08 | agent | S | yes (tests only) |
+| [T06.10](T06.10-drawer-flush-pending-due.md) | Task drawer keeps a Due change made just before closing (BUG-050, BUG-051) | T06.04 | agent | S | no (TaskDrawer.tsx; run before T06.05) |

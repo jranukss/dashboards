@@ -142,3 +142,25 @@ test('T03.07 under reduced motion nothing in the organism sections animates (neg
   )
   expect(animated).toEqual([])
 })
+
+test('T06.04 a Menu inside the Drawer draws its list inside the dialog', async ({ page }) => {
+  await open(page)
+  await page.getByRole('button', { name: 'Open drawer' }).click()
+  const drawer = page.locator('[role="dialog"][aria-modal="true"]')
+  const trigger = drawer.getByRole('button', { name: 'More actions' })
+  await trigger.focus()
+  await page.keyboard.press('Enter')
+  const menu = page.getByRole('menu', { name: 'More actions' })
+  await expect(menu).toBeVisible()
+  // The list is a descendant of the aria-modal drawer, so it is in the dialog's accessibility tree.
+  expect(await menu.evaluate((el) => !!el.closest('[role="dialog"][aria-modal="true"]'))).toBe(true)
+  await expect(drawer.getByRole('menuitem')).toHaveCount(3)
+  await expect(menu.getByRole('menuitem', { name: 'Copy link' })).toBeFocused()
+  await page.keyboard.press('ArrowDown')
+  await expect(menu.getByRole('menuitem', { name: 'Copy title' })).toBeFocused()
+  // Escape closes the Menu only.
+  await page.keyboard.press('Escape')
+  await expect(menu).toBeHidden()
+  await expect(drawer).toBeVisible()
+  await expect(trigger).toBeFocused()
+})
