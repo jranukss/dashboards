@@ -31,12 +31,12 @@ Parallel-safe now (separate worktrees, no shared files; each keeps `--grep @drag
 
 ## In code review (code-reviewer)
 - [T06.06](epics/E06-tasks-boards/T06.06-general-tasks-page.md) General tasks page
-- [T06.05](epics/E06-tasks-boards/T06.05-drawer-history-delete.md) Task drawer: History and Delete task with Undo
 
 ## In QA (qa-engineer)
 
 ## Waiting for Juan
 In review (approve, then the main thread merges `ticket/<id>` into `v1`):
+- T06.05 Task drawer: History and Delete task with Undo: QA passed 2026-11-02 (branch `ticket/T06.05`, commit 0b3bf7d); see its QA section.
 - T10.03 Assistant chat panel: QA passed 2026-11-02 (branch `ticket/T10.03`, commit f971929); see its QA section.
 - T10.07 Assistant crash cleanup: QA passed 2026-11-02 (branch `ticket/T10.07`, commit 1270d24); see its QA section.
 - T05.07 Archive and unarchive a project: QA passed 2026-11-02 (branch `ticket/T05.07`, commit 03898f4); see its QA section.
@@ -150,7 +150,7 @@ Questions and requests:
 | [T06.02](epics/E06-tasks-boards/T06.02-drag-layer.md) | Drag and drop on boards (hard requirement) | done | 1 | T05.02, T02.04, T03.12, T04.03 | 2026-11-01 |
 | [T06.03](epics/E06-tasks-boards/T06.03-grip-move-menu.md) | Move menu on the card grip | done | 0 | T06.02, T04.03 | 2026-11-01 |
 | [T06.04](epics/E06-tasks-boards/T06.04-task-drawer-shell.md) | Task drawer: header, title, details and fields | done | 0 | T06.01, T04.03 | 2026-11-01 |
-| [T06.05](epics/E06-tasks-boards/T06.05-drawer-history-delete.md) | Task drawer: History and Delete task with Undo | in-qa | 1 | T06.04, T04.03 | 2026-11-02 |
+| [T06.05](epics/E06-tasks-boards/T06.05-drawer-history-delete.md) | Task drawer: History and Delete task with Undo | in-review | 1 | T06.04, T04.03 | 2026-11-02 |
 | [T06.06](epics/E06-tasks-boards/T06.06-general-tasks-page.md) | General tasks page | in-code-review | 0 | T06.02, T06.04, T04.03 | 2026-11-02 |
 | [T06.07](epics/E06-tasks-boards/T06.07-due-dates-page.md) | Due dates page | in-progress | 0 | T06.04, T02.07 | 2026-11-02 |
 | [T06.08](epics/E06-tasks-boards/T06.08-vertical-autoscroll.md) | Autoscroll while dragging: page scrolls up and down; narrow edge bands (BUG-042) | done | 0 | T06.02 | 2026-11-01 |
