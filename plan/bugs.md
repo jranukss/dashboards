@@ -458,3 +458,19 @@ Format:
 - Actual: the system prompt travels in argv; over the Windows ~32,000-character command-line limit the claude process never starts (the stub args log got no new line), and Juan's message is marked failed. Nothing is filed. Instructions of 100 characters work and appear in `--system-prompt`.
 - Evidence: args log had 13 lines before and after the send; chat state shows `failed: true`; test-results/qa/T10.02/ in the T10.02 worktree.
 - Suggested severity: minor (cap the instructions length in `notebook.instructions` or in the T10.04 editor, or pass the prompt by file or stdin)
+
+### BUG-050 · Task drawer: a Due change made less than 500 ms before Back (or a reload) is lost silently
+- Found on: T06.04 (QA round 1; reviewer note CR06.04-01 reproduced)
+- Steps: `npm run dev:fixtures -- --port N --store default`, open `/projects/p-playground`, click the card "Write onboarding checklist" (drawer opens, URL gets `?task=`), then within 500 ms of changing Due to another date press the browser Back button (reproduced in the browser by setting the date input and calling `history.back()` in the same tick; a reload inside the window loses it the same way).
+- Expected: the date Juan chose is saved (Due also saves on blur, and 500 ms after the last change).
+- Actual: the drawer closes and the card keeps the old date. The pending timer is cleared when DueField unmounts (TaskDrawer.tsx ~288) and no blur fires on a Back press. Escape on a field being edited reverts it by design, so only Back and reload lose the edit.
+- Evidence: card text stayed "Nov 6" after a change to 2026-11-20 plus Back; reviewer's trace in the ticket's Code review section.
+- Suggested severity: minor (narrow window, but a silent loss of an edit): on unmount, flush the pending draft instead of clearing the timer.
+
+### BUG-051 · Task drawer: the "Priority" label is regular weight, the other field labels are semibold
+- Found on: T06.04 (QA round 1)
+- Steps: open `/projects/p-playground?task=t-onboarding` and compare the labels Details, Move to, Project, Due with Priority (computed `font-weight`).
+- Expected: the same label style on every field in the grid.
+- Actual: Details, Move to, Due are `label` elements at 600; Priority is a `span` at 400 (see test-results/qa/T06.04/02-open-light.png and 02-open-light-360.png). Probably the Segmented's own label; the Add task dialog may show the same.
+- Evidence: computed styles read in the browser (label 600, span 400, both 13 px).
+- Suggested severity: trivial
