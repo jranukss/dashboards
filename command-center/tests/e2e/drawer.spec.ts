@@ -227,7 +227,8 @@ test('T06.04 @drag opening the drawer does not break dragging or the Move menu',
   await page.mouse.move(to.x + to.width / 2, to.y + 6, { steps: 30 })
   await page.mouse.up()
   await expect.poll(async () => (await pending.locator('.cc-task__titletext').allTextContents())[0]).toBe('Fix login copy')
-  // Let the drop settle (the server has the order) before the next click.
+  // Let the drop settle before the next click: the server has the order and dnd-kit has given focus back to the card.
+  await expect(card(pending, 'Fix login copy').getByRole('button', { name: /^Fix login copy/ })).toBeFocused()
   await expect.poll(async () => (await taskOf('t-login-copy')).order < (await taskOf('t-onboarding')).order).toBe(true)
   await page.getByRole('button', { name: 'Move Fix login copy' }).click()
   await expect(page.getByRole('menu')).toBeVisible()
