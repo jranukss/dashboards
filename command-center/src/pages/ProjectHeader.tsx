@@ -4,15 +4,17 @@ import type { FolderFacts } from '../data/claudeMd.ts'
 import { Button } from '../ds/atoms/Button'
 import { Tag } from '../ds/atoms/Tag'
 import { Banner } from '../ds/organisms/Banner'
+import { useAddTaskDialog } from '../features/dialogs/useAddTaskDialog.ts'
 import { PageHeader } from '../ds/organisms/PageHeader'
 
 /**
  * The project page's top, the same on the Board and Context tabs: the folder-missing banner, the title with the folder
  * and the CLAUDE.md tag, and the actions. `claudeHref` is where the tag goes: the Context tab, or the card on it.
- * No CLAUDE.md tag while the folder is missing (BUG-040): the banner says what to do first. The Add task and Archive project buttons do nothing yet (T06.01, T05.07).
+ * No CLAUDE.md tag while the folder is missing (BUG-040): the banner says what to do first. Add task opens the Add task dialog on this project, and is left out once the project is archived. The Archive project button does nothing yet (T05.07).
  */
 export function ProjectHeader({ project, facts, claudeHref, changeFolderHref }: { project: Project | undefined; facts: FolderFacts | undefined; claudeHref: string; changeFolderHref?: string }) {
   const navigate = useNavigate()
+  const { openAddTask } = useAddTaskDialog()
   return (
     <>
       {facts?.folderMissing && (
@@ -38,7 +40,7 @@ export function ProjectHeader({ project, facts, claudeHref, changeFolderHref }: 
         }
         actions={
           <>
-            <Button variant="primary" icon="plus">Add task</Button>
+            {project && project.closedAt === undefined && <Button variant="primary" icon="plus" onClick={() => openAddTask({ projectId: project.id })}>Add task</Button>}
             <Button icon="archive">Archive project</Button>
           </>
         }
