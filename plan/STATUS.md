@@ -21,7 +21,6 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 
 ## Waiting for Juan
 In review (approve, then the main thread merges `ticket/<id>` into `v1`):
-- [T06.03](epics/E06-tasks-boards/T06.03-grip-move-menu.md) Move menu on the card grip · branch ticket/T06.03
 
 Questions and requests:
 - Open questions: none (TQ-001 to TQ-004 answered; TQ-004 A on 2026-10-26).
