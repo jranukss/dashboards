@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process'
-import { existsSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { NEEDS_INPUT, projectDirName } from './claude-lines.mjs'
@@ -154,5 +154,23 @@ describe('stub claude', () => {
     expect(outside.code).toBe(2)
     expect(outside.stderr).toMatch(/inside/)
     expect(existsSync(path.join(import.meta.dirname, 'projects'))).toBe(false)
+  })
+
+  it('T10.06 --system-prompt-file: logs the file text (UTF-8) and path, a missing file gives the real error, and CC_STUB_REJECT_PROMPT_FILE rejects the flag', async () => {
+    const log = path.join(home, 'calls.jsonl')
+    const file = path.join(home, 'prompt.txt')
+    const text = 'café "x" ñ 🙂'
+    writeFileSync(file, text, 'utf8')
+    const ok = await stub(['-p', '--system-prompt-file', file, '--output-format', 'json'], 'hi', { CC_CLAUDE_HOME: home, CC_CLAUDE_ARGS_LOG: log })
+    expect(ok.code).toBe(0)
+    expect(JSON.parse(readFileSync(log, 'utf8').trim())).toMatchObject({ systemPrompt: text, systemPromptFile: file })
+
+    const missing = await stub(['-p', '--system-prompt-file', path.join(home, 'nope.txt')], 'hi')
+    expect(missing.code).toBe(1)
+    expect(missing.stderr).toContain('Error: System prompt file not found:')
+
+    const rejected = await stub(['-p', '--system-prompt-file', file], 'hi', { CC_CLAUDE_HOME: home, CC_STUB_REJECT_PROMPT_FILE: '1' })
+    expect(rejected.code).toBe(1)
+    expect(rejected.stderr).toContain("error: unknown option '--system-prompt-file'")
   })
 })
