@@ -6,6 +6,7 @@ import { DEFAULT_SYNC_INSTRUCTIONS } from '../../shared/notebook.ts'
 import { STUB_CLAUDE, tempFolder } from '../../tests/fixtures/sandbox.ts'
 import { findTranscript } from '../claude/transcript.ts'
 import { fileBackend } from '../store/backend.ts'
+import { runCommand } from '../store/commands/index.ts'
 import { openStore } from '../store/store.ts'
 import type { Store } from '../store/store.ts'
 import { createAssistant, UNREADABLE } from './assistant.ts'
@@ -226,6 +227,20 @@ describe('assistant: how claude is called', { timeout: 30_000 }, () => {
     expect(argAfter(call!.args, '--system-prompt')).toContain(DEFAULT_SYNC_INSTRUCTIONS.trim())
     expect(JSON.parse(argAfter(call!.args, '--json-schema')!)).toMatchObject({ required: ['reply', 'add', 'newClients'] })
     expect(path.resolve(call!.cwd).toLowerCase()).toBe(path.resolve(cwd).toLowerCase())
+  })
+
+  it('T10.04 AC 4: instructions saved with the command are the system prompt of the next message, and a reset brings the default back', async () => {
+    const saved = runCommand(store, { type: 'notebook.instructions', payload: { text: 'Answer in Spanish.' }, expect: { instructions: '' } })
+    expect(saved.status).toBe(200)
+    await sendAndWait(say('one', { reply: 'Ok.', add: [], newClients: [] }))
+    const reset = runCommand(store, { type: 'notebook.instructions', payload: { reset: true }, expect: { instructions: 'Answer in Spanish.' } })
+    expect(reset.status).toBe(200)
+    await sendAndWait(say('two', { reply: 'Ok.', add: [], newClients: [] }))
+
+    const [first, second] = recorded()
+    expect(argAfter(first!.args, '--system-prompt')).toContain('Answer in Spanish.')
+    expect(argAfter(first!.args, '--system-prompt')).not.toContain('Weekly sync notes assistant')
+    expect(argAfter(second!.args, '--system-prompt')).toContain(DEFAULT_SYNC_INSTRUCTIONS.trim())
   })
 
   it('T10.02 the model is read at each call, and Juan\'s own instructions replace the default', async () => {
