@@ -13,8 +13,9 @@ test.afterAll(async () => {
   await run.stop()
 })
 
-const routes: Array<[string, string]> = [
-  ['/', 'Home'],
+// Home's title is the greeting (T09.01).
+const routes: Array<[string, string | RegExp]> = [
+  ['/', /^Good (morning|afternoon|evening), Juan$/],
   ['/projects/p-dashboards', 'Dashboards'],
   ['/projects/p-dashboards/context', 'Dashboards'],
   ['/general', 'General tasks'],
