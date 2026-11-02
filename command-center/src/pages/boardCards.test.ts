@@ -1,6 +1,7 @@
-import { expect, test } from 'vitest'
+import { describe, expect, test } from 'vitest'
+import type { LiveEntry } from '../../shared/live.ts'
 import type { Task } from '../../shared/model.ts'
-import { boardSummary, cardDue, cardProps } from './boardCards.ts'
+import { boardSummary, cardDue, cardLive, cardProps } from './boardCards.ts'
 
 const today = new Date(2026, 9, 26)
 
@@ -26,4 +27,36 @@ test('T05.02 the summary names waiting first when above 0, else says nothing is 
   expect(boardSummary({ ...counts, waiting: 2, review: 3 })).toBe('2 waiting on you · 1 in progress · 3 in review')
   expect(boardSummary({ pending: 0, progress: 0, waiting: 1, review: 0, done: 0 })).toBe('1 waiting on you')
   expect(boardSummary({ pending: 0, progress: 0, waiting: 0, review: 0, done: 0 })).toBe('nothing waiting on you')
+})
+
+describe('T07.08 cardLive', () => {
+  const NOW = 10 * 60_000
+  const entry = (over: Partial<LiveEntry> = {}): LiveEntry => ({ state: 'working', startedAt: 4 * 60_000, lastActivityAt: NOW - 1000, ...over })
+  const task = (over: Partial<Task> = {}) => ({ id: 't1', title: 'Wire', status: 'progress', ...over }) as Task
+
+  test('a working task reads "Claude is working · N min", or its activity with the duration', () => {
+    expect(cardLive(task(), entry(), NOW)).toEqual({ state: 'working', live: 'Claude is working · 6 min', liveTone: 'progress' })
+    expect(cardLive(task(), entry({ activity: 'Editing calc.py', startedAt: 8 * 60_000 }), NOW)).toMatchObject({ live: 'Editing calc.py · 2 min' })
+    expect(cardLive(task(), entry({ startedAt: NOW - 20_000 }), NOW)).toMatchObject({ live: 'Claude is working · now' })
+  })
+
+  test('a waiting task reads "Asked N min ago" with its question; a permission prompt asks to approve the step', () => {
+    const waiting = task({ status: 'waiting', session: { askedAt: NOW - 4 * 60_000, question: 'Which one?' } as Task['session'] })
+    expect(cardLive(waiting, entry({ state: 'waiting' }), NOW)).toEqual({ state: 'waiting', live: 'Asked 4 min ago', liveTone: 'waiting', question: 'Which one?' })
+    const prompt = task({ status: 'waiting', session: { askedAt: NOW - 10_000, question: 'Approve the step in Claude' } as Task['session'] })
+    expect(cardLive(prompt, entry({ state: 'waiting' }), NOW)).toMatchObject({ live: 'Asked just now', question: 'Approve the step in Claude' })
+  })
+
+  test('no dot when the session finished, is archived (quiet), or sits in another lane than its entry', () => {
+    expect(cardLive(task(), entry({ state: 'finished' }), NOW)).toEqual({ state: 'none' })
+    expect(cardLive(task(), entry({ quiet: true }), NOW)).toEqual({ state: 'none' })
+    expect(cardLive(task({ status: 'pending' }), entry(), NOW)).toEqual({ state: 'none' })
+    expect(cardLive(task(), undefined, NOW)).toEqual({ state: 'none' })
+  })
+
+  test('a waiting card keeps its question when no entry is known, and a general reply reads "Claude is replying…"', () => {
+    const waiting = task({ status: 'waiting', session: { question: 'Which one?' } as Task['session'] })
+    expect(cardLive(waiting, undefined, NOW)).toEqual({ state: 'none', question: 'Which one?' })
+    expect(cardLive(task({ status: 'pending' }), entry({ replying: true }), NOW)).toEqual({ state: 'working', live: 'Claude is replying…', liveTone: 'progress' })
+  })
 })

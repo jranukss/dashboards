@@ -198,3 +198,11 @@ test('T03.14 TaskCard without a question has no question block (negative)', () =
   const { container } = render(<TaskCard title="Plain" status="pending" onOpen={() => {}} />)
   expect(container.querySelector('.cc-task__question')).toBeNull()
 })
+
+test('T07.08 TaskCard never shows the [NEEDS INPUT] marker in the question (AC 5)', () => {
+  const { container } = render(<TaskCard title="Task" status="waiting" question={'Choose a retry policy?\n[NEEDS INPUT]'} />)
+  const q = container.querySelector('.cc-task__question')!
+  expect(q).toHaveTextContent('Choose a retry policy?')
+  expect(q).not.toHaveTextContent('NEEDS INPUT')
+  expect(q.getAttribute('title')).not.toContain('NEEDS INPUT')
+})

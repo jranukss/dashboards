@@ -5,7 +5,9 @@
  * - `hello`      `{connId, rev}` first; the tab sends `connId` as `x-cc-conn` with its commands
  * - `changes`    a StoreChange: the records and fields a command or the follower changed
  * - `reload`     `{rev}` the file was edited by hand; the tab fetches the state again
- * - `live`       `{taskId, ...}` live session details that are never stored (architecture §3)
+ * - `live`       `{taskId, ...}` live session details that are never stored (architecture §3). A tab that
+ *                connects gets one per entry of the LiveMaps right after `hello`, marked `snapshot: true`, so a
+ *                session that does not change still shows its line after a reload (CR07.03-01). No other tab gets them.
  * - `event`      `{kind, ...}` something worth a toast (a question, a finished run)
  * - `replied`    `{taskId, at}` Claude's reply in a general task's conversation was saved (T08.01)
  * - `heartbeat`  `{}` every 15 s, so a tab can tell a quiet server from a lost one
@@ -18,6 +20,7 @@
  */
 import { randomUUID } from 'node:crypto'
 import type { IncomingMessage, ServerResponse } from 'node:http'
+import type { LiveEntry } from '../../shared/live.ts'
 import type { Store, StoreChange } from '../store/store.ts'
 import { finalizeAllPending } from '../store/pending.ts'
 
@@ -45,7 +48,14 @@ interface Connection {
   heartbeat: NodeJS.Timeout
 }
 
-export function createSse(store: Store, { heartbeatMs = HEARTBEAT_MS, graceMs = GRACE_MS } = {}): Sse {
+export interface SseOptions {
+  heartbeatMs?: number
+  graceMs?: number
+  /** Every live entry now, by task id: what a connecting tab is told (the follower's and the conversations' LiveMaps). */
+  live?: () => Record<string, LiveEntry>
+}
+
+export function createSse(store: Store, { heartbeatMs = HEARTBEAT_MS, graceMs = GRACE_MS, live = () => ({}) }: SseOptions = {}): Sse {
   const connections = new Map<string, Connection>()
   /** Closed connections whose pending deletes are waiting to be finalized. */
   const grace = new Map<string, NodeJS.Timeout>()
@@ -99,6 +109,7 @@ export function createSse(store: Store, { heartbeatMs = HEARTBEAT_MS, graceMs = 
       connections.set(id, conn)
       res.on('close', () => drop(conn))
       write(conn, 'hello', { connId: id, rev: store.rev() })
+      for (const [taskId, entry] of Object.entries(live())) write(conn, 'live', { taskId, ...entry, snapshot: true })
     },
     has: (connId) => connections.has(connId) || grace.has(connId),
     publish: (name, data) => broadcast(name, data),

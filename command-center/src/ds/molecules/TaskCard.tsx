@@ -55,6 +55,9 @@ const ACTIONS: Record<NonNullable<TaskCardProps['action']>, { label: string; ico
   retry: { label: 'Try again', icon: 'refresh', variant: 'secondary' },
 }
 
+/** Claude's marker for "I need input" (R-CL-23) is for the app, not for Juan to read. */
+const withoutMarker = (text: string) => text.replace(/\[NEEDS INPUT\]/g, '').trim()
+
 const PRIORITY_WORD: Record<Exclude<Priority, 'none'>, string> = { low: 'Low', medium: 'Medium', high: 'High' }
 const PRIORITY_BARS: Record<Exclude<Priority, 'none'>, number> = { low: 1, medium: 2, high: 3 }
 
@@ -98,6 +101,7 @@ export function TaskCard({
     .filter(Boolean)
     .join(', ')
   const moveName = `Move ${title}`
+  const asked = question === undefined ? '' : withoutMarker(question)
 
   return (
     <article className={cx('cc-task', readOnly && 'cc-task--readonly', dragging && 'cc-task--dragging', className)}>
@@ -141,7 +145,7 @@ export function TaskCard({
           {live}
         </span>
       ) : null}
-      {question ? <p className="cc-task__question small" title={question}><span className="cc-task__questiontext">{question}</span></p> : null}
+      {asked ? <p className="cc-task__question small" title={asked}><span className="cc-task__questiontext">{asked}</span></p> : null}
       <div className="cc-task__meta caption">
         {claude ? <Tag tone="claude">Claude</Tag> : null}
         {project ? (

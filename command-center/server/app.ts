@@ -39,6 +39,7 @@ import { createConversations } from './claude/conversation.ts'
 import type { Conversations } from './claude/conversation.ts'
 import { createFollower } from './claude/follower.ts'
 import type { Follower } from './claude/follower.ts'
+import type { LiveMap } from './claude/live.ts'
 import { parseCommand, MAX_TEXT_CHARS } from './command/parse.ts'
 import { claudeBin } from './host/locate.ts'
 import { logServer } from './host/log.ts'
@@ -513,8 +514,10 @@ export function createApp(config: AppConfig): App {
     return { store, importer }
   })
   ready.catch(() => {}) // `opened` reported why; the routes answer 500 from it
+  // The LiveMaps of the follower and of the conversations: a tab that connects is told what they hold (CR07.03-01).
+  const liveMaps: LiveMap[] = []
   let hub: Promise<Sse> | undefined
-  const sse = () => (hub ??= opened.then((store) => createSse(store)))
+  const sse = () => (hub ??= opened.then((store) => createSse(store, { live: () => Object.assign({}, ...liveMaps.map((map) => map.all())) })))
   const publish = (name: 'live' | 'event' | 'replied') => (data: object) => void sse().then((events) => events.publish(name, data))
   // Follows every linked Claude session from startup on, with or without a tab open (R-CL-20, ADR-005).
   const following: Promise<Follower | undefined> = opened.then(
@@ -529,22 +532,25 @@ export function createApp(config: AppConfig): App {
         publishLive: publish('live'),
         publishEvent: publish('event'),
       })
+      liveMaps.push(follower.live)
       follower.start()
       return follower
     },
     () => undefined,
   )
   const conversations = path.join(dataDir, 'conversations')
-  const talking: Promise<Conversations> = opened.then((store) =>
-    createConversations({
+  const talking: Promise<Conversations> = opened.then((store) => {
+    const talk = createConversations({
       store,
       home: claudeHome(host).path,
       cwd: conversations,
       claude: () => ({ bin: claudeBin(hostEnv(config.env)).path, dataDir, env: childEnv(config.env) }),
       publishLive: publish('live'),
       publishReplied: publish('replied'),
-    }),
-  )
+    })
+    liveMaps.push(talk.live)
+    return talk
+  })
   talking.catch(() => {}) // `opened` reported why; the routes answer 500 from it
   const machine = createMachine(dataDir, host)
 

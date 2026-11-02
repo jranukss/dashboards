@@ -1,8 +1,11 @@
 import { useState } from 'react'
 import { useParams } from 'react-router'
+import { useNow } from '../app/now.ts'
 import { useToday } from '../app/today.ts'
 import { useCounts, useLane, useLoaded, useOpenCounts, useProject } from '../data/cache.ts'
 import { useFolderFacts } from '../data/claudeMd.ts'
+import { useLiveReadings } from '../data/live.ts'
+import { useLiveChange } from '../data/useLiveChange.ts'
 import { Skeleton } from '../ds/atoms/Skeleton'
 import { EmptyState } from '../ds/molecules/EmptyState'
 import { StatusBar } from '../ds/molecules/StatusBar'
@@ -11,7 +14,7 @@ import { useAddTaskDialog } from '../features/dialogs/useAddTaskDialog.ts'
 import { DragBoard } from '../features/board/DragBoard.tsx'
 import { toast } from '../features/toasts/useToast.ts'
 import { STATUS_LABEL } from '../../shared/status.ts'
-import { boardSummary, cardProps } from './boardCards.ts'
+import { boardSummary, cardLive, cardProps } from './boardCards.ts'
 import { Placeholder } from './Placeholder.tsx'
 import { ProjectHeader } from './ProjectHeader.tsx'
 import { ProjectTabs } from './ProjectTabs.tsx'
@@ -39,14 +42,24 @@ export function ProjectBoard() {
   const older = useLane(scope, 'done', { showOlder: true }).length - useLane(scope, 'done').length
   const counts = useCounts(scope)
   const open = useOpenCounts().byProject[id] ?? 0
+  const liveEntries = useLiveReadings()
+  const now = useNow()
+  const ready = loaded && project !== undefined
+  const lives = Object.fromEntries(Object.values(lanes).flatMap((lane) => lane.map((task) => [task.id, cardLive(task, liveEntries.get(task.id)?.entry, now)] as const)))
+  const pulsing = useLiveChange(
+    id,
+    ready ? Object.fromEntries(Object.entries(lives).map(([taskId, { state }]) => [taskId, { state, seeded: liveEntries.get(taskId)?.seeded }])) : undefined,
+  )
 
   if (loaded && !project) return <Placeholder title="Project not found" note="This project is not here any more." />
 
   const context = `/projects/${id}/context`
-  const ready = loaded && project !== undefined
   const columns: BoardLane[] = (['pending', 'progress', 'waiting', 'review', 'done'] as const).map((status) => ({
     status,
-    tasks: lanes[status].map((task) => cardProps(task, today)),
+    tasks: lanes[status].map((task) => {
+      const { state: _state, ...live } = lives[task.id]
+      return { ...cardProps(task, today), ...live, ...(pulsing.has(task.id) && { livePulse: true }) }
+    }),
     ...(status === 'done' && { olderCount: older, olderOpen: showOlder, onShowOlder: () => setShowOlder((v) => !v) }),
   }))
   const add = () => openAddTask({ projectId: id })

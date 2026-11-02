@@ -19,8 +19,11 @@ export interface LiveEntry {
   quiet?: true
 }
 
-/** One `live` message: the task's entry, or `state: 'none'` when it is no longer followed. */
-export type LiveMessage = ({ taskId: string } & LiveEntry) | { taskId: string; state: 'none' }
+/**
+ * One `live` message: the task's entry, or `state: 'none'` when it is no longer followed. `snapshot` marks the
+ * messages a tab gets when it connects: what is already going on, which must not pulse (Q-051).
+ */
+export type LiveMessage = ({ taskId: string; snapshot?: true } & LiveEntry) | { taskId: string; state: 'none' }
 
 /** An `event` message worth a toast or a notification: raised once per question and once per finish (R-CL-24, R-CL-25). */
 export type SessionEvent = { kind: 'question'; taskId: string; askedAt: number } | { kind: 'finished'; taskId: string; at: number }

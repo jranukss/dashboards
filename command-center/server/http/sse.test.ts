@@ -7,6 +7,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Project, Store as StoreData, Task } from '../../shared/model.ts'
+import type { LiveEntry } from '../../shared/live.ts'
 import { createApp } from '../app.ts'
 import type { App } from '../app.ts'
 import type { StoreBackend } from '../store/backend.ts'
@@ -14,7 +15,7 @@ import { runCommand } from '../store/commands/index.ts'
 import { emptyStore, openStore } from '../store/store.ts'
 import type { Store } from '../store/store.ts'
 import { createSse } from './sse.ts'
-import type { Sse } from './sse.ts'
+import type { Sse, SseOptions } from './sse.ts'
 
 const project = (id: string): Project => ({ id, name: id, color: 'cobalt', folder: `C:\\work\\${id}`, createdAt: 1, rev: 1 })
 const task = (id: string, fields: Partial<Task> = {}): Task => ({
@@ -102,7 +103,7 @@ const memory = (data: StoreData, watchers: ((next: StoreData) => void)[] = []): 
   watch: (listener) => (watchers.push(listener), () => undefined),
 })
 
-async function setup(data: Partial<StoreData> = {}, options: { heartbeatMs?: number; graceMs?: number } = {}) {
+async function setup(data: Partial<StoreData> = {}, options: SseOptions = {}) {
   const watchers: ((next: StoreData) => void)[] = []
   const store = await openStore(memory({ ...emptyStore(), ...data }, watchers))
   stores.push(store)
@@ -168,6 +169,25 @@ describe('GET /api/events', () => {
     sse.publish('event', { kind: 'question', taskId: 't-1' })
     expect((await stream.next('live')).data).toEqual({ taskId: 't-1', activity: 'Reading' })
     expect((await stream.next('event')).data).toEqual({ kind: 'question', taskId: 't-1' })
+  })
+
+  it('sends live.all() to a tab on connect, not to other tabs', async () => {
+    const entries: Record<string, LiveEntry> = {
+      't-1': { state: 'working', activity: 'Editing calc.py', startedAt: 1, lastActivityAt: 2 },
+      't-2': { state: 'waiting', startedAt: 3, lastActivityAt: 4 },
+    }
+    const { connect } = await setup({}, { live: () => entries })
+    const a = await connect()
+    await until(() => a.stream.messages.filter((m) => m.name === 'live').length === 2)
+    const before = a.stream.messages.length
+    const b = await connect()
+    await until(() => b.stream.messages.filter((m) => m.name === 'live').length === 2)
+    expect(b.stream.messages.map((m) => m.name)).toEqual(['hello', 'live', 'live'])
+    expect(b.stream.messages.slice(1).map((m) => m.data)).toEqual([
+      { taskId: 't-1', ...entries['t-1'], snapshot: true },
+      { taskId: 't-2', ...entries['t-2'], snapshot: true },
+    ])
+    expect(a.stream.messages).toHaveLength(before)
   })
 
   it('stops its heartbeat timer when the connection closes', async () => {
