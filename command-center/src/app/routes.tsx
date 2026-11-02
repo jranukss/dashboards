@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react'
 import { createBrowserRouter, createRoutesFromElements, Route } from 'react-router'
+import { GeneralTasks } from '../pages/GeneralTasks.tsx'
 import { Home } from '../pages/Home.tsx'
 import { Placeholder } from '../pages/Placeholder.tsx'
 import { ProjectBoard } from '../pages/ProjectBoard.tsx'
@@ -19,7 +20,7 @@ export const createAppRouter = () =>
           <Route index element={<Home />} />
           <Route path="projects/:id" element={<ProjectBoard />} />
           <Route path="projects/:id/context" element={<ProjectContext />} />
-          <Route path="general" element={<Placeholder title="General tasks" epic="E06" addTask={{ projectId: null }} />} />
+          <Route path="general" element={<GeneralTasks />} />
           <Route path="due" element={<Placeholder title="Due dates" epic="E06" addTask={{}} />} />
           <Route path="notebooks/weekly-sync" element={<WeeklySync />} />
           <Route path="settings" element={<Placeholder title="Settings" epic="E12" />} />
