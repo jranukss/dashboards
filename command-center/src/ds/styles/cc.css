@@ -434,6 +434,9 @@ a.cc-side__statusline:hover { color: var(--ink); text-decoration: underline; }
 
 /* Chat */
 .cc-chat__log { max-height: calc(var(--space-14) * 10); overflow-y: auto; }
+.cc-chat__logwrap { position: relative; display: flex; flex-direction: column; min-height: 0; }
+.cc-chat__logwrap > .cc-chat__log { flex: 1; }
+.cc-chat__pill { position: absolute; bottom: var(--space-3); left: 50%; transform: translateX(-50%); box-shadow: var(--shadow-card); }
 .cc-chat__busy { display: inline-flex; align-items: center; gap: var(--space-2); margin: 0; color: var(--ink-2); }
 .cc-chat__empty { margin: 0; color: var(--muted); }
 .cc-msg--tool { flex-direction: row; align-items: center; gap: var(--space-1-5); max-width: 100%; color: var(--muted); font-family: var(--font-mono); }

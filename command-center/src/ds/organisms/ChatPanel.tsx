@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type ChangeEventHandler, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ChangeEventHandler, type KeyboardEvent, type ReactNode } from 'react'
 import { cx } from '../model'
 import { Button } from '../atoms/Button'
 import { Icon } from '../atoms/Icon'
@@ -35,10 +35,16 @@ export interface ChatPanelProps {
   busy?: boolean
   busyText?: string
   emptyText?: string
+  /** Send stays disabled (Enter too) while true, with `sendTitle` as the button's `title`; the text can still be typed. */
+  sendDisabled?: boolean
+  sendTitle?: string
   /** No composer: a project task's transcript. */
   readOnly?: boolean
   className?: string
 }
+
+/** How far from the end still counts as at the end, in px. */
+const END_SLACK = 24
 
 /** A conversation surface: heading, message log and one composer. Enter sends, Shift+Enter adds a line (Q-029). */
 export function ChatPanel({
@@ -56,6 +62,8 @@ export function ChatPanel({
   busy,
   busyText,
   emptyText,
+  sendDisabled,
+  sendTitle,
   readOnly,
   className,
 }: ChatPanelProps) {
@@ -64,7 +72,40 @@ export function ChatPanel({
   const hintId = `${inputId}-hint`
   const composer = useRef<HTMLDivElement>(null)
   const refocus = useRef(false)
-  const cannotSend = busy || value?.trim() === ''
+  const cannotSend = busy || sendDisabled || value?.trim() === ''
+
+  const log = useRef<HTMLDivElement>(null)
+  /** The log is scrolled to its end, so a new message scrolls it on; false once Juan scrolls up to read. */
+  const atEnd = useRef(true)
+  const seen = useRef(messages.length)
+  const [unread, setUnread] = useState(false)
+
+  const toEnd = () => {
+    const el = log.current
+    if (el) el.scrollTop = el.scrollHeight
+    atEnd.current = true
+  }
+
+  const onScroll = () => {
+    const el = log.current
+    if (!el) return
+    atEnd.current = el.scrollHeight - el.scrollTop - el.clientHeight <= END_SLACK
+    if (atEnd.current) setUnread(false)
+  }
+
+  // A new message follows the end of the log, unless Juan scrolled up (then the pill offers the jump). His own message always does.
+  useLayoutEffect(() => {
+    const grew = messages.length > seen.current
+    seen.current = messages.length
+    if (atEnd.current || (grew && messages.at(-1)?.from === 'you')) toEnd()
+    else if (grew) setUnread(true)
+  }, [messages, busy])
+
+  const jumpToEnd = () => {
+    toEnd()
+    setUnread(false)
+    log.current?.focus()
+  }
 
   const focusInput = () => composer.current?.querySelector('textarea')?.focus()
 
@@ -105,16 +146,23 @@ export function ChatPanel({
         </h2>
         {description ? <p className="cc-chat__desc caption">{description}</p> : null}
       </div>
-      <div className="cc-chat__log cc-focus" tabIndex={0} role="log" aria-label="Messages" aria-live="polite">
-        {messages.length === 0 && emptyText ? <p className="cc-chat__empty small">{emptyText}</p> : null}
-        {messages.map(({ text, ...m }, i) => (
-          <ChatMessage key={i} {...m}>{text}</ChatMessage>
-        ))}
-        {busy ? (
-          <p className="cc-chat__busy caption">
-            <LiveDot tone="progress" pulse />
-            {busyText ?? (title === 'Claude' ? 'Claude is replying…' : 'Assistant is writing…')}
-          </p>
+      <div className="cc-chat__logwrap">
+        <div ref={log} className="cc-chat__log cc-focus" tabIndex={0} role="log" aria-label="Messages" aria-live="polite" onScroll={onScroll}>
+          {messages.length === 0 && emptyText ? <p className="cc-chat__empty small">{emptyText}</p> : null}
+          {messages.map(({ text, ...m }, i) => (
+            <ChatMessage key={i} {...m}>{text}</ChatMessage>
+          ))}
+          {busy ? (
+            <p className="cc-chat__busy caption">
+              <LiveDot tone="progress" pulse />
+              {busyText ?? (title === 'Claude' ? 'Claude is replying…' : 'Assistant is writing…')}
+            </p>
+          ) : null}
+        </div>
+        {unread ? (
+          <Button size="sm" variant="secondary" icon="chevronDown" className="cc-chat__pill" onClick={jumpToEnd}>
+            New message
+          </Button>
         ) : null}
       </div>
       {readOnly ? null : (
@@ -122,7 +170,7 @@ export function ChatPanel({
           <label className="cc-sr" htmlFor={inputId}>{inputLabel}</label>
           <TextArea id={inputId} rows={2} placeholder={placeholder} className="cc-chat__input" disabled={busy} value={value} onChange={change} onKeyDown={onKeyDown} aria-describedby={hintId} />
           <div className="cc-chat__row">
-            <Button variant="primary" icon="send" onClick={send} disabled={cannotSend}>{sendLabel}</Button>
+            <Button variant="primary" icon="send" onClick={send} disabled={cannotSend} title={sendDisabled ? sendTitle : undefined}>{sendLabel}</Button>
             <span id={hintId} className="cc-chat__hint caption">{hint}</span>
           </div>
         </div>

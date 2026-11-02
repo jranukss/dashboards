@@ -33,7 +33,8 @@ function hasCode(node: ReactNode, depth = 0): boolean {
 
 /**
  * One message in a conversation. The sender is visible text followed by a hidden "said:", so the message reads
- * "Claude · 14:02 said: …" (TR-005: the visible words come first). A tool step is one quiet line.
+ * "Claude · 14:02 said: …" (TR-005: the visible words come first). A tool step is one quiet line. With no children, only the
+ * receipt shows (a second note filed by the same reply).
  */
 export function ChatMessage({ from = 'assistant', time, children, filed, undo, undone, onUndo, failed, onRetry, final, scrollable, className }: ChatMessageProps) {
   if (from === 'tool') {
@@ -46,16 +47,21 @@ export function ChatMessage({ from = 'assistant', time, children, filed, undo, u
     )
   }
   const who = from === 'you' ? 'You' : from === 'claude' ? 'Claude' : 'Assistant'
+  const bare = children == null
   return (
     <div className={cx('cc-msg', `cc-msg--${from}`, final && 'cc-msg--final', className)}>
-      <span className="cc-msg__who caption">
-        {final ? "Claude's final message" : who}
-        {time ? ` · ${time}` : ''}
-        <span className="cc-sr"> said:</span>
-      </span>
-      <div className="cc-msg__bubble small" {...(hasCode(children) || scrollable ? { tabIndex: 0, role: 'region', 'aria-label': `${from === 'you' ? 'Your' : `${who}'s`} message with code; use arrow keys to scroll` } : {})}>
-        {children}
-      </div>
+      {bare ? null : (
+        <>
+          <span className="cc-msg__who caption">
+            {final ? "Claude's final message" : who}
+            {time ? ` · ${time}` : ''}
+            <span className="cc-sr"> said:</span>
+          </span>
+          <div className="cc-msg__bubble small" {...(hasCode(children) || scrollable ? { tabIndex: 0, role: 'region', 'aria-label': `${from === 'you' ? 'Your' : `${who}'s`} message with code; use arrow keys to scroll` } : {})}>
+            {children}
+          </div>
+        </>
+      )}
       {failed ? (
         <span className="cc-msg__failed caption">
           <Icon name="alert" size={12} />
