@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -154,5 +154,92 @@ describe('T06.04 TaskDrawer', () => {
     })
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(toastStore.getState().current).toBeNull()
+  })
+})
+
+describe('T06.10 Due flush', () => {
+  const dueOf = () => screen.getByLabelText('Due', { exact: true })
+  const dueTask = () => withTask({ due: '2026-11-06' })
+
+  it('T06.10 a change still waiting when the drawer unmounts is sent once (AC 1)', async () => {
+    const { unmount } = await open(dueTask())
+    fireEvent.change(dueOf(), { target: { value: '2026-11-20' } })
+    expect(commands).toEqual([])
+    unmount()
+    await waitFor(() => expect(commands).toHaveLength(1))
+    expect(commands[0]).toMatchObject({ type: 'task.patch', payload: { id: 't1', set: { due: '2026-11-20' } }, expect: { due: '2026-11-06' } })
+    await new Promise((r) => setTimeout(r, 700))
+    expect(commands).toHaveLength(1)
+  })
+
+  it('T06.10 a change the timer already saved is not sent again on unmount', async () => {
+    const { unmount } = await open(dueTask())
+    fireEvent.change(dueOf(), { target: { value: '2026-11-20' } })
+    await waitFor(() => expect(commands).toHaveLength(1), { timeout: 2000 })
+    unmount()
+    await new Promise((r) => setTimeout(r, 50))
+    expect(commands).toHaveLength(1)
+  })
+
+  it('T06.10 pagehide sends the pending change with keepalive, once', async () => {
+    const { unmount } = await open(dueTask())
+    fireEvent.change(dueOf(), { target: { value: '2026-11-20' } })
+    act(() => void window.dispatchEvent(new Event('pagehide')))
+    await waitFor(() => expect(commands).toHaveLength(1))
+    const call = vi.mocked(fetch).mock.calls.find(([url]) => url === '/api/commands')!
+    expect(call[1]).toMatchObject({ keepalive: true })
+    unmount()
+    await new Promise((r) => setTimeout(r, 50))
+    expect(commands).toHaveLength(1)
+  })
+
+  it('T06.10 pagehide still sends when the dropped event stream has turned saving off', async () => {
+    const { rerender } = await open(dueTask())
+    fireEvent.change(dueOf(), { target: { value: '2026-11-20' } })
+    canSave = false
+    rerender(ui('/?task=t1'))
+    act(() => void window.dispatchEvent(new Event('pagehide')))
+    await waitFor(() => expect(commands).toHaveLength(1))
+  })
+
+  it('T06.10 Escape drops the change: nothing is sent, also on unmount (AC 3)', async () => {
+    const { user, unmount } = await open(dueTask())
+    dueOf().focus()
+    fireEvent.change(dueOf(), { target: { value: '2026-11-20' } })
+    await user.keyboard('{Escape}')
+    expect(dueOf()).toHaveValue('2026-11-06')
+    unmount()
+    await new Promise((r) => setTimeout(r, 700))
+    expect(commands).toEqual([])
+  })
+
+  it('T06.10 a change put back to the saved date sends nothing on unmount (AC 4)', async () => {
+    const { unmount } = await open(dueTask())
+    fireEvent.change(dueOf(), { target: { value: '2026-11-20' } })
+    fireEvent.change(dueOf(), { target: { value: '2026-11-06' } })
+    unmount()
+    await new Promise((r) => setTimeout(r, 700))
+    expect(commands).toEqual([])
+  })
+
+  it('T06.10 nothing is sent on unmount while saving is off (AC 5)', async () => {
+    const { rerender, unmount } = await open(dueTask())
+    fireEvent.change(dueOf(), { target: { value: '2026-11-20' } })
+    canSave = false
+    rerender(ui('/?task=t1'))
+    expect(dueOf()).toBeDisabled()
+    unmount()
+    await new Promise((r) => setTimeout(r, 700))
+    expect(commands).toEqual([])
+  })
+
+  it('T06.10 the Priority label has the weight of the Due label (AC 6)', async () => {
+    await open(dueTask())
+    const css = document.createElement('style')
+    css.textContent = '.cc-field__label > label { font-weight: 600; } .font-semibold { font-weight: 600; }'
+    document.head.append(css)
+    const weight = (el: Element) => getComputedStyle(el).fontWeight
+    expect(weight(screen.getByText('Priority', { selector: 'span' }))).toBe(weight(screen.getByText('Due', { selector: 'label' })))
+    css.remove()
   })
 })

@@ -45,8 +45,8 @@ interface Lock {
 }
 
 /** Saves a change to the task. A conflict and an unreachable server are explained by the toast system; a refusal is shown here. */
-async function patch(task: Task, set: Partial<TaskFields>, expect: Partial<TaskFields>): Promise<CommandReply> {
-  const reply = await send({ type: 'task.patch', payload: { id: task.id, set }, expect })
+async function patch(task: Task, set: Partial<TaskFields>, expect: Partial<TaskFields>, keepalive?: boolean): Promise<CommandReply> {
+  const reply = await send({ type: 'task.patch', payload: { id: task.id, set }, expect }, { keepalive })
   if (reply.kind === 'refused') toast({ tone: 'warning', text: reply.error })
   return reply
 }
@@ -267,7 +267,7 @@ function Fields({ task, lock }: { task: Task; lock: Lock }) {
       </Field>
       <div className="cc-field md:col-span-2">
         <div className="cc-field__label small">
-          <span>Priority</span>
+          <span className="font-semibold">Priority</span>
         </div>
         <span title={lock.title} className="contents">
           <Segmented label="Priority" options={PRIORITIES} value={task.priority} disabled={lock.disabled} onChange={(v) => void patch(task, { priority: v as Priority }, { priority: task.priority })} />
@@ -277,23 +277,44 @@ function Fields({ task, lock }: { task: Task; lock: Lock }) {
   )
 }
 
-/** The date is saved a moment after the last change and when the field loses focus, so typing a year does not save every digit. */
+/**
+ * The date is saved a moment after the last change and when the field loses focus, so typing a year does not save every digit.
+ * A change still waiting when the drawer closes (Back fires no blur) or the page unloads is saved then; Escape drops it.
+ */
 function DueField({ id, task, lock }: { id: string; task: Task; lock: Lock }) {
   const [draft, setDraft] = useState<string>()
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
-  const latest = useRef({ task, draft })
+  /** The value not yet sent. Set in the handler, not in render, so a close in the same tick still sees it. */
+  const pending = useRef<string>(undefined)
+  const latest = useRef({ task, draft, locked: lock.disabled })
   useEffect(() => {
-    latest.current = { task, draft }
+    latest.current = { task, draft, locked: lock.disabled }
   })
-  useEffect(() => () => clearTimeout(timer.current), [])
+
+  const flush = (keepalive: boolean) => {
+    clearTimeout(timer.current)
+    const value = pending.current
+    pending.current = undefined
+    const { task: current, locked } = latest.current
+    if (value === undefined || (locked && !keepalive) || value === (current.due ?? '')) return
+    void patch(current, { due: value || null }, { due: current.due ?? null }, keepalive)
+  }
 
   const commit = (value: string) => {
-    clearTimeout(timer.current)
+    pending.current = value
     setDraft(undefined)
-    const current = latest.current.task
-    if (value === (current.due ?? '')) return
-    void patch(current, { due: value || null }, { due: current.due ?? null })
+    flush(false)
   }
+
+  useEffect(() => {
+    // The page closing also drops the event stream, which reads as unreachable; the edit was made while saving was on, so it is sent anyway.
+    const unload = () => flush(true)
+    window.addEventListener('pagehide', unload)
+    return () => {
+      window.removeEventListener('pagehide', unload)
+      flush(false)
+    }
+  }, [])
 
   return (
     <DateInput
@@ -304,6 +325,7 @@ function DueField({ id, task, lock }: { id: string; task: Task; lock: Lock }) {
       onChange={(e) => {
         const value = e.target.value
         setDraft(value)
+        pending.current = value
         clearTimeout(timer.current)
         timer.current = setTimeout(() => commit(value), DUE_SAVE_MS)
       }}
@@ -312,6 +334,7 @@ function DueField({ id, task, lock }: { id: string; task: Task; lock: Lock }) {
         if (e.key !== 'Escape' || draft === undefined) return
         e.preventDefault()
         clearTimeout(timer.current)
+        pending.current = undefined
         setDraft(undefined)
       }}
       onClear={() => commit('')}

@@ -45,13 +45,13 @@ function removed(command: Command): Pick<Records, 'deletedTasks' | 'deletedProje
 
 /**
  * Runs a command. `task.create` gets an id here when it has none, so the task can be shown before the
- * reply. Resolves with the server's answer; it never rejects.
+ * reply. `keepalive` is for a change made as the page unloads. Resolves with the server's answer; it never rejects.
  */
-export async function send(command: Command): Promise<CommandReply> {
+export async function send(command: Command, options?: { keepalive?: boolean }): Promise<CommandReply> {
   const sent: Command = command.type === 'task.create' && !command.payload.id ? { ...command, payload: { ...command.payload, id: crypto.randomUUID() } } : command
   const op = predict(sent, Date.now())
   const handle = op && cache.addOp(op)
-  const reply = await postCommand(sent, cache.connId())
+  const reply = await postCommand(sent, cache.connId(), options?.keepalive)
   switch (reply.kind) {
     case 'ok': {
       const { changed, projects, fields } = reply.result
