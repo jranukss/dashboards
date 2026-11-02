@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
+import { INSTRUCTIONS_MAX } from '../../../shared/notebook.ts'
 import type { CommandConflict, CommandResult } from '../../../shared/commands.ts'
 import type { Notebook, NotebookEntry, Store as StoreData } from '../../../shared/model.ts'
 import type { StoreBackend } from '../backend.ts'
@@ -185,6 +186,14 @@ describe('notebook.instructions', () => {
     expect(book().instructions).toBe('New rules')
     ok(run('notebook.instructions', { reset: true }, { instructions: 'New rules' }))
     expect(book().instructions).toBe('')
+  })
+
+  it('T10.04 keeps the instructions under the command-line budget: the longest text is saved, one more character is refused (BUG-049)', async () => {
+    const { run, book } = await setup()
+    ok(run('notebook.instructions', { text: 'X'.repeat(INSTRUCTIONS_MAX) }, { instructions: 'Be brief.' }))
+    expect(book().instructions).toHaveLength(INSTRUCTIONS_MAX)
+    expect(refused(run('notebook.instructions', { text: 'X'.repeat(INSTRUCTIONS_MAX + 1) }, { instructions: 'X'.repeat(INSTRUCTIONS_MAX) }))).toMatch(/too long.*20,000/)
+    expect(book().instructions).toHaveLength(INSTRUCTIONS_MAX)
   })
 
   it('answers 409 for stale instructions and refuses a missing text (negative)', async () => {

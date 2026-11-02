@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useToday } from '../app/today.ts'
 import { useFields, useLoaded } from '../data/cache.ts'
 import { Button } from '../ds/atoms/Button'
@@ -8,24 +8,71 @@ import { EmptyState } from '../ds/molecules/EmptyState'
 import { Menu } from '../ds/molecules/Menu'
 import { ClientNotes } from '../ds/organisms/ClientNotes'
 import { PageHeader } from '../ds/organisms/PageHeader'
+import { ClientsDialog } from '../features/notebook/ClientsDialog.tsx'
+import { InstructionsDialog } from '../features/notebook/InstructionsDialog.tsx'
+import { NoteEditor } from '../features/notebook/NoteEditor.tsx'
+import type { NotebookClient } from '../../shared/model.ts'
 import { dueText, noteCount, weeklyView, type ClientGroup, type PastWeek } from './weeklyView.ts'
 
 const GRID = 'grid grid-cols-[repeat(auto-fill,minmax(min(100%,240px),1fr))] items-start gap-4'
 
-/** `range` names a past week's sections "<client>, <range>" so no two regions on the page share a name. */
-function NotesGrid({ groups, range }: { groups: ClientGroup[]; range?: string }) {
+/** A note being edited, and where its Edit pen is so focus can go back to it. */
+interface Editing {
+  id: string
+  group: number
+  index: number
+}
+
+/**
+ * `range` names a past week's sections "<client>, <range>" so no two regions on the page share a name.
+ * One note at a time turns into its editor; closing it puts focus back on the note's pen unless the note moved or went.
+ */
+function NotesGrid({ groups, clients, range }: { groups: ClientGroup[]; clients: NotebookClient[]; range?: string }) {
+  const [editing, setEditing] = useState<Editing>()
+  const back = useRef<Pick<Editing, 'group' | 'index'>>(undefined)
+  const grid = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (editing || !back.current) return
+    const { group, index } = back.current
+    back.current = undefined
+    grid.current?.querySelectorAll('section')[group]?.querySelectorAll<HTMLElement>('.cc-notes__edit')[index]?.focus()
+  }, [editing])
+
   return (
-    <div className={GRID}>
-      {groups.map((g) => (
-        // Editing comes with T10.04, so the notes are read-only until then.
-        <ClientNotes key={g.client.id} client={g.client.name} label={range && `${g.client.name}, ${range}`} notes={g.notes.map((n) => ({ text: n.text, date: n.date }))} readOnly />
-      ))}
+    <div ref={grid} className={GRID}>
+      {groups.map((g, group) => {
+        const at = editing?.group === group ? g.notes.findIndex((n) => n.id === editing.id) : -1
+        const note = g.notes[at]
+        const options = clients.filter((c) => c.removedAt === undefined || c.id === g.client.id)
+        return (
+          <ClientNotes
+            key={g.client.id}
+            client={g.client.name}
+            label={range && `${g.client.name}, ${range}`}
+            notes={g.notes.map((n, index) => ({ text: n.text, date: n.date, onEdit: () => setEditing({ id: n.id, group, index }) }))}
+            editingIndex={at >= 0 ? at : undefined}
+            editor={
+              note && (
+                <NoteEditor
+                  note={{ id: note.id, text: note.text, clientId: g.client.id }}
+                  clients={options}
+                  onClose={(left) => {
+                    if (!left && editing) back.current = { group: editing.group, index: editing.index }
+                    setEditing(undefined)
+                  }}
+                />
+              )
+            }
+          />
+        )
+      })}
     </div>
   )
 }
 
 /** One past week, collapsed to its range and note count. */
-function WeekRow({ week }: { week: PastWeek }) {
+function WeekRow({ week, clients }: { week: PastWeek; clients: NotebookClient[] }) {
   const [open, setOpen] = useState(false)
   const id = useId()
   return (
@@ -35,7 +82,7 @@ function WeekRow({ week }: { week: PastWeek }) {
       </Button>
       {open && (
         <div id={id}>
-          <NotesGrid groups={week.groups} range={week.range} />
+          <NotesGrid groups={week.groups} clients={clients} range={week.range} />
         </div>
       )}
     </div>
@@ -43,7 +90,7 @@ function WeekRow({ week }: { week: PastWeek }) {
 }
 
 /** The Previous weeks disclosure: newest week first, each its own collapsed row. */
-function PreviousWeeks({ weeks }: { weeks: PastWeek[] }) {
+function PreviousWeeks({ weeks, clients }: { weeks: PastWeek[]; clients: NotebookClient[] }) {
   const [open, setOpen] = useState(false)
   const id = useId()
   return (
@@ -56,7 +103,7 @@ function PreviousWeeks({ weeks }: { weeks: PastWeek[] }) {
       {open && (
         <div id={id} className="flex flex-col gap-3">
           {weeks.map((w) => (
-            <WeekRow key={w.due} week={w} />
+            <WeekRow key={w.due} week={w} clients={clients} />
           ))}
         </div>
       )}
@@ -66,14 +113,16 @@ function PreviousWeeks({ weeks }: { weeks: PastWeek[] }) {
 
 /**
  * Weekly sync notes (product/screens/weekly-sync-notes.md): this week's notes per client and the weeks before it.
- * The week follows `useToday`, so it rolls over at Wednesday 00:00 without a reload. Copy, the ⋯ menu and Add client
- * do nothing yet (T10.05, T10.04); the Assistant goes in the side column (T10.03).
+ * The week follows `useToday`, so it rolls over at Wednesday 00:00 without a reload. The ⋯ menu opens the Clients and
+ * Assistant instructions dialogs. Copy does nothing yet (T10.05); the Assistant goes in the side column (T10.03).
  */
 export function WeeklySync() {
   const loaded = useLoaded()
   const today = useToday()
   const notebook = useFields().notebooks?.[0]
   const view = weeklyView(notebook, today)
+  const clients = notebook?.clients ?? []
+  const [dialog, setDialog] = useState<'clients' | 'instructions'>()
 
   return (
     <>
@@ -90,7 +139,7 @@ export function WeeklySync() {
         actions={
           <>
             <Button icon="copy" disabled={view.count === 0} title={view.count === 0 ? 'Nothing to copy yet' : undefined}>Copy this week</Button>
-            <Menu label="Notebook settings and clients" icon="dots" variant="ghost" align="end" items={[{ label: 'Assistant instructions' }, { label: 'Clients' }]} />
+            <Menu label="Notebook settings and clients" icon="dots" variant="ghost" align="end" items={[{ label: 'Assistant instructions', onSelect: () => setDialog('instructions') }, { label: 'Clients', onSelect: () => setDialog('clients') }]} />
           </>
         }
       />
@@ -101,13 +150,15 @@ export function WeeklySync() {
           ) : (
             <>
               <h2 className="cc-sr">This week</h2>
-              {!view.hasClients && <EmptyState headingLevel={3} title="No clients yet" action="Add client">Add the clients you report on, or just tell the Assistant about one.</EmptyState>}
-              <NotesGrid groups={view.current} />
-              {view.past.length > 0 && <PreviousWeeks weeks={view.past} />}
+              {!view.hasClients && <EmptyState headingLevel={3} title="No clients yet" action="Add client" onAction={() => setDialog('clients')}>Add the clients you report on, or just tell the Assistant about one.</EmptyState>}
+              <NotesGrid groups={view.current} clients={clients} />
+              {view.past.length > 0 && <PreviousWeeks weeks={view.past} clients={clients} />}
             </>
           )}
         </div>
       </div>
+      {dialog === 'clients' && <ClientsDialog notebook={notebook} onClose={() => setDialog(undefined)} />}
+      {dialog === 'instructions' && <InstructionsDialog notebook={notebook} onClose={() => setDialog(undefined)} />}
     </>
   )
 }
