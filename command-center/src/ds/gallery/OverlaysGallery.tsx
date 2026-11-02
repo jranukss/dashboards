@@ -7,6 +7,7 @@ import { Tag } from '../atoms/Tag'
 import { TextArea } from '../atoms/TextArea'
 import { TextInput } from '../atoms/TextInput'
 import { Field } from '../molecules/Field'
+import { Menu } from '../molecules/Menu'
 import { Banner } from '../organisms/Banner'
 import { Dialog } from '../organisms/Dialog'
 import { Drawer } from '../organisms/Drawer'
@@ -54,6 +55,7 @@ function Live() {
         footer={<Button variant="ghost" onClick={close}>Close</Button>}
       >
         <Field label="Reply" htmlFor="ds-live-reply"><TextArea id="ds-live-reply" rows={3} /></Field>
+        <Menu label="More actions" items={[{ label: 'Copy link', onSelect: none }, { label: 'Copy title', onSelect: none }, { label: 'Print', onSelect: none }]}>More actions</Menu>
       </Drawer>
     </>
   )

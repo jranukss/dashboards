@@ -165,6 +165,24 @@ test.describe('project board', () => {
     })
   }
 
+  // The task drawer open over a board (T06.04): a task with its fields, and an archived project's read-only one.
+  for (const [route, name] of [
+    ['/projects/p-playground?task=t-onboarding', 'Write onboarding checklist'],
+    ['/projects/p-oldsite?task=t-old-pending', 'Redirect the old contact page'],
+  ] as const) {
+    for (const colorScheme of ['light', 'dark'] as const) {
+      test(`T06.04 a11y ${route} in ${colorScheme} has no axe violations`, async ({ page }) => {
+        await page.emulateMedia({ colorScheme })
+        await page.goto(`${run.url}${route}`)
+        await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme)
+        await expect(page.getByRole('dialog', { name })).toBeVisible()
+        await expect(page.getByRole('heading', { name, level: 2 })).toBeFocused()
+        const results = await new AxeBuilder({ page }).analyze()
+        expect(results.violations).toEqual([])
+      })
+    }
+  }
+
   // The notes, and a past week that repeats clients of this week: each ClientNotes region has its own name (AC 6), with no axe rule disabled.
   for (const colorScheme of ['light', 'dark'] as const) {
     test(`T10.01 a11y /notebooks/weekly-sync with notes in ${colorScheme} has no axe violations`, async ({ page }) => {
@@ -180,3 +198,24 @@ test.describe('project board', () => {
     })
   }
 })
+
+// The drawer with its Project list open, over 12 projects (T06.04 AC 8): a Combobox and its listbox, inside the dialog.
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`T06.04 a11y the drawer with the Project list open in ${colorScheme} has no axe violations`, async ({ page }) => {
+    test.setTimeout(120_000)
+    const big = await startFixtureServer('big')
+    try {
+      await page.emulateMedia({ colorScheme })
+      await page.goto(`${big.url}/projects/p-big-01?task=t-big-001`)
+      await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme)
+      const project = page.getByRole('dialog').getByRole('combobox', { name: 'Project' })
+      await project.focus()
+      await page.keyboard.press('ArrowDown')
+      await expect(page.getByRole('dialog').getByRole('listbox')).toBeVisible()
+      const results = await new AxeBuilder({ page }).analyze()
+      expect(results.violations).toEqual([])
+    } finally {
+      await big.stop().catch(() => {})
+    }
+  })
+}

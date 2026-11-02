@@ -66,7 +66,8 @@ export function ModalLayer({ scrimClassName, initialFocus, keepTyped, onClose, c
     const panel = scrim.current?.firstElementChild
     if (e.key !== 'Tab' || !(panel instanceof HTMLElement)) return
     // Sorted into document order: a selector list is not guaranteed to come back in it.
-    const items = Array.from(panel.querySelectorAll<HTMLElement>(focusable)).filter((el) => rendered(el, panel))
+    // `tabIndex < 0` leaves out the buttons of a radio group that are not its one Tab stop, so the wrap happens at the real last stop.
+    const items = Array.from(panel.querySelectorAll<HTMLElement>(focusable)).filter((el) => el.tabIndex >= 0 && rendered(el, panel))
       .sort((x, y) => (x.compareDocumentPosition(y) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1))
     const active = document.activeElement
     if (items.length === 0) {

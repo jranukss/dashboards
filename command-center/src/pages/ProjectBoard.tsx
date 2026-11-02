@@ -11,6 +11,7 @@ import { EmptyState } from '../ds/molecules/EmptyState'
 import { StatusBar } from '../ds/molecules/StatusBar'
 import type { BoardLane } from '../ds/organisms/Board'
 import { useAddTaskDialog } from '../features/dialogs/useAddTaskDialog.ts'
+import { useOpenTask } from '../features/drawer/useOpenTask.ts'
 import { DragBoard } from '../features/board/DragBoard.tsx'
 import { toast } from '../features/toasts/useToast.ts'
 import { STATUS_LABEL } from '../../shared/status.ts'
@@ -21,11 +22,12 @@ import { ProjectTabs } from './ProjectTabs.tsx'
 
 /**
  * A project's board: header, status bar, tabs and the five lanes (product/screens/project-board.md).
- * The drawer, Archive and the card actions come with their own tickets, so those controls do nothing yet.
+ * Archive and the card actions come with their own tickets, so those controls do nothing yet. A card opens the task drawer.
  */
 export function ProjectBoard() {
   const { id = '' } = useParams()
   const { openAddTask } = useAddTaskDialog()
+  const openTask = useOpenTask()
   const loaded = useLoaded()
   const project = useProject(id)
   const { facts } = useFolderFacts(project?.id)
@@ -86,6 +88,7 @@ export function ProjectBoard() {
         <DragBoard
           scope={scope}
           columns={columns}
+          onOpenTask={(task) => task.id && openTask(task.id)}
           onMoved={(task, status) => toast({ tone: 'info', text: `Moved “${task.title}” to ${STATUS_LABEL[status]}` })}
           readOnly={project?.closedAt !== undefined}
           loading={!ready}

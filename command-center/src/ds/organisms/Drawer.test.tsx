@@ -6,6 +6,7 @@ import { expect, test, vi } from 'vitest'
 import { Button } from '../atoms/Button'
 import { IconButton } from '../atoms/IconButton'
 import { TextArea } from '../atoms/TextArea'
+import { Segmented } from '../molecules/Segmented'
 import { Drawer } from './Drawer'
 
 test('T03.10 Drawer is a modal dialog labelled by its title heading, which is the focus target (tabindex -1)', async () => {
@@ -58,6 +59,21 @@ test('T03.10 Drawer traps Tab inside', async () => {
   )
   const drawer = screen.getByRole('dialog')
   for (let i = 0; i < 10; i++) {
+    await user.tab()
+    expect(drawer).toContainElement(document.activeElement as HTMLElement)
+  }
+})
+
+test('T06.04 Drawer traps Tab when the last control is a radio group with a roving tabindex (negative: Tab never leaves)', async () => {
+  const user = userEvent.setup()
+  render(
+    <>
+      <Button>Behind</Button>
+      <Drawer title="Task"><Segmented label="Priority" options={[{ value: 'a', label: 'None' }, { value: 'b', label: 'High' }]} defaultValue="a" /></Drawer>
+    </>,
+  )
+  const drawer = screen.getByRole('dialog')
+  for (let i = 0; i < 8; i++) {
     await user.tab()
     expect(drawer).toContainElement(document.activeElement as HTMLElement)
   }
