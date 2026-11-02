@@ -442,3 +442,11 @@ Format:
 - Evidence: observed in browser, round 1
 - Suggested severity: minor
 - Status: ticketed as T05.12 (2026-11-01, tech lead): raised from minor to **major**: silent loss of unsaved content the card itself calls "Unsaved changes", against product/screens/project-context.md (leaving while unsaved asks first). Fix at the source: the dirty state sent to the leave guard is `changed || creating`, the same one the caption uses.
+
+### BUG-048 · T07.08 browser step 3 names the wrong sim: `fx-working ask` does not move the card to Waiting
+- Found on: T07.08 (QA round 1)
+- Steps: `npm run dev:fixtures -- --port N --store default`, open `/projects/p-playground`, run `npm run fixture:sim -- fx-working ask`.
+- Expected (ticket step 3): the card moves to Waiting and pulses.
+- Actual: `ask` ends the turn with a plain question, the follower reads the session as finished, and the card goes to In review. `needs-input` (question plus `[NEEDS INPUT]`) is the one that waits; the app is right, the test-plan wording is off.
+- Evidence: SSE snapshot after `ask` showed `t-working` as `finished`; with `needs-input` the pulse was measured (3 x 1.6 s).
+- Suggested severity: trivial (fix the ticket text and `sim` help if it implies otherwise)

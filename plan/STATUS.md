@@ -22,10 +22,10 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 
 
 ## In QA (qa-engineer)
-- [T07.08](epics/E07-claude-sessions/T07.08-card-live-states-and-pulse.md) Live lines on cards and the pulse-on-change rule · branch ticket/T07.08
 
 ## Waiting for Juan
 In review (approve, then the main thread merges `ticket/<id>` into `v1`):
+- [T07.08](epics/E07-claude-sessions/T07.08-card-live-states-and-pulse.md) Live lines on cards and the pulse-on-change rule · branch ticket/T07.08 · QA passed
 
 Questions and requests:
 - Open questions: none (TQ-001 to TQ-004 answered; TQ-004 A on 2026-10-26).
