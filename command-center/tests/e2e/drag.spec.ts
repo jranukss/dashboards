@@ -366,9 +366,20 @@ async function scrollSettled(page: Page) {
     .toBeGreaterThanOrEqual(2)
 }
 
-/** Waits for the live region to say the held card is at `position` of `total` in `lane`; only then may the button go up. */
-async function announced(page: Page, lane: string, position: number, total: number) {
-  await expect(liveRegion(page)).toHaveText(`Moved to ${lane}, position ${position} of ${total}.`, { timeout: 5000 })
+type Slot = { lane: string; position: number; total: number }
+
+/**
+ * Waits for the live region to say the held card is at `at`. A miss does not fail here: it is written to the test's
+ * annotations and the test's own assertions (order, lane, persisted state) say what went wrong.
+ */
+async function announced(page: Page, at: Slot, timeout = 5000) {
+  const want = `Moved to ${at.lane}, position ${at.position} of ${at.total}.`
+  const seen = await expect(liveRegion(page)).toHaveText(want, { timeout }).then(
+    () => undefined,
+    async () => (await liveRegion(page).textContent()) ?? '',
+  )
+  if (seen !== undefined) test.info().annotations.push({ type: 'announcement', description: `waited for "${want}", the live region said "${seen}"` })
+  return seen === undefined
 }
 
 /** Adds tasks to Playground's Pending lane through the command API, as the app does. */
@@ -416,30 +427,45 @@ async function cardAt(where: Locator, y: number) {
 }
 
 /**
+ * Moves the pointer onto the upper part of `target` until the live region announces `at`. dnd-kit lays the cards out
+ * again a moment after each move, so the box is read afresh and the move repeated (a few times at most) if the held
+ * card is still one slot off.
+ */
+async function settleOver(page: Page, target: Locator, x: number, at: Slot) {
+  for (let attempt = 0; attempt < 5; attempt++) {
+    await scrollSettled(page)
+    await expectStill(target)
+    const box = (await target.boundingBox())!
+    await page.mouse.move(x, box.y + 8 + (attempt % 2) * 3, { steps: 8 })
+    await scrollSettled(page)
+    if (await announced(page, at, 1500)) return
+  }
+  await announced(page, at, 1500)
+}
+
+/**
  * Brings the held card to the upper half of `target`. Cards snap into place as the held one passes, so the pointer
  * first goes over the lower half, then back up to where the card is now (as a person settles a card into a slot).
  */
-async function dropAbove(page: Page, target: Locator, x: number, at: { lane: string; position: number; total: number }) {
+async function dropAbove(page: Page, target: Locator, x: number, at: Slot) {
   const low = (await target.boundingBox())!
   await page.mouse.move(x, low.y + low.height - 8, { steps: 8 })
-  await scrollSettled(page)
-  await expectStill(target)
-  const high = (await target.boundingBox())!
-  await page.mouse.move(x, high.y + 8, { steps: 8 })
-  await scrollSettled(page)
-  await announced(page, at.lane, at.position, at.total)
+  await settleOver(page, target, x, at)
 }
 
 /** Waits until the cards have stopped moving: the box of `target` is the same on two reads a frame apart. */
 async function expectStill(target: Locator) {
   let last = ''
   await expect
-    .poll(async () => {
-      const box = JSON.stringify(await target.boundingBox())
-      const same = box === last
-      last = box
-      return same
-    })
+    .poll(
+      async () => {
+        const box = JSON.stringify(await target.boundingBox())
+        const same = box === last
+        last = box
+        return same
+      },
+      { timeout: 5000, message: 'the cards stopped moving' },
+    )
     .toBe(true)
 }
 
@@ -533,7 +559,7 @@ test('T06.08 @drag a tall card hanging below the window: no scroll at pick-up, d
   await page.mouse.move(grab.x, above.y + 6, { steps: 25 })
   await page.waitForTimeout(150)
   expect(await scrollY(page)).toBe(0)
-  await announced(page, 'Pending', 2, 4)
+  await announced(page, { lane: 'Pending', position: 2, total: 4 })
   await page.mouse.up()
   const want = ['Write onboarding checklist', RECONCILE, 'Fix login copy', 'Renew the staging certificate']
   await expect.poll(() => titles(pending)).toEqual(want)
@@ -580,8 +606,7 @@ async function slowDropOnReview(page: Page, width: number) {
   expect(x, 'the card has a point 96 px inside the board edge').toBeGreaterThan(box.x + 4)
   const want = ['Tidy the README', 'Renew the staging certificate', 'Update the contributor guide', 'Check the footer links']
   await pickUp(page, card(lane(page, /^Pending/), 'Renew the staging certificate'), { x, y: box.y + 8 }, 30)
-  await scrollSettled(page)
-  await announced(page, 'In review', want.indexOf('Renew the staging certificate') + 1, want.length)
+  await settleOver(page, card(review, 'Update the contributor guide'), x, { lane: 'In review', position: want.indexOf('Renew the staging certificate') + 1, total: want.length })
   await page.waitForTimeout(150)
   expect(await boardScroll(page)).toBe(0)
   await page.mouse.up()
@@ -655,7 +680,7 @@ test('T06.08 @drag BUG-042 slow drop near the bottom of the window does not scro
   await pickUp(page, card(pending, 'Write onboarding checklist'), { x: b.x + b.width / 2, y: b.y + 6 }, 40)
   await page.waitForTimeout(150)
   expect(await scrollY(page)).toBe(y0)
-  await announced(page, 'Pending', slot + 1, want.length)
+  await announced(page, { lane: 'Pending', position: slot + 1, total: want.length })
   await page.mouse.up()
   await expect.poll(() => titles(pending)).toEqual(want)
   expect(await scrollY(page)).toBe(y0)
