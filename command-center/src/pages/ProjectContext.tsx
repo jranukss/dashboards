@@ -25,6 +25,9 @@ export function ProjectContext() {
   const { facts, refresh } = useFolderFacts(project?.id)
   const open = useOpenCounts().byProject[id] ?? 0
   const [dirty, setDirty] = useState(false)
+  const [changingFolder, setChangingFolder] = useState(false)
+  // Archiving turns the page read-only, so it waits while there is work on it that is not saved (CR05.07-01).
+  const unsaved = dirty || changingFolder
   const guard = useLeaveGuard(dirty, {
     tabStrip: 'nav[aria-label="Project sections"]',
     focusFallback: () => document.querySelector<HTMLElement>('#claude-md textarea'),
@@ -36,7 +39,7 @@ export function ProjectContext() {
   const archived = project?.closedAt !== undefined
   return (
     <>
-      <ProjectHeader project={project} facts={facts} claudeHref="#claude-md" />
+      <ProjectHeader project={project} facts={facts} claudeHref="#claude-md" unsaved={unsaved} />
       <div className="flex flex-col gap-3">
         <ProjectTabs id={id} active="context" count={open} ready={ready} />
         <div className="flex flex-wrap items-start gap-6">
@@ -51,9 +54,9 @@ export function ProjectContext() {
           </div>
           {ready && (
             <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-6">
-              <FolderCard key={id} project={project} onChanged={refresh} readOnly={archived} />
+              <FolderCard key={id} project={project} onChanged={refresh} readOnly={archived} onEditingChange={setChangingFolder} />
               <ProjectCard key={`${id}-project`} project={project} readOnly={archived} />
-              {archived ? <p className="small text-muted">Archive and delete aren't offered here. Unarchive the project first.</p> : <ArchiveDeleteCard project={project} />}
+              {archived ? <p className="small text-muted">Archive and delete aren't offered here. Unarchive the project first.</p> : <ArchiveDeleteCard project={project} unsaved={unsaved} />}
             </div>
           )}
         </div>

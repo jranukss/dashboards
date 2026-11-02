@@ -16,7 +16,7 @@ import { PageHeader } from '../ds/organisms/PageHeader'
  * not shown, and Archive project is disabled, until the project has loaded (BUG-039). An archived project gets its own top
  * (handoff/screens/archived-project.md): the faded title with no actions, and the banner with Unarchive project.
  */
-export function ProjectHeader({ project, facts, claudeHref, changeFolderHref }: { project: Project | undefined; facts: FolderFacts | undefined; claudeHref: string; changeFolderHref?: string }) {
+export function ProjectHeader({ project, facts, claudeHref, changeFolderHref, unsaved }: { project: Project | undefined; facts: FolderFacts | undefined; claudeHref: string; changeFolderHref?: string; unsaved?: boolean }) {
   const navigate = useNavigate()
   const { openAddTask } = useAddTaskDialog()
   if (project?.closedAt !== undefined) {
@@ -59,7 +59,7 @@ export function ProjectHeader({ project, facts, claudeHref, changeFolderHref }: 
         actions={
           <>
             {project && <Button variant="primary" icon="plus" onClick={() => openAddTask({ projectId: project.id })}>Add task</Button>}
-            <ArchiveProjectButton project={project} />
+            <ArchiveProjectButton project={project} unsaved={unsaved} />
           </>
         }
       />

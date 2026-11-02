@@ -20,6 +20,8 @@ export interface FolderCardProps {
   onChanged: () => void
   /** Archived: only Open folder and Copy path. */
   readOnly?: boolean
+  /** Tells the page whether the Change folder form is open, so Archive project waits for it. */
+  onEditingChange?: (editing: boolean) => void
 }
 
 /**
@@ -27,7 +29,7 @@ export interface FolderCardProps {
  * folder. Change folder opens a field with Browse inside the card and applies the checks of the New project dialog
  * (R-OS-10, R-PROJ-2); the server's refusals (Q-030: a task is In progress or Waiting) are shown under the field.
  */
-export function FolderCard({ project, onChanged, readOnly }: FolderCardProps) {
+export function FolderCard({ project, onChanged, readOnly, onEditingChange }: FolderCardProps) {
   const heading = useId()
   const canSave = useCanSave()
   const reason = canSave ? undefined : CANNOT_SAVE_REASON
@@ -44,6 +46,10 @@ export function FolderCard({ project, onChanged, readOnly }: FolderCardProps) {
   const focus = (id: string) => document.getElementById(id)?.focus()
   // Set when focus must go to a control that is not on the page yet; the object changes on every request.
   const [moveFocus, setMoveFocus] = useState<{ id: string }>()
+  useEffect(() => {
+    onEditingChange?.(editing)
+    return () => onEditingChange?.(false)
+  }, [editing, onEditingChange])
   useEffect(() => {
     if (moveFocus) focus(moveFocus.id)
   }, [moveFocus])

@@ -232,3 +232,41 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.screenshot({ path: `test-results/shots/T05.07-archive-dialog-${colorScheme}.png` })
   })
 }
+
+// CR05.07-01: archiving turns the page read-only, so it waits while the Context tab holds work that is not saved.
+async function expectArchiveWaits(page: Page, id: string) {
+  const buttons = page.getByRole('button', { name: 'Archive project', exact: true })
+  await expect(buttons).toHaveCount(2)
+  for (const button of await buttons.all()) {
+    await expect(button).toBeDisabled()
+    await expect(button).toHaveAttribute('title', 'Save or discard your changes on this page first.')
+  }
+  expect(await closedAt(id)).toBeUndefined()
+}
+
+test('T05.07 Archive project waits while the CLAUDE.md editor has unsaved edits, and the edit stays', async ({ page }) => {
+  await page.goto(`${run.url}/projects/p-dashboards/context`)
+  const editor = page.getByRole('textbox', { name: 'CLAUDE.md' })
+  await editor.fill('# Edited, not saved')
+  await expectArchiveWaits(page, 'p-dashboards')
+  await expect(editor).toHaveValue('# Edited, not saved')
+  await page.getByRole('button', { name: 'Discard' }).click()
+  await expect(page.getByRole('button', { name: 'Archive project', exact: true })).toHaveCount(2)
+  for (const button of await page.getByRole('button', { name: 'Archive project', exact: true }).all()) await expect(button).toBeEnabled()
+})
+
+test('T05.07 Archive project waits while a new CLAUDE.md has not been saved (T05.12 template)', async ({ page }) => {
+  await page.goto(`${run.url}/projects/p-playground/context`)
+  await page.getByRole('button', { name: 'Create CLAUDE.md' }).click()
+  await expect(page.getByRole('textbox', { name: 'CLAUDE.md' })).toBeVisible()
+  await expectArchiveWaits(page, 'p-playground')
+})
+
+test('T05.07 Archive project waits while the Change folder form is open', async ({ page }) => {
+  await page.goto(`${run.url}/projects/p-dashboards/context`)
+  await page.getByRole('button', { name: 'Change folder' }).click()
+  await expect(page.getByRole('textbox', { name: 'New folder' })).toBeVisible()
+  await expectArchiveWaits(page, 'p-dashboards')
+  await page.getByRole('button', { name: 'Cancel' }).click()
+  for (const button of await page.getByRole('button', { name: 'Archive project', exact: true }).all()) await expect(button).toBeEnabled()
+})
