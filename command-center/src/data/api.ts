@@ -132,3 +132,24 @@ export async function openProjectFolder(projectId: string): Promise<{ ok: true }
   const reason = isFolderReason(code) ? FOLDER_REASON_TEXT[code] : undefined
   return { ok: false, error: reason ?? String(body?.error ?? `The server answered ${res.status}.`) }
 }
+
+/** What a `/api/notebook/*` call answered: `error` is written for Juan. Never rejects. */
+export type NotebookCall = { ok: true } | { ok: false; error: string }
+
+async function notebookCall(path: 'send' | 'undo-filed', payload: Record<string, string>): Promise<NotebookCall> {
+  let res: Response
+  try {
+    res = await fetch(`/api/notebook/${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) })
+  } catch {
+    return { ok: false, error: "Command Center's server isn't reachable." }
+  }
+  if (res.ok) return { ok: true }
+  const body = await res.json().catch(() => undefined)
+  return { ok: false, error: String(body?.error ?? `The server answered ${res.status}.`) }
+}
+
+/** `POST /api/notebook/send`: hands Juan's message to the Assistant. The reply and the filed notes arrive as store changes. */
+export const sendToAssistant = (text: string): Promise<NotebookCall> => notebookCall('send', { text })
+
+/** `POST /api/notebook/undo-filed`: takes a note the Assistant filed back out of the notebook. */
+export const undoFiledNote = (entryId: string): Promise<NotebookCall> => notebookCall('undo-filed', { entryId })

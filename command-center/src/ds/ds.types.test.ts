@@ -106,7 +106,8 @@ same<Same<AttentionItem, DS.AttentionItem>>()
 same<Same<AttentionPanelProps, DS.AttentionPanelProps>>()
 same<Same<ClaudeWorkingItem, DS.ClaudeWorkingItem>>()
 same<Same<ClaudeWorkingPanelProps, DS.ClaudeWorkingPanelProps>>()
-same<Same<ChatPanelProps, DS.ChatPanelProps>>()
+// T10.03: ChatPanel gained sendDisabled and sendTitle (CANNOT_SAVE_REASON) before design/system index.d.ts has them; drop the Omit once it does.
+same<Same<Omit<ChatPanelProps, 'sendDisabled' | 'sendTitle'>, DS.ChatPanelProps>>()
 // TR-017: ClientNotes gained `label` (T10.01) before design/system index.d.ts has it; drop the Omit once it does.
 same<Same<Omit<ClientNotesProps, 'label'>, DS.ClientNotesProps>>()
 
