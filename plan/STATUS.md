@@ -35,6 +35,7 @@ At risk:
 - T05.08 gained AC 7 mid-flight (Juan's Change folder decision): the engineer was not reachable from the tech lead; the main thread must tell it.
 
 ## In progress (senior-engineer)
+- [T08.02](epics/E08-general-conversations/T08.02-general-drawer-chat.md) Drawer chat for general tasks · branch ticket/T08.02
 
 ## In code review (code-reviewer)
 
@@ -182,7 +183,7 @@ Questions and requests:
 | Ticket | Title | Status | Rounds | Depends on | Updated |
 | --- | --- | --- | --- | --- | --- |
 | [T08.01](epics/E08-general-conversations/T08.01-conversation-backend.md) | Conversation backend for general tasks | done | 0 | T07.01, T02.06, T01.08 | 2026-10-26 |
-| [T08.02](epics/E08-general-conversations/T08.02-general-drawer-chat.md) | Drawer chat for general tasks | todo | 0 | T08.01, T06.04, T03.09, T04.03 | 2026-10-19 |
+| [T08.02](epics/E08-general-conversations/T08.02-general-drawer-chat.md) | Drawer chat for general tasks | in-progress | 0 | T08.01, T06.04, T03.09, T04.03 | 2026-11-02 |
 | [T08.03](epics/E08-general-conversations/T08.03-conversation-hardening.md) | Conversation backend hardening: general tasks only, no unhandled rejection, no duplicate after a retry | done | 0 | T08.01 | 2026-10-27 |
 
 ## E09 · Home
