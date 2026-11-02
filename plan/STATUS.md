@@ -1,6 +1,6 @@
 # Status
 
-2026-11-02 · 114 tickets in 13 epics · todo 28 · in-progress 1 · in-code-review 2 · in-qa 0 · in-review 0 · blocked 0 · done 83 · open bugs 0
+2026-11-02 · 117 tickets in 13 epics · todo 29 · in-progress 0 · in-code-review 1 · in-qa 2 · in-review 0 · blocked 0 · done 85 · open bugs 1
 
 Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done. Rules in `README.md`. The ticket files are the source of truth; rebuild this file from their `status:` lines when they disagree. **Only the tech lead edits the header, Next up and Bugs; other roles change only their own ticket's lines** (README, "STATUS.md has one writer for counts").
 
@@ -8,50 +8,57 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 Agent tickets, in order:
 - [T08.02](epics/E08-general-conversations/T08.02-general-drawer-chat.md) Drawer chat for general tasks · drawer chain 1 of 2 (T06.05 merged)
 - [T07.04](epics/E07-claude-sessions/T07.04-start-in-claude-desktop.md) Start in Claude (desktop app), with launch pending and Try again · drawer chain 2 of 2 (also cards, Add task dialog, server); critical path for E07, E09.02, E11, E12.01
+- [T06.11](epics/E06-tasks-boards/T06.11-cross-lane-drop-below-centre.md) Cross-lane drop just below a card's centre lands below it (BUG-062, drag: reproduce first) · parallel (only ticket editing DragBoard.tsx)
 - [T10.08](epics/E10-weekly-sync/T10.08-receipt-undo-unreachable.md) Assistant receipt Undo waits while the server is unreachable · parallel (new, Juan's T10.03 decision)
+- [T09.06](epics/E09-home/T09.06-calendar-spike-token-fix.md) Calendar spike script counts each message once, `--repeat` (BUG-061) · parallel (spike script only); unblocks T09.07
 With Juan:
-- [T05.04](epics/E05-projects/T05.04-native-folder-picker.md) Native Windows folder dialog for Browse · with Juan
-- [T09.03](epics/E09-home/T09.03-calendar-spike.md) Spike: the calendar call, its flags, speed and cost · with Juan · gates T09.04 → T09.05 → T13.07 / T13.02
+- [T05.04](epics/E05-projects/T05.04-native-folder-picker.md) Native Windows folder dialog for Browse · with Juan (after T05.08 merges)
 - [T12.02](epics/E12-settings-hooks/T12.02-hooks-spike.md) Spike: how Claude Code runs our hook on Windows · with Juan · gates T12.03 → T12.04 → T12.05 → T13.02 / T13.04
-Waiting only on a ticket in the pipeline: T13.06 (needs T05.08), T07.09 (needs T07.05 and T05.08), T13.01 (needs T06.06, T06.07 and T09.02).
+- T09.07 (after T09.06): calendar call on a workday with timed meetings and join links, Haiku twice · with Juan · gates T09.04 → T09.05 → T13.07 / T13.02
+Waiting only on a ticket in the pipeline: T13.06 (needs T05.08), T13.01 (needs T06.06 and T09.02).
+
+Order in E07 after T07.04 (2026-11-02 ruling, CR05.08-01/02): **T07.05 → T07.09 → T07.06**. T07.05 now also kills live background runs on archive and delete (its AC 8), so the Archive and Delete dialogs' "N background runs stop" is true in every merged build; T07.09 (failure toasts, task lines, banner, Undo, unarchive Respond) is the next lane-A ticket after T07.05, ahead of T07.06.
 
 Parallel-safe now (separate worktrees, no shared files; each keeps `--grep @drag` green): one ticket from each lane at a time.
-- Lane A, task drawer: T08.02 → T07.04 (serial: both edit the task drawer).
+- Lane A, task drawer: T08.02 → T07.04 → T07.05 → T07.09 (serial: they edit the drawer and the run server).
 - Lane B, project page: T05.08 (in QA) → T13.06 (Button, IconButton, Archive and Delete project).
-- Lane C, new pages: T06.06 (in QA) and T06.07 (in QA).
-- Lane D, Weekly page: T10.08 (ChatMessage, AssistantChat, ds.types.test) and T10.09 (cc.css only) may run together; a cc.css conflict is unlikely but rebase the second.
-- With Juan, any time he is present: T09.03 and T12.02 (spikes, no shared app code); T05.04 after T05.08 merges (both touch the Context page).
-- So up to four agent tickets at once: T08.02, T10.08, T10.09, plus T13.06 once T05.08 merges.
+- Lane C, boards and new pages: T06.06 (in QA); T06.11 (DragBoard.tsx and drag.spec.ts only).
+- Lane D, Weekly page: T10.08 (ChatMessage, AssistantChat, ds.types.test) after T10.09 (in code review, cc.css only); rebase the second.
+- Lane E, spike script: T09.06 (tests/spikes/calendar.mjs only).
+- With Juan, any time he is present: T12.02; T09.07 once T09.06 merges; T05.04 after T05.08 merges (both touch the Context page).
+- So up to five agent tickets at once: T08.02, T06.11, T10.08, T09.06, plus T13.06 once T05.08 merges.
 
 At risk:
-- The two "with Juan" spikes are on the critical path: T13.02, T13.04, T13.07 and the release wait on T09.03 and T12.02. Schedule them early.
-- T13.07 (every disabled-with-reason control) waits on nine tickets and lands late; T13.02 now waits on it. Planned on TQ-005 A; if Juan picks C, drop T13.06/T13.07 and T13.02 AC 7.
+- Background runs vs the Archive/Delete dialogs (CR05.08-01/02): today no v1 screen can start a background run, so the "N background runs stop" sentence never shows. It becomes a real risk only if a background run can start before T07.05's AC 8 lands; keep the order above and do not wire the POC `/api/run` route to any v1 screen.
+- The "with Juan" items are on the critical path: T13.02, T13.04, T13.07 and the release wait on T09.07 (needs a workday with timed meetings) and T12.02. Schedule them early.
+- T13.07 (every disabled-with-reason control) waits on nine tickets and lands late; T13.02 waits on it. TQ-005 = A (Juan, 2026-11-02).
 - T05.08 gained AC 7 mid-flight (Juan's Change folder decision): the engineer was not reachable from the tech lead; the main thread must tell it.
 
 ## In progress (senior-engineer)
-- [T05.08](epics/E05-projects/T05.08-delete-project.md) Delete a project with Undo · branch ticket/T05.08
 
 ## In code review (code-reviewer)
-- [T06.06](epics/E06-tasks-boards/T06.06-general-tasks-page.md) General tasks page
+- [T10.09](epics/E10-weekly-sync/T10.09-long-words-wrap.md) Long unbroken words wrap inside note cards and chat messages
 
 ## In QA (qa-engineer)
+- [T05.08](epics/E05-projects/T05.08-delete-project.md) Delete a project with Undo · branch ticket/T05.08
+- [T06.06](epics/E06-tasks-boards/T06.06-general-tasks-page.md) General tasks page · round 1
 
 ## Waiting for Juan
 In review (approve, then the main thread merges `ticket/<id>` into `v1`):
 
 Questions and requests:
-- Open questions: TQ-005 (non-blocking: how a disabled button gives its reason to keyboard and screen-reader users; planned as A in T13.06, T13.07). TQ-001 to TQ-004 answered.
+- Open questions: none. TQ-001 to TQ-005 answered (TQ-005 = A, Juan 2026-11-02).
 - TR-011, TR-012, TR-013: accepted 2026-10-26; ported by T03.17.
 - TR-008, TR-009, TR-010: accepted 2026-10-26 (design system 1793050119-adb8); ported by T03.16 and T03.15.
 - Not sent (ux-designer unreachable; text in `requests.md`): TR-014 (focus after a toast closes; T04.02 built A), TR-015 (Toast action disabled while unreachable; T04.05 built A), TR-016 (two New project messages and the suggestions list; T05.03 built A), TR-017 (ClientNotes `label` prop; T10.01 built A), TR-018 (TaskCard grip Space order, CR06.03-01; T06.03 built A), TR-019 (Swatch disabled reason; T05.06 built A), TR-020 (note text keeps line breaks; T10.05 built A), TR-021 (T10.03 ChatPanel additions: sendDisabled, sendTitle, New message pill, receipt-only ChatMessage; built A), TR-022 (ChatMessage Undo disabled with the reason; T10.08), TR-023 (long words wrap; T10.09), TR-024 (focusable disabled-with-reason buttons; T13.06, T13.07), TR-025 (General tasks lane Add label "Add task to General tasks"; T06.06 built A).
-- Tickets that need Juan present (mode `with Juan`): ready now T05.04, T09.03, T12.02; later T13.03, T13.04, T13.05 (dependencies not done).
+- Tickets that need Juan present (mode `with Juan`): ready now T05.04 (after T05.08 merges), T12.02; after T09.06: T09.07; later T13.03, T13.04, T13.05 (dependencies not done).
 
 ## Blocked
 - None.
 
 ## Bugs
-- Open: 0 (see `bugs.md`).
-- Ticketed: BUG-057 (T10.09), BUG-058 (T10.09), BUG-059 (T13.06, T13.07; T13.02 AC 7), BUG-055 (T10.07), BUG-050 (T06.10, raised to major: silent loss of an edit), BUG-049 (T10.06), BUG-052 (T10.06), BUG-047 (T05.12, raised to major: silent loss of unsaved content), BUG-043 (T05.11), BUG-044 (T05.11), BUG-042 (T06.08, raised from minor: drag is a hard requirement), BUG-002 (T01.11), BUG-004 (T01.11), BUG-005 (T01.12), BUG-006 (T01.12), BUG-007 (T04.01), BUG-008 (T07.11), BUG-009 (T01.11), BUG-011 (T01.11), BUG-012 (T02.10), BUG-013 (T02.10), BUG-015 (T07.11), BUG-016 (T07.11), BUG-017 (T03.15), BUG-020 (T02.11), BUG-021 (T02.11), BUG-022 (T05.09), BUG-024 (T07.11), BUG-026 (T03.15), BUG-027 (T03.16), BUG-028 (T03.16), BUG-032 (T02.12), BUG-035 (T04.04), BUG-036 (T04.04), BUG-037 (T04.04).
+- Open: 1 (BUG-060, cosmetic, needs a product-owner wording decision; see `bugs.md`).
+- Ticketed: BUG-062 (T06.11, major until disproved: drag), BUG-061 (T09.06), BUG-057 (T10.09), BUG-058 (T10.09), BUG-059 (T13.06, T13.07; T13.02 AC 7), BUG-055 (T10.07), BUG-050 (T06.10, raised to major: silent loss of an edit), BUG-049 (T10.06), BUG-052 (T10.06), BUG-047 (T05.12, raised to major: silent loss of unsaved content), BUG-043 (T05.11), BUG-044 (T05.11), BUG-042 (T06.08, raised from minor: drag is a hard requirement), BUG-002 (T01.11), BUG-004 (T01.11), BUG-005 (T01.12), BUG-006 (T01.12), BUG-007 (T04.01), BUG-008 (T07.11), BUG-009 (T01.11), BUG-011 (T01.11), BUG-012 (T02.10), BUG-013 (T02.10), BUG-015 (T07.11), BUG-016 (T07.11), BUG-017 (T03.15), BUG-020 (T02.11), BUG-021 (T02.11), BUG-022 (T05.09), BUG-024 (T07.11), BUG-026 (T03.15), BUG-027 (T03.16), BUG-028 (T03.16), BUG-032 (T02.12), BUG-035 (T04.04), BUG-036 (T04.04), BUG-037 (T04.04).
 - Merged into a ticket: BUG-056 (T10.07), BUG-051 (T06.10), BUG-053 (T10.05), BUG-039 (T05.07), BUG-040 (T05.05, confirmed 2026-11-01), BUG-003 (T01.11), BUG-010 (T04.01), BUG-023 (T06.01), BUG-025 (T04.01), BUG-029 (T08.03), BUG-030 (T08.03), BUG-033 (T06.05), BUG-038 (T01.14).
 - Fixed in the plan: BUG-048 (T07.08 ticket text). Fixed: BUG-018 (T03.13), BUG-019 (T02.09). Won't fix: BUG-001, BUG-014, BUG-031, BUG-034, BUG-041 (gallery only), BUG-045 (accepted autoscroll behaviour), BUG-046 (not a human action, nothing lost).
 
@@ -134,7 +141,7 @@ Questions and requests:
 | [T05.05](epics/E05-projects/T05.05-claude-md-editor.md) | Context tab: the CLAUDE.md editor | done | 2 | T05.02, T04.02, T04.03, T05.03 | 2026-11-01 |
 | [T05.06](epics/E05-projects/T05.06-context-side-cards.md) | Context tab: Folder, Project and Background runs cards | done | 1 | T05.05, T01.06, T04.03 | 2026-11-02 |
 | [T05.07](epics/E05-projects/T05.07-archive-unarchive.md) | Archive and unarchive a project | done | 1 | T05.06, T04.03 | 2026-11-02 |
-| [T05.08](epics/E05-projects/T05.08-delete-project.md) | Delete a project with Undo | in-code-review | 0 | T05.06, T04.03 | 2026-11-02 |
+| [T05.08](epics/E05-projects/T05.08-delete-project.md) | Delete a project with Undo | in-qa | 0 | T05.06, T04.03 | 2026-11-02 |
 | [T05.09](epics/E05-projects/T05.09-data-folder-never-a-project.md) | The app's data folder is never a project, in any spelling, on every path (BUG-022) | done | 0 | T05.01 | 2026-10-26 |
 | [T05.10](epics/E05-projects/T05.10-leave-guard-back-and-commands.md) | The CLAUDE.md leave guard also stops browser Back and in-app navigation by code | done | 1 | T05.05 | 2026-11-01 |
 | [T05.11](epics/E05-projects/T05.11-new-project-dialog-polish.md) | New project dialog: mono suggestion paths and a full-width Folder field at 360 px (BUG-043, BUG-044) | done | 0 | T05.03 | 2026-11-01 |
@@ -154,6 +161,7 @@ Questions and requests:
 | [T06.08](epics/E06-tasks-boards/T06.08-vertical-autoscroll.md) | Autoscroll while dragging: page scrolls up and down; narrow edge bands (BUG-042) | done | 0 | T06.02 | 2026-11-01 |
 | [T06.09](epics/E06-tasks-boards/T06.09-drag-tests-sync-points.md) | Drag tests wait on the board, not the clock (autoscroll drops) | done | 1 | T06.08 | 2026-11-02 |
 | [T06.10](epics/E06-tasks-boards/T06.10-drawer-flush-pending-due.md) | Task drawer keeps a Due change made just before closing (BUG-050, BUG-051) | done | 0 | T06.04 | 2026-11-02 |
+| [T06.11](epics/E06-tasks-boards/T06.11-cross-lane-drop-below-centre.md) | A cross-lane drop just below a card's centre lands below that card (BUG-062) | todo | 0 | T06.08, T06.09 | 2026-11-02 |
 
 ## E07 · Claude sessions: start, follow, respond (the core)
 
@@ -163,11 +171,11 @@ Questions and requests:
 | [T07.02](epics/E07-claude-sessions/T07.02-desktop-records-and-linker.md) | Desktop session records, the live registry and session linking | done | 0 | T07.01 | 2026-10-25 |
 | [T07.03](epics/E07-claude-sessions/T07.03-session-follower.md) | The follower: keep every linked task in step with Claude | done | 0 | T07.02, T02.06, T01.10 | 2026-10-26 |
 | [T07.04](epics/E07-claude-sessions/T07.04-start-in-claude-desktop.md) | Start in Claude (desktop app), with launch pending and Try again | todo | 0 | T07.03, T06.04, T01.06, T04.03 | 2026-10-26 |
-| [T07.05](epics/E07-claude-sessions/T07.05-more-options-and-background.md) | More options dialog, background runs and Stop | todo | 0 | T07.04, T04.03 | 2026-10-19 |
+| [T07.05](epics/E07-claude-sessions/T07.05-more-options-and-background.md) | More options dialog, background runs and Stop | todo | 0 | T07.04, T04.03 | 2026-11-02 |
 | [T07.06](epics/E07-claude-sessions/T07.06-respond-and-open.md) | Respond, the reply box and Open in Claude | todo | 0 | T07.05, T04.03 | 2026-10-26 |
 | [T07.07](epics/E07-claude-sessions/T07.07-drawer-conversation-and-live-banner.md) | Drawer: the conversation, the live banner and session details | todo | 0 | T07.06, T04.03 | 2026-10-19 |
 | [T07.08](epics/E07-claude-sessions/T07.08-card-live-states-and-pulse.md) | Live lines on cards and the pulse-on-change rule | done | 0 | T07.03, T06.02 | 2026-11-01 |
-| [T07.09](epics/E07-claude-sessions/T07.09-archive-delete-stop-runs.md) | Archiving and deleting stop background runs | todo | 0 | T07.05, T05.07, T05.08 | 2026-10-19 |
+| [T07.09](epics/E07-claude-sessions/T07.09-archive-delete-stop-runs.md) | Archiving and deleting stop background runs | todo | 0 | T07.05, T05.07, T05.08 | 2026-11-02 |
 | [T07.10](epics/E07-claude-sessions/T07.10-question-toasts-and-notifications.md) | Question and finished toasts; Windows notifications | todo | 0 | T07.06, T04.02 | 2026-10-19 |
 | [T07.11](epics/E07-claude-sessions/T07.11-status-registry-edge-cases.md) | Question detection and session parsing edge cases (inline fences, full-width ?, null registry file, missing start time) | done | 0 | — | 2026-10-26 |
 
@@ -186,8 +194,10 @@ Questions and requests:
 | [T09.01](epics/E09-home/T09.01-home-layout-and-counts.md) | Home: header, stat tiles and project cards | done | 0 | T04.01, T02.07, T03.07, T06.01, T05.03 | 2026-11-01 |
 | [T09.02](epics/E09-home/T09.02-waiting-and-working-panels.md) | Home: Waiting for you and Claude is working on | todo | 0 | T09.01, T07.06, T07.08 | 2026-10-19 |
 | [T09.03](epics/E09-home/T09.03-calendar-spike.md) | Spike: the calendar call, its flags, speed and cost | done | 0 | T01.08 | 2026-11-02 |
-| [T09.04](epics/E09-home/T09.04-calendar-backend.md) | Calendar backend: cache, refresh and states | todo | 0 | T09.03, T02.06 | 2026-10-19 |
-| [T09.05](epics/E09-home/T09.05-agenda-panel.md) | Rest of today: AgendaPanel, next meeting and the sidebar line | todo | 0 | T09.04, T09.01 | 2026-10-19 |
+| [T09.06](epics/E09-home/T09.06-calendar-spike-token-fix.md) | Calendar spike script counts each streamed message once and can repeat a call (BUG-061) | todo | 0 | T09.03 | 2026-11-02 |
+| [T09.07](epics/E09-home/T09.07-calendar-busy-day-rerun.md) | Calendar call on a day with timed meetings and join links, and the repeat-call cache | todo | 0 | T09.06 | 2026-11-02 |
+| [T09.04](epics/E09-home/T09.04-calendar-backend.md) | Calendar backend: cache, refresh and states | todo | 0 | T09.03, T02.06, T09.07 | 2026-11-02 |
+| [T09.05](epics/E09-home/T09.05-agenda-panel.md) | Rest of today: AgendaPanel, next meeting and the sidebar line | todo | 0 | T09.04, T09.01 | 2026-11-02 |
 
 ## E10 · Weekly sync notes
 
@@ -227,7 +237,7 @@ Questions and requests:
 | Ticket | Title | Status | Rounds | Depends on | Updated |
 | --- | --- | --- | --- | --- | --- |
 | [T13.01](epics/E13-quality-release/T13.01-performance-500.md) | Performance with 500 tasks and 50 projects | todo | 0 | T06.06, T06.07, T09.02, T01.10 | 2026-10-19 |
-| [T13.02](epics/E13-quality-release/T13.02-accessibility-sweep.md) | Accessibility sweep of every page | todo | 0 | T09.05, T10.05, T11.02, T12.05, T05.08, T07.09, T05.10, T13.07 | 2026-11-01 |
+| [T13.02](epics/E13-quality-release/T13.02-accessibility-sweep.md) | Accessibility sweep of every page | todo | 0 | T09.05, T10.05, T11.02, T12.05, T05.08, T07.09, T05.10, T13.07 | 2026-11-02 |
 | [T13.03](epics/E13-quality-release/T13.03-terminal-window-focus.md) | Bring a running terminal session to the front (SHOULD) | todo | 0 | T07.06 | 2026-10-19 |
 | [T13.04](epics/E13-quality-release/T13.04-end-to-end-real-claude.md) | End-to-end check with the real Claude desktop app | todo | 0 | T07.10, T12.05, T09.02 | 2026-10-19 |
 | [T13.05](epics/E13-quality-release/T13.05-release-and-cleanup.md) | Release: daily use, README and POC cleanup | todo | 0 | T13.01, T13.02, T13.04 | 2026-10-19 |

@@ -1,6 +1,6 @@
 # Open questions for Juan (tech lead)
 
-TQ-001 to TQ-004 are answered. Open: TQ-005 (non-blocking, planned with its recommendation). Numbered TQ-###, never reused. A question marked **[blocking]** stops work until Juan answers it. A **[non-blocking]** question is planned with the recommendation and marked "assumed, pending TQ-###" where it applies.
+TQ-001 to TQ-005 are answered. Open: none. Numbered TQ-###, never reused. A question marked **[blocking]** stops work until Juan answers it. A **[non-blocking]** question is planned with the recommendation and marked "assumed, pending TQ-###" where it applies.
 
 ## Blocking
 
@@ -63,4 +63,4 @@ TQ-001 to TQ-004 are answered. Open: TQ-005 (non-blocking, planned with its reco
   B. Visible helper text near each disabled control. Clear for everyone, but a design change on every page and more layout to test at 360 px.
   C. Won't fix for v1: keep `disabled` + `title`. No work; keyboard and screen-reader users get no reason.
 - Recommendation: A. It fixes the gap once in the design system, keeps every page's look, and the unreachable case is rare enough that a description is the right weight.
-- Status: open. Planned as A ("assumed, pending TQ-005").
+- Status: answered 2026-11-02 by Juan: A (a disabled button stays reachable by Tab and reads its reason; no look change), as planned.

@@ -568,5 +568,15 @@ Format:
 - Actual: the script prints 105,978 / 206,564 / 2,070 (exactly 2x), Sonnet 74,552 cache write (true 63,012), Opus 127,206 (true 63,054). The CLI writes the same assistant message (same message id and usage) 2 to 3 times. The ticket Evidence repeats these numbers ("75K to 127K cache tokens"; true 53K to 63K).
 - Evidence: test-results/spikes/*-console.txt and the three .jsonl files in dashboards-wt/T09.03/command-center
 - Suggested severity: minor (spike script and Evidence wording only; costs and times are right). Fix: de-duplicate by `message.id` in the script and correct the Evidence column.
-- Status: open
+- Status: ticketed
+- Triage (tech lead, 2026-11-02): ticket T09.06 (script counts each `message.id` once, prints the CLI's totals beside it, adds `--repeat`). T09.03 Evidence corrected in the plan (correction note, numbers above). Feeds T09.07 (busy-day re-run with Juan).
 
+### BUG-062 · Cross-lane drop just below a card's centre lands one slot above
+- Found on: T06.07 (QA round 1, Regression note; drag layer from T06.02/T06.08, not touched by T06.07)
+- Steps: `npm run dev:fixtures -- --port N --store default`, `/projects/p-playground` at 1800 px; with a real mouse drag "Fix login copy" into In review several times, releasing with the pointer just below a card's centre.
+- Expected: the card lands right below that card (DragBoard `settle()`: below the centre means below; R-TASK-5(a)).
+- Actual: in some of the repeated drops it landed one slot above the pointer. Not counted, no trace.
+- Evidence: QA note in T06.07 (QA round 1); 17-drag-after-light.png shows a correct drop only.
+- Suggested severity: major until disproved (drag is a hard requirement).
+- Status: ticketed
+- Triage (tech lead, 2026-11-02): the centre rule is intended (code and R-TASK-5(a)); landing above it is a bug. Ticket T06.11: reproduce first with a real-mouse `@drag` test repeated 10 times at two sizes and under load, fix in DragBoard if it fails, close as not reproduced if it does not.
