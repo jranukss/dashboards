@@ -10,6 +10,7 @@ import { ClientNotes } from '../ds/organisms/ClientNotes'
 import { PageHeader } from '../ds/organisms/PageHeader'
 import { ClientsDialog } from '../features/notebook/ClientsDialog.tsx'
 import { InstructionsDialog } from '../features/notebook/InstructionsDialog.tsx'
+import { focusNote, registerNotes } from '../features/notebook/focusNote.ts'
 import { NoteEditor } from '../features/notebook/NoteEditor.tsx'
 import type { NotebookClient } from '../../shared/model.ts'
 import { dueText, noteCount, weeklyView, type ClientGroup, type PastWeek } from './weeklyView.ts'
@@ -25,12 +26,40 @@ interface Editing {
 
 /**
  * `range` names a past week's sections "<client>, <range>" so no two regions on the page share a name.
- * One note at a time turns into its editor; closing it puts focus back on the note's pen unless the note moved or went.
+ * One note at a time turns into its editor; closing it puts focus back on the note's pen and after a move or a delete it goes to the note's new pen or its neighbour's.
  */
 function NotesGrid({ groups, clients, range }: { groups: ClientGroup[]; clients: NotebookClient[]; range?: string }) {
   const [editing, setEditing] = useState<Editing>()
   const back = useRef<Pick<Editing, 'group' | 'index'>>(undefined)
   const grid = useRef<HTMLDivElement>(null)
+  const held = useRef(groups)
+  useEffect(() => {
+    held.current = groups
+  }, [groups])
+
+  // Lets a note that moved here, or came back with Undo, take focus on its pen.
+  useEffect(
+    () =>
+      registerNotes((id) => {
+        const group = held.current.findIndex((g) => g.notes.some((n) => n.id === id))
+        const index = held.current[group]?.notes.findIndex((n) => n.id === id) ?? -1
+        const pen = grid.current?.querySelectorAll('section')[group]?.querySelectorAll<HTMLElement>('.cc-notes__edit')[index]
+        pen?.focus()
+        return !!pen
+      }),
+    [],
+  )
+
+  /** After a delete: the pen of the note that took its place, or the one before it, or the card's heading, or the grid. */
+  function focusNeighbour(group: number, index: number) {
+    requestAnimationFrame(() => {
+      const section = grid.current?.querySelectorAll('section')[group]
+      const pens = section?.querySelectorAll<HTMLElement>('.cc-notes__edit')
+      const target = pens?.[Math.min(index, (pens?.length ?? 1) - 1)] ?? section?.querySelector<HTMLElement>('h3') ?? grid.current
+      if (target && !target.matches('button')) target.setAttribute('tabindex', '-1')
+      target?.focus()
+    })
+  }
 
   useEffect(() => {
     if (editing || !back.current) return
@@ -57,8 +86,10 @@ function NotesGrid({ groups, clients, range }: { groups: ClientGroup[]; clients:
                 <NoteEditor
                   note={{ id: note.id, text: note.text, clientId: g.client.id }}
                   clients={options}
-                  onClose={(left) => {
-                    if (!left && editing) back.current = { group: editing.group, index: editing.index }
+                  onClose={(result) => {
+                    if (result === 'kept' && editing) back.current = { group: editing.group, index: editing.index }
+                    if (result === 'moved') focusNote(note.id)
+                    if (result === 'deleted' && editing) focusNeighbour(editing.group, editing.index)
                     setEditing(undefined)
                   }}
                 />

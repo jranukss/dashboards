@@ -59,7 +59,7 @@ export function InstructionsDialog({ notebook, onClose }: { notebook: Notebook |
       <Field label="Instructions" htmlFor={id} hint={`${text.length.toLocaleString('en-US')} of ${INSTRUCTIONS_MAX.toLocaleString('en-US')} characters`}>
         <TextArea
           id={id}
-          className="mono"
+          style={{ fontFamily: 'var(--font-mono)', fontSize: 'var(--font-size-small)' }}
           rows={14}
           value={text}
           maxLength={INSTRUCTIONS_MAX}

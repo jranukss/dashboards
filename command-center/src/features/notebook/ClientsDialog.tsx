@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { CLIENT_NAME_MAX, sameName } from '../../../shared/notebook.ts'
 import type { Notebook, NotebookClient } from '../../../shared/model.ts'
 import { send } from '../../data/commands.ts'
@@ -13,11 +13,12 @@ import { toast } from '../toasts/useToast.ts'
 const duplicateName = (name: string) => `${name} is already in the list.`
 
 /** One client's name, renamed in place: Enter or leaving the field saves it, Escape puts the old name back. */
-function ClientRow({ client, active }: { client: NotebookClient; active: NotebookClient[] }) {
+function ClientRow({ client, active, addId }: { client: NotebookClient; active: NotebookClient[]; addId: string }) {
   const canSave = useCanSave()
   const id = useId()
   const [draft, setDraft] = useState(client.name)
   const [error, setError] = useState<string>()
+  const row = useRef<HTMLLIElement>(null)
 
   async function commit() {
     const name = draft.trim()
@@ -43,18 +44,34 @@ function ClientRow({ client, active }: { client: NotebookClient; active: Noteboo
   }
 
   async function remove() {
+    // The row goes away, so focus moves to the next row's name, the one before it, or the Add field, never to the page.
+    const next = row.current?.nextElementSibling ?? row.current?.previousElementSibling
     const reply = await send({ type: 'notebook.clients.remove', payload: { id: client.id } })
     if (reply.kind === 'refused') setError(reply.error)
     else if (reply.kind === 'ok') {
-      toast({ tone: 'info', text: `Removed ${client.name}. Past notes keep it.`, action: { label: 'Undo', run: () => send({ type: 'notebook.clients.undoRemove', payload: { id: client.id } }) } })
+      const target = next?.querySelector<HTMLElement>('input') ?? document.getElementById(addId)
+      target?.focus()
+      toast({
+        tone: 'info',
+        text: `Removed ${client.name}. Past notes keep it.`,
+        action: {
+          label: 'Undo',
+          run: async () => {
+            const undone = await send({ type: 'notebook.clients.undoRemove', payload: { id: client.id } })
+            if (undone.kind === 'ok') requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-client="${client.id}"]`)?.focus())
+            return undone
+          },
+        },
+      })
     }
   }
 
   return (
-    <li className="flex items-start gap-2">
+    <li ref={row} className="flex items-start gap-2">
       <Field label="Client name" htmlFor={id} error={error} className="min-w-0 flex-1">
         <TextInput
           id={id}
+          data-client={client.id}
           value={draft}
           maxLength={CLIENT_NAME_MAX}
           readOnly={!canSave}
@@ -131,7 +148,7 @@ export function ClientsDialog({ notebook, onClose }: { notebook: Notebook | unde
         ) : (
           <ul className="m-0 flex list-none flex-col gap-2 p-0">
             {active.map((c) => (
-              <ClientRow key={c.id} client={c} active={active} />
+              <ClientRow key={c.id} client={c} active={active} addId={`${base}-add`} />
             ))}
           </ul>
         )}

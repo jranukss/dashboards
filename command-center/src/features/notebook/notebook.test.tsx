@@ -107,7 +107,7 @@ describe('T10.04 note editor', () => {
     render(<NoteEditor note={note} clients={clients} onClose={onClose} />)
     await user.selectOptions(screen.getByLabelText('Client'), 'g')
     await user.click(screen.getByRole('button', { name: 'Save' }))
-    await waitFor(() => expect(onClose).toHaveBeenCalledWith(true))
+    await waitFor(() => expect(onClose).toHaveBeenCalledWith('moved'))
     expect(sent).toMatchObject([{ type: 'notebook.patchEntry', payload: { id: 'n1', set: { clientId: 'g' } }, expect: { text: 'Asked for a call.', clientId: 'a' } }])
     expect(toastStore.getState().current).toMatchObject({ text: 'Moved to Globex' })
   })
@@ -124,7 +124,7 @@ describe('T10.04 note editor', () => {
     expect(box).toHaveValue('One\nTwo')
     expect(sent).toEqual([])
     await user.keyboard('{Escape}')
-    expect(onClose).toHaveBeenCalledWith(false)
+    expect(onClose).toHaveBeenCalledWith('kept')
   })
 
   it('Delete shows "Note deleted" and its Undo restores the note by the pending delete id', async () => {

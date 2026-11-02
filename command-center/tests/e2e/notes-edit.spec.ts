@@ -52,6 +52,30 @@ test('T10.04 moving a note to Globex shows it there and says so', async ({ page 
   await expect(page.getByRole('status').filter({ hasText: 'Moved to Globex' })).toBeVisible()
   await expect(notesOf(page, 'Globex')).toHaveCount(3)
   await expect(notesOf(page, 'Acme Corp')).toHaveCount(0)
+  // QA10.04-03: focus is on the moved note's pen in its new card, not lost to the page.
+  await expect.poll(() => page.evaluate(() => document.activeElement?.closest('section')?.getAttribute('aria-label'))).toBe('Globex')
+  await expect(page.locator(':focus')).toHaveAccessibleName(/^Edit note/)
+})
+
+test('T10.04 after Delete focus goes to a neighbour or the card heading, and Undo puts it on the restored note', async ({ page }) => {
+  await open(page)
+  const inMain = () => page.evaluate(() => !!document.activeElement?.closest('main'))
+  const globex = notesOf(page, 'Globex')
+  await globex.first().getByRole('button', { name: /^Edit note/ }).click()
+  await page.getByRole('button', { name: 'Delete' }).click()
+  await expect(globex).toHaveCount(1)
+  await expect(page.locator(':focus')).toHaveAccessibleName(/^Edit note/)
+  expect(await page.evaluate(() => document.activeElement?.closest('section')?.getAttribute('aria-label'))).toBe('Globex')
+
+  await globex.first().getByRole('button', { name: /^Edit note/ }).click()
+  await page.getByRole('button', { name: 'Delete' }).click()
+  await expect(globex).toHaveCount(0)
+  await expect(page.getByRole('heading', { level: 3, name: 'Globex' })).toBeFocused()
+  expect(await inMain()).toBe(true)
+
+  await page.getByRole('button', { name: /^Undo/ }).click()
+  await expect(globex).toHaveCount(1)
+  await expect(page.locator(':focus')).toHaveAccessibleName(/^Edit note/)
 })
 
 test('T10.04 editing the words keeps the note in place, Escape cancels and the pen gets focus back', async ({ page }) => {
@@ -91,11 +115,34 @@ test('T10.04 a duplicate client name shows the error and adds nothing; a removal
   await dialog.getByRole('button', { name: 'Remove Initech' }).click()
   await expect(page.getByRole('status').filter({ hasText: 'Removed Initech. Past notes keep it.' })).toBeVisible()
   await expect(dialog.getByLabel('Client name')).toHaveCount(4)
+  // QA10.04-01: focus stays in the dialog (the next row), so Escape still works; Undo puts it on the restored row.
+  await expect(dialog.getByLabel('Client name').nth(2)).toBeFocused()
   await page.getByRole('button', { name: /^Undo/ }).click()
   await expect(dialog.getByLabel('Client name')).toHaveCount(5)
+  await expect(dialog.locator('input[value="Initech"]')).toBeFocused()
   await dialog.getByRole('button', { name: 'Done' }).click()
   await expect(page.getByRole('button', { name: 'Notebook settings and clients' })).toBeFocused()
   await expect(page.getByRole('heading', { level: 3 })).toHaveText(['Acme Corp', 'Globex', 'Initech', 'Umbrella Health', 'Hooli'])
+})
+
+test('T10.04 removing the last client in the list keeps focus in the dialog (Add field)', async ({ browser }) => {
+  const empty = await startFixtureServer('empty')
+  try {
+    const page = await (await browser.newContext()).newPage()
+    await page.goto(`${empty.url}/notebooks/weekly-sync`)
+    await page.getByRole('button', { name: 'Add client' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Clients' })
+    await dialog.getByLabel('Add a client').fill('Solo')
+    await page.keyboard.press('Enter')
+    await expect(dialog.getByLabel('Client name')).toHaveCount(1)
+    await dialog.getByRole('button', { name: 'Remove Solo' }).click()
+    await expect(dialog.getByLabel('Client name')).toHaveCount(0)
+    await expect(dialog.getByLabel('Add a client')).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(dialog).toHaveCount(0)
+  } finally {
+    await empty.stop()
+  }
 })
 
 test('T10.04 the ⋯ menu: arrows move between items and Escape returns focus to the button', async ({ page }) => {
@@ -120,6 +167,9 @@ test('T10.04 Assistant instructions: edit and Save, then Reset to default; the l
   const dialog = page.getByRole('dialog', { name: 'Assistant instructions' })
   const box = dialog.getByLabel('Instructions')
   await expect(box).toHaveAttribute('maxlength', '20000')
+  // QA10.04-02: the box is monospace, like the --font-mono token.
+  const families = await box.evaluate((el) => [getComputedStyle(el).fontFamily, getComputedStyle(document.documentElement).getPropertyValue('--font-mono')])
+  expect(families[0].split(',')[0]).toBe(families[1].split(',')[0].trim())
   await expect(dialog).toContainText('of 20,000 characters')
   await box.fill('Always answer in Spanish.')
   await dialog.getByRole('button', { name: 'Save' }).click()

@@ -8,6 +8,7 @@ import { Select } from '../../ds/atoms/Select'
 import { TextArea } from '../../ds/atoms/TextArea'
 import { Field } from '../../ds/molecules/Field'
 import { toast } from '../toasts/useToast.ts'
+import { focusNote } from './focusNote.ts'
 
 export const EMPTY_NOTE = "A note can't be empty."
 
@@ -21,8 +22,8 @@ export interface NoteEditorProps {
   note: EditableNote
   /** The clients a note can move to: the active ones, and the note's own client even when it was removed. */
   clients: NotebookClient[]
-  /** Closes the editor; `moved` is true when the note left this card, so there is nothing to focus. */
-  onClose: (moved: boolean) => void
+  /** Closes the editor and says how: the note is still here (`kept`), moved to another client or deleted. */
+  onClose: (result: 'kept' | 'moved' | 'deleted') => void
 }
 
 /**
@@ -46,7 +47,7 @@ export function NoteEditor({ note, clients, onClose }: NoteEditorProps) {
     }
     const set = { ...(trimmed !== note.text && { text: trimmed }), ...(clientId !== note.clientId && { clientId }) }
     if (!Object.keys(set).length) {
-      onClose(false)
+      onClose('kept')
       return
     }
     setBusy(true)
@@ -57,7 +58,7 @@ export function NoteEditor({ note, clients, onClose }: NoteEditorProps) {
     else {
       // A conflict has already put the newer note on the page, and the toast system says so.
       if (reply.kind === 'ok' && set.clientId) toast({ tone: 'success', text: `Moved to ${clients.find((c) => c.id === set.clientId)?.name ?? 'the other client'}` })
-      onClose(reply.kind === 'ok' && set.clientId !== undefined)
+      onClose(reply.kind === 'ok' && set.clientId !== undefined ? 'moved' : 'kept')
     }
   }
 
@@ -69,8 +70,12 @@ export function NoteEditor({ note, clients, onClose }: NoteEditorProps) {
     else if (reply.kind === 'unreachable') setError(CANNOT_SAVE_REASON)
     else {
       const pendingId = reply.kind === 'ok' ? reply.result.pendingDeleteId : undefined
-      if (pendingId) toast({ tone: 'info', text: 'Note deleted', action: { label: 'Undo', run: () => send({ type: 'notebook.undoDeleteEntry', payload: { id: pendingId } }) } })
-      onClose(true)
+      if (pendingId) toast({ tone: 'info', text: 'Note deleted', action: { label: 'Undo', run: async () => {
+        const undone = await send({ type: 'notebook.undoDeleteEntry', payload: { id: pendingId } })
+        if (undone.kind === 'ok') focusNote(note.id)
+        return undone
+      } } })
+      onClose('deleted')
     }
   }
 
@@ -78,7 +83,7 @@ export function NoteEditor({ note, clients, onClose }: NoteEditorProps) {
     if (e.key !== 'Escape' || e.defaultPrevented) return
     e.preventDefault()
     e.stopPropagation()
-    onClose(false)
+    onClose('kept')
   }
 
   return (
@@ -101,7 +106,7 @@ export function NoteEditor({ note, clients, onClose }: NoteEditorProps) {
       </Field>
       <div className="flex flex-wrap items-center gap-2">
         <Button variant="primary" size="sm" loading={busy} disabled={!canSave} title={reason} onClick={() => void save()}>Save</Button>
-        <Button variant="ghost" size="sm" onClick={() => onClose(false)}>Cancel</Button>
+        <Button variant="ghost" size="sm" onClick={() => onClose('kept')}>Cancel</Button>
         <Button variant="danger" size="sm" icon="trash" className="ml-auto" disabled={!canSave || busy} title={reason} onClick={() => void remove()}>Delete</Button>
       </div>
     </div>
