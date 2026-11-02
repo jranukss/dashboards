@@ -1,31 +1,44 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
+import { useBlocker } from 'react-router'
 
 /**
- * While `active`, a click on a link that leaves the current page is stopped and handed to `onLeave` with the address,
- * so the page can ask first; a reload or closing the tab gets the browser's own question. Links within the page
- * (`#claude-md`), links that open elsewhere and clicks with a modifier key are not guarded. The router's Back button
- * cannot be stopped from here.
+ * While `active`, every navigation that leaves the current page (a link, the Back button, a navigation by code) is
+ * held at the router: `blocked` turns true, and `leave` lets it through while `stay` drops it, so the page can ask
+ * first. A hash-only change on the same page passes. A reload or closing the tab gets the browser's own question.
+ * Needs a data router (`createBrowserRouter`).
+ *
+ * `focusFallback` returns where focus goes when nothing is focused as the question opens (Back from a page the mouse
+ * last clicked), so Keep editing has somewhere to return to. Once the question is gone, a leave keeps focus where it
+ * returned only if that is inside `tabStrip` (the strip carries it on to the next page); otherwise it goes to the page's main.
  */
-export function useLeaveGuard(active: boolean, onLeave: (to: string) => void) {
+export function useLeaveGuard(active: boolean, options: { tabStrip: string; focusFallback: () => HTMLElement | null }) {
+  const { tabStrip, focusFallback } = options
+  const [leaving, setLeaving] = useState(false)
+  const blocker = useBlocker(({ currentLocation, nextLocation }) => {
+    if (!active) return false
+    if (currentLocation.pathname === nextLocation.pathname && currentLocation.search === nextLocation.search) return false
+    const focused = document.activeElement
+    if (!focused || focused === document.body) focusFallback()?.focus()
+    return true
+  })
+  const { state, proceed } = blocker
+  // The question closes first, so its dialog hands focus back to the opener before the page goes.
+  useEffect(() => {
+    if (!leaving || state !== 'blocked') return
+    if (!document.activeElement?.closest(tabStrip)) document.getElementById('cc-main')?.focus()
+    proceed?.()
+  }, [leaving, state, proceed, tabStrip])
+  // This page can stay mounted across the leave (Context of one project to Context of another), so the next one is asked too.
+  if (leaving && state === 'unblocked') setLeaving(false)
   useEffect(() => {
     if (!active) return
-    // In the capture phase on the document, so it runs before the shell's own link handling.
-    const onClick = (e: MouseEvent) => {
-      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
-      const link = (e.target as Element).closest('a[href]') as HTMLAnchorElement | null
-      if (!link || link.getAttribute('target')) return
-      const url = new URL(link.href)
-      if (url.origin !== location.origin || (url.pathname === location.pathname && url.search === location.search)) return
-      e.preventDefault()
-      e.stopPropagation()
-      onLeave(`${url.pathname}${url.search}${url.hash}`)
-    }
     const onUnload = (e: BeforeUnloadEvent) => e.preventDefault()
-    document.addEventListener('click', onClick, true)
     window.addEventListener('beforeunload', onUnload)
-    return () => {
-      document.removeEventListener('click', onClick, true)
-      window.removeEventListener('beforeunload', onUnload)
-    }
-  }, [active, onLeave])
+    return () => window.removeEventListener('beforeunload', onUnload)
+  }, [active])
+  return {
+    blocked: state === 'blocked' && !leaving,
+    stay: () => blocker.reset?.(),
+    leave: () => setLeaving(true),
+  }
 }

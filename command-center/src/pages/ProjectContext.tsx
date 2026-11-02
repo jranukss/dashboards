@@ -1,5 +1,5 @@
-import { useCallback, useState } from 'react'
-import { useNavigate, useParams } from 'react-router'
+import { useState } from 'react'
+import { useParams } from 'react-router'
 import { useLoaded, useOpenCounts, useProject } from '../data/cache.ts'
 import { useFolderFacts } from '../data/claudeMd.ts'
 import { Button } from '../ds/atoms/Button'
@@ -9,7 +9,6 @@ import { useLeaveGuard } from '../features/claudeMd/useLeaveGuard.ts'
 import { Placeholder } from './Placeholder.tsx'
 import { ProjectHeader } from './ProjectHeader.tsx'
 import { ProjectTabs } from './ProjectTabs.tsx'
-import { carryTabFocus } from './tabFocus.ts'
 
 /**
  * A project's Context tab (product/screens/project-context.md): the CLAUDE.md editor and what else Claude reads.
@@ -17,16 +16,15 @@ import { carryTabFocus } from './tabFocus.ts'
  */
 export function ProjectContext() {
   const { id = '' } = useParams()
-  const navigate = useNavigate()
   const loaded = useLoaded()
   const project = useProject(id)
   const { facts, refresh } = useFolderFacts(project?.id)
   const open = useOpenCounts().byProject[id] ?? 0
   const [dirty, setDirty] = useState(false)
-  // Where Juan was going when the Discard question stopped him.
-  const [leaving, setLeaving] = useState<string>()
-  useLeaveGuard(dirty, setLeaving)
-  const stay = useCallback(() => setLeaving(undefined), [])
+  const guard = useLeaveGuard(dirty, {
+    tabStrip: 'nav[aria-label="Project sections"]',
+    focusFallback: () => document.querySelector<HTMLElement>('#claude-md textarea'),
+  })
 
   if (loaded && !project) return <Placeholder title="Project not found" note="This project is not here any more." />
 
@@ -49,27 +47,16 @@ export function ProjectContext() {
         </div>
       </div>
       <Dialog
-        open={leaving !== undefined}
+        open={guard.blocked}
         role="alertdialog"
         size="confirm"
         title="Discard changes to CLAUDE.md?"
         description="You have changes that are not saved. They are lost if you leave this page."
-        onClose={stay}
+        onClose={guard.stay}
         footer={
           <>
-            <Button variant="ghost" onClick={stay}>Keep editing</Button>
-            <Button
-              variant="danger"
-              onClick={() => {
-                const to = leaving
-                setDirty(false)
-                setLeaving(undefined)
-                carryTabFocus()
-                if (to) navigate(to)
-              }}
-            >
-              Discard
-            </Button>
+            <Button variant="ghost" onClick={guard.stay}>Keep editing</Button>
+            <Button variant="danger" onClick={guard.leave}>Discard</Button>
           </>
         }
       />
