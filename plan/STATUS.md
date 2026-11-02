@@ -1,6 +1,6 @@
 # Status
 
-2026-11-01 · 105 tickets in 13 epics · todo 42 · in-progress 0 · in-code-review 0 · in-qa 0 · in-review 0 · blocked 0 · done 63 · open bugs 2
+2026-11-01 · 105 tickets in 13 epics · todo 38 · in-progress 0 · in-code-review 1 · in-qa 2 · in-review 0 · blocked 0 · done 64 · open bugs 2
 
 Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done. Rules in `README.md`. The ticket files are the source of truth; rebuild this file from their `status:` lines when they disagree. **Only the tech lead edits the header, Next up and Bugs; other roles change only their own ticket's lines** (README, "STATUS.md has one writer for counts").
 
@@ -22,7 +22,6 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 
 ## Waiting for Juan
 In review (approve, then the main thread merges `ticket/<id>` into `v1`):
-- [T06.01](epics/E06-tasks-boards/T06.01-add-task-dialog.md) Add task dialog · branch ticket/T06.01 · QA passed
 
 Questions and requests:
 - Open questions: none (TQ-001 to TQ-004 answered; TQ-004 A on 2026-10-26).
@@ -128,7 +127,7 @@ Questions and requests:
 
 | Ticket | Title | Status | Rounds | Depends on | Updated |
 | --- | --- | --- | --- | --- | --- |
-| [T06.01](epics/E06-tasks-boards/T06.01-add-task-dialog.md) | Add task dialog | in-review | 0 | T05.02, T04.02, T04.03 | 2026-11-01 |
+| [T06.01](epics/E06-tasks-boards/T06.01-add-task-dialog.md) | Add task dialog | done | 0 | T05.02, T04.02, T04.03 | 2026-11-01 |
 | [T06.02](epics/E06-tasks-boards/T06.02-drag-layer.md) | Drag and drop on boards (hard requirement) | done | 1 | T05.02, T02.04, T03.12, T04.03 | 2026-11-01 |
 | [T06.03](epics/E06-tasks-boards/T06.03-grip-move-menu.md) | Move menu on the card grip | in-qa | 0 | T06.02, T04.03 | 2026-11-01 |
 | [T06.04](epics/E06-tasks-boards/T06.04-task-drawer-shell.md) | Task drawer: header, title, details and fields | todo | 0 | T06.01, T04.03 | 2026-10-26 |
