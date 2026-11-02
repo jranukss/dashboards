@@ -344,6 +344,33 @@ const EDGE_BAND = 64
 const scrollY = (page: Page) => page.evaluate(() => window.scrollY)
 const boardScroll = (page: Page) => page.locator('.cc-board').evaluate((el) => el.scrollLeft)
 
+/** True when the page and the board did not move over the next few animation frames. */
+const stillFor = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<boolean>((resolve) => {
+        const board = document.querySelector('.cc-board')!
+        const read = () => `${window.scrollY},${board.scrollLeft}`
+        const first = read()
+        let frames = 3
+        const next = () => (--frames > 0 ? requestAnimationFrame(next) : resolve(read() === first))
+        requestAnimationFrame(next)
+      }),
+  )
+
+/** Waits until autoscroll has stopped: the page and the board hold still for a few frames, twice in a row. */
+async function scrollSettled(page: Page) {
+  let calm = 0
+  await expect
+    .poll(async () => (calm = (await stillFor(page)) ? calm + 1 : 0), { timeout: 5000, message: 'the scrolling stopped' })
+    .toBeGreaterThanOrEqual(2)
+}
+
+/** Waits for the live region to say the held card is at `position` of `total` in `lane`; only then may the button go up. */
+async function announced(page: Page, lane: string, position: number, total: number) {
+  await expect(liveRegion(page)).toHaveText(`Moved to ${lane}, position ${position} of ${total}.`, { timeout: 5000 })
+}
+
 /** Adds tasks to Playground's Pending lane through the command API, as the app does. */
 async function addTasks(count: number, prefix = 'Extra task') {
   for (let i = 1; i <= count; i++) {
@@ -392,13 +419,28 @@ async function cardAt(where: Locator, y: number) {
  * Brings the held card to the upper half of `target`. Cards snap into place as the held one passes, so the pointer
  * first goes over the lower half, then back up to where the card is now (as a person settles a card into a slot).
  */
-async function dropAbove(page: Page, target: Locator, x: number) {
+async function dropAbove(page: Page, target: Locator, x: number, at: { lane: string; position: number; total: number }) {
   const low = (await target.boundingBox())!
   await page.mouse.move(x, low.y + low.height - 8, { steps: 8 })
-  await page.waitForTimeout(100)
+  await scrollSettled(page)
+  await expectStill(target)
   const high = (await target.boundingBox())!
   await page.mouse.move(x, high.y + 8, { steps: 8 })
-  await page.waitForTimeout(150)
+  await scrollSettled(page)
+  await announced(page, at.lane, at.position, at.total)
+}
+
+/** Waits until the cards have stopped moving: the box of `target` is the same on two reads a frame apart. */
+async function expectStill(target: Locator) {
+  let last = ''
+  await expect
+    .poll(async () => {
+      const box = JSON.stringify(await target.boundingBox())
+      const same = box === last
+      last = box
+      return same
+    })
+    .toBe(true)
 }
 
 /** Holds "Write onboarding checklist" at the bottom edge until the page has scrolled, then parks the pointer mid-window, out of every band. */
@@ -408,7 +450,7 @@ async function scrollPageWhileHolding(page: Page) {
   await pickUp(page, source, { x, y: 420 - 20 })
   await expect.poll(() => scrollY(page), { timeout: 1500 }).toBeGreaterThan(150)
   await page.mouse.move(x, 210, { steps: 8 })
-  await page.waitForTimeout(300)
+  await scrollSettled(page)
   return x
 }
 
@@ -432,10 +474,10 @@ test('T06.08 @drag drop after the page scrolled lands between the two chosen car
   // The card under the pointer now was below the fold at pick-up.
   const at = await cardAt(pending, 210)
   const target = (await at.locator('.cc-task__titletext').textContent())!
-  await dropAbove(page, card(pending, target), x)
-  await page.mouse.up()
   const want = before.filter((t) => t !== 'Write onboarding checklist')
   want.splice(want.indexOf(target), 0, 'Write onboarding checklist')
+  await dropAbove(page, card(pending, target), x, { lane: 'Pending', position: want.indexOf('Write onboarding checklist') + 1, total: want.length })
+  await page.mouse.up()
   await expect.poll(() => titles(pending)).toEqual(want)
   await expect.poll(async () => (await storeTasks()).get('t-onboarding')!.order).toBeGreaterThan(1024)
   await page.reload()
@@ -460,7 +502,7 @@ test('T06.08 @drag cross-lane drop after scrolling lands under the pointer', asy
   want.splice(want.indexOf(target), 0, 'Write onboarding checklist')
   // The lane may sit at the right edge of the window: aim at the part of the card that is well inside it.
   await page.mouse.move(b.x + 24, b.y + b.height - 8, { steps: 20 })
-  await dropAbove(page, card(review, target), b.x + 24)
+  await dropAbove(page, card(review, target), b.x + 24, { lane: 'In review', position: want.indexOf('Write onboarding checklist') + 1, total: want.length })
   await page.mouse.up()
   await expect.poll(() => titles(review)).toEqual(want)
   expect((await storeTasks()).get('t-onboarding')!.status).toBe('review')
@@ -491,6 +533,7 @@ test('T06.08 @drag a tall card hanging below the window: no scroll at pick-up, d
   await page.mouse.move(grab.x, above.y + 6, { steps: 25 })
   await page.waitForTimeout(150)
   expect(await scrollY(page)).toBe(0)
+  await announced(page, 'Pending', 2, 4)
   await page.mouse.up()
   const want = ['Write onboarding checklist', RECONCILE, 'Fix login copy', 'Renew the staging certificate']
   await expect.poll(() => titles(pending)).toEqual(want)
@@ -535,11 +578,13 @@ async function slowDropOnReview(page: Page, width: number) {
   // A point of the target at least 96 px inside the board's right edge.
   const x = Math.min(box.x + box.width / 2, edge.x + edge.width - 96)
   expect(x, 'the card has a point 96 px inside the board edge').toBeGreaterThan(box.x + 4)
+  const want = ['Tidy the README', 'Renew the staging certificate', 'Update the contributor guide', 'Check the footer links']
   await pickUp(page, card(lane(page, /^Pending/), 'Renew the staging certificate'), { x, y: box.y + 8 }, 30)
+  await scrollSettled(page)
+  await announced(page, 'In review', want.indexOf('Renew the staging certificate') + 1, want.length)
   await page.waitForTimeout(150)
   expect(await boardScroll(page)).toBe(0)
   await page.mouse.up()
-  const want = ['Tidy the README', 'Renew the staging certificate', 'Update the contributor guide', 'Check the footer links']
   await expect.poll(() => titles(review)).toEqual(want)
   await expect(liveRegion(page)).toHaveText(/^Dropped Renew the staging certificate in In review/)
   expect(await boardScroll(page)).toBe(0)
@@ -610,6 +655,7 @@ test('T06.08 @drag BUG-042 slow drop near the bottom of the window does not scro
   await pickUp(page, card(pending, 'Write onboarding checklist'), { x: b.x + b.width / 2, y: b.y + 6 }, 40)
   await page.waitForTimeout(150)
   expect(await scrollY(page)).toBe(y0)
+  await announced(page, 'Pending', slot + 1, want.length)
   await page.mouse.up()
   await expect.poll(() => titles(pending)).toEqual(want)
   expect(await scrollY(page)).toBe(y0)
