@@ -13,7 +13,6 @@ Agent tickets, in order:
 - [T05.08](epics/E05-projects/T05.08-delete-project.md) Delete a project with Undo
 - [T10.03](epics/E10-weekly-sync/T10.03-assistant-chat-ui.md) Assistant chat panel · start after T10.05 merges (same Weekly page)
 - [T06.06](epics/E06-tasks-boards/T06.06-general-tasks-page.md) General tasks page · parallel
-- [T06.07](epics/E06-tasks-boards/T06.07-due-dates-page.md) Due dates page · parallel
 With Juan:
 - [T05.04](epics/E05-projects/T05.04-native-folder-picker.md) Native Windows folder dialog for Browse · with Juan
 - [T09.03](epics/E09-home/T09.03-calendar-spike.md) Spike: the calendar call, its flags, speed and cost · with Juan
@@ -28,6 +27,7 @@ Parallel-safe now (separate worktrees, no shared files; each keeps `--grep @drag
 - So up to five agent tickets at once: T06.05, T05.07, T06.06, T06.07, T10.07 (plus T10.03 after T10.05). T10.07 and T10.03 do not overlap (server vs page).
 
 ## In progress (senior-engineer)
+- [T06.07](epics/E06-tasks-boards/T06.07-due-dates-page.md) Due dates page
 
 ## In code review (code-reviewer)
 - [T06.05](epics/E06-tasks-boards/T06.05-drawer-history-delete.md) Task drawer: History and Delete task with Undo
@@ -151,7 +151,7 @@ Questions and requests:
 | [T06.04](epics/E06-tasks-boards/T06.04-task-drawer-shell.md) | Task drawer: header, title, details and fields | done | 0 | T06.01, T04.03 | 2026-11-01 |
 | [T06.05](epics/E06-tasks-boards/T06.05-drawer-history-delete.md) | Task drawer: History and Delete task with Undo | in-qa | 1 | T06.04, T04.03 | 2026-11-02 |
 | [T06.06](epics/E06-tasks-boards/T06.06-general-tasks-page.md) | General tasks page | in-progress | 0 | T06.02, T06.04, T04.03 | 2026-11-02 |
-| [T06.07](epics/E06-tasks-boards/T06.07-due-dates-page.md) | Due dates page | todo | 0 | T06.04, T02.07 | 2026-10-19 |
+| [T06.07](epics/E06-tasks-boards/T06.07-due-dates-page.md) | Due dates page | in-progress | 0 | T06.04, T02.07 | 2026-11-02 |
 | [T06.08](epics/E06-tasks-boards/T06.08-vertical-autoscroll.md) | Autoscroll while dragging: page scrolls up and down; narrow edge bands (BUG-042) | done | 0 | T06.02 | 2026-11-01 |
 | [T06.09](epics/E06-tasks-boards/T06.09-drag-tests-sync-points.md) | Drag tests wait on the board, not the clock (autoscroll drops) | done | 1 | T06.08 | 2026-11-02 |
 | [T06.10](epics/E06-tasks-boards/T06.10-drawer-flush-pending-due.md) | Task drawer keeps a Due change made just before closing (BUG-050, BUG-051) | done | 0 | T06.04 | 2026-11-02 |
