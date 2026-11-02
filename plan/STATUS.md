@@ -9,7 +9,6 @@ Agent tickets, in order:
 - [T08.02](epics/E08-general-conversations/T08.02-general-drawer-chat.md) Drawer chat for general tasks · drawer chain 1 of 2 (T06.05 merged)
 - [T07.04](epics/E07-claude-sessions/T07.04-start-in-claude-desktop.md) Start in Claude (desktop app), with launch pending and Try again · drawer chain 2 of 2 (also cards, Add task dialog, server); critical path for E07, E09.02, E11, E12.01
 - [T06.11](epics/E06-tasks-boards/T06.11-cross-lane-drop-below-centre.md) Cross-lane drop just below a card's centre lands below it (BUG-062, drag: reproduce first) · parallel (only ticket editing DragBoard.tsx)
-- [T10.08](epics/E10-weekly-sync/T10.08-receipt-undo-unreachable.md) Assistant receipt Undo waits while the server is unreachable · parallel (new, Juan's T10.03 decision)
 - [T09.06](epics/E09-home/T09.06-calendar-spike-token-fix.md) Calendar spike script counts each message once, `--repeat` (BUG-061) · parallel (spike script only); unblocks T09.07
 With Juan:
 - [T05.04](epics/E05-projects/T05.04-native-folder-picker.md) Native Windows folder dialog for Browse · with Juan (after T05.08 merges)
