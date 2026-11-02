@@ -282,3 +282,10 @@ Juan asked the main thread to run tickets non-stop. When code review and QA both
 - BUG-052 merged into T10.06 (same cause). BUG-053 merged into T10.05 (note line breaks shown and copied). BUG-039 (left untriaged since T05.02) merged into T05.07, which wires the header actions.
 - T10.05 now depends on T10.04 (both change the Weekly page); avoids colliding branches.
 - Expertise: local runtime (Windows command-line limits, child processes), AI engineering (Claude CLI flags), quality (sync points over wall-clock waits, severity by user impact).
+
+## 2026-11-01 · QA05.06-01: disabled swatches show the reason (tech lead)
+- **Ruling:** upheld. AC 6 and the CR04.03-01 rule put `title` = `CANNOT_SAVE_REASON` on each saving control; a swatch's own `title` (its colour name) wins over the wrapper's, so the reason never shows. The send-back counts (T05.06 rounds: 1): the ticket was right, the code missed it, and the component test read the wrapper.
+- **Fix:** design-system port-first change, same pattern as TR-015/TR-017: Swatch optional `title` (tooltip only; accessible name stays the colour), SwatchGroup optional `disabledTitle` passed to every swatch while disabled; `ds.types.test.ts` Omits with a TR-019 comment; TR-019 to the ux-designer, not sent. The browser exposes the title as the swatch's accessible description, so no aria-describedby is needed.
+- **Rejected:** (a) setting the title from a ref/DOM: React does not own it, so a re-render or a re-port can silently undo it and tests would pin a hack; (b) wrapper-only plus relaxed AC: breaks the one rule every other saving control (Segmented, Select, Toast action) already meets; passing the reason as Swatch `label` would rename every swatch to the reason.
+- **BUG-054 (CR05.06-02)** merged into T05.06 as AC 7: refused colour / Background runs saves show their error under that control. Same file, ticket already reopened; cheaper than a new ticket.
+- Expertise: frontend (accessible names vs descriptions, React attribute ownership), design-system port rules.

@@ -16,11 +16,11 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 - [T05.04](epics/E05-projects/T05.04-native-folder-picker.md) Native Windows folder dialog for Browse · with Juan
 - [T09.03](epics/E09-home/T09.03-calendar-spike.md) Spike: the calendar call, its flags, speed and cost · with Juan
 - [T12.02](epics/E12-settings-hooks/T12.02-hooks-spike.md) Spike: how Claude Code runs our hook on Windows · with Juan
-- Waiting only on a ticket in the pipeline: T05.07 and T05.08 (need T05.06, in QA); T10.05 and T10.06 (need T10.04, back in progress).
+- Waiting only on a ticket in the pipeline: T05.07 and T05.08 (need T05.06, back in progress); T10.05 and T10.06 (need T10.04, back in progress).
 
 ## In progress (senior-engineer)
 - [T10.04](epics/E10-weekly-sync/T10.04-notes-editing-clients-instructions.md) Editing notes, the Clients dialog and Assistant instructions · branch ticket/T10.04
-- [T05.06](epics/E05-projects/T05.06-context-side-cards.md) Context tab: Folder, Project and Background runs cards · branch ticket/T05.06 · QA failed round 1 (QA05.06-01)
+- [T05.06](epics/E05-projects/T05.06-context-side-cards.md) Context tab: Folder, Project and Background runs cards · branch ticket/T05.06 · QA failed round 1 (QA05.06-01); ruling: Swatch title port (TR-019) + BUG-054 as AC 7
 
 ## In code review (code-reviewer)
 

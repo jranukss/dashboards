@@ -505,3 +505,4 @@ Format:
 - Actual: the swatch reverts and the message shows under the Name field, away from the swatch.
 - Evidence: test-results/qa/T05.06/cr0506-02-light.png (worktree dashboards-wt/T05.06)
 - Suggested severity: minor (needs a refused save, which is rare; show the error under the control or as a toast).
+- Triage (tech lead, 2026-11-01): already triaged by QA as minor (from CR05.06-02); merged into T05.06 as AC 7 (the ticket is reopened for QA05.06-01 in the same file).
