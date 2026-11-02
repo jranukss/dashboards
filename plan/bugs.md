@@ -524,3 +524,11 @@ Format:
 - Evidence: T10.06 ticket, QA round 1 (item 7).
 - Suggested severity: trivial (hypothetical today; shorten or classify the reason if the CLI ever echoes input).
 - Triage (tech lead, 2026-11-02): merged into T10.07 (same file, same review): the Assistant's log lines carry the error kind and exit code, never the CLI's output.
+
+### BUG-057 · A long unbroken word in a note (URL, token) overflows the Weekly page sideways
+- Found on: T10.05 (QA round 1)
+- Steps: `npm run dev:fixtures -- --port N --store default`; open `/notebooks/weekly-sync` at 360 px wide (also seen at 1280 px: the text runs past the card); Edit a Globex note, type 300 `x` characters with no space (or a long URL), Save.
+- Expected: the note wraps inside its card (`overflow-wrap: anywhere` on the note text).
+- Actual: the line runs far outside the card and the page gets a horizontal scroll (document scrollWidth 1881 at 360 px). Not caused by T10.05: with its `white-space: pre-line` rule disabled the overflow is the same (2217).
+- Evidence: command-center/test-results/qa/T10.05/07-360-light.png (worktree dashboards-wt/T10.05)
+- Suggested severity: minor (needs one very long word; fix in `.cc-notes__text`, a design-system rule, so register with the ux-designer like TR-020).

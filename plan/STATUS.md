@@ -14,7 +14,6 @@ Agent tickets, in order:
 - [T10.03](epics/E10-weekly-sync/T10.03-assistant-chat-ui.md) Assistant chat panel · start after T10.05 merges (same Weekly page)
 - [T06.06](epics/E06-tasks-boards/T06.06-general-tasks-page.md) General tasks page · parallel
 - [T06.07](epics/E06-tasks-boards/T06.07-due-dates-page.md) Due dates page · parallel
-- [T10.07](epics/E10-weekly-sync/T10.07-assistant-crash-cleanup.md) No Assistant prompt file left after a crash; orphaned message reads Not sent (BUG-055, BUG-056) · parallel, server only
 With Juan:
 - [T05.04](epics/E05-projects/T05.04-native-folder-picker.md) Native Windows folder dialog for Browse · with Juan
 - [T09.03](epics/E09-home/T09.03-calendar-spike.md) Spike: the calendar call, its flags, speed and cost · with Juan
@@ -31,10 +30,10 @@ Parallel-safe now (separate worktrees, no shared files; each keeps `--grep @drag
 ## In progress (senior-engineer)
 
 ## In code review (code-reviewer)
+- [T06.05](epics/E06-tasks-boards/T06.05-drawer-history-delete.md) Task drawer: History and Delete task with Undo
+- [T10.03](epics/E10-weekly-sync/T10.03-assistant-chat-ui.md) Assistant chat panel
 
 ## In QA (qa-engineer)
-- [T06.09](epics/E06-tasks-boards/T06.09-drag-tests-sync-points.md) Drag tests wait on the board, not the clock (round 1 sent back; QA round 2)
-- [T10.05](epics/E10-weekly-sync/T10.05-copy-the-week.md) Copy this week and Copy as text
 
 ## Waiting for Juan
 In review (approve, then the main thread merges `ticket/<id>` into `v1`):
@@ -133,7 +132,7 @@ Questions and requests:
 | [T05.04](epics/E05-projects/T05.04-native-folder-picker.md) | Native Windows folder dialog for Browse | todo | 0 | T05.03 | 2026-11-01 |
 | [T05.05](epics/E05-projects/T05.05-claude-md-editor.md) | Context tab: the CLAUDE.md editor | done | 2 | T05.02, T04.02, T04.03, T05.03 | 2026-11-01 |
 | [T05.06](epics/E05-projects/T05.06-context-side-cards.md) | Context tab: Folder, Project and Background runs cards | done | 1 | T05.05, T01.06, T04.03 | 2026-11-01 |
-| [T05.07](epics/E05-projects/T05.07-archive-unarchive.md) | Archive and unarchive a project | todo | 0 | T05.06, T04.03 | 2026-10-26 |
+| [T05.07](epics/E05-projects/T05.07-archive-unarchive.md) | Archive and unarchive a project | in-progress | 1 | T05.06, T04.03 | 2026-11-02 |
 | [T05.08](epics/E05-projects/T05.08-delete-project.md) | Delete a project with Undo | todo | 0 | T05.06, T04.03 | 2026-10-19 |
 | [T05.09](epics/E05-projects/T05.09-data-folder-never-a-project.md) | The app's data folder is never a project, in any spelling, on every path (BUG-022) | done | 0 | T05.01 | 2026-10-26 |
 | [T05.10](epics/E05-projects/T05.10-leave-guard-back-and-commands.md) | The CLAUDE.md leave guard also stops browser Back and in-app navigation by code | done | 1 | T05.05 | 2026-11-01 |
@@ -148,11 +147,11 @@ Questions and requests:
 | [T06.02](epics/E06-tasks-boards/T06.02-drag-layer.md) | Drag and drop on boards (hard requirement) | done | 1 | T05.02, T02.04, T03.12, T04.03 | 2026-11-01 |
 | [T06.03](epics/E06-tasks-boards/T06.03-grip-move-menu.md) | Move menu on the card grip | done | 0 | T06.02, T04.03 | 2026-11-01 |
 | [T06.04](epics/E06-tasks-boards/T06.04-task-drawer-shell.md) | Task drawer: header, title, details and fields | done | 0 | T06.01, T04.03 | 2026-11-01 |
-| [T06.05](epics/E06-tasks-boards/T06.05-drawer-history-delete.md) | Task drawer: History and Delete task with Undo | todo | 0 | T06.04, T04.03 | 2026-10-19 |
+| [T06.05](epics/E06-tasks-boards/T06.05-drawer-history-delete.md) | Task drawer: History and Delete task with Undo | in-progress | 1 | T06.04, T04.03 | 2026-11-02 |
 | [T06.06](epics/E06-tasks-boards/T06.06-general-tasks-page.md) | General tasks page | todo | 0 | T06.02, T06.04, T04.03 | 2026-10-26 |
 | [T06.07](epics/E06-tasks-boards/T06.07-due-dates-page.md) | Due dates page | todo | 0 | T06.04, T02.07 | 2026-10-19 |
 | [T06.08](epics/E06-tasks-boards/T06.08-vertical-autoscroll.md) | Autoscroll while dragging: page scrolls up and down; narrow edge bands (BUG-042) | done | 0 | T06.02 | 2026-11-01 |
-| [T06.09](epics/E06-tasks-boards/T06.09-drag-tests-sync-points.md) | Drag tests wait on the board, not the clock (autoscroll drops) | in-qa | 1 | T06.08 | 2026-11-02 |
+| [T06.09](epics/E06-tasks-boards/T06.09-drag-tests-sync-points.md) | Drag tests wait on the board, not the clock (autoscroll drops) | done | 1 | T06.08 | 2026-11-02 |
 | [T06.10](epics/E06-tasks-boards/T06.10-drawer-flush-pending-due.md) | Task drawer keeps a Due change made just before closing (BUG-050, BUG-051) | done | 0 | T06.04 | 2026-11-02 |
 
 ## E07 · Claude sessions: start, follow, respond (the core)
@@ -195,11 +194,11 @@ Questions and requests:
 | --- | --- | --- | --- | --- | --- |
 | [T10.01](epics/E10-weekly-sync/T10.01-weekly-page-and-cycle.md) | Weekly sync notes page and the week cycle | done | 0 | T04.01, T02.05, T03.09 | 2026-11-01 |
 | [T10.02](epics/E10-weekly-sync/T10.02-assistant-backend.md) | The Weekly sync Assistant backend | done | 0 | T10.01, T01.08 | 2026-11-01 |
-| [T10.03](epics/E10-weekly-sync/T10.03-assistant-chat-ui.md) | Assistant chat panel | todo | 0 | T10.02, T04.03 | 2026-10-19 |
+| [T10.03](epics/E10-weekly-sync/T10.03-assistant-chat-ui.md) | Assistant chat panel | in-progress | 1 | T10.02, T04.03 | 2026-11-02 |
 | [T10.04](epics/E10-weekly-sync/T10.04-notes-editing-clients-instructions.md) | Editing notes, the Clients dialog and Assistant instructions | done | 1 | T10.01, T04.02, T04.03 | 2026-11-02 |
-| [T10.05](epics/E10-weekly-sync/T10.05-copy-the-week.md) | Copy this week and Copy as text | in-qa | 0 | T10.01, T10.04 | 2026-11-01 |
+| [T10.05](epics/E10-weekly-sync/T10.05-copy-the-week.md) | Copy this week and Copy as text | done | 0 | T10.01, T10.04 | 2026-11-01 |
 | [T10.06](epics/E10-weekly-sync/T10.06-assistant-prompt-by-file.md) | Long Assistant instructions never break a message (system prompt by file) | done | 0 | T10.04 | 2026-11-02 |
-| [T10.07](epics/E10-weekly-sync/T10.07-assistant-crash-cleanup.md) | After a crash mid-call, no Assistant prompt file stays on disk and the unanswered message reads Not sent | todo | 0 | T10.06 | 2026-11-02 |
+| [T10.07](epics/E10-weekly-sync/T10.07-assistant-crash-cleanup.md) | After a crash mid-call, no Assistant prompt file stays on disk and the unanswered message reads Not sent | in-qa | 0 | T10.06 | 2026-11-02 |
 
 ## E11 · Command bar
 
