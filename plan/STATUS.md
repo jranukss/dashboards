@@ -17,7 +17,7 @@ Waiting only on a ticket in the pipeline: T13.06 (needs T05.08), T07.09 (needs T
 
 Parallel-safe now (separate worktrees, no shared files; each keeps `--grep @drag` green): one ticket from each lane at a time.
 - Lane A, task drawer: T08.02 → T07.04 (serial: both edit the task drawer).
-- Lane B, project page: T05.08 (in progress) → T13.06 (Button, IconButton, Archive and Delete project).
+- Lane B, project page: T05.08 (in QA) → T13.06 (Button, IconButton, Archive and Delete project).
 - Lane C, new pages: T06.06 (changes requested, round 1) and T06.07 (in QA).
 - Lane D, Weekly page: T10.08 (ChatMessage, AssistantChat, ds.types.test) and T10.09 (cc.css only) may run together; a cc.css conflict is unlikely but rebase the second.
 - With Juan, any time he is present: T09.03 and T12.02 (spikes, no shared app code); T05.04 after T05.08 merges (both touch the Context page).
