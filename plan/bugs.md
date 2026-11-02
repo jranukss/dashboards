@@ -386,7 +386,7 @@ Format:
 - Actual: `document.activeElement` is BODY. The gallery page's `<main>` has no id and no `tabIndex={-1}`, so `focus()` on it does nothing. On `/` (AppLayout, `main#cc-main` with tabindex -1) the same test lands on `MAIN#cc-main` as required.
 - Evidence: observed values above; no screenshot (focus state only)
 - Suggested severity: minor (dev-only page; make the fallback set tabindex -1 on the first `main` before focusing, or give the gallery main `tabIndex={-1}`)
-
+- Status: won't fix (2026-11-01, tech lead): severity minor confirmed; `/__ds` only. Every app route has `main#cc-main` with tabindex -1 and QA saw the fallback land there; same ruling as BUG-033 (gallery-only focus fallback). T13.02 checks toast focus on real routes.
 
 ### BUG-042 · On a 1400 px window the sideways autoscroll zone covers the whole In review lane, so a slow drop there lands in Done
 - Found on: T06.02 (QA round 1)
@@ -423,6 +423,7 @@ Format:
 - Actual: the page scrolls to its end (scrollY 948) and then nothing moves for 3 s (`scrollLeft` stays 0). Moving the pointer by 1 px makes the board scroll sideways at once, to its end (676). A real hand jitters, so it is rarely noticeable; a perfectly still pointer (or a held touch) just stops after the page scroll.
 - Evidence: `test-results/qa/T06.08/corner-hold-1000x420-light.png` in the T06.08 worktree
 - Suggested severity: minor (dnd-kit keeps the first scroller that has speed until the pointer moves; also correct the Evidence sentence)
+- Status: won't fix (2026-11-01, tech lead): severity minor confirmed; already accepted as known behaviour in `decisions.md` 2026-11-01 item 4 (CR06.08-01). No drop lands in the wrong place and any pointer movement resumes the sideways scroll; a fix means driving dnd-kit's autoscroller by hand (synthetic pointer moves or our own loop) inside the drag layer, which risks the drag hard requirement for a perfectly still pointer that a hand does not produce. Reopen if Juan meets it.
 
 ### BUG-046 · Two Back presses in the same instant leave the URL on the Board while the page still shows the dirty Context
 - Found on: T05.10 (QA round 1, exploration)
@@ -431,6 +432,7 @@ Format:
 - Actual: dialog opens, but the address bar shows `/projects/p-dashboards` while the page is still the Context editor with the edits; Discard leaves the same mismatch (URL Board, Context shown, `main` focused). With 400 ms between the two Backs it behaves correctly (URL stays on Context, one dialog). A person can hardly press twice in the same tick.
 - Evidence: `test-results/qa/T05.10/03-doubleback-light.png` in the T05.10 worktree
 - Suggested severity: minor
+- Status: won't fix (2026-11-01, tech lead): severity minor confirmed; two Back presses in the same tick are not a human action (400 ms apart works, and a mouse double-press is several ticks apart), and no edits are lost: the dirty text stays on screen and Discard is Juan's explicit choice. Reopen if it shows with a real mouse back button.
 
 ### BUG-047 · A just-created (template) CLAUDE.md shows "Unsaved changes" but leaving the page does not ask
 - Found on: T05.10 (QA round 1, exploration); the behaviour predates the ticket (dirty is `changed`, not `creating`, in ClaudeMdCard.tsx)
@@ -439,3 +441,4 @@ Format:
 - Actual: leaves with no dialog; the template is lost. Once Juan types anything the guard works.
 - Evidence: observed in browser, round 1
 - Suggested severity: minor
+- Status: ticketed as T05.12 (2026-11-01, tech lead): raised from minor to **major**: silent loss of unsaved content the card itself calls "Unsaved changes", against product/screens/project-context.md (leaving while unsaved asks first). Fix at the source: the dirty state sent to the leave guard is `changed || creating`, the same one the caption uses.

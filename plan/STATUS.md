@@ -1,13 +1,19 @@
 # Status
 
-2026-11-01 · 105 tickets in 13 epics · todo 36 · in-progress 0 · in-code-review 0 · in-qa 1 · in-review 0 · blocked 0 · done 68 · open bugs 2
+2026-11-01 · 106 tickets in 13 epics · todo 37 · in-progress 0 · in-code-review 0 · in-qa 1 · in-review 0 · blocked 0 · done 68 · open bugs 0
 
 Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done. Rules in `README.md`. The ticket files are the source of truth; rebuild this file from their `status:` lines when they disagree. **Only the tech lead edits the header, Next up and Bugs; other roles change only their own ticket's lines** (README, "STATUS.md has one writer for counts").
 
 ## Next up (dependencies all done)
+- [T05.12](epics/E05-projects/T05.12-guard-new-claude-md.md) A just-created CLAUDE.md is guarded like any unsaved edit (BUG-047, major) · parallel
+- [T05.06](epics/E05-projects/T05.06-context-side-cards.md) Context tab: Folder, Project and Background runs cards
+- [T06.04](epics/E06-tasks-boards/T06.04-task-drawer-shell.md) Task drawer: header, title, details and fields
+- [T09.01](epics/E09-home/T09.01-home-layout-and-counts.md) Home: header, stat tiles and project cards
+- [T10.02](epics/E10-weekly-sync/T10.02-assistant-backend.md) The Weekly sync Assistant backend
+- [T10.04](epics/E10-weekly-sync/T10.04-notes-editing-clients-instructions.md) Editing notes, the Clients dialog and Assistant instructions
+- [T10.05](epics/E10-weekly-sync/T10.05-copy-the-week.md) Copy this week and Copy as text
 - [T05.04](epics/E05-projects/T05.04-native-folder-picker.md) Native Windows folder dialog for Browse · with Juan
 - [T09.03](epics/E09-home/T09.03-calendar-spike.md) Spike: the calendar call, its flags, speed and cost · with Juan
-- [T10.01](epics/E10-weekly-sync/T10.01-weekly-page-and-cycle.md) Weekly sync notes page and the week cycle
 - [T12.02](epics/E12-settings-hooks/T12.02-hooks-spike.md) Spike: how Claude Code runs our hook on Windows · with Juan
 
 ## In progress (senior-engineer)
@@ -23,19 +29,19 @@ In review (approve, then the main thread merges `ticket/<id>` into `v1`):
 
 Questions and requests:
 - Open questions: none (TQ-001 to TQ-004 answered; TQ-004 A on 2026-10-26).
-- Not sent (ux-designer unreachable; text in `requests.md`): TR-014 (record where focus goes after a toast closes; T04.02 builds option A meanwhile), TR-015 (Toast action disabled while unreachable; T04.05 built A), TR-016 (two New project messages and the suggestions list; T05.03 builds A).
+- Not sent (ux-designer unreachable; text in `requests.md`): TR-014 (focus after a toast closes; T04.02 built A), TR-015 (Toast action disabled while unreachable; T04.05 built A), TR-016 (two New project messages and the suggestions list; T05.03 built A), TR-017 (ClientNotes `label` prop; T10.01 built A), TR-018 (TaskCard grip Space order in bundle.js:433 and the canvas, CR06.03-01; T06.03 built A).
 - TR-011, TR-012, TR-013: accepted 2026-10-26; ported by T03.17.
 - TR-008, TR-009, TR-010: accepted 2026-10-26 (design system 1793050119-adb8); ported by T03.16 and T03.15.
-- Tickets that need Juan present (mode `with Juan`): T05.04, T09.03, T12.02, T13.03, T13.04, T13.05.
+- Tickets that need Juan present (mode `with Juan`): ready now T05.04, T09.03, T12.02; later T13.03, T13.04, T13.05 (dependencies not done).
 
 ## Blocked
 - None.
 
 ## Bugs
-- Open: 1 (see `bugs.md`): BUG-041 (gallery toast focus fallback); not triaged in this run.
-- Ticketed: BUG-043 (T05.11), BUG-044 (T05.11), BUG-042 (T06.08, raised from minor: drag is a hard requirement), BUG-002 (T01.11), BUG-004 (T01.11), BUG-005 (T01.12), BUG-006 (T01.12), BUG-007 (T04.01), BUG-008 (T07.11), BUG-009 (T01.11), BUG-011 (T01.11), BUG-012 (T02.10), BUG-013 (T02.10), BUG-015 (T07.11), BUG-016 (T07.11), BUG-017 (T03.15), BUG-020 (T02.11), BUG-021 (T02.11), BUG-022 (T05.09), BUG-024 (T07.11), BUG-026 (T03.15), BUG-027 (T03.16), BUG-028 (T03.16), BUG-032 (T02.12), BUG-035 (T04.04), BUG-036 (T04.04), BUG-037 (T04.04).
+- Open: 0 (see `bugs.md`).
+- Ticketed: BUG-047 (T05.12, raised to major: silent loss of unsaved content), BUG-043 (T05.11), BUG-044 (T05.11), BUG-042 (T06.08, raised from minor: drag is a hard requirement), BUG-002 (T01.11), BUG-004 (T01.11), BUG-005 (T01.12), BUG-006 (T01.12), BUG-007 (T04.01), BUG-008 (T07.11), BUG-009 (T01.11), BUG-011 (T01.11), BUG-012 (T02.10), BUG-013 (T02.10), BUG-015 (T07.11), BUG-016 (T07.11), BUG-017 (T03.15), BUG-020 (T02.11), BUG-021 (T02.11), BUG-022 (T05.09), BUG-024 (T07.11), BUG-026 (T03.15), BUG-027 (T03.16), BUG-028 (T03.16), BUG-032 (T02.12), BUG-035 (T04.04), BUG-036 (T04.04), BUG-037 (T04.04).
 - Merged into a ticket: BUG-040 (T05.05, confirmed 2026-11-01), BUG-003 (T01.11), BUG-010 (T04.01), BUG-023 (T06.01), BUG-025 (T04.01), BUG-029 (T08.03), BUG-030 (T08.03), BUG-033 (T06.05), BUG-038 (T01.14).
-- Fixed: BUG-018 (T03.13), BUG-019 (T02.09). Won't fix: BUG-001, BUG-014, BUG-031, BUG-034.
+- Fixed: BUG-018 (T03.13), BUG-019 (T02.09). Won't fix: BUG-001, BUG-014, BUG-031, BUG-034, BUG-041 (gallery only), BUG-045 (accepted autoscroll behaviour), BUG-046 (not a human action, nothing lost).
 
 ## E01 · Foundations: tooling and local runtime
 
@@ -120,6 +126,7 @@ Questions and requests:
 | [T05.09](epics/E05-projects/T05.09-data-folder-never-a-project.md) | The app's data folder is never a project, in any spelling, on every path (BUG-022) | done | 0 | T05.01 | 2026-10-26 |
 | [T05.10](epics/E05-projects/T05.10-leave-guard-back-and-commands.md) | The CLAUDE.md leave guard also stops browser Back and in-app navigation by code | done | 1 | T05.05 | 2026-11-01 |
 | [T05.11](epics/E05-projects/T05.11-new-project-dialog-polish.md) | New project dialog: mono suggestion paths and a full-width Folder field at 360 px (BUG-043, BUG-044) | done | 0 | T05.03 | 2026-11-01 |
+| [T05.12](epics/E05-projects/T05.12-guard-new-claude-md.md) | A just-created CLAUDE.md (the template, not yet saved) is guarded like any unsaved edit (BUG-047) | todo | 0 | T05.10 | 2026-11-01 |
 
 ## E06 · Tasks and boards: add, drag, move, drawer, General tasks, Due dates
 

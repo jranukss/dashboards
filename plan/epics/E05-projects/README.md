@@ -26,3 +26,4 @@ Projects appear on their own from the folders Claude works in, or are added by p
 | [T05.08](T05.08-delete-project.md) | Delete a project with Undo | T05.06 | agent | S | yes |
 | [T05.10](T05.10-leave-guard-back-and-commands.md) | The CLAUDE.md leave guard also stops browser Back and in-app navigation by code (CR05.05-03) | T05.05 | agent | M | yes |
 | [T05.11](T05.11-new-project-dialog-polish.md) | New project dialog: mono suggestion paths and a full-width Folder field at 360 px (BUG-043, BUG-044) | T05.03 | agent | S | yes |
+| [T05.12](T05.12-guard-new-claude-md.md) | A just-created CLAUDE.md (the template, not yet saved) is guarded like any unsaved edit (BUG-047) | T05.10 | agent | S | yes |

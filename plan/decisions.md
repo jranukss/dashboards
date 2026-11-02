@@ -266,3 +266,10 @@ Juan asked the main thread to run tickets non-stop. When code review and QA both
 - Decision: T10.01 AC 6. Optional `label` prop on the port's ClientNotes (default `client`); past weeks are named "‹client›, ‹week range›". ds.types.test omits `label` until the design system has it. TR-017 to the ux-designer, not sent.
 - Rejected: page-level wrapper regions (axe landmark-unique still sees duplicate names); a documented exception (only `/__ds` has one); deferring to T13.02 (the test would hide a real failing state meanwhile).
 - Expertise: frontend accessibility (ARIA region naming, axe), design-system boundaries.
+
+## 2026-11-01 · Bug triage: BUG-041, BUG-045, BUG-046, BUG-047; TR-018
+- Sources: `plan/bugs.md` (QA of T04.02, T06.08, T05.10), product/screens/project-context.md ("Unsaved changes and Juan leaves the tab or page" asks first), `src/features/claudeMd/ClaudeMdCard.tsx` on v1 (`onDirtyChange(changed)` vs caption `changed || creating`), this file 2026-11-01 item 4 (CR06.08-01 accepted), T06.03 code review CR06.03-01.
+- BUG-041 won't fix: gallery-only, same ruling as BUG-033. BUG-045 won't fix: already accepted; a fix would drive dnd-kit's autoscroller by hand in the drag layer, a risk to the drag hard requirement for a pointer no hand holds perfectly still. BUG-046 won't fix: not a human action, no edits lost.
+- BUG-047 raised to major and ticketed as T05.12 (agent, S, parallel): unsaved content the card labels "Unsaved changes" is dropped silently. Data loss is never minor.
+- CR06.03-01 recorded as TR-018 (ux-designer, not sent): the design system's grip Space order blocks keyboard drag with a move menu; the port already fixed it.
+- Expertise: frontend (React state, React Router blockers, dnd-kit autoscroll internals), quality (severity by user impact).
