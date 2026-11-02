@@ -12,6 +12,7 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 - [T12.02](epics/E12-settings-hooks/T12.02-hooks-spike.md) Spike: how Claude Code runs our hook on Windows · with Juan
 
 ## In progress (senior-engineer)
+- [T10.01](epics/E10-weekly-sync/T10.01-weekly-page-and-cycle.md) Weekly sync notes page and the week cycle · branch ticket/T10.01
 
 ## In code review (code-reviewer)
 - [T05.11](epics/E05-projects/T05.11-new-project-dialog-polish.md) New project dialog: mono suggestion paths and a full-width Folder field at 360 px (BUG-043, BUG-044) · branch ticket/T05.11
@@ -174,7 +175,7 @@ Questions and requests:
 
 | Ticket | Title | Status | Rounds | Depends on | Updated |
 | --- | --- | --- | --- | --- | --- |
-| [T10.01](epics/E10-weekly-sync/T10.01-weekly-page-and-cycle.md) | Weekly sync notes page and the week cycle | todo | 0 | T04.01, T02.05, T03.09 | 2026-10-19 |
+| [T10.01](epics/E10-weekly-sync/T10.01-weekly-page-and-cycle.md) | Weekly sync notes page and the week cycle | in-progress | 0 | T04.01, T02.05, T03.09 | 2026-10-19 |
 | [T10.02](epics/E10-weekly-sync/T10.02-assistant-backend.md) | The Weekly sync Assistant backend | todo | 0 | T10.01, T01.08 | 2026-10-19 |
 | [T10.03](epics/E10-weekly-sync/T10.03-assistant-chat-ui.md) | Assistant chat panel | todo | 0 | T10.02, T04.03 | 2026-10-19 |
 | [T10.04](epics/E10-weekly-sync/T10.04-notes-editing-clients-instructions.md) | Editing notes, the Clients dialog and Assistant instructions | todo | 0 | T10.01, T04.02, T04.03 | 2026-10-19 |
