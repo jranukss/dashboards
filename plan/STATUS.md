@@ -15,7 +15,6 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 - [T10.01](epics/E10-weekly-sync/T10.01-weekly-page-and-cycle.md) Weekly sync notes page and the week cycle · branch ticket/T10.01
 
 ## In code review (code-reviewer)
-- [T05.11](epics/E05-projects/T05.11-new-project-dialog-polish.md) New project dialog: mono suggestion paths and a full-width Folder field at 360 px (BUG-043, BUG-044) · branch ticket/T05.11
 
 
 ## In QA (qa-engineer)
@@ -23,6 +22,7 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 
 ## Waiting for Juan
 In review (approve, then the main thread merges `ticket/<id>` into `v1`):
+- [T05.11](epics/E05-projects/T05.11-new-project-dialog-polish.md) New project dialog: mono suggestion paths and a full-width Folder field at 360 px (BUG-043, BUG-044) · branch ticket/T05.11 · QA passed 2026-11-01
 
 Questions and requests:
 - Open questions: none (TQ-001 to TQ-004 answered; TQ-004 A on 2026-10-26).
@@ -122,7 +122,7 @@ Questions and requests:
 | [T05.08](epics/E05-projects/T05.08-delete-project.md) | Delete a project with Undo | todo | 0 | T05.06, T04.03 | 2026-10-19 |
 | [T05.09](epics/E05-projects/T05.09-data-folder-never-a-project.md) | The app's data folder is never a project, in any spelling, on every path (BUG-022) | done | 0 | T05.01 | 2026-10-26 |
 | [T05.10](epics/E05-projects/T05.10-leave-guard-back-and-commands.md) | The CLAUDE.md leave guard also stops browser Back and in-app navigation by code | in-code-review | 0 | T05.05 | 2026-11-01 |
-| [T05.11](epics/E05-projects/T05.11-new-project-dialog-polish.md) | New project dialog: mono suggestion paths and a full-width Folder field at 360 px (BUG-043, BUG-044) | in-qa | 0 | T05.03 | 2026-11-01 |
+| [T05.11](epics/E05-projects/T05.11-new-project-dialog-polish.md) | New project dialog: mono suggestion paths and a full-width Folder field at 360 px (BUG-043, BUG-044) | in-review | 0 | T05.03 | 2026-11-01 |
 
 ## E06 · Tasks and boards: add, drag, move, drawer, General tasks, Due dates
 
