@@ -26,6 +26,8 @@
  * - PUT  /api/projects/:id/claude-md  create the project's CLAUDE.md from `{text}`; never replaces one (T05.03)
  * - POST /api/conversations/:taskId/send  a message in a general task's conversation; 202, the reply comes as `replied` (server/routes/conversations.ts, T08.01)
  * - GET  /api/conversations/:taskId  the conversation rebuilt from its transcript, `{messages, transcriptMissing}`
+ * - POST /api/notebook/send       a message to the Weekly sync Assistant; 202, the notes and the reply arrive as store changes (server/routes/notebook.ts, T10.02)
+ * - POST /api/notebook/undo-filed  take a filed note back out, `{entryId}`
  *
  * The session follower (server/claude/follower.ts, T07.03) runs inside the app from startup, writing to the store.
  */
@@ -35,6 +37,8 @@ import { existsSync, promises as fs, readFileSync, readdirSync, realpathSync, st
 import type { Server } from 'node:http'
 import os from 'node:os'
 import path from 'node:path'
+import { createAssistant } from './notebook/assistant.ts'
+import type { Assistant } from './notebook/assistant.ts'
 import { createConversations } from './claude/conversation.ts'
 import type { Conversations } from './claude/conversation.ts'
 import { createFollower } from './claude/follower.ts'
@@ -53,6 +57,7 @@ import { createImporter } from './projects/import.ts'
 import type { Classify } from './projects/import.ts'
 import { appFolders } from './host/folders.ts'
 import { conversationRoutes } from './routes/conversations.ts'
+import { notebookRoutes } from './routes/notebook.ts'
 import { folderRoutes } from './routes/folders.ts'
 import { projectRoutes } from './routes/projects.ts'
 import { fileBackend } from './store/backend.ts'
@@ -552,6 +557,10 @@ export function createApp(config: AppConfig): App {
     return talk
   })
   talking.catch(() => {}) // `opened` reported why; the routes answer 500 from it
+  const assisting: Promise<Assistant> = opened.then((store) =>
+    createAssistant({ store, home: claudeHome(host).path, cwd: path.join(dataDir, 'notebooks', 'weekly-sync'), claude: () => ({ bin: claudeBin(hostEnv(config.env)).path, dataDir, env: childEnv(config.env) }) }),
+  )
+  assisting.catch(() => {}) // `opened` reported why; the routes answer 500 from it
   const machine = createMachine(dataDir, host)
 
   const routes: Route[] = [
@@ -604,6 +613,8 @@ export function createApp(config: AppConfig): App {
     ...projectRoutes(opened),
 
     ...conversationRoutes(talking),
+
+    ...notebookRoutes(assisting),
 
     {
       method: 'POST',

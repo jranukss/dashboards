@@ -77,6 +77,16 @@ describe('stub claude', () => {
     expect(json(run).result.endsWith(NEEDS_INPUT)).toBe(true)
   })
 
+  it('CC_CLAUDE_ARGS_LOG records the arguments and folder of every call (T10.02)', async () => {
+    const log = path.join(home, 'args.jsonl')
+    const env = { CC_CLAUDE_HOME: home, CC_CLAUDE_ARGS_LOG: log }
+    await stub(['-p', '--model', 'opus', '--session-id', id(7)], 'First', env)
+    await stub(['-p', '--resume', id(7)], 'Second', env)
+    const calls = readFileSync(log, 'utf8').trim().split('\n').map((l) => JSON.parse(l))
+    expect(calls.map((c) => c.args)).toEqual([['-p', '--model', 'opus', '--session-id', id(7)], ['-p', '--resume', id(7)]])
+    expect(path.resolve(calls[0].cwd).toLowerCase()).toBe(path.resolve(project).toLowerCase())
+  })
+
   it('#scenario:error fails with exit code 1 and an error result', async () => {
     const run = await stub(['-p', '--output-format', 'json', '--session-id', id(4)], '#scenario:error')
     expect(run.code).toBe(1)
