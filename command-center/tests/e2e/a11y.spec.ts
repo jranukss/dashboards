@@ -4,7 +4,7 @@ import { readyForAxe } from './ready-for-axe.ts'
 import { startFixtureServer } from '../fixture-server.ts'
 
 // Every page and the /__ds gallery, in light and dark, with no axe violations. Later tickets add their routes here.
-const routes = ['/__ds', '/']
+const routes = ['/__ds', '/', '/notebooks/weekly-sync']
 
 for (const route of routes) {
   for (const colorScheme of ['light', 'dark'] as const) {
@@ -131,5 +131,19 @@ test.describe('project board', () => {
         expect(results.violations).toEqual([])
       })
     }
+  }
+
+  // The notes and the Previous weeks disclosure with its oldest week open (only Hooli Old, a client no card above repeats: a client in two open weeks repeats its card's region name, a design-system gap left to T13.02).
+  for (const colorScheme of ['light', 'dark'] as const) {
+    test(`T10.01 a11y /notebooks/weekly-sync with notes in ${colorScheme} has no axe violations`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme })
+      await page.goto(`${run.url}/notebooks/weekly-sync`)
+      await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme)
+      await page.getByRole('button', { name: /^Previous weeks/ }).click()
+      await page.getByRole('button', { name: / · 1 note$/ }).click()
+      await expect(page.getByRole('region', { name: 'Hooli Old' })).toBeVisible()
+      const results = await new AxeBuilder({ page }).analyze()
+      expect(results.violations).toEqual([])
+    })
   }
 })
