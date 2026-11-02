@@ -19,14 +19,15 @@ export async function fetchState(): Promise<{ store: Store; rev: number }> {
   return res.json()
 }
 
-/** `connId` is the id this tab's event stream was given; the server finalizes a delete when that stream closes. */
-export async function postCommand(command: Command, connId?: string): Promise<CommandReply> {
+/** `keepalive` lets the request finish after the page is gone (a reload). `connId` is the id this tab's event stream was given; the server finalizes a delete when that stream closes. */
+export async function postCommand(command: Command, connId?: string, keepalive?: boolean): Promise<CommandReply> {
   let res: Response
   try {
     res = await fetch('/api/commands', {
       method: 'POST',
       headers: { 'content-type': 'application/json', ...(connId && { 'x-cc-conn': connId }) },
       body: JSON.stringify(command),
+      ...(keepalive && { keepalive }),
     })
   } catch {
     return { kind: 'unreachable' }
