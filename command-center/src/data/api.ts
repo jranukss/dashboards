@@ -3,7 +3,7 @@ import type { Command, CommandConflict, CommandResult } from '../../shared/comma
 import type { MachineReport } from '../../shared/machine.ts'
 import type { Store } from '../../shared/model.ts'
 import type { FolderReason } from './folderReasons.ts'
-import { isFolderReason } from './folderReasons.ts'
+import { FOLDER_REASON_TEXT, isFolderReason } from './folderReasons.ts'
 
 /** What `POST /api/commands` answered, or `unreachable` when nothing did. */
 export type CommandReply =
@@ -116,3 +116,17 @@ export const createClaudeMd = (projectId: string, text: string): Promise<ClaudeM
 
 /** Saves over the CLAUDE.md Juan opened, unless its mtime is no longer `expectMtime` (409 with `disk`). Never rejects. */
 export const overwriteClaudeMd = (projectId: string, text: string, expectMtime: number): Promise<ClaudeMdWrite> => putClaudeMd(projectId, { text, expectMtime })
+
+/** `POST /api/open {target: 'folder'}` (R-OS-23): shows the project's folder in the file manager. `error` is written for Juan. Never rejects. */
+export async function openProjectFolder(projectId: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  let res: Response
+  try {
+    res = await fetch('/api/open', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ target: 'folder', projectId }) })
+  } catch {
+    return { ok: false, error: "Command Center's server isn't reachable." }
+  }
+  if (res.ok) return { ok: true }
+  const body = await res.json().catch(() => undefined)
+  const reason = isFolderReason(body?.reason) ? FOLDER_REASON_TEXT[body.reason] : undefined
+  return { ok: false, error: reason ?? String(body?.error ?? `The server answered ${res.status}.`) }
+}

@@ -31,13 +31,13 @@ const CRLF = String.fromCharCode(13, 10)
 
 const project = (id: string, folder: string): Project => ({ id, name: id, color: 'cobalt', folder, createdAt: 1, rev: 1 })
 
-async function start(projects: Project[]) {
+async function start(projects: Project[], extraEnv: NodeJS.ProcessEnv = {}) {
   const dataDir = path.join(root, 'data')
   const store = await openStore(fileBackend(dataDir))
   store.apply((d) => void d.projects.push(...projects))
   await store.close()
   const holder = { port: 0 }
-  app = createApp({ dataDir, port: () => holder.port, env: { ...process.env, CC_CLAUDE_HOME: path.join(root, 'claude'), CC_CLAUDE_DESKTOP: path.join(root, 'no-desktop') } })
+  app = createApp({ dataDir, port: () => holder.port, env: { ...process.env, CC_CLAUDE_HOME: path.join(root, 'claude'), CC_CLAUDE_DESKTOP: path.join(root, 'no-desktop'), ...extraEnv } })
   server = createServer(app)
   await new Promise<void>((resolve) => server!.listen(0, '127.0.0.1', resolve))
   holder.port = (server.address() as AddressInfo).port
@@ -47,6 +47,10 @@ async function start(projects: Project[]) {
     return { status: res.status, body: await res.json() }
   }
   return Object.assign(get, {
+    open: async (body: unknown) => {
+      const res = await fetch(`${origin}/api/open`, { method: 'POST', headers: { origin, 'content-type': 'application/json' }, body: JSON.stringify(body) })
+      return { status: res.status, body: await res.json() }
+    },
     put: async (id: string, body: unknown) => {
       const res = await fetch(`${origin}/api/projects/${id}/claude-md`, { method: 'PUT', headers: { origin, 'content-type': 'application/json' }, body: JSON.stringify(body) })
       return { status: res.status, body: await res.json() }
@@ -199,5 +203,28 @@ describe('GET /api/projects/:id/claude-md reading problems', () => {
     writeFileSync(path.join(dir, 'CLAUDE.md'), 'a'.repeat(1_000_001))
     const api = await start([project('big', dir)])
     expect(await api('big')).toEqual({ status: 200, body: { exists: true, folderMissing: false, readError: "This CLAUDE.md is over 1 MB, too large to edit here." } })
+  })
+})
+
+describe("POST /api/open {target: 'folder'}", () => {
+  it('T05.06 hands the canonical project folder to the opener, whatever else the request says', async () => {
+    const dir = path.join(root, 'work', 'Opened')
+    mkdirSync(dir, { recursive: true })
+    const log = path.join(root, 'opener.log')
+    writeFileSync(log, '')
+    const api = await start([project('opened', dir)], { CC_OPENER_LOG: log })
+    expect(await api.open({ target: 'folder', projectId: 'opened', folder: path.join(root, 'elsewhere') })).toEqual({ status: 200, body: { ok: true } })
+    const lines = readFileSync(log, 'utf8').trim().split(String.fromCharCode(10)).map((l) => JSON.parse(l))
+    expect(lines.map((l) => l.target)).toEqual([dir])
+  })
+
+  it('T05.06 answers 404 for an unknown or missing project id and 422 for a folder that is gone, and opens nothing (negative)', async () => {
+    const log = path.join(root, 'opener.log')
+    writeFileSync(log, '')
+    const api = await start([project('gone', path.join(root, 'work', 'Gone'))], { CC_OPENER_LOG: log })
+    expect((await api.open({ target: 'folder', projectId: 'nobody' })).status).toBe(404)
+    expect((await api.open({ target: 'folder' })).status).toBe(404)
+    expect(await api.open({ target: 'folder', projectId: 'gone' })).toMatchObject({ status: 422, body: { reason: 'missing' } })
+    expect(readFileSync(log, 'utf8')).toBe('')
   })
 })

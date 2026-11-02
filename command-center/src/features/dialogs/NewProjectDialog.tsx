@@ -28,7 +28,7 @@ function folderName(folder: string): string {
 }
 
 /** The sentence under Folder for a finished check, or nothing when the folder can be a project. */
-function checkMessage(result: FolderCheck | undefined): string | undefined {
+export function checkMessage(result: FolderCheck | undefined): string | undefined {
   if (!result) return undefined
   if (!result.ok) return FOLDER_REASON_TEXT[result.reason]
   if (result.usedBy) return result.usedBy.archived ? `${result.usedBy.name} is archived. Unarchive it instead?` : `${result.usedBy.name} already uses this folder.`

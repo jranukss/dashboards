@@ -136,6 +136,22 @@ test.describe('project board', () => {
     }
   }
 
+  // The Context tab's Change folder form open, with a refusal showing under it.
+  for (const colorScheme of ['light', 'dark'] as const) {
+    test(`T05.06 a11y /projects/p-playground/context with the Change folder form open in ${colorScheme} has no axe violations`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme })
+      await page.goto(`${run.url}/projects/p-playground/context`)
+      await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme)
+      await page.getByRole('button', { name: 'Change folder' }).click()
+      await page.route('**/api/folders/check', (r) => r.fulfill({ json: { ok: false, reason: 'missing' } }))
+      await page.getByRole('textbox', { name: /New folder/ }).fill('C:/nope')
+      await page.getByRole('button', { name: 'Use this folder' }).click()
+      await expect(page.getByRole('alert').filter({ hasText: "That folder isn't on this machine" })).toBeVisible()
+      const results = await new AxeBuilder({ page }).analyze()
+      expect(results.violations).toEqual([])
+    })
+  }
+
   for (const route of ['/projects/p-playground', '/projects/p-acme']) {
     for (const colorScheme of ['light', 'dark'] as const) {
       test(`T05.02 a11y ${route} in ${colorScheme} has no axe violations`, async ({ page }) => {

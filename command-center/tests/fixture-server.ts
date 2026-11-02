@@ -41,5 +41,7 @@ export async function startFixtureServer(name: string, onPort?: number, env: Rec
     child.disconnect()
     await exited
   }
-  return { url, state, out: () => out, stop }
+  /** The file the opener appends what it would have opened to (CC_OPENER_LOG), as the script prints it. */
+  const openerLog = () => /Opener log \(CC_OPENER_LOG\)\s+(.+)/.exec(out)?.[1].trim() ?? ''
+  return { url, state, out: () => out, openerLog, stop }
 }

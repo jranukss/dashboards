@@ -4,7 +4,10 @@
  * `PUT` creates the file and never replaces one; with `expectMtime` it overwrites the file when it has not changed
  * on disk since it was read (T05.03, T05.05). Nothing here runs git.
  */
+import type { ServerResponse } from 'node:http'
 import { resolveFolder } from '../host/folders.ts'
+import { open } from '../host/opener.ts'
+import type { HostEnv } from '../host/paths.ts'
 import type { Route } from '../http/router.ts'
 import { send } from '../http/router.ts'
 import { CLAUDE_MD_MAX_BYTES, createClaudeMd, hasClaudeMd, overwriteClaudeMd, readClaudeMd } from '../projects/claudeMd.ts'
@@ -26,6 +29,20 @@ async function onDisk(folder: string): Promise<{ diskText: string; mtime: number
   } catch {
     return undefined
   }
+}
+
+/**
+ * `POST /api/open {target: 'folder', projectId}` (R-OS-23): shows the project's folder in the file manager. Only the
+ * canonical folder of a project in the store is ever passed to the opener, never a path the page sends.
+ */
+export async function openProjectFolder(opened: Promise<Store>, res: ServerResponse, projectId: unknown, host: HostEnv): Promise<void> {
+  const project = typeof projectId === 'string' ? (await opened).get().projects.find((p) => p.id === projectId) : undefined
+  if (!project) return send(res, 404, NOT_HERE)
+  const folder = await resolveFolder(project.folder)
+  if (!folder.ok) return send(res, 422, { error: "The project's folder can't be used.", reason: folder.reason })
+  const result = await open(folder.path, { host })
+  if (!result.ok) return send(res, 500, { error: result.reason })
+  return send(res, 200, { ok: true })
 }
 
 export function projectRoutes(opened: Promise<Store>): Route[] {
