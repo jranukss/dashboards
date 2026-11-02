@@ -159,10 +159,15 @@ for (const colorScheme of ['light', 'dark'] as const) {
 
 test('T05.08 Delete project waits while the CLAUDE.md editor has unsaved edits', async ({ page }) => {
   await page.goto(`${run.url}/projects/p-dashboards/context`)
-  await page.getByRole('textbox', { name: 'CLAUDE.md' }).fill('# Edited, not saved')
+  const editor = page.getByRole('textbox', { name: 'CLAUDE.md' })
+  await editor.fill('# Edited, not saved')
   const button = page.getByRole('button', { name: 'Delete project' })
   await expect(button).toBeDisabled()
   await expect(button).toHaveAttribute('title', 'Save or discard your changes on this page first.')
+  await button.click({ force: true })
+  await expect(page.getByRole('alertdialog')).toHaveCount(0)
+  await expect(editor).toHaveValue('# Edited, not saved')
+  expect((await run.state()).projects.some((p) => p.id === 'p-dashboards')).toBe(true)
   await page.getByRole('button', { name: 'Discard' }).click()
   await expect(button).toBeEnabled()
 })
@@ -171,7 +176,12 @@ test('T05.08 Delete project waits while a new CLAUDE.md has not been saved', asy
   await page.goto(`${run.url}/projects/p-playground/context`)
   await page.getByRole('button', { name: 'Create CLAUDE.md' }).click()
   await expect(page.getByRole('textbox', { name: 'CLAUDE.md' })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Delete project' })).toBeDisabled()
+  const button = page.getByRole('button', { name: 'Delete project' })
+  await expect(button).toBeDisabled()
+  await expect(button).toHaveAttribute('title', 'Save or discard your changes on this page first.')
+  await button.click({ force: true })
+  await expect(page.getByRole('alertdialog')).toHaveCount(0)
+  expect((await playground()).project).toBeDefined()
 })
 
 test('T05.08 Delete project waits while the Change folder form is open', async ({ page }) => {

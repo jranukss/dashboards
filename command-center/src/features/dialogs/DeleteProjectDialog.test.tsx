@@ -83,6 +83,12 @@ describe('T05.08 saving controls', () => {
     expect(sent).toEqual([{ type: 'project.delete', payload: { id: 'p-1' }, expect: { rev: 4 } }])
   })
 
+  it('T05.08 the server being unreachable wins over unsaved work for the title', () => {
+    canSave = false
+    render(page(true))
+    expect(screen.getByRole('button', { name: 'Delete project' })).toHaveAttribute('title', CANNOT_SAVE_REASON)
+  })
+
   it('T05.08 unsaved work disables Delete project with the same reason as Archive project and opens nothing', async () => {
     const user = userEvent.setup()
     render(page(true))
