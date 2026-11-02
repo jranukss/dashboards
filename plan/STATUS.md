@@ -23,7 +23,7 @@ Parallel-safe now (separate worktrees, no shared files; each keeps `--grep @drag
 - Lane A, task drawer: T08.02 → T07.04 → T07.05 → T07.09 (serial: they edit the drawer and the run server).
 - Lane B, project page: T05.08 (in QA) → T13.06 (Button, IconButton, Archive and Delete project).
 - Lane C, boards and new pages: T06.06 (in QA); T06.11 (DragBoard.tsx and drag.spec.ts only).
-- Lane D, Weekly page: T10.08 (ChatMessage, AssistantChat, ds.types.test) after T10.09 (in code review, cc.css only); rebase the second.
+- Lane D, Weekly page: T10.08 (ChatMessage, AssistantChat, ds.types.test) after T10.09 (in QA, cc.css only); rebase the second.
 - Lane E, spike script: T09.06 (tests/spikes/calendar.mjs only).
 - With Juan, any time he is present: T12.02; T09.07 once T09.06 merges; T05.04 after T05.08 merges (both touch the Context page).
 - So up to five agent tickets at once: T08.02, T06.11, T10.08, T09.06, plus T13.06 once T05.08 merges.
@@ -37,9 +37,9 @@ At risk:
 ## In progress (senior-engineer)
 
 ## In code review (code-reviewer)
-- [T10.09](epics/E10-weekly-sync/T10.09-long-words-wrap.md) Long unbroken words wrap inside note cards and chat messages
 
 ## In QA (qa-engineer)
+- [T10.09](epics/E10-weekly-sync/T10.09-long-words-wrap.md) Long unbroken words wrap inside note cards and chat messages
 - [T05.08](epics/E05-projects/T05.08-delete-project.md) Delete a project with Undo · branch ticket/T05.08
 - [T06.06](epics/E06-tasks-boards/T06.06-general-tasks-page.md) General tasks page · round 1
 
@@ -211,7 +211,7 @@ Questions and requests:
 | [T10.06](epics/E10-weekly-sync/T10.06-assistant-prompt-by-file.md) | Long Assistant instructions never break a message (system prompt by file) | done | 0 | T10.04 | 2026-11-02 |
 | [T10.07](epics/E10-weekly-sync/T10.07-assistant-crash-cleanup.md) | After a crash mid-call, no Assistant prompt file stays on disk and the unanswered message reads Not sent | done | 0 | T10.06 | 2026-11-02 |
 | [T10.08](epics/E10-weekly-sync/T10.08-receipt-undo-unreachable.md) | Assistant receipt Undo waits while the server is unreachable | todo | 0 | T10.03 | 2026-11-02 |
-| [T10.09](epics/E10-weekly-sync/T10.09-long-words-wrap.md) | Long unbroken words wrap inside note cards and chat messages | in-code-review | 0 | T10.03, T10.05 | 2026-11-02 |
+| [T10.09](epics/E10-weekly-sync/T10.09-long-words-wrap.md) | Long unbroken words wrap inside note cards and chat messages | in-qa | 0 | T10.03, T10.05 | 2026-11-02 |
 
 ## E11 · Command bar
 
