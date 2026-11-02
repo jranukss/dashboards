@@ -1,0 +1,157 @@
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import type { ReactNode } from 'react'
+import { MemoryRouter } from 'react-router'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { Command } from '../../../shared/commands.ts'
+import type { Project, Task } from '../../../shared/model.ts'
+import { CANNOT_SAVE_REASON } from '../../data/useCanSave.ts'
+import { UNSAVED_REASON } from '../archive/ArchiveProjectButton.tsx'
+import { DeleteProjectButton } from '../projectContext/DeleteProjectButton.tsx'
+import { activate, closeToast, toastStore } from '../toasts/useToast.ts'
+import { DeleteProjectDialog } from './DeleteProjectDialog.tsx'
+
+const project: Project = { id: 'p-1', name: 'Playground', color: 'cobalt', folder: 'C:\\work\\playground', createdAt: 1, rev: 4 }
+let tasks: Task[] = []
+
+let canSave = true
+const sent: Command[] = []
+vi.mock('../../data/useCanSave.ts', async (original) => ({ ...(await original<typeof import('../../data/useCanSave.ts')>()), useCanSave: () => canSave }))
+vi.mock('../../data/cache.ts', () => ({
+  useLane: (_scope: unknown, status: string) => tasks.filter((t) => t.status === status),
+  useConnection: () => 'connected',
+  cache: { project: () => project },
+}))
+vi.mock('../../data/commands.ts', () => ({
+  send: vi.fn(async (command: Command) => {
+    sent.push(command)
+    return { kind: 'ok', result: { changed: [], pendingDeleteId: 'pd-1' } }
+  }),
+}))
+
+const task = (fields: Partial<Task>): Task => ({ id: 't', title: 't', details: '', status: 'pending', priority: 'none', order: 1, createdAt: 1, updatedAt: 1, history: [], rev: 1, ...fields })
+const background = (id: string): Task => task({ id, status: 'progress', session: { kind: 'background', folder: 'f', prompt: 'p', startedAt: 1 } })
+
+beforeEach(() => {
+  canSave = true
+  sent.length = 0
+  tasks = []
+  toastStore.reset()
+})
+
+const dialog = (onClose = () => {}): ReactNode => (
+  <MemoryRouter>
+    <DeleteProjectDialog project={project} onClose={onClose} />
+  </MemoryRouter>
+)
+
+describe('T05.08 saving controls', () => {
+  const page = (unsaved?: boolean): ReactNode => (
+    <MemoryRouter>
+      <DeleteProjectButton project={project} unsaved={unsaved} />
+    </MemoryRouter>
+  )
+
+  it('T05.08 saving controls are disabled with the reason while the server is unreachable (AC 6)', async () => {
+    const user = userEvent.setup()
+    canSave = false
+    const view = render(page())
+    const button = screen.getByRole('button', { name: 'Delete project' })
+    expect(button).toBeDisabled()
+    expect(button).toHaveAttribute('title', CANNOT_SAVE_REASON)
+    await user.click(button)
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+
+    view.unmount()
+    render(dialog())
+    const confirm = screen.getByRole('button', { name: 'Delete project' })
+    expect(confirm).toBeDisabled()
+    expect(confirm).toHaveAttribute('title', CANNOT_SAVE_REASON)
+    await user.click(confirm)
+    expect(sent).toEqual([])
+  })
+
+  it('T05.08 works again when the server is back, without a reload (AC 6)', async () => {
+    const user = userEvent.setup()
+    canSave = false
+    const view = render(page())
+    canSave = true
+    view.rerender(page())
+    await user.click(screen.getByRole('button', { name: 'Delete project' }))
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument()
+    await user.click(screen.getAllByRole('button', { name: 'Delete project' })[1])
+    expect(sent).toEqual([{ type: 'project.delete', payload: { id: 'p-1' }, expect: { rev: 4 } }])
+  })
+
+  it('T05.08 the server being unreachable wins over unsaved work for the title', () => {
+    canSave = false
+    render(page(true))
+    expect(screen.getByRole('button', { name: 'Delete project' })).toHaveAttribute('title', CANNOT_SAVE_REASON)
+  })
+
+  it('T05.08 unsaved work disables Delete project with the same reason as Archive project and opens nothing', async () => {
+    const user = userEvent.setup()
+    render(page(true))
+    const button = screen.getByRole('button', { name: 'Delete project' })
+    expect(button).toBeDisabled()
+    expect(button).toHaveAttribute('title', UNSAVED_REASON)
+    await user.click(button)
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+  })
+})
+
+describe('T05.08 DeleteProjectDialog', () => {
+  it('names the task count, the folder staying, and focuses Cancel (AC 1)', () => {
+    tasks = ['a', 'b', 'c', 'd'].map((id) => task({ id })).concat(task({ id: 'e', status: 'done' }))
+    render(dialog())
+    const alert = screen.getByRole('alertdialog', { name: 'Delete Playground?' })
+    expect(alert).toHaveAccessibleDescription('Playground and its 5 tasks are removed from Command Center. The folder and its files stay on disk.')
+    expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus()
+    expect(sent).toEqual([])
+  })
+
+  it('adds the background runs line only when there are runs, and words one task and no tasks', () => {
+    tasks = [background('a'), background('b')]
+    const view = render(dialog())
+    expect(screen.getByRole('alertdialog')).toHaveAccessibleDescription('Playground and its 2 tasks are removed from Command Center. The folder and its files stay on disk. 2 background runs stop.')
+    tasks = [background('a')]
+    view.rerender(dialog())
+    expect(screen.getByRole('alertdialog')).toHaveAccessibleDescription('Playground and its 1 task is removed from Command Center. The folder and its files stay on disk. 1 background run stops.')
+    tasks = []
+    view.rerender(dialog())
+    expect(screen.getByRole('alertdialog')).toHaveAccessibleDescription('Playground is removed from Command Center. The folder and its files stay on disk.')
+  })
+
+  it('Cancel sends nothing (negative)', async () => {
+    const user = userEvent.setup()
+    const onClose = vi.fn()
+    render(dialog(onClose))
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(onClose).toHaveBeenCalled()
+    expect(sent).toEqual([])
+    expect(toastStore.getState().current).toBeNull()
+  })
+
+  it('confirming deletes expecting the rev; the toast offers Undo, which restores and does not finalize (AC 2)', async () => {
+    const user = userEvent.setup()
+    const onClose = vi.fn()
+    render(dialog(onClose))
+    await user.click(screen.getByRole('button', { name: 'Delete project' }))
+    expect(sent).toEqual([{ type: 'project.delete', payload: { id: 'p-1' }, expect: { rev: 4 } }])
+    expect(onClose).toHaveBeenCalled()
+    const shown = toastStore.getState().current!
+    expect(shown).toMatchObject({ text: 'Deleted Playground', action: { label: 'Undo' } })
+
+    activate(shown)
+    await vi.waitFor(() => expect(sent.at(-1)).toEqual({ type: 'project.undoDelete', payload: { id: 'pd-1' } }))
+    expect(sent.some((c) => c.type === 'pendingDelete.finalize')).toBe(false)
+  })
+
+  it('a toast that goes away without Undo makes the delete final (AC 3)', async () => {
+    const user = userEvent.setup()
+    render(dialog())
+    await user.click(screen.getByRole('button', { name: 'Delete project' }))
+    closeToast()
+    expect(sent.at(-1)).toEqual({ type: 'pendingDelete.finalize', payload: { id: 'pd-1' } })
+  })
+})

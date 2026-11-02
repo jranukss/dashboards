@@ -1,0 +1,55 @@
+import { useState } from 'react'
+import { useNavigate } from 'react-router'
+import type { Project } from '../../../shared/model.ts'
+import { useToday } from '../../app/today.ts'
+import { CANNOT_SAVE_REASON, useCanSave } from '../../data/useCanSave.ts'
+import { Button } from '../../ds/atoms/Button'
+import { Dialog } from '../../ds/organisms/Dialog'
+import { archiveFacts } from '../archive/archiveFacts.ts'
+import { useProjectTasks } from '../archive/useProjectTasks.ts'
+import { deleteProject } from '../projectContext/projectDelete.ts'
+
+/**
+ * The "Delete ‹project›?" alertdialog (product/screens/dialogs.md, flows/delete-project.md): says what is removed, with real
+ * counts, and that the folder stays. Focus starts on Cancel; nothing is removed until Delete project is pressed.
+ */
+export function DeleteProjectDialog({ project, onClose }: { project: Project; onClose: () => void }) {
+  const navigate = useNavigate()
+  const canSave = useCanSave()
+  const tasks = useProjectTasks(project.id)
+  const runs = archiveFacts(tasks, new Date(`${useToday()}T00:00:00`)).runs
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string>()
+
+  const removed = tasks.length === 0
+    ? `${project.name} is removed from Command Center.`
+    : `${project.name} and its ${tasks.length === 1 ? '1 task is' : `${tasks.length} tasks are`} removed from Command Center.`
+  const description = `${removed} The folder and its files stay on disk.${runs > 0 ? ` ${runs === 1 ? '1 background run stops.' : `${runs} background runs stop.`}` : ''}`
+
+  async function confirm() {
+    setBusy(true)
+    setError(undefined)
+    const reply = await deleteProject(project, navigate)
+    setBusy(false)
+    if (reply.kind === 'refused') setError(reply.error)
+    else if (reply.kind === 'unreachable') setError(CANNOT_SAVE_REASON)
+    else onClose()
+  }
+
+  return (
+    <Dialog
+      size="confirm"
+      role="alertdialog"
+      title={`Delete ${project.name}?`}
+      description={description}
+      error={error}
+      onClose={onClose}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>Cancel</Button>
+          <Button variant="danger" icon="trash" loading={busy} disabled={!canSave} title={canSave ? undefined : CANNOT_SAVE_REASON} onClick={() => void confirm()}>Delete project</Button>
+        </>
+      }
+    />
+  )
+}

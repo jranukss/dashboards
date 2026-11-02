@@ -247,6 +247,26 @@ describe('project.delete, undoDelete and finalize (AC 1, 2)', () => {
     expect(store.get().tasks).toEqual([])
   })
 
+  it('T05.08 delete, undo and finalize change no file in the project folder (AC 4)', async () => {
+    const folder = mkdtempSync(path.join(tmpdir(), 'cc-delete-'))
+    try {
+      writeFileSync(path.join(folder, 'CLAUDE.md'), 'Keep me\r\n')
+      mkdirSync(path.join(folder, 'src'))
+      writeFileSync(path.join(folder, 'src', 'a.ts'), 'export {}\n')
+      const listing = () => readdirSync(folder, { recursive: true, withFileTypes: true }).map((e) => `${e.parentPath}|${e.name}|${e.isFile() ? statSync(path.join(e.parentPath, e.name)).mtimeMs : 'dir'}`).sort()
+      const before = [listing(), readFileSync(path.join(folder, 'CLAUDE.md'), 'utf8')]
+      const { run, store } = await setup([project('p-play', { folder }), project('p-other', { folder: path.join(folder, 'other') })], [task('t-1')])
+      const undone = ok(run('project.delete', { id: 'p-play' }, { rev: 1 })).pendingDeleteId
+      ok(run('project.undoDelete', { id: undone }))
+      const final = ok(run('project.delete', { id: 'p-play' }, { rev: 2 })).pendingDeleteId
+      ok(run('pendingDelete.finalize', { id: final }))
+      expect(store.get().deletedFolders).toEqual([folder])
+      expect([listing(), readFileSync(path.join(folder, 'CLAUDE.md'), 'utf8')]).toEqual(before)
+    } finally {
+      rmSync(folder, { recursive: true, force: true })
+    }
+  })
+
   it('refuses Undo when another project took the folder, and keeps the pending row (negative)', async () => {
     const { run, store } = await setup()
     const { pendingDeleteId } = ok(run('project.delete', { id: 'p-play' }, { rev: 1 }))

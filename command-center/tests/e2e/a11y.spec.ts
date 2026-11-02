@@ -212,6 +212,18 @@ test.describe('project board', () => {
     })
   }
 
+  for (const colorScheme of ['light', 'dark'] as const) {
+    test(`T05.08 a11y the Delete project dialog in ${colorScheme} has no axe violations`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme })
+      await page.goto(`${run.url}/projects/p-playground/context`)
+      await page.getByRole('button', { name: 'Delete project' }).click()
+      await expect(page.getByRole('alertdialog', { name: 'Delete Playground?' })).toBeVisible()
+      const results = await new AxeBuilder({ page }).analyze()
+      expect(results.violations).toEqual([])
+      await page.keyboard.press('Escape')
+    })
+  }
+
   // The grip's Move menu open on a card (T06.03).
   for (const colorScheme of ['light', 'dark'] as const) {
     test(`T06.03 a11y /projects/p-playground with a Move menu open in ${colorScheme} has no axe violations`, async ({ page }) => {
