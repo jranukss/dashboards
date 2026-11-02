@@ -1,4 +1,5 @@
-import { dueGroup, relative } from '../../shared/dates.ts'
+import { dueGroup, duration, relative } from '../../shared/dates.ts'
+import type { LiveEntry } from '../../shared/live.ts'
 import type { Status, Task } from '../../shared/model.ts'
 import type { TaskCardProps } from '../ds/molecules/TaskCard'
 
@@ -28,4 +29,30 @@ export function boardSummary(counts: Record<Status, number>): string {
   if (counts.review) parts.push(`${counts.review} in review`)
   if (!counts.waiting) parts.push('nothing waiting on you')
   return parts.join(' · ')
+}
+
+/** What a card shows about Claude right now; `state` is also what decides when its dot pulses (useLiveChange). */
+export interface CardLive extends Pick<TaskCardProps, 'live' | 'liveTone' | 'question'> {
+  state: 'none' | 'working' | 'waiting'
+}
+
+const none: CardLive = { state: 'none' }
+
+/**
+ * The live line and question of a card (R-CL-22, product/components/molecules/TaskCard.md). The lane the store puts the task
+ * in decides whether the entry applies: a card Juan moved by hand while Claude works shows no dot. Archived
+ * projects raise nothing live (`quiet`, Q-039).
+ */
+export function cardLive(task: Task, entry: LiveEntry | undefined, now: number): CardLive {
+  const question = task.status === 'waiting' ? task.session?.question : undefined
+  if (!entry || entry.quiet) return question ? { state: 'none', question } : none
+  if (entry.replying) return { state: 'working', live: 'Claude is replying…', liveTone: 'progress' }
+  if (entry.state === 'working' && task.status === 'progress') {
+    return { state: 'working', live: `${entry.activity ?? 'Claude is working'} · ${duration(now - entry.startedAt, now)}`, liveTone: 'progress' }
+  }
+  if (entry.state === 'waiting' && task.status === 'waiting') {
+    const ago = duration(now - (task.session?.askedAt ?? entry.lastActivityAt), now)
+    return { state: 'waiting', live: ago === 'now' ? 'Asked just now' : /\d (min|h)$/.test(ago) ? `Asked ${ago} ago` : `Asked ${ago}`, liveTone: 'waiting', ...(question && { question }) }
+  }
+  return question ? { state: 'none', question } : none
 }
