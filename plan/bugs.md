@@ -551,3 +551,12 @@ Format:
 - Evidence: command-center/test-results/qa/T05.07/10-archive-waits-light.png (worktree dashboards-wt/T05.07)
 - Suggested severity: minor (app-wide pattern, fix once for all disabled-with-reason controls).
 - Triage (tech lead, 2026-11-02): ticketed as T13.06 (Button/IconButton `disabledReason`: `aria-disabled`, focusable, described; Archive and Delete project first) and T13.07 (every other call site); T13.02 gains AC 7 and depends on T13.07. Not folded into T13.02 alone: 28 files and a component contract change are too much for one sweep ticket. Assumed A pending TQ-005; TR-024 to the ux-designer, not sent.
+
+### BUG-060 · Due dates: an opened "No due date" with no tasks shows an empty expanded control
+- Found on: T06.07 (QA round 1; same as CR06.07-01)
+- Steps: 1. `npm run dev:fixtures -- --port N --store default`, open `/due`. 2. Press the "No due date" disclosure (aria-expanded=true). 3. Set Show to "Acme Portal" (a project with no open tasks).
+- Expected: some sign that the list is empty, for example a dashed line "Every open task has a date." (spec is silent).
+- Actual: the disclosure stays expanded with count 0 and nothing below it, so it looks broken. The count "0 open tasks" is the only hint.
+- Evidence: command-center/test-results/qa/T06.07/16-acme-none-open-light.png (worktree dashboards-wt/T06.07)
+- Suggested severity: cosmetic (needs a product-owner wording decision)
+- Status: open
