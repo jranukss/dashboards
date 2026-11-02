@@ -1,6 +1,6 @@
 # Status
 
-2026-11-02 · 114 tickets in 13 epics · todo 28 · in-progress 2 · in-code-review 1 · in-qa 0 · in-review 0 · blocked 0 · done 83 · open bugs 0
+2026-11-02 · 114 tickets in 13 epics · todo 28 · in-progress 1 · in-code-review 2 · in-qa 0 · in-review 0 · blocked 0 · done 83 · open bugs 0
 
 Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done. Rules in `README.md`. The ticket files are the source of truth; rebuild this file from their `status:` lines when they disagree. **Only the tech lead edits the header, Next up and Bugs; other roles change only their own ticket's lines** (README, "STATUS.md has one writer for counts").
 
@@ -19,7 +19,7 @@ Waiting only on a ticket in the pipeline: T13.06 (needs T05.08), T07.09 (needs T
 Parallel-safe now (separate worktrees, no shared files; each keeps `--grep @drag` green): one ticket from each lane at a time.
 - Lane A, task drawer: T08.02 → T07.04 (serial: both edit the task drawer).
 - Lane B, project page: T05.08 (in progress) → T13.06 (Button, IconButton, Archive and Delete project).
-- Lane C, new pages: T06.06 (code review), T06.07 (in progress).
+- Lane C, new pages: T06.06 and T06.07 (both in code review).
 - Lane D, Weekly page: T10.08 (ChatMessage, AssistantChat, ds.types.test) and T10.09 (cc.css only) may run together; a cc.css conflict is unlikely but rebase the second.
 - With Juan, any time he is present: T09.03 and T12.02 (spikes, no shared app code); T05.04 after T05.08 merges (both touch the Context page).
 - So up to four agent tickets at once: T08.02, T10.08, T10.09, plus T13.06 once T05.08 merges.
@@ -31,17 +31,15 @@ At risk:
 
 ## In progress (senior-engineer)
 - [T05.08](epics/E05-projects/T05.08-delete-project.md) Delete a project with Undo · branch ticket/T05.08
-- [T06.07](epics/E06-tasks-boards/T06.07-due-dates-page.md) Due dates page · branch ticket/T06.07
 
 ## In code review (code-reviewer)
-- [T06.07](epics/E06-tasks-boards/T06.07-due-dates-page.md) Due dates page
 - [T06.06](epics/E06-tasks-boards/T06.06-general-tasks-page.md) General tasks page · branch ticket/T06.06
+- [T06.07](epics/E06-tasks-boards/T06.07-due-dates-page.md) Due dates page · branch ticket/T06.07
 
 ## In QA (qa-engineer)
 
 ## Waiting for Juan
 In review (approve, then the main thread merges `ticket/<id>` into `v1`):
-- None.
 
 Questions and requests:
 - Open questions: TQ-005 (non-blocking: how a disabled button gives its reason to keyboard and screen-reader users; planned as A in T13.06, T13.07). TQ-001 to TQ-004 answered.
