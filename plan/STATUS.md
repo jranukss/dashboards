@@ -6,7 +6,6 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 
 ## Next up (dependencies all done)
 - [T06.10](epics/E06-tasks-boards/T06.10-drawer-flush-pending-due.md) Task drawer keeps a Due change made just before closing (BUG-050, BUG-051) · run before T06.05 (same file)
-- [T06.09](epics/E06-tasks-boards/T06.09-drag-tests-sync-points.md) Drag tests wait on the board, not the clock (autoscroll drops) · parallel (tests only)
 - [T07.04](epics/E07-claude-sessions/T07.04-start-in-claude-desktop.md) Start in Claude (desktop app), with launch pending and Try again
 - [T10.03](epics/E10-weekly-sync/T10.03-assistant-chat-ui.md) Assistant chat panel
 - [T08.02](epics/E08-general-conversations/T08.02-general-drawer-chat.md) Drawer chat for general tasks
@@ -142,7 +141,7 @@ Questions and requests:
 | [T06.06](epics/E06-tasks-boards/T06.06-general-tasks-page.md) | General tasks page | todo | 0 | T06.02, T06.04, T04.03 | 2026-10-26 |
 | [T06.07](epics/E06-tasks-boards/T06.07-due-dates-page.md) | Due dates page | todo | 0 | T06.04, T02.07 | 2026-10-19 |
 | [T06.08](epics/E06-tasks-boards/T06.08-vertical-autoscroll.md) | Autoscroll while dragging: page scrolls up and down; narrow edge bands (BUG-042) | done | 0 | T06.02 | 2026-11-01 |
-| [T06.09](epics/E06-tasks-boards/T06.09-drag-tests-sync-points.md) | Drag tests wait on the board, not the clock (autoscroll drops) | todo | 0 | T06.08 | 2026-11-01 |
+| [T06.09](epics/E06-tasks-boards/T06.09-drag-tests-sync-points.md) | Drag tests wait on the board, not the clock (autoscroll drops) | in-code-review | 0 | T06.08 | 2026-11-02 |
 | [T06.10](epics/E06-tasks-boards/T06.10-drawer-flush-pending-due.md) | Task drawer keeps a Due change made just before closing (BUG-050, BUG-051) | todo | 0 | T06.04 | 2026-11-01 |
 
 ## E07 · Claude sessions: start, follow, respond (the core)
