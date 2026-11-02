@@ -206,6 +206,54 @@ describe('T05.05 ProjectContext', () => {
     expect(during.defaultPrevented).toBe(true)
   })
 
+  it('T05.12 a just-created CLAUDE.md asks before leaving by link and by Back (AC 1, AC 3, AC 5, AC 6)', async () => {
+    file = { exists: false }
+    const user = open('/projects/p-1/context', ['/projects/p-1', '/projects/p-1/context'])
+    await screen.findByRole('button', { name: 'Create CLAUDE.md' })
+    const never = new Event('beforeunload', { cancelable: true })
+    window.dispatchEvent(never)
+    expect(never.defaultPrevented).toBe(false)
+    await user.click(screen.getByRole('button', { name: 'Create CLAUDE.md' }))
+    const box = await editor()
+    const template = (box as HTMLTextAreaElement).value
+    const unload = new Event('beforeunload', { cancelable: true })
+    window.dispatchEvent(unload)
+    expect(unload.defaultPrevented).toBe(true)
+    clickLink(boardTab())
+    const dialog = await screen.findByRole('alertdialog', { name: 'Discard changes to CLAUDE.md?' })
+    expect(where()).toBe('/projects/p-1/context')
+    await user.click(within(dialog).getByRole('button', { name: 'Keep editing' }))
+    expect(screen.getByRole('textbox', { name: 'CLAUDE.md' })).toHaveValue(template)
+    await act(() => router.navigate(-1))
+    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Discard' }))
+    expect(await screen.findByText('The board')).toBeInTheDocument()
+    expect(puts).toEqual([])
+  })
+
+  it('T05.12 a saved new CLAUDE.md leaves without a question (AC 5, negative)', async () => {
+    file = { exists: false }
+    const user = open()
+    await user.click(await screen.findByRole('button', { name: 'Create CLAUDE.md' }))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(puts).toHaveLength(1))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled())
+    clickLink(boardTab())
+    expect(await screen.findByText('The board')).toBeInTheDocument()
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+  })
+
+  it('T05.12 card Discard while creating asks nothing and focuses Create CLAUDE.md (AC 4)', async () => {
+    file = { exists: false }
+    const user = open()
+    await user.click(await screen.findByRole('button', { name: 'Create CLAUDE.md' }))
+    await user.click(await screen.findByRole('button', { name: 'Discard' }))
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    expect(await screen.findByRole('button', { name: 'Create CLAUDE.md' })).toHaveFocus()
+    clickLink(boardTab())
+    expect(await screen.findByText('The board')).toBeInTheDocument()
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+  })
+
   it('the header link updates after the first save without a reload or a window focus (AC 8)', async () => {
     file = { exists: false }
     const user = open()
