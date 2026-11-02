@@ -78,7 +78,7 @@ describe('WeeklySync', () => {
     const week = screen.getByRole('button', { name: 'Wed, Oct 7 – Tue, Oct 13 · 1 note' })
     expect(week).toHaveAttribute('aria-expanded', 'false')
     fireEvent.click(week)
-    expect(within(screen.getByRole('region', { name: 'Hooli Old' })).getByText('Account closed.')).toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'Hooli Old, Wed, Oct 7 – Tue, Oct 13' })).getByText('Account closed.')).toBeInTheDocument()
   })
 
   it('says No clients yet when the list is empty (AC 5)', async () => {
