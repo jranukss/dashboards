@@ -4,7 +4,7 @@ import { readyForAxe } from './ready-for-axe.ts'
 import { startFixtureServer } from '../fixture-server.ts'
 
 // Every page and the /__ds gallery, in light and dark, with no axe violations. Later tickets add their routes here.
-const routes = ['/__ds', '/', '/notebooks/weekly-sync']
+const routes = ['/__ds', '/', '/notebooks/weekly-sync', '/general']
 
 for (const route of routes) {
   for (const colorScheme of ['light', 'dark'] as const) {
