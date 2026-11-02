@@ -97,3 +97,24 @@ test('T06.06 no Start in Claude, and no Waiting or In review lanes', async ({ pa
   await expect(page.locator('.cc-task__project')).toHaveCount(0)
   await expect(page.locator('.cc-task__actions')).toHaveCount(0)
 })
+
+test('T06.06 the Pending Add row is named Add task to General tasks and reads Add task', async ({ page }) => {
+  await open('default', page)
+  const pending = lane(page, /^Pending/)
+  await expect(card(pending, KEVIN)).toBeVisible()
+  const row = pending.getByRole('button', { name: 'Add task to General tasks', exact: true })
+  await expect(row).toBeVisible()
+  await expect(row).toHaveText('Add task')
+  await expect(row).toHaveClass(/cc-lane__add/)
+  // The only other Add task is the header's, outside the board.
+  await expect(page.locator('.cc-board').getByRole('button', { name: /^Add task/ })).toHaveCount(1)
+})
+
+test('T06.06 a general task with a conversation shows no Claude tag and no Open conversation yet', async ({ page }) => {
+  await open('default', page)
+  const steven = card(lane(page, /^In progress/), 'Help Steven understand the Agent SDK')
+  await expect(steven).toBeVisible()
+  await expect(steven.getByText('Claude', { exact: true })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /Open conversation/ })).toHaveCount(0)
+  await expect(page.getByRole('alert')).toHaveCount(0)
+})

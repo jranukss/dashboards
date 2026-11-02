@@ -106,3 +106,10 @@ it('T06.06 saving controls work again when the server is back, without a reload'
   await user.click(screen.getByRole('button', { name: 'Move Call Kevin' }))
   expect(await screen.findByRole('menuitem', { name: 'Done' })).toBeEnabled()
 })
+
+it('T06.06 the Pending Add row is named Add task to General tasks and reads Add task', async () => {
+  await open(makeStore([], [task({ id: 'g1', title: 'Call Kevin' })]))
+  const row = screen.getByRole('button', { name: 'Add task to General tasks' })
+  expect(row).toHaveTextContent(/^Add task$/)
+  expect(row).toHaveClass('cc-lane__add')
+})
