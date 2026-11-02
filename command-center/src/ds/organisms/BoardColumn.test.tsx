@@ -112,6 +112,13 @@ test('T03.17 BoardColumn shows its count again once loaded', () => {
   expect(screen.getByRole('region', { name: 'Pending, 3 tasks' })).toBeInTheDocument()
 })
 
+test('T05.07 BoardColumn loading has no Add task row, and shows it once loaded (BUG-039)', () => {
+  const { rerender } = render(<BoardColumn status="pending" loading addable onAdd={() => {}} />)
+  expect(screen.queryByRole('button', { name: 'Add task' })).toBeNull()
+  rerender(<BoardColumn status="pending" addable onAdd={() => {}} />)
+  expect(screen.getByRole('button', { name: 'Add task' })).toBeInTheDocument()
+})
+
 test('T03.08 BoardColumn unknown status falls back to Pending', () => {
   render(<BoardColumn status={'nope' as never} />)
   expect(screen.getByRole('region', { name: 'Pending, 0 tasks' })).toBeInTheDocument()
