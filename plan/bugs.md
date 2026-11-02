@@ -540,3 +540,11 @@ Format:
 - Actual: the receipt text runs past the right edge of the panel, and the message log gets a horizontal scroll (log scrollWidth > clientWidth). With ordinary text there is no overflow at 360 px (document scrollWidth 360). The page-level overflow at 360 px in that run came from the note itself (BUG-057).
 - Evidence: command-center/test-results/qa/T10.03/07-long-several-light.png (worktree dashboards-wt/T10.03)
 - Suggested severity: minor (needs one very long word; fix in the ChatMessage receipt/bubble CSS, same family as BUG-057).
+
+### BUG-059 · Disabled-with-reason buttons give the reason only through `title`
+- Found on: T05.07 (QA round 1; code review CR05.07-04)
+- Steps: `npm run dev:fixtures -- --port N --store default`; open `/projects/p-dashboards/context`, click in the CLAUDE.md editor and type; try to Tab to Archive project (header or card).
+- Expected: keyboard and screen-reader users can find out why the button is unavailable (focusable with `aria-disabled` plus `aria-describedby`, or visible helper text).
+- Actual: the button is `disabled`, so it is not in the Tab order and has no `aria-describedby`; the reason ("Save or discard your changes on this page first.") shows only as a mouse tooltip. Same pattern for CANNOT_SAVE_REASON on every saving control.
+- Evidence: command-center/test-results/qa/T05.07/10-archive-waits-light.png (worktree dashboards-wt/T05.07)
+- Suggested severity: minor (app-wide pattern, fix once for all disabled-with-reason controls).
