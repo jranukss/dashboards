@@ -16,13 +16,13 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 ## In code review (code-reviewer)
 - [T05.11](epics/E05-projects/T05.11-new-project-dialog-polish.md) New project dialog: mono suggestion paths and a full-width Folder field at 360 px (BUG-043, BUG-044) · branch ticket/T05.11
 
-
 ## In QA (qa-engineer)
 - [T06.01](epics/E06-tasks-boards/T06.01-add-task-dialog.md) Add task dialog · branch ticket/T06.01
 - [T06.03](epics/E06-tasks-boards/T06.03-grip-move-menu.md) Move menu on the card grip · branch ticket/T06.03
 
 ## Waiting for Juan
 In review (approve, then the main thread merges `ticket/<id>` into `v1`):
+- [T06.01](epics/E06-tasks-boards/T06.01-add-task-dialog.md) Add task dialog · branch ticket/T06.01 · QA passed
 
 Questions and requests:
 - Open questions: none (TQ-001 to TQ-004 answered; TQ-004 A on 2026-10-26).
@@ -128,7 +128,7 @@ Questions and requests:
 
 | Ticket | Title | Status | Rounds | Depends on | Updated |
 | --- | --- | --- | --- | --- | --- |
-| [T06.01](epics/E06-tasks-boards/T06.01-add-task-dialog.md) | Add task dialog | in-qa | 0 | T05.02, T04.02, T04.03 | 2026-11-01 |
+| [T06.01](epics/E06-tasks-boards/T06.01-add-task-dialog.md) | Add task dialog | in-review | 0 | T05.02, T04.02, T04.03 | 2026-11-01 |
 | [T06.02](epics/E06-tasks-boards/T06.02-drag-layer.md) | Drag and drop on boards (hard requirement) | done | 1 | T05.02, T02.04, T03.12, T04.03 | 2026-11-01 |
 | [T06.03](epics/E06-tasks-boards/T06.03-grip-move-menu.md) | Move menu on the card grip | in-qa | 0 | T06.02, T04.03 | 2026-11-01 |
 | [T06.04](epics/E06-tasks-boards/T06.04-task-drawer-shell.md) | Task drawer: header, title, details and fields | todo | 0 | T06.01, T04.03 | 2026-10-26 |
