@@ -3,6 +3,7 @@ import { createBrowserRouter, createRoutesFromElements, Route } from 'react-rout
 import { Placeholder } from '../pages/Placeholder.tsx'
 import { ProjectBoard } from '../pages/ProjectBoard.tsx'
 import { ProjectContext } from '../pages/ProjectContext.tsx'
+import { WeeklySync } from '../pages/WeeklySync.tsx'
 import { AppLayout } from './AppLayout.tsx'
 
 // The design system gallery is dev only (its AppShell specimens are frames of the same route, ?shell=): in a build `import.meta.env.DEV` is false, so Vite drops it.
@@ -19,7 +20,7 @@ export const createAppRouter = () =>
           <Route path="projects/:id/context" element={<ProjectContext />} />
           <Route path="general" element={<Placeholder title="General tasks" epic="E06" addTask={{ projectId: null }} />} />
           <Route path="due" element={<Placeholder title="Due dates" epic="E06" addTask={{}} />} />
-          <Route path="notebooks/weekly-sync" element={<Placeholder title="Weekly sync notes" epic="E10" />} />
+          <Route path="notebooks/weekly-sync" element={<WeeklySync />} />
           <Route path="settings" element={<Placeholder title="Settings" epic="E12" />} />
           <Route path="*" element={<Placeholder title="Page not found" note="There is nothing at this address." />} />
         </Route>

@@ -67,3 +67,15 @@ test('T03.09 ClientNotes keeps a long note whole and takes a custom empty text',
   rerender(<ClientNotes client="Acme" notes={[]} emptyText="No notes yet." />)
   expect(screen.getByText('No notes yet.')).toBeInTheDocument()
 })
+
+test('T10.01 ClientNotes label names the section and leaves the heading as the client (TR-017)', () => {
+  render(
+    <>
+      <ClientNotes client="Acme" notes={[{ text: 'Now' }]} />
+      <ClientNotes client="Acme" label="Acme, Wed, Oct 7 – Tue, Oct 13" notes={[{ text: 'Then' }]} />
+    </>,
+  )
+  expect(screen.getByRole('region', { name: 'Acme' })).toBeInTheDocument()
+  const past = screen.getByRole('region', { name: 'Acme, Wed, Oct 7 – Tue, Oct 13' })
+  expect(within(past).getByRole('heading', { name: 'Acme' })).toBeInTheDocument()
+})

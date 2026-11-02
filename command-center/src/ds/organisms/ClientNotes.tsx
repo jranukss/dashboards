@@ -4,6 +4,8 @@ import { IconButton } from '../atoms/IconButton'
 
 export interface ClientNotesProps {
   client: string
+  /** The section's accessible name, when the client name alone repeats on the page (a past week). Defaults to `client`; the heading is unchanged. */
+  label?: string
   notes: Array<{ text: string; date?: string; onEdit?: () => void }>
   /** The note shown as `editor` instead of text. */
   editingIndex?: number
@@ -14,9 +16,9 @@ export interface ClientNotesProps {
 }
 
 /** One client's notes for the week as plain bullets with their dates. Edit shows on hover, on keyboard focus and always on touch. */
-export function ClientNotes({ client, notes, editingIndex, editor, emptyText = 'Nothing this week.', readOnly, className }: ClientNotesProps) {
+export function ClientNotes({ client, label, notes, editingIndex, editor, emptyText = 'Nothing this week.', readOnly, className }: ClientNotesProps) {
   return (
-    <section className={cx('cc-card', 'cc-notes', className)} aria-label={client}>
+    <section className={cx('cc-card', 'cc-notes', className)} aria-label={label ?? client}>
       <div className="cc-notes__head">
         <h3 className="cc-notes__name heading">{client}</h3>
         {notes.length ? (

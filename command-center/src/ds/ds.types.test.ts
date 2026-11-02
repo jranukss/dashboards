@@ -106,7 +106,8 @@ same<Same<AttentionPanelProps, DS.AttentionPanelProps>>()
 same<Same<ClaudeWorkingItem, DS.ClaudeWorkingItem>>()
 same<Same<ClaudeWorkingPanelProps, DS.ClaudeWorkingPanelProps>>()
 same<Same<ChatPanelProps, DS.ChatPanelProps>>()
-same<Same<ClientNotesProps, DS.ClientNotesProps>>()
+// TR-017: ClientNotes gained `label` (T10.01) before design/system index.d.ts has it; drop the Omit once it does.
+same<Same<Omit<ClientNotesProps, 'label'>, DS.ClientNotesProps>>()
 
 const samples = {
   icon: { name: 'alert', size: 12, strokeWidth: 1.5, label: 'Overdue', className: 'x' } satisfies DS.IconProps,

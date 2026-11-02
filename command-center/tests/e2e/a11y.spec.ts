@@ -4,7 +4,7 @@ import { readyForAxe } from './ready-for-axe.ts'
 import { startFixtureServer } from '../fixture-server.ts'
 
 // Every page and the /__ds gallery, in light and dark, with no axe violations. Later tickets add their routes here.
-const routes = ['/__ds', '/']
+const routes = ['/__ds', '/', '/notebooks/weekly-sync']
 
 for (const route of routes) {
   for (const colorScheme of ['light', 'dark'] as const) {
@@ -160,6 +160,21 @@ test.describe('project board', () => {
       await page.getByRole('button', { name: 'Move Fix login copy' }).click()
       await expect(page.getByRole('menu')).toBeVisible()
       await page.screenshot({ path: `test-results/shots/T06.03-move-menu-${colorScheme}.png` })
+      const results = await new AxeBuilder({ page }).analyze()
+      expect(results.violations).toEqual([])
+    })
+  }
+
+  // The notes, and a past week that repeats clients of this week: each ClientNotes region has its own name (AC 6), with no axe rule disabled.
+  for (const colorScheme of ['light', 'dark'] as const) {
+    test(`T10.01 a11y /notebooks/weekly-sync with notes in ${colorScheme} has no axe violations`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme })
+      await page.goto(`${run.url}/notebooks/weekly-sync`)
+      await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme)
+      await page.getByRole('button', { name: /^Previous weeks/ }).click()
+      await page.getByRole('button', { name: / · 2 notes$/ }).click()
+      await expect(page.getByRole('region', { name: /^Initech, \w{3}, \w{3} \d+ – \w{3}, \w{3} \d+$/ })).toBeVisible()
+      await expect(page.getByRole('region', { name: 'Initech', exact: true })).toBeVisible()
       const results = await new AxeBuilder({ page }).analyze()
       expect(results.violations).toEqual([])
     })
