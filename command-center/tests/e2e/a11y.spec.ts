@@ -167,6 +167,23 @@ test.describe('project board', () => {
     }
   }
 
+  // Due dates with the groups, the No due date disclosure open, and at 360 px (T06.07).
+  for (const colorScheme of ['light', 'dark'] as const) {
+    for (const width of [1280, 360]) {
+      test(`T06.07 a11y /due at ${width} px in ${colorScheme} has no axe violations`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 800 })
+        await page.emulateMedia({ colorScheme })
+        await page.goto(`${run.url}/due`)
+        await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme)
+        await expect(page.getByRole('region', { name: /^Overdue/ }).getByRole('button', { name: /Renew the staging certificate/ })).toBeVisible()
+        await page.getByRole('button', { name: /^No due date/ }).click()
+        await expect(page.getByRole('button', { name: /^No date .*Give Kevin feedback/ })).toBeVisible()
+        const results = await new AxeBuilder({ page }).analyze()
+        expect(results.violations).toEqual([])
+      })
+    }
+  }
+
   // The archived project's board and Context tab (T05.07), and the Archive dialog open on a live one.
   for (const route of ['/projects/p-oldsite', '/projects/p-oldsite/context']) {
     for (const colorScheme of ['light', 'dark'] as const) {

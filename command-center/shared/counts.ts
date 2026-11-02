@@ -17,10 +17,16 @@ const PRIORITY_RANK: Readonly<Record<Priority, number>> = { high: 0, medium: 1, 
 
 const byTitle = (a: Task, b: Task) => a.title.localeCompare(b.title, undefined, { sensitivity: 'base' })
 
-const activeProjectIds = (store: Store) => new Set(store.projects.filter((p) => p.closedAt === undefined).map((p) => p.id))
+/** What the selectors read: the projects (to tell active from archived) and the tasks. */
+export interface Tasks {
+  projects: readonly Project[]
+  tasks: readonly Task[]
+}
+
+const activeProjectIds = (store: Tasks) => new Set(store.projects.filter((p) => p.closedAt === undefined).map((p) => p.id))
 
 /** Tasks in the scope, leaving out archived (and unknown) projects. A named project is returned even while archived, for its own board. */
-function scopeTasks(store: Store, scope: Scope): Task[] {
+function scopeTasks(store: Tasks, scope: Scope): Task[] {
   if (scope === 'general') return store.tasks.filter((t) => t.projectId === undefined)
   if (scope === 'all') {
     const active = activeProjectIds(store)
@@ -60,7 +66,7 @@ export function statusCounts(store: Store, scope: Scope, now = Date.now()): Reco
 /** Questions for Juan: Waiting for you tasks in active projects (the Home header, panel and tile). */
 export const waitingCount = (store: Store) => statusCounts(store, 'all').waiting
 
-const openTasks = (store: Store, scope: Scope) => scopeTasks(store, scope).filter((t) => t.status !== 'done')
+const openTasks = (store: Tasks, scope: Scope) => scopeTasks(store, scope).filter((t) => t.status !== 'done')
 
 /** Sidebar Due dates badge (Q-010): open tasks due today or overdue; `overdue` when any is late. */
 export function dueBadge(store: Store, today: Date): { count: number; overdue: boolean } {
@@ -79,7 +85,7 @@ const byDue = (a: Task, b: Task) =>
   (a.due ?? '').localeCompare(b.due ?? '') || PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority] || byTitle(a, b)
 
 /** Due dates page: open tasks by group, each sorted by date, priority (High to None), then title. `none` holds tasks without a date. */
-export function dueGroups(store: Store, filter: Scope, today: Date): Record<DueGroup | 'none', Task[]> {
+export function dueGroups(store: Tasks, filter: Scope, today: Date): Record<DueGroup | 'none', Task[]> {
   const groups: Record<DueGroup | 'none', Task[]> = { overdue: [], today: [], tomorrow: [], next7: [], later: [], none: [] }
   const tasks = filter === 'all' || filter === 'general' ? openTasks(store, filter) : openTasks(store, 'all').filter((t) => t.projectId === filter.projectId)
   for (const t of tasks) groups[t.due === undefined ? 'none' : dueGroup(t.due, today)].push(t)
