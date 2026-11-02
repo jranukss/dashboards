@@ -127,6 +127,7 @@ export async function openProjectFolder(projectId: string): Promise<{ ok: true }
   }
   if (res.ok) return { ok: true }
   const body = await res.json().catch(() => undefined)
-  const reason = isFolderReason(body?.reason) ? FOLDER_REASON_TEXT[body.reason] : undefined
+  const code: unknown = body?.reason
+  const reason = isFolderReason(code) ? FOLDER_REASON_TEXT[code] : undefined
   return { ok: false, error: reason ?? String(body?.error ?? `The server answered ${res.status}.`) }
 }

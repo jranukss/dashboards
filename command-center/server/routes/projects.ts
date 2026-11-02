@@ -35,7 +35,7 @@ async function onDisk(folder: string): Promise<{ diskText: string; mtime: number
  * `POST /api/open {target: 'folder', projectId}` (R-OS-23): shows the project's folder in the file manager. Only the
  * canonical folder of a project in the store is ever passed to the opener, never a path the page sends.
  */
-export async function openProjectFolder(opened: Promise<Store>, res: ServerResponse, projectId: unknown, host: HostEnv): Promise<void> {
+export async function openProjectFolder(opened: Promise<Store>, res: ServerResponse, projectId: unknown, host: HostEnv): Promise<ServerResponse | undefined> {
   const project = typeof projectId === 'string' ? (await opened).get().projects.find((p) => p.id === projectId) : undefined
   if (!project) return send(res, 404, NOT_HERE)
   const folder = await resolveFolder(project.folder)
