@@ -181,9 +181,10 @@ test.describe('project board', () => {
     })
   }
 
-  // The task drawer open over a board (T06.04): a task with its fields, and an archived project's read-only one.
+  // The task drawer open over a board (T06.04, with History and Delete task from T06.05): a task with its fields, and an archived project's read-only one.
   for (const [route, name] of [
     ['/projects/p-playground?task=t-onboarding', 'Write onboarding checklist'],
+    ['/projects/p-playground?task=t-login-copy', 'Fix login copy'],
     ['/projects/p-oldsite?task=t-old-pending', 'Redirect the old contact page'],
   ] as const) {
     for (const colorScheme of ['light', 'dark'] as const) {

@@ -9,6 +9,7 @@ import { useLoaded, useProject, useProjects, useTask } from '../../data/cache.ts
 import { send } from '../../data/commands.ts'
 import type { CommandReply } from '../../data/api.ts'
 import { CANNOT_SAVE_REASON, useCanSave } from '../../data/useCanSave.ts'
+import { Button } from '../../ds/atoms/Button'
 import { ColorDot } from '../../ds/atoms/ColorDot'
 import { DateInput } from '../../ds/atoms/DateInput'
 import { IconButton } from '../../ds/atoms/IconButton'
@@ -24,6 +25,7 @@ import { Drawer } from '../../ds/organisms/Drawer'
 import { COMBOBOX_OVER, NO_PROJECT } from '../dialogs/AddTaskDialog.tsx'
 import { toast } from '../toasts/useToast.ts'
 import { clearDraft, readDraft, writeDraft } from './draft.ts'
+import { History } from './History.tsx'
 import { TASK_PARAM, useCloseTask } from './useOpenTask.ts'
 
 export const DELETED_ELSEWHERE = 'This task was deleted in another tab.'
@@ -69,6 +71,8 @@ function OpenTaskDrawer({ id }: { id: string }) {
   const [title, setTitle] = useState('')
   const finished = useRef(false)
   const seen = useRef(false)
+  /** Set while this drawer deletes its own task, so the task going away is not reported as another tab's doing. */
+  const deleting = useRef(false)
 
   // A task that was there and is gone was deleted elsewhere. One that never was (a stale link) just closes.
   useEffect(() => {
@@ -77,12 +81,31 @@ function OpenTaskDrawer({ id }: { id: string }) {
       return
     }
     if (!loaded) return
-    if (seen.current) toast({ tone: 'info', text: DELETED_ELSEWHERE })
+    if (seen.current && !deleting.current) toast({ tone: 'info', text: DELETED_ELSEWHERE })
     close()
   }, [task, loaded, close])
 
   const readOnly = project?.closedAt !== undefined
   const lock: Lock = { disabled: readOnly || !canSave, title: readOnly || canSave ? undefined : CANNOT_SAVE_REASON }
+
+  const remove = async () => {
+    if (!task || lock.disabled) return
+    deleting.current = true
+    const reply = await send({ type: 'task.delete', payload: { id: task.id }, expect: { rev: task.rev } })
+    if (reply.kind === 'refused') toast({ tone: 'warning', text: reply.error })
+    if (reply.kind !== 'ok' || !reply.result.pendingDeleteId) {
+      deleting.current = false
+      return
+    }
+    // The delete is final once the toast closes or another one replaces it; Undo puts the task back where it was.
+    const pending = reply.result.pendingDeleteId
+    toast({
+      tone: 'success',
+      text: `Deleted “${task.title}”`,
+      action: { label: 'Undo', run: () => send({ type: 'task.undoDelete', payload: { id: pending } }) },
+      onDismiss: () => void send({ type: 'pendingDelete.finalize', payload: { id: pending } }),
+    })
+  }
 
   // The pen is an IconButton, whose title is always its label: while saving is off the title says why instead.
   const penTitle = lock.title ?? 'Edit title'
@@ -145,13 +168,25 @@ function OpenTaskDrawer({ id }: { id: string }) {
       title={task?.title ?? 'Loading task'}
       titleAction={titleAction}
       eyebrow={task && <Eyebrow task={task} project={project} />}
-      footer={readOnly ? <span className="caption text-muted">Read-only while the project is archived</span> : undefined}
+      footer={
+        readOnly ? (
+          <span className="caption text-muted">Read-only while the project is archived</span>
+        ) : task ? (
+          <>
+            <span className="flex-1" />
+            <Button variant="danger" icon="trash" disabled={lock.disabled} title={lock.title} onClick={() => void remove()}>
+              Delete task
+            </Button>
+          </>
+        ) : undefined
+      }
       onClose={close}
     >
       {task && (
         <>
           <Details task={task} lock={lock} />
           <Fields task={task} lock={lock} />
+          <History entries={task.history} />
         </>
       )}
     </Drawer>
