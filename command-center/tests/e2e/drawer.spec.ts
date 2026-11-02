@@ -94,7 +94,7 @@ test('T06.04 Move to puts a project task at the top of its new column and the ba
   const drawer = drawerOf(page, 'Fix login copy')
   await expect(drawer.getByLabel('Move to').getByRole('option')).toHaveCount(5)
   await drawer.getByLabel('Move to').selectOption('review')
-  await expect(drawer.locator('.cc-badge')).toHaveText('In review')
+  await expect(drawer.locator('.cc-drawer__eyebrow .cc-badge')).toHaveText('In review')
   await expect(lane(page, /^In review/).locator('.cc-task').first()).toContainText('Fix login copy')
 })
 
@@ -206,6 +206,7 @@ test('T06.04 lists inside the drawer are reachable (AC 8)', async ({ page }) => 
   }
   // Choosing with Enter moves the task.
   await project.focus()
+  await page.keyboard.press('Control+a')
   await page.keyboard.type('Big Project 07')
   await page.keyboard.press('Enter')
   await expect.poll(async () => (await taskOf('t-big-001')).projectId).toBe('p-big-07')
