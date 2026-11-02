@@ -1,0 +1,122 @@
+import AxeBuilder from '@axe-core/playwright'
+import { expect, test } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { startFixtureServer } from '../fixture-server.ts'
+
+// The `default` store with the stub claude (ADR-011). The stub answers a schema call with the `#reply:<json>` in the message.
+// Each test gets its own server, because each one files, undoes or fails a message.
+let run: Awaited<ReturnType<typeof startFixtureServer>>
+
+test.beforeEach(async () => {
+  test.setTimeout(120_000)
+  run = await startFixtureServer('default')
+})
+
+test.afterEach(async () => {
+  await run.stop()
+})
+
+const FILE_GLOBEX = `Globex moved the kickoff #reply:${JSON.stringify({ reply: 'Filed it.', add: [{ client: 'Globex', text: 'Kickoff moved to Monday.' }], newClients: [] })}`
+
+const open = async (page: Page) => {
+  await page.goto(`${run.url}/notebooks/weekly-sync`)
+  await expect(page.getByRole('heading', { level: 3, name: 'Globex' })).toBeVisible()
+}
+
+const globex = (page: Page) => page.getByRole('region', { name: 'Globex', exact: true })
+const composer = (page: Page) => page.getByRole('textbox', { name: 'Message' })
+
+test('T10.03 message shows at once, composer disabled, then the reply and a receipt', async ({ page }) => {
+  await open(page)
+  const panel = page.getByRole('region', { name: 'Assistant' })
+  await expect(panel.getByText('Tell me what happened this week.')).toBeVisible()
+  await composer(page).fill(FILE_GLOBEX)
+  await composer(page).press('Enter')
+  await expect(panel.getByText(FILE_GLOBEX)).toBeVisible()
+  await expect(composer(page)).toBeDisabled()
+  await expect(panel.getByText('Assistant is writing…')).toBeVisible()
+
+  await expect(panel.getByText('Filed it.')).toBeVisible()
+  await expect(panel.getByText('Filed under Globex:')).toBeVisible()
+  await expect(composer(page)).toBeEnabled()
+  await expect(composer(page)).toBeFocused()
+  await expect(globex(page).getByText('Kickoff moved to Monday.')).toBeVisible()
+})
+
+test('T10.03 Undo on a receipt removes the note and the receipt reads Undone', async ({ page }) => {
+  await open(page)
+  await composer(page).fill(FILE_GLOBEX)
+  await composer(page).press('Enter')
+  const undo = page.getByRole('button', { name: 'Undo: Kickoff moved to Monday.' })
+  await undo.click()
+  await expect(page.getByText('Undone.')).toBeVisible()
+  await expect(undo).toHaveCount(0)
+  await expect(globex(page).getByText('Kickoff moved to Monday.')).toHaveCount(0)
+  const book = (await run.state()).notebooks[0]!
+  expect(book.entries.some((e) => e.text === 'Kickoff moved to Monday.')).toBe(false)
+})
+
+test('T10.03 Undo after the note was edited by hand removes it as edited', async ({ page }) => {
+  await open(page)
+  await composer(page).fill(FILE_GLOBEX)
+  await composer(page).press('Enter')
+  await expect(page.getByText('Filed under Globex:')).toBeVisible()
+  await globex(page).getByRole('listitem').filter({ hasText: 'Kickoff moved to Monday.' }).getByRole('button', { name: 'Edit note' }).click()
+  await page.getByRole('textbox', { name: 'Note' }).fill('Kickoff moved to Tuesday.')
+  await page.getByRole('button', { name: 'Save' }).click()
+  await page.getByRole('button', { name: 'Undo: Kickoff moved to Tuesday.' }).click()
+  await expect(page.getByText('Undone.')).toBeVisible()
+  await expect(globex(page).getByText('Kickoff moved to Tuesday.')).toHaveCount(0)
+})
+
+test('T10.03 with the Assistant unavailable the message shows Not sent · Try again and the text is kept', async ({ page }) => {
+  await open(page)
+  const text = 'Globex called #scenario:error'
+  await composer(page).fill(text)
+  await composer(page).press('Enter')
+  const panel = page.getByRole('region', { name: 'Assistant' })
+  await expect(panel.getByText(/Not sent/)).toBeVisible()
+  await expect(panel.getByText(text)).toBeVisible()
+  await expect(panel.getByRole('button', { name: 'Try again' })).toBeVisible()
+  await expect(composer(page)).toBeEnabled()
+  expect((await run.state()).notebooks[0]!.entries.some((e) => e.raw === text)).toBe(false)
+})
+
+test('T10.03 scrolled up in the log, a new reply shows a New message pill and does not move the log', async ({ page }) => {
+  await open(page)
+  for (let i = 1; i <= 6; i++) {
+    await composer(page).fill(`Note ${i} #reply:${JSON.stringify({ reply: `Reply number ${i} with enough words to make the bubble wrap onto a second line.`, add: [], newClients: [] })}`)
+    await composer(page).press('Enter')
+    await expect(page.getByText(`Reply number ${i} `)).toBeVisible()
+    await expect(composer(page)).toBeEnabled()
+  }
+  const log = page.getByRole('log', { name: 'Messages' })
+  await expect.poll(() => log.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true)
+  const pill = page.getByRole('button', { name: 'New message' })
+  // Juan's own message scrolls the log to the end, so he reads upward once it is sent and before the reply lands.
+  await composer(page).fill(`Seven #reply:${JSON.stringify({ reply: 'Reply seven.', add: [], newClients: [] })}`)
+  await composer(page).press('Enter')
+  await expect(composer(page)).toBeDisabled()
+  await log.evaluate((el) => (el.scrollTop = 0))
+  await expect(page.getByText('Reply seven.')).toBeAttached()
+  await expect(pill).toBeVisible()
+  expect(await log.evaluate((el) => el.scrollTop)).toBeLessThan(40)
+  await pill.click()
+  await expect(pill).toHaveCount(0)
+  expect(await log.evaluate((el) => el.scrollHeight - el.scrollTop - el.clientHeight)).toBeLessThan(25)
+})
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`T10.03 a11y the Weekly page with a receipt and a failed message in ${colorScheme} has no axe violations`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme })
+    await open(page)
+    await composer(page).fill(FILE_GLOBEX)
+    await composer(page).press('Enter')
+    await expect(page.getByText('Filed under Globex:')).toBeVisible()
+    await composer(page).fill('Globex called #scenario:error')
+    await composer(page).press('Enter')
+    await expect(page.getByText(/Not sent/)).toBeVisible()
+    const results = await new AxeBuilder({ page }).analyze()
+    expect(results.violations).toEqual([])
+  })
+}
