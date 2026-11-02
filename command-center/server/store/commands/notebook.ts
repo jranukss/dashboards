@@ -15,7 +15,7 @@ const CLIENT_NAME_MAX = PROJECT_NAME_MAX
 const ENTRY_FIELDS: readonly string[] = ['text', 'clientId'] satisfies (keyof EntryFields)[]
 
 /** The weekly sync notebook, made empty on first use: a new store has none (R-DATA-8). */
-function notebookOf(draft: Store): Notebook {
+export function notebookOf(draft: Store): Notebook {
   let notebook = draft.notebooks.find((n) => n.id === 'weekly-sync')
   if (!notebook) {
     notebook = { id: 'weekly-sync', name: 'Weekly sync notes', dueWeekday: 2, clients: [], instructions: '', entries: [] }
@@ -27,7 +27,7 @@ function notebookOf(draft: Store): Notebook {
 /** A 409 carrying the notebook as it is now. */
 const stale = (notebook: Notebook) => new Conflict([], { fields: { notebooks: [notebook] } })
 
-const sameName = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: 'accent' }) === 0
+export const sameName = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: 'accent' }) === 0
 
 function clientName(value: unknown): string {
   const text = isText(value) ? value.trim() : ''

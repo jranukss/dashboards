@@ -1,0 +1,277 @@
+import { mkdirSync, readFileSync, rmSync } from 'node:fs'
+import path from 'node:path'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import type { Notebook } from '../../shared/model.ts'
+import { DEFAULT_SYNC_INSTRUCTIONS } from '../../shared/notebook.ts'
+import { STUB_CLAUDE, tempFolder } from '../../tests/fixtures/sandbox.ts'
+import { findTranscript } from '../claude/transcript.ts'
+import { fileBackend } from '../store/backend.ts'
+import { openStore } from '../store/store.ts'
+import type { Store } from '../store/store.ts'
+import { createAssistant, UNREADABLE } from './assistant.ts'
+import type { Assistant } from './assistant.ts'
+
+let root = ''
+let home = ''
+let cwd = ''
+let calls = ''
+let store: Store
+let assistant: Assistant
+let bin = STUB_CLAUDE
+/** What the clock says: Saturday Oct 17 2026, in the week Wed Oct 14 to Tue Oct 20. */
+let clock = new Date(2026, 9, 17, 10, 0).getTime()
+
+const book = (): Notebook => store.get().notebooks.find((n) => n.id === 'weekly-sync')!
+const clientId = (name: string) => book().clients.find((c) => c.name === name)!.id
+
+/** The text Juan sends, with the answer the stub `claude` will give as the structured output. */
+const say = (words: string, answer: object) => `${words} #reply:${JSON.stringify(answer)}`
+
+const recorded = (): { args: string[]; cwd: string }[] =>
+  readFileSync(calls, 'utf8')
+    .split('\n')
+    .filter(Boolean)
+    .map((l) => JSON.parse(l))
+
+const argAfter = (args: string[], flag: string) => args[args.indexOf(flag) + 1]
+
+/** True once the last message is an answer, or Juan's own message marked failed. */
+const settled = () => {
+  const last = book().chat?.messages.at(-1)
+  return !!last && (last.from === 'assistant' || last.failed === true)
+}
+
+async function until(done: () => boolean) {
+  for (let i = 0; i < 800 && !done(); i++) await new Promise((r) => setTimeout(r, 25))
+  expect(done()).toBe(true)
+}
+
+/** Sends and waits until the call has finished. */
+async function sendAndWait(text: string) {
+  expect(await assistant.send(text)).toEqual({ ok: true })
+  await until(settled)
+}
+
+beforeEach(async () => {
+  root = tempFolder('cc-assistant-')
+  home = path.join(root, 'claude')
+  cwd = path.join(root, 'data', 'notebooks', 'weekly-sync')
+  calls = path.join(root, 'calls.jsonl')
+  mkdirSync(home, { recursive: true })
+  bin = STUB_CLAUDE
+  clock = new Date(2026, 9, 17, 10, 0).getTime()
+  store = await openStore(fileBackend(path.join(root, 'data'), { log: () => undefined }))
+  store.apply((d) => {
+    d.settings.assistantModel = 'sonnet'
+    d.notebooks.push({
+      id: 'weekly-sync',
+      name: 'Weekly sync notes',
+      dueWeekday: 2,
+      instructions: '',
+      clients: [
+        { id: 'c-acme', name: 'Acme Corp' },
+        { id: 'c-globex', name: 'Globex' },
+        { id: 'c-old', name: 'Old Co', removedAt: 1 },
+      ],
+      entries: [],
+    })
+  })
+  const env = { ...process.env, CC_CLAUDE_HOME: home, CC_CLAUDE_ARGS_LOG: calls }
+  assistant = createAssistant({ store, home, cwd, claude: () => ({ bin, dataDir: path.join(root, 'data'), env }), now: () => clock, timeoutMs: 20_000 })
+})
+
+afterEach(async () => {
+  await store.close()
+  rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 })
+})
+
+describe('assistant: filing', { timeout: 30_000 }, () => {
+  it('T10.02 AC 1: files the Globex note with Juan\'s words as raw and shows the question; nothing is filed for the other fact', async () => {
+    const words = 'globex moved kickoff to nov, also something happened with sso'
+    await sendAndWait(say(words, { reply: 'Which client is the SSO item for?', add: [{ client: 'Globex', text: 'Kickoff moved to November.' }], newClients: [] }))
+
+    expect(book().entries).toHaveLength(1)
+    expect(book().entries[0]).toMatchObject({ clientId: 'c-globex', text: 'Kickoff moved to November.', raw: expect.stringContaining(words), cycle: '2026-10-20', at: clock })
+    const [mine, reply] = book().chat!.messages
+    expect(mine).toMatchObject({ from: 'you', at: clock })
+    expect(reply).toMatchObject({ from: 'assistant', text: 'Which client is the SSO item for?', filed: [book().entries[0]!.id] })
+  })
+
+  it('T10.02 the message is saved at once, before Claude answers', async () => {
+    expect(await assistant.send(say('acme signed', { reply: 'Filed.', add: [], newClients: [] }))).toEqual({ ok: true })
+    expect(book().chat!.messages.map((m) => m.from)).toEqual(['you'])
+    await until(settled)
+  })
+
+  it('T10.02 AC 2: creates a new client before filing its note, once, and matches names without regard to case', async () => {
+    await sendAndWait(say('yes add hooli, and acme paid', { reply: 'Done.', add: [{ client: 'hooli', text: 'Contract signed.' }, { client: 'ACME corp', text: 'Paid the invoice.' }], newClients: ['Hooli', 'acme corp'] }))
+
+    expect(book().clients.filter((c) => c.name.toLowerCase() === 'hooli')).toHaveLength(1)
+    expect(book().clients.filter((c) => c.name.toLowerCase() === 'acme corp')).toHaveLength(1)
+    expect(book().entries.map((e) => [e.clientId, e.text])).toEqual([
+      [clientId('Hooli'), 'Contract signed.'],
+      ['c-acme', 'Paid the invoice.'],
+    ])
+  })
+
+  it('T10.02 AC 3: an unknown client, or a removed one, is never filed, and the reply is still shown', async () => {
+    await sendAndWait(say('nobody inc was here', { reply: "I don't know Nobody Inc. Add it as a client?", add: [{ client: 'Nobody Inc', text: 'Visited.' }, { client: 'Old Co', text: 'Called.' }], newClients: [] }))
+
+    expect(book().entries).toEqual([])
+    expect(book().clients.map((c) => c.name)).not.toContain('Nobody Inc')
+    expect(book().chat!.messages.at(-1)).toMatchObject({ from: 'assistant', text: "I don't know Nobody Inc. Add it as a client?" })
+    expect(book().chat!.messages.at(-1)!.filed).toBeUndefined()
+  })
+
+  it('T10.02 an answer that does not fit the schema files nothing and says it could not be read', async () => {
+    await sendAndWait(say('acme news', { reply: 'Filed.', add: [{ client: 'Acme Corp' }] }))
+
+    expect(book().entries).toEqual([])
+    expect(book().chat!.messages.at(-1)).toMatchObject({ from: 'assistant', text: UNREADABLE })
+    expect(book().chat!.messages[0]!.failed).toBeUndefined()
+  })
+
+  it('T10.02 an answer with extra fields is not read either', async () => {
+    await sendAndWait(say('acme news', { reply: 'Filed.', add: [], newClients: [], delete: ['c-acme'] }))
+    expect(book().chat!.messages.at(-1)).toMatchObject({ text: UNREADABLE })
+  })
+})
+
+describe('assistant: the week\'s session', { timeout: 30_000 }, () => {
+  it('T10.02 AC 4: the first message of the week gets --session-id, the next --resume with that id, and a new week starts a new session', async () => {
+    const ok = { reply: 'Ok.', add: [], newClients: [] }
+    await sendAndWait(say('one', ok))
+    const sessionId = book().chat!.sessionId
+    expect(book().chat!.cycle).toBe('2026-10-20')
+    await sendAndWait(say('two', ok))
+    expect(book().chat!.sessionId).toBe(sessionId)
+
+    const [first, second] = recorded()
+    expect(argAfter(first!.args, '--session-id')).toBe(sessionId)
+    expect(first!.args).not.toContain('--resume')
+    expect(argAfter(second!.args, '--resume')).toBe(sessionId)
+    expect(second!.args).not.toContain('--session-id')
+    expect(book().chat!.messages.map((m) => m.from)).toEqual(['you', 'assistant', 'you', 'assistant'])
+
+    clock = new Date(2026, 9, 21, 0, 0).getTime()
+    await sendAndWait(say('three', ok))
+    const third = recorded()[2]!
+    expect(book().chat).toMatchObject({ cycle: '2026-10-27' })
+    expect(book().chat!.messages).toHaveLength(2)
+    expect(book().chat!.sessionId).not.toBe(sessionId)
+    expect(argAfter(third.args, '--session-id')).toBe(book().chat!.sessionId)
+    expect(third.args).not.toContain('--resume')
+  })
+
+  it('T10.02 a note written just before the week ended belongs to that week', async () => {
+    clock = new Date(2026, 9, 20, 23, 59).getTime()
+    await sendAndWait(say('acme late news', { reply: 'Filed.', add: [{ client: 'Acme Corp', text: 'Late news.' }], newClients: [] }))
+    expect(book().entries[0]!.cycle).toBe('2026-10-20')
+  })
+
+  it('T10.02 the prompt carries today\'s date, the client list and the text', async () => {
+    await sendAndWait(say('acme signed', { reply: 'Ok.', add: [], newClients: [] }))
+    const transcript = readFileSync((await findTranscript(book().chat!.sessionId, home))!, 'utf8')
+    expect(transcript).toContain('Today is Saturday 2026-10-17.')
+    expect(transcript).toContain('Clients: [\\"Acme Corp\\",\\"Globex\\"]')
+    expect(transcript).toContain('acme signed')
+  })
+})
+
+describe('assistant: failures', { timeout: 30_000 }, () => {
+  it('T10.02 AC 5: when the call fails nothing is filed and Juan\'s text is kept, marked failed', async () => {
+    const words = 'acme news #scenario:error'
+    await sendAndWait(say(words, { reply: 'Filed.', add: [{ client: 'Acme Corp', text: 'News.' }], newClients: ['Hooli'] }))
+
+    expect(book().entries).toEqual([])
+    expect(book().clients.map((c) => c.name)).not.toContain('Hooli')
+    expect(book().chat!.messages).toHaveLength(1)
+    expect(book().chat!.messages[0]).toMatchObject({ from: 'you', failed: true })
+    expect(book().chat!.messages[0]!.text).toContain(words)
+  })
+
+  it('T10.02 trying again with the same words takes the failed message back instead of repeating it, and starts the session again', async () => {
+    bin = path.join(root, 'no-such-claude.mjs')
+    const text = say('acme signed', { reply: 'Filed.', add: [{ client: 'Acme Corp', text: 'Signed.' }], newClients: [] })
+    await sendAndWait(text)
+    expect(book().chat!.messages[0]!.failed).toBe(true)
+
+    bin = STUB_CLAUDE
+    await sendAndWait(text)
+    expect(book().chat!.messages.map((m) => [m.from, m.failed])).toEqual([['you', undefined], ['assistant', undefined]])
+    expect(book().entries).toHaveLength(1)
+    expect(recorded().map((c) => c.args.includes('--session-id'))).toEqual([true])
+  })
+
+  it('T10.02 a second message while the Assistant is writing is refused', async () => {
+    expect(await assistant.send(say('one', { reply: 'Ok.', add: [], newClients: [] }))).toEqual({ ok: true })
+    expect(await assistant.send(say('two', { reply: 'Ok.', add: [], newClients: [] }))).toMatchObject({ ok: false, reason: 'replying' })
+    await until(settled)
+    expect(book().chat!.messages.filter((m) => m.from === 'you')).toHaveLength(1)
+  })
+
+  it.each(['', '   ', 'x'.repeat(20_001)])('T10.02 refuses a message that is empty or too long (%#)', async (text) => {
+    expect(await assistant.send(text)).toMatchObject({ ok: false, reason: 'bad-text' })
+    expect(book().chat).toBeUndefined()
+  })
+})
+
+describe('assistant: how claude is called', { timeout: 30_000 }, () => {
+  it('T10.02 AC 6: lean flags, the Settings model, the schema and the default instructions, in the weekly-sync folder', async () => {
+    await sendAndWait(say('acme signed', { reply: 'Ok.', add: [], newClients: [] }))
+
+    const [call] = recorded()
+    expect(call!.args).toEqual(expect.arrayContaining(['--strict-mcp-config', '--disable-slash-commands', '--tools', '']))
+    expect(argAfter(call!.args, '--model')).toBe('sonnet')
+    expect(argAfter(call!.args, '--system-prompt')).toContain(DEFAULT_SYNC_INSTRUCTIONS.trim())
+    expect(JSON.parse(argAfter(call!.args, '--json-schema')!)).toMatchObject({ required: ['reply', 'add', 'newClients'] })
+    expect(path.resolve(call!.cwd).toLowerCase()).toBe(path.resolve(cwd).toLowerCase())
+  })
+
+  it('T10.02 the model is read at each call, and Juan\'s own instructions replace the default', async () => {
+    store.apply((d) => {
+      d.notebooks[0]!.instructions = 'Always be brief.'
+    })
+    await sendAndWait(say('one', { reply: 'Ok.', add: [], newClients: [] }))
+    store.apply((d) => {
+      d.settings.assistantModel = 'haiku'
+    })
+    await sendAndWait(say('two', { reply: 'Ok.', add: [], newClients: [] }))
+
+    const [first, second] = recorded()
+    expect(argAfter(first!.args, '--model')).toBe('sonnet')
+    expect(argAfter(second!.args, '--model')).toBe('haiku')
+    expect(argAfter(first!.args, '--system-prompt')).toContain('Always be brief.')
+    expect(argAfter(first!.args, '--system-prompt')).not.toContain('Weekly sync notes assistant')
+  })
+
+  it('T10.02 works on a store that has no notebook yet', async () => {
+    store.apply((d) => {
+      d.notebooks = []
+    })
+    await sendAndWait(say('hello', { reply: 'Which client?', add: [], newClients: [] }))
+    expect(book().chat!.messages.at(-1)).toMatchObject({ text: 'Which client?' })
+  })
+})
+
+describe('assistant: undo a filed note', { timeout: 30_000 }, () => {
+  it('T10.02 removes the note and marks its receipt undone, once', async () => {
+    await sendAndWait(say('acme and globex', { reply: 'Filed both.', add: [{ client: 'Acme Corp', text: 'A.' }, { client: 'Globex', text: 'G.' }], newClients: [] }))
+    const [a, g] = book().chat!.messages.at(-1)!.filed!
+
+    expect(assistant.undoFiled(a!)).toEqual({ ok: true })
+    expect(book().entries.map((e) => e.id)).toEqual([g])
+    expect(book().chat!.messages.at(-1)!.undone).toEqual([a])
+    expect(assistant.undoFiled(a!)).toEqual({ ok: true })
+    expect(book().chat!.messages.at(-1)!.undone).toEqual([a])
+  })
+
+  it('T10.02 a note that was never filed by the Assistant is not removed', async () => {
+    store.apply((d) => {
+      d.notebooks[0]!.entries.push({ id: 'typed', clientId: 'c-acme', text: 'Typed by hand.', raw: 'Typed by hand.', at: 1, cycle: '2026-10-20' })
+    })
+    expect(assistant.undoFiled('typed')).toMatchObject({ ok: false, reason: 'unknown-entry' })
+    expect(assistant.undoFiled('nope')).toMatchObject({ ok: false, reason: 'unknown-entry' })
+    expect(book().entries).toHaveLength(1)
+  })
+})

@@ -13,9 +13,10 @@
  * It writes the transcript for `--session-id <id>` (new) or `--resume <id>` (appended) under
  * `CC_CLAUDE_HOME`, which must be inside the OS temp folder, and prints the `--output-format json`
  * result. With `--json-schema`, `#reply:<json>` in the prompt is echoed as `structured_output`.
+ * With `CC_CLAUDE_ARGS_LOG=<file>`, each call appends `{args, cwd}` as one JSON line to that file.
  */
 import { randomUUID } from 'node:crypto'
-import { mkdirSync } from 'node:fs'
+import { appendFileSync, mkdirSync } from 'node:fs'
 import path from 'node:path'
 import { appendLines, findTranscript, lastEntry, projectDirName, REPLIES, requireTempFolder, transcriptWriter, workLines } from './claude-lines.mjs'
 
@@ -50,6 +51,7 @@ function fail(message, code = 2) {
   process.exit(code)
 }
 
+if (process.env.CC_CLAUDE_ARGS_LOG) appendFileSync(process.env.CC_CLAUDE_ARGS_LOG, JSON.stringify({ args: process.argv.slice(2), cwd: process.cwd() }) + '\n')
 const { flags, prompt: argPrompt } = parseArgs(process.argv.slice(2))
 const prompt = argPrompt || (await readStdin())
 const home = process.env.CC_CLAUDE_HOME
