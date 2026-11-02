@@ -7,7 +7,7 @@ import { checkFolder, createClaudeMd, folderSuggestions, pickFolder } from '../.
 import type { FolderCheck, FolderSuggestion } from '../../data/api.ts'
 import { useProjects } from '../../data/cache.ts'
 import { send } from '../../data/commands.ts'
-import { FOLDER_REASON_TEXT } from '../../data/folderReasons.ts'
+import { FOLDER_REASON_TEXT, checkMessage } from '../../data/folderReasons.ts'
 import { CANNOT_SAVE_REASON, useCanSave } from '../../data/useCanSave.ts'
 import { Button } from '../../ds/atoms/Button'
 import { TextArea } from '../../ds/atoms/TextArea'
@@ -25,14 +25,6 @@ const SUGGESTIONS_SHOWN = 5
 /** The last segment of a folder path: what the project is called unless Juan names it. */
 function folderName(folder: string): string {
   return (folder.split(/[\\/]+/).filter(Boolean).at(-1) ?? '').slice(0, PROJECT_NAME_MAX)
-}
-
-/** The sentence under Folder for a finished check, or nothing when the folder can be a project. */
-export function checkMessage(result: FolderCheck | undefined): string | undefined {
-  if (!result) return undefined
-  if (!result.ok) return FOLDER_REASON_TEXT[result.reason]
-  if (result.usedBy) return result.usedBy.archived ? `${result.usedBy.name} is archived. Unarchive it instead?` : `${result.usedBy.name} already uses this folder.`
-  if (result.notProject) return `Pick a project folder, not ${result.notProject === 'home' ? 'your home folder' : 'a temporary folder'}.`
 }
 
 /**
