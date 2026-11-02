@@ -43,8 +43,6 @@ At risk:
 
 ## Waiting for Juan
 In review (approve, then the main thread merges `ticket/<id>` into `v1`):
-- [T10.09](epics/E10-weekly-sync/T10.09-long-words-wrap.md) Long unbroken words wrap inside note cards and chat messages · branch ticket/T10.09 · QA passed
-- [T06.06](epics/E06-tasks-boards/T06.06-general-tasks-page.md) General tasks page · QA passed 2026-11-02 · branch ticket/T06.06 (commit 884bd4c); merging v1 conflicts only in src/app/routes.tsx: keep both the general (GeneralTasks) and due (DueDates) lines and imports
 
 Questions and requests:
 - Open questions: none. TQ-001 to TQ-005 answered (TQ-005 = A, Juan 2026-11-02).
@@ -156,7 +154,7 @@ Questions and requests:
 | [T06.03](epics/E06-tasks-boards/T06.03-grip-move-menu.md) | Move menu on the card grip | done | 0 | T06.02, T04.03 | 2026-11-01 |
 | [T06.04](epics/E06-tasks-boards/T06.04-task-drawer-shell.md) | Task drawer: header, title, details and fields | done | 0 | T06.01, T04.03 | 2026-11-01 |
 | [T06.05](epics/E06-tasks-boards/T06.05-drawer-history-delete.md) | Task drawer: History and Delete task with Undo | done | 1 | T06.04, T04.03 | 2026-11-02 |
-| [T06.06](epics/E06-tasks-boards/T06.06-general-tasks-page.md) | General tasks page | in-review | 1 | T06.02, T06.04, T04.03 | 2026-11-02 |
+| [T06.06](epics/E06-tasks-boards/T06.06-general-tasks-page.md) | General tasks page | done | 1 | T06.02, T06.04, T04.03 | 2026-11-02 |
 | [T06.07](epics/E06-tasks-boards/T06.07-due-dates-page.md) | Due dates page | done | 0 | T06.04, T02.07 | 2026-11-02 |
 | [T06.08](epics/E06-tasks-boards/T06.08-vertical-autoscroll.md) | Autoscroll while dragging: page scrolls up and down; narrow edge bands (BUG-042) | done | 0 | T06.02 | 2026-11-01 |
 | [T06.09](epics/E06-tasks-boards/T06.09-drag-tests-sync-points.md) | Drag tests wait on the board, not the clock (autoscroll drops) | done | 1 | T06.08 | 2026-11-02 |
@@ -211,7 +209,7 @@ Questions and requests:
 | [T10.06](epics/E10-weekly-sync/T10.06-assistant-prompt-by-file.md) | Long Assistant instructions never break a message (system prompt by file) | done | 0 | T10.04 | 2026-11-02 |
 | [T10.07](epics/E10-weekly-sync/T10.07-assistant-crash-cleanup.md) | After a crash mid-call, no Assistant prompt file stays on disk and the unanswered message reads Not sent | done | 0 | T10.06 | 2026-11-02 |
 | [T10.08](epics/E10-weekly-sync/T10.08-receipt-undo-unreachable.md) | Assistant receipt Undo waits while the server is unreachable | todo | 0 | T10.03 | 2026-11-02 |
-| [T10.09](epics/E10-weekly-sync/T10.09-long-words-wrap.md) | Long unbroken words wrap inside note cards and chat messages | in-review | 0 | T10.03, T10.05 | 2026-11-02 |
+| [T10.09](epics/E10-weekly-sync/T10.09-long-words-wrap.md) | Long unbroken words wrap inside note cards and chat messages | done | 0 | T10.03, T10.05 | 2026-11-02 |
 
 ## E11 · Command bar
 
