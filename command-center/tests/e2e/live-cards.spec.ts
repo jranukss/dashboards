@@ -10,6 +10,7 @@ import { readyForAxe } from './ready-for-axe.ts'
 
 // Live lines and dots on the Playground board of the `default` fixture store (T07.08). One server for the file, tests in order:
 // Claude's sessions (fx-working, fx-asked, fx-needs-input) are followed by the server, and each test moves fx-working on.
+const CACHE = '/src/data/cache.ts'
 let run: Awaited<ReturnType<typeof startFixtureServer>>
 let url = ''
 
@@ -130,12 +131,12 @@ test('T07.08 an unchanged working session shows its line after reload, steady, a
   await expect(working.locator('.cc-task__live')).toHaveText(/^.+ · (now|\d+ (min|h))$/)
   // Let a poll or two pass with no sim step, then count what the first tab hears while the second one loads.
   await page.waitForTimeout(4_000)
-  await page.evaluate(async () => {
-    const { cache } = await import(/* @vite-ignore */ '/src/data/cache.ts')
+  await page.evaluate(async ([cacheModule]) => {
+    const { cache } = await import(/* @vite-ignore */ cacheModule)
     const heard: unknown[] = []
     ;(window as unknown as { heard: unknown[] }).heard = heard
-    cache.onLive((message) => void heard.push(message))
-  })
+    cache.onLive((message: unknown) => void heard.push(message))
+  }, [CACHE])
 
   const second = await context.newPage()
   await second.goto(url)
