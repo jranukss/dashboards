@@ -368,6 +368,7 @@ Format:
 - Actual: header "Add task" and "Archive project" are enabled and the Pending lane shows its dashed "Add task" row under the skeleton cards. Today they are inert; once T06.01 and T05.07 wire them, they would act on an unknown project.
 - Evidence: `test-results/qa/T05.02/08-loading-light.png` in the T05.02 worktree
 - Suggested severity: minor (fold into T06.01 / T05.07: disable until the project is loaded)
+- Status: merged into T05.07 (2026-11-01, tech lead): it wires the header Archive button; it also makes Add task and the lane row inert while loading if T06.01 did not.
 
 ### BUG-040 · A project whose folder is missing still shows the "Create CLAUDE.md" tag
 - Found on: T05.02 (QA round 1)
@@ -450,6 +451,7 @@ Format:
 - Actual: `ask` ends the turn with a plain question, the follower reads the session as finished, and the card goes to In review. `needs-input` (question plus `[NEEDS INPUT]`) is the one that waits; the app is right, the test-plan wording is off.
 - Evidence: SSE snapshot after `ask` showed `t-working` as `finished`; with `needs-input` the pulse was measured (3 x 1.6 s).
 - Suggested severity: trivial (fix the ticket text and `sim` help if it implies otherwise)
+- Status: fixed in the plan (2026-11-01, tech lead): T07.08 browser step 3 now says `needs-input`; the app and the `sim` help (`ask` = plain question, ends the turn) are right. No ticket.
 
 ### BUG-049 · T10.02 a very long Assistant instructions text makes every Weekly sync message fail with "Not sent"
 - Found on: T10.02 (QA round 1; reviewer note CR10.02-01 confirmed)
@@ -458,3 +460,49 @@ Format:
 - Actual: the system prompt travels in argv; over the Windows ~32,000-character command-line limit the claude process never starts (the stub args log got no new line), and Juan's message is marked failed. Nothing is filed. Instructions of 100 characters work and appear in `--system-prompt`.
 - Evidence: args log had 13 lines before and after the send; chat state shows `failed: true`; test-results/qa/T10.02/ in the T10.02 worktree.
 - Suggested severity: minor (cap the instructions length in `notebook.instructions` or in the T10.04 editor, or pass the prompt by file or stdin)
+- Status: ticketed as T10.06 (2026-11-01, tech lead), with CR10.04-01: T10.04's 20,000-character cap stays, but quote doubling and pre-cap text can still overflow argv, so the helper passes the system prompt with `--system-prompt-file` (temp file, deleted after the call); no clipping of Juan's text. Confirm the cap when T10.04 merges.
+
+### BUG-050 · Task drawer: a Due change made less than 500 ms before Back (or a reload) is lost silently
+- Found on: T06.04 (QA round 1; reviewer note CR06.04-01 reproduced)
+- Steps: `npm run dev:fixtures -- --port N --store default`, open `/projects/p-playground`, click the card "Write onboarding checklist" (drawer opens, URL gets `?task=`), then within 500 ms of changing Due to another date press the browser Back button (reproduced in the browser by setting the date input and calling `history.back()` in the same tick; a reload inside the window loses it the same way).
+- Expected: the date Juan chose is saved (Due also saves on blur, and 500 ms after the last change).
+- Actual: the drawer closes and the card keeps the old date. The pending timer is cleared when DueField unmounts (TaskDrawer.tsx ~288) and no blur fires on a Back press. Escape on a field being edited reverts it by design, so only Back and reload lose the edit.
+- Evidence: card text stayed "Nov 6" after a change to 2026-11-20 plus Back; reviewer's trace in the ticket's Code review section.
+- Suggested severity: minor (narrow window, but a silent loss of an edit): on unmount, flush the pending draft instead of clearing the timer.
+- Status: ticketed as T06.10 (2026-11-01, tech lead), raised from minor to **major**: silent loss of a user edit. Flush the pending Due on unmount and on `pagehide`; Escape still reverts.
+
+### BUG-051 · Task drawer: the "Priority" label is regular weight, the other field labels are semibold
+- Found on: T06.04 (QA round 1)
+- Steps: open `/projects/p-playground?task=t-onboarding` and compare the labels Details, Move to, Project, Due with Priority (computed `font-weight`).
+- Expected: the same label style on every field in the grid.
+- Actual: Details, Move to, Due are `label` elements at 600; Priority is a `span` at 400 (see test-results/qa/T06.04/02-open-light.png and 02-open-light-360.png). Probably the Segmented's own label; the Add task dialog may show the same.
+- Evidence: computed styles read in the browser (label 600, span 400, both 13 px).
+- Suggested severity: trivial
+- Status: merged into T06.10 (2026-11-01, tech lead): same drawer fields grid; match the Due label (13 px, 600), via Segmented if the handoff says so.
+
+### BUG-052 · Assistant call fails with the generic failure when the instructions hold many quote characters (about 13,000 or more of the 20,000 allowed)
+- Found on: T10.04 (QA round 1); confirms code-review finding CR10.04-01
+- Steps: `npm run dev:fixtures -- --port N --store default`. POST `/api/commands` `{type:'notebook.instructions', payload:{text:'"'.repeat(N)}, expect:{instructions:<current>}}` (the server accepts it, 20,000 is the cap), then POST `/api/notebook/send` with `{text:'Hello #reply:{"reply":"ok","add":[],"newClients":[]}'}`, wait 3 s and read `store.notebooks[..].chat.messages` from `/api/state`.
+- Expected: the Assistant answers, or Juan is told the instructions are too long for the call.
+- Actual: N = 3,000, 6,000, 9,000, 12,000 answer "ok"; N = 16,000, 20,000 (and 10,000 `\"` pairs) leave Juan's message marked `failed` (the generic failure). 20,000 plain characters work. Windows doubles each `"` and backslash on the command line, so the `--system-prompt` argument passes the ~32,767-character limit.
+- Evidence: scratch run output in the QA reply; not reachable with normal prose.
+- Suggested severity: minor (pathological text; fix by counting escaped length in the cap, or passing the prompt in a file/stdin).
+- Status: merged into T10.06 (2026-11-01, tech lead): same cause as BUG-049; the prompt goes by file, so quote count no longer matters.
+
+### BUG-053 · A note typed over several lines shows on one line
+- Found on: T10.04 (QA round 1)
+- Steps: `/notebooks/weekly-sync`, press the pen on a note, replace the text with "Contract renewal moves to Q3." Enter "Second line", Save.
+- Expected: the note keeps its two lines (the editor says Enter adds a line).
+- Actual: the card shows "Contract renewal moves to Q3. Second line" (whitespace collapsed); the stored text keeps the newline.
+- Evidence: test-results/qa/T10.04/05-past-weeks-expanded-light.png (Globex card), 03-editor-multiline-light.png.
+- Suggested severity: trivial (use `white-space: pre-line` on the note text, or tell Juan newlines are not shown).
+- Status: merged into T10.05 (2026-11-01, tech lead): it renders and copies the week's notes; note text keeps its line breaks (`white-space: pre-line`) on the page and in Copy as text.
+
+### BUG-054 · A failed colour or Background runs save shows its error under the Name field
+- Found on: T05.06 (QA round 1; code review CR05.06-02)
+- Steps: `/projects/p-dashboards/context`; make `POST /api/commands` answer 422 `{error:"SERVER SAYS NO"}` (e.g. `page.route`); pick another colour (or Allow commands).
+- Expected: the error appears next to the control that failed.
+- Actual: the swatch reverts and the message shows under the Name field, away from the swatch.
+- Evidence: test-results/qa/T05.06/cr0506-02-light.png (worktree dashboards-wt/T05.06)
+- Suggested severity: minor (needs a refused save, which is rare; show the error under the control or as a toast).
+- Triage (tech lead, 2026-11-01): already triaged by QA as minor (from CR05.06-02); merged into T05.06 as AC 7 (the ticket is reopened for QA05.06-01 in the same file).

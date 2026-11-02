@@ -19,7 +19,8 @@ import type { AddTaskPreset } from './useAddTaskDialog.ts'
 
 export const NO_PROJECT = 'No project (general)'
 export const CONFLICT_TEXT = 'Loaded newer data saved in another tab. Press Add task again.'
-const COMBOBOX_OVER = 12
+/** A project list longer than this is a Combobox, not a Select. */
+export const COMBOBOX_OVER = 12
 const PRIORITIES: Array<{ value: Priority; label: string }> = [
   { value: 'none', label: 'None' },
   { value: 'low', label: 'Low' },

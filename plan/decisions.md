@@ -273,3 +273,19 @@ Juan asked the main thread to run tickets non-stop. When code review and QA both
 - BUG-047 raised to major and ticketed as T05.12 (agent, S, parallel): unsaved content the card labels "Unsaved changes" is dropped silently. Data loss is never minor.
 - CR06.03-01 recorded as TR-018 (ux-designer, not sent): the design system's grip Space order blocks keyboard drag with a move menu; the port already fixed it.
 - Expertise: frontend (React state, React Router blockers, dnd-kit autoscroll internals), quality (severity by user impact).
+
+## 2026-11-01 · Bug triage BUG-048 to BUG-051, drag-test hardening (tech lead)
+- BUG-048: ticket wording only; T07.08 browser step 3 corrected to `needs-input`. No ticket.
+- BUG-049 + CR10.04-01: new T10.06 (agent, S, after T10.04). The system prompt goes by `--system-prompt-file` (temp file under the data dir, removed after the call) instead of argv, so neither quote doubling nor text saved before the 20,000 cap can pass the Windows ~32,000-character command line. Chosen over clipping on read (silently cuts Juan's text) and refusing on send (blocks the chat for text he already saved). Source: third-party CLI references list the flag as print-only; T10.06 starts by confirming it in `claude --help`.
+- BUG-050: raised to major (silent loss of a user edit), new T06.10: flush the pending Due on unmount and `pagehide`; Escape still reverts. BUG-051 merged into T06.10 (same fields grid).
+- Drag suite: new T06.09 (agent, S, tests only). The T06.08 autoscroll drops failed under load 4 times on 2026-11-01 because they release after fixed 150/300 ms waits; they will wait on scroll stability and the drag live region's "Moved to ..., position N of M" instead. No assertion may be removed or loosened; a load-dependent drag test would hide a real regression of a hard requirement.
+- BUG-052 merged into T10.06 (same cause). BUG-053 merged into T10.05 (note line breaks shown and copied). BUG-039 (left untriaged since T05.02) merged into T05.07, which wires the header actions.
+- T10.05 now depends on T10.04 (both change the Weekly page); avoids colliding branches.
+- Expertise: local runtime (Windows command-line limits, child processes), AI engineering (Claude CLI flags), quality (sync points over wall-clock waits, severity by user impact).
+
+## 2026-11-01 · QA05.06-01: disabled swatches show the reason (tech lead)
+- **Ruling:** upheld. AC 6 and the CR04.03-01 rule put `title` = `CANNOT_SAVE_REASON` on each saving control; a swatch's own `title` (its colour name) wins over the wrapper's, so the reason never shows. The send-back counts (T05.06 rounds: 1): the ticket was right, the code missed it, and the component test read the wrapper.
+- **Fix:** design-system port-first change, same pattern as TR-015/TR-017: Swatch optional `title` (tooltip only; accessible name stays the colour), SwatchGroup optional `disabledTitle` passed to every swatch while disabled; `ds.types.test.ts` Omits with a TR-019 comment; TR-019 to the ux-designer, not sent. The browser exposes the title as the swatch's accessible description, so no aria-describedby is needed.
+- **Rejected:** (a) setting the title from a ref/DOM: React does not own it, so a re-render or a re-port can silently undo it and tests would pin a hack; (b) wrapper-only plus relaxed AC: breaks the one rule every other saving control (Segmented, Select, Toast action) already meets; passing the reason as Swatch `label` would rename every swatch to the reason.
+- **BUG-054 (CR05.06-02)** merged into T05.06 as AC 7: refused colour / Background runs saves show their error under that control. Same file, ticket already reopened; cheaper than a new ticket.
+- Expertise: frontend (accessible names vs descriptions, React attribute ownership), design-system port rules.
