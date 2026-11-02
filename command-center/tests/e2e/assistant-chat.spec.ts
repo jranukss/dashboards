@@ -120,3 +120,25 @@ for (const colorScheme of ['light', 'dark'] as const) {
     expect(results.violations).toEqual([])
   })
 }
+
+test('T10.03 focus never falls to body after Undo or Try again by keyboard', async ({ page }) => {
+  await open(page)
+  const log = page.getByRole('log', { name: 'Messages' })
+  await composer(page).fill(FILE_GLOBEX)
+  await composer(page).press('Enter')
+  const undo = page.getByRole('button', { name: 'Undo: Kickoff moved to Monday.' })
+  await undo.focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByText('Undone.')).toBeVisible()
+  await expect(log).toBeFocused()
+
+  await composer(page).fill('Globex called #scenario:error')
+  await composer(page).press('Enter')
+  const again = page.getByRole('button', { name: 'Try again' })
+  await again.focus()
+  await page.keyboard.press('Enter')
+  await expect(log).toBeFocused()
+  await expect(page.getByText(/Not sent/)).toBeVisible()
+  await expect(composer(page)).toBeEnabled()
+  expect(await page.evaluate(() => document.activeElement?.tagName)).not.toBe('BODY')
+})

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import type { Notebook } from '../../../shared/model.ts'
 import { sendToAssistant, undoFiledNote } from '../../data/api.ts'
 import { CANNOT_SAVE_REASON, useCanSave } from '../../data/useCanSave.ts'
@@ -11,11 +11,16 @@ const PLACEHOLDER = 'What happened? e.g. initech pushed the kickoff to nov'
 /** HH:MM on the 24-hour clock, in the computer's time zone. */
 const clock = (ms: number) => new Date(ms).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false })
 
-/** A message Juan sent that the stored chat does not show yet; `retry` is a failed message sent again. */
+/**
+ * A message Juan sent that the stored chat does not show yet; `retry` is a failed message sent again, `failedMark` the failed
+ * message as stored when he pressed Try again and `posted` that the server took the retry.
+ */
 interface Pending {
   text: string
   base: number
   retry: boolean
+  failedMark?: unknown
+  posted?: boolean
 }
 
 /**
@@ -26,13 +31,16 @@ export function AssistantChat({ notebook, due }: { notebook: Notebook | undefine
   const canSave = useCanSave()
   const [draft, setDraft] = useState('')
   const [pending, setPending] = useState<Pending>()
+  const root = useRef<HTMLDivElement>(null)
   const chat = notebook?.chat?.cycle === due ? notebook.chat : undefined
   const stored = chat?.messages
   const count = stored?.length ?? 0
   const last = stored?.at(-1)
 
   // The stored chat caught up with the message (or the week changed under it): drop the local copy.
-  if (pending && (pending.retry ? last?.from === 'you' && !last.failed : count !== pending.base)) setPending(undefined)
+  // A retry that failed again shows as a new failed message, also when the not-failed state in between was never seen.
+  const retried = pending?.retry && last?.from === 'you' && (!last.failed || (pending.posted && last !== pending.failedMark))
+  if (pending && (pending.retry ? retried : count !== pending.base)) setPending(undefined)
 
   const messages = ((): ChatPanelMessage[] => {
     const entries = new Map(notebook?.entries.map((e) => [e.id, e]))
@@ -59,15 +67,22 @@ export function AssistantChat({ notebook, due }: { notebook: Notebook | undefine
   })()
 
   async function send(text: string, retry: boolean) {
-    setPending({ text, base: count, retry })
+    if (retry) keepFocus()
+    setPending({ text, base: count, retry, failedMark: last })
     const result = await sendToAssistant(text)
-    if (result.ok) return
+    if (result.ok) return void setPending((p) => p && { ...p, posted: true })
     setPending(undefined)
     if (!retry) setDraft((now) => now || text)
     toast({ tone: 'warning', text: result.error })
   }
 
+  /** The button Juan pressed goes away (Try again, Undo), so focus moves to the log, which is always there. */
+  function keepFocus() {
+    root.current?.querySelector<HTMLElement>('[role="log"]')?.focus()
+  }
+
   async function undo(entryId: string) {
+    keepFocus()
     const result = await undoFiledNote(entryId)
     if (!result.ok) toast({ tone: 'warning', text: result.error })
   }
@@ -75,23 +90,25 @@ export function AssistantChat({ notebook, due }: { notebook: Notebook | undefine
   const busy = pending !== undefined || (last?.from === 'you' && !last.failed)
 
   return (
-    <ChatPanel
-      title="Assistant"
-      description={DESCRIPTION}
-      placeholder={PLACEHOLDER}
-      inputId="cc-assistant"
-      emptyText="Tell me what happened this week."
-      messages={messages}
-      value={draft}
-      onChange={(e) => setDraft(e.target.value)}
-      onSend={() => {
-        const text = draft
-        setDraft('')
-        void send(text, false)
-      }}
-      busy={busy}
-      sendDisabled={!canSave}
-      sendTitle={CANNOT_SAVE_REASON}
-    />
+    <div ref={root}>
+      <ChatPanel
+        title="Assistant"
+        description={DESCRIPTION}
+        placeholder={PLACEHOLDER}
+        inputId="cc-assistant"
+        emptyText="Tell me what happened this week."
+        messages={messages}
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        onSend={() => {
+          const text = draft
+          setDraft('')
+          void send(text, false)
+        }}
+        busy={busy}
+        sendDisabled={!canSave}
+        sendTitle={CANNOT_SAVE_REASON}
+      />
+    </div>
   )
 }
