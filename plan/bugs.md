@@ -532,3 +532,11 @@ Format:
 - Actual: the line runs far outside the card and the page gets a horizontal scroll (document scrollWidth 1881 at 360 px). Not caused by T10.05: with its `white-space: pre-line` rule disabled the overflow is the same (2217).
 - Evidence: command-center/test-results/qa/T10.05/07-360-light.png (worktree dashboards-wt/T10.05)
 - Suggested severity: minor (needs one very long word; fix in `.cc-notes__text`, a design-system rule, so register with the ux-designer like TR-020).
+
+### BUG-058 · A long unbroken word in an Assistant receipt or message runs out of the chat panel
+- Found on: T10.03 (QA round 1)
+- Steps: `npm run dev:fixtures -- --port N --store default`; open `/notebooks/weekly-sync`; send `Globex x #reply:{"reply":"ok","add":[{"client":"Globex","text":"N1 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}],"newClients":[]}`; look at the receipt "Filed under Globex: N1 aaaa..." (the same with an 800-character word in the message bubble).
+- Expected: the receipt and bubble wrap inside the panel (`overflow-wrap: anywhere`).
+- Actual: the receipt text runs past the right edge of the panel, and the message log gets a horizontal scroll (log scrollWidth > clientWidth). With ordinary text there is no overflow at 360 px (document scrollWidth 360). The page-level overflow at 360 px in that run came from the note itself (BUG-057).
+- Evidence: command-center/test-results/qa/T10.03/07-long-several-light.png (worktree dashboards-wt/T10.03)
+- Suggested severity: minor (needs one very long word; fix in the ChatMessage receipt/bubble CSS, same family as BUG-057).
