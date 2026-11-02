@@ -1,6 +1,6 @@
 # Status
 
-2026-11-01 · 105 tickets in 13 epics · todo 38 · in-progress 0 · in-code-review 1 · in-qa 2 · in-review 0 · blocked 0 · done 64 · open bugs 2
+2026-11-01 · 105 tickets in 13 epics · todo 37 · in-progress 1 · in-code-review 1 · in-qa 1 · in-review 0 · blocked 0 · done 65 · open bugs 2
 
 Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done. Rules in `README.md`. The ticket files are the source of truth; rebuild this file from their `status:` lines when they disagree. **Only the tech lead edits the header, Next up and Bugs; other roles change only their own ticket's lines** (README, "STATUS.md has one writer for counts").
 
@@ -22,7 +22,6 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 
 ## Waiting for Juan
 In review (approve, then the main thread merges `ticket/<id>` into `v1`):
-- [T05.11](epics/E05-projects/T05.11-new-project-dialog-polish.md) New project dialog: mono suggestion paths and a full-width Folder field at 360 px (BUG-043, BUG-044) · branch ticket/T05.11 · QA passed 2026-11-01
 
 Questions and requests:
 - Open questions: none (TQ-001 to TQ-004 answered; TQ-004 A on 2026-10-26).
@@ -122,7 +121,7 @@ Questions and requests:
 | [T05.08](epics/E05-projects/T05.08-delete-project.md) | Delete a project with Undo | todo | 0 | T05.06, T04.03 | 2026-10-19 |
 | [T05.09](epics/E05-projects/T05.09-data-folder-never-a-project.md) | The app's data folder is never a project, in any spelling, on every path (BUG-022) | done | 0 | T05.01 | 2026-10-26 |
 | [T05.10](epics/E05-projects/T05.10-leave-guard-back-and-commands.md) | The CLAUDE.md leave guard also stops browser Back and in-app navigation by code | in-code-review | 0 | T05.05 | 2026-11-01 |
-| [T05.11](epics/E05-projects/T05.11-new-project-dialog-polish.md) | New project dialog: mono suggestion paths and a full-width Folder field at 360 px (BUG-043, BUG-044) | in-review | 0 | T05.03 | 2026-11-01 |
+| [T05.11](epics/E05-projects/T05.11-new-project-dialog-polish.md) | New project dialog: mono suggestion paths and a full-width Folder field at 360 px (BUG-043, BUG-044) | done | 0 | T05.03 | 2026-11-01 |
 
 ## E06 · Tasks and boards: add, drag, move, drawer, General tasks, Due dates
 
