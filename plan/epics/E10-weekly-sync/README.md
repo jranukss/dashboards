@@ -18,4 +18,5 @@ Juan tells the Assistant what happened in his own words; it files clean notes un
 | [T10.02](T10.02-assistant-backend.md) | The Weekly sync Assistant backend | T10.01, T01.08 | agent | M | no |
 | [T10.03](T10.03-assistant-chat-ui.md) | Assistant chat panel | T10.02 | agent | S | no |
 | [T10.04](T10.04-notes-editing-clients-instructions.md) | Editing notes, the Clients dialog and Assistant instructions | T10.01, T04.02 | agent | M | yes |
-| [T10.05](T10.05-copy-the-week.md) | Copy this week and Copy as text | T10.01 | agent | S | yes |
+| [T10.05](T10.05-copy-the-week.md) | Copy this week and Copy as text | T10.01, T10.04 | agent | S | yes |
+| [T10.06](T10.06-assistant-prompt-by-file.md) | Long Assistant instructions never break a message (system prompt by file) | T10.04 | agent | S | yes |

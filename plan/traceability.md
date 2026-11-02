@@ -55,10 +55,10 @@ Every requirement ID, screen, flow and component maps to at least one ticket, or
 | R-PROJ-5 | Removed | Won't for v1: Removed 2026-10-17 (projects are folders) |
 | R-PROJ-6 | MUST | T05.05, T05.10, T05.12 |
 | R-PROJ-7 | MUST | T02.05, T04.01, T05.07, T05.08, T07.09 |
-| R-TASK-1 | MUST | T02.01, T02.04, T06.04, T06.05 |
+| R-TASK-1 | MUST | T02.01, T02.04, T06.04, T06.05, T06.10 |
 | R-TASK-2 | MUST | T02.01, T05.02, T06.06 |
 | R-TASK-3 | MUST | T02.04, T06.01 |
-| R-TASK-4 | MUST | T06.02, T06.08 |
+| R-TASK-4 | MUST | T06.02, T06.08, T06.09 |
 | R-TASK-5 | MUST | T06.02, T06.08 |
 | R-TASK-6 | MUST | T02.07, T05.02, T06.07 |
 | R-TASK-7 | MUST | T06.06, T08.01 |
@@ -98,7 +98,7 @@ Every requirement ID, screen, flow and component maps to at least one ticket, or
 | R-GIT-4 | LATER | Won't for v1: LATER: Q-002 |
 | R-GIT-5 | LATER | Won't for v1: LATER: Q-002 |
 | R-GIT-6 | LATER | Won't for v1: LATER: Q-002 |
-| R-NB-1 | MUST | T01.08, T10.02, T12.01, T12.06 |
+| R-NB-1 | MUST | T01.08, T10.02, T10.06, T12.01, T12.06 |
 | R-NB-3 | MUST | T10.02 |
 | R-NB-2 | MUST | T10.05 |
 | R-MEET-1 | MUST | T09.03, T09.04 |

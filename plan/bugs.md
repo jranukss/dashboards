@@ -487,7 +487,7 @@ Format:
 - Actual: N = 3,000, 6,000, 9,000, 12,000 answer "ok"; N = 16,000, 20,000 (and 10,000 `\"` pairs) leave Juan's message marked `failed` (the generic failure). 20,000 plain characters work. Windows doubles each `"` and backslash on the command line, so the `--system-prompt` argument passes the ~32,767-character limit.
 - Evidence: scratch run output in the QA reply; not reachable with normal prose.
 - Suggested severity: minor (pathological text; fix by counting escaped length in the cap, or passing the prompt in a file/stdin).
-- Status: open
+- Status: merged into T10.06 (2026-11-01, tech lead): same cause as BUG-049; the prompt goes by file, so quote count no longer matters.
 
 ### BUG-053 · A note typed over several lines shows on one line
 - Found on: T10.04 (QA round 1)
@@ -496,4 +496,4 @@ Format:
 - Actual: the card shows "Contract renewal moves to Q3. Second line" (whitespace collapsed); the stored text keeps the newline.
 - Evidence: test-results/qa/T10.04/05-past-weeks-expanded-light.png (Globex card), 03-editor-multiline-light.png.
 - Suggested severity: trivial (use `white-space: pre-line` on the note text, or tell Juan newlines are not shown).
-- Status: open
+- Status: merged into T10.05 (2026-11-01, tech lead): it renders and copies the week's notes; note text keeps its line breaks (`white-space: pre-line`) on the page and in Copy as text.

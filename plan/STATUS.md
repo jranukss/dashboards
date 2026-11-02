@@ -1,13 +1,13 @@
 # Status
 
-2026-11-01 · 109 tickets in 13 epics · todo 34 · in-progress 0 · in-code-review 0 · in-qa 2 · in-review 0 · blocked 0 · done 73 · open bugs 1
+2026-11-01 · 109 tickets in 13 epics · todo 34 · in-progress 1 · in-code-review 0 · in-qa 1 · in-review 0 · blocked 0 · done 73 · open bugs 0
 
 Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done. Rules in `README.md`. The ticket files are the source of truth; rebuild this file from their `status:` lines when they disagree. **Only the tech lead edits the header, Next up and Bugs; other roles change only their own ticket's lines** (README, "STATUS.md has one writer for counts").
 
 ## Next up (dependencies all done)
-- [T06.10](epics/E06-tasks-boards/T06.10-drawer-flush-pending-due.md) Task drawer keeps a Due change made just before closing (BUG-050, BUG-051) (BUG-050 major, BUG-051); before T06.05, same file
-- [T06.09](epics/E06-tasks-boards/T06.09-drag-tests-sync-points.md) Drag tests wait on the board, not the clock (autoscroll drops) (drag tests under load) · parallel
-- [T07.04](epics/E07-claude-sessions/T07.04-start-in-claude-desktop.md) Start in Claude (desktop app), with launch pending and Try again (core: start in Claude desktop)
+- [T06.10](epics/E06-tasks-boards/T06.10-drawer-flush-pending-due.md) Task drawer keeps a Due change made just before closing (BUG-050, BUG-051) · run before T06.05 (same file)
+- [T06.09](epics/E06-tasks-boards/T06.09-drag-tests-sync-points.md) Drag tests wait on the board, not the clock (autoscroll drops) · parallel (tests only)
+- [T07.04](epics/E07-claude-sessions/T07.04-start-in-claude-desktop.md) Start in Claude (desktop app), with launch pending and Try again
 - [T10.03](epics/E10-weekly-sync/T10.03-assistant-chat-ui.md) Assistant chat panel
 - [T08.02](epics/E08-general-conversations/T08.02-general-drawer-chat.md) Drawer chat for general tasks
 - [T06.05](epics/E06-tasks-boards/T06.05-drawer-history-delete.md) Task drawer: History and Delete task with Undo
@@ -16,18 +16,15 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 - [T05.04](epics/E05-projects/T05.04-native-folder-picker.md) Native Windows folder dialog for Browse · with Juan
 - [T09.03](epics/E09-home/T09.03-calendar-spike.md) Spike: the calendar call, its flags, speed and cost · with Juan
 - [T12.02](epics/E12-settings-hooks/T12.02-hooks-spike.md) Spike: how Claude Code runs our hook on Windows · with Juan
-- Waiting only on a ticket in the pipeline: T05.07 (needs T05.06), T05.08 (needs T05.06), T10.05 (needs T10.04), T10.06 (needs T10.04).
+- Waiting only on a ticket in the pipeline: T05.07 and T05.08 (need T05.06, in QA); T10.05 and T10.06 (need T10.04, back in progress).
 
 ## In progress (senior-engineer)
-- [T10.04](epics/E10-weekly-sync/T10.04-notes-editing-clients-instructions.md) Editing notes, the Clients dialog and Assistant instructions · branch ticket/T10.04 · QA failed round 1 (QA10.04-01..03)
-
+- [T10.04](epics/E10-weekly-sync/T10.04-notes-editing-clients-instructions.md) Editing notes, the Clients dialog and Assistant instructions · branch ticket/T10.04
 
 ## In code review (code-reviewer)
 
-
 ## In QA (qa-engineer)
 - [T05.06](epics/E05-projects/T05.06-context-side-cards.md) Context tab: Folder, Project and Background runs cards · branch ticket/T05.06
-
 
 ## Waiting for Juan
 In review (approve, then the main thread merges `ticket/<id>` into `v1`):
@@ -44,9 +41,9 @@ Questions and requests:
 
 ## Bugs
 - Open: 0 (see `bugs.md`).
-- Ticketed: BUG-047 (T05.12, raised to major: silent loss of unsaved content), BUG-043 (T05.11), BUG-044 (T05.11), BUG-042 (T06.08, raised from minor: drag is a hard requirement), BUG-002 (T01.11), BUG-004 (T01.11), BUG-005 (T01.12), BUG-006 (T01.12), BUG-007 (T04.01), BUG-008 (T07.11), BUG-009 (T01.11), BUG-011 (T01.11), BUG-012 (T02.10), BUG-013 (T02.10), BUG-015 (T07.11), BUG-016 (T07.11), BUG-017 (T03.15), BUG-020 (T02.11), BUG-021 (T02.11), BUG-022 (T05.09), BUG-024 (T07.11), BUG-026 (T03.15), BUG-027 (T03.16), BUG-028 (T03.16), BUG-032 (T02.12), BUG-035 (T04.04), BUG-036 (T04.04), BUG-037 (T04.04).
-- Merged into a ticket: BUG-040 (T05.05, confirmed 2026-11-01), BUG-003 (T01.11), BUG-010 (T04.01), BUG-023 (T06.01), BUG-025 (T04.01), BUG-029 (T08.03), BUG-030 (T08.03), BUG-033 (T06.05), BUG-038 (T01.14).
-- Fixed: BUG-018 (T03.13), BUG-019 (T02.09). Won't fix: BUG-001, BUG-014, BUG-031, BUG-034, BUG-041 (gallery only), BUG-045 (accepted autoscroll behaviour), BUG-046 (not a human action, nothing lost).
+- Ticketed: BUG-050 (T06.10, raised to major: silent loss of an edit), BUG-049 (T10.06), BUG-052 (T10.06), BUG-047 (T05.12, raised to major: silent loss of unsaved content), BUG-043 (T05.11), BUG-044 (T05.11), BUG-042 (T06.08, raised from minor: drag is a hard requirement), BUG-002 (T01.11), BUG-004 (T01.11), BUG-005 (T01.12), BUG-006 (T01.12), BUG-007 (T04.01), BUG-008 (T07.11), BUG-009 (T01.11), BUG-011 (T01.11), BUG-012 (T02.10), BUG-013 (T02.10), BUG-015 (T07.11), BUG-016 (T07.11), BUG-017 (T03.15), BUG-020 (T02.11), BUG-021 (T02.11), BUG-022 (T05.09), BUG-024 (T07.11), BUG-026 (T03.15), BUG-027 (T03.16), BUG-028 (T03.16), BUG-032 (T02.12), BUG-035 (T04.04), BUG-036 (T04.04), BUG-037 (T04.04).
+- Merged into a ticket: BUG-051 (T06.10), BUG-053 (T10.05), BUG-039 (T05.07), BUG-040 (T05.05, confirmed 2026-11-01), BUG-003 (T01.11), BUG-010 (T04.01), BUG-023 (T06.01), BUG-025 (T04.01), BUG-029 (T08.03), BUG-030 (T08.03), BUG-033 (T06.05), BUG-038 (T01.14).
+- Fixed in the plan: BUG-048 (T07.08 ticket text). Fixed: BUG-018 (T03.13), BUG-019 (T02.09). Won't fix: BUG-001, BUG-014, BUG-031, BUG-034, BUG-041 (gallery only), BUG-045 (accepted autoscroll behaviour), BUG-046 (not a human action, nothing lost).
 
 ## E01 · Foundations: tooling and local runtime
 
