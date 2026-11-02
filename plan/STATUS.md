@@ -30,9 +30,9 @@ At risk:
 
 ## In progress (senior-engineer)
 - [T05.08](epics/E05-projects/T05.08-delete-project.md) Delete a project with Undo · branch ticket/T05.08
-- [T06.06](epics/E06-tasks-boards/T06.06-general-tasks-page.md) General tasks page · branch ticket/T06.06
 
 ## In code review (code-reviewer)
+- [T06.06](epics/E06-tasks-boards/T06.06-general-tasks-page.md) General tasks page
 
 ## In QA (qa-engineer)
 
@@ -149,7 +149,7 @@ Questions and requests:
 | [T06.03](epics/E06-tasks-boards/T06.03-grip-move-menu.md) | Move menu on the card grip | done | 0 | T06.02, T04.03 | 2026-11-01 |
 | [T06.04](epics/E06-tasks-boards/T06.04-task-drawer-shell.md) | Task drawer: header, title, details and fields | done | 0 | T06.01, T04.03 | 2026-11-01 |
 | [T06.05](epics/E06-tasks-boards/T06.05-drawer-history-delete.md) | Task drawer: History and Delete task with Undo | done | 1 | T06.04, T04.03 | 2026-11-02 |
-| [T06.06](epics/E06-tasks-boards/T06.06-general-tasks-page.md) | General tasks page | in-progress | 1 | T06.02, T06.04, T04.03 | 2026-11-02 |
+| [T06.06](epics/E06-tasks-boards/T06.06-general-tasks-page.md) | General tasks page | in-code-review | 1 | T06.02, T06.04, T04.03 | 2026-11-02 |
 | [T06.07](epics/E06-tasks-boards/T06.07-due-dates-page.md) | Due dates page | done | 0 | T06.04, T02.07 | 2026-11-02 |
 | [T06.08](epics/E06-tasks-boards/T06.08-vertical-autoscroll.md) | Autoscroll while dragging: page scrolls up and down; narrow edge bands (BUG-042) | done | 0 | T06.02 | 2026-11-01 |
 | [T06.09](epics/E06-tasks-boards/T06.09-drag-tests-sync-points.md) | Drag tests wait on the board, not the clock (autoscroll drops) | done | 1 | T06.08 | 2026-11-02 |
