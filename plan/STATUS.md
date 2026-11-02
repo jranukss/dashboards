@@ -1,36 +1,49 @@
 # Status
 
-2026-11-01 · 109 tickets in 13 epics · todo 34 · in-progress 1 · in-code-review 0 · in-qa 1 · in-review 0 · blocked 0 · done 73 · open bugs 0
+2026-11-02 · 110 tickets in 13 epics · todo 31 · in-progress 0 · in-code-review 0 · in-qa 2 · in-review 0 · blocked 0 · done 77 · open bugs 0
 
 Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done. Rules in `README.md`. The ticket files are the source of truth; rebuild this file from their `status:` lines when they disagree. **Only the tech lead edits the header, Next up and Bugs; other roles change only their own ticket's lines** (README, "STATUS.md has one writer for counts").
 
 ## Next up (dependencies all done)
-- [T06.10](epics/E06-tasks-boards/T06.10-drawer-flush-pending-due.md) Task drawer keeps a Due change made just before closing (BUG-050, BUG-051) · run before T06.05 (same file)
-- [T07.04](epics/E07-claude-sessions/T07.04-start-in-claude-desktop.md) Start in Claude (desktop app), with launch pending and Try again
-- [T10.03](epics/E10-weekly-sync/T10.03-assistant-chat-ui.md) Assistant chat panel
-- [T08.02](epics/E08-general-conversations/T08.02-general-drawer-chat.md) Drawer chat for general tasks
-- [T06.05](epics/E06-tasks-boards/T06.05-drawer-history-delete.md) Task drawer: History and Delete task with Undo
+Agent tickets, in order:
+- [T06.05](epics/E06-tasks-boards/T06.05-drawer-history-delete.md) Task drawer: History and Delete task with Undo · drawer chain 1 of 3 (T06.10 merged)
+- [T08.02](epics/E08-general-conversations/T08.02-general-drawer-chat.md) Drawer chat for general tasks · drawer chain 2 of 3
+- [T07.04](epics/E07-claude-sessions/T07.04-start-in-claude-desktop.md) Start in Claude (desktop app), with launch pending and Try again · drawer chain 3 of 3 (also cards, Add task dialog, server)
+- [T05.07](epics/E05-projects/T05.07-archive-unarchive.md) Archive and unarchive a project · before T05.08 (same project header and pending-delete toasts)
+- [T05.08](epics/E05-projects/T05.08-delete-project.md) Delete a project with Undo
+- [T10.03](epics/E10-weekly-sync/T10.03-assistant-chat-ui.md) Assistant chat panel · start after T10.05 merges (same Weekly page)
 - [T06.06](epics/E06-tasks-boards/T06.06-general-tasks-page.md) General tasks page · parallel
 - [T06.07](epics/E06-tasks-boards/T06.07-due-dates-page.md) Due dates page · parallel
+- [T10.07](epics/E10-weekly-sync/T10.07-assistant-crash-cleanup.md) No Assistant prompt file left after a crash; orphaned message reads Not sent (BUG-055, BUG-056) · parallel, server only
+With Juan:
 - [T05.04](epics/E05-projects/T05.04-native-folder-picker.md) Native Windows folder dialog for Browse · with Juan
 - [T09.03](epics/E09-home/T09.03-calendar-spike.md) Spike: the calendar call, its flags, speed and cost · with Juan
 - [T12.02](epics/E12-settings-hooks/T12.02-hooks-spike.md) Spike: how Claude Code runs our hook on Windows · with Juan
-- Waiting only on a ticket in the pipeline: T05.07 and T05.08 (need T05.06, back in progress); T10.05 and T10.06 (need T10.04, back in progress).
+
+Parallel-safe now (separate worktrees, no shared files; each keeps `--grep @drag` green): one ticket from each lane at a time.
+- Lane A, task drawer: T06.05 → T08.02 → T07.04 (serial: all edit the task drawer).
+- Lane B, project page: T05.07 → T05.08 (serial).
+- Lane C, new pages: T06.06 and T06.07 (each its own page; both may add one route line, a trivial merge).
+- Lane D, server only: T10.07.
+- Lane E, Weekly page: T10.03 once T10.05 is merged.
+- So up to five agent tickets at once: T06.05, T05.07, T06.06, T06.07, T10.07 (plus T10.03 after T10.05). T10.07 and T10.03 do not overlap (server vs page).
 
 ## In progress (senior-engineer)
 
 ## In code review (code-reviewer)
 
 ## In QA (qa-engineer)
+- [T06.09](epics/E06-tasks-boards/T06.09-drag-tests-sync-points.md) Drag tests wait on the board, not the clock (round 1 sent back; QA round 2)
+- [T10.05](epics/E10-weekly-sync/T10.05-copy-the-week.md) Copy this week and Copy as text
 
 ## Waiting for Juan
 In review (approve, then the main thread merges `ticket/<id>` into `v1`):
 
 Questions and requests:
 - Open questions: none (TQ-001 to TQ-004 answered; TQ-004 A on 2026-10-26).
-- Not sent (ux-designer unreachable; text in `requests.md`): TR-014 (focus after a toast closes; T04.02 built A), TR-015 (Toast action disabled while unreachable; T04.05 built A), TR-016 (two New project messages and the suggestions list; T05.03 built A), TR-017 (ClientNotes `label` prop; T10.01 built A), TR-018 (TaskCard grip Space order in bundle.js:433 and the canvas, CR06.03-01; T06.03 built A).
 - TR-011, TR-012, TR-013: accepted 2026-10-26; ported by T03.17.
 - TR-008, TR-009, TR-010: accepted 2026-10-26 (design system 1793050119-adb8); ported by T03.16 and T03.15.
+- Not sent (ux-designer unreachable; text in `requests.md`): TR-014 (focus after a toast closes; T04.02 built A), TR-015 (Toast action disabled while unreachable; T04.05 built A), TR-016 (two New project messages and the suggestions list; T05.03 built A), TR-017 (ClientNotes `label` prop; T10.01 built A), TR-018 (TaskCard grip Space order in bundle.js:433 and the canvas, CR06.03-01; T06.03 built A), TR-019 (Swatch disabled reason; T05.06 built A), TR-020 (note text keeps line breaks, `.cc-notes__text` pre-line in cc.css; T10.05 built A).
 - Tickets that need Juan present (mode `with Juan`): ready now T05.04, T09.03, T12.02; later T13.03, T13.04, T13.05 (dependencies not done).
 
 ## Blocked
@@ -38,8 +51,8 @@ Questions and requests:
 
 ## Bugs
 - Open: 0 (see `bugs.md`).
-- Ticketed: BUG-050 (T06.10, raised to major: silent loss of an edit), BUG-049 (T10.06), BUG-052 (T10.06), BUG-047 (T05.12, raised to major: silent loss of unsaved content), BUG-043 (T05.11), BUG-044 (T05.11), BUG-042 (T06.08, raised from minor: drag is a hard requirement), BUG-002 (T01.11), BUG-004 (T01.11), BUG-005 (T01.12), BUG-006 (T01.12), BUG-007 (T04.01), BUG-008 (T07.11), BUG-009 (T01.11), BUG-011 (T01.11), BUG-012 (T02.10), BUG-013 (T02.10), BUG-015 (T07.11), BUG-016 (T07.11), BUG-017 (T03.15), BUG-020 (T02.11), BUG-021 (T02.11), BUG-022 (T05.09), BUG-024 (T07.11), BUG-026 (T03.15), BUG-027 (T03.16), BUG-028 (T03.16), BUG-032 (T02.12), BUG-035 (T04.04), BUG-036 (T04.04), BUG-037 (T04.04).
-- Merged into a ticket: BUG-051 (T06.10), BUG-053 (T10.05), BUG-039 (T05.07), BUG-040 (T05.05, confirmed 2026-11-01), BUG-003 (T01.11), BUG-010 (T04.01), BUG-023 (T06.01), BUG-025 (T04.01), BUG-029 (T08.03), BUG-030 (T08.03), BUG-033 (T06.05), BUG-038 (T01.14).
+- Ticketed: BUG-055 (T10.07), BUG-050 (T06.10, raised to major: silent loss of an edit), BUG-049 (T10.06), BUG-052 (T10.06), BUG-047 (T05.12, raised to major: silent loss of unsaved content), BUG-043 (T05.11), BUG-044 (T05.11), BUG-042 (T06.08, raised from minor: drag is a hard requirement), BUG-002 (T01.11), BUG-004 (T01.11), BUG-005 (T01.12), BUG-006 (T01.12), BUG-007 (T04.01), BUG-008 (T07.11), BUG-009 (T01.11), BUG-011 (T01.11), BUG-012 (T02.10), BUG-013 (T02.10), BUG-015 (T07.11), BUG-016 (T07.11), BUG-017 (T03.15), BUG-020 (T02.11), BUG-021 (T02.11), BUG-022 (T05.09), BUG-024 (T07.11), BUG-026 (T03.15), BUG-027 (T03.16), BUG-028 (T03.16), BUG-032 (T02.12), BUG-035 (T04.04), BUG-036 (T04.04), BUG-037 (T04.04).
+- Merged into a ticket: BUG-056 (T10.07), BUG-051 (T06.10), BUG-053 (T10.05), BUG-039 (T05.07), BUG-040 (T05.05, confirmed 2026-11-01), BUG-003 (T01.11), BUG-010 (T04.01), BUG-023 (T06.01), BUG-025 (T04.01), BUG-029 (T08.03), BUG-030 (T08.03), BUG-033 (T06.05), BUG-038 (T01.14).
 - Fixed in the plan: BUG-048 (T07.08 ticket text). Fixed: BUG-018 (T03.13), BUG-019 (T02.09). Won't fix: BUG-001, BUG-014, BUG-031, BUG-034, BUG-041 (gallery only), BUG-045 (accepted autoscroll behaviour), BUG-046 (not a human action, nothing lost).
 
 ## E01 · Foundations: tooling and local runtime
@@ -186,6 +199,7 @@ Questions and requests:
 | [T10.04](epics/E10-weekly-sync/T10.04-notes-editing-clients-instructions.md) | Editing notes, the Clients dialog and Assistant instructions | done | 1 | T10.01, T04.02, T04.03 | 2026-11-02 |
 | [T10.05](epics/E10-weekly-sync/T10.05-copy-the-week.md) | Copy this week and Copy as text | in-qa | 0 | T10.01, T10.04 | 2026-11-01 |
 | [T10.06](epics/E10-weekly-sync/T10.06-assistant-prompt-by-file.md) | Long Assistant instructions never break a message (system prompt by file) | done | 0 | T10.04 | 2026-11-02 |
+| [T10.07](epics/E10-weekly-sync/T10.07-assistant-crash-cleanup.md) | After a crash mid-call, no Assistant prompt file stays on disk and the unanswered message reads Not sent | todo | 0 | T10.06 | 2026-11-02 |
 
 ## E11 · Command bar
 

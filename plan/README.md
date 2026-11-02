@@ -137,4 +137,5 @@ Nobody points the app at Juan's real `data/`, `~/.claude` or project folders. Th
 - `npm run verify`: all four.
 - `npm run perf`: timing budgets (`*.perf.test.ts`), kept out of `npm test` so verify stays green on a busy machine (from T01.10). Tickets with a speed budget run it too.
 - `npx playwright test --grep @drag`: the drag-and-drop suite. It must always stay green.
+- **Full verify under load (2026-11-02).** When other worktrees or agents are testing, run `CC_E2E_WORKERS=2 npm run verify` (T01.14). An e2e failure counts as load noise only if all three hold: the spec is outside the ticket's changed files and their neighbours, it passes on `CC_E2E_WORKERS=1 npx playwright test --last-failed`, and the Evidence lists it (spec, test name, both results). A test that fails again alone is a real failure. A test recorded as load noise in two tickets' Evidence becomes a BUG in `bugs.md` for the tech lead to ticket. Never raise a timeout, add a retry or `test.slow()`, or loosen an assertion to make a run pass.
 - `npm run shots -- <route> [--dark] [--narrow]`: screenshots to `test-results/shots/`.

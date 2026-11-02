@@ -514,6 +514,7 @@ Format:
 - Actual: `prompt-<uuid>.txt` (all instructions plus answer rules, plain text) stays across the restart. Juan's message also stays neither answered nor marked failed.
 - Evidence: observed values in the T10.06 ticket, QA round 1.
 - Suggested severity: minor (needs a crash or kill during a call; the folder is in the user-private data dir). Fix: sweep `prompt-*.txt` in `<dataDir>/tmp` at startup.
+- Triage (tech lead, 2026-11-02): ticketed as T10.07 (minor, kept: Juan's instructions in plain text on disk). Startup sweep of `prompt-*.txt` older than 60 s, a second sweep 60 s later, and the orphaned unanswered message marked failed at startup so Try again works.
 
 ### BUG-056 · Up to 500 characters of Claude CLI output go into server.log as the failure reason
 - Found on: T10.06 (QA round 1; code review CR10.06-02)
@@ -522,3 +523,4 @@ Format:
 - Actual: `assistant call failed: <first 500 chars of the CLI output>`. Nothing from Juan's text or the prompt appeared in any case tested, but a future CLI that echoes the prompt in an error would reach the log.
 - Evidence: T10.06 ticket, QA round 1 (item 7).
 - Suggested severity: trivial (hypothetical today; shorten or classify the reason if the CLI ever echoes input).
+- Triage (tech lead, 2026-11-02): merged into T10.07 (same file, same review): the Assistant's log lines carry the error kind and exit code, never the CLI's output.

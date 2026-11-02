@@ -31,7 +31,7 @@ Browser tab(s)  ──HTTP + SSE──►  one Node process on 127.0.0.1:5280
 
 ```
 command-center/
-  shared/            model.ts, status.ts, order.ts, dates.ts, counts.ts, commands.ts (command types)
+  shared/            model.ts, status.ts, order.ts, dates.ts, counts.ts, commands.ts (command types), report.ts (the week report, T10.05)
   server/
     main.ts          npm start entry (static dist/ + API), Node version check (R-RUN-4)
     vite-plugin.ts   dev entry: mounts createApp in Vite
@@ -45,7 +45,7 @@ command-center/
                      runs.ts, cli.ts, deeplinks.ts, conversation.ts, hooks/{install.ts,endpoint.ts,script.ts}
     projects/        import.ts, claudeMd.ts
     calendar/        agenda.ts
-    notebook/        assistant.ts, report.ts
+    notebook/        assistant.ts (the week report is shared/report.ts, used by the page and the server)
     command/         parse.ts, schema.ts
   src/
     ds/              the CC design system ported to TSX (atoms/, molecules/, organisms/, templates/,

@@ -20,3 +20,4 @@ Juan tells the Assistant what happened in his own words; it files clean notes un
 | [T10.04](T10.04-notes-editing-clients-instructions.md) | Editing notes, the Clients dialog and Assistant instructions | T10.01, T04.02 | agent | M | yes |
 | [T10.05](T10.05-copy-the-week.md) | Copy this week and Copy as text | T10.01, T10.04 | agent | S | yes |
 | [T10.06](T10.06-assistant-prompt-by-file.md) | Long Assistant instructions never break a message (system prompt by file) | T10.04 | agent | S | yes |
+| [T10.07](T10.07-assistant-crash-cleanup.md) | After a crash mid-call, no Assistant prompt file stays on disk and the unanswered message reads Not sent (BUG-055, BUG-056) | T10.06 | agent | S | yes |
