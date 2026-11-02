@@ -407,6 +407,7 @@ function createCache() {
     counts: countsOf,
     openCounts,
     dueBadge,
+    tasks: () => memo('tasks', () => [...viewTasks.values()]),
     connection: () => connection,
     loaded: () => loaded,
     /** When the page last got data from the server (epoch ms), or undefined before the first state. */
@@ -503,6 +504,9 @@ export const useCounts = (scope: Scope): Record<Status, number> => useRead(() =>
 
 /** Open tasks per active project and in General tasks (non-Done, any age). */
 export const useOpenCounts = (): OpenCounts => useRead(cache.openCounts)
+
+/** Every task the page knows, whatever its project or status: the Due dates page groups them with `dueGroups`. */
+export const useTasks = (): readonly Task[] => useRead(cache.tasks)
 
 /** The Due dates badge for `today` (YYYY-MM-DD): how many open tasks are due by then, and whether any is late. */
 export const useDueBadge = (today: string): DueBadge => useRead(() => cache.dueBadge(today))
