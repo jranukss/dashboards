@@ -8,7 +8,7 @@
  * - POST /api/chat          one turn of a general task's conversation (`claude -p`, read-only tools)
  * - POST /api/run           start Claude on a task in the project folder (background, desktop app or terminal)
  * - POST /api/reply         answer a background session (`claude -p --resume`)
- * - POST /api/open          show a session in the Claude desktop app
+ * - POST /api/open          show a session in the Claude desktop app, or a project's folder (`target: 'folder'`, T05.06)
  * - GET  /api/claude-projects  folders Claude Code has worked in (transcripts + desktop records)
  * - POST /api/sessions      status of sessions, read from ~/.claude (live registry + transcripts)
  *
@@ -59,7 +59,7 @@ import { appFolders } from './host/folders.ts'
 import { conversationRoutes } from './routes/conversations.ts'
 import { notebookRoutes } from './routes/notebook.ts'
 import { folderRoutes } from './routes/folders.ts'
-import { projectRoutes } from './routes/projects.ts'
+import { openProjectFolder, projectRoutes } from './routes/projects.ts'
 import { fileBackend } from './store/backend.ts'
 import { NO_HOOKS, resolveFolders, runCommand } from './store/commands/index.ts'
 import { finalizeAllPending } from './store/pending.ts'
@@ -665,8 +665,9 @@ export function createApp(config: AppConfig): App {
       method: 'POST',
       path: '/api/open',
       handler: async ({ res, body }) => {
+        const { target: opens, projectId, sessionId } = body as { target?: string; projectId?: unknown; sessionId: string }
+        if (opens === 'folder') return openProjectFolder(opened, res, projectId, host)
         // "Open in Claude": show the session in the desktop app.
-        const { sessionId } = body as { sessionId: string }
         const id = runs.get(sessionId)?.linkedId ?? sessionId
         if (!/^[0-9a-f-]{36}$/i.test(id) || !(await findTranscript(id))) return send(res, 404, { error: 'Claude hasn’t saved this session yet' })
         const target = await desktopUrlFor(id)

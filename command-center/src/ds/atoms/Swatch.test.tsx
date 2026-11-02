@@ -63,3 +63,10 @@ test('T03.03 a disabled Swatch (archived) cannot be chosen (negative)', async ()
   await userEvent.click(radio)
   expect(onClick).not.toHaveBeenCalled()
 })
+
+test('TR-019 Swatch title changes only the hover text; the accessible name stays the colour', () => {
+  render(inGroup(<Swatch color="cobalt" title="Can't save right now" disabled />))
+  const radio = screen.getByRole('radio', { name: 'Cobalt' })
+  expect(radio).toHaveAttribute('title', "Can't save right now")
+  expect(radio).toHaveAttribute('aria-label', 'Cobalt')
+})

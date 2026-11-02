@@ -51,3 +51,12 @@ test('T03.04 an archived (disabled) SwatchGroup cannot be changed (negative)', a
   expect(onChange).not.toHaveBeenCalled()
   expect(screen.getByRole('radio', { name: 'Green' })).toBeChecked()
 })
+
+test('TR-019 SwatchGroup disabledTitle is every swatch\'s hover text only while disabled; names stay the colours', () => {
+  const { rerender } = render(<SwatchGroup defaultValue="teal" disabled disabledTitle="Not now" />)
+  const radios = screen.getAllByRole('radio')
+  expect(radios.map((r) => r.getAttribute('title'))).toEqual(Array(6).fill('Not now'))
+  expect(radios.map((r) => r.getAttribute('aria-label'))).toEqual(projectColors.map((c) => c.charAt(0).toUpperCase() + c.slice(1)))
+  rerender(<SwatchGroup defaultValue="teal" disabledTitle="Not now" />)
+  expect(screen.getAllByRole('radio').map((r) => r.getAttribute('title'))).toEqual(projectColors.map((c) => c.charAt(0).toUpperCase() + c.slice(1)))
+})
