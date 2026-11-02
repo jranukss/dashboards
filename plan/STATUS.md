@@ -14,7 +14,6 @@ Agent tickets, in order:
 - [T10.03](epics/E10-weekly-sync/T10.03-assistant-chat-ui.md) Assistant chat panel · start after T10.05 merges (same Weekly page)
 - [T06.06](epics/E06-tasks-boards/T06.06-general-tasks-page.md) General tasks page · parallel
 - [T06.07](epics/E06-tasks-boards/T06.07-due-dates-page.md) Due dates page · parallel
-- [T10.07](epics/E10-weekly-sync/T10.07-assistant-crash-cleanup.md) No Assistant prompt file left after a crash; orphaned message reads Not sent (BUG-055, BUG-056) · parallel, server only
 With Juan:
 - [T05.04](epics/E05-projects/T05.04-native-folder-picker.md) Native Windows folder dialog for Browse · with Juan
 - [T09.03](epics/E09-home/T09.03-calendar-spike.md) Spike: the calendar call, its flags, speed and cost · with Juan
@@ -198,7 +197,7 @@ Questions and requests:
 | [T10.04](epics/E10-weekly-sync/T10.04-notes-editing-clients-instructions.md) | Editing notes, the Clients dialog and Assistant instructions | done | 1 | T10.01, T04.02, T04.03 | 2026-11-02 |
 | [T10.05](epics/E10-weekly-sync/T10.05-copy-the-week.md) | Copy this week and Copy as text | done | 0 | T10.01, T10.04 | 2026-11-01 |
 | [T10.06](epics/E10-weekly-sync/T10.06-assistant-prompt-by-file.md) | Long Assistant instructions never break a message (system prompt by file) | done | 0 | T10.04 | 2026-11-02 |
-| [T10.07](epics/E10-weekly-sync/T10.07-assistant-crash-cleanup.md) | After a crash mid-call, no Assistant prompt file stays on disk and the unanswered message reads Not sent | todo | 0 | T10.06 | 2026-11-02 |
+| [T10.07](epics/E10-weekly-sync/T10.07-assistant-crash-cleanup.md) | After a crash mid-call, no Assistant prompt file stays on disk and the unanswered message reads Not sent | in-progress | 0 | T10.06 | 2026-11-02 |
 
 ## E11 · Command bar
 
