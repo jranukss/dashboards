@@ -506,3 +506,19 @@ Format:
 - Evidence: test-results/qa/T05.06/cr0506-02-light.png (worktree dashboards-wt/T05.06)
 - Suggested severity: minor (needs a refused save, which is rare; show the error under the control or as a toast).
 - Triage (tech lead, 2026-11-01): already triaged by QA as minor (from CR05.06-02); merged into T05.06 as AC 7 (the ticket is reopened for QA05.06-01 in the same file).
+
+### BUG-055 · A server crash mid-call leaves the Assistant prompt file (Juan's instructions) in <dataDir>/tmp, never swept
+- Found on: T10.06 (QA round 1; code review CR10.06-01)
+- Steps: `npm run dev:fixtures -- --port N --store default` with the stub; save instructions; `POST /api/notebook/send` with `#scenario:slow` in the text; after 1.5 s kill the server (`taskkill /PID <pid> /T /F`); list `<dataDir>/tmp/`; start the server again and list again.
+- Expected: no prompt file remains, or the next start removes stale `prompt-*.txt`.
+- Actual: `prompt-<uuid>.txt` (all instructions plus answer rules, plain text) stays across the restart. Juan's message also stays neither answered nor marked failed.
+- Evidence: observed values in the T10.06 ticket, QA round 1.
+- Suggested severity: minor (needs a crash or kill during a call; the folder is in the user-private data dir). Fix: sweep `prompt-*.txt` in `<dataDir>/tmp` at startup.
+
+### BUG-056 · Up to 500 characters of Claude CLI output go into server.log as the failure reason
+- Found on: T10.06 (QA round 1; code review CR10.06-02)
+- Steps: make a helper call fail with CLI output (e.g. stub without `#reply`); read `<dataDir>/logs/server.log`.
+- Expected: logs never hold Juan's text.
+- Actual: `assistant call failed: <first 500 chars of the CLI output>`. Nothing from Juan's text or the prompt appeared in any case tested, but a future CLI that echoes the prompt in an error would reach the log.
+- Evidence: T10.06 ticket, QA round 1 (item 7).
+- Suggested severity: trivial (hypothetical today; shorten or classify the reason if the CLI ever echoes input).
