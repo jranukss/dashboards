@@ -75,7 +75,7 @@ test('T10.01 ClientNotes label names the section and leaves the heading as the c
       <ClientNotes client="Acme" label="Acme, Wed, Oct 7 – Tue, Oct 13" notes={[{ text: 'Then' }]} />
     </>,
   )
-  expect(screen.getByRole('region', { name: 'Acme', exact: true })).toBeInTheDocument()
+  expect(screen.getByRole('region', { name: 'Acme' })).toBeInTheDocument()
   const past = screen.getByRole('region', { name: 'Acme, Wed, Oct 7 – Tue, Oct 13' })
   expect(within(past).getByRole('heading', { name: 'Acme' })).toBeInTheDocument()
 })

@@ -31,7 +31,7 @@ function WeekRow({ week }: { week: PastWeek }) {
   return (
     <div className="flex flex-col gap-3">
       <Button variant="ghost" icon={open ? 'chevronDown' : 'chevron'} aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)} className="self-start">
-        {week.range} Â· {noteCount(week.count)}
+        {week.range} · {noteCount(week.count)}
       </Button>
       {open && (
         <div id={id}>
@@ -66,7 +66,7 @@ function PreviousWeeks({ weeks }: { weeks: PastWeek[] }) {
 
 /**
  * Weekly sync notes (product/screens/weekly-sync-notes.md): this week's notes per client and the weeks before it.
- * The week follows `useToday`, so it rolls over at Wednesday 00:00 without a reload. Copy, the â‹¯ menu and Add client
+ * The week follows `useToday`, so it rolls over at Wednesday 00:00 without a reload. Copy, the ⋯ menu and Add client
  * do nothing yet (T10.05, T10.04); the Assistant goes in the side column (T10.03).
  */
 export function WeeklySync() {

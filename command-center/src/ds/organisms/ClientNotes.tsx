@@ -43,7 +43,7 @@ export function ClientNotes({ client, label, notes, editingIndex, editor, emptyT
                   {n.text}
                   {n.date ? <span className="cc-notes__date mono-xs">{n.date}</span> : null}
                 </span>
-                {readOnly ? null : <IconButton icon="pen" label={`Edit note: ${first}â€¦`} size="sm" variant="ghost" className="cc-notes__edit" onClick={n.onEdit} />}
+                {readOnly ? null : <IconButton icon="pen" label={`Edit note: ${first}…`} size="sm" variant="ghost" className="cc-notes__edit" onClick={n.onEdit} />}
               </li>
             )
           })}
