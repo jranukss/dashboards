@@ -19,10 +19,10 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 - [T06.04](epics/E06-tasks-boards/T06.04-task-drawer-shell.md) Task drawer: header, title, details and fields · branch ticket/T06.04
 
 ## In code review (code-reviewer)
-- [T10.02](epics/E10-weekly-sync/T10.02-assistant-backend.md) The Weekly sync Assistant backend · branch ticket/T10.02
 
 
 ## In QA (qa-engineer)
+- [T10.02](epics/E10-weekly-sync/T10.02-assistant-backend.md) The Weekly sync Assistant backend · branch ticket/T10.02
 
 ## Waiting for Juan
 In review (approve, then the main thread merges `ticket/<id>` into `v1`):
@@ -180,7 +180,7 @@ Questions and requests:
 | Ticket | Title | Status | Rounds | Depends on | Updated |
 | --- | --- | --- | --- | --- | --- |
 | [T10.01](epics/E10-weekly-sync/T10.01-weekly-page-and-cycle.md) | Weekly sync notes page and the week cycle | done | 0 | T04.01, T02.05, T03.09 | 2026-11-01 |
-| [T10.02](epics/E10-weekly-sync/T10.02-assistant-backend.md) | The Weekly sync Assistant backend | in-code-review | 0 | T10.01, T01.08 | 2026-11-01 |
+| [T10.02](epics/E10-weekly-sync/T10.02-assistant-backend.md) | The Weekly sync Assistant backend | in-qa | 0 | T10.01, T01.08 | 2026-11-01 |
 | [T10.03](epics/E10-weekly-sync/T10.03-assistant-chat-ui.md) | Assistant chat panel | todo | 0 | T10.02, T04.03 | 2026-10-19 |
 | [T10.04](epics/E10-weekly-sync/T10.04-notes-editing-clients-instructions.md) | Editing notes, the Clients dialog and Assistant instructions | todo | 0 | T10.01, T04.02, T04.03 | 2026-10-19 |
 | [T10.05](epics/E10-weekly-sync/T10.05-copy-the-week.md) | Copy this week and Copy as text | todo | 0 | T10.01 | 2026-10-19 |
