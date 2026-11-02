@@ -29,9 +29,7 @@ export function useLeaveGuard(active: boolean, options: { tabStrip: string; focu
     proceed?.()
   }, [leaving, state, proceed, tabStrip])
   // This page can stay mounted across the leave (Context of one project to Context of another), so the next one is asked too.
-  useEffect(() => {
-    if (leaving && state === 'unblocked') setLeaving(false)
-  }, [leaving, state])
+  if (leaving && state === 'unblocked') setLeaving(false)
   useEffect(() => {
     if (!active) return
     const onUnload = (e: BeforeUnloadEvent) => e.preventDefault()
