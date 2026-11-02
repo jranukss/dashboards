@@ -329,3 +329,61 @@ test('T05.10 a reload or closing the tab still gets the browser question while d
   await page.reload({ timeout: 2000 }).catch(() => undefined)
   expect(await asked).toBe('beforeunload')
 })
+
+test('T05.12 new CLAUDE.md: Board tab asks once; Discard leaves and writes nothing (AC 1, AC 2, AC 4)', async ({ page }) => {
+  const file = await claudeMd('p-playground')
+  await page.goto(`${run.url}/projects/p-playground/context`)
+  await page.getByRole('button', { name: 'Create CLAUDE.md' }).click()
+  await expect(page.getByText('Unsaved changes')).toBeVisible()
+  const board = page.getByRole('navigation', { name: 'Project sections' }).getByRole('link', { name: /^Board/ })
+  await board.click()
+  const dialog = page.getByRole('alertdialog', { name: 'Discard changes to CLAUDE.md?' })
+  await expect(page.getByRole('alertdialog')).toHaveCount(1)
+  await expect(dialog.getByRole('button', { name: 'Keep editing' })).toBeFocused()
+  await expect(page).toHaveURL(/\/context$/)
+  await dialog.getByRole('button', { name: 'Keep editing' }).click()
+  await expect(editor(page)).toHaveValue(/## About/)
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Home' }).click()
+  await expect(dialog).toBeVisible()
+  await dialog.getByRole('button', { name: 'Discard' }).click()
+  await expect(page).toHaveURL(`${run.url}/`)
+  expect(existsSync(file)).toBe(false)
+  await page.goto(`${run.url}/projects/p-playground/context`)
+  await expect(page.getByRole('heading', { name: 'This folder has no CLAUDE.md yet' })).toBeVisible()
+
+  // The card's own Discard is the explicit one: no question, focus back on Create.
+  await page.getByRole('button', { name: 'Create CLAUDE.md' }).click()
+  await page.getByRole('button', { name: 'Discard' }).click()
+  await expect(page.getByRole('alertdialog')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Create CLAUDE.md' })).toBeFocused()
+})
+
+test('T05.12 new CLAUDE.md: reload gets the browser question (AC 3)', async ({ page }) => {
+  await page.goto(`${run.url}/projects/p-playground/context`)
+  await page.getByRole('button', { name: 'Create CLAUDE.md' }).click()
+  await expect(editor(page)).toBeVisible()
+  const asked = new Promise<string>((resolve) =>
+    page.once('dialog', async (d) => {
+      resolve(d.type())
+      await d.dismiss()
+    }),
+  )
+  await page.reload({ timeout: 2000 }).catch(() => undefined)
+  expect(await asked).toBe('beforeunload')
+})
+
+test('T05.12 saved new CLAUDE.md and never-opened editor leave without a question (AC 5, AC 6)', async ({ page }) => {
+  const board = page.getByRole('navigation', { name: 'Project sections' }).getByRole('link', { name: /^Board/ })
+  await page.goto(`${run.url}/projects/p-playground/context`)
+  await expect(page.getByRole('heading', { name: 'This folder has no CLAUDE.md yet' })).toBeVisible()
+  await board.click()
+  await expect(page).toHaveURL(/\/projects\/p-playground$/)
+  await expect(page.getByRole('alertdialog')).toHaveCount(0)
+  await page.goto(`${run.url}/projects/p-playground/context`)
+  await page.getByRole('button', { name: 'Create CLAUDE.md' }).click()
+  await page.keyboard.press('Control+s')
+  await expect(toasts(page)).toContainText('Created CLAUDE.md in the project folder')
+  await board.click()
+  await expect(page).toHaveURL(/\/projects\/p-playground$/)
+  await expect(page.getByRole('alertdialog')).toHaveCount(0)
+})

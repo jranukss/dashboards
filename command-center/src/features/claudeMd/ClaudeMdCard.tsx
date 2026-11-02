@@ -74,9 +74,11 @@ export function ClaudeMdCard({ projectId, onWritten, onDirtyChange }: ClaudeMdCa
   const editing = view.kind === 'edit'
   const creating = editing && view.mtime === undefined
   const changed = editing && draft !== view.base
+  // The one meaning of "unsaved": the caption, Save, Discard and the page's leave guard all read it.
+  const unsaved = changed || creating
   useEffect(() => {
-    onDirtyChange(changed)
-  }, [changed, onDirtyChange])
+    onDirtyChange(unsaved)
+  }, [unsaved, onDirtyChange])
   // The page is leaving or switching project: nothing is unsaved any more.
   useEffect(() => () => onDirtyChange(false), [onDirtyChange])
 
@@ -133,7 +135,7 @@ export function ClaudeMdCard({ projectId, onWritten, onDirtyChange }: ClaudeMdCa
   function onKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
     if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 's') return
     e.preventDefault()
-    if (canSave && (changed || creating)) void write()
+    if (canSave && unsaved) void write()
   }
 
   const reason = canSave ? undefined : CANNOT_SAVE_REASON
@@ -168,10 +170,10 @@ export function ClaudeMdCard({ projectId, onWritten, onDirtyChange }: ClaudeMdCa
             style={{ fontFamily: 'var(--font-mono)', fontSize: 'var(--font-size-small)' }}
           />
           <div className="flex flex-wrap items-center gap-2">
-            <Button variant="primary" icon="check" loading={busy} disabled={!canSave || (!changed && !creating)} title={reason} onClick={() => void write()}>Save</Button>
-            <Button variant="ghost" disabled={busy || (!changed && !creating)} onClick={discard}>Discard</Button>
+            <Button variant="primary" icon="check" loading={busy} disabled={!canSave || !unsaved} title={reason} onClick={() => void write()}>Save</Button>
+            <Button variant="ghost" disabled={busy || !unsaved} onClick={discard}>Discard</Button>
             <span className="caption inline-flex items-center gap-1.5 text-muted"><Kbd>Ctrl S</Kbd> saves</span>
-            {(changed || creating) && <span className="caption ml-auto text-ink-2">Unsaved changes</span>}
+            {unsaved && <span className="caption ml-auto text-ink-2">Unsaved changes</span>}
           </div>
           <p id={`${heading}-note`} className="caption text-muted">Changes apply to the next conversation. Running sessions keep the version they started with.</p>
         </>
