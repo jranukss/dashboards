@@ -1,6 +1,6 @@
 # Status
 
-2026-11-01 · 105 tickets in 13 epics · todo 37 · in-progress 1 · in-code-review 1 · in-qa 1 · in-review 0 · blocked 0 · done 65 · open bugs 2
+2026-11-01 · 105 tickets in 13 epics · todo 37 · in-progress 2 · in-code-review 0 · in-qa 0 · in-review 0 · blocked 0 · done 66 · open bugs 2
 
 Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done. Rules in `README.md`. The ticket files are the source of truth; rebuild this file from their `status:` lines when they disagree. **Only the tech lead edits the header, Next up and Bugs; other roles change only their own ticket's lines** (README, "STATUS.md has one writer for counts").
 
@@ -129,7 +129,7 @@ Questions and requests:
 | --- | --- | --- | --- | --- | --- |
 | [T06.01](epics/E06-tasks-boards/T06.01-add-task-dialog.md) | Add task dialog | done | 0 | T05.02, T04.02, T04.03 | 2026-11-01 |
 | [T06.02](epics/E06-tasks-boards/T06.02-drag-layer.md) | Drag and drop on boards (hard requirement) | done | 1 | T05.02, T02.04, T03.12, T04.03 | 2026-11-01 |
-| [T06.03](epics/E06-tasks-boards/T06.03-grip-move-menu.md) | Move menu on the card grip | in-review | 0 | T06.02, T04.03 | 2026-11-01 |
+| [T06.03](epics/E06-tasks-boards/T06.03-grip-move-menu.md) | Move menu on the card grip | done | 0 | T06.02, T04.03 | 2026-11-01 |
 | [T06.04](epics/E06-tasks-boards/T06.04-task-drawer-shell.md) | Task drawer: header, title, details and fields | todo | 0 | T06.01, T04.03 | 2026-10-26 |
 | [T06.05](epics/E06-tasks-boards/T06.05-drawer-history-delete.md) | Task drawer: History and Delete task with Undo | todo | 0 | T06.04, T04.03 | 2026-10-19 |
 | [T06.06](epics/E06-tasks-boards/T06.06-general-tasks-page.md) | General tasks page | todo | 0 | T06.02, T06.04, T04.03 | 2026-10-26 |
