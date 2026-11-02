@@ -166,8 +166,9 @@ export function createAssistant({ store, home, cwd, claude, now = Date.now, time
         claude(),
       )
       outcome = readAnswer(answer.structuredOutput) ?? 'unreadable'
-    } catch {
+    } catch (e) {
       outcome = 'failed'
+      void logServer(claude().dataDir, 'notebook', `assistant call failed: ${e instanceof Error ? e.message : String(e)}`)
     }
     try {
       settle(sessionId, text, cycle, outcome)

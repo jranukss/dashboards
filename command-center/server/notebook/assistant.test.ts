@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { Notebook } from '../../shared/model.ts'
@@ -28,7 +28,7 @@ const clientId = (name: string) => book().clients.find((c) => c.name === name)!.
 /** The text Juan sends, with the answer the stub `claude` will give as the structured output. */
 const say = (words: string, answer: object) => `${words} #reply:${JSON.stringify(answer)}`
 
-const recorded = (): { args: string[]; cwd: string }[] =>
+const recorded = (): { args: string[]; cwd: string; systemPrompt?: string; systemPromptFile?: string }[] =>
   readFileSync(calls, 'utf8')
     .split('\n')
     .filter(Boolean)
@@ -224,7 +224,8 @@ describe('assistant: how claude is called', { timeout: 30_000 }, () => {
     const [call] = recorded()
     expect(call!.args).toEqual(expect.arrayContaining(['--strict-mcp-config', '--disable-slash-commands', '--tools', '']))
     expect(argAfter(call!.args, '--model')).toBe('sonnet')
-    expect(argAfter(call!.args, '--system-prompt')).toContain(DEFAULT_SYNC_INSTRUCTIONS.trim())
+    expect(call!.args).not.toContain('--system-prompt')
+    expect(call!.systemPrompt).toContain(DEFAULT_SYNC_INSTRUCTIONS.trim())
     expect(JSON.parse(argAfter(call!.args, '--json-schema')!)).toMatchObject({ required: ['reply', 'add', 'newClients'] })
     expect(path.resolve(call!.cwd).toLowerCase()).toBe(path.resolve(cwd).toLowerCase())
   })
@@ -238,9 +239,9 @@ describe('assistant: how claude is called', { timeout: 30_000 }, () => {
     await sendAndWait(say('two', { reply: 'Ok.', add: [], newClients: [] }))
 
     const [first, second] = recorded()
-    expect(argAfter(first!.args, '--system-prompt')).toContain('Answer in Spanish.')
-    expect(argAfter(first!.args, '--system-prompt')).not.toContain('Weekly sync notes assistant')
-    expect(argAfter(second!.args, '--system-prompt')).toContain(DEFAULT_SYNC_INSTRUCTIONS.trim())
+    expect(first!.systemPrompt).toContain('Answer in Spanish.')
+    expect(first!.systemPrompt).not.toContain('Weekly sync notes assistant')
+    expect(second!.systemPrompt).toContain(DEFAULT_SYNC_INSTRUCTIONS.trim())
   })
 
   it('T10.02 the model is read at each call, and Juan\'s own instructions replace the default', async () => {
@@ -256,8 +257,8 @@ describe('assistant: how claude is called', { timeout: 30_000 }, () => {
     const [first, second] = recorded()
     expect(argAfter(first!.args, '--model')).toBe('sonnet')
     expect(argAfter(second!.args, '--model')).toBe('haiku')
-    expect(argAfter(first!.args, '--system-prompt')).toContain('Always be brief.')
-    expect(argAfter(first!.args, '--system-prompt')).not.toContain('Weekly sync notes assistant')
+    expect(first!.systemPrompt).toContain('Always be brief.')
+    expect(first!.systemPrompt).not.toContain('Weekly sync notes assistant')
   })
 
   it('T10.02 works on a store that has no notebook yet', async () => {
@@ -266,6 +267,83 @@ describe('assistant: how claude is called', { timeout: 30_000 }, () => {
     })
     await sendAndWait(say('hello', { reply: 'Which client?', add: [], newClients: [] }))
     expect(book().chat!.messages.at(-1)).toMatchObject({ text: 'Which client?' })
+  })
+})
+
+describe('assistant: the system prompt travels by file', { timeout: 30_000 }, () => {
+  const ok = { reply: 'Ok.', add: [], newClients: [] }
+  const promptFiles = () => (existsSync(path.join(root, 'data', 'tmp')) ? readdirSync(path.join(root, 'data', 'tmp')) : [])
+  const serverLog = () => {
+    const log = path.join(root, 'data', 'logs', 'server.log')
+    return existsSync(log) ? readFileSync(log, 'utf8') : ''
+  }
+
+  it('T10.06 AC 1: 20,000 quote characters reach the stub whole and the message is not failed', async () => {
+    store.apply((d) => {
+      d.notebooks[0]!.instructions = '"'.repeat(20_000)
+    })
+    await sendAndWait(say('hello', ok))
+
+    const [call] = recorded()
+    expect(call!.args).not.toContain('--system-prompt')
+    expect(call!.systemPrompt!.startsWith('"'.repeat(20_000) + '\n\n')).toBe(true)
+    expect(call!.systemPrompt).toContain('How to answer')
+    expect(book().chat!.messages[0]!.failed).toBeUndefined()
+    expect(promptFiles()).toEqual([])
+  })
+
+  it('T10.06 AC 2: instructions of 40,000 characters saved before the cap are sent whole', async () => {
+    const long = 'Rule. '.repeat(6_700).slice(0, 40_000).trim()
+    store.apply((d) => {
+      d.notebooks[0]!.instructions = long
+    })
+    await sendAndWait(say('hello', ok))
+
+    expect(recorded()[0]!.systemPrompt!.startsWith(long)).toBe(true)
+    expect(book().chat!.messages.at(-1)).toMatchObject({ from: 'assistant', text: 'Ok.' })
+  })
+
+  it('T10.06 AC 7: accents, quotes and an emoji reach the stub unchanged', async () => {
+    const text = 'café "x" ñ 🙂'
+    store.apply((d) => {
+      d.notebooks[0]!.instructions = text
+    })
+    await sendAndWait(say('hello', ok))
+
+    expect(recorded()[0]!.systemPrompt!.startsWith(text + '\n\n')).toBe(true)
+  })
+
+  it('T10.06 AC 4: when claude cannot start the message is marked failed, the reason is logged and the chat stays usable', async () => {
+    bin = path.join(root, 'missing-claude.exe')
+    const unhandled: unknown[] = []
+    const onUnhandled = (e: unknown) => unhandled.push(e)
+    process.on('unhandledRejection', onUnhandled)
+    try {
+      await sendAndWait(say('hello', ok))
+      await until(() => serverLog().includes('Couldn\'t start Claude: ENOENT'))
+      expect(book().chat!.messages[0]).toMatchObject({ from: 'you', failed: true })
+      expect(promptFiles()).toEqual([])
+
+      bin = STUB_CLAUDE
+      await sendAndWait(say('hello', ok))
+      expect(book().chat!.messages.at(-1)).toMatchObject({ from: 'assistant', text: 'Ok.' })
+      await new Promise((r) => setTimeout(r, 50))
+      expect(unhandled).toEqual([])
+    } finally {
+      process.off('unhandledRejection', onUnhandled)
+    }
+  })
+
+  it('T10.06 AC 6: a claude that rejects the flag fails the message with the reason logged, nothing is retried on the command line', async () => {
+    const env = { ...process.env, CC_CLAUDE_HOME: home, CC_CLAUDE_ARGS_LOG: calls, CC_STUB_REJECT_PROMPT_FILE: '1' }
+    assistant = createAssistant({ store, home, cwd, claude: () => ({ bin, dataDir: path.join(root, 'data'), env }), now: () => clock, timeoutMs: 20_000 })
+    await sendAndWait(say('hello', ok))
+
+    await until(() => serverLog().includes('update Claude Code'))
+    expect(book().chat!.messages[0]).toMatchObject({ from: 'you', failed: true })
+    expect(recorded()).toHaveLength(1)
+    expect(recorded()[0]!.args).not.toContain('--system-prompt')
+    expect(promptFiles()).toEqual([])
   })
 })
 

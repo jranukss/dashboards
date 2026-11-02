@@ -136,7 +136,7 @@ describe('parseCommand', () => {
     const out = await parseCommand({ text: 'hello', currentProjectId: 'p-dashboards' }, { ...deps, claude: { ...deps.claude, bin } })
     expect(out).toEqual({ result: 'not-understood', hint: 'nope' })
     const { args, stdin } = recorded(bin)
-    expect(args).toEqual(expect.arrayContaining(['--strict-mcp-config', '--disable-slash-commands', '--json-schema', '--system-prompt']))
+    expect(args).toEqual(expect.arrayContaining(['--strict-mcp-config', '--disable-slash-commands', '--json-schema', '--system-prompt-file']))
     expect(args[args.indexOf('--model') + 1]).toBe('haiku')
     expect(JSON.parse(args[args.indexOf('--json-schema') + 1]!).properties.action.enum).toHaveLength(6)
     expect(args[args.indexOf('--tools') + 1]).toBe('')

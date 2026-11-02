@@ -13,15 +13,18 @@
  * It writes the transcript for `--session-id <id>` (new) or `--resume <id>` (appended) under
  * `CC_CLAUDE_HOME`, which must be inside the OS temp folder, and prints the `--output-format json`
  * result. With `--json-schema`, `#reply:<json>` in the prompt is echoed as `structured_output`.
- * With `CC_CLAUDE_ARGS_LOG=<file>`, each call appends `{args, cwd}` as one JSON line to that file.
+ * With `CC_CLAUDE_ARGS_LOG=<file>`, each call appends `{args, cwd}` as one JSON line to that file; a call
+ * with `--system-prompt-file <path>` also logs `systemPromptFile` (the path) and `systemPrompt` (the file read
+ * as UTF-8). A missing file gives the real CLI's error. `CC_STUB_REJECT_PROMPT_FILE=1` makes the stub reject
+ * the flag like a Claude Code that predates it.
  */
 import { randomUUID } from 'node:crypto'
-import { appendFileSync, mkdirSync } from 'node:fs'
+import { appendFileSync, mkdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { appendLines, findTranscript, lastEntry, projectDirName, REPLIES, requireTempFolder, transcriptWriter, workLines } from './claude-lines.mjs'
 
 /** Flags that take one value, and flags that take every value up to the next flag. */
-const VALUE_FLAGS = new Set(['--session-id', '--resume', '-r', '--output-format', '--input-format', '--json-schema', '--permission-mode', '--append-system-prompt', '--system-prompt', '--model', '--max-turns', '--settings', '--mcp-config', '--fallback-model'])
+const VALUE_FLAGS = new Set(['--session-id', '--resume', '-r', '--output-format', '--input-format', '--json-schema', '--permission-mode', '--append-system-prompt', '--system-prompt', '--system-prompt-file', '--model', '--max-turns', '--settings', '--mcp-config', '--fallback-model'])
 const LIST_FLAGS = new Set(['--allowedTools', '--allowed-tools', '--disallowedTools', '--disallowed-tools', '--add-dir'])
 
 function parseArgs(argv) {
@@ -51,8 +54,23 @@ function fail(message, code = 2) {
   process.exit(code)
 }
 
-if (process.env.CC_CLAUDE_ARGS_LOG) appendFileSync(process.env.CC_CLAUDE_ARGS_LOG, JSON.stringify({ args: process.argv.slice(2), cwd: process.cwd() }) + '\n')
 const { flags, prompt: argPrompt } = parseArgs(process.argv.slice(2))
+const promptFile = flags['--system-prompt-file']
+const logged = { args: process.argv.slice(2), cwd: process.cwd() }
+if (promptFile && process.env.CC_STUB_REJECT_PROMPT_FILE !== '1') {
+  try {
+    logged.systemPrompt = readFileSync(promptFile, 'utf8')
+    logged.systemPromptFile = promptFile
+  } catch {
+    process.stderr.write(`Error: System prompt file not found: ${promptFile}\n`)
+    process.exit(1)
+  }
+}
+if (process.env.CC_CLAUDE_ARGS_LOG) appendFileSync(process.env.CC_CLAUDE_ARGS_LOG, JSON.stringify(logged) + '\n')
+if (promptFile && process.env.CC_STUB_REJECT_PROMPT_FILE === '1') {
+  process.stderr.write("error: unknown option '--system-prompt-file'\n")
+  process.exit(1)
+}
 const prompt = argPrompt || (await readStdin())
 const home = process.env.CC_CLAUDE_HOME
 try {

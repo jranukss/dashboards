@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
@@ -112,6 +112,65 @@ setInterval(() => process.stdout.write('y'.repeat(1_000_000)), 10)`)
 })
 
 
+describe('the system prompt file', () => {
+  const promptFiles = () => (existsSync(path.join(dataDir, 'tmp')) ? readdirSync(path.join(dataDir, 'tmp')) : [])
+  /** A stand-in that copies the file named by --system-prompt-file next to itself while it runs. */
+  const reader = (name: string, tail: string) =>
+    script(
+      name,
+      `import { readFileSync } from 'node:fs'
+const a = process.argv.slice(2)
+writeFileSync(${JSON.stringify(path.join(scripts, name + '.prompt'))}, readFileSync(a[a.indexOf('--system-prompt-file') + 1], 'utf8'))
+${tail}`,
+    )
+
+  it('T10.06 AC 5: buildArgs emits --system-prompt-file and never --system-prompt', () => {
+    const args = buildArgs({ preset: 'lean', systemPromptFile: '/data/tmp/prompt-1.txt' })
+    expect(args[args.indexOf('--system-prompt-file') + 1]).toBe('/data/tmp/prompt-1.txt')
+    expect(args).not.toContain('--system-prompt')
+  })
+
+  it('T10.06 the text is in the file as UTF-8 and not in the arguments, and the file is gone after success (AC 3)', async () => {
+    const text = 'café "x" ñ 🙂 ' + '"'.repeat(40_000)
+    const bin = reader('prompt-ok', "console.log(JSON.stringify({ type: 'result', is_error: false, result: 'x' }))")
+    await printJson(options({ systemPrompt: text }), { ...context, bin })
+    expect(readFileSync(path.join(scripts, 'prompt-ok.prompt'), 'utf8')).toBe(text)
+    expect(recordedArgs(bin).join('')).not.toContain('café')
+    expect(promptFiles()).toEqual([])
+  })
+
+  it('T10.06 AC 3: the file is gone after a non-zero exit', async () => {
+    const bin = reader('prompt-fail', "console.error('crashed'); process.exit(1)")
+    await expect(printJson(options(), { ...context, bin })).rejects.toThrow('crashed')
+    expect(promptFiles()).toEqual([])
+  })
+
+  it('T10.06 AC 3: the file is gone after a timeout kill', async () => {
+    const bin = reader('prompt-slow', 'setInterval(() => {}, 1000)')
+    await expect(printJson(options({ timeoutMs: 800 }), { ...context, bin })).rejects.toThrow(/within 0\.8 s/)
+    expect(readFileSync(path.join(scripts, 'prompt-slow.prompt'), 'utf8')).toBe('Be brief')
+    expect(promptFiles()).toEqual([])
+  })
+
+  it('T10.06 AC 3: the file is gone when claude cannot be started', async () => {
+    await expect(printJson(options(), { ...context, bin: path.join(scripts, 'missing.exe') })).rejects.toThrow(/Couldn't start Claude/)
+    expect(promptFiles()).toEqual([])
+  })
+
+  it('T10.06 AC 6: a claude that rejects the flag gives the update message, with no retry and no file left', async () => {
+    const calls = path.join(dataDir, 'calls.jsonl')
+    const env = { ...process.env, CC_CLAUDE_HOME: home, CC_CLAUDE_ARGS_LOG: calls, CC_STUB_REJECT_PROMPT_FILE: '1' }
+    await expect(printJson(options(), { ...context, env })).rejects.toThrow('Claude CLI does not accept --system-prompt-file; update Claude Code')
+    expect(readFileSync(calls, 'utf8').trim().split('\n')).toHaveLength(1)
+    expect(promptFiles()).toEqual([])
+  })
+
+  it('T10.06 a call without a system prompt writes no file', async () => {
+    await printJson(options({ preset: 'chat', systemPrompt: undefined } as Partial<PrintJsonOptions>), context)
+    expect(existsSync(path.join(dataDir, 'tmp'))).toBe(false)
+  })
+})
+
 describe('presets', () => {
   it('T01.08 lean without a system prompt is refused before anything is started', () => {
     expect(() => buildArgs({ preset: 'lean' })).toThrow(/system prompt/)
@@ -121,7 +180,8 @@ describe('presets', () => {
     const bin = script('lean', "console.log(JSON.stringify({ type: 'result', is_error: false, result: 'x' }))")
     await printJson(options({ preset: 'lean', systemPrompt: 'Be brief' }), { ...context, bin })
     const args = recordedArgs(bin)
-    expect(args).toEqual(expect.arrayContaining(['-p', '--output-format', 'json', '--tools', '', '--strict-mcp-config', '--disable-slash-commands', '--system-prompt', 'Be brief']))
+    expect(args).toEqual(expect.arrayContaining(['-p', '--output-format', 'json', '--tools', '', '--strict-mcp-config', '--disable-slash-commands', '--system-prompt-file']))
+    expect(args).not.toContain('--system-prompt')
     expect(args).not.toContain('--bare')
   })
 

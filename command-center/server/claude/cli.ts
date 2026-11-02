@@ -1,8 +1,13 @@
 /**
  * The one way to run `claude -p` for a single answer (ADR-006): the Assistant, the command bar, the
  * calendar and general conversations. It owns the lean flags (R-NB-1), the timeout, the error reason
- * and the cost log. Arguments are arrays, the prompt goes on stdin, and a timeout ends the whole tree.
+ * and the cost log. Arguments are arrays, the prompt goes on stdin, the system prompt goes in a temporary
+ * file (`--system-prompt-file`, never in the arguments: Windows caps a command line at about 32,000
+ * characters), and a timeout ends the whole tree.
  */
+import { randomUUID } from 'node:crypto'
+import { mkdir, rm, writeFile } from 'node:fs/promises'
+import path from 'node:path'
 import { killTree, spawnChild } from '../host/processes.ts'
 import { appendCost } from './costlog.ts'
 
@@ -35,7 +40,7 @@ interface CallBase {
   kind: string
 }
 
-/** `lean` must give its system prompt: without `--system-prompt` the call carries the default one and costs far more (R-NB-1). */
+/** `lean` must give its system prompt: without one the call carries the default one and costs far more (R-NB-1). */
 export type PrintJsonOptions = CallBase & ({ preset: 'lean'; systemPrompt: string } | { preset: 'calendar' | 'chat'; systemPrompt?: string })
 
 /** Where `claude` is and where the cost log goes. */
@@ -75,11 +80,16 @@ interface Finished {
   stderr: string
 }
 
-/** The flags of one call, in the order they are passed. */
-export function buildArgs(options: Pick<CallBase, 'args' | 'schema' | 'model'> & { preset: Preset; systemPrompt?: string }): string[] {
-  if (options.preset === 'lean' && !options.systemPrompt) throw new Error('The lean preset needs a system prompt')
+/** Where the system prompt files of running calls live, under the data folder. */
+export const PROMPT_DIR = 'tmp'
+/** What the helper says when the installed Claude Code predates `--system-prompt-file`. */
+export const PROMPT_FILE_REJECTED = 'Claude CLI does not accept --system-prompt-file; update Claude Code'
+
+/** The flags of one call, in the order they are passed. `systemPromptFile` is the path of the file holding the system prompt. */
+export function buildArgs(options: Pick<CallBase, 'args' | 'schema' | 'model'> & { preset: Preset; systemPromptFile?: string }): string[] {
+  if (options.preset === 'lean' && !options.systemPromptFile) throw new Error('The lean preset needs a system prompt')
   const args = ['-p', '--output-format', 'json', ...PRESETS[options.preset]]
-  if (options.systemPrompt) args.push('--system-prompt', options.systemPrompt)
+  if (options.systemPromptFile) args.push('--system-prompt-file', options.systemPromptFile)
   if (options.model) args.push('--model', options.model)
   if (options.schema) args.push('--json-schema', JSON.stringify(options.schema))
   args.push(...(options.args ?? []))
@@ -118,9 +128,28 @@ const clip = (text: string): string => {
   return trimmed.length > MAX_REASON_CHARS ? `${trimmed.slice(0, MAX_REASON_CHARS)}...` : trimmed
 }
 
-function run(options: PrintJsonOptions, context: ClaudeContext): Promise<Finished> {
+/** Runs the process with the system prompt (if any) in a private temporary file that is removed however the call ends. */
+async function run(options: PrintJsonOptions, context: ClaudeContext): Promise<Finished> {
+  if (!options.systemPrompt) return spawnAndWait(options, context)
+  const dir = path.join(context.dataDir, PROMPT_DIR)
+  const file = path.join(dir, `prompt-${randomUUID()}.txt`)
+  try {
+    await mkdir(dir, { recursive: true, mode: 0o700 })
+    await writeFile(file, options.systemPrompt, { encoding: 'utf8', flag: 'wx', mode: 0o600 })
+  } catch (error) {
+    await rm(file, { force: true }).catch(() => {})
+    throw new Error(`Couldn't prepare the system prompt: ${(error as NodeJS.ErrnoException).code ?? 'write failed'}`)
+  }
+  try {
+    return await spawnAndWait(options, context, file)
+  } finally {
+    await rm(file, { force: true, maxRetries: 5, retryDelay: 100 }).catch(() => {})
+  }
+}
+
+function spawnAndWait(options: PrintJsonOptions, context: ClaudeContext, systemPromptFile?: string): Promise<Finished> {
   return new Promise((resolve, reject) => {
-    const child = spawnChild(context.bin, buildArgs(options), { cwd: options.cwd, stdin: options.prompt, env: context.env })
+    const child = spawnChild(context.bin, buildArgs({ ...options, systemPromptFile }), { cwd: options.cwd, stdin: options.prompt, env: context.env })
     const out: Buffer[] = []
     const err: Buffer[] = []
     let size = 0
@@ -161,6 +190,7 @@ function run(options: PrintJsonOptions, context: ClaudeContext): Promise<Finishe
       finish(() => {
         const stdout = Buffer.concat(out).toString('utf8')
         const stderr = Buffer.concat(err).toString('utf8').trim()
+        if (systemPromptFile && /unknown option/i.test(stderr) && stderr.includes('system-prompt-file')) return reject(new Error(PROMPT_FILE_REJECTED))
         const result = lastJson(stdout)
         if (result) return resolve({ result, code, stderr })
         reject(new Error(clip(stderr || stdout) || `Claude stopped with exit code ${code}`))
