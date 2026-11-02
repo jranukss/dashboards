@@ -12,12 +12,13 @@ import { dueText, noteCount, weeklyView, type ClientGroup, type PastWeek } from 
 
 const GRID = 'grid grid-cols-[repeat(auto-fill,minmax(min(100%,240px),1fr))] items-start gap-4'
 
-function NotesGrid({ groups }: { groups: ClientGroup[] }) {
+/** `range` names a past week's sections "<client>, <range>" so no two regions on the page share a name. */
+function NotesGrid({ groups, range }: { groups: ClientGroup[]; range?: string }) {
   return (
     <div className={GRID}>
       {groups.map((g) => (
         // Editing comes with T10.04, so the notes are read-only until then.
-        <ClientNotes key={g.client.id} client={g.client.name} notes={g.notes.map((n) => ({ text: n.text, date: n.date }))} readOnly />
+        <ClientNotes key={g.client.id} client={g.client.name} label={range && `${g.client.name}, ${range}`} notes={g.notes.map((n) => ({ text: n.text, date: n.date }))} readOnly />
       ))}
     </div>
   )
@@ -30,11 +31,11 @@ function WeekRow({ week }: { week: PastWeek }) {
   return (
     <div className="flex flex-col gap-3">
       <Button variant="ghost" icon={open ? 'chevronDown' : 'chevron'} aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)} className="self-start">
-        {week.range} · {noteCount(week.count)}
+        {week.range} Â· {noteCount(week.count)}
       </Button>
       {open && (
         <div id={id}>
-          <NotesGrid groups={week.groups} />
+          <NotesGrid groups={week.groups} range={week.range} />
         </div>
       )}
     </div>
@@ -65,7 +66,7 @@ function PreviousWeeks({ weeks }: { weeks: PastWeek[] }) {
 
 /**
  * Weekly sync notes (product/screens/weekly-sync-notes.md): this week's notes per client and the weeks before it.
- * The week follows `useToday`, so it rolls over at Wednesday 00:00 without a reload. Copy, the ⋯ menu and Add client
+ * The week follows `useToday`, so it rolls over at Wednesday 00:00 without a reload. Copy, the â‹¯ menu and Add client
  * do nothing yet (T10.05, T10.04); the Assistant goes in the side column (T10.03).
  */
 export function WeeklySync() {

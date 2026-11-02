@@ -59,6 +59,24 @@ for (const colorScheme of ['light', 'dark'] as const) {
   })
 }
 
+// T05.11: the same dialog at 360 px (a bottom sheet) with suggestions listed.
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`T05.11 a11y / with the New project dialog open at 360 px in ${colorScheme} has no axe violations`, async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 800 })
+    await readyForAxe(page, colorScheme, async () => {
+      await page.route('**/api/**', (r) => r.abort())
+      await page.route('**/api/folders/suggestions', (r) => r.fulfill({ json: [{ folder: 'C:/work/a-long-folder-name/with/many/parts/inside', name: 'inside', lastActivityAt: 1 }] }))
+      await page.goto('/')
+    })
+    await page.getByRole('button', { name: 'Menu' }).click()
+    await page.getByRole('button', { name: 'New project' }).click()
+    await expect(page.getByRole('dialog', { name: 'New project' })).toBeVisible()
+    await expect(page.getByRole('dialog').getByRole('list', { name: 'Folders Claude has worked in' })).toBeVisible()
+    const results = await new AxeBuilder({ page }).analyze()
+    expect(results.violations).toEqual([])
+  })
+}
+
 // TR-005: NavItem and Tabs names start with their visible text; no rule is excluded, label-content-name-mismatch included.
 for (const colorScheme of ['light', 'dark'] as const) {
   test(`T03.11 axe on the NavItem and Tabs gallery sections in ${colorScheme} has no violations`, async ({ page }) => {
@@ -133,15 +151,30 @@ test.describe('project board', () => {
     }
   }
 
-  // The notes and the Previous weeks disclosure with its oldest week open (only Hooli Old, a client no card above repeats: a client in two open weeks repeats its card's region name, a design-system gap left to T13.02).
+  // The grip's Move menu open on a card (T06.03).
+  for (const colorScheme of ['light', 'dark'] as const) {
+    test(`T06.03 a11y /projects/p-playground with a Move menu open in ${colorScheme} has no axe violations`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme })
+      await page.goto(`${run.url}/projects/p-playground`)
+      await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme)
+      await page.getByRole('button', { name: 'Move Fix login copy' }).click()
+      await expect(page.getByRole('menu')).toBeVisible()
+      await page.screenshot({ path: `test-results/shots/T06.03-move-menu-${colorScheme}.png` })
+      const results = await new AxeBuilder({ page }).analyze()
+      expect(results.violations).toEqual([])
+    })
+  }
+
+  // The notes, and a past week that repeats clients of this week: each ClientNotes region has its own name (AC 6), with no axe rule disabled.
   for (const colorScheme of ['light', 'dark'] as const) {
     test(`T10.01 a11y /notebooks/weekly-sync with notes in ${colorScheme} has no axe violations`, async ({ page }) => {
       await page.emulateMedia({ colorScheme })
       await page.goto(`${run.url}/notebooks/weekly-sync`)
       await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme)
       await page.getByRole('button', { name: /^Previous weeks/ }).click()
-      await page.getByRole('button', { name: / · 1 note$/ }).click()
-      await expect(page.getByRole('region', { name: 'Hooli Old' })).toBeVisible()
+      await page.getByRole('button', { name: / · 2 notes$/ }).click()
+      await expect(page.getByRole('region', { name: /^Initech, \w{3}, \w{3} \d+ – \w{3}, \w{3} \d+$/ })).toBeVisible()
+      await expect(page.getByRole('region', { name: 'Initech', exact: true })).toBeVisible()
       const results = await new AxeBuilder({ page }).analyze()
       expect(results.violations).toEqual([])
     })

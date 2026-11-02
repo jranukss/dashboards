@@ -107,6 +107,14 @@ test('T03.06 TaskCard grip with a Move menu: click and Enter open it, Space call
   expect(screen.queryByRole('menu')).toBeNull()
 })
 
+test('T06.03 TaskCard hands Space to onGripKeyDown before preventing its default (dnd-kit ignores a prevented key)', async () => {
+  const seen: boolean[] = []
+  render(<TaskCard title="Write the plan" moveMenu={moveMenu} onGripKeyDown={(e) => seen.push(e.defaultPrevented)} />)
+  screen.getByRole('button', { name: 'Move Write the plan' }).focus()
+  await userEvent.keyboard(' ')
+  expect(seen).toEqual([false])
+})
+
 test('T03.06 TaskCard choosing a Move menu item calls it', async () => {
   const onSelect = vi.fn()
   render(<TaskCard title="Task" moveMenu={[{ label: 'Move to top', onSelect }]} />)
