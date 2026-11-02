@@ -4,14 +4,13 @@
  * Conflicts return the notebook as it is now in `fields.notebooks`.
  */
 import { randomUUID } from 'node:crypto'
-import { PROJECT_NAME_MAX } from '../../../shared/projects.ts'
+import { CLIENT_NAME_MAX, INSTRUCTIONS_MAX, sameName } from '../../../shared/notebook.ts'
 import type { EntryFields } from '../../../shared/commands.ts'
 import type { Notebook, NotebookClient, NotebookEntry, PendingDelete, Store } from '../../../shared/model.ts'
 import { Conflict, Refused } from './errors.ts'
 import { idOf, isText, setOf } from './input.ts'
 import type { Handler, Input } from './input.ts'
 
-const CLIENT_NAME_MAX = PROJECT_NAME_MAX
 const ENTRY_FIELDS: readonly string[] = ['text', 'clientId'] satisfies (keyof EntryFields)[]
 
 /** The weekly sync notebook, made empty on first use: a new store has none (R-DATA-8). */
@@ -26,8 +25,6 @@ export function notebookOf(draft: Store): Notebook {
 
 /** A 409 carrying the notebook as it is now. */
 const stale = (notebook: Notebook) => new Conflict([], { fields: { notebooks: [notebook] } })
-
-export const sameName = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: 'accent' }) === 0
 
 function clientName(value: unknown): string {
   const text = isText(value) ? value.trim() : ''
@@ -145,6 +142,8 @@ export const setInstructions: Handler = (draft, payload, expect) => {
   if (!isText(expect.instructions)) throw new Refused("The change didn't say what it expected to find.")
   if (expect.instructions !== notebook.instructions) throw stale(notebook)
   if (payload.reset === true) notebook.instructions = ''
-  else if (isText(payload.text)) notebook.instructions = payload.text
-  else throw new Refused('The instructions must be text.')
+  else if (isText(payload.text)) {
+    if (payload.text.length > INSTRUCTIONS_MAX) throw new Refused(`The instructions are too long. Keep them to ${INSTRUCTIONS_MAX.toLocaleString('en-US')} characters or fewer.`)
+    notebook.instructions = payload.text
+  } else throw new Refused('The instructions must be text.')
 }

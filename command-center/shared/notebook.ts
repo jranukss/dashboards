@@ -14,3 +14,15 @@ You help me keep my weekly sync notes about my clients. A week runs Wednesday to
 - If a key detail is missing (a date, a number, who decided), ask before filing that note.
 - If I name a client that isn't in the list, ask whether to add it.
 `
+
+/**
+ * The longest Assistant instructions text. The instructions travel on `claude`'s command line with the answer rules, and
+ * Windows stops a command line at about 32,000 characters, so the cap leaves room for those and for the prompt (BUG-049).
+ */
+export const INSTRUCTIONS_MAX = 20_000
+
+/** The longest client name. */
+export const CLIENT_NAME_MAX = 60
+
+/** Whether two client names are the same ignoring case ("acme" and "Acme"), but not accents. */
+export const sameName = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: 'accent' }) === 0

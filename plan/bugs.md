@@ -497,3 +497,12 @@ Format:
 - Evidence: test-results/qa/T10.04/05-past-weeks-expanded-light.png (Globex card), 03-editor-multiline-light.png.
 - Suggested severity: trivial (use `white-space: pre-line` on the note text, or tell Juan newlines are not shown).
 - Status: merged into T10.05 (2026-11-01, tech lead): it renders and copies the week's notes; note text keeps its line breaks (`white-space: pre-line`) on the page and in Copy as text.
+
+### BUG-054 · A failed colour or Background runs save shows its error under the Name field
+- Found on: T05.06 (QA round 1; code review CR05.06-02)
+- Steps: `/projects/p-dashboards/context`; make `POST /api/commands` answer 422 `{error:"SERVER SAYS NO"}` (e.g. `page.route`); pick another colour (or Allow commands).
+- Expected: the error appears next to the control that failed.
+- Actual: the swatch reverts and the message shows under the Name field, away from the swatch.
+- Evidence: test-results/qa/T05.06/cr0506-02-light.png (worktree dashboards-wt/T05.06)
+- Suggested severity: minor (needs a refused save, which is rare; show the error under the control or as a toast).
+- Triage (tech lead, 2026-11-01): already triaged by QA as minor (from CR05.06-02); merged into T05.06 as AC 7 (the ticket is reopened for QA05.06-01 in the same file).

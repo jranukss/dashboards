@@ -6,13 +6,16 @@ import { Button } from '../ds/atoms/Button'
 import { Dialog } from '../ds/organisms/Dialog'
 import { ClaudeMdCard } from '../features/claudeMd/ClaudeMdCard.tsx'
 import { useLeaveGuard } from '../features/claudeMd/useLeaveGuard.ts'
+import { ArchiveDeleteCard } from '../features/projectContext/ArchiveDeleteCard.tsx'
+import { FolderCard } from '../features/projectContext/FolderCard.tsx'
+import { ProjectCard } from '../features/projectContext/ProjectCard.tsx'
 import { Placeholder } from './Placeholder.tsx'
 import { ProjectHeader } from './ProjectHeader.tsx'
 import { ProjectTabs } from './ProjectTabs.tsx'
 
 /**
  * A project's Context tab (product/screens/project-context.md): the CLAUDE.md editor and what else Claude reads.
- * The side column (Folder, Project, Archive or delete) comes with T05.06, the archived view with T05.07.
+ * The side column (Folder, Project, Archive or delete) is for an active project; the archived view comes with T05.07.
  */
 export function ProjectContext() {
   const { id = '' } = useParams()
@@ -44,6 +47,13 @@ export function ProjectContext() {
               <p className="small text-ink-2">CLAUDE.md is loaded automatically. Claude opens other files when it needs them, and reads the rest of the folder as it works.</p>
             </section>
           </div>
+          {ready && project.closedAt === undefined && (
+            <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-6">
+              <FolderCard key={id} project={project} onChanged={refresh} />
+              <ProjectCard key={`${id}-project`} project={project} />
+              <ArchiveDeleteCard />
+            </div>
+          )}
         </div>
       </div>
       <Dialog

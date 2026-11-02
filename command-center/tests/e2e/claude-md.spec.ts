@@ -185,7 +185,7 @@ test('T05.05 a project whose folder is missing says so and offers no Create CLAU
   await page.goto(`${run.url}/projects/p-acme/context`)
   await expect(page.getByRole('region', { name: 'CLAUDE.md' }).getByRole('alert')).toContainText("This project's folder isn't on this machine any more.")
   await expect(page.getByRole('button', { name: 'Create CLAUDE.md' })).toHaveCount(0)
-  await expect(page.getByRole('textbox')).toHaveCount(0)
+  await expect(page.getByRole('region', { name: 'CLAUDE.md' }).getByRole('textbox')).toHaveCount(0)
   await expect(page.getByRole('link', { name: /CLAUDE.md/ })).toHaveCount(0)
 })
 
