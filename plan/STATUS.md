@@ -18,7 +18,7 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 - Waiting only on a ticket in the pipeline: T05.07 and T05.08 (need T05.06, back in progress); T10.05 and T10.06 (need T10.04, back in progress).
 
 ## In progress (senior-engineer)
-- [T05.06](epics/E05-projects/T05.06-context-side-cards.md) Context tab: Folder, Project and Background runs cards · branch ticket/T05.06 · QA failed round 1 (QA05.06-01); ruling: Swatch title port (TR-019) + BUG-054 as AC 7
+- [T05.06](epics/E05-projects/T05.06-context-side-cards.md) Context tab: Folder, Project and Background runs cards · branch ticket/T05.06 · code review passed round 2, in QA
 
 ## In code review (code-reviewer)
 
@@ -120,7 +120,7 @@ Questions and requests:
 | [T05.03](epics/E05-projects/T05.03-new-project-dialog.md) | New project dialog | done | 0 | T05.01, T05.09, T04.02, T03.10, T04.03 | 2026-11-01 |
 | [T05.04](epics/E05-projects/T05.04-native-folder-picker.md) | Native Windows folder dialog for Browse | todo | 0 | T05.03 | 2026-11-01 |
 | [T05.05](epics/E05-projects/T05.05-claude-md-editor.md) | Context tab: the CLAUDE.md editor | done | 2 | T05.02, T04.02, T04.03, T05.03 | 2026-11-01 |
-| [T05.06](epics/E05-projects/T05.06-context-side-cards.md) | Context tab: Folder, Project and Background runs cards | in-code-review | 1 | T05.05, T01.06, T04.03 | 2026-11-01 |
+| [T05.06](epics/E05-projects/T05.06-context-side-cards.md) | Context tab: Folder, Project and Background runs cards | in-qa | 1 | T05.05, T01.06, T04.03 | 2026-11-01 |
 | [T05.07](epics/E05-projects/T05.07-archive-unarchive.md) | Archive and unarchive a project | todo | 0 | T05.06, T04.03 | 2026-10-26 |
 | [T05.08](epics/E05-projects/T05.08-delete-project.md) | Delete a project with Undo | todo | 0 | T05.06, T04.03 | 2026-10-19 |
 | [T05.09](epics/E05-projects/T05.09-data-folder-never-a-project.md) | The app's data folder is never a project, in any spelling, on every path (BUG-022) | done | 0 | T05.01 | 2026-10-26 |
