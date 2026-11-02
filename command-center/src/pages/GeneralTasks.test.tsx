@@ -73,7 +73,7 @@ it('T06.06 an empty page has one Add task in the board, inside Pending', async (
   expect(screen.getByRole('heading', { name: 'No general tasks yet' })).toBeInTheDocument()
   expect(document.querySelectorAll('.cc-board button.cc-btn').length).toBe(1)
   expect(screen.getAllByRole('button', { name: 'Add task' })).toHaveLength(2)
-  expect(screen.queryByRole('button', { name: 'Add general task' })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Add task to General tasks' })).toBeNull()
 })
 
 it('T06.06 saving controls are disabled with the reason while the server is unreachable', async () => {

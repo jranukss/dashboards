@@ -35,7 +35,7 @@ test('T06.06 empty board, one Add task', async ({ page }) => {
   // One Add task in the board, and no second Add row in the lane.
   await expect(page.locator('.cc-board').getByRole('button', { name: /^Add/ })).toHaveCount(1)
   await expect(page.locator('.cc-board').getByRole('button', { name: 'Add task', exact: true })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Add general task' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Add task to General tasks' })).toHaveCount(0)
   await expect(page.getByText('Drag cards to reorder or move them', { exact: true })).toBeVisible()
 })
 

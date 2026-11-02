@@ -61,7 +61,7 @@ export function GeneralTasks() {
           onMoved={(task, status) => toast({ tone: 'info', text: `Moved “${task.title}” to ${STATUS_LABEL[status]}` })}
           loading={!loaded}
           onAdd={add}
-          addLabel="Add general task"
+          addLabel="Add task to General tasks"
           empty={empty && <EmptyState compact title="No general tasks yet" action="Add task" onAction={add}>Things that don't belong to a project.</EmptyState>}
         />
       </div>
