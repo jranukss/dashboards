@@ -25,7 +25,6 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 
 ## Waiting for Juan
 In review (approve, then the main thread merges `ticket/<id>` into `v1`):
-- [T10.06](epics/E10-weekly-sync/T10.06-assistant-prompt-by-file.md) Long Assistant instructions never break a message (system prompt by file) · QA passed 2026-11-02, branch `ticket/T10.06` (ae28975)
 
 Questions and requests:
 - Open questions: none (TQ-001 to TQ-004 answered; TQ-004 A on 2026-10-26).
@@ -186,7 +185,7 @@ Questions and requests:
 | [T10.03](epics/E10-weekly-sync/T10.03-assistant-chat-ui.md) | Assistant chat panel | todo | 0 | T10.02, T04.03 | 2026-10-19 |
 | [T10.04](epics/E10-weekly-sync/T10.04-notes-editing-clients-instructions.md) | Editing notes, the Clients dialog and Assistant instructions | done | 1 | T10.01, T04.02, T04.03 | 2026-11-02 |
 | [T10.05](epics/E10-weekly-sync/T10.05-copy-the-week.md) | Copy this week and Copy as text | in-code-review | 0 | T10.01, T10.04 | 2026-11-01 |
-| [T10.06](epics/E10-weekly-sync/T10.06-assistant-prompt-by-file.md) | Long Assistant instructions never break a message (system prompt by file) | in-review | 0 | T10.04 | 2026-11-02 |
+| [T10.06](epics/E10-weekly-sync/T10.06-assistant-prompt-by-file.md) | Long Assistant instructions never break a message (system prompt by file) | done | 0 | T10.04 | 2026-11-02 |
 
 ## E11 · Command bar
 
