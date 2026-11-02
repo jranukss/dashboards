@@ -9,7 +9,6 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 - [T05.06](epics/E05-projects/T05.06-context-side-cards.md) Context tab: Folder, Project and Background runs cards
 - [T06.04](epics/E06-tasks-boards/T06.04-task-drawer-shell.md) Task drawer: header, title, details and fields
 - [T09.01](epics/E09-home/T09.01-home-layout-and-counts.md) Home: header, stat tiles and project cards
-- [T10.02](epics/E10-weekly-sync/T10.02-assistant-backend.md) The Weekly sync Assistant backend
 - [T10.04](epics/E10-weekly-sync/T10.04-notes-editing-clients-instructions.md) Editing notes, the Clients dialog and Assistant instructions
 - [T10.05](epics/E10-weekly-sync/T10.05-copy-the-week.md) Copy this week and Copy as text
 - [T05.04](epics/E05-projects/T05.04-native-folder-picker.md) Native Windows folder dialog for Browse · with Juan
@@ -17,6 +16,7 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 - [T12.02](epics/E12-settings-hooks/T12.02-hooks-spike.md) Spike: how Claude Code runs our hook on Windows · with Juan
 
 ## In progress (senior-engineer)
+- [T10.02](epics/E10-weekly-sync/T10.02-assistant-backend.md) The Weekly sync Assistant backend · branch ticket/T10.02
 - [T06.04](epics/E06-tasks-boards/T06.04-task-drawer-shell.md) Task drawer: header, title, details and fields · branch ticket/T06.04
 
 ## In code review (code-reviewer)
@@ -180,7 +180,7 @@ Questions and requests:
 | Ticket | Title | Status | Rounds | Depends on | Updated |
 | --- | --- | --- | --- | --- | --- |
 | [T10.01](epics/E10-weekly-sync/T10.01-weekly-page-and-cycle.md) | Weekly sync notes page and the week cycle | done | 0 | T04.01, T02.05, T03.09 | 2026-11-01 |
-| [T10.02](epics/E10-weekly-sync/T10.02-assistant-backend.md) | The Weekly sync Assistant backend | todo | 0 | T10.01, T01.08 | 2026-10-19 |
+| [T10.02](epics/E10-weekly-sync/T10.02-assistant-backend.md) | The Weekly sync Assistant backend | in-progress | 0 | T10.01, T01.08 | 2026-11-01 |
 | [T10.03](epics/E10-weekly-sync/T10.03-assistant-chat-ui.md) | Assistant chat panel | todo | 0 | T10.02, T04.03 | 2026-10-19 |
 | [T10.04](epics/E10-weekly-sync/T10.04-notes-editing-clients-instructions.md) | Editing notes, the Clients dialog and Assistant instructions | todo | 0 | T10.01, T04.02, T04.03 | 2026-10-19 |
 | [T10.05](epics/E10-weekly-sync/T10.05-copy-the-week.md) | Copy this week and Copy as text | todo | 0 | T10.01 | 2026-10-19 |
