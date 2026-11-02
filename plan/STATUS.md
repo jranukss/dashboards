@@ -18,12 +18,12 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 - Waiting only on a ticket in the pipeline: T05.07 and T05.08 (need T05.06, back in progress); T10.05 and T10.06 (need T10.04, back in progress).
 
 ## In progress (senior-engineer)
-- [T10.04](epics/E10-weekly-sync/T10.04-notes-editing-clients-instructions.md) Editing notes, the Clients dialog and Assistant instructions · branch ticket/T10.04
 - [T05.06](epics/E05-projects/T05.06-context-side-cards.md) Context tab: Folder, Project and Background runs cards · branch ticket/T05.06 · QA failed round 1 (QA05.06-01); ruling: Swatch title port (TR-019) + BUG-054 as AC 7
 
 ## In code review (code-reviewer)
 
 ## In QA (qa-engineer)
+- [T10.04](epics/E10-weekly-sync/T10.04-notes-editing-clients-instructions.md) Editing notes, the Clients dialog and Assistant instructions · branch ticket/T10.04
 
 ## Waiting for Juan
 In review (approve, then the main thread merges `ticket/<id>` into `v1`):
@@ -185,7 +185,7 @@ Questions and requests:
 | [T10.01](epics/E10-weekly-sync/T10.01-weekly-page-and-cycle.md) | Weekly sync notes page and the week cycle | done | 0 | T04.01, T02.05, T03.09 | 2026-11-01 |
 | [T10.02](epics/E10-weekly-sync/T10.02-assistant-backend.md) | The Weekly sync Assistant backend | done | 0 | T10.01, T01.08 | 2026-11-01 |
 | [T10.03](epics/E10-weekly-sync/T10.03-assistant-chat-ui.md) | Assistant chat panel | todo | 0 | T10.02, T04.03 | 2026-10-19 |
-| [T10.04](epics/E10-weekly-sync/T10.04-notes-editing-clients-instructions.md) | Editing notes, the Clients dialog and Assistant instructions | in-code-review | 1 | T10.01, T04.02, T04.03 | 2026-11-02 |
+| [T10.04](epics/E10-weekly-sync/T10.04-notes-editing-clients-instructions.md) | Editing notes, the Clients dialog and Assistant instructions | in-qa | 1 | T10.01, T04.02, T04.03 | 2026-11-02 |
 | [T10.05](epics/E10-weekly-sync/T10.05-copy-the-week.md) | Copy this week and Copy as text | todo | 0 | T10.01, T10.04 | 2026-11-01 |
 | [T10.06](epics/E10-weekly-sync/T10.06-assistant-prompt-by-file.md) | Long Assistant instructions never break a message (system prompt by file) | todo | 0 | T10.04 | 2026-11-01 |
 
