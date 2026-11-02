@@ -91,7 +91,8 @@ same<Same<DueRowProps, DS.DueRowProps>>()
 same<Same<EmptyStateProps, DS.EmptyStateProps>>()
 same<Same<CommandTriggerProps, DS.CommandTriggerProps>>()
 same<Same<TaskCardProps, DS.TaskCardProps>>()
-same<Same<ChatMessageProps, DS.ChatMessageProps>>()
+// TR-022: ChatMessage gained undoDisabled and undoTitle (T10.08) before design/system index.d.ts has them; drop the Omit once it does.
+same<Same<Omit<ChatMessageProps, 'undoDisabled' | 'undoTitle'>, DS.ChatMessageProps>>()
 // TR-015: Toast gained actionDisabled and actionTitle (T04.05) before design/system index.d.ts has them; drop the Omit once it does.
 same<Same<Omit<ToastProps, 'actionDisabled' | 'actionTitle'>, DS.ToastProps>>()
 same<Same<SidebarProject, DS.SidebarProject>>()
@@ -106,7 +107,7 @@ same<Same<AttentionItem, DS.AttentionItem>>()
 same<Same<AttentionPanelProps, DS.AttentionPanelProps>>()
 same<Same<ClaudeWorkingItem, DS.ClaudeWorkingItem>>()
 same<Same<ClaudeWorkingPanelProps, DS.ClaudeWorkingPanelProps>>()
-// T10.03: ChatPanel gained sendDisabled and sendTitle (CANNOT_SAVE_REASON) before design/system index.d.ts has them (TR pending, to be registered by the tech lead); drop the Omit once it does.
+// T10.03: ChatPanel gained sendDisabled and sendTitle (CANNOT_SAVE_REASON) before design/system index.d.ts has them (TR-021); drop the Omit once it does.
 same<Same<Omit<ChatPanelProps, 'sendDisabled' | 'sendTitle'>, DS.ChatPanelProps>>()
 // TR-017: ClientNotes gained `label` (T10.01) before design/system index.d.ts has it; drop the Omit once it does.
 same<Same<Omit<ClientNotesProps, 'label'>, DS.ClientNotesProps>>()

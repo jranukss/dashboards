@@ -60,7 +60,7 @@ export function AssistantChat({ notebook, due }: { notebook: Notebook | undefine
         return [{ id, client: clients.get(entry.clientId) ?? 'a client', text: entry.text, undone }]
       })
       if (receipts.length === 0) out.push({ ...base, text: m.text })
-      receipts.forEach((r, i) => out.push({ ...(i === 0 ? { ...base, text: m.text } : { from: m.from, text: null }), filed: { client: r.client, text: r.text }, undone: r.undone, onUndo: () => void undo(r.id) }))
+      receipts.forEach((r, i) => out.push({ ...(i === 0 ? { ...base, text: m.text } : { from: m.from, text: null }), filed: { client: r.client, text: r.text }, undone: r.undone, onUndo: () => void undo(r.id), undoDisabled: !canSave, undoTitle: CANNOT_SAVE_REASON }))
     }
     if (pending && !pending.retry) out.push({ from: 'you', text: pending.text })
     return out
@@ -82,6 +82,7 @@ export function AssistantChat({ notebook, due }: { notebook: Notebook | undefine
   }
 
   async function undo(entryId: string) {
+    if (!canSave) return
     keepFocus()
     const result = await undoFiledNote(entryId)
     if (!result.ok) toast({ tone: 'warning', text: result.error })

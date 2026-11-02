@@ -115,3 +115,20 @@ test("T03.16 Claude and Assistant code bubbles keep the sender's name", () => {
   expect(screen.getByRole('region', { name: "Claude's message with code; use arrow keys to scroll" })).toBeInTheDocument()
   expect(screen.getByRole('region', { name: "Assistant's message with code; use arrow keys to scroll" })).toBeInTheDocument()
 })
+
+test('T10.08 undoDisabled and undoTitle reach the Undo button; without them it renders as before', async () => {
+  const onUndo = vi.fn()
+  const filed = { client: 'Acme', text: 'Ask about the invoice' }
+  const { rerender, container } = render(<ChatMessage filed={filed} onUndo={onUndo} undoDisabled undoTitle="Why not">Filed.</ChatMessage>)
+  const undo = screen.getByRole('button', { name: 'Undo: Ask about the invoice' })
+  expect(undo).toBeDisabled()
+  expect(undo).toHaveAttribute('title', 'Why not')
+  await userEvent.click(undo)
+  expect(onUndo).not.toHaveBeenCalled()
+  expect(await axe(container)).toHaveNoViolations()
+
+  rerender(<ChatMessage filed={filed} onUndo={onUndo}>Filed.</ChatMessage>)
+  const plain = screen.getByRole('button', { name: 'Undo: Ask about the invoice' })
+  expect(plain).toBeEnabled()
+  expect(plain).not.toHaveAttribute('title')
+})

@@ -13,6 +13,9 @@ export interface ChatMessageProps {
   undo?: boolean
   undone?: boolean
   onUndo?: () => void
+  /** Disables Undo (the server is unreachable); `undoTitle` says why (TR-022). */
+  undoDisabled?: boolean
+  undoTitle?: string
   /** Shows "Not sent" (with Try again when `onRetry` is given). */
   failed?: boolean
   onRetry?: () => void
@@ -36,7 +39,7 @@ function hasCode(node: ReactNode, depth = 0): boolean {
  * "Claude · 14:02 said: …" (TR-005: the visible words come first). A tool step is one quiet line. With no children, only the
  * receipt shows (a second note filed by the same reply).
  */
-export function ChatMessage({ from = 'assistant', time, children, filed, undo, undone, onUndo, failed, onRetry, final, scrollable, className }: ChatMessageProps) {
+export function ChatMessage({ from = 'assistant', time, children, filed, undo, undone, onUndo, undoDisabled, undoTitle, failed, onRetry, final, scrollable, className }: ChatMessageProps) {
   if (from === 'tool') {
     return (
       <div className={cx('cc-msg', 'cc-msg--tool', 'caption', className)}>
@@ -89,7 +92,7 @@ export function ChatMessage({ from = 'assistant', time, children, filed, undo, u
         </div>
       ) : null}
       {filed && !undone && undo !== false ? (
-        <Button size="sm" variant="ghost" icon="undo" className="cc-msg__undo" onClick={onUndo} aria-label={`Undo: ${filed.text}`}>
+        <Button size="sm" variant="ghost" icon="undo" className="cc-msg__undo" onClick={onUndo} disabled={undoDisabled} title={undoDisabled ? undoTitle : undefined} aria-label={`Undo: ${filed.text}`}>
           Undo
         </Button>
       ) : null}

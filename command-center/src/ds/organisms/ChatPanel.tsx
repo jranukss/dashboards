@@ -13,6 +13,8 @@ export interface ChatPanelMessage {
   filed?: ChatMessageProps['filed']
   undone?: boolean
   onUndo?: () => void
+  undoDisabled?: boolean
+  undoTitle?: string
   failed?: boolean
   onRetry?: () => void
   final?: boolean
