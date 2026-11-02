@@ -423,3 +423,19 @@ Format:
 - Actual: the page scrolls to its end (scrollY 948) and then nothing moves for 3 s (`scrollLeft` stays 0). Moving the pointer by 1 px makes the board scroll sideways at once, to its end (676). A real hand jitters, so it is rarely noticeable; a perfectly still pointer (or a held touch) just stops after the page scroll.
 - Evidence: `test-results/qa/T06.08/corner-hold-1000x420-light.png` in the T06.08 worktree
 - Suggested severity: minor (dnd-kit keeps the first scroller that has speed until the pointer moves; also correct the Evidence sentence)
+
+### BUG-046 · Two Back presses in the same instant leave the URL on the Board while the page still shows the dirty Context
+- Found on: T05.10 (QA round 1, exploration)
+- Steps: `/projects/p-dashboards` (fixtures), click Context, type in CLAUDE.md, run `history.back(); history.back()` in the console (two Back in one tick).
+- Expected: one "Discard changes to CLAUDE.md?" dialog, URL stays on Context.
+- Actual: dialog opens, but the address bar shows `/projects/p-dashboards` while the page is still the Context editor with the edits; Discard leaves the same mismatch (URL Board, Context shown, `main` focused). With 400 ms between the two Backs it behaves correctly (URL stays on Context, one dialog). A person can hardly press twice in the same tick.
+- Evidence: `test-results/qa/T05.10/03-doubleback-light.png` in the T05.10 worktree
+- Suggested severity: minor
+
+### BUG-047 · A just-created (template) CLAUDE.md shows "Unsaved changes" but leaving the page does not ask
+- Found on: T05.10 (QA round 1, exploration); the behaviour predates the ticket (dirty is `changed`, not `creating`, in ClaudeMdCard.tsx)
+- Steps: `/projects/p-playground/context` (no CLAUDE.md), click Create CLAUDE.md (template appears, caption "Unsaved changes"), click Settings in the sidebar, or press Back.
+- Expected: product spec says leaving with unsaved changes asks first; the caption says there are unsaved changes.
+- Actual: leaves with no dialog; the template is lost. Once Juan types anything the guard works.
+- Evidence: observed in browser, round 1
+- Suggested severity: minor
