@@ -26,6 +26,8 @@ import { fileURLToPath } from 'node:url'
 
 const MODELS = ['haiku', 'sonnet', 'opus']
 const CALENDAR_TOOL = 'mcp__claude_ai_Google_Calendar__'
+/** The CLI's own tool for delivering a `--json-schema` answer: it reads no data, so it is not counted as a non-calendar tool. */
+const ANSWER_TOOL = 'StructuredOutput'
 const here = path.dirname(fileURLToPath(import.meta.url))
 const root = path.resolve(here, '..', '..')
 
@@ -203,7 +205,7 @@ async function main() {
     console.log(`tokens (transcript, summed over its turns): input ${input}, cache write ${cacheCreation}, cache read ${cacheRead}, output ${output}`)
   }
   const toolNames = Object.keys(seen?.tools ?? {})
-  const other = toolNames.filter((name) => !name.startsWith(CALENDAR_TOOL))
+  const other = toolNames.filter((name) => !name.startsWith(CALENDAR_TOOL) && name !== ANSWER_TOOL)
   console.log(`tools used: ${toolNames.length ? toolNames.map((n) => `${n} x${seen.tools[n]}`).join(', ') : 'none'}`)
   console.log(other.length ? `NOT ONLY CALENDAR TOOLS: ${other.join(', ')}` : toolNames.length ? 'only calendar tools were used' : 'no tool was called')
   console.log(saved ? `transcript saved: ${saved}` : `transcript not found under ${home} (session ${sessionId})`)
