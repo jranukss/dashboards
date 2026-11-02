@@ -450,3 +450,11 @@ Format:
 - Actual: `ask` ends the turn with a plain question, the follower reads the session as finished, and the card goes to In review. `needs-input` (question plus `[NEEDS INPUT]`) is the one that waits; the app is right, the test-plan wording is off.
 - Evidence: SSE snapshot after `ask` showed `t-working` as `finished`; with `needs-input` the pulse was measured (3 x 1.6 s).
 - Suggested severity: trivial (fix the ticket text and `sim` help if it implies otherwise)
+
+### BUG-049 · T10.02 a very long Assistant instructions text makes every Weekly sync message fail with "Not sent"
+- Found on: T10.02 (QA round 1; reviewer note CR10.02-01 confirmed)
+- Steps: `npm run dev:fixtures -- --port N --store default`; POST `/api/commands` `{type:"notebook.instructions", payload:{text:"X" x 33000}, expect:{instructions:""}}` (accepted); POST `/api/notebook/send` `{text:"hello"}` (202).
+- Expected: the message is sent, or the instructions are refused when too long.
+- Actual: the system prompt travels in argv; over the Windows ~32,000-character command-line limit the claude process never starts (the stub args log got no new line), and Juan's message is marked failed. Nothing is filed. Instructions of 100 characters work and appear in `--system-prompt`.
+- Evidence: args log had 13 lines before and after the send; chat state shows `failed: true`; test-results/qa/T10.02/ in the T10.02 worktree.
+- Suggested severity: minor (cap the instructions length in `notebook.instructions` or in the T10.04 editor, or pass the prompt by file or stdin)
