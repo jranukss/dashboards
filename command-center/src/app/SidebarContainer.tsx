@@ -1,12 +1,11 @@
-import { useEffect, useState } from 'react'
 import { useLocation } from 'react-router'
 import type { MachineReport, MachineRow } from '../../shared/machine.ts'
-import { fetchMachine } from '../data/api.ts'
 import { useDueBadge, useFields, useLoaded, useOpenCounts, useProjects } from '../data/cache.ts'
 import { useNewProjectDialog } from '../features/dialogs/useNewProjectDialog.ts'
 import { Sidebar, type SidebarProject, type SidebarProps } from '../ds/organisms/Sidebar'
 import { activeId } from './activeId.ts'
 import { useInAppLinks } from './inAppLinks.ts'
+import { useMachineReport } from './useMachineReport.ts'
 import { useToday } from './today.ts'
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
@@ -22,19 +21,6 @@ function statusLines(report: MachineReport | undefined): NonNullable<SidebarProp
   const calendar = row('calendar')
   if (calendar && calendar.state !== 'pending') lines.push(calendar.state === 'found' ? { label: 'Google Calendar via connector', href: MACHINE } : { label: 'Google Calendar unavailable', ok: false, href: MACHINE })
   return lines
-}
-
-/** The machine report, fetched once; the lines stay out when the server does not answer. */
-function useMachineReport() {
-  const [report, setReport] = useState<MachineReport>()
-  useEffect(() => {
-    let current = true
-    fetchMachine().then((r) => current && setReport(r), () => {})
-    return () => {
-      current = false
-    }
-  }, [])
-  return report
 }
 
 /**

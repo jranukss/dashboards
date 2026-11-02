@@ -1,0 +1,154 @@
+import { act, render, screen, within } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { Store } from '../../shared/model.ts'
+import { DAY, project, store as makeStore, task } from '../../tests/store-builders.ts'
+import { cache } from '../data/cache.ts'
+import { Home } from './Home.tsx'
+
+/** An event stream that only says hello, so the cache loads the state. */
+class FakeEventSource {
+  static last: FakeEventSource
+  readonly listeners = new Map<string, ((event: Event) => void)[]>()
+  constructor() {
+    FakeEventSource.last = this
+  }
+  addEventListener(name: string, listener: (event: Event) => void) {
+    this.listeners.set(name, [...(this.listeners.get(name) ?? []), listener])
+  }
+  close() {}
+}
+
+const cliRow = (state: string) => ({ rows: [{ id: 'claude-cli', label: 'Claude CLI', state, path: '', reason: '' }], checkedAt: '' })
+
+let data: Store
+let machine: unknown = cliRow('found')
+vi.stubGlobal('EventSource', FakeEventSource)
+vi.stubGlobal(
+  'fetch',
+  vi.fn(async (url: string) => new Response(JSON.stringify(url === '/api/machine' ? machine : { store: structuredClone(data), rev: 1 }))),
+)
+
+const NOON = new Date(2026, 9, 17, 12, 0, 0)
+
+async function open(store: Store) {
+  data = store
+  render(<Home />)
+  await act(async () => {
+    FakeEventSource.last.listeners.get('hello')?.forEach((l) => l(new MessageEvent('hello', { data: JSON.stringify({ connId: 'c', rev: 1 }) })))
+    await vi.advanceTimersByTimeAsync(0)
+  })
+}
+
+const tile = (name: string) => screen.getByText(name).closest('.cc-stat') as HTMLElement
+
+beforeEach(() => {
+  machine = cliRow('found')
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'], now: NOON })
+})
+afterEach(() => {
+  cache.stop()
+  vi.useRealTimers()
+})
+
+describe('Home', () => {
+  it('greets by the local time and writes the date and clock (AC 3)', async () => {
+    await open(makeStore([], []))
+    expect(screen.getByRole('heading', { level: 1, name: 'Good afternoon, Juan' })).toBeInTheDocument()
+    expect(screen.getByText(/Saturday, October 17/)).toBeInTheDocument()
+    expect(screen.getByText('12:00')).toBeInTheDocument()
+  })
+
+  it('moves the clock on the minute and the greeting at 18:00', async () => {
+    await open(makeStore([], []))
+    await act(async () => {
+      vi.setSystemTime(new Date(2026, 9, 17, 17, 59, 50))
+      await vi.advanceTimersByTimeAsync(60_000)
+    })
+    expect(screen.getByText('18:00')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Good evening, Juan' })).toBeInTheDocument()
+  })
+
+  it('counts two questions in the header and the Waiting tile (AC 1)', async () => {
+    await open(makeStore([project('alpha')], [task({ projectId: 'alpha', status: 'waiting' }), task({ projectId: 'alpha', status: 'waiting' })]))
+    expect(screen.getByText('Claude has 2 questions for you')).toBeInTheDocument()
+    expect(within(tile('Waiting for you, 2')).getByText('02')).toBeInTheDocument()
+  })
+
+  it('leaves an archived project out of the tiles, the header and the cards (AC 2)', async () => {
+    const old = project('old', { closedAt: 1 })
+    await open(makeStore([project('live'), old], [task({ projectId: 'old', status: 'waiting' }), task({ projectId: 'old', status: 'pending' })]))
+    expect(screen.getByText('Nothing needs you right now')).toBeInTheDocument()
+    expect(screen.getByText('Pending, 0')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /^old/ })).toBeNull()
+    expect(screen.getByRole('link', { name: /^live/ })).toBeInTheDocument()
+  })
+
+  it('shows 00 tiles and "No tasks yet" cards, and nothing made up, with no tasks (AC 4)', async () => {
+    await open(makeStore([project('alpha')], []))
+    for (const label of ['Pending', 'In progress', 'Waiting for you', 'In review', 'Done in the last 7 days']) expect(screen.getByText(`${label}, 0`)).toBeInTheDocument()
+    expect(screen.getAllByText('00')).toHaveLength(5)
+    expect(screen.getByRole('link', { name: /No tasks yet/ })).toBeInTheDocument()
+  })
+
+  it('does not count a task done 8 days ago, and counts one done 6 days ago (AC 5)', async () => {
+    const now = NOON.getTime()
+    await open(
+      makeStore(
+        [project('alpha')],
+        [task({ projectId: 'alpha', status: 'done', doneAt: now - 8 * DAY }), task({ projectId: 'alpha', status: 'done', doneAt: now - 6 * DAY })],
+      ),
+    )
+    expect(screen.getByText('Done in the last 7 days, 1')).toBeInTheDocument()
+    expect(screen.getByText('Done · 7 days')).toBeInTheDocument()
+  })
+
+  it('says "All done" when a project only has old Done tasks', async () => {
+    await open(makeStore([project('alpha')], [task({ projectId: 'alpha', status: 'done', doneAt: NOON.getTime() - 9 * DAY })]))
+    expect(screen.getByRole('link', { name: /All done/ })).toBeInTheDocument()
+  })
+
+  it('counts a general task in the Pending, In progress and Done tiles (AC 7)', async () => {
+    await open(makeStore([], [task({ status: 'pending' }), task({ status: 'progress' }), task({ status: 'done', doneAt: NOON.getTime() - DAY })]))
+    expect(screen.getByText('Pending, 1')).toBeInTheDocument()
+    expect(screen.getByText('In progress, 1')).toBeInTheDocument()
+    expect(screen.getByText('Done in the last 7 days, 1')).toBeInTheDocument()
+  })
+
+  it('lists the cards alphabetically, ignoring case, with the last two folders', async () => {
+    await open(makeStore([project('b', { name: 'zeta', folder: 'C:\\code\\one\\zeta' }), project('a', { name: 'Alpha' })], []))
+    const names = screen.getAllByRole('link').map((l) => l.querySelector('.cc-proj__name')?.textContent)
+    expect(names).toEqual(['Alpha', 'zeta'])
+    expect(screen.getByText('one\\zeta')).toBeInTheDocument()
+  })
+
+  it('has no Run task with Claude button (AC 6)', async () => {
+    await open(makeStore([project('alpha')], []))
+    expect(screen.queryByRole('button', { name: /run task with claude/i })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Add task' })).toBeInTheDocument()
+  })
+
+  it('shows skeletons, not zeros, before the first data arrives', () => {
+    data = makeStore([], [])
+    render(<Home />)
+    expect(document.querySelectorAll('.cc-stat[aria-busy="true"]')).toHaveLength(5)
+    expect(screen.queryByText('00')).toBeNull()
+    expect(screen.queryByText('No projects yet')).toBeNull()
+  })
+
+  it('offers New project when there are no projects', async () => {
+    await open(makeStore([], []))
+    expect(screen.getByRole('heading', { name: 'No projects yet' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'New project' })).toBeInTheDocument()
+  })
+
+  it('disables the command trigger with its reason when the Claude CLI is missing', async () => {
+    machine = cliRow('not-found')
+    await open(makeStore([], []))
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0)
+    })
+    const trigger = screen.getByRole('button', { name: /Tell Claude what to do/ })
+    expect(trigger).toBeDisabled()
+    expect(trigger).toHaveAccessibleDescription('Claude CLI not found')
+  })
+})
