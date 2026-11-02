@@ -18,10 +18,10 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 
 ## In code review (code-reviewer)
 - [T05.06](epics/E05-projects/T05.06-context-side-cards.md) Context tab: Folder, Project and Background runs cards · branch ticket/T05.06
-- [T09.01](epics/E09-home/T09.01-home-layout-and-counts.md) Home: header, stat tiles and project cards · branch ticket/T09.01
 
 
 ## In QA (qa-engineer)
+- [T09.01](epics/E09-home/T09.01-home-layout-and-counts.md) Home: header, stat tiles and project cards · branch ticket/T09.01
 - [T06.04](epics/E06-tasks-boards/T06.04-task-drawer-shell.md) Task drawer: header, title, details and fields · branch ticket/T06.04
 
 
