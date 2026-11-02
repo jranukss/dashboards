@@ -39,7 +39,7 @@ export function ClientNotes({ client, label, notes, editingIndex, editor, emptyT
             const first = n.text.split(' ').slice(0, 4).join(' ')
             return (
               <li key={i} className="cc-notes__item small">
-                <span>
+                <span className="cc-notes__text">
                   {n.text}
                   {n.date ? <span className="cc-notes__date mono-xs">{n.date}</span> : null}
                 </span>

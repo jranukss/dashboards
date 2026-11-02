@@ -8,11 +8,14 @@ import { EmptyState } from '../ds/molecules/EmptyState'
 import { Menu } from '../ds/molecules/Menu'
 import { ClientNotes } from '../ds/organisms/ClientNotes'
 import { PageHeader } from '../ds/organisms/PageHeader'
+import { CopyFallbackDialog } from '../features/notebook/CopyFallbackDialog.tsx'
+import { toast } from '../features/toasts/useToast.ts'
 import { ClientsDialog } from '../features/notebook/ClientsDialog.tsx'
 import { InstructionsDialog } from '../features/notebook/InstructionsDialog.tsx'
 import { focusNote, registerNotes } from '../features/notebook/focusNote.ts'
 import { NoteEditor } from '../features/notebook/NoteEditor.tsx'
 import type { NotebookClient } from '../../shared/model.ts'
+import { weekReport } from '../../shared/report.ts'
 import { dueText, noteCount, weeklyView, type ClientGroup, type PastWeek } from './weeklyView.ts'
 
 const GRID = 'grid grid-cols-[repeat(auto-fill,minmax(min(100%,240px),1fr))] items-start gap-4'
@@ -103,7 +106,7 @@ function NotesGrid({ groups, clients, range }: { groups: ClientGroup[]; clients:
 }
 
 /** One past week, collapsed to its range and note count. */
-function WeekRow({ week, clients }: { week: PastWeek; clients: NotebookClient[] }) {
+function WeekRow({ week, clients, onCopy }: { week: PastWeek; clients: NotebookClient[]; onCopy: (week: PastWeek) => void }) {
   const [open, setOpen] = useState(false)
   const id = useId()
   return (
@@ -112,7 +115,8 @@ function WeekRow({ week, clients }: { week: PastWeek; clients: NotebookClient[] 
         {week.range} · {noteCount(week.count)}
       </Button>
       {open && (
-        <div id={id}>
+        <div id={id} className="flex flex-col gap-3">
+          <Button variant="secondary" size="sm" icon="copy" aria-label={`Copy as text, ${week.range}`} className="self-start" onClick={() => onCopy(week)}>Copy as text</Button>
           <NotesGrid groups={week.groups} clients={clients} range={week.range} />
         </div>
       )}
@@ -121,7 +125,7 @@ function WeekRow({ week, clients }: { week: PastWeek; clients: NotebookClient[] 
 }
 
 /** The Previous weeks disclosure: newest week first, each its own collapsed row. */
-function PreviousWeeks({ weeks, clients }: { weeks: PastWeek[]; clients: NotebookClient[] }) {
+function PreviousWeeks({ weeks, clients, onCopy }: { weeks: PastWeek[]; clients: NotebookClient[]; onCopy: (week: PastWeek) => void }) {
   const [open, setOpen] = useState(false)
   const id = useId()
   return (
@@ -134,7 +138,7 @@ function PreviousWeeks({ weeks, clients }: { weeks: PastWeek[]; clients: Noteboo
       {open && (
         <div id={id} className="flex flex-col gap-3">
           {weeks.map((w) => (
-            <WeekRow key={w.due} week={w} clients={clients} />
+            <WeekRow key={w.due} week={w} clients={clients} onCopy={onCopy} />
           ))}
         </div>
       )}
@@ -145,7 +149,7 @@ function PreviousWeeks({ weeks, clients }: { weeks: PastWeek[]; clients: Noteboo
 /**
  * Weekly sync notes (product/screens/weekly-sync-notes.md): this week's notes per client and the weeks before it.
  * The week follows `useToday`, so it rolls over at Wednesday 00:00 without a reload. The ⋯ menu opens the Clients and
- * Assistant instructions dialogs. Copy does nothing yet (T10.05); the Assistant goes in the side column (T10.03).
+ * Assistant instructions dialogs. Copy puts the week's plain report on the clipboard, or shows it in a dialog when the browser blocks that; the Assistant goes in the side column (T10.03).
  */
 export function WeeklySync() {
   const loaded = useLoaded()
@@ -154,6 +158,18 @@ export function WeeklySync() {
   const view = weeklyView(notebook, today)
   const clients = notebook?.clients ?? []
   const [dialog, setDialog] = useState<'clients' | 'instructions'>()
+  const [fallback, setFallback] = useState<{ title: string; text: string }>()
+
+  async function copy(cycle: string, title: string, done: string) {
+    const text = weekReport(notebook, cycle)
+    try {
+      await navigator.clipboard.writeText(text)
+      toast({ tone: 'success', text: done })
+    } catch {
+      toast({ tone: 'warning', text: "Couldn't copy. Your browser blocked the clipboard." })
+      setFallback({ title, text })
+    }
+  }
 
   return (
     <>
@@ -169,7 +185,7 @@ export function WeeklySync() {
         }
         actions={
           <>
-            <Button icon="copy" disabled={view.count === 0} title={view.count === 0 ? 'Nothing to copy yet' : undefined}>Copy this week</Button>
+            <Button icon="copy" disabled={view.count === 0} title={view.count === 0 ? 'Nothing to copy yet' : undefined} onClick={() => void copy(view.due, "Copy this week's notes", "Copied this week's notes")}>Copy this week</Button>
             <Menu label="Notebook settings and clients" icon="dots" variant="ghost" align="end" items={[{ label: 'Assistant instructions', onSelect: () => setDialog('instructions') }, { label: 'Clients', onSelect: () => setDialog('clients') }]} />
           </>
         }
@@ -183,11 +199,12 @@ export function WeeklySync() {
               <h2 className="cc-sr">This week</h2>
               {!view.hasClients && <EmptyState headingLevel={3} title="No clients yet" action="Add client" onAction={() => setDialog('clients')}>Add the clients you report on, or just tell the Assistant about one.</EmptyState>}
               <NotesGrid groups={view.current} clients={clients} />
-              {view.past.length > 0 && <PreviousWeeks weeks={view.past} clients={clients} />}
+              {view.past.length > 0 && <PreviousWeeks weeks={view.past} clients={clients} onCopy={(w) => void copy(w.due, `Copy ${w.range}`, `Copied ${w.range}`)} />}
             </>
           )}
         </div>
       </div>
+      {fallback && <CopyFallbackDialog title={fallback.title} text={fallback.text} onClose={() => setFallback(undefined)} />}
       {dialog === 'clients' && <ClientsDialog notebook={notebook} onClose={() => setDialog(undefined)} />}
       {dialog === 'instructions' && <InstructionsDialog notebook={notebook} onClose={() => setDialog(undefined)} />}
     </>
