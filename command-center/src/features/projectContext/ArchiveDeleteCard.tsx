@@ -1,11 +1,13 @@
 import { useId } from 'react'
+import type { Project } from '../../../shared/model.ts'
 import { Button } from '../../ds/atoms/Button'
+import { ArchiveProjectButton } from '../archive/ArchiveProjectButton.tsx'
 
 /**
- * The Archive or delete card of the Context tab. The two buttons open the dialogs of T05.07 (Archive project) and
- * T05.08 (Delete project); until those are built they do nothing, like the header's Archive project.
+ * The Archive or delete card of the Context tab. Archive project opens the same confirmation as the header's button; Delete project
+ * opens T05.08's dialog and does nothing until that is built.
  */
-export function ArchiveDeleteCard() {
+export function ArchiveDeleteCard({ project, unsaved }: { project: Project; unsaved?: boolean }) {
   const heading = useId()
   return (
     <section className="cc-card cc-panel" aria-labelledby={heading}>
@@ -14,7 +16,7 @@ export function ArchiveDeleteCard() {
       </div>
       <p className="small text-ink-2">Finished with it? Archiving hides it and keeps everything. Delete removes it from Command Center for good; the folder stays on disk.</p>
       <div className="flex flex-wrap items-center gap-2">
-        <Button icon="archive">Archive project</Button>
+        <ArchiveProjectButton project={project} unsaved={unsaved} />
         <Button variant="danger" icon="trash">Delete project</Button>
       </div>
     </section>

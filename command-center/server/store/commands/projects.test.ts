@@ -1,3 +1,6 @@
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { CommandConflict, CommandResult } from '../../../shared/commands.ts'
 import type { Project, Store as StoreData, Task } from '../../../shared/model.ts'
@@ -159,6 +162,24 @@ describe('project.archive, unarchive and undoArchive', () => {
     ok(run('project.unarchive', { id: 'p-play' }, { rev: 4 }))
     expect(get('p-play')).toMatchObject({ rev: 5 })
     expect(calls).toEqual(['archive p-play', 'archive p-play'])
+  })
+
+  it('T05.07 changes no file in the project folder (AC 6)', async () => {
+    const folder = mkdtempSync(path.join(tmpdir(), 'cc-archive-'))
+    try {
+      writeFileSync(path.join(folder, 'CLAUDE.md'), 'Keep me\r\n')
+      mkdirSync(path.join(folder, 'src'))
+      writeFileSync(path.join(folder, 'src', 'a.ts'), 'export {}\n')
+      const listing = () => readdirSync(folder, { recursive: true, withFileTypes: true }).map((e) => `${e.parentPath}|${e.name}|${e.isFile() ? statSync(path.join(e.parentPath, e.name)).mtimeMs : 'dir'}`).sort()
+      const contents = () => readFileSync(path.join(folder, 'CLAUDE.md'), 'utf8')
+      const before = [listing(), contents()]
+      const { run } = await setup([project('p-play', { folder })])
+      ok(run('project.archive', { id: 'p-play' }, { rev: 1 }))
+      ok(run('project.unarchive', { id: 'p-play' }, { rev: 2 }))
+      expect([listing(), contents()]).toEqual(before)
+    } finally {
+      rmSync(folder, { recursive: true, force: true })
+    }
   })
 
   it('refuses archiving twice, unarchiving an active project and a stale rev (negative)', async () => {

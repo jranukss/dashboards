@@ -167,6 +167,34 @@ test.describe('project board', () => {
     }
   }
 
+  // The archived project's board and Context tab (T05.07), and the Archive dialog open on a live one.
+  for (const route of ['/projects/p-oldsite', '/projects/p-oldsite/context']) {
+    for (const colorScheme of ['light', 'dark'] as const) {
+      test(`T05.07 a11y ${route} in ${colorScheme} has no axe violations`, async ({ page }) => {
+        await page.emulateMedia({ colorScheme })
+        await page.goto(`${run.url}${route}`)
+        await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme)
+        await expect(page.getByRole('button', { name: 'Unarchive project' })).toBeVisible()
+        await expect(route.endsWith('context') ? page.getByRole('heading', { name: 'Folder' }) : page.getByRole('region', { name: /^Pending/ })).toBeVisible()
+        await expect(page.getByText('Reading CLAUDE.md…')).toHaveCount(0)
+        const results = await new AxeBuilder({ page }).analyze()
+        expect(results.violations).toEqual([])
+      })
+    }
+  }
+
+  for (const colorScheme of ['light', 'dark'] as const) {
+    test(`T05.07 a11y the Archive dialog in ${colorScheme} has no axe violations`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme })
+      await page.goto(`${run.url}/projects/p-playground`)
+      await page.getByRole('button', { name: 'Archive project' }).click()
+      await expect(page.getByRole('dialog', { name: 'Archive Playground?' })).toBeVisible()
+      const results = await new AxeBuilder({ page }).analyze()
+      expect(results.violations).toEqual([])
+      await page.keyboard.press('Escape')
+    })
+  }
+
   // The grip's Move menu open on a card (T06.03).
   for (const colorScheme of ['light', 'dark'] as const) {
     test(`T06.03 a11y /projects/p-playground with a Move menu open in ${colorScheme} has no axe violations`, async ({ page }) => {
@@ -181,9 +209,10 @@ test.describe('project board', () => {
     })
   }
 
-  // The task drawer open over a board (T06.04): a task with its fields, and an archived project's read-only one.
+  // The task drawer open over a board (T06.04, with History and Delete task from T06.05): a task with its fields, and an archived project's read-only one.
   for (const [route, name] of [
     ['/projects/p-playground?task=t-onboarding', 'Write onboarding checklist'],
+    ['/projects/p-playground?task=t-login-copy', 'Fix login copy'],
     ['/projects/p-oldsite?task=t-old-pending', 'Redirect the old contact page'],
   ] as const) {
     for (const colorScheme of ['light', 'dark'] as const) {

@@ -15,8 +15,11 @@ const listeners = new Set<() => void>()
 function dispatch(action: QueueAction) {
   const next = reduce(state, action)
   if (next === state) return
+  const before = state.current
   state = next
   listeners.forEach((listener) => listener())
+  // Using the toast's action is not a dismissal: the action takes over (an Undo puts the record back, so there is nothing left to finalize).
+  if (action.type !== 'action' && before?.onDismiss && state.current?.id !== before.id) before.onDismiss()
 }
 
 export const toastStore = {

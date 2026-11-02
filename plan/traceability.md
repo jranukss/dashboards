@@ -107,7 +107,7 @@ Every requirement ID, screen, flow and component maps to at least one ticket, or
 | R-Q-2 | MUST | T06.02 |
 | R-Q-3 | MUST | T01.07, T02.08, T01.11, T01.14 |
 | R-Q-4 | MUST | T02.07, T07.03, T13.01, T01.10 |
-| R-Q-5 | MUST | T03.01, T06.03, T13.02 |
+| R-Q-5 | MUST | T03.01, T06.03, T10.09, T13.02, T13.06, T13.07 |
 | R-Q-6 | MUST | T01.01, T13.05, T01.10 |
 
 R-TASK-5(f) (pull request on drop into Done) is LATER (Q-002); parts (a) to (e) are in T06.02.

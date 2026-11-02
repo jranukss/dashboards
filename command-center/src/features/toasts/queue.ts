@@ -20,6 +20,8 @@ export interface ToastSpec {
   action?: ToastAction
   /** No timer even without an action. */
   persistent?: boolean
+  /** Runs once when the toast goes away unused: closed, replaced by another toast, or timed out. Not when its action was used. */
+  onDismiss?: () => void
 }
 
 export interface ToastItem extends ToastSpec {

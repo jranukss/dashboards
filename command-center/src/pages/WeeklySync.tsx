@@ -8,6 +8,7 @@ import { EmptyState } from '../ds/molecules/EmptyState'
 import { Menu } from '../ds/molecules/Menu'
 import { ClientNotes } from '../ds/organisms/ClientNotes'
 import { PageHeader } from '../ds/organisms/PageHeader'
+import { AssistantChat } from '../features/notebook/AssistantChat.tsx'
 import { CopyFallbackDialog } from '../features/notebook/CopyFallbackDialog.tsx'
 import { toast } from '../features/toasts/useToast.ts'
 import { ClientsDialog } from '../features/notebook/ClientsDialog.tsx'
@@ -149,7 +150,7 @@ function PreviousWeeks({ weeks, clients, onCopy }: { weeks: PastWeek[]; clients:
 /**
  * Weekly sync notes (product/screens/weekly-sync-notes.md): this week's notes per client and the weeks before it.
  * The week follows `useToday`, so it rolls over at Wednesday 00:00 without a reload. The ⋯ menu opens the Clients and
- * Assistant instructions dialogs. Copy puts the week's plain report on the clipboard, or shows it in a dialog when the browser blocks that; the Assistant goes in the side column (T10.03).
+ * Assistant instructions dialogs. Copy puts the week's plain report on the clipboard, or shows it in a dialog when the browser blocks that; the Assistant chat is the side column.
  */
 export function WeeklySync() {
   const loaded = useLoaded()
@@ -202,6 +203,9 @@ export function WeeklySync() {
               {view.past.length > 0 && <PreviousWeeks weeks={view.past} clients={clients} onCopy={(w) => void copy(w.due, `Copy ${w.range}`, `Copied ${w.range}`)} />}
             </>
           )}
+        </div>
+        <div className="min-w-0 flex-[1_1_320px] sm:sticky sm:top-4 xl:max-w-[26rem]">
+          <AssistantChat notebook={notebook} due={view.due} />
         </div>
       </div>
       {fallback && <CopyFallbackDialog title={fallback.title} text={fallback.text} onClose={() => setFallback(undefined)} />}

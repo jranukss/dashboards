@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { axe } from 'vitest-axe'
 import { expect, test, vi } from 'vitest'
@@ -181,4 +181,60 @@ test('T03.09 two ChatPanels keep their own ids (negative)', () => {
   expect(screen.getByRole('region', { name: 'One' })).toBeInTheDocument()
   expect(screen.getByRole('region', { name: 'Two' })).toBeInTheDocument()
   expect(screen.getAllByRole('textbox', { name: 'Message' })).toHaveLength(2)
+})
+
+/** jsdom has no layout: give the log a size and a scroll position. */
+function sizeLog(log: HTMLElement, scrollTop: number) {
+  Object.defineProperty(log, 'scrollHeight', { value: 1000, configurable: true })
+  Object.defineProperty(log, 'clientHeight', { value: 200, configurable: true })
+  log.scrollTop = scrollTop
+}
+
+test('T10.03 ChatPanel scrolled up: a new reply does not move the log and a "New message" pill jumps down (AC 4)', async () => {
+  const messages = [{ from: 'you' as const, text: 'One' }, { from: 'assistant' as const, text: 'Two' }]
+  const { rerender } = render(<ChatPanel messages={messages} value="" />)
+  const log = screen.getByRole('log')
+  sizeLog(log, 800)
+  fireEvent.scroll(log)
+  rerender(<ChatPanel messages={[...messages, { from: 'assistant', text: 'Three' }]} value="" />)
+  expect(log.scrollTop).toBe(1000)
+  expect(screen.queryByRole('button', { name: 'New message' })).toBeNull()
+
+  log.scrollTop = 100
+  fireEvent.scroll(log)
+  rerender(<ChatPanel messages={[...messages, { from: 'assistant', text: 'Three' }, { from: 'assistant', text: 'Four' }]} value="" />)
+  expect(log.scrollTop).toBe(100)
+  await userEvent.click(screen.getByRole('button', { name: 'New message' }))
+  expect(log.scrollTop).toBe(1000)
+  expect(screen.queryByRole('button', { name: 'New message' })).toBeNull()
+  expect(log).toHaveFocus()
+})
+
+test("T10.03 ChatPanel scrolled up: Juan's own new message still scrolls to the end, and scrolling back down clears the pill", () => {
+  const messages = [{ from: 'assistant' as const, text: 'One' }]
+  const { rerender } = render(<ChatPanel messages={messages} value="" />)
+  const log = screen.getByRole('log')
+  sizeLog(log, 100)
+  fireEvent.scroll(log)
+  rerender(<ChatPanel messages={[...messages, { from: 'assistant', text: 'Two' }]} value="" />)
+  expect(screen.getByRole('button', { name: 'New message' })).toBeInTheDocument()
+  log.scrollTop = 800
+  fireEvent.scroll(log)
+  expect(screen.queryByRole('button', { name: 'New message' })).toBeNull()
+
+  log.scrollTop = 100
+  fireEvent.scroll(log)
+  rerender(<ChatPanel messages={[...messages, { from: 'assistant', text: 'Two' }, { from: 'you', text: 'Mine' }]} value="" />)
+  expect(log.scrollTop).toBe(1000)
+})
+
+test('T10.03 ChatPanel sendDisabled disables Send and Enter, with the title (negative: nothing is sent)', async () => {
+  const onSent = vi.fn()
+  render(<Panel onSent={onSent} sendDisabled sendTitle="No can do" />)
+  const input = screen.getByRole('textbox', { name: 'Message' })
+  await userEvent.type(input, 'hello{Enter}')
+  expect(onSent).not.toHaveBeenCalled()
+  expect(input).toHaveValue('hello')
+  expect(screen.getByRole('button', { name: 'Send' })).toBeDisabled()
+  expect(screen.getByRole('button', { name: 'Send' })).toHaveAttribute('title', 'No can do')
 })

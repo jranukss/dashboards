@@ -4,6 +4,7 @@ import type { Project, ProjectColor } from '../../../shared/model.ts'
 import type { ProjectFields } from '../../../shared/commands.ts'
 import { send } from '../../data/commands.ts'
 import { CANNOT_SAVE_REASON, useCanSave } from '../../data/useCanSave.ts'
+import { ColorDot } from '../../ds/atoms/ColorDot'
 import { Icon } from '../../ds/atoms/Icon'
 import { TextInput } from '../../ds/atoms/TextInput'
 import { Field } from '../../ds/molecules/Field'
@@ -28,12 +29,35 @@ function ErrorLine({ children }: { children: string | undefined }) {
   )
 }
 
+/** The Project card of an archived project: the same facts as a definition list, nothing to change. */
+function ProjectFacts({ project }: { project: Project }) {
+  const heading = useId()
+  return (
+    <section className="cc-card cc-panel" aria-labelledby={heading}>
+      <div className="cc-panel__head">
+        <h2 id={heading} className="cc-panel__title heading">Project</h2>
+      </div>
+      <dl className="small m-0 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
+        <dt className="text-muted">Name</dt>
+        <dd className="m-0 break-words">{project.name}</dd>
+        <dt className="text-muted">Color</dt>
+        <dd className="m-0 inline-flex items-center gap-2">
+          <ColorDot color={project.color} faded />
+          <span className="capitalize">{project.color}</span>
+        </dd>
+        <dt className="text-muted">Background runs</dt>
+        <dd className="m-0">{project.allowCommands ? 'Allow commands (auto)' : 'Use the default (Accept edits)'}</dd>
+      </dl>
+    </section>
+  )
+}
+
 /**
  * The Project card of the Context tab: Name (saved when the field is left, Esc or an empty name puts the old one back,
  * Q-013), the colour (saved on pick) and the permission mode for background runs (Q-040, Q-041, Q-045). Every change is
  * one `project.patch` that expects the field it replaces; the cache shows it at once and takes the server's answer.
  */
-export function ProjectCard({ project }: { project: Project }) {
+export function ProjectCard({ project, readOnly }: { project: Project; readOnly?: boolean }) {
   const base = useId()
   const canSave = useCanSave()
   const reason = canSave ? undefined : CANNOT_SAVE_REASON
@@ -43,6 +67,7 @@ export function ProjectCard({ project }: { project: Project }) {
   // Where each control's last refusal shows: under that control.
   const [errors, setErrors] = useState<Partial<Record<Control, string>>>({})
   const allow = project.allowCommands === true
+  if (readOnly) return <ProjectFacts project={project} />
 
   async function patch(control: Control, set: Partial<ProjectFields>, expect: Partial<ProjectFields>) {
     setErrors((current) => ({ ...current, [control]: undefined }))
