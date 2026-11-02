@@ -38,6 +38,8 @@ const projectFolder = async (id: string) => (await run.state()).projects.find((p
 async function openDialog(page: Page, url = run.url) {
   await page.goto(`${url}/`)
   const opener = page.getByRole('button', { name: 'New project' })
+  // Below 768 px the sidebar is a drawer behind Menu.
+  if (!(await opener.isVisible())) await page.getByRole('button', { name: 'Menu' }).click()
   await opener.click()
   const dialog = page.getByRole('dialog', { name: 'New project' })
   await expect(dialog).toBeVisible()
@@ -204,4 +206,71 @@ test.describe('with the picker set', () => {
       await choosing.stop()
     }
   })
+})
+
+// T05.11: the suggestions come from a stubbed list so the paths (one very long) are known.
+const LONG_PATH = 'C:/Users/someone/Documents/clients/a-very-long-client-name/projects/an-even-longer-project-folder-name/packages/application-core'
+async function openWithSuggestions(page: Page, size: { width: number; height: number }) {
+  await page.setViewportSize(size)
+  await page.route('**/api/folders/suggestions', (r) =>
+    r.fulfill({ json: [{ folder: 'C:/work/short', name: 'short', lastActivityAt: 2 }, { folder: LONG_PATH, name: 'application-core', lastActivityAt: 1 }] }),
+  )
+  const opened = await openDialog(page)
+  await expect(opened.dialog.getByRole('list', { name: 'Folders Claude has worked in' }).getByRole('button')).toHaveCount(2)
+  return opened
+}
+
+test('T05.11 suggestion paths are mono (AC 1)', async ({ page }) => {
+  const { dialog } = await openWithSuggestions(page, { width: 1280, height: 900 })
+  const fonts = await dialog.getByRole('list', { name: 'Folders Claude has worked in' }).getByRole('button').evaluateAll((els) => els.map((el) => getComputedStyle(el.firstElementChild!).fontFamily))
+  expect(fonts).toHaveLength(2)
+  for (const family of fonts) expect(family).toMatch(/^"?Geist Mono/)
+})
+
+test('T05.11 360 px: Folder input full width, Browse below, no sideways scroll (AC 2)', async ({ page }) => {
+  const { dialog, folder } = await openWithSuggestions(page, { width: 360, height: 800 })
+  const input = (await folder.boundingBox())!
+  const browse = (await dialog.getByRole('button', { name: 'Browse' }).boundingBox())!
+  // Layout edges (offsetLeft summed up the chain, offsetWidth): the bounding box is scaled while the dialog's opening animation runs.
+  const edges = (el: Element) => {
+    let left = 0
+    for (let node = el as HTMLElement | null; node; node = node.offsetParent as HTMLElement | null) left += node.offsetLeft
+    return { left, width: (el as HTMLElement).offsetWidth }
+  }
+  const [folderEdges, nameEdges] = [await folder.evaluate(edges), await dialog.getByRole('textbox', { name: 'Name' }).evaluate(edges)]
+  expect(Math.abs(folderEdges.left - nameEdges.left)).toBeLessThanOrEqual(1)
+  expect(Math.abs(folderEdges.width - nameEdges.width)).toBeLessThanOrEqual(1)
+  expect(browse.y).toBeGreaterThanOrEqual(input.y + input.height)
+  await folder.fill(LONG_PATH)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
+  const last = (await dialog.getByRole('list', { name: 'Folders Claude has worked in' }).getByRole('button').last().boundingBox())!
+  expect(last.x + last.width).toBeLessThanOrEqual(360)
+})
+
+test('T05.11 1280 px: Folder and Browse on one row (AC 3)', async ({ page }) => {
+  const { dialog, folder } = await openWithSuggestions(page, { width: 1280, height: 900 })
+  const input = (await folder.boundingBox())!
+  const browse = (await dialog.getByRole('button', { name: 'Browse' }).boundingBox())!
+  expect(browse.x).toBeGreaterThanOrEqual(input.x + input.width)
+  expect(browse.y + browse.height).toBeGreaterThan(input.y)
+  expect(browse.y).toBeLessThan(input.y + input.height)
+})
+
+test('T05.11 sidebar links stay sans (AC 4)', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await page.goto(`${run.url}/`)
+  const link = page.getByRole('navigation').getByRole('link').first()
+  await expect(link).toBeVisible()
+  expect(await link.evaluate((el) => getComputedStyle(el).fontFamily)).not.toMatch(/mono/i)
+})
+
+test('T05.11 Tab goes Folder, Browse, then each suggestion (AC 5)', async ({ page }) => {
+  const { dialog, folder } = await openWithSuggestions(page, { width: 1280, height: 900 })
+  await expect(folder).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(dialog.getByRole('button', { name: 'Browse' })).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(dialog.getByRole('button', { name: 'C:/work/short' })).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(dialog.getByRole('button', { name: LONG_PATH })).toBeFocused()
 })
