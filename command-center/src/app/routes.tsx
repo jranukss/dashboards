@@ -14,11 +14,11 @@ export const createAppRouter = () =>
     createRoutesFromElements(
       <>
         <Route element={<AppLayout />}>
-          <Route index element={<Placeholder title="Home" epic="E09" />} />
+          <Route index element={<Placeholder title="Home" epic="E09" addTask={{}} />} />
           <Route path="projects/:id" element={<ProjectBoard />} />
           <Route path="projects/:id/context" element={<ProjectContext />} />
-          <Route path="general" element={<Placeholder title="General tasks" epic="E06" />} />
-          <Route path="due" element={<Placeholder title="Due dates" epic="E06" />} />
+          <Route path="general" element={<Placeholder title="General tasks" epic="E06" addTask={{ projectId: null }} />} />
+          <Route path="due" element={<Placeholder title="Due dates" epic="E06" addTask={{}} />} />
           <Route path="notebooks/weekly-sync" element={<Placeholder title="Weekly sync notes" epic="E10" />} />
           <Route path="settings" element={<Placeholder title="Settings" epic="E12" />} />
           <Route path="*" element={<Placeholder title="Page not found" note="There is nothing at this address." />} />

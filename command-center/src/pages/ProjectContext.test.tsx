@@ -10,7 +10,7 @@ import { ProjectContext } from './ProjectContext.tsx'
 const playground: Project = { id: 'p-1', name: 'Playground', color: 'cobalt', folder: 'C:\\work\\playground', createdAt: 1, rev: 1 }
 vi.mock('../data/cache.ts', () => ({
   useLoaded: () => true,
-  useProject: (id: string) => (id === 'p-1' ? playground : undefined),
+  useProject: (id: string) => (id === 'p-1' ? playground : id === 'p-2' ? { ...playground, id: 'p-2', name: 'Other' } : undefined),
   useOpenCounts: () => ({ byProject: { 'p-1': 3 }, general: 0 }),
   useConnection: () => 'connected',
 }))
@@ -143,6 +143,19 @@ describe('T05.05 ProjectContext', () => {
     expect(where()).toBe('/projects/p-1/context')
     await user.click(screen.getByRole('button', { name: 'Keep editing' }))
     expect(screen.getByRole('textbox', { name: 'CLAUDE.md' })).toHaveValue('one\nmore')
+  })
+
+  it('T05.10 after Discard to the Context of another project, leaving again with new edits asks again (CR05.10-01)', async () => {
+    const user = open()
+    await user.type(await editor(), 'more')
+    await act(() => router.navigate('/projects/p-2/context'))
+    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Discard' }))
+    await waitFor(() => expect(where()).toBe('/projects/p-2/context'))
+    await user.type(await editor(), 'again')
+    await act(() => router.navigate('/projects/p-1'))
+    expect(await screen.findByRole('alertdialog', { name: 'Discard changes to CLAUDE.md?' })).toBeInTheDocument()
+    expect(where()).toBe('/projects/p-2/context')
+    expect(puts).toEqual([])
   })
 
   it('T05.10 Back with nothing unsaved goes straight through (AC 4, negative)', async () => {
