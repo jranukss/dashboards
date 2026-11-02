@@ -309,3 +309,22 @@ test('T06.05 Delete task is disabled while the server is unreachable, fires noth
   await remove.click()
   await expect(page.getByText('Deleted “Fix login copy”')).toBeVisible()
 })
+
+// A field that saves on blur, edited and then Delete task pressed at once (CR06.05-01): the delete must still happen, with no "newer data" notice.
+for (const [name, edit] of [
+  ['Due', async (drawer: Locator) => drawer.getByLabel('Due', { exact: true }).fill('2026-12-01')],
+  ['Details', async (drawer: Locator) => drawer.getByRole('textbox', { name: 'Details' }).fill('Something new')],
+] as const) {
+  test(`T06.05 ${name} edited and Delete task pressed at once still deletes the task (CR06.05-01)`, async ({ page }) => {
+    await start(page, 'default', '/projects/p-playground?task=t-login-copy')
+    const drawer = drawerOf(page, 'Fix login copy')
+    await edit(drawer)
+    await drawer.getByRole('button', { name: 'Delete task' }).click()
+    await expect(page.getByText('Deleted “Fix login copy”')).toBeVisible()
+    await expect(page.getByText('Loaded newer data saved in another tab')).toHaveCount(0)
+    await expect.poll(async () => (await run.state()).pendingDeletes.length).toBe(1)
+    expect((await run.state()).tasks.some((t: Task) => t.id === 't-login-copy')).toBe(false)
+    await page.getByRole('button', { name: 'Undo' }).click()
+    await expect(card(lane(page, /^Pending/), 'Fix login copy')).toBeVisible()
+  })
+}

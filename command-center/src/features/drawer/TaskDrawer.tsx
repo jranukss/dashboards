@@ -5,7 +5,7 @@ import { TITLE_MAX } from '../../../shared/commands.ts'
 import type { TaskFields } from '../../../shared/commands.ts'
 import type { Priority, Project, Status, Task } from '../../../shared/model.ts'
 import { STATUS_LABEL, lanesFor } from '../../../shared/status.ts'
-import { useLoaded, useProject, useProjects, useTask } from '../../data/cache.ts'
+import { cache, useLoaded, useProject, useProjects, useTask } from '../../data/cache.ts'
 import { send } from '../../data/commands.ts'
 import type { CommandReply } from '../../data/api.ts'
 import { CANNOT_SAVE_REASON, useCanSave } from '../../data/useCanSave.ts'
@@ -46,9 +46,18 @@ interface Lock {
   title: string | undefined
 }
 
+/** Saves still on their way. Delete task waits for them, so it goes out with the rev they leave behind (CR06.05-01). */
+const saving = new Set<Promise<unknown>>()
+
+function track<T>(save: Promise<T>): Promise<T> {
+  saving.add(save)
+  void save.finally(() => saving.delete(save))
+  return save
+}
+
 /** Saves a change to the task. A conflict and an unreachable server are explained by the toast system; a refusal is shown here. */
 async function patch(task: Task, set: Partial<TaskFields>, expect: Partial<TaskFields>, keepalive?: boolean): Promise<CommandReply> {
-  const reply = await send({ type: 'task.patch', payload: { id: task.id, set }, expect }, { keepalive })
+  const reply = await track(send({ type: 'task.patch', payload: { id: task.id, set }, expect }, { keepalive }))
   if (reply.kind === 'refused') toast({ tone: 'warning', text: reply.error })
   return reply
 }
@@ -91,7 +100,14 @@ function OpenTaskDrawer({ id }: { id: string }) {
   const remove = async () => {
     if (!task || lock.disabled) return
     deleting.current = true
-    const reply = await send({ type: 'task.delete', payload: { id: task.id }, expect: { rev: task.rev } })
+    // A field that saves on blur has just started its save when this button is pressed; the delete needs the rev that save leaves.
+    await Promise.all([...saving])
+    const current = cache.task(task.id)
+    if (!current) {
+      deleting.current = false
+      return
+    }
+    const reply = await send({ type: 'task.delete', payload: { id: current.id }, expect: { rev: current.rev } })
     if (reply.kind === 'refused') toast({ tone: 'warning', text: reply.error })
     if (reply.kind !== 'ok' || !reply.result.pendingDeleteId) {
       deleting.current = false
@@ -101,7 +117,7 @@ function OpenTaskDrawer({ id }: { id: string }) {
     const pending = reply.result.pendingDeleteId
     toast({
       tone: 'success',
-      text: `Deleted “${task.title}”`,
+      text: `Deleted “${current.title}”`,
       action: { label: 'Undo', run: () => send({ type: 'task.undoDelete', payload: { id: pending } }) },
       onDismiss: () => void send({ type: 'pendingDelete.finalize', payload: { id: pending } }),
     })
@@ -269,7 +285,7 @@ function Fields({ task, lock }: { task: Task; lock: Lock }) {
 
   const moveTo = (status: Status) => {
     if (status === task.status) return
-    void send({ type: 'task.move', payload: { id: task.id, status }, expect: { status: task.status } }).then((reply) => {
+    void track(send({ type: 'task.move', payload: { id: task.id, status }, expect: { status: task.status } })).then((reply) => {
       if (reply.kind === 'refused') toast({ tone: 'warning', text: reply.error })
     })
   }

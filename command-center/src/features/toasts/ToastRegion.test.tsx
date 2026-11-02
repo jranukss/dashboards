@@ -422,11 +422,28 @@ describe('T06.05 a toast that goes away unused says so', () => {
     expect(onDismiss).toHaveBeenCalledTimes(1)
   })
 
-  it('T06.05 using the action, by button or Ctrl+Z, does not run onDismiss', () => {
+  it('T06.05 using the action by button does not run onDismiss', () => {
     const { onDismiss, run } = withDismiss()
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
     expect(run).toHaveBeenCalledTimes(1)
     expect(onDismiss).not.toHaveBeenCalled()
+  })
+
+  it('T06.05 using the action with Ctrl+Z does not run onDismiss', () => {
+    const { onDismiss, run } = withDismiss()
+    ctrlZ()
+    expect(run).toHaveBeenCalledTimes(1)
+    expect(onDismiss).not.toHaveBeenCalled()
+  })
+
+  it('T06.05 a toast closed by hand whose timer would also fire runs onDismiss once', async () => {
+    render(<ToastRegion />)
+    const onDismiss = vi.fn()
+    act(() => toast({ tone: 'info', text: 'Timed', onDismiss }))
+    await tick(2000)
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    await tick(5000)
+    expect(onDismiss).toHaveBeenCalledTimes(1)
   })
 
   it('T06.05 a toast that closes by its timer runs onDismiss', async () => {

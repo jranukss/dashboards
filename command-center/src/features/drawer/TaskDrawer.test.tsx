@@ -11,6 +11,7 @@ import { activate, closeToast, toastStore } from '../toasts/useToast.ts'
 import { TaskDrawer } from './TaskDrawer.tsx'
 
 let canSave = true
+let slowSaves = false
 vi.mock('../../data/useCanSave.ts', async (original) => ({ ...(await original<typeof import('../../data/useCanSave.ts')>()), useCanSave: () => canSave }))
 
 class FakeEventSource {
@@ -35,6 +36,7 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 
 beforeEach(() => {
   canSave = true
+  slowSaves = false
   commands = []
   toastStore.reset()
   localStorage.clear()
@@ -45,6 +47,12 @@ beforeEach(() => {
       if (url === '/api/commands') {
         const command = JSON.parse(String(init?.body))
         commands.push(command)
+        if (slowSaves && command.type === 'task.patch') {
+          // A save that takes a moment and leaves the task one rev on, as the server does.
+          await new Promise((resolve) => setTimeout(resolve, 150))
+          const before = data.tasks.find((t) => t.id === command.payload.id)!
+          return json({ rev: 2, changed: [{ ...before, ...command.payload.set, rev: before.rev + 1 }], projects: [], fields: {} })
+        }
         return json({ rev: 2, changed: [], fields: {}, ...(command.type === 'task.delete' ? { pendingDeleteId: 'pd1' } : {}) })
       }
       return json({ store: structuredClone(data), rev: 1 })
@@ -124,6 +132,30 @@ describe('T06.05 TaskDrawer Delete task', () => {
     act(() => closeToast())
     await waitFor(() => expect(commands.map((c) => c.type)).toEqual(['task.delete', 'pendingDelete.finalize']))
     expect(commands[1].payload).toEqual({ id: 'pd1' })
+  })
+
+  // Details, Priority and the title save on blur or at once; the Due date saves on blur too. Each leaves the task one rev on, and Delete must use it (CR06.05-01).
+  it.each([
+    ['Due', async (user: ReturnType<typeof userEvent.setup>) => {
+      const due = screen.getByLabelText('Due', { exact: true })
+      await user.click(due)
+      fireEvent.change(due, { target: { value: '2026-12-01' } })
+    }],
+    ['Details', async (user: ReturnType<typeof userEvent.setup>) => user.type(screen.getByRole('textbox', { name: 'Details' }), ' more')],
+    ['Priority', async (user: ReturnType<typeof userEvent.setup>) => user.click(screen.getByRole('radio', { name: 'High' }))],
+    ['title', async (user: ReturnType<typeof userEvent.setup>) => {
+      await user.click(screen.getByRole('button', { name: 'Edit title' }))
+      await user.keyboard('Renamed')
+    }],
+  ])('T06.05 a %s save that is still on its way does not make Delete task go out with a stale rev (CR06.05-01)', async (_field, edit) => {
+    slowSaves = true
+    const { user } = await open(withTask())
+    await edit(user)
+    // Pressing Delete task moves focus, which is what saves a field that saves on blur.
+    await user.click(screen.getByRole('button', { name: 'Delete task' }))
+    await waitFor(() => expect(commands.map((c) => c.type)).toEqual(['task.patch', 'task.delete']))
+    expect(commands[1]).toMatchObject({ payload: { id: 't1' }, expect: { rev: 2 } })
+    await waitFor(() => expect(toastStore.getState().current?.action?.label).toBe('Undo'))
   })
 
   it('T06.05 a read-only project offers no Delete task (negative)', async () => {
