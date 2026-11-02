@@ -26,7 +26,6 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 
 ## Waiting for Juan
 In review (approve, then the main thread merges `ticket/<id>` into `v1`):
-- [T10.04](epics/E10-weekly-sync/T10.04-notes-editing-clients-instructions.md) Editing notes, the Clients dialog and Assistant instructions · branch ticket/T10.04 (commit 275ffbd) · QA passed round 2
 
 Questions and requests:
 - Open questions: none (TQ-001 to TQ-004 answered; TQ-004 A on 2026-10-26).
@@ -185,7 +184,7 @@ Questions and requests:
 | [T10.01](epics/E10-weekly-sync/T10.01-weekly-page-and-cycle.md) | Weekly sync notes page and the week cycle | done | 0 | T04.01, T02.05, T03.09 | 2026-11-01 |
 | [T10.02](epics/E10-weekly-sync/T10.02-assistant-backend.md) | The Weekly sync Assistant backend | done | 0 | T10.01, T01.08 | 2026-11-01 |
 | [T10.03](epics/E10-weekly-sync/T10.03-assistant-chat-ui.md) | Assistant chat panel | todo | 0 | T10.02, T04.03 | 2026-10-19 |
-| [T10.04](epics/E10-weekly-sync/T10.04-notes-editing-clients-instructions.md) | Editing notes, the Clients dialog and Assistant instructions | in-review | 1 | T10.01, T04.02, T04.03 | 2026-11-02 |
+| [T10.04](epics/E10-weekly-sync/T10.04-notes-editing-clients-instructions.md) | Editing notes, the Clients dialog and Assistant instructions | done | 1 | T10.01, T04.02, T04.03 | 2026-11-02 |
 | [T10.05](epics/E10-weekly-sync/T10.05-copy-the-week.md) | Copy this week and Copy as text | todo | 0 | T10.01, T10.04 | 2026-11-01 |
 | [T10.06](epics/E10-weekly-sync/T10.06-assistant-prompt-by-file.md) | Long Assistant instructions never break a message (system prompt by file) | todo | 0 | T10.04 | 2026-11-01 |
 
