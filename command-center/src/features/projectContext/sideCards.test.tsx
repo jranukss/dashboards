@@ -96,11 +96,14 @@ describe('saving controls while the server is unreachable', () => {
       </>
     )
     const { rerender } = render(both())
-    const saving = [screen.getByRole('button', { name: 'Change folder' }), screen.getByRole('textbox', { name: 'Name' }), ...screen.getAllByRole('radio')]
-    for (const control of saving) {
-      expect(control).toBeDisabled()
-      expect((control.closest('div[title]') ?? control).getAttribute('title')).toBe(CANNOT_SAVE_REASON)
-    }
+    const swatches = screen.getAllByRole('radio').filter((r) => r.classList.contains('cc-swatch'))
+    expect(swatches.map((r) => r.getAttribute('aria-label'))).toEqual(['Cobalt', 'Violet', 'Green', 'Amber', 'Rose', 'Teal'])
+    const options = screen.getAllByRole('radio').filter((r) => !r.classList.contains('cc-swatch'))
+    const saving = [screen.getByRole('button', { name: 'Change folder' }), screen.getByRole('textbox', { name: 'Name' }), ...swatches, ...options]
+    for (const control of saving) expect(control).toBeDisabled()
+    // The control's own title is the reason; a swatch is still named by its colour (QA05.06-01).
+    for (const control of [screen.getByRole('button', { name: 'Change folder' }), screen.getByRole('textbox', { name: 'Name' }), ...swatches]) expect(control).toHaveAttribute('title', CANNOT_SAVE_REASON)
+    for (const control of options) expect(control.parentElement?.parentElement).toHaveAttribute('title', CANNOT_SAVE_REASON)
     await user.click(screen.getByRole('radio', { name: 'Allow commands (auto)' }))
     expect(sent).toEqual([])
     expect(calls).toEqual([])
@@ -108,6 +111,7 @@ describe('saving controls while the server is unreachable', () => {
     canSave = true
     rerender(both())
     for (const control of saving) expect(control).toBeEnabled()
+    expect(swatches.map((r) => r.getAttribute('title'))).toEqual(['Cobalt', 'Violet', 'Green', 'Amber', 'Rose', 'Teal'])
     await user.click(screen.getByRole('radio', { name: 'Allow commands (auto)' }))
     expect(sent).toHaveLength(1)
   })

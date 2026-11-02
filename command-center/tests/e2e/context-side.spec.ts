@@ -151,3 +151,24 @@ test('T05.06 the keyboard path runs through the side cards, with one Tab stop fo
   await page.keyboard.press('Tab')
   await expect(page.getByRole('region', { name: 'Archive or delete' }).getByRole('button', { name: 'Archive project' })).toBeFocused()
 })
+
+test('T05.06 a refused colour or Background runs save shows its error under that control, not under Name (AC 7)', async ({ page }) => {
+  await page.goto(`${run.url}/projects/p-dashboards/context`)
+  await expect(name(page)).toHaveValue('Dashboards')
+  await page.route('**/api/commands', (route) => route.fulfill({ status: 422, json: { error: 'SERVER SAYS NO' } }))
+  const nameField = page.locator('.cc-field').filter({ has: name(page) })
+  // Each error is the control's next sibling, so it is under that control.
+  const swatchError = page.locator('.cc-swatches + [role=alert]')
+  const background = page.locator('[role=radiogroup][aria-label="Background runs"]').locator('xpath=../following-sibling::*[1]')
+
+  await page.getByRole('radio', { name: /teal/i }).click()
+  await expect(swatchError).toHaveText('SERVER SAYS NO')
+  await expect(page.getByRole('radio', { name: /violet/i })).toBeChecked()
+  await expect(nameField.getByRole('alert')).toHaveCount(0)
+
+  await page.getByRole('radio', { name: 'Allow commands (auto)' }).click()
+  await expect(background).toHaveText('SERVER SAYS NO')
+  await expect(page.getByRole('radio', { name: 'Use the default (Accept edits)' })).toBeChecked()
+  await expect(nameField.getByRole('alert')).toHaveCount(0)
+  expect((await project('p-dashboards')).color).toBe('violet')
+})

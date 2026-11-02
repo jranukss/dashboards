@@ -13,13 +13,15 @@ export interface SwatchGroupProps {
   colors?: ProjectColor[]
   /** For archived projects. */
   disabled?: boolean
+  /** The hover text of every swatch while `disabled`, such as why it is (TR-019). The swatches keep their colour names as accessible names. */
+  disabledTitle?: string
   /** The id of the heading the group is named by. */
   id?: string
   className?: string
 }
 
 /** The project-colour picker: swatches as one radio group, one Tab stop, arrows move and select. */
-export function SwatchGroup({ value, defaultValue, onChange, label = 'Color', colors, disabled, id, className }: SwatchGroupProps) {
+export function SwatchGroup({ value, defaultValue, onChange, label = 'Color', colors, disabled, disabledTitle, id, className }: SwatchGroupProps) {
   const palette = colors?.length ? colors : projectColors
   const [own, setOwn] = useState(defaultValue ?? palette[0])
   const generated = useId()
@@ -41,6 +43,7 @@ export function SwatchGroup({ value, defaultValue, onChange, label = 'Color', co
             selected={c === current}
             tabIndex={i === stop ? 0 : -1}
             disabled={disabled}
+            title={disabled ? disabledTitle : undefined}
             onClick={() => select(c)}
             onKeyDown={(e) => moveRadio(e, i, palette.length, (n) => select(palette[n]))}
           />
