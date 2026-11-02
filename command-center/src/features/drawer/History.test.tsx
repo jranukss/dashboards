@@ -1,7 +1,8 @@
 import { render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import type { HistoryEntry } from '../../../shared/model.ts'
-import { History, entryTime } from './History.tsx'
+import { entryTime } from './entryTime.ts'
+import { History } from './History.tsx'
 
 const at = (day: number, hour: number, minute: number) => new Date(2026, 9, day, hour, minute).getTime()
 const now = at(20, 15, 0)
