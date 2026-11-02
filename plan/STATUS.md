@@ -29,9 +29,9 @@ Parallel-safe now (separate worktrees, no shared files; each keeps `--grep @drag
 
 ## In progress (senior-engineer)
 - [T06.05](epics/E06-tasks-boards/T06.05-drawer-history-delete.md) Task drawer: History and Delete task with Undo
-- [T10.03](epics/E10-weekly-sync/T10.03-assistant-chat-ui.md) Assistant chat panel
 
 ## In code review (code-reviewer)
+- [T10.03](epics/E10-weekly-sync/T10.03-assistant-chat-ui.md) Assistant chat panel
 
 ## In QA (qa-engineer)
 
@@ -194,7 +194,7 @@ Questions and requests:
 | --- | --- | --- | --- | --- | --- |
 | [T10.01](epics/E10-weekly-sync/T10.01-weekly-page-and-cycle.md) | Weekly sync notes page and the week cycle | done | 0 | T04.01, T02.05, T03.09 | 2026-11-01 |
 | [T10.02](epics/E10-weekly-sync/T10.02-assistant-backend.md) | The Weekly sync Assistant backend | done | 0 | T10.01, T01.08 | 2026-11-01 |
-| [T10.03](epics/E10-weekly-sync/T10.03-assistant-chat-ui.md) | Assistant chat panel | in-progress | 0 | T10.02, T04.03 | 2026-11-02 |
+| [T10.03](epics/E10-weekly-sync/T10.03-assistant-chat-ui.md) | Assistant chat panel | in-code-review | 0 | T10.02, T04.03 | 2026-11-02 |
 | [T10.04](epics/E10-weekly-sync/T10.04-notes-editing-clients-instructions.md) | Editing notes, the Clients dialog and Assistant instructions | done | 1 | T10.01, T04.02, T04.03 | 2026-11-02 |
 | [T10.05](epics/E10-weekly-sync/T10.05-copy-the-week.md) | Copy this week and Copy as text | done | 0 | T10.01, T10.04 | 2026-11-01 |
 | [T10.06](epics/E10-weekly-sync/T10.06-assistant-prompt-by-file.md) | Long Assistant instructions never break a message (system prompt by file) | done | 0 | T10.04 | 2026-11-02 |
