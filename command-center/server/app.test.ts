@@ -1,9 +1,9 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
 import type { AddressInfo } from 'node:net'
 import os from 'node:os'
 import path from 'node:path'
 import { createServer } from 'vite'
-import { afterAll, describe, expect, it } from 'vitest'
+import { afterAll, describe, expect, it, vi } from 'vitest'
 import { freePort } from '../tests/port.ts'
 import { rawRequest } from '../tests/request.ts'
 import { createApp } from './app.ts'
@@ -163,6 +163,39 @@ describe('AppConfig', () => {
       expect((await rawRequest(port, { path: '/', headers: { host: 'evil.example' } })).status).toBe(403)
     } finally {
       await vite.close()
+    }
+  })
+})
+
+describe('startup sweep of Assistant prompt files', () => {
+  it('T10.07 startup sweeps prompt files now and again after 60 s', async () => {
+    const dataDir = path.join(appRoot, 'sweep-data')
+    const tmp = path.join(dataDir, 'tmp')
+    mkdirSync(tmp, { recursive: true })
+    const put = (name: string, ageMs: number) => {
+      writeFileSync(path.join(tmp, name), 'Juan instructions')
+      const when = new Date(Date.now() - ageMs)
+      utimesSync(path.join(tmp, name), when, when)
+    }
+    put('prompt-a.txt', 5 * 60_000)
+    put('prompt-fresh.txt', 2_000)
+    put('notes.txt', 5 * 60_000)
+    const realSetTimeout = globalThis.setTimeout
+    const names = async (want: string[]) => {
+      for (let i = 0; i < 200 && readdirSync(tmp).sort().join() !== want.join(); i++) await new Promise((r) => realSetTimeout(r, 25))
+      expect(readdirSync(tmp).sort()).toEqual(want)
+    }
+    const home = path.join(appRoot, 'sweep-home')
+    mkdirSync(home, { recursive: true })
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
+    const app = createApp({ dataDir, port: () => 0, env: { ...process.env, CC_CLAUDE_HOME: home, CC_CLAUDE_DESKTOP: path.join(home, 'desktop') } })
+    try {
+      await names(['notes.txt', 'prompt-fresh.txt'])
+      vi.advanceTimersByTime(60_000)
+      await names(['notes.txt'])
+    } finally {
+      vi.useRealTimers()
+      await app.close()
     }
   })
 })

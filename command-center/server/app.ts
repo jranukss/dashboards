@@ -39,6 +39,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { createAssistant } from './notebook/assistant.ts'
 import type { Assistant } from './notebook/assistant.ts'
+import { sweepPromptFiles } from './claude/cli.ts'
 import { createConversations } from './claude/conversation.ts'
 import type { Conversations } from './claude/conversation.ts'
 import { createFollower } from './claude/follower.ts'
@@ -66,6 +67,8 @@ import { finalizeAllPending } from './store/pending.ts'
 import { openStore } from './store/store.ts'
 
 const CLAUDE = process.platform === 'win32' ? 'claude.exe' : 'claude'
+/** How long after startup the prompt files are swept a second time. */
+const PROMPT_SWEEP_AGAIN_MS = 60_000
 const CLAUDE_HOME = path.join(os.homedir(), '.claude')
 /** Tools for general-task conversations: read and search only, never edits. */
 const CHAT_TOOLS = ['Read', 'Glob', 'Grep', 'WebSearch', 'WebFetch']
@@ -512,6 +515,12 @@ export function createApp(config: AppConfig): App {
   })
   opened.catch((e: Error) => console.error(`Command Center could not open its data: ${e.message}`))
   const host = hostEnv(config.env)
+  // A crash mid-call leaves its prompt file (Juan's instructions) behind. A file under a minute old may belong to a call of
+  // another server running now, so the sweep runs again a minute later to catch one left just before a quick restart (BUG-055).
+  const sweep = () => void sweepPromptFiles(dataDir).catch(() => undefined)
+  sweep()
+  const sweepAgain = setTimeout(sweep, PROMPT_SWEEP_AGAIN_MS)
+  sweepAgain.unref()
   // The folders Claude worked in become projects: now, and every two minutes (T05.01).
   const ready = opened.then((store) => {
     const importer = createImporter({ claudeHome: claudeHome(host).path, desktopDir: desktopData(host).path, dataDir, store, classify: config.classify })
@@ -691,11 +700,13 @@ export function createApp(config: AppConfig): App {
     },
   ]
 
-  const close = () =>
-    following
+  const close = () => {
+    clearTimeout(sweepAgain)
+    return following
       .then((follower) => follower?.stop())
       .then(() => hub?.then((events) => events.close(), () => undefined))
       .then(() => ready.then(({ importer }) => importer.stop(), () => undefined))
       .then(() => opened.then((store) => store.close(), () => undefined))
+  }
   return Object.assign(createRouter(routes, { port: config.port }), { close })
 }

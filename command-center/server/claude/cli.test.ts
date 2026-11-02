@@ -1,10 +1,10 @@
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 import { STUB_CLAUDE, tempFolder } from '../../tests/fixtures/sandbox.ts'
 import { isAlive } from '../host/processes.ts'
-import { buildArgs, printJson } from './cli.ts'
+import { buildArgs, CliError, describeFailure, printJson, sweepPromptFiles } from './cli.ts'
 import type { ClaudeContext, PrintJsonOptions } from './cli.ts'
 
 const scripts = mkdtempSync(path.join(os.tmpdir(), 'cc-cli-scripts-'))
@@ -213,5 +213,73 @@ describe('the cost log', () => {
   it('T01.08 a call still answers when the log cannot be written', async () => {
     mkdirSync(path.join(dataDir, 'logs', 'claude-calls.jsonl'), { recursive: true })
     await expect(printJson(options(), context)).resolves.toMatchObject({ totalCostUsd: 0.0042 })
+  })
+})
+
+describe('sweepPromptFiles', () => {
+  const tmp = () => path.join(dataDir, 'tmp')
+  const serverLog = () => (existsSync(path.join(dataDir, 'logs', 'server.log')) ? readFileSync(path.join(dataDir, 'logs', 'server.log'), 'utf8') : '')
+  /** Writes a file in tmp whose mtime is `ageMs` ago. */
+  function put(name: string, ageMs: number) {
+    mkdirSync(tmp(), { recursive: true })
+    const file = path.join(tmp(), name)
+    writeFileSync(file, 'Juan instructions')
+    const when = new Date(Date.now() - ageMs)
+    utimesSync(file, when, when)
+  }
+
+  it('T10.07 sweepPromptFiles removes prompt files older than the limit', async () => {
+    put('prompt-a.txt', 5 * 60_000)
+    await sweepPromptFiles(dataDir)
+    expect(readdirSync(tmp())).toEqual([])
+    expect(serverLog()).toContain('swept leftover prompt files: 1 removed, 0 skipped')
+  })
+
+  it('T10.07 sweepPromptFiles keeps a fresh prompt file', async () => {
+    put('prompt-fresh.txt', 2_000)
+    await sweepPromptFiles(dataDir)
+    expect(readdirSync(tmp())).toEqual(['prompt-fresh.txt'])
+    const later = Date.now() + 60_000
+    await sweepPromptFiles(dataDir, { now: () => later })
+    expect(readdirSync(tmp())).toEqual([])
+  })
+
+  it('T10.07 sweepPromptFiles leaves other files in tmp alone', async () => {
+    put('notes.txt', 5 * 60_000)
+    put('prompt-x.json', 5 * 60_000)
+    put('prompt-old.txt', 5 * 60_000)
+    await sweepPromptFiles(dataDir)
+    expect(readdirSync(tmp()).sort()).toEqual(['notes.txt', 'prompt-x.json'])
+  })
+
+  it('T10.07 sweepPromptFiles with no tmp folder or a locked file resolves and logs counts', async () => {
+    await expect(sweepPromptFiles(dataDir)).resolves.toBeUndefined()
+    expect(serverLog()).toBe('')
+    // A folder named like a prompt file cannot be removed as a file.
+    mkdirSync(path.join(tmp(), 'prompt-stuck.txt'), { recursive: true })
+    put('prompt-old.txt', 5 * 60_000)
+    await expect(sweepPromptFiles(dataDir)).resolves.toBeUndefined()
+    expect(readdirSync(tmp())).toEqual(['prompt-stuck.txt'])
+    expect(serverLog()).toContain('swept leftover prompt files: 1 removed, 1 skipped')
+  })
+})
+
+describe('call failures', () => {
+  it('T10.07 a failure with the CLI output carries its kind and exit code; the message is unchanged', async () => {
+    const bin = script('echo-fail', "console.log('not json'); console.error('SECRET-ECHO hello'); process.exit(1)")
+    const error = await printJson(options(), { ...context, bin }).catch((e: unknown) => e)
+    expect(error).toBeInstanceOf(CliError)
+    expect(error).toMatchObject({ kind: 'exit', exitCode: 1, message: 'SECRET-ECHO hello' })
+    expect(describeFailure(error)).toBe('exit (exit 1)')
+    const flagged = await printJson(options({ prompt: '#scenario:error' }), context).catch((e: unknown) => e)
+    expect(flagged).toMatchObject({ kind: 'cli-error', exitCode: 1 })
+  })
+
+  it('T10.07 fixed-text failures keep their message in the log description', async () => {
+    const timeout = await printJson(options({ prompt: '#scenario:slow', timeoutMs: 300 }), context).catch((e: unknown) => e)
+    expect(timeout).toMatchObject({ kind: 'timeout' })
+    expect(describeFailure(timeout)).toBe("Claude didn't answer within 0.3 s")
+    const spawnError = await printJson(options(), { ...context, bin: path.join(scripts, 'missing.exe') }).catch((e: unknown) => e)
+    expect(spawnError).toMatchObject({ kind: 'spawn' })
   })
 })

@@ -6,8 +6,9 @@
  * characters), and a timeout ends the whole tree.
  */
 import { randomUUID } from 'node:crypto'
-import { mkdir, rm, writeFile } from 'node:fs/promises'
+import { mkdir, readdir, rm, stat, writeFile } from 'node:fs/promises'
 import path from 'node:path'
+import { logServer } from '../host/log.ts'
 import { killTree, spawnChild } from '../host/processes.ts'
 import { appendCost } from './costlog.ts'
 
@@ -26,6 +27,28 @@ export const MAX_OUTPUT_BYTES = 8 * 1024 * 1024
 const MAX_REASON_CHARS = 500
 /** How long to wait for a killed process to exit before giving up on it. */
 const EXIT_WAIT_MS = 3000
+
+/** Why a call failed. `cli-error` and `exit` carry the CLI's own output in their message; the others have fixed text. */
+export type CliErrorKind = 'cli-error' | 'exit' | 'timeout' | 'too-large' | 'spawn' | 'prompt-file' | 'prompt-file-rejected'
+
+/** A failed call: `message` is the reason to show; `kind` and `exitCode` are safe to log (the message of `cli-error` and `exit` may echo input). */
+export class CliError extends Error {
+  readonly kind: CliErrorKind
+  readonly exitCode: number | null
+
+  constructor(kind: CliErrorKind, message: string, exitCode: number | null = null) {
+    super(message)
+    this.name = 'CliError'
+    this.kind = kind
+    this.exitCode = exitCode
+  }
+}
+
+/** What to log for a failure: the kind and exit code when the message is the CLI's own output, else the fixed message. Never the output. */
+export function describeFailure(error: unknown): string {
+  if (error instanceof CliError && (error.kind === 'cli-error' || error.kind === 'exit')) return `${error.kind} (exit ${error.exitCode ?? 'none'})`
+  return error instanceof Error ? error.message : String(error)
+}
 
 interface CallBase {
   /** Added after the preset flags, e.g. `--session-id <id>`. */
@@ -105,8 +128,8 @@ export async function printJson(options: PrintJsonOptions, context: ClaudeContex
     const finished = await run(options, context)
     result = finished.result
     const text = typeof result.result === 'string' ? result.result : ''
-    if (result.is_error) throw new Error(clip(text || 'Claude reported an error'))
-    if (finished.code !== 0) throw new Error(clip(finished.stderr || text || `Claude stopped with exit code ${finished.code}`))
+    if (result.is_error) throw new CliError('cli-error', clip(text || 'Claude reported an error'), finished.code)
+    if (finished.code !== 0) throw new CliError('exit', clip(finished.stderr || text || `Claude stopped with exit code ${finished.code}`), finished.code)
     return { structuredOutput: result.structured_output, text, sessionId: result.session_id, totalCostUsd: cost(result) }
   } finally {
     await appendCost(context.dataDir, {
@@ -128,6 +151,31 @@ const clip = (text: string): string => {
   return trimmed.length > MAX_REASON_CHARS ? `${trimmed.slice(0, MAX_REASON_CHARS)}...` : trimmed
 }
 
+/**
+ * Removes the `prompt-*.txt` files in `<dataDir>/tmp` that are older than `olderThanMs`: what a crashed call left behind.
+ * A younger file may belong to a call of another server running now, so it stays. Nothing else in the folder is touched,
+ * and a missing folder or a file that cannot be read or removed is skipped. Logs the two counts.
+ */
+export async function sweepPromptFiles(dataDir: string, { olderThanMs = 60_000, now = Date.now }: { olderThanMs?: number; now?: () => number } = {}): Promise<void> {
+  const dir = path.join(dataDir, PROMPT_DIR)
+  const names = (await readdir(dir).catch(() => [])).filter((n) => /^prompt-.*\.txt$/.test(n))
+  let removed = 0
+  let skipped = 0
+  for (const name of names) {
+    const file = path.join(dir, name)
+    try {
+      const info = await stat(file)
+      if (!info.isFile()) throw new Error('not a file')
+      if (now() - info.mtimeMs <= olderThanMs) continue
+      await rm(file)
+      removed++
+    } catch {
+      skipped++
+    }
+  }
+  if (removed || skipped) await logServer(dataDir, 'claude', `swept leftover prompt files: ${removed} removed, ${skipped} skipped`)
+}
+
 /** Runs the process with the system prompt (if any) in a private temporary file that is removed however the call ends. */
 async function run(options: PrintJsonOptions, context: ClaudeContext): Promise<Finished> {
   if (!options.systemPrompt) return spawnAndWait(options, context)
@@ -138,7 +186,7 @@ async function run(options: PrintJsonOptions, context: ClaudeContext): Promise<F
     await writeFile(file, options.systemPrompt, { encoding: 'utf8', flag: 'wx', mode: 0o600 })
   } catch (error) {
     await rm(file, { force: true }).catch(() => {})
-    throw new Error(`Couldn't prepare the system prompt: ${(error as NodeJS.ErrnoException).code ?? 'write failed'}`)
+    throw new CliError('prompt-file', `Couldn't prepare the system prompt: ${(error as NodeJS.ErrnoException).code ?? 'write failed'}`)
   }
   try {
     return await spawnAndWait(options, context, file)
@@ -169,7 +217,7 @@ function spawnAndWait(options: PrintJsonOptions, context: ClaudeContext, systemP
     const timer = setTimeout(() => {
       if (settled) return
       settled = true
-      const reason = new Error(`Claude didn't answer within ${options.timeoutMs / 1000} s`)
+      const reason = new CliError('timeout', `Claude didn't answer within ${options.timeoutMs / 1000} s`)
       void stop().then(() => reject(reason))
     }, options.timeoutMs)
 
@@ -178,22 +226,22 @@ function spawnAndWait(options: PrintJsonOptions, context: ClaudeContext, systemP
       if (size > MAX_OUTPUT_BYTES) {
         if (settled) return
         finish(() => {})
-        const reason = new Error('Claude answered with more than 8 MB')
+        const reason = new CliError('too-large', 'Claude answered with more than 8 MB')
         void stop().then(() => reject(reason))
         return
       }
       out.push(chunk)
     })
     child.stderr?.on('data', (chunk: Buffer) => err.push(chunk))
-    child.on('error', (error: NodeJS.ErrnoException) => finish(() => reject(new Error(`Couldn't start Claude: ${error.code ?? error.message}`))))
+    child.on('error', (error: NodeJS.ErrnoException) => finish(() => reject(new CliError('spawn', `Couldn't start Claude: ${error.code ?? error.message}`))))
     child.on('close', (code) => {
       finish(() => {
         const stdout = Buffer.concat(out).toString('utf8')
         const stderr = Buffer.concat(err).toString('utf8').trim()
-        if (systemPromptFile && /unknown option/i.test(stderr) && stderr.includes('system-prompt-file')) return reject(new Error(PROMPT_FILE_REJECTED))
+        if (systemPromptFile && /unknown option/i.test(stderr) && stderr.includes('system-prompt-file')) return reject(new CliError('prompt-file-rejected', PROMPT_FILE_REJECTED, code))
         const result = lastJson(stdout)
         if (result) return resolve({ result, code, stderr })
-        reject(new Error(clip(stderr || stdout) || `Claude stopped with exit code ${code}`))
+        reject(new CliError('exit', clip(stderr || stdout) || `Claude stopped with exit code ${code}`, code))
       })
     })
   })
