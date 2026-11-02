@@ -1,6 +1,6 @@
 # Status
 
-2026-11-01 · 106 tickets in 13 epics · todo 36 · in-progress 1 · in-code-review 0 · in-qa 0 · in-review 0 · blocked 0 · done 69 · open bugs 0
+2026-11-01 · 106 tickets in 13 epics · todo 34 · in-progress 1 · in-code-review 0 · in-qa 0 · in-review 1 · blocked 0 · done 70 · open bugs 0
 
 Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done. Rules in `README.md`. The ticket files are the source of truth; rebuild this file from their `status:` lines when they disagree. **Only the tech lead edits the header, Next up and Bugs; other roles change only their own ticket's lines** (README, "STATUS.md has one writer for counts").
 
@@ -27,7 +27,6 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 ## Waiting for Juan
 In review (approve, then the main thread merges `ticket/<id>` into `v1`):
 - [T10.02](epics/E10-weekly-sync/T10.02-assistant-backend.md) The Weekly sync Assistant backend · branch ticket/T10.02 · QA passed (round 1)
-- [T05.12](epics/E05-projects/T05.12-guard-new-claude-md.md) A just-created CLAUDE.md is guarded like any unsaved edit · branch ticket/T05.12 · QA passed 2026-11-01
 
 Questions and requests:
 - Open questions: none (TQ-001 to TQ-004 answered; TQ-004 A on 2026-10-26).
@@ -128,7 +127,7 @@ Questions and requests:
 | [T05.09](epics/E05-projects/T05.09-data-folder-never-a-project.md) | The app's data folder is never a project, in any spelling, on every path (BUG-022) | done | 0 | T05.01 | 2026-10-26 |
 | [T05.10](epics/E05-projects/T05.10-leave-guard-back-and-commands.md) | The CLAUDE.md leave guard also stops browser Back and in-app navigation by code | done | 1 | T05.05 | 2026-11-01 |
 | [T05.11](epics/E05-projects/T05.11-new-project-dialog-polish.md) | New project dialog: mono suggestion paths and a full-width Folder field at 360 px (BUG-043, BUG-044) | done | 0 | T05.03 | 2026-11-01 |
-| [T05.12](epics/E05-projects/T05.12-guard-new-claude-md.md) | A just-created CLAUDE.md (the template, not yet saved) is guarded like any unsaved edit (BUG-047) | in-review | 0 | T05.10 | 2026-11-01 |
+| [T05.12](epics/E05-projects/T05.12-guard-new-claude-md.md) | A just-created CLAUDE.md (the template, not yet saved) is guarded like any unsaved edit (BUG-047) | done | 0 | T05.10 | 2026-11-01 |
 
 ## E06 · Tasks and boards: add, drag, move, drawer, General tasks, Due dates
 
