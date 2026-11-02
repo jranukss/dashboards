@@ -150,4 +150,18 @@ test.describe('project board', () => {
       })
     }
   }
+
+  // The grip's Move menu open on a card (T06.03).
+  for (const colorScheme of ['light', 'dark'] as const) {
+    test(`T06.03 a11y /projects/p-playground with a Move menu open in ${colorScheme} has no axe violations`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme })
+      await page.goto(`${run.url}/projects/p-playground`)
+      await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme)
+      await page.getByRole('button', { name: 'Move Fix login copy' }).click()
+      await expect(page.getByRole('menu')).toBeVisible()
+      await page.screenshot({ path: `test-results/shots/T06.03-move-menu-${colorScheme}.png` })
+      const results = await new AxeBuilder({ page }).analyze()
+      expect(results.violations).toEqual([])
+    })
+  }
 })

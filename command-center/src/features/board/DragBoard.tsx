@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import type { KeyboardEventHandler, MouseEventHandler, ReactNode, TouchEventHandler } from 'react'
+import type { FocusEvent, KeyboardEventHandler, MouseEventHandler, ReactNode, TouchEventHandler } from 'react'
 import {
   DndContext, DragOverlay, KeyboardSensor, MouseSensor, TouchSensor, getFirstCollision, closestCenter, pointerWithin, rectIntersection, useDroppable, useSensor, useSensors,
 } from '@dnd-kit/core'
@@ -15,6 +15,8 @@ import { CANNOT_SAVE_REASON, useCanSave } from '../../data/useCanSave.ts'
 import { cx } from '../../ds/model'
 import { TaskCard } from '../../ds/molecules/TaskCard'
 import type { TaskCardProps } from '../../ds/molecules/TaskCard'
+import type { MenuItem } from '../../ds/molecules/Menu'
+import { moveItems } from '../../ds/organisms/moveItems'
 import type { BoardLane, BoardProps } from '../../ds/organisms/Board'
 import { BoardColumn } from '../../ds/organisms/BoardColumn'
 import { isLaneDropId, laneDropId, laneOf, laneOfDropId, moveInLayout, neighbours, positionOf } from './placement.ts'
@@ -78,11 +80,15 @@ const listenerOf = <T,>(listeners: Record<string, unknown> | undefined, name: st
 const gripTitles = new WeakMap<HTMLElement, string>()
 
 /** One card: a wrapper the sensors listen on around the design system's TaskCard. */
-function SortableCard({ task, status, readOnly, canSave, onOpenTask, onTaskAction }: {
+function SortableCard({ task, status, readOnly, canSave, moveMenu, refocus, onOpenTask, onTaskAction }: {
   task: TaskCardProps
   status: Status
   readOnly?: boolean
   canSave: boolean
+  /** The grip's Move menu: Board's items for this card (Q-049). */
+  moveMenu?: MenuItem[]
+  /** The Move menu just moved this card: its grip takes focus back (the move re-orders or re-mounts the card, which drops focus). */
+  refocus?: boolean
   onOpenTask?: DragBoardProps['onOpenTask']
   onTaskAction?: DragBoardProps['onTaskAction']
 }) {
@@ -105,13 +111,35 @@ function SortableCard({ task, status, readOnly, canSave, onOpenTask, onTaskActio
     else grip.removeAttribute('aria-describedby')
   })
 
+  useEffect(() => {
+    if (refocus) node.current?.querySelector<HTMLElement>('.cc-task__grip')?.focus()
+  }, [refocus])
+
+  // The Move menu is drawn in a portal, but React events still bubble through the card.
+  const inMenu = (el: EventTarget) => el instanceof Element && el.closest('[role="menu"]') !== null
+  // The page's <main> takes focus (tabindex -1) when a click lands on bare page, like the body does.
+  const barePage = (el: EventTarget | null) => el === null || (el instanceof Element && el.tagName === 'MAIN')
+  const returnFocusToGrip = (event: FocusEvent<HTMLDivElement>) => {
+    // A click on bare page closes the menu and would leave focus there; it goes back to the grip (flows/move-task.md).
+    if (!barePage(event.relatedTarget) || !inMenu(event.target)) return
+    setTimeout(() => {
+      if (barePage(document.activeElement) || document.activeElement === document.body) node.current?.querySelector<HTMLElement>('.cc-task__grip')?.focus()
+    })
+  }
+
   return (
     <div
       ref={ref}
+      data-task-id={task.id}
       // A filter, not `opacity`: the dimmed slot is a placeholder, not content, and axe would count opacity against the text's contrast.
       className={cx(isDragging && '[filter:opacity(.45)]')}
       onMouseDown={draggable ? listenerOf<MouseEventHandler>(listeners, 'onMouseDown') : undefined}
       onTouchStart={draggable ? listenerOf<TouchEventHandler>(listeners, 'onTouchStart') : undefined}
+      // Tab closes the menu and leaves focus on the grip (the Menu puts it there); the key must not carry it on to the next control.
+      onKeyDown={(event) => {
+        if (event.key === 'Tab' && inMenu(event.target)) event.preventDefault()
+      }}
+      onBlur={returnFocusToGrip}
     >
       <TaskCard
         {...task}
@@ -120,6 +148,7 @@ function SortableCard({ task, status, readOnly, canSave, onOpenTask, onTaskActio
         onOpen={onOpenTask ? () => onOpenTask(task) : task.onOpen}
         onAction={onTaskAction ? () => onTaskAction(task) : task.onAction}
         onGripKeyDown={draggable ? listenerOf<KeyboardEventHandler>(listeners, 'onKeyDown') : undefined}
+        moveMenu={readOnly ? undefined : moveMenu}
       />
     </div>
   )
@@ -173,6 +202,26 @@ export function DragBoard({ scope, columns, onOpenTask, onTaskAction, onMoved, o
   }
 
   const board = useRef<HTMLDivElement | null>(null)
+  // The card the Move menu just moved, whose grip takes focus once the board shows it in its place, and what the live region says about it.
+  const [refocus, setRefocus] = useState<string | null>(null)
+  const [announcement, setAnnouncement] = useState('')
+  // Menu items have no `title` of their own, and a disabled one must say why (CR04.03-01): set it on the open menus' items.
+  useEffect(() => {
+    const apply = () => {
+      for (const grip of board.current?.querySelectorAll('.cc-task__grip[aria-expanded="true"]') ?? []) {
+        const items = document.getElementById(grip.getAttribute('aria-controls') ?? '')?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []
+        for (const item of items) {
+          if (!canSave) item.title = CANNOT_SAVE_REASON
+          else if (item.title === CANNOT_SAVE_REASON) item.removeAttribute('title')
+        }
+      }
+    }
+    apply()
+    if (canSave) return
+    const watch = new MutationObserver(apply)
+    watch.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-expanded'] })
+    return () => watch.disconnect()
+  }, [canSave])
   const [bands, setBands] = useState(() => bandsFor(window.innerWidth, window.innerHeight))
 
   const hold = (next: Drag | null) => {
@@ -342,6 +391,25 @@ export function DragBoard({ scope, columns, onOpenTask, onTaskAction, onMoved, o
     if (d) spoken.current.end = `Cancelled. ${title(d.id)} is back in ${STATUS_LABEL[d.from]}.`
   }
 
+  /** The Move menu's pick: the card takes `index` among its target lane's other cards (Q-049). Same command and same rules as a drop. */
+  const move = (card: TaskCardProps, status: Status, index: number) => {
+    const task = card.id ? cache.task(card.id) : undefined
+    if (!card.id || !task) return
+    const id = card.id
+    const others = (layoutOf(columns)[status] ?? []).filter((t) => t !== id)
+    const slot = [...others.slice(0, index), id, ...others.slice(index)]
+    setRefocus(id)
+    setAnnouncement(`Moved ${card.title} to position ${index + 1} of ${slot.length} in ${STATUS_LABEL[status]}.`)
+    void send({
+      type: 'task.place',
+      payload: { id, status, ...neighbours(cache.lane(scope, status, true).map((t) => t.id), slot, id) },
+      expect: { status: task.status, order: task.order },
+    }).then((reply) => {
+      if (reply.kind === 'ok' && task.status !== status) onMoved?.(card, status)
+      setRefocus(null)
+    })
+  }
+
   const title = (id: string | number) => cards.get(String(id))?.title ?? 'task'
   const where = (id: string | number) => (dragRef.current ? positionOf(dragRef.current.layout, String(id)) : undefined)
   const announcements: Announcements = {
@@ -360,6 +428,13 @@ export function DragBoard({ scope, columns, onOpenTask, onTaskAction, onMoved, o
     },
     onDragEnd: () => spoken.current.end,
     onDragCancel: () => spoken.current.end,
+  }
+
+  /** Board's Move menu for a card of `lane` (`ids` is what the lane shows); every item is off while nothing can be saved. */
+  const moveMenuOf = (lane: BoardLane, ids: string[], id: string): MenuItem[] => {
+    const shownLane = { ...lane, tasks: ids.map((t) => cards.get(t)!) }
+    const items = moveItems(move, columns, shownLane, cards.get(id)!, ids.indexOf(id))
+    return canSave ? items : items.map((item) => ('label' in item ? { ...item, disabled: true } : item))
   }
 
   const target = drag ? laneOf(drag.layout, drag.id) : undefined
@@ -398,7 +473,17 @@ export function DragBoard({ scope, columns, onOpenTask, onTaskAction, onMoved, o
               >
                 <SortableContext items={ids} strategy={noShift}>
                   {ids.map((id) => (
-                    <SortableCard key={id} task={cards.get(id)!} status={lane.status} readOnly={readOnly} canSave={canSave} onOpenTask={onOpenTask} onTaskAction={onTaskAction} />
+                    <SortableCard
+                      key={id}
+                      task={cards.get(id)!}
+                      status={lane.status}
+                      readOnly={readOnly}
+                      canSave={canSave}
+                      moveMenu={readOnly ? undefined : moveMenuOf(lane, ids, id)}
+                      refocus={refocus === id}
+                      onOpenTask={onOpenTask}
+                      onTaskAction={onTaskAction}
+                    />
                   ))}
                 </SortableContext>
               </BoardColumn>
@@ -406,6 +491,7 @@ export function DragBoard({ scope, columns, onOpenTask, onTaskAction, onMoved, o
           )
         })}
       </div>
+      <div role="status" className="cc-sr">{announcement}</div>
       <DragOverlay dropAnimation={null}>
         {lifted && target ? (
           <div aria-hidden="true" inert>
