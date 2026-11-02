@@ -18,7 +18,7 @@ Waiting only on a ticket in the pipeline: T13.06 (needs T05.08), T07.09 (needs T
 Parallel-safe now (separate worktrees, no shared files; each keeps `--grep @drag` green): one ticket from each lane at a time.
 - Lane A, task drawer: T08.02 → T07.04 (serial: both edit the task drawer).
 - Lane B, project page: T05.08 (in QA) → T13.06 (Button, IconButton, Archive and Delete project).
-- Lane C, new pages: T06.06 (changes requested, round 1) and T06.07 (in QA).
+- Lane C, new pages: T06.06 (in QA) and T06.07 (in QA).
 - Lane D, Weekly page: T10.08 (ChatMessage, AssistantChat, ds.types.test) and T10.09 (cc.css only) may run together; a cc.css conflict is unlikely but rebase the second.
 - With Juan, any time he is present: T09.03 and T12.02 (spikes, no shared app code); T05.04 after T05.08 merges (both touch the Context page).
 - So up to four agent tickets at once: T08.02, T10.08, T10.09, plus T13.06 once T05.08 merges.
@@ -149,7 +149,7 @@ Questions and requests:
 | [T06.03](epics/E06-tasks-boards/T06.03-grip-move-menu.md) | Move menu on the card grip | done | 0 | T06.02, T04.03 | 2026-11-01 |
 | [T06.04](epics/E06-tasks-boards/T06.04-task-drawer-shell.md) | Task drawer: header, title, details and fields | done | 0 | T06.01, T04.03 | 2026-11-01 |
 | [T06.05](epics/E06-tasks-boards/T06.05-drawer-history-delete.md) | Task drawer: History and Delete task with Undo | done | 1 | T06.04, T04.03 | 2026-11-02 |
-| [T06.06](epics/E06-tasks-boards/T06.06-general-tasks-page.md) | General tasks page | in-code-review | 1 | T06.02, T06.04, T04.03 | 2026-11-02 |
+| [T06.06](epics/E06-tasks-boards/T06.06-general-tasks-page.md) | General tasks page | in-qa | 1 | T06.02, T06.04, T04.03 | 2026-11-02 |
 | [T06.07](epics/E06-tasks-boards/T06.07-due-dates-page.md) | Due dates page | done | 0 | T06.04, T02.07 | 2026-11-02 |
 | [T06.08](epics/E06-tasks-boards/T06.08-vertical-autoscroll.md) | Autoscroll while dragging: page scrolls up and down; narrow edge bands (BUG-042) | done | 0 | T06.02 | 2026-11-01 |
 | [T06.09](epics/E06-tasks-boards/T06.09-drag-tests-sync-points.md) | Drag tests wait on the board, not the clock (autoscroll drops) | done | 1 | T06.08 | 2026-11-02 |
