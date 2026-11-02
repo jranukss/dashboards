@@ -16,6 +16,7 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 - [T12.02](epics/E12-settings-hooks/T12.02-hooks-spike.md) Spike: how Claude Code runs our hook on Windows · with Juan
 
 ## In progress (senior-engineer)
+- [T05.06](epics/E05-projects/T05.06-context-side-cards.md) Context tab: Folder, Project and Background runs cards · branch ticket/T05.06
 - [T06.04](epics/E06-tasks-boards/T06.04-task-drawer-shell.md) Task drawer: header, title, details and fields · branch ticket/T06.04
 
 ## In code review (code-reviewer)
@@ -120,7 +121,7 @@ Questions and requests:
 | [T05.03](epics/E05-projects/T05.03-new-project-dialog.md) | New project dialog | done | 0 | T05.01, T05.09, T04.02, T03.10, T04.03 | 2026-11-01 |
 | [T05.04](epics/E05-projects/T05.04-native-folder-picker.md) | Native Windows folder dialog for Browse | todo | 0 | T05.03 | 2026-11-01 |
 | [T05.05](epics/E05-projects/T05.05-claude-md-editor.md) | Context tab: the CLAUDE.md editor | done | 2 | T05.02, T04.02, T04.03, T05.03 | 2026-11-01 |
-| [T05.06](epics/E05-projects/T05.06-context-side-cards.md) | Context tab: Folder, Project and Background runs cards | todo | 0 | T05.05, T01.06, T04.03 | 2026-10-19 |
+| [T05.06](epics/E05-projects/T05.06-context-side-cards.md) | Context tab: Folder, Project and Background runs cards | in-progress | 0 | T05.05, T01.06, T04.03 | 2026-11-01 |
 | [T05.07](epics/E05-projects/T05.07-archive-unarchive.md) | Archive and unarchive a project | todo | 0 | T05.06, T04.03 | 2026-10-26 |
 | [T05.08](epics/E05-projects/T05.08-delete-project.md) | Delete a project with Undo | todo | 0 | T05.06, T04.03 | 2026-10-19 |
 | [T05.09](epics/E05-projects/T05.09-data-folder-never-a-project.md) | The app's data folder is never a project, in any spelling, on every path (BUG-022) | done | 0 | T05.01 | 2026-10-26 |
