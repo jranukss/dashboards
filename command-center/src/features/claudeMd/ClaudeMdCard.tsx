@@ -24,14 +24,16 @@ export interface ClaudeMdCardProps {
   onWritten: () => void
   /** Whether the editor holds changes that are not on disk, so the page can ask before Juan leaves. */
   onDirtyChange: (dirty: boolean) => void
+  /** The project is archived: the file is shown as text and nothing can change it. */
+  readOnly?: boolean
 }
 
 /**
  * The project's CLAUDE.md: read, edited and saved with its own line endings (R-PROJ-6). The file is read once, when the
  * card opens, and its mtime is sent back with every save: a save over a file that changed since is held back and Juan
- * chooses between the two versions. Creating the file writes nothing until Save.
+ * chooses between the two versions. Creating the file writes nothing until Save. An archived project shows the file as text.
  */
-export function ClaudeMdCard({ projectId, onWritten, onDirtyChange }: ClaudeMdCardProps) {
+export function ClaudeMdCard({ projectId, onWritten, onDirtyChange, readOnly }: ClaudeMdCardProps) {
   const heading = useId()
   const canSave = useCanSave()
   const editorId = `${heading}-editor`
@@ -150,12 +152,27 @@ export function ClaudeMdCard({ projectId, onWritten, onDirtyChange }: ClaudeMdCa
       {view.kind === 'error' && <ErrorLine>{view.message}</ErrorLine>}
       {writeError && <ErrorLine>{writeError}</ErrorLine>}
       {view.kind === 'reading' && <p className="small text-ink-2">Reading CLAUDE.md…</p>}
-      {view.kind === 'none' && (
+      {view.kind === 'none' && readOnly && <p className="small text-ink-2">This folder has no CLAUDE.md.</p>}
+      {view.kind === 'none' && !readOnly && (
         <EmptyState icon="notes" title="This folder has no CLAUDE.md yet" headingLevel={3} action="Create CLAUDE.md" onAction={create}>
           Add one to tell Claude what the project is, how to work in it, and what to avoid. It starts from a short template.
         </EmptyState>
       )}
-      {view.kind === 'edit' && (
+      {view.kind === 'edit' && readOnly && (
+        <>
+          <pre
+            tabIndex={0}
+            role="region"
+            aria-label="CLAUDE.md text"
+            className="cc-focus m-0 max-h-[420px] overflow-auto rounded-md bg-surface-2 p-3 whitespace-pre-wrap text-ink-2"
+            style={{ fontFamily: 'var(--font-mono)', fontSize: 'var(--font-size-small)' }}
+          >
+            {view.base}
+          </pre>
+          <p className="caption text-muted">Read-only while the project is archived. Unarchive it to edit.</p>
+        </>
+      )}
+      {view.kind === 'edit' && !readOnly && (
         <>
           <TextArea
             id={editorId}

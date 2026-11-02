@@ -15,7 +15,8 @@ import { ProjectTabs } from './ProjectTabs.tsx'
 
 /**
  * A project's Context tab (product/screens/project-context.md): the CLAUDE.md editor and what else Claude reads.
- * The side column (Folder, Project, Archive or delete) is for an active project; the archived view comes with T05.07.
+ * The side column is Folder, Project and Archive or delete; an archived project shows them read-only, with Open folder and
+ * Copy path only, and the line that says to unarchive first (handoff/screens/project-context.md).
  */
 export function ProjectContext() {
   const { id = '' } = useParams()
@@ -32,6 +33,7 @@ export function ProjectContext() {
   if (loaded && !project) return <Placeholder title="Project not found" note="This project is not here any more." />
 
   const ready = loaded && project !== undefined
+  const archived = project?.closedAt !== undefined
   return (
     <>
       <ProjectHeader project={project} facts={facts} claudeHref="#claude-md" />
@@ -39,7 +41,7 @@ export function ProjectContext() {
         <ProjectTabs id={id} active="context" count={open} ready={ready} />
         <div className="flex flex-wrap items-start gap-6">
           <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-6">
-            {ready && <ClaudeMdCard key={id} projectId={id} onWritten={refresh} onDirtyChange={setDirty} />}
+            {ready && <ClaudeMdCard key={id} projectId={id} onWritten={refresh} onDirtyChange={setDirty} readOnly={archived} />}
             <section className="cc-card cc-panel" aria-labelledby="ctx-other">
               <div className="cc-panel__head">
                 <h2 id="ctx-other" className="cc-panel__title heading">Other files Claude reads here</h2>
@@ -47,11 +49,11 @@ export function ProjectContext() {
               <p className="small text-ink-2">CLAUDE.md is loaded automatically. Claude opens other files when it needs them, and reads the rest of the folder as it works.</p>
             </section>
           </div>
-          {ready && project.closedAt === undefined && (
+          {ready && (
             <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-6">
-              <FolderCard key={id} project={project} onChanged={refresh} />
-              <ProjectCard key={`${id}-project`} project={project} />
-              <ArchiveDeleteCard />
+              <FolderCard key={id} project={project} onChanged={refresh} readOnly={archived} />
+              <ProjectCard key={`${id}-project`} project={project} readOnly={archived} />
+              {archived ? <p className="small text-muted">Archive and delete aren't offered here. Unarchive the project first.</p> : <ArchiveDeleteCard project={project} />}
             </div>
           )}
         </div>

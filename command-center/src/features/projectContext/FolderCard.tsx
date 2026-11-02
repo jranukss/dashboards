@@ -18,6 +18,8 @@ export interface FolderCardProps {
   project: Project
   /** Called after the folder was changed, so the page can ask the new folder about its CLAUDE.md. */
   onChanged: () => void
+  /** Archived: only Open folder and Copy path. */
+  readOnly?: boolean
 }
 
 /**
@@ -25,7 +27,7 @@ export interface FolderCardProps {
  * folder. Change folder opens a field with Browse inside the card and applies the checks of the New project dialog
  * (R-OS-10, R-PROJ-2); the server's refusals (Q-030: a task is In progress or Waiting) are shown under the field.
  */
-export function FolderCard({ project, onChanged }: FolderCardProps) {
+export function FolderCard({ project, onChanged, readOnly }: FolderCardProps) {
   const heading = useId()
   const canSave = useCanSave()
   const reason = canSave ? undefined : CANNOT_SAVE_REASON
@@ -143,7 +145,7 @@ export function FolderCard({ project, onChanged }: FolderCardProps) {
       <div className="flex flex-wrap items-center gap-2">
         <Button icon="folder" onClick={() => void open()}>Open folder</Button>
         <Button icon="copy" onClick={() => void copy()}>Copy path</Button>
-        {!editing && <Button id={changeId} variant="ghost" disabled={!canSave} title={reason} onClick={begin}>Change folder</Button>}
+        {!editing && !readOnly && <Button id={changeId} variant="ghost" disabled={!canSave} title={reason} onClick={begin}>Change folder</Button>}
       </div>
       {editing && (
         // Enter in the field applies the change and Escape gives it up, as in a dialog.

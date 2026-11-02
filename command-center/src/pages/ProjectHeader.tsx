@@ -4,17 +4,35 @@ import type { FolderFacts } from '../data/claudeMd.ts'
 import { Button } from '../ds/atoms/Button'
 import { Tag } from '../ds/atoms/Tag'
 import { Banner } from '../ds/organisms/Banner'
+import { ArchivedBanner } from '../features/archive/ArchivedBanner.tsx'
+import { ArchiveProjectButton } from '../features/archive/ArchiveProjectButton.tsx'
 import { useAddTaskDialog } from '../features/dialogs/useAddTaskDialog.ts'
 import { PageHeader } from '../ds/organisms/PageHeader'
 
 /**
  * The project page's top, the same on the Board and Context tabs: the folder-missing banner, the title with the folder
  * and the CLAUDE.md tag, and the actions. `claudeHref` is where the tag goes: the Context tab, or the card on it.
- * No CLAUDE.md tag while the folder is missing (BUG-040): the banner says what to do first. Add task opens the Add task dialog on this project, and is left out once the project is archived. The Archive project button does nothing yet (T05.07).
+ * No CLAUDE.md tag while the folder is missing (BUG-040): the banner says what to do first. Add task opens the Add task dialog on this project and is
+ * not shown, and Archive project is disabled, until the project has loaded (BUG-039). An archived project gets its own top
+ * (handoff/screens/archived-project.md): the faded title with no actions, and the banner with Unarchive project.
  */
 export function ProjectHeader({ project, facts, claudeHref, changeFolderHref }: { project: Project | undefined; facts: FolderFacts | undefined; claudeHref: string; changeFolderHref?: string }) {
   const navigate = useNavigate()
   const { openAddTask } = useAddTaskDialog()
+  if (project?.closedAt !== undefined) {
+    return (
+      <>
+        <PageHeader
+          crumbs={[{ label: 'Home', href: '/' }, { label: 'Archived projects' }]}
+          title={project.name}
+          color={project.color}
+          faded
+          meta={<span className="mono-sm cc-head__path" title={project.folder}>{project.folder}</span>}
+        />
+        <ArchivedBanner project={project} />
+      </>
+    )
+  }
   return (
     <>
       {facts?.folderMissing && (
@@ -40,8 +58,8 @@ export function ProjectHeader({ project, facts, claudeHref, changeFolderHref }: 
         }
         actions={
           <>
-            {project && project.closedAt === undefined && <Button variant="primary" icon="plus" onClick={() => openAddTask({ projectId: project.id })}>Add task</Button>}
-            <Button icon="archive">Archive project</Button>
+            {project && <Button variant="primary" icon="plus" onClick={() => openAddTask({ projectId: project.id })}>Add task</Button>}
+            <ArchiveProjectButton project={project} />
           </>
         }
       />

@@ -32,7 +32,7 @@ const pad2 = (n: number) => String(n).padStart(2, '0')
 
 /**
  * One status lane. It is a section named "‹status›, N tasks" ("‹status›, loading" with no count while loading, TR-012); it never scrolls on its own and is never hidden
- * when empty. While `empty` shows, the lane's own Add task row is hidden (CR-011).
+ * when empty. While `empty` shows, or while the lane loads (BUG-039), the lane's own Add task row is hidden (CR-011).
  */
 export function BoardColumn({
   status, count: given, children, addable, onAdd, addLabel, empty, olderCount, olderOpen, onShowOlder, dropTarget, loading, readOnly, className,
@@ -62,7 +62,7 @@ export function BoardColumn({
           {olderOpen ? 'Hide older' : 'Show older'} ({olderCount})
         </button>
       ) : null}
-      {!readOnly && !showEmpty && (onAdd || addable) ? (
+      {!loading && !readOnly && !showEmpty && (onAdd || addable) ? (
         <button type="button" className="cc-lane__add cc-focus" onClick={onAdd} aria-label={addLabel || 'Add task'}>
           <Icon name="plus" size={14} />
           Add task

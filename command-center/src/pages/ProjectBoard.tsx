@@ -22,7 +22,7 @@ import { ProjectTabs } from './ProjectTabs.tsx'
 
 /**
  * A project's board: header, status bar, tabs and the five lanes (product/screens/project-board.md).
- * Archive and the card actions come with their own tickets, so those controls do nothing yet. A card opens the task drawer.
+ * A card opens the task drawer. An archived project's board is read-only (archived-project.md): no grips, actions or Add task.
  */
 export function ProjectBoard() {
   const { id = '' } = useParams()
@@ -47,6 +47,7 @@ export function ProjectBoard() {
   const liveEntries = useLiveReadings()
   const now = useNow()
   const ready = loaded && project !== undefined
+  const archived = project?.closedAt !== undefined
   const lives = Object.fromEntries(Object.values(lanes).flatMap((lane) => lane.map((task) => [task.id, cardLive(task, liveEntries.get(task.id)?.entry, now)] as const)))
   const pulsing = useLiveChange(
     id,
@@ -82,7 +83,7 @@ export function ProjectBoard() {
       </div>
       <div className="flex flex-col gap-3">
         <ProjectTabs id={id} active="board" count={open} ready={ready} />
-        <p className="caption text-muted">Drag cards to reorder or move them · tasks with a Claude conversation move on their own</p>
+        <p className="caption text-muted">{archived ? 'Read-only while the project is archived' : 'Drag cards to reorder or move them · tasks with a Claude conversation move on their own'}</p>
         {/* Cards and the empty state are h3: this keeps the outline h1, h2, h3. */}
         <h2 className="cc-sr">Tasks</h2>
         <DragBoard
@@ -90,7 +91,7 @@ export function ProjectBoard() {
           columns={columns}
           onOpenTask={(task) => task.id && openTask(task.id)}
           onMoved={(task, status) => toast({ tone: 'info', text: `Moved “${task.title}” to ${STATUS_LABEL[status]}` })}
-          readOnly={project?.closedAt !== undefined}
+          readOnly={archived}
           loading={!ready}
           onAdd={add}
           addLabel={`Add task to ${project?.name ?? 'project'}`}

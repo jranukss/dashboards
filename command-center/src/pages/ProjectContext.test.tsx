@@ -10,7 +10,8 @@ import { ProjectContext } from './ProjectContext.tsx'
 const playground: Project = { id: 'p-1', name: 'Playground', color: 'cobalt', folder: 'C:\\work\\playground', createdAt: 1, rev: 1 }
 vi.mock('../data/cache.ts', () => ({
   useLoaded: () => true,
-  useProject: (id: string) => (id === 'p-1' ? playground : id === 'p-2' ? { ...playground, id: 'p-2', name: 'Other' } : undefined),
+  useProject: (id: string) => (id === 'p-1' ? playground : id === 'p-2' ? { ...playground, id: 'p-2', name: 'Other' } : id === 'p-3' ? { ...playground, id: 'p-3', name: 'Old Site', closedAt: Date.UTC(2026, 9, 10, 12) } : undefined),
+  useLane: () => [],
   useOpenCounts: () => ({ byProject: { 'p-1': 3 }, general: 0 }),
   useConnection: () => 'connected',
 }))
@@ -81,6 +82,20 @@ const where = () => screen.getByTestId('where').textContent
 
 /** A click on a link as the AppLayout would see it: the router handles it unless the guard stops it first. */
 const clickLink = (link: HTMLElement) => fireEvent.click(link)
+
+describe('T05.07 archived ProjectContext', () => {
+  it('T05.07 shows CLAUDE.md as text and only Open folder and Copy path, with the Unarchive line (read-only)', async () => {
+    open('/projects/p-3/context')
+    const text = await screen.findByText('one')
+    expect(text.tagName).toBe('PRE')
+    expect(screen.queryByRole('textbox')).toBeNull()
+    expect(screen.queryByRole('button', { name: /^(Save|Discard|Change folder|Archive project|Delete project)$/ })).toBeNull()
+    expect(within(screen.getByRole('region', { name: 'Folder' })).getAllByRole('button').map((b) => b.textContent)).toEqual(['Open folder', 'Copy path'])
+    expect(within(screen.getByRole('region', { name: 'Project' })).getAllByRole('term').map((t) => t.textContent)).toEqual(['Name', 'Color', 'Background runs'])
+    expect(screen.getByText("Archive and delete aren't offered here. Unarchive the project first.")).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Unarchive project' })).toBeInTheDocument()
+  })
+})
 
 describe('T05.05 ProjectContext', () => {
   it('shows the project header, the Context tab as current, the CLAUDE.md card and the other-files card', async () => {
