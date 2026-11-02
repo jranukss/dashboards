@@ -239,8 +239,8 @@ test('T06.02 @drag drop on In progress starts nothing', async ({ page }) => {
   const progress = lane(page, /^In progress/)
   await dragTo(page, card(lane(page, /^Pending/), 'Write onboarding checklist'), card(progress, 'Wire calendar refresh'), 'top')
   await expect.poll(() => titles(progress)).toEqual(['Write onboarding checklist', 'Wire calendar refresh'])
+  await expect.poll(async () => (await storeTasks()).get('t-onboarding')!.status).toBe('progress')
   const task = (await storeTasks()).get('t-onboarding')!
-  expect(task.status).toBe('progress')
   expect(task.session).toBeUndefined()
   // The opener log (R-Q-3 fixture) stays empty: no deep link opened, no terminal, no folder.
   const log = /Opener log \(CC_OPENER_LOG\)\s+(.+)/.exec(run.out())![1].trim()
