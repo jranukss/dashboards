@@ -1,6 +1,6 @@
 # Status
 
-2026-11-01 · 106 tickets in 13 epics · todo 34 · in-progress 1 · in-code-review 0 · in-qa 0 · in-review 1 · blocked 0 · done 70 · open bugs 0
+2026-11-01 · 106 tickets in 13 epics · todo 34 · in-progress 1 · in-code-review 0 · in-qa 0 · in-review 0 · blocked 0 · done 71 · open bugs 0
 
 Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done. Rules in `README.md`. The ticket files are the source of truth; rebuild this file from their `status:` lines when they disagree. **Only the tech lead edits the header, Next up and Bugs; other roles change only their own ticket's lines** (README, "STATUS.md has one writer for counts").
 
@@ -26,7 +26,6 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 
 ## Waiting for Juan
 In review (approve, then the main thread merges `ticket/<id>` into `v1`):
-- [T10.02](epics/E10-weekly-sync/T10.02-assistant-backend.md) The Weekly sync Assistant backend · branch ticket/T10.02 · QA passed (round 1)
 
 Questions and requests:
 - Open questions: none (TQ-001 to TQ-004 answered; TQ-004 A on 2026-10-26).
@@ -181,7 +180,7 @@ Questions and requests:
 | Ticket | Title | Status | Rounds | Depends on | Updated |
 | --- | --- | --- | --- | --- | --- |
 | [T10.01](epics/E10-weekly-sync/T10.01-weekly-page-and-cycle.md) | Weekly sync notes page and the week cycle | done | 0 | T04.01, T02.05, T03.09 | 2026-11-01 |
-| [T10.02](epics/E10-weekly-sync/T10.02-assistant-backend.md) | The Weekly sync Assistant backend | in-review | 0 | T10.01, T01.08 | 2026-11-01 |
+| [T10.02](epics/E10-weekly-sync/T10.02-assistant-backend.md) | The Weekly sync Assistant backend | done | 0 | T10.01, T01.08 | 2026-11-01 |
 | [T10.03](epics/E10-weekly-sync/T10.03-assistant-chat-ui.md) | Assistant chat panel | todo | 0 | T10.02, T04.03 | 2026-10-19 |
 | [T10.04](epics/E10-weekly-sync/T10.04-notes-editing-clients-instructions.md) | Editing notes, the Clients dialog and Assistant instructions | todo | 0 | T10.01, T04.02, T04.03 | 2026-10-19 |
 | [T10.05](epics/E10-weekly-sync/T10.05-copy-the-week.md) | Copy this week and Copy as text | todo | 0 | T10.01 | 2026-10-19 |
