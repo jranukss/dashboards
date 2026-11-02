@@ -532,6 +532,7 @@ Format:
 - Actual: the line runs far outside the card and the page gets a horizontal scroll (document scrollWidth 1881 at 360 px). Not caused by T10.05: with its `white-space: pre-line` rule disabled the overflow is the same (2217).
 - Evidence: command-center/test-results/qa/T10.05/07-360-light.png (worktree dashboards-wt/T10.05)
 - Suggested severity: minor (needs one very long word; fix in `.cc-notes__text`, a design-system rule, so register with the ux-designer like TR-020).
+- Triage (tech lead, 2026-11-02): ticket T10.09 (with BUG-058: one CSS ticket, `overflow-wrap: anywhere` in cc.css; TR-023 to the ux-designer, not sent). Kept minor; 360 px reflow is an R-Q-5 bar.
 
 ### BUG-058 · A long unbroken word in an Assistant receipt or message runs out of the chat panel
 - Found on: T10.03 (QA round 1)
@@ -540,6 +541,7 @@ Format:
 - Actual: the receipt text runs past the right edge of the panel, and the message log gets a horizontal scroll (log scrollWidth > clientWidth). With ordinary text there is no overflow at 360 px (document scrollWidth 360). The page-level overflow at 360 px in that run came from the note itself (BUG-057).
 - Evidence: command-center/test-results/qa/T10.03/07-long-several-light.png (worktree dashboards-wt/T10.03)
 - Suggested severity: minor (needs one very long word; fix in the ChatMessage receipt/bubble CSS, same family as BUG-057).
+- Triage (tech lead, 2026-11-02): ticket T10.09 (merged with BUG-057; code blocks keep their own scroll). TR-023.
 
 ### BUG-059 · Disabled-with-reason buttons give the reason only through `title`
 - Found on: T05.07 (QA round 1; code review CR05.07-04)
@@ -548,3 +550,4 @@ Format:
 - Actual: the button is `disabled`, so it is not in the Tab order and has no `aria-describedby`; the reason ("Save or discard your changes on this page first.") shows only as a mouse tooltip. Same pattern for CANNOT_SAVE_REASON on every saving control.
 - Evidence: command-center/test-results/qa/T05.07/10-archive-waits-light.png (worktree dashboards-wt/T05.07)
 - Suggested severity: minor (app-wide pattern, fix once for all disabled-with-reason controls).
+- Triage (tech lead, 2026-11-02): ticketed as T13.06 (Button/IconButton `disabledReason`: `aria-disabled`, focusable, described; Archive and Delete project first) and T13.07 (every other call site); T13.02 gains AC 7 and depends on T13.07. Not folded into T13.02 alone: 28 files and a component contract change are too much for one sweep ticket. Assumed A pending TQ-005; TR-024 to the ux-designer, not sent.
