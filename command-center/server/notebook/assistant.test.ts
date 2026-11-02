@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { Notebook } from '../../shared/model.ts'
@@ -344,6 +344,75 @@ describe('assistant: the system prompt travels by file', { timeout: 30_000 }, ()
     expect(recorded()).toHaveLength(1)
     expect(recorded()[0]!.args).not.toContain('--system-prompt')
     expect(promptFiles()).toEqual([])
+  })
+})
+
+describe('assistant: after a crash and in the log', { timeout: 30_000 }, () => {
+  const ok = { reply: 'Ok.', add: [], newClients: [] }
+  const serverLog = () => {
+    const log = path.join(root, 'data', 'logs', 'server.log')
+    return existsSync(log) ? readFileSync(log, 'utf8') : ''
+  }
+  const start = (extraEnv: NodeJS.ProcessEnv = {}, timeoutMs = 20_000) =>
+    createAssistant({ store, home, cwd, claude: () => ({ bin, dataDir: path.join(root, 'data'), env: { ...process.env, CC_CLAUDE_HOME: home, CC_CLAUDE_ARGS_LOG: calls, ...extraEnv } }), now: () => clock, timeoutMs })
+  /** What the store held when the process died: a chat whose last message is Juan's. */
+  const restart = (messages: NonNullable<Notebook['chat']>['messages']) => {
+    store.apply((d) => {
+      d.notebooks[0]!.chat = { cycle: '2026-10-20', sessionId: '11111111-1111-4111-8111-111111111111', messages }
+    })
+    assistant = start()
+  }
+
+  it('T10.07 AC 5: an unanswered message from before startup is marked failed', () => {
+    restart([{ from: 'you', text: 'hello', at: 1 }])
+    expect(book().chat!.messages).toEqual([{ from: 'you', text: 'hello', at: 1, failed: true }])
+  })
+
+  it('T10.07 AC 5: Try again after that gets an answer', async () => {
+    restart([{ from: 'you', text: say('hello', ok), at: 1 }])
+    await sendAndWait(say('hello', ok))
+    expect(book().chat!.messages.map((m) => [m.from, m.failed])).toEqual([['you', undefined], ['assistant', undefined]])
+    expect(book().chat!.messages[1]!.text).toBe('Ok.')
+  })
+
+  it('T10.07 AC 6: an answered or already failed chat is not written at startup', () => {
+    for (const messages of [
+      [{ from: 'you' as const, text: 'hi', at: 1 }, { from: 'assistant' as const, text: 'Hello', at: 2 }],
+      [{ from: 'you' as const, text: 'hi', at: 1, failed: true }],
+    ]) {
+      restart(messages)
+      const before = store.get()
+      assistant = start()
+      expect(store.get()).toBe(before)
+      expect(book().chat!.messages).toEqual(messages)
+    }
+  })
+
+  it('T10.07 a chat of an earlier week is left alone', () => {
+    store.apply((d) => {
+      d.notebooks[0]!.chat = { cycle: '2026-10-13', sessionId: '11111111-1111-4111-8111-111111111111', messages: [{ from: 'you', text: 'old', at: 1 }] }
+    })
+    const before = store.get()
+    assistant = start()
+    expect(store.get()).toBe(before)
+  })
+
+  it('T10.07 AC 7: a CLI-output failure logs kind and exit code, not the output', async () => {
+    bin = path.join(root, 'echo-claude.mjs')
+    writeFileSync(bin, "console.error('SECRET-ECHO hello'); process.exit(1)\n")
+    await sendAndWait(say('hello', ok))
+    await until(() => serverLog().includes('assistant call failed:'))
+    expect(serverLog()).toContain('assistant call failed: exit (exit 1)')
+    expect(serverLog()).not.toContain('SECRET-ECHO')
+  })
+
+  it('T10.07 AC 8: timeout and rejected prompt file keep their fixed log reason', async () => {
+    assistant = start({}, 400)
+    await sendAndWait('hello #scenario:slow')
+    await until(() => serverLog().includes("Claude didn't answer within 0.4 s"))
+    assistant = start({ CC_STUB_REJECT_PROMPT_FILE: '1' })
+    await sendAndWait(say('again', ok))
+    await until(() => serverLog().includes('Claude CLI does not accept --system-prompt-file; update Claude Code'))
   })
 })
 

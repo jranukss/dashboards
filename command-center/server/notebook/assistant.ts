@@ -10,7 +10,7 @@ import fs from 'node:fs/promises'
 import { isoDate, weekOf } from '../../shared/dates.ts'
 import type { Notebook, NotebookChat, Store as StoreData } from '../../shared/model.ts'
 import { DEFAULT_SYNC_INSTRUCTIONS, sameName } from '../../shared/notebook.ts'
-import { printJson } from '../claude/cli.ts'
+import { describeFailure, printJson } from '../claude/cli.ts'
 import type { ClaudeContext } from '../claude/cli.ts'
 import { findTranscript } from '../claude/transcript.ts'
 import { logServer } from '../host/log.ts'
@@ -119,6 +119,16 @@ function file(draft: StoreData, answer: Answer, raw: string, cycle: string, now:
 }
 
 export function createAssistant({ store, home, cwd, claude, now = Date.now, timeoutMs = ANSWER_TIMEOUT_MS }: AssistantOptions): Assistant {
+  // Juan's last message has no reply when the process died mid-call. Nothing is in flight at startup, so it reads Not sent and Try again works.
+  const thisWeek = weekOf(new Date(now())).end
+  const unanswered = (chat: NotebookChat | undefined) => chat?.cycle === thisWeek && chat.messages.at(-1)?.from === 'you' && !chat.messages.at(-1)?.failed
+  if (unanswered(store.get().notebooks.find((n) => n.id === 'weekly-sync')?.chat)) {
+    store.apply((draft) => {
+      const chat = notebookOf(draft).chat
+      if (unanswered(chat)) chat!.messages.at(-1)!.failed = true
+    })
+  }
+
   /** A call is in progress. */
   let replying = false
 
@@ -168,7 +178,7 @@ export function createAssistant({ store, home, cwd, claude, now = Date.now, time
       outcome = readAnswer(answer.structuredOutput) ?? 'unreadable'
     } catch (e) {
       outcome = 'failed'
-      void logServer(claude().dataDir, 'notebook', `assistant call failed: ${e instanceof Error ? e.message : String(e)}`)
+      void logServer(claude().dataDir, 'notebook', `assistant call failed: ${describeFailure(e)}`)
     }
     try {
       settle(sessionId, text, cycle, outcome)
@@ -202,7 +212,7 @@ export function createAssistant({ store, home, cwd, claude, now = Date.now, time
         })
         void ask(sessionId, resume, text, cycle, today).catch((e: unknown) => {
           replying = false
-          logServer(claude().dataDir, 'notebook', `assistant answer not saved: ${e instanceof Error ? e.message : String(e)}`)
+          logServer(claude().dataDir, 'notebook', `assistant answer not saved: ${describeFailure(e)}`)
         })
         return { ok: true }
       } catch (e) {
