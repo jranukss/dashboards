@@ -38,6 +38,7 @@ At risk:
 
 ## Waiting for Juan
 In review (approve, then the main thread merges `ticket/<id>` into `v1`):
+- [T09.03](epics/E09-home/T09.03-calendar-spike.md) Spike: the calendar call · QA passed 2026-11-02 · branch ticket/T09.03 · open question for the tech-lead: busy-day re-run before T09.05?
 
 Questions and requests:
 - Open questions: TQ-005 (non-blocking: how a disabled button gives its reason to keyboard and screen-reader users; planned as A in T13.06, T13.07). TQ-001 to TQ-004 answered.
@@ -185,7 +186,7 @@ Questions and requests:
 | --- | --- | --- | --- | --- | --- |
 | [T09.01](epics/E09-home/T09.01-home-layout-and-counts.md) | Home: header, stat tiles and project cards | done | 0 | T04.01, T02.07, T03.07, T06.01, T05.03 | 2026-11-01 |
 | [T09.02](epics/E09-home/T09.02-waiting-and-working-panels.md) | Home: Waiting for you and Claude is working on | todo | 0 | T09.01, T07.06, T07.08 | 2026-10-19 |
-| [T09.03](epics/E09-home/T09.03-calendar-spike.md) | Spike: the calendar call, its flags, speed and cost | in-qa | 0 | T01.08 | 2026-11-02 |
+| [T09.03](epics/E09-home/T09.03-calendar-spike.md) | Spike: the calendar call, its flags, speed and cost | in-review | 0 | T01.08 | 2026-11-02 |
 | [T09.04](epics/E09-home/T09.04-calendar-backend.md) | Calendar backend: cache, refresh and states | todo | 0 | T09.03, T02.06 | 2026-10-19 |
 | [T09.05](epics/E09-home/T09.05-agenda-panel.md) | Rest of today: AgendaPanel, next meeting and the sidebar line | todo | 0 | T09.04, T09.01 | 2026-10-19 |
 

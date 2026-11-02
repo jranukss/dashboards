@@ -560,3 +560,13 @@ Format:
 - Evidence: command-center/test-results/qa/T06.07/16-acme-none-open-light.png (worktree dashboards-wt/T06.07)
 - Suggested severity: cosmetic (needs a product-owner wording decision)
 - Status: open
+
+### BUG-061 · Calendar spike: transcript token totals double-count streamed messages
+- Found on: T09.03 (QA round 1)
+- Steps: 1. Open `command-center/test-results/spikes/calendar-haiku-*.jsonl` (worktree dashboards-wt/T09.03). 2. Sum `message.usage` over all assistant lines, as `tests/spikes/calendar.mjs` does. 3. Compare with `modelUsage` in the same transcript or `data/logs/claude-calls.jsonl`.
+- Expected: the printed "tokens (transcript, summed over its turns)" equals the CLI's own totals (Haiku cache write 52,989, cache read 103,282, out 1,035).
+- Actual: the script prints 105,978 / 206,564 / 2,070 (exactly 2x), Sonnet 74,552 cache write (true 63,012), Opus 127,206 (true 63,054). The CLI writes the same assistant message (same message id and usage) 2 to 3 times. The ticket Evidence repeats these numbers ("75K to 127K cache tokens"; true 53K to 63K).
+- Evidence: test-results/spikes/*-console.txt and the three .jsonl files in dashboards-wt/T09.03/command-center
+- Suggested severity: minor (spike script and Evidence wording only; costs and times are right). Fix: de-duplicate by `message.id` in the script and correct the Evidence column.
+- Status: open
+
