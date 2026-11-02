@@ -8,7 +8,6 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 - [T05.12](epics/E05-projects/T05.12-guard-new-claude-md.md) A just-created CLAUDE.md is guarded like any unsaved edit (BUG-047, major) · parallel
 - [T05.06](epics/E05-projects/T05.06-context-side-cards.md) Context tab: Folder, Project and Background runs cards
 - [T06.04](epics/E06-tasks-boards/T06.04-task-drawer-shell.md) Task drawer: header, title, details and fields
-- [T09.01](epics/E09-home/T09.01-home-layout-and-counts.md) Home: header, stat tiles and project cards
 - [T10.04](epics/E10-weekly-sync/T10.04-notes-editing-clients-instructions.md) Editing notes, the Clients dialog and Assistant instructions
 - [T10.05](epics/E10-weekly-sync/T10.05-copy-the-week.md) Copy this week and Copy as text
 - [T05.04](epics/E05-projects/T05.04-native-folder-picker.md) Native Windows folder dialog for Browse · with Juan
@@ -19,6 +18,7 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 - [T05.06](epics/E05-projects/T05.06-context-side-cards.md) Context tab: Folder, Project and Background runs cards · branch ticket/T05.06
 
 ## In code review (code-reviewer)
+- [T09.01](epics/E09-home/T09.01-home-layout-and-counts.md) Home: header, stat tiles and project cards · branch ticket/T09.01
 
 
 ## In QA (qa-engineer)
@@ -170,7 +170,7 @@ Questions and requests:
 
 | Ticket | Title | Status | Rounds | Depends on | Updated |
 | --- | --- | --- | --- | --- | --- |
-| [T09.01](epics/E09-home/T09.01-home-layout-and-counts.md) | Home: header, stat tiles and project cards | todo | 0 | T04.01, T02.07, T03.07, T06.01, T05.03 | 2026-10-19 |
+| [T09.01](epics/E09-home/T09.01-home-layout-and-counts.md) | Home: header, stat tiles and project cards | in-code-review | 0 | T04.01, T02.07, T03.07, T06.01, T05.03 | 2026-11-01 |
 | [T09.02](epics/E09-home/T09.02-waiting-and-working-panels.md) | Home: Waiting for you and Claude is working on | todo | 0 | T09.01, T07.06, T07.08 | 2026-10-19 |
 | [T09.03](epics/E09-home/T09.03-calendar-spike.md) | Spike: the calendar call, its flags, speed and cost | todo | 0 | T01.08 | 2026-10-19 |
 | [T09.04](epics/E09-home/T09.04-calendar-backend.md) | Calendar backend: cache, refresh and states | todo | 0 | T09.03, T02.06 | 2026-10-19 |
