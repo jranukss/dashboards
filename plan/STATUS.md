@@ -1,6 +1,6 @@
 # Status
 
-2026-11-01 · 106 tickets in 13 epics · todo 37 · in-progress 0 · in-code-review 0 · in-qa 1 · in-review 0 · blocked 0 · done 68 · open bugs 0
+2026-11-01 · 106 tickets in 13 epics · todo 36 · in-progress 1 · in-code-review 0 · in-qa 0 · in-review 0 · blocked 0 · done 69 · open bugs 0
 
 Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done. Rules in `README.md`. The ticket files are the source of truth; rebuild this file from their `status:` lines when they disagree. **Only the tech lead edits the header, Next up and Bugs; other roles change only their own ticket's lines** (README, "STATUS.md has one writer for counts").
 
@@ -26,7 +26,6 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 
 ## Waiting for Juan
 In review (approve, then the main thread merges `ticket/<id>` into `v1`):
-- [T07.08](epics/E07-claude-sessions/T07.08-card-live-states-and-pulse.md) Live lines on cards and the pulse-on-change rule · branch ticket/T07.08 · QA passed
 
 Questions and requests:
 - Open questions: none (TQ-001 to TQ-004 answered; TQ-004 A on 2026-10-26).
