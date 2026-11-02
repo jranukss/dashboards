@@ -9,7 +9,6 @@ Agent tickets, in order:
 - [T08.02](epics/E08-general-conversations/T08.02-general-drawer-chat.md) Drawer chat for general tasks · drawer chain 1 of 2 (T06.05 merged)
 - [T07.04](epics/E07-claude-sessions/T07.04-start-in-claude-desktop.md) Start in Claude (desktop app), with launch pending and Try again · drawer chain 2 of 2 (also cards, Add task dialog, server); critical path for E07, E09.02, E11, E12.01
 - [T10.08](epics/E10-weekly-sync/T10.08-receipt-undo-unreachable.md) Assistant receipt Undo waits while the server is unreachable · parallel (new, Juan's T10.03 decision)
-- [T10.09](epics/E10-weekly-sync/T10.09-long-words-wrap.md) Long unbroken words wrap inside note cards and chat messages · parallel (new, BUG-057, BUG-058)
 With Juan:
 - [T05.04](epics/E05-projects/T05.04-native-folder-picker.md) Native Windows folder dialog for Browse · with Juan
 - [T09.03](epics/E09-home/T09.03-calendar-spike.md) Spike: the calendar call, its flags, speed and cost · with Juan · gates T09.04 → T09.05 → T13.07 / T13.02
@@ -203,7 +202,7 @@ Questions and requests:
 | [T10.06](epics/E10-weekly-sync/T10.06-assistant-prompt-by-file.md) | Long Assistant instructions never break a message (system prompt by file) | done | 0 | T10.04 | 2026-11-02 |
 | [T10.07](epics/E10-weekly-sync/T10.07-assistant-crash-cleanup.md) | After a crash mid-call, no Assistant prompt file stays on disk and the unanswered message reads Not sent | done | 0 | T10.06 | 2026-11-02 |
 | [T10.08](epics/E10-weekly-sync/T10.08-receipt-undo-unreachable.md) | Assistant receipt Undo waits while the server is unreachable | todo | 0 | T10.03 | 2026-11-02 |
-| [T10.09](epics/E10-weekly-sync/T10.09-long-words-wrap.md) | Long unbroken words wrap inside note cards and chat messages | todo | 0 | T10.03, T10.05 | 2026-11-02 |
+| [T10.09](epics/E10-weekly-sync/T10.09-long-words-wrap.md) | Long unbroken words wrap inside note cards and chat messages | in-progress | 0 | T10.03, T10.05 | 2026-11-02 |
 
 ## E11 · Command bar
 
