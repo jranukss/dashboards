@@ -1,6 +1,6 @@
 # Open questions for Juan (tech lead)
 
-All questions so far (TQ-001 to TQ-003) were answered by Juan on 2026-10-19; nothing is open. Numbered TQ-###, never reused. A question marked **[blocking]** stops work until Juan answers it. A **[non-blocking]** question is planned with the recommendation and marked "assumed, pending TQ-###" where it applies.
+TQ-001 to TQ-004 are answered. Open: TQ-005 (non-blocking, planned with its recommendation). Numbered TQ-###, never reused. A question marked **[blocking]** stops work until Juan answers it. A **[non-blocking]** question is planned with the recommendation and marked "assumed, pending TQ-###" where it applies.
 
 ## Blocking
 
@@ -52,3 +52,15 @@ All questions so far (TQ-001 to TQ-003) were answered by Juan on 2026-10-19; not
   C. Ask the product owner and ux-designer to specify it.
 - Recommendation: A, because it is what "stays with it" most plainly means and needs no new design; starting a new conversation on a project task is refused either way (T08.03).
 - Status: answered 2026-10-26 by Juan: **A** (the conversation stays usable after the move; composer stays; Start in Claude is offered as for any project task). Landed in T08.02 (Scope, AC 5) and T08.03
+
+### TQ-005 · How should a disabled button tell keyboard and screen-reader users why it is disabled? [non-blocking]
+- Affects: BUG-059, T13.06, T13.07, T13.02 AC 7, TR-024; every saving control (28 files name `CANNOT_SAVE_REASON` today).
+- Why it matters:
+  - Today the reason ("Can't save: Command Center's server isn't reachable.", "Save or discard your changes on this page first.") is only a mouse tooltip. A native disabled button is skipped by Tab and announces no reason.
+  - WCAG does not strictly require disabled controls to be focusable, but the handoff asks for the reason, and without it a keyboard user just finds the button missing.
+- Options:
+  A. Focusable "disabled with a reason": `aria-disabled`, stays in the Tab order, ignores presses, reason as its description and tooltip. Two tickets (T13.06 components plus Archive/Delete, T13.07 everywhere else). No layout change.
+  B. Visible helper text near each disabled control. Clear for everyone, but a design change on every page and more layout to test at 360 px.
+  C. Won't fix for v1: keep `disabled` + `title`. No work; keyboard and screen-reader users get no reason.
+- Recommendation: A. It fixes the gap once in the design system, keeps every page's look, and the unreachable case is rare enough that a description is the right weight.
+- Status: open. Planned as A ("assumed, pending TQ-005").

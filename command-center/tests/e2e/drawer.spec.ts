@@ -94,7 +94,7 @@ test('T06.04 Move to puts a project task at the top of its new column and the ba
   const drawer = drawerOf(page, 'Fix login copy')
   await expect(drawer.getByLabel('Move to').getByRole('option')).toHaveCount(5)
   await drawer.getByLabel('Move to').selectOption('review')
-  await expect(drawer.locator('.cc-badge')).toHaveText('In review')
+  await expect(drawer.locator('.cc-drawer__eyebrow .cc-badge')).toHaveText('In review')
   await expect(lane(page, /^In review/).locator('.cc-task').first()).toContainText('Fix login copy')
 })
 
@@ -206,6 +206,7 @@ test('T06.04 lists inside the drawer are reachable (AC 8)', async ({ page }) => 
   }
   // Choosing with Enter moves the task.
   await project.focus()
+  await page.keyboard.press('Control+a')
   await page.keyboard.type('Big Project 07')
   await page.keyboard.press('Enter')
   await expect.poll(async () => (await taskOf('t-big-001')).projectId).toBe('p-big-07')
@@ -237,3 +238,93 @@ test('T06.04 @drag opening the drawer does not break dragging or the Move menu',
   await card(pending, 'Write onboarding checklist').getByRole('button', { name: /^Write onboarding checklist/ }).click()
   await expect(drawerOf(page, 'Write onboarding checklist')).toBeVisible()
 })
+
+// History and Delete task (T06.05) on the default store: "Fix login copy" is a Pending task of Playground created three days ago.
+const pendingTitles = (page: Page) => lane(page, /^Pending/).locator('.cc-task').evaluateAll((els) => els.map((el) => el.querySelector('h3, .cc-task__title')?.textContent?.trim()))
+
+test('T06.05 History shows the newest entry first, time for today and the date for an earlier day (AC 3)', async ({ page }) => {
+  await start(page, 'default', '/projects/p-playground?task=t-login-copy')
+  const drawer = drawerOf(page, 'Fix login copy')
+  await drawer.getByLabel('Move to').selectOption('review')
+  const items = drawer.getByRole('region', { name: 'History' })
+  await expect(items.getByRole('listitem')).toHaveCount(2)
+  await expect(items.getByRole('listitem').first()).toContainText('Moved to In review')
+  await expect(items.getByRole('listitem').first().locator('time')).toHaveText(/^\d\d:\d\d$/)
+  await expect(items.getByRole('listitem').last()).toContainText('Created')
+  await expect(items.getByRole('listitem').last().locator('time')).toHaveText(/^[A-Z][a-z]{2} \d+ · \d\d:\d\d$/)
+})
+
+test('T06.05 delete and Undo keep position (AC 1)', async ({ page }) => {
+  await start(page, 'default', '/projects/p-playground')
+  const before = await pendingTitles(page)
+  expect(before).toContain('Fix login copy')
+  await card(lane(page, /^Pending/), 'Fix login copy').click()
+  await drawerOf(page, 'Fix login copy').getByRole('button', { name: 'Delete task' }).click()
+  await expect(page.getByRole('dialog')).toBeHidden()
+  await expect(page.getByText('Deleted “Fix login copy”')).toBeVisible()
+  await expect(card(page.locator('main'), 'Fix login copy')).toHaveCount(0)
+  expect((await run.state()).tasks.some((t: Task) => t.id === 't-login-copy')).toBe(false)
+  // The opener card is gone: focus falls back to the main region, never the body (BUG-033).
+  await expect(page.locator('main#cc-main')).toBeFocused()
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect(card(lane(page, /^Pending/), 'Fix login copy')).toBeVisible()
+  expect(await pendingTitles(page)).toEqual(before)
+  await expect.poll(async () => (await run.state()).pendingDeletes).toEqual([])
+})
+
+test('T06.05 a closed Undo toast makes the delete final (AC 2)', async ({ page }) => {
+  await start(page, 'default', '/projects/p-playground?task=t-login-copy')
+  await drawerOf(page, 'Fix login copy').getByRole('button', { name: 'Delete task' }).click()
+  await expect(page.getByText('Deleted “Fix login copy”')).toBeVisible()
+  await page.getByRole('button', { name: 'Close' }).click()
+  await expect(page.getByText('Deleted “Fix login copy”')).toBeHidden()
+  await expect.poll(async () => (await run.state()).pendingDeletes).toEqual([])
+  await page.keyboard.press('Control+z')
+  expect((await run.state()).tasks.some((t: Task) => t.id === 't-login-copy')).toBe(false)
+  await expect(card(page.locator('main'), 'Fix login copy')).toHaveCount(0)
+})
+
+test('T06.05 Ctrl+Z restores the task even after another task\'s drawer opened', async ({ page }) => {
+  await start(page, 'default', '/projects/p-playground?task=t-login-copy')
+  await drawerOf(page, 'Fix login copy').getByRole('button', { name: 'Delete task' }).click()
+  await expect(page.getByText('Deleted “Fix login copy”')).toBeVisible()
+  await card(page.locator('main'), 'Write onboarding checklist').click()
+  await expect(drawerOf(page, 'Write onboarding checklist')).toBeVisible()
+  await page.keyboard.press('Control+z')
+  await expect.poll(async () => (await run.state()).tasks.some((t: Task) => t.id === 't-login-copy')).toBe(true)
+})
+
+test('T06.05 Delete task is disabled while the server is unreachable, fires nothing, and works again when it is back (AC 4)', async ({ page }) => {
+  await start(page, 'default', '/projects/p-playground?task=t-login-copy')
+  const remove = drawerOf(page, 'Fix login copy').getByRole('button', { name: 'Delete task' })
+  await expect(remove).toBeEnabled()
+  const port = Number(new URL(run.url).port)
+  await run.stop()
+  await expect(remove).toBeDisabled({ timeout: 20_000 })
+  await expect(remove).toHaveAttribute('title', "Can't save: Command Center's server isn't reachable.")
+  await remove.click({ force: true })
+  expect(commands).toEqual([])
+  run = await startFixtureServer('default', port)
+  await expect(remove).toBeEnabled({ timeout: 30_000 })
+  await remove.click()
+  await expect(page.getByText('Deleted “Fix login copy”')).toBeVisible()
+})
+
+// A field that saves on blur, edited and then Delete task pressed at once (CR06.05-01): the delete must still happen, with no "newer data" notice.
+for (const [name, edit] of [
+  ['Due', async (drawer: Locator) => drawer.getByLabel('Due', { exact: true }).fill('2026-12-01')],
+  ['Details', async (drawer: Locator) => drawer.getByRole('textbox', { name: 'Details' }).fill('Something new')],
+] as const) {
+  test(`T06.05 ${name} edited and Delete task pressed at once still deletes the task (CR06.05-01)`, async ({ page }) => {
+    await start(page, 'default', '/projects/p-playground?task=t-login-copy')
+    const drawer = drawerOf(page, 'Fix login copy')
+    await edit(drawer)
+    await drawer.getByRole('button', { name: 'Delete task' }).click()
+    await expect(page.getByText('Deleted “Fix login copy”')).toBeVisible()
+    await expect(page.getByText('Loaded newer data saved in another tab')).toHaveCount(0)
+    await expect.poll(async () => (await run.state()).pendingDeletes.length).toBe(1)
+    expect((await run.state()).tasks.some((t: Task) => t.id === 't-login-copy')).toBe(false)
+    await page.getByRole('button', { name: 'Undo' }).click()
+    await expect(card(lane(page, /^Pending/), 'Fix login copy')).toBeVisible()
+  })
+}
