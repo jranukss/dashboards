@@ -4,8 +4,11 @@
  * already exited with code 0: `wt.exe` and `cmd /c start` hand the window to another process and
  * leave. One that fails at once moves on to the next, and the last error names everything tried.
  * `CC_TERMINAL` (`wt` or `cmd`, as the machine report reads it) allows that one terminal only.
+ * With `CC_OPENER_LOG` set, `{target: 'terminal', folder, argv}` is appended to that file instead and no
+ * window opens (R-Q-3), as the opener does for links.
  */
 import { spawn } from 'node:child_process'
+import { appendFile } from 'node:fs/promises'
 import path from 'node:path'
 import { resolveFolder } from './folders.ts'
 import { findExecutable, isExecutableFile } from './locate.ts'
@@ -47,6 +50,15 @@ export async function openTerminal(folder: string, argv: string[], preference?: 
   if (invalid) return { ok: false, reason: invalid }
   const resolved = await resolveFolder(folder)
   if (!resolved.ok) return { ok: false, reason: `Can't open a terminal: the folder is ${FOLDER_REASONS[resolved.reason]}` }
+  const log = envVar(host, 'CC_OPENER_LOG')
+  if (log) {
+    try {
+      await appendFile(log, JSON.stringify({ target: 'terminal', folder: resolved.path, argv, at: new Date().toISOString() }) + '\n')
+      return { ok: true, terminal: 'cmd', name: NAMES.cmd }
+    } catch (error) {
+      return { ok: false, reason: `Couldn't write the opener log: ${(error as Error).message}` }
+    }
+  }
   if (host.platform !== 'win32') return { ok: false, reason: 'Terminals are only set up for Windows in v1' }
 
   const forced = envVar(host, 'CC_TERMINAL')

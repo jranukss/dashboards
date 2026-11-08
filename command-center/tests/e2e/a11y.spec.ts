@@ -243,6 +243,8 @@ test.describe('project board', () => {
     ['/projects/p-playground?task=t-onboarding', 'Write onboarding checklist'],
     ['/projects/p-playground?task=t-login-copy', 'Fix login copy'],
     ['/projects/p-oldsite?task=t-old-pending', 'Redirect the old contact page'],
+    ['/general?task=t-kevin', 'Give Kevin feedback about undocumented Jira tickets'],
+    ['/general?task=t-steven', 'Help Steven understand the Agent SDK'],
   ] as const) {
     for (const colorScheme of ['light', 'dark'] as const) {
       test(`T06.04 a11y ${route} in ${colorScheme} has no axe violations`, async ({ page }) => {

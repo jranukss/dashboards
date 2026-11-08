@@ -91,8 +91,7 @@ same<Same<DueRowProps, DS.DueRowProps>>()
 same<Same<EmptyStateProps, DS.EmptyStateProps>>()
 same<Same<CommandTriggerProps, DS.CommandTriggerProps>>()
 same<Same<TaskCardProps, DS.TaskCardProps>>()
-// TR-022: ChatMessage gained undoDisabled and undoTitle (T10.08) before design/system index.d.ts has them; drop the Omit once it does.
-same<Same<Omit<ChatMessageProps, 'undoDisabled' | 'undoTitle'>, DS.ChatMessageProps>>()
+same<Same<ChatMessageProps, DS.ChatMessageProps>>()
 // TR-015: Toast gained actionDisabled and actionTitle (T04.05) before design/system index.d.ts has them; drop the Omit once it does.
 same<Same<Omit<ToastProps, 'actionDisabled' | 'actionTitle'>, DS.ToastProps>>()
 same<Same<SidebarProject, DS.SidebarProject>>()
@@ -107,8 +106,8 @@ same<Same<AttentionItem, DS.AttentionItem>>()
 same<Same<AttentionPanelProps, DS.AttentionPanelProps>>()
 same<Same<ClaudeWorkingItem, DS.ClaudeWorkingItem>>()
 same<Same<ClaudeWorkingPanelProps, DS.ClaudeWorkingPanelProps>>()
-// T10.03: ChatPanel gained sendDisabled and sendTitle (CANNOT_SAVE_REASON) before design/system index.d.ts has them (TR-021); drop the Omit once it does.
-same<Same<Omit<ChatPanelProps, 'sendDisabled' | 'sendTitle'>, DS.ChatPanelProps>>()
+// T10.03: ChatPanel gained sendDisabled and sendTitle (CANNOT_SAVE_REASON), and T08.02 typeWhileBusy (the text stays editable while Claude replies), before design/system index.d.ts has them (TR-021 for sendDisabled and sendTitle, TR-026 for typeWhileBusy; both not sent yet); drop the Omit once index.d.ts has them.
+same<Same<Omit<ChatPanelProps, 'sendDisabled' | 'sendTitle' | 'typeWhileBusy'>, DS.ChatPanelProps>>()
 // TR-017: ClientNotes gained `label` (T10.01) before design/system index.d.ts has it; drop the Omit once it does.
 same<Same<Omit<ClientNotesProps, 'label'>, DS.ClientNotesProps>>()
 

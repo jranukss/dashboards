@@ -1,7 +1,7 @@
 /** The two calls the data layer makes to the local API (architecture §4). */
 import type { Command, CommandConflict, CommandResult } from '../../shared/commands.ts'
 import type { MachineReport } from '../../shared/machine.ts'
-import type { Store } from '../../shared/model.ts'
+import type { Store, TaskChat } from '../../shared/model.ts'
 import type { FolderReason } from './folderReasons.ts'
 import { FOLDER_REASON_TEXT, isFolderReason } from './folderReasons.ts'
 
@@ -153,3 +153,36 @@ export const sendToAssistant = (text: string): Promise<NotebookCall> => notebook
 
 /** `POST /api/notebook/undo-filed`: takes a note the Assistant filed back out of the notebook. */
 export const undoFiledNote = (entryId: string): Promise<NotebookCall> => notebookCall('undo-filed', { entryId })
+
+/** What `POST /api/conversations/:taskId/*` answered: `status` 409 is "Claude is still replying" on a send; `error` is written for Juan. Never rejects. */
+export type ConversationCall = { ok: true } | { ok: false; status?: number; error: string }
+
+async function conversationCall(taskId: string, path: 'send' | 'open', payload: Record<string, string>): Promise<ConversationCall> {
+  let res: Response
+  try {
+    res = await fetch(`/api/conversations/${encodeURIComponent(taskId)}/${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) })
+  } catch {
+    return { ok: false, error: "Command Center's server isn't reachable." }
+  }
+  if (res.ok) return { ok: true }
+  const body = await res.json().catch(() => undefined)
+  return { ok: false, status: res.status, error: String(body?.error ?? `The server answered ${res.status}.`) }
+}
+
+/** `POST /api/conversations/:taskId/send`: hands Juan's message to Claude. The reply arrives as a store change and a `replied` message. */
+export const sendToConversation = (taskId: string, text: string): Promise<ConversationCall> => conversationCall(taskId, 'send', { text })
+
+/** `POST /api/conversations/:taskId/open`: continues the conversation in a terminal, or opens a copy in the Claude desktop app. */
+export const openConversation = (taskId: string, as: 'terminal' | 'app'): Promise<ConversationCall> => conversationCall(taskId, 'open', { as })
+
+/** `GET /api/conversations/:taskId`: the conversation rebuilt from its transcript. Undefined when the server did not give one. */
+export async function fetchConversation(taskId: string): Promise<{ messages: TaskChat['messages']; transcriptMissing: boolean } | undefined> {
+  try {
+    const res = await fetch(`/api/conversations/${encodeURIComponent(taskId)}`)
+    if (!res.ok) return undefined
+    const body = await res.json()
+    return Array.isArray(body?.messages) ? { messages: body.messages, transcriptMissing: body.transcriptMissing === true } : undefined
+  } catch {
+    return undefined
+  }
+}

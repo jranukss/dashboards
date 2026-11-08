@@ -3,6 +3,7 @@ import { Outlet, useSearchParams } from 'react-router'
 import { AppShell } from '../ds/organisms/AppShell'
 import { TaskDrawer } from '../features/drawer/TaskDrawer.tsx'
 import { TASK_PARAM } from '../features/drawer/useOpenTask.ts'
+import { useRepliedToasts } from '../features/drawer/useRepliedToasts.ts'
 import { AddTaskProvider } from '../features/dialogs/AddTaskProvider.tsx'
 import { NewProjectProvider } from '../features/dialogs/NewProjectProvider.tsx'
 import { ToastRegion } from '../features/toasts/ToastRegion.tsx'
@@ -20,6 +21,7 @@ export function AppLayout() {
     document.getElementById('cc-main')?.focus()
   }
   const onPageClick = useInAppLinks()
+  useRepliedToasts()
   const drawerOpen = useSearchParams()[0].has(TASK_PARAM)
   return (
     <Providers>

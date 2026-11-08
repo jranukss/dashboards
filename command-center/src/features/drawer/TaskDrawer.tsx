@@ -26,7 +26,8 @@ import { COMBOBOX_OVER, NO_PROJECT } from '../dialogs/AddTaskDialog.tsx'
 import { toast } from '../toasts/useToast.ts'
 import { clearDraft, readDraft, writeDraft } from './draft.ts'
 import { History } from './History.tsx'
-import { TASK_PARAM, useCloseTask } from './useOpenTask.ts'
+import { TaskConversation } from './TaskConversation.tsx'
+import { TASK_PARAM, useCloseTask, useOpenedAtConversation } from './useOpenTask.ts'
 
 export const DELETED_ELSEWHERE = 'This task was deleted in another tab.'
 export const LINKED_HINT = (folder: string) => `Linked to a Claude session in ${folder}`
@@ -74,6 +75,7 @@ function OpenTaskDrawer({ id }: { id: string }) {
   const task = useTask(id)
   const project = useProject(task?.projectId)
   const canSave = useCanSave()
+  const atConversation = useOpenedAtConversation()
   const base = useId()
   const penId = `${base}-pen`
   const [editing, setEditing] = useState(false)
@@ -202,6 +204,7 @@ function OpenTaskDrawer({ id }: { id: string }) {
         <>
           <Details task={task} lock={lock} />
           <Fields task={task} lock={lock} />
+          {(task.projectId === undefined || task.chat) && <TaskConversation task={task} readOnly={readOnly} atConversation={atConversation} />}
           <History entries={task.history} />
         </>
       )}

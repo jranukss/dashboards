@@ -238,3 +238,15 @@ test('T10.03 ChatPanel sendDisabled disables Send and Enter, with the title (neg
   expect(screen.getByRole('button', { name: 'Send' })).toBeDisabled()
   expect(screen.getByRole('button', { name: 'Send' })).toHaveAttribute('title', 'No can do')
 })
+
+test('T08.02 ChatPanel with typeWhileBusy shows the busy line, keeps the text editable, and neither Enter nor Send sends', async () => {
+  const onSent = vi.fn()
+  render(<Panel busy typeWhileBusy title="Claude" onSent={onSent} />)
+  expect(screen.getByText('Claude is replying…')).toBeInTheDocument()
+  const input = screen.getByRole('textbox', { name: 'Message' })
+  expect(input).toBeEnabled()
+  await userEvent.type(input, 'next{Enter}')
+  expect(onSent).not.toHaveBeenCalled()
+  expect(input).toHaveValue('next')
+  expect(screen.getByRole('button', { name: 'Send' })).toBeDisabled()
+})
