@@ -781,3 +781,60 @@ test.describe('touch', () => {
     await release()
   })
 })
+
+// T06.11 (BUG-062): the centre rule. Released below a card's vertical centre the held card lands below that card, above the centre it lands above.
+/**
+ * Picks `held` up in Pending and carries it to `offset` px from the vertical centre of `target` (positive is below it) in 30 steps,
+ * one straight move with no correction. Waits until the board has stopped moving and the live region has said where the card
+ * is, then returns the pointer's place; the button stays down.
+ */
+async function carryNearCentre(page: Page, held: string, target: Locator, offset: number) {
+  const box = (await target.boundingBox())!
+  const edge = (await page.locator('.cc-board').boundingBox())!
+  // At 1280 px the lane reaches the board's right edge: keep the pointer out of the autoscroll band.
+  const x = Math.min(box.x + box.width / 2, edge.x + edge.width - 96)
+  await pickUp(page, card(lane(page, /^Pending/), held), { x, y: box.y + box.height / 2 + offset }, 30)
+  await scrollSettled(page)
+  await expectStill(target)
+}
+
+const sizes = [{ width: 1400, height: 900 }, { width: 1280, height: 900 }]
+
+for (const size of sizes) {
+  for (const [side, offset, position] of [['below', 8, 3], ['above', -8, 2]] as const) {
+    test(`T06.11 @drag cross-lane drop just ${side} a card's centre lands ${side} it at ${size.width}x${size.height}`, async ({ page }) => {
+      await page.setViewportSize(size)
+      await open(page)
+      const review = lane(page, /^In review/)
+      const want = ['Tidy the README', 'Update the contributor guide', 'Check the footer links']
+      want.splice(position - 1, 0, 'Fix login copy')
+      await carryNearCentre(page, 'Fix login copy', card(review, 'Update the contributor guide'), offset)
+      await page.mouse.up()
+      await expect(liveRegion(page)).toHaveText(`Dropped Fix login copy in In review, position ${position} of 4.`)
+      expect(await titles(review)).toEqual(want)
+      expect((await storeTasks()).get('t-login-copy')!.status).toBe('review')
+      await page.reload()
+      expect(await titles(lane(page, /^In review/))).toEqual(want)
+    })
+  }
+}
+
+for (const [way, held, over, sides] of [
+  ['up', 'Renew the staging certificate', 'Write onboarding checklist', [['below', 8, 2], ['above', -8, 1]]],
+  ['down', 'Fix login copy', 'Renew the staging certificate', [['below', 8, 4], ['above', -8, 3]]],
+] as const) {
+  for (const [side, offset, position] of sides) {
+    test(`T06.11 @drag reorder in one lane follows the same centre rule, ${way}, just ${side} the centre`, async ({ page }) => {
+      await open(page)
+      const pending = lane(page, /^Pending/)
+      const want = (await titles(pending)).filter((t) => t !== held)
+      want.splice(position - 1, 0, held)
+      await carryNearCentre(page, held, card(pending, over), offset)
+      await page.mouse.up()
+      await expect(liveRegion(page)).toHaveText(`Dropped ${held} in Pending, position ${position} of 4.`)
+      expect(await titles(pending)).toEqual(want)
+      await page.reload()
+      expect(await titles(lane(page, /^Pending/))).toEqual(want)
+    })
+  }
+}

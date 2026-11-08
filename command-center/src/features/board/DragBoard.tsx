@@ -319,7 +319,7 @@ export function DragBoard({ scope, columns, onOpenTask, onTaskAction, onMoved, o
     const to = isLaneDropId(over.id) ? laneOfDropId(over.id) : laneOf(d.layout, String(over.id))
     // At most one lane change per frame, so a card can never bounce between two lanes.
     if (from !== to && hopped.current) return
-    const layout = moveInLayout(d.layout, d.id, String(over.id), below)
+    const layout = moveInLayout(d.layout, d.id, String(over.id), below, pointerY.current !== null)
     if (layout === d.layout) return
     if (from !== to) hopped.current = true
     hold({ ...d, layout })
