@@ -7,7 +7,6 @@ Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-review
 ## Next up (dependencies all done)
 Agent tickets, in order:
 - [T07.04](epics/E07-claude-sessions/T07.04-start-in-claude-desktop.md) Start in Claude (desktop app), with launch pending and Try again · drawer chain 2 of 2: start only after T08.02 merges (same drawer and server files); critical path for E07, E09.02, E11, E12.01
-- [T13.06](epics/E13-quality-release/T13.06-disabled-reason-button.md) A disabled button's reason reaches keyboard and screen-reader users (Button, IconButton, Archive project) · T05.08 merged; it touches the Context/project page, so start it after T05.04 merges or rebase onto it
 With Juan:
 - [T09.07](epics/E09-home/T09.07-calendar-busy-day-rerun.md) Calendar call on a workday with timed meetings and join links, Haiku twice · with Juan (T09.06 merged) · gates T09.04 → T09.05 → T13.07 / T13.02
 - [T12.02](epics/E12-settings-hooks/T12.02-hooks-spike.md) Spike: how Claude Code runs our hook on Windows · with Juan · gates T12.03 → T12.04 → T12.05 → T13.02 / T13.04
@@ -37,6 +36,7 @@ At risk:
 - [T13.06](epics/E13-quality-release/T13.06-disabled-reason-button.md) A disabled button's reason reaches keyboard and screen-reader users · branch ticket/T13.06
 
 ## In QA (qa-engineer)
+- [T13.06](epics/E13-quality-release/T13.06-disabled-reason-button.md) A disabled button's reason reaches keyboard and screen-reader users (Button, IconButton, Archive project) · T05.08 merged; it touches the Context/project page, so start it after T05.04 merges or rebase onto it
 
 ## Waiting for Juan
 In review (approve, then the main thread merges `ticket/<id>` into `v1`):
