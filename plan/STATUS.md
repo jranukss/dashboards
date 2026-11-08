@@ -16,7 +16,7 @@ Order in E07 after T07.04 (2026-11-02 ruling, CR05.08-01/02): **T07.05 → T07.0
 Parallel-safe now (separate worktrees, no shared files; each keeps `--grep @drag` green): one ticket from each lane at a time.
 - Lane A, task drawer: T07.04 (in QA) → T07.05 → T07.09 → T07.06 (serial: they edit the drawer and the run server).
 - Lane B, project page: nothing ready (T05.04 and T13.06 done).
-- Lane C, boards: T06.11 (in QA).
+- Lane C, boards: nothing ready (T06.11 merged, BUG-065 open).
 - Lane D, Weekly page: nothing ready.
 - Lane E, hooks: T12.03 now (server/claude/hooks only; no shared files with lanes A to C) → T12.04 (touches linker, follower and status: start it only after T07.04 merges, same follower files as lane A).
 - With Juan, any time he is present: T09.07; T12.04 QA step 8 (a non-auto desktop session asking for a permission) when T12.04 reaches QA.
@@ -28,6 +28,8 @@ At risk:
 - T13.07 (every disabled-with-reason control) waits on several tickets and lands late; T13.02 waits on it.
 
 ## In progress (senior-engineer)
+
+- [T12.03](epics/E12-settings-hooks/T12.03-hooks-installer.md) Hooks installer and remover · branch ticket/T12.03
 - [T07.04](epics/E07-claude-sessions/T07.04-start-in-claude-desktop.md) Start in Claude (desktop app), with launch pending and Try again · QA round 1 failed (focus drops to body after Start in Claude, QA07.04-01/02) · branch ticket/T07.04
 
 
@@ -35,7 +37,6 @@ At risk:
 
 
 ## In QA (qa-engineer)
-- [T06.11](epics/E06-tasks-boards/T06.11-cross-lane-drop-below-centre.md) A cross-lane drop just below a card's centre lands below that card (BUG-062) · branch ticket/T06.11
 
 
 ## Waiting for Juan
@@ -156,7 +157,7 @@ Questions and requests:
 | [T06.08](epics/E06-tasks-boards/T06.08-vertical-autoscroll.md) | Autoscroll while dragging: page scrolls up and down; narrow edge bands (BUG-042) | done | 0 | T06.02 | 2026-11-01 |
 | [T06.09](epics/E06-tasks-boards/T06.09-drag-tests-sync-points.md) | Drag tests wait on the board, not the clock (autoscroll drops) | done | 1 | T06.08 | 2026-11-02 |
 | [T06.10](epics/E06-tasks-boards/T06.10-drawer-flush-pending-due.md) | Task drawer keeps a Due change made just before closing (BUG-050, BUG-051) | done | 0 | T06.04 | 2026-11-02 |
-| [T06.11](epics/E06-tasks-boards/T06.11-cross-lane-drop-below-centre.md) | A cross-lane drop just below a card's centre lands below that card (BUG-062) | in-qa | 1 | T06.08, T06.09 | 2026-11-08 |
+| [T06.11](epics/E06-tasks-boards/T06.11-cross-lane-drop-below-centre.md) | A cross-lane drop just below a card's centre lands below that card (BUG-062) | done | 2 | T06.08, T06.09 | 2026-11-08 |
 
 ## E07 · Claude sessions: start, follow, respond (the core)
 
@@ -222,7 +223,7 @@ Questions and requests:
 | --- | --- | --- | --- | --- | --- |
 | [T12.01](epics/E12-settings-hooks/T12.01-settings-page.md) | Settings page | todo | 0 | T04.01, T01.04, T07.10, T04.03 | 2026-10-19 |
 | [T12.02](epics/E12-settings-hooks/T12.02-hooks-spike.md) | Spike: how Claude Code runs our hook on Windows | done | 1 | T01.06 | 2026-10-19 |
-| [T12.03](epics/E12-settings-hooks/T12.03-hooks-installer.md) | Hooks installer and remover | todo | 0 | T12.02, T02.05 | 2026-11-08 |
+| [T12.03](epics/E12-settings-hooks/T12.03-hooks-installer.md) | Hooks installer and remover | in-progress | 0 | T12.02, T02.05 | 2026-11-08 |
 | [T12.04](epics/E12-settings-hooks/T12.04-hook-script-and-endpoint.md) | Hook script and the hook endpoint | todo | 0 | T12.03, T07.03 | 2026-11-08 |
 | [T12.05](epics/E12-settings-hooks/T12.05-hooks-ui-and-first-run-banner.md) | Hooks in Settings and the first-run banner | todo | 0 | T12.04, T12.01, T09.01, T04.03 | 2026-11-08 |
 | [T12.06](epics/E12-settings-hooks/T12.06-claude-cost-line.md) | Settings: what Command Center's Claude calls cost | todo | 0 | T12.01, T01.08 | 2026-10-19 |

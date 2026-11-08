@@ -38,3 +38,15 @@ test('T06.02 moving within a lane takes the other card place, and onto itself ch
   expect(moveInLayout(layout, 'a', 'c', true).pending).toEqual(['b', 'c', 'a'])
   expect(moveInLayout(layout, 'a', 'a', false)).toBe(layout)
 })
+
+test('T06.11 with a pointer, a card in its own lane goes above or below the card it is over by the centre rule (BUG-062)', () => {
+  const layout = { pending: ['a', 'b', 'c'] }
+  expect(moveInLayout(layout, 'c', 'a', true, true).pending).toEqual(['a', 'c', 'b'])
+  expect(moveInLayout(layout, 'c', 'a', false, true).pending).toEqual(['c', 'a', 'b'])
+  expect(moveInLayout(layout, 'a', 'c', false, true).pending).toEqual(['b', 'a', 'c'])
+  expect(moveInLayout(layout, 'a', 'c', true, true).pending).toEqual(['b', 'c', 'a'])
+  // Already on the chosen side: nothing changes.
+  expect(moveInLayout(layout, 'c', 'b', true, true)).toBe(layout)
+  expect(moveInLayout(layout, 'a', 'b', false, true)).toBe(layout)
+  expect(moveInLayout(layout, 'a', 'a', true, true)).toBe(layout)
+})
