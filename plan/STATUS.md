@@ -9,7 +9,6 @@ Agent tickets, in order:
 - [T08.02](epics/E08-general-conversations/T08.02-general-drawer-chat.md) Drawer chat for general tasks · drawer chain 1 of 2 (T06.05 merged)
 - [T07.04](epics/E07-claude-sessions/T07.04-start-in-claude-desktop.md) Start in Claude (desktop app), with launch pending and Try again · drawer chain 2 of 2 (also cards, Add task dialog, server); critical path for E07, E09.02, E11, E12.01
 - [T06.11](epics/E06-tasks-boards/T06.11-cross-lane-drop-below-centre.md) Cross-lane drop just below a card's centre lands below it (BUG-062, drag: reproduce first) · parallel (only ticket editing DragBoard.tsx)
-- [T09.06](epics/E09-home/T09.06-calendar-spike-token-fix.md) Calendar spike script counts each message once, `--repeat` (BUG-061) · parallel (spike script only); unblocks T09.07
 With Juan:
 - [T05.04](epics/E05-projects/T05.04-native-folder-picker.md) Native Windows folder dialog for Browse · with Juan (after T05.08 merges)
 - [T12.02](epics/E12-settings-hooks/T12.02-hooks-spike.md) Spike: how Claude Code runs our hook on Windows · with Juan · gates T12.03 → T12.04 → T12.05 → T13.02 / T13.04
@@ -37,6 +36,7 @@ At risk:
 - [T08.02](epics/E08-general-conversations/T08.02-general-drawer-chat.md) Drawer chat for general tasks · branch ticket/T08.02
 
 ## In code review (code-reviewer)
+- [T09.06](epics/E09-home/T09.06-calendar-spike-token-fix.md) Calendar spike script counts each message once, `--repeat` (BUG-061) · branch ticket/T09.06
 
 ## In QA (qa-engineer)
 
@@ -191,7 +191,7 @@ Questions and requests:
 | [T09.01](epics/E09-home/T09.01-home-layout-and-counts.md) | Home: header, stat tiles and project cards | done | 0 | T04.01, T02.07, T03.07, T06.01, T05.03 | 2026-11-01 |
 | [T09.02](epics/E09-home/T09.02-waiting-and-working-panels.md) | Home: Waiting for you and Claude is working on | todo | 0 | T09.01, T07.06, T07.08 | 2026-10-19 |
 | [T09.03](epics/E09-home/T09.03-calendar-spike.md) | Spike: the calendar call, its flags, speed and cost | done | 0 | T01.08 | 2026-11-02 |
-| [T09.06](epics/E09-home/T09.06-calendar-spike-token-fix.md) | Calendar spike script counts each streamed message once and can repeat a call (BUG-061) | todo | 0 | T09.03 | 2026-11-02 |
+| [T09.06](epics/E09-home/T09.06-calendar-spike-token-fix.md) | Calendar spike script counts each streamed message once and can repeat a call (BUG-061) | in-code-review | 0 | T09.03 | 2026-11-08 |
 | [T09.07](epics/E09-home/T09.07-calendar-busy-day-rerun.md) | Calendar call on a day with timed meetings and join links, and the repeat-call cache | todo | 0 | T09.06 | 2026-11-02 |
 | [T09.04](epics/E09-home/T09.04-calendar-backend.md) | Calendar backend: cache, refresh and states | todo | 0 | T09.03, T02.06, T09.07 | 2026-11-02 |
 | [T09.05](epics/E09-home/T09.05-agenda-panel.md) | Rest of today: AgendaPanel, next meeting and the sidebar line | todo | 0 | T09.04, T09.01 | 2026-11-02 |
