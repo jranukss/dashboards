@@ -9,7 +9,7 @@
     "SessionStart": [
       {
         "matcher": "",
-        "hooks": [{ "type": "command", "command": "node \"C:\\Users\\fixture\\.pixel-agents\\hooks\\claude-hook.js\"" }]
+        "hooks": [{ "type": "command", "command": "node \"C:\\fixtures\\tools\\.pixel-agents\\hooks\\claude-hook.js\"" }]
       },
       {
         "matcher": "",
@@ -19,7 +19,7 @@
     "Stop": [
       {
         "matcher": "",
-        "hooks": [{ "type": "command", "command": "node \"C:\\Users\\fixture\\.pixel-agents\\hooks\\claude-hook.js\"" }]
+        "hooks": [{ "type": "command", "command": "node \"C:\\fixtures\\tools\\.pixel-agents\\hooks\\claude-hook.js\"" }]
       },
       {
         "matcher": "",
@@ -29,13 +29,13 @@
     "Notification": [
       {
         "matcher": "",
-        "hooks": [{ "type": "command", "command": "node \"C:\\Users\\fixture\\.pixel-agents\\hooks\\claude-hook.js\"" }]
+        "hooks": [{ "type": "command", "command": "node \"C:\\fixtures\\tools\\.pixel-agents\\hooks\\claude-hook.js\"" }]
       }
     ],
     "UserPromptSubmit": [
       {
         "matcher": "",
-        "hooks": [{ "type": "command", "command": "node \"C:\\Users\\fixture\\.pixel-agents\\hooks\\claude-hook.js\"" }]
+        "hooks": [{ "type": "command", "command": "node \"C:\\fixtures\\tools\\.pixel-agents\\hooks\\claude-hook.js\"" }]
       },
       {
         "matcher": "",
