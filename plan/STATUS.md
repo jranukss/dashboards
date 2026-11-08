@@ -1,6 +1,6 @@
 # Status
 
-2026-11-08 · 117 tickets in 13 epics · todo 21 · in-progress 0 · in-code-review 0 · in-qa 2 · in-review 0 · blocked 0 · done 94 · open bugs 2
+2026-11-08 · 117 tickets in 13 epics · todo 21 · in-progress 0 · in-code-review 0 · in-qa 1 · in-review 1 · blocked 0 · done 94 · open bugs 3
 
 Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done. Rules in `README.md`. The ticket files are the source of truth; rebuild this file from their `status:` lines when they disagree. **Only the tech lead edits the header, Next up and Bugs; other roles change only their own ticket's lines** (README, "STATUS.md has one writer for counts").
 
@@ -37,10 +37,10 @@ At risk:
 
 ## In QA (qa-engineer)
 
-- [T12.03](epics/E12-settings-hooks/T12.03-hooks-installer.md) Hooks installer and remover · branch ticket/T12.03
 
 ## Waiting for Juan
 In review (approve, then the main thread merges `ticket/<id>` into `v1`):
+- [T12.03](epics/E12-settings-hooks/T12.03-hooks-installer.md) Hooks installer and remover · QA passed 2026-11-08 · branch ticket/T12.03 · BUG-066 logged
 
 Questions and requests:
 - Open questions: none. TQ-001 to TQ-005 answered (TQ-005 = A, Juan 2026-11-02).
@@ -223,7 +223,7 @@ Questions and requests:
 | --- | --- | --- | --- | --- | --- |
 | [T12.01](epics/E12-settings-hooks/T12.01-settings-page.md) | Settings page | todo | 0 | T04.01, T01.04, T07.10, T04.03 | 2026-10-19 |
 | [T12.02](epics/E12-settings-hooks/T12.02-hooks-spike.md) | Spike: how Claude Code runs our hook on Windows | done | 1 | T01.06 | 2026-10-19 |
-| [T12.03](epics/E12-settings-hooks/T12.03-hooks-installer.md) | Hooks installer and remover | in-qa | 0 | T12.02, T02.05 | 2026-11-08 |
+| [T12.03](epics/E12-settings-hooks/T12.03-hooks-installer.md) | Hooks installer and remover | in-review | 0 | T12.02, T02.05 | 2026-11-08 |
 | [T12.04](epics/E12-settings-hooks/T12.04-hook-script-and-endpoint.md) | Hook script and the hook endpoint | todo | 0 | T12.03, T07.03 | 2026-11-08 |
 | [T12.05](epics/E12-settings-hooks/T12.05-hooks-ui-and-first-run-banner.md) | Hooks in Settings and the first-run banner | todo | 0 | T12.04, T12.01, T09.01, T04.03 | 2026-11-08 |
 | [T12.06](epics/E12-settings-hooks/T12.06-claude-cost-line.md) | Settings: what Command Center's Claude calls cost | todo | 0 | T12.01, T01.08 | 2026-10-19 |

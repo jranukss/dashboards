@@ -608,3 +608,12 @@ Format:
 - Evidence: T06.11 ticket, QA section; scratch script qa.mjs.
 - Suggested severity: minor (load-only, correctable by nudging the card); drag is a hard requirement, so fix before release.
 - Status: open
+
+### BUG-066 · Hooks installer says "isn't valid JSON" for a settings file that is valid JSON of the wrong shape
+- Found on: T12.03 (QA round 1, 2026-11-08; same as code-review note CR12.03-01).
+- Steps: with a Claude home whose settings.json holds `[1,2]`, `{"hooks":"nope"}` or `{"hooks":{"Stop":"x"}}` (all valid JSON), start the fixture server with no `meta.hooks` (`GET /api/machine`, row `hooks`).
+- Expected: a reason that matches the cause, for example "settings file isn't in the shape Claude uses" (copy to come from the flow).
+- Actual: row state `cant-read`, reason "Can't install: settings file isn't valid JSON". The file is untouched (sha256 unchanged), so it is safe, but a user who opens the file sees valid JSON and is misled.
+- Evidence: T12.03 ticket, QA round 1.
+- Suggested severity: minor.
+- Status: open
