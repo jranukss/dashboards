@@ -42,7 +42,6 @@ At risk:
 
 ## Waiting for Juan
 In review (approve, then the main thread merges `ticket/<id>` into `v1`):
-- [T09.06](epics/E09-home/T09.06-calendar-spike-token-fix.md) Calendar spike script counts each message once, `--repeat` (BUG-061) · QA passed 2026-11-08 · branch ticket/T09.06
 
 Questions and requests:
 - Open questions: none. TQ-001 to TQ-005 answered (TQ-005 = A, Juan 2026-11-02).
@@ -192,7 +191,7 @@ Questions and requests:
 | [T09.01](epics/E09-home/T09.01-home-layout-and-counts.md) | Home: header, stat tiles and project cards | done | 0 | T04.01, T02.07, T03.07, T06.01, T05.03 | 2026-11-01 |
 | [T09.02](epics/E09-home/T09.02-waiting-and-working-panels.md) | Home: Waiting for you and Claude is working on | todo | 0 | T09.01, T07.06, T07.08 | 2026-10-19 |
 | [T09.03](epics/E09-home/T09.03-calendar-spike.md) | Spike: the calendar call, its flags, speed and cost | done | 0 | T01.08 | 2026-11-02 |
-| [T09.06](epics/E09-home/T09.06-calendar-spike-token-fix.md) | Calendar spike script counts each streamed message once and can repeat a call (BUG-061) | in-review | 0 | T09.03 | 2026-11-08 |
+| [T09.06](epics/E09-home/T09.06-calendar-spike-token-fix.md) | Calendar spike script counts each streamed message once and can repeat a call (BUG-061) | done | 0 | T09.03 | 2026-11-08 |
 | [T09.07](epics/E09-home/T09.07-calendar-busy-day-rerun.md) | Calendar call on a day with timed meetings and join links, and the repeat-call cache | todo | 0 | T09.06 | 2026-11-02 |
 | [T09.04](epics/E09-home/T09.04-calendar-backend.md) | Calendar backend: cache, refresh and states | todo | 0 | T09.03, T02.06, T09.07 | 2026-11-02 |
 | [T09.05](epics/E09-home/T09.05-agenda-panel.md) | Rest of today: AgendaPanel, next meeting and the sidebar line | todo | 0 | T09.04, T09.01 | 2026-11-02 |
