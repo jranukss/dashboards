@@ -142,3 +142,40 @@ test('T10.03 focus never falls to body after Undo or Try again by keyboard', asy
   await expect(composer(page)).toBeEnabled()
   expect(await page.evaluate(() => document.activeElement?.tagName)).not.toBe('BODY')
 })
+
+const FILE_TWO = `Globex and Initech news #reply:${JSON.stringify({ reply: 'Filed both.', add: [{ client: 'Globex', text: 'Kickoff moved to Monday.' }, { client: 'Initech', text: 'Budget approved.' }], newClients: [] })}`
+
+test('T10.08 Undo waits while unreachable', async ({ page }) => {
+  await open(page)
+  await composer(page).fill(FILE_TWO)
+  await composer(page).press('Enter')
+  const undos = page.getByRole('button', { name: /^Undo: / })
+  await expect(undos).toHaveCount(2)
+  await expect(undos.first()).toBeEnabled()
+
+  const undoRequests: string[] = []
+  page.on('request', (r) => r.url().includes('/api/notebook/undo-filed') && undoRequests.push(r.url()))
+  const port = Number(new URL(run.url).port)
+  await run.stop()
+  for (const undo of await undos.all()) {
+    await expect(undo).toBeDisabled({ timeout: 30_000 })
+    await expect(undo).toHaveAttribute('title', "Can't save: Command Center's server isn't reachable.")
+    await undo.click({ force: true })
+  }
+  expect(undoRequests).toEqual([])
+  await expect(page.getByText('Undone.')).toHaveCount(0)
+  await expect(globex(page).getByText('Kickoff moved to Monday.')).toBeVisible()
+
+  // The server comes back (a fresh store: the earlier receipts are gone), a new reply files a note, and its Undo works.
+  run = await startFixtureServer('default', port)
+  await expect(page.getByRole('alert')).toHaveCount(0, { timeout: 30_000 })
+  await expect(composer(page)).toBeEnabled({ timeout: 30_000 })
+  await composer(page).fill(FILE_GLOBEX)
+  await composer(page).press('Enter')
+  const undo = page.getByRole('button', { name: 'Undo: Kickoff moved to Monday.' })
+  await expect(undo).toBeEnabled()
+  await expect(undo).not.toHaveAttribute('title')
+  await undo.click()
+  await expect(page.getByText('Undone.')).toBeVisible()
+  await expect(globex(page).getByText('Kickoff moved to Monday.')).toHaveCount(0)
+})

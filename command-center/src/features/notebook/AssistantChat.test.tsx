@@ -148,3 +148,31 @@ it('T10.03 a retry that fails again re-enables the composer even if the in-betwe
   await waitFor(() => expect(screen.getByRole('textbox', { name: 'Message' })).toBeEnabled())
   expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
 })
+
+it('T10.08 receipt Undo is disabled with the reason while the server is unreachable', async () => {
+  const chat = {
+    cycle: DUE,
+    sessionId: 's',
+    messages: [{ from: 'assistant' as const, text: 'Filed them.', at: 2, filed: ['e1', 'e2'] }],
+  }
+  const two = { ...book(chat), entries: [...book(chat).entries, { id: 'e2', clientId: 'g', text: 'Budget is approved.', raw: 'y', at: 2, cycle: DUE }] }
+  const user = userEvent.setup()
+  canSave = false
+  const { rerender } = render(<AssistantChat notebook={two} due={DUE} />)
+  const undos = screen.getAllByRole('button', { name: /^Undo:/ })
+  expect(undos).toHaveLength(2)
+  for (const undo of undos) {
+    expect(undo).toBeDisabled()
+    expect(undo).toHaveAttribute('title', CANNOT_SAVE_REASON)
+    await user.click(undo)
+  }
+  expect(calls).toEqual([])
+  expect(toastStore.getState().current).toBeNull()
+
+  canSave = true
+  rerender(<AssistantChat notebook={two} due={DUE} />)
+  expect(screen.getAllByRole('button', { name: /^Undo:/ })[0]).toBeEnabled()
+  expect(screen.getAllByRole('button', { name: /^Undo:/ })[0]).not.toHaveAttribute('title')
+  await user.click(screen.getByRole('button', { name: 'Undo: Kickoff is Monday.' }))
+  expect(calls).toEqual([{ url: '/api/notebook/undo-filed', body: { entryId: 'e1' } }])
+})
