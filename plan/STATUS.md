@@ -1,6 +1,6 @@
 # Status
 
-2026-11-08 · 117 tickets in 13 epics · todo 21 · in-progress 1 · in-code-review 0 · in-qa 1 · in-review 1 · blocked 0 · done 94 · open bugs 3
+2026-11-08 · 117 tickets in 13 epics · todo 21 · in-progress 0 · in-code-review 1 · in-qa 1 · in-review 1 · blocked 0 · done 94 · open bugs 3
 
 Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done. Rules in `README.md`. The ticket files are the source of truth; rebuild this file from their `status:` lines when they disagree. **Only the tech lead edits the header, Next up and Bugs; other roles change only their own ticket's lines** (README, "STATUS.md has one writer for counts").
 
@@ -28,11 +28,11 @@ At risk:
 - T13.07 (every disabled-with-reason control) waits on several tickets and lands late; T13.02 waits on it.
 
 ## In progress (senior-engineer)
-- [BUG-067](epics/E06-tasks-boards/BUG-067-drawer-move-menu-after-drag-flake.md) The Move menu does not open after a drag in the full e2e order · ticket/BUG-067
 
 
 
 ## In code review (code-reviewer)
+- [BUG-067](epics/E06-tasks-boards/BUG-067-drawer-move-menu-after-drag-flake.md) The Move menu does not open after a drag in the full e2e order · test race fixed on ticket/BUG-067 (209383e)
 
 
 
@@ -158,7 +158,7 @@ Questions and requests:
 | [T06.09](epics/E06-tasks-boards/T06.09-drag-tests-sync-points.md) | Drag tests wait on the board, not the clock (autoscroll drops) | done | 1 | T06.08 | 2026-11-02 |
 | [T06.10](epics/E06-tasks-boards/T06.10-drawer-flush-pending-due.md) | Task drawer keeps a Due change made just before closing (BUG-050, BUG-051) | done | 0 | T06.04 | 2026-11-02 |
 | [T06.11](epics/E06-tasks-boards/T06.11-cross-lane-drop-below-centre.md) | A cross-lane drop just below a card's centre lands below that card (BUG-062) | done | 2 | T06.08, T06.09 | 2026-11-08 |
-| [BUG-067](epics/E06-tasks-boards/BUG-067-drawer-move-menu-after-drag-flake.md) | The Move menu does not open after a drag in the full e2e order (BUG-067) | in-progress | 0 | T06.11 | 2026-11-08 |
+| [BUG-067](epics/E06-tasks-boards/BUG-067-drawer-move-menu-after-drag-flake.md) | The Move menu does not open after a drag in the full e2e order (BUG-067) | in-code-review | 0 | T06.11 | 2026-11-08 |
 
 ## E07 · Claude sessions: start, follow, respond (the core)
 

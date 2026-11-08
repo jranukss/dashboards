@@ -623,6 +623,7 @@ Format:
 - Steps: `CC_E2E_WORKERS=2 npm run verify` in a checkout of v1; the spec passes 8 of 8 when run alone.
 - Expected: after the drag, clicking "Move Fix login copy" opens the menu.
 - Actual: `tests/e2e/drawer.spec.ts:235` times out at 10 s on `getByRole('menu')` toBeVisible, at the same position in both full runs.
-- Evidence: ticket BUG-067.
-- Suggested severity: major until disproved (drag is a hard requirement; a Move menu that fails to open after a drag would be a product bug).
-- Status: in progress on ticket/BUG-067
+- Evidence: ticket BUG-067 (Evidence section).
+- Root cause: test race, not a product bug. dnd-kit swallows clicks for 50 ms after a drag ends; the test clicked 38 ms after mouse-up on a fast run.
+- Suggested severity: major until disproved (drag is a hard requirement); disproved, the product is fine.
+- Status: fixed on ticket/BUG-067 at 209383e (test change); closes when the branch merges
