@@ -89,3 +89,42 @@ test('T03.02 an aria-label that starts with the visible label is kept', () => {
   render(<Button aria-label="Respond: Fix login">Respond</Button>)
   expect(screen.getByRole('button')).toHaveAccessibleName('Respond: Fix login')
 })
+
+test('T13.06 disabledReason keeps the button focusable and describes the reason', async () => {
+  const { container } = render(<Button aria-describedby="hint" disabledReason="Save first.">Archive project</Button>)
+  const button = screen.getByRole('button', { name: 'Archive project' })
+  expect(button).toHaveAttribute('aria-disabled', 'true')
+  expect(button).not.toHaveAttribute('disabled')
+  expect(button).toHaveAttribute('title', 'Save first.')
+  expect(button).toHaveAccessibleDescription('Save first.')
+  expect(button.getAttribute('aria-describedby')).toMatch(/^hint /)
+  await userEvent.tab()
+  expect(button).toHaveFocus()
+  expect(await axe(container)).toHaveNoViolations()
+})
+
+test('T13.06 an empty disabledReason leaves the button as it was (negative)', () => {
+  render(<Button disabledReason="">Add task</Button>)
+  const button = screen.getByRole('button', { name: 'Add task' })
+  expect(button).not.toHaveAttribute('aria-disabled')
+  expect(button).not.toHaveAttribute('aria-describedby')
+  expect(button).not.toHaveAttribute('title')
+})
+
+test('T13.06 disabledReason ignores click, Enter, Space and form submit (negative)', async () => {
+  const onClick = vi.fn()
+  const onSubmit = vi.fn((e: { preventDefault: () => void }) => e.preventDefault())
+  render(
+    <form onSubmit={onSubmit}>
+      <input aria-label="Name" />
+      <Button type="submit" disabledReason="Save first." onClick={onClick}>Create</Button>
+    </form>,
+  )
+  await userEvent.click(screen.getByRole('button', { name: 'Create' }))
+  screen.getByRole('button', { name: 'Create' }).focus()
+  await userEvent.keyboard('{Enter}')
+  await userEvent.keyboard(' ')
+  await userEvent.type(screen.getByRole('textbox', { name: 'Name' }), '{Enter}')
+  expect(onClick).not.toHaveBeenCalled()
+  expect(onSubmit).not.toHaveBeenCalled()
+})

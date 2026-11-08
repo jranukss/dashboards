@@ -14,7 +14,7 @@ export function DeleteProjectButton({ project, unsaved }: { project: Project; un
   const [open, setOpen] = useState(false)
   return (
     <>
-      <Button variant="danger" icon="trash" disabled={!canSave || unsaved} title={!canSave ? CANNOT_SAVE_REASON : unsaved ? UNSAVED_REASON : undefined} onClick={() => setOpen(true)}>Delete project</Button>
+      <Button variant="danger" icon="trash" disabledReason={!canSave ? CANNOT_SAVE_REASON : unsaved ? UNSAVED_REASON : undefined} onClick={() => setOpen(true)}>Delete project</Button>
       {open && <DeleteProjectDialog project={project} onClose={() => setOpen(false)} />}
     </>
   )

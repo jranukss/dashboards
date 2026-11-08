@@ -53,8 +53,14 @@ describe('T05.07 saving controls', () => {
     const view = render(page())
     for (const name of ['Archive project', 'Unarchive project']) {
       const button = screen.getByRole('button', { name })
-      expect(button).toBeDisabled()
       expect(button).toHaveAttribute('title', CANNOT_SAVE_REASON)
+      if (name === 'Archive project') {
+        expect(button).toHaveAttribute('aria-disabled', 'true')
+        expect(button).toHaveAccessibleDescription(CANNOT_SAVE_REASON)
+        button.focus()
+        expect(button).toHaveFocus()
+        await user.keyboard('{Enter}')
+      } else expect(button).toBeDisabled()
       await user.click(button)
     }
     expect(screen.queryByRole('dialog')).toBeNull()

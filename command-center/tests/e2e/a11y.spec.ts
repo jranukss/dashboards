@@ -136,6 +136,19 @@ test.describe('project board', () => {
     }
   }
 
+  // T13.06: a dirty editor leaves Archive and Delete project focusable and described.
+  for (const colorScheme of ['light', 'dark'] as const) {
+    test(`T13.06 a11y /projects/p-dashboards/context with a dirty editor in ${colorScheme} has no axe violations`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme })
+      await page.goto(`${run.url}/projects/p-dashboards/context`)
+      await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme)
+      await page.getByRole('textbox', { name: 'CLAUDE.md' }).fill('# Edited, not saved')
+      await expect(page.getByRole('button', { name: 'Delete project' })).toHaveAttribute('aria-disabled', 'true')
+      const results = await new AxeBuilder({ page }).analyze()
+      expect(results.violations).toEqual([])
+    })
+  }
+
   // The Context tab's Change folder form open, with a refusal showing under it.
   for (const colorScheme of ['light', 'dark'] as const) {
     test(`T05.06 a11y /projects/p-playground/context with the Change folder form open in ${colorScheme} has no axe violations`, async ({ page }) => {
