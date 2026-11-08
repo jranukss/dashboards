@@ -95,7 +95,8 @@ test('T06.06 no Start in Claude, and no Waiting or In review lanes', async ({ pa
   await expect(page.getByRole('button', { name: /Start in Claude/ })).toHaveCount(0)
   await expect(page.getByRole('region', { name: /^(Waiting for you|In review)/ })).toHaveCount(0)
   await expect(page.locator('.cc-task__project')).toHaveCount(0)
-  await expect(page.locator('.cc-task__actions')).toHaveCount(0)
+  // Only a task with a conversation has an action (T08.02): Steven's Open conversation.
+  await expect(page.locator('.cc-task__actions')).toHaveCount(1)
 })
 
 test('T06.06 the Pending Add row is named Add task to General tasks and reads Add task', async ({ page }) => {
@@ -110,11 +111,12 @@ test('T06.06 the Pending Add row is named Add task to General tasks and reads Ad
   await expect(page.locator('.cc-board').getByRole('button', { name: /^Add task/ })).toHaveCount(1)
 })
 
-test('T06.06 a general task with a conversation shows no Claude tag and no Open conversation yet', async ({ page }) => {
+test('T06.06 a general task with a conversation shows the Claude tag and Open conversation (T08.02), and one without shows neither', async ({ page }) => {
   await open('default', page)
   const steven = card(lane(page, /^In progress/), 'Help Steven understand the Agent SDK')
   await expect(steven).toBeVisible()
-  await expect(steven.getByText('Claude', { exact: true })).toHaveCount(0)
-  await expect(page.getByRole('button', { name: /Open conversation/ })).toHaveCount(0)
+  await expect(steven.getByText('Claude', { exact: true })).toBeVisible()
+  await expect(steven.getByRole('button', { name: 'Open conversation' })).toBeVisible()
+  await expect(page.getByRole('button', { name: /Open conversation/ })).toHaveCount(1)
   await expect(page.getByRole('alert')).toHaveCount(0)
 })
