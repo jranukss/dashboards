@@ -18,7 +18,7 @@ Order in E07 after T07.04 (2026-11-02 ruling, CR05.08-01/02): **T07.05 → T07.0
 Parallel-safe now (separate worktrees, no shared files; each keeps `--grep @drag` green): one ticket from each lane at a time.
 - Lane A, task drawer: T08.02 (QA passed, awaiting merge) → T07.04 → T07.05 → T07.09 (serial: they edit the drawer and the run server).
 - Lane B, project page: T05.04 (in QA) → T13.06 (Button, IconButton, Archive and Delete project).
-- Lane C, boards: T06.11 (in progress, code review round 1 requested changes: an in-lane drop still intermittently lands one slot above; unblocked 2026-11-08 by the AC 5 ruling; DragBoard.tsx, placement.ts and drag.spec.ts only).
+- Lane C, boards: T06.11 (in QA, code review round 2 passed 2026-11-08).
 - Lane D, Weekly page: nothing ready (T10.08 and T10.09 merged).
 - With Juan, any time he is present: T09.07, T12.02, the T05.04 hand check.
 
@@ -155,7 +155,7 @@ Questions and requests:
 | [T06.08](epics/E06-tasks-boards/T06.08-vertical-autoscroll.md) | Autoscroll while dragging: page scrolls up and down; narrow edge bands (BUG-042) | done | 0 | T06.02 | 2026-11-01 |
 | [T06.09](epics/E06-tasks-boards/T06.09-drag-tests-sync-points.md) | Drag tests wait on the board, not the clock (autoscroll drops) | done | 1 | T06.08 | 2026-11-02 |
 | [T06.10](epics/E06-tasks-boards/T06.10-drawer-flush-pending-due.md) | Task drawer keeps a Due change made just before closing (BUG-050, BUG-051) | done | 0 | T06.04 | 2026-11-02 |
-| [T06.11](epics/E06-tasks-boards/T06.11-cross-lane-drop-below-centre.md) | A cross-lane drop just below a card's centre lands below that card (BUG-062) | in-code-review | 1 | T06.08, T06.09 | 2026-11-08 |
+| [T06.11](epics/E06-tasks-boards/T06.11-cross-lane-drop-below-centre.md) | A cross-lane drop just below a card's centre lands below that card (BUG-062) | in-qa | 1 | T06.08, T06.09 | 2026-11-08 |
 
 ## E07 · Claude sessions: start, follow, respond (the core)
 
