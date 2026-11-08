@@ -9,12 +9,12 @@ Agent tickets, in order:
 - [T12.03](epics/E12-settings-hooks/T12.03-hooks-installer.md) Hooks installer and remover · ready (T12.02 done 2026-11-08); updated with the spike's findings (Git Bash quoting, AC 7) · gates T12.04 → T12.05 → T13.02 / T13.04
 With Juan:
 - [T09.07](epics/E09-home/T09.07-calendar-busy-day-rerun.md) Calendar call on a workday with timed meetings and join links, Haiku twice · with Juan (T09.06 merged) · gates T09.04 → T09.05 → T13.07 / T13.02
-Waiting only on a ticket in the pipeline: T07.05 and T11.02 (need T07.04, in QA).
+Waiting only on a ticket in the pipeline: T07.05 and T11.02 (need T07.04, in review).
 
 Order in E07 after T07.04 (2026-11-02 ruling, CR05.08-01/02): **T07.05 → T07.09 → T07.06**. T07.05 also kills live background runs on archive and delete (its AC 8), so the Archive and Delete dialogs' "N background runs stop" is true in every merged build.
 
 Parallel-safe now (separate worktrees, no shared files; each keeps `--grep @drag` green): one ticket from each lane at a time.
-- Lane A, task drawer: T07.04 (in QA, round 2) → T07.05 → T07.09 → T07.06 (serial: they edit the drawer and the run server).
+- Lane A, task drawer: T07.04 (QA passed, in review) → T07.05 → T07.09 → T07.06 (serial: they edit the drawer and the run server).
 - Lane B, project page: nothing ready (T05.04 and T13.06 done).
 - Lane C, boards: nothing ready (T06.11 merged, BUG-065 open).
 - Lane D, Weekly page: nothing ready.
@@ -30,7 +30,6 @@ At risk:
 ## In progress (senior-engineer)
 
 - [T12.03](epics/E12-settings-hooks/T12.03-hooks-installer.md) Hooks installer and remover · branch ticket/T12.03
-- [T07.04](epics/E07-claude-sessions/T07.04-start-in-claude-desktop.md) Start in Claude (desktop app), with launch pending and Try again · in QA round 2 (code review passed; focus and long-link fixes) · branch ticket/T07.04
 
 
 ## In code review (code-reviewer)
@@ -41,6 +40,7 @@ At risk:
 
 ## Waiting for Juan
 In review (approve, then the main thread merges `ticket/<id>` into `v1`):
+- [T07.04](epics/E07-claude-sessions/T07.04-start-in-claude-desktop.md) Start in Claude (desktop app) · QA passed round 2 (focus and long-link fixes verified; no blocking or new bugs) · branch ticket/T07.04
 
 Questions and requests:
 - Open questions: none. TQ-001 to TQ-005 answered (TQ-005 = A, Juan 2026-11-02).
@@ -166,7 +166,7 @@ Questions and requests:
 | [T07.01](epics/E07-claude-sessions/T07.01-transcript-and-status.md) | Read transcripts and map them to a status | done | 2 | T01.07, T02.01 | 2026-10-21 |
 | [T07.02](epics/E07-claude-sessions/T07.02-desktop-records-and-linker.md) | Desktop session records, the live registry and session linking | done | 0 | T07.01 | 2026-10-25 |
 | [T07.03](epics/E07-claude-sessions/T07.03-session-follower.md) | The follower: keep every linked task in step with Claude | done | 0 | T07.02, T02.06, T01.10 | 2026-10-26 |
-| [T07.04](epics/E07-claude-sessions/T07.04-start-in-claude-desktop.md) | Start in Claude (desktop app), with launch pending and Try again | in-qa | 1 | T07.03, T06.04, T01.06, T04.03 | 2026-11-08 |
+| [T07.04](epics/E07-claude-sessions/T07.04-start-in-claude-desktop.md) | Start in Claude (desktop app), with launch pending and Try again | in-review | 1 | T07.03, T06.04, T01.06, T04.03 | 2026-11-08 |
 | [T07.05](epics/E07-claude-sessions/T07.05-more-options-and-background.md) | More options dialog, background runs and Stop | todo | 0 | T07.04, T04.03 | 2026-11-02 |
 | [T07.06](epics/E07-claude-sessions/T07.06-respond-and-open.md) | Respond, the reply box and Open in Claude | todo | 0 | T07.05, T04.03 | 2026-10-26 |
 | [T07.07](epics/E07-claude-sessions/T07.07-drawer-conversation-and-live-banner.md) | Drawer: the conversation, the live banner and session details | todo | 0 | T07.06, T04.03 | 2026-10-19 |

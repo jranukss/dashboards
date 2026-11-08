@@ -597,7 +597,7 @@ Format:
 - Actual: `server/host/opener.ts` says it never throws, but `spawn` throws synchronously inside the promise, so `open()` rejects and the router answers 500 `{error:"spawn ENAMETOOLONG"}`; the card line reads "Couldn't start: spawn ENAMETOOLONG" and the toast "spawn ENAMETOOLONG" with no "Couldn't start Claude:" prefix. The task stays Pending and nothing is lost.
 - Evidence: test-results/qa/T07.04/cr0701-500-light.png (the 500 faked in the page; the throw reproduced with a stand-in executable) in the T07.04 worktree.
 - Suggested severity: minor.
-- Status: open
+- Status: fixed on ticket/T07.04 at c5f5e01 (verified QA round 2, 2026-11-08); closes when the branch merges
 
 ### BUG-065 · Drag: under heavy machine load an in-lane drop can still land one slot above the pointer
 - Found on: T06.11 (QA round 2, 2026-11-08; Juan accepted the ticket with this known gap).
