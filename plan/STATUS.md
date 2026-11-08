@@ -33,10 +33,10 @@ At risk:
 - T05.08 gained AC 7 mid-flight (Juan's Change folder decision): the engineer was not reachable from the tech lead; the main thread must tell it.
 
 ## In progress (senior-engineer)
-- [T05.04](epics/E05-projects/T05.04-native-folder-picker.md) Native Windows folder dialog for Browse · branch ticket/T05.04
 - [T08.02](epics/E08-general-conversations/T08.02-general-drawer-chat.md) Drawer chat for general tasks · branch ticket/T08.02
 
 ## In code review (code-reviewer)
+- [T05.04](epics/E05-projects/T05.04-native-folder-picker.md) Native Windows folder dialog for Browse · branch ticket/T05.04
 - [T09.06](epics/E09-home/T09.06-calendar-spike-token-fix.md) Calendar spike script counts each message once, `--repeat` (BUG-061) · branch ticket/T09.06
 
 ## In QA (qa-engineer)
