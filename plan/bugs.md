@@ -580,3 +580,12 @@ Format:
 - Suggested severity: major until disproved (drag is a hard requirement).
 - Status: ticketed
 - Triage (tech lead, 2026-11-02): the centre rule is intended (code and R-TASK-5(a)); landing above it is a bug. Ticket T06.11: reproduce first with a real-mouse `@drag` test repeated 10 times at two sizes and under load, fix in DragBoard if it fails, close as not reproduced if it does not.
+
+### BUG-063 · Drawer chat: caption "Claude desktop imports a copy of this conversation." is missing beside Open a copy in Claude
+- Found on: T08.02 (QA round 1, also CR08.02-01).
+- Steps: open /general?task=t-kevin on fixture data, send one message, look at the buttons under the Claude panel.
+- Expected: CR-003 (product/screens/task-drawer.md line 27) puts the caption "Claude desktop imports a copy of this conversation." next to Open a copy in Claude.
+- Actual: the button shows with no caption (src/features/drawer/TaskConversation.tsx).
+- Evidence: test-results/qa/T08.02/07a-replying-light.png in the T08.02 worktree.
+- Suggested severity: minor.
+- Status: open
