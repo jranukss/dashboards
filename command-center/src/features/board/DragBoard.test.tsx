@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, expect, test, vi } from 'vitest'
 import type { BoardLane } from '../../ds/organisms/Board'
 import { CANNOT_SAVE_REASON } from '../../data/useCanSave.ts'
@@ -68,4 +69,30 @@ test('T06.03 saving controls are disabled with the reason while the server is un
   expect(screen.getByRole('menuitem', { name: 'Done' })).toBeEnabled()
   // The first card is still at the top of its lane: only the items that would move it are off.
   expect(screen.getByRole('menuitem', { name: 'Move to top' })).toBeDisabled()
+})
+
+test('T07.04 saving controls are disabled with the reason while the server is unreachable: Start in Claude and Try again on a card', async () => {
+  const tasks = (action: 'start' | 'retry' | 'open') => columns.map((lane) => (lane.status === 'pending' ? { ...lane, tasks: [{ id: 't1', title: 'Write', action }] } : lane))
+  const act = vi.fn()
+  canSave.value = false
+  const { rerender } = render(<DragBoard scope={{ projectId: 'p' }} columns={tasks('start')} onTaskAction={act} />)
+  const start = screen.getByRole('button', { name: 'Start in Claude: Write' })
+  expect(start).toBeDisabled()
+  expect(start).toHaveAttribute('title', CANNOT_SAVE_REASON)
+  await userEvent.click(start)
+  rerender(<DragBoard scope={{ projectId: 'p' }} columns={tasks('retry')} onTaskAction={act} />)
+  expect(screen.getByRole('button', { name: 'Try again: Write' })).toBeDisabled()
+  expect(screen.getByRole('button', { name: 'Try again: Write' })).toHaveAttribute('title', CANNOT_SAVE_REASON)
+  expect(act).not.toHaveBeenCalled()
+
+  // Open conversation saves nothing, so it stays on; the server is back and Try again works without a reload.
+  rerender(<DragBoard scope={{ projectId: 'p' }} columns={tasks('open')} onTaskAction={act} />)
+  expect(screen.getByRole('button', { name: 'Open conversation: Write' })).toBeEnabled()
+  canSave.value = true
+  rerender(<DragBoard scope={{ projectId: 'p' }} columns={tasks('retry')} onTaskAction={act} />)
+  const retry = screen.getByRole('button', { name: 'Try again: Write' })
+  expect(retry).toBeEnabled()
+  expect(retry).not.toHaveAttribute('title')
+  fireEvent.click(retry)
+  expect(act).toHaveBeenCalledWith(expect.objectContaining({ id: 't1', action: 'retry' }))
 })

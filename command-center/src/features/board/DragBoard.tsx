@@ -109,6 +109,17 @@ function SortableCard({ task, status, readOnly, canSave, moveMenu, refocus, onOp
     grip.title = canSave ? gripTitles.get(grip)! : CANNOT_SAVE_REASON
     if (draggable) grip.setAttribute('aria-describedby', attributes['aria-describedby'])
     else grip.removeAttribute('aria-describedby')
+
+    // Start in Claude and Try again save to the task: while the server is unreachable they are disabled with the reason (CR04.03-01). The card has no props for it.
+    const action = node.current?.querySelector<HTMLButtonElement>('.cc-task__actions button')
+    if (!action) return
+    if (!canSave && (task.action === 'start' || task.action === 'retry')) {
+      action.disabled = true
+      action.title = CANNOT_SAVE_REASON
+    } else if (action.title === CANNOT_SAVE_REASON) {
+      action.disabled = false
+      action.removeAttribute('title')
+    }
   })
 
   useEffect(() => {

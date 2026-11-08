@@ -27,6 +27,8 @@
  * - POST /api/conversations/:taskId/send  a message in a general task's conversation; 202, the reply comes as `replied` (server/routes/conversations.ts, T08.01)
  * - GET  /api/conversations/:taskId  the conversation rebuilt from its transcript, `{messages, transcriptMissing}`
  * - POST /api/conversations/:taskId/open  continue it in a terminal or open a copy in the Claude desktop app (T08.02)
+ * - POST /api/claude/start  open a task in the Claude desktop app, `{taskId, mode: 'desktop', prompt?}` → `{cut}` (server/routes/claude.ts, T07.04)
+ * - POST /api/claude/retry  open the link again for a launch still pending, `{taskId}`
  * - POST /api/notebook/send       a message to the Weekly sync Assistant; 202, the notes and the reply arrive as store changes (server/routes/notebook.ts, T10.02)
  * - POST /api/notebook/undo-filed  take a filed note back out, `{entryId}`
  *
@@ -44,6 +46,8 @@ import { sweepPromptFiles } from './claude/cli.ts'
 import { createConversations } from './claude/conversation.ts'
 import type { Conversations } from './claude/conversation.ts'
 import { createFollower } from './claude/follower.ts'
+import { createStarter } from './claude/start.ts'
+import type { Starter } from './claude/start.ts'
 import type { Follower } from './claude/follower.ts'
 import type { LiveMap } from './claude/live.ts'
 import { parseCommand, MAX_TEXT_CHARS } from './command/parse.ts'
@@ -59,6 +63,7 @@ import { createImporter } from './projects/import.ts'
 import type { Classify } from './projects/import.ts'
 import { appFolders } from './host/folders.ts'
 import { openConversation } from './claude/conversationOpen.ts'
+import { claudeRoutes } from './routes/claude.ts'
 import { conversationRoutes } from './routes/conversations.ts'
 import { notebookRoutes } from './routes/notebook.ts'
 import { folderRoutes } from './routes/folders.ts'
@@ -572,6 +577,8 @@ export function createApp(config: AppConfig): App {
     createAssistant({ store, home: claudeHome(host).path, cwd: path.join(dataDir, 'notebooks', 'weekly-sync'), claude: () => ({ bin: claudeBin(hostEnv(config.env)).path, dataDir, env: childEnv(config.env) }) }),
   )
   assisting.catch(() => {}) // `opened` reported why; the routes answer 500 from it
+  const starting: Promise<Starter> = opened.then((store) => createStarter({ store, host }))
+  starting.catch(() => {}) // `opened` reported why; the routes answer 500 from it
   const machine = createMachine(dataDir, host)
 
   const routes: Route[] = [
@@ -626,6 +633,8 @@ export function createApp(config: AppConfig): App {
     ...conversationRoutes(talking, async (taskId, as) =>
       openConversation({ store: await opened, home: claudeHome(host).path, cwd: conversations, bin: () => claudeBin(hostEnv(config.env)).path, host }, taskId, as),
     ),
+
+    ...claudeRoutes(starting),
 
     ...notebookRoutes(assisting),
 

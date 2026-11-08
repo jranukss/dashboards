@@ -36,7 +36,15 @@ export async function open(target: string, options: OpenOptions = {}): Promise<O
   }
   const [exe, args] = command(target, host, options.opener)
   return new Promise((resolve) => {
-    const child = spawn(exe, args, { detached: true, stdio: 'ignore', windowsHide: true, env: childEnv(host.env) })
+    let child
+    try {
+      child = spawn(exe, args, { detached: true, stdio: 'ignore', windowsHide: true, env: childEnv(host.env) })
+    } catch (error) {
+      // Some failures throw instead of raising `error`: a link past the command-line limit is ENAMETOOLONG.
+      const code = (error as NodeJS.ErrnoException).code
+      resolve({ ok: false, reason: `Couldn't open it: ${code === 'ENAMETOOLONG' ? 'the task is too long for Claude desktop to open. Shorten its details' : (error as Error).message}` })
+      return
+    }
     child.once('error', (error) => resolve({ ok: false, reason: `Couldn't open it: ${(error as NodeJS.ErrnoException).code === 'ENOENT' ? `${path.basename(exe)} was not found` : error.message}` }))
     child.once('spawn', () => {
       child.unref()
