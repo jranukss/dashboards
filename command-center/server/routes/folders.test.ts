@@ -10,6 +10,9 @@ import { makeSandbox, removeSandbox, tempFolder } from '../../tests/fixtures/san
 import { createApp } from '../app.ts'
 import type { App } from '../app.ts'
 import { isWithin, sameFolder } from '../host/folders.ts'
+import type { PickResult } from '../host/folderPicker.ts'
+import { createRouter } from '../http/router.ts'
+import { folderRoutes } from './folders.ts'
 import type { Classify } from '../projects/import.ts'
 import { fileBackend } from '../store/backend.ts'
 import { openStore } from '../store/store.ts'
@@ -122,10 +125,8 @@ describe('POST /api/folders/check: CLAUDE.md', () => {
 })
 
 describe('POST /api/folders/pick', () => {
-  it('T05.03 folders/pick answers 501 when nothing is set, 500 for error, cancelled for cancel and the path otherwise (AC 5)', async () => {
+  it('T05.03 folders/pick answers 500 for error, cancelled for cancel and the path otherwise (AC 5)', async () => {
     for (const [value, expected] of [
-      [undefined, { status: 501, body: { error: "The folder picker isn't available yet." } }],
-      ['', { status: 501, body: { error: "The folder picker isn't available yet." } }],
       ['error', { status: 500, body: { error: 'The folder picker failed.' } }],
       ['cancel', { status: 200, body: { cancelled: true } }],
       [path.join(root, 'anywhere'), { status: 200, body: { path: path.join(root, 'anywhere') } }],
@@ -135,6 +136,31 @@ describe('POST /api/folders/pick', () => {
       await new Promise((resolve) => (server?.closeAllConnections(), server!.close(resolve)))
       await app?.close()
       server = app = undefined
+    }
+  })
+
+  it('T05.04 folders/pick uses the native picker when CC_FOLDER_PICK_RESULT is unset: path, cancelled, 409 and 500 (AC 2, 3, 4)', async () => {
+    const chosen = path.win32.join('C:', 'Users', 'Juan', 'Niño')
+    for (const env of [{}, { CC_FOLDER_PICK_RESULT: '' }]) {
+      const answers: PickResult[] = [{ path: chosen }, { cancelled: true }, { busy: true }, { error: 'secret detail' }]
+      const routes = folderRoutes(new Promise<never>(() => {}), env, async () => answers.shift()!)
+      let port = 0
+      const picker = createServer(createRouter(routes, { port: () => port }))
+      await new Promise<void>((resolve) => picker.listen(0, '127.0.0.1', resolve))
+      port = (picker.address() as AddressInfo).port
+      const origin = `http://127.0.0.1:${port}`
+      const seen = []
+      for (let i = 0; i < 4; i++) {
+        const res = await fetch(`${origin}/api/folders/pick`, { method: 'POST', headers: { 'content-type': 'application/json', origin }, body: '{}' })
+        seen.push({ status: res.status, body: await res.json() })
+      }
+      await new Promise((resolve) => (picker.closeAllConnections(), picker.close(resolve)))
+      expect(seen).toEqual([
+        { status: 200, body: { path: chosen } },
+        { status: 200, body: { cancelled: true } },
+        { status: 409, body: { error: 'A folder picker is already open.' } },
+        { status: 500, body: { error: 'The folder picker failed.' } },
+      ])
     }
   })
 })
