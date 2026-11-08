@@ -11,14 +11,14 @@ Agent tickets, in order:
 With Juan:
 - [T09.07](epics/E09-home/T09.07-calendar-busy-day-rerun.md) Calendar call on a workday with timed meetings and join links, Haiku twice · with Juan (T09.06 merged) · gates T09.04 → T09.05 → T13.07 / T13.02
 - [T12.02](epics/E12-settings-hooks/T12.02-hooks-spike.md) Spike: how Claude Code runs our hook on Windows · with Juan · gates T12.03 → T12.04 → T12.05 → T13.02 / T13.04
-- T05.04 is in code review and needs Juan's hand check of the native folder dialog.
+- T05.04 passed code review and is in QA (Juan's hand check of the native folder dialog already done by the main thread).
 Waiting only on a ticket in the pipeline: T13.01 (needs T06.06 and T09.02).
 
 Order in E07 after T07.04 (2026-11-02 ruling, CR05.08-01/02): **T07.05 → T07.09 → T07.06**. T07.05 now also kills live background runs on archive and delete (its AC 8), so the Archive and Delete dialogs' "N background runs stop" is true in every merged build; T07.09 (failure toasts, task lines, banner, Undo, unarchive Respond) is the next lane-A ticket after T07.05, ahead of T07.06.
 
 Parallel-safe now (separate worktrees, no shared files; each keeps `--grep @drag` green): one ticket from each lane at a time.
 - Lane A, task drawer: T08.02 (QA failed round 1, with the engineer) → T07.04 → T07.05 → T07.09 (serial: they edit the drawer and the run server).
-- Lane B, project page: T05.04 (in code review, Juan's hand check) → T13.06 (Button, IconButton, Archive and Delete project).
+- Lane B, project page: T05.04 (in QA) → T13.06 (Button, IconButton, Archive and Delete project).
 - Lane C, boards: T06.11 (in progress, unblocked 2026-11-08 by the AC 5 ruling; DragBoard.tsx, placement.ts and drag.spec.ts only).
 - Lane D, Weekly page: nothing ready (T10.08 and T10.09 merged).
 - With Juan, any time he is present: T09.07, T12.02, the T05.04 hand check.
@@ -35,7 +35,7 @@ At risk:
 
 ## In code review (code-reviewer)
 - [T08.02](epics/E08-general-conversations/T08.02-general-drawer-chat.md) Drawer chat for general tasks · branch ticket/T08.02 · round 2 after QA fixes
-- [T05.04](epics/E05-projects/T05.04-native-folder-picker.md) Native Windows folder dialog for Browse · branch ticket/T05.04 · needs Juan's hand check of the real dialog
+- [T05.04](epics/E05-projects/T05.04-native-folder-picker.md) Native Windows folder dialog for Browse · branch ticket/T05.04 · in QA
 
 ## In QA (qa-engineer)
 
@@ -47,7 +47,7 @@ Questions and requests:
 - TR-011, TR-012, TR-013: accepted 2026-10-26; ported by T03.17.
 - TR-008, TR-009, TR-010: accepted 2026-10-26 (design system 1793050119-adb8); ported by T03.16 and T03.15.
 - Not sent (ux-designer unreachable; text in `requests.md`): TR-014 (focus after a toast closes; T04.02 built A), TR-015 (Toast action disabled while unreachable; T04.05 built A), TR-016 (two New project messages and the suggestions list; T05.03 built A), TR-017 (ClientNotes `label` prop; T10.01 built A), TR-018 (TaskCard grip Space order, CR06.03-01; T06.03 built A), TR-019 (Swatch disabled reason; T05.06 built A), TR-020 (note text keeps line breaks; T10.05 built A), TR-021 (T10.03 ChatPanel additions: sendDisabled, sendTitle, New message pill, receipt-only ChatMessage; built A), TR-022 (ChatMessage Undo disabled with the reason; T10.08), TR-023 (long words wrap; T10.09), TR-024 (focusable disabled-with-reason buttons; T13.06, T13.07), TR-025 (General tasks lane Add label "Add task to General tasks"; T06.06 built A), TR-026 (ChatPanel `typeWhileBusy`, draft while Claude replies; T08.02 built A).
-- Tickets that need Juan present (mode `with Juan`): ready now T09.07, T12.02, and the T05.04 hand check (in code review); later T13.03, T13.04, T13.05 (dependencies not done).
+- Tickets that need Juan present (mode `with Juan`): ready now T09.07, T12.02, and the T05.04 QA (in QA); later T13.03, T13.04, T13.05 (dependencies not done).
 
 ## Blocked
 - None.
@@ -133,7 +133,7 @@ Questions and requests:
 | [T05.01](epics/E05-projects/T05.01-project-import.md) | Import projects from the folders Claude has worked in | done | 1 | T02.05, T01.07 | 2026-10-26 |
 | [T05.02](epics/E05-projects/T05.02-project-board-page.md) | Project board page (without drag yet) | done | 0 | T04.01, T03.08, T05.01 | 2026-10-27 |
 | [T05.03](epics/E05-projects/T05.03-new-project-dialog.md) | New project dialog | done | 0 | T05.01, T05.09, T04.02, T03.10, T04.03 | 2026-11-01 |
-| [T05.04](epics/E05-projects/T05.04-native-folder-picker.md) | Native Windows folder dialog for Browse | in-code-review | 0 | T05.03 | 2026-11-08 |
+| [T05.04](epics/E05-projects/T05.04-native-folder-picker.md) | Native Windows folder dialog for Browse | in-qa | 0 | T05.03 | 2026-11-08 |
 | [T05.05](epics/E05-projects/T05.05-claude-md-editor.md) | Context tab: the CLAUDE.md editor | done | 2 | T05.02, T04.02, T04.03, T05.03 | 2026-11-01 |
 | [T05.06](epics/E05-projects/T05.06-context-side-cards.md) | Context tab: Folder, Project and Background runs cards | done | 1 | T05.05, T01.06, T04.03 | 2026-11-02 |
 | [T05.07](epics/E05-projects/T05.07-archive-unarchive.md) | Archive and unarchive a project | done | 1 | T05.06, T04.03 | 2026-11-02 |
