@@ -617,3 +617,12 @@ Format:
 - Evidence: T12.03 ticket, QA round 1.
 - Suggested severity: minor.
 - Status: open
+
+### BUG-067 · e2e: "T06.04 @drag opening the drawer does not break dragging or the Move menu" fails in full runs (Move menu not visible after a drag)
+- Found on: the full `CC_E2E_WORKERS=2 npm run verify` of T06.11 and of v1 afterwards (2026-11-08).
+- Steps: `CC_E2E_WORKERS=2 npm run verify` in a checkout of v1; the spec passes 8 of 8 when run alone.
+- Expected: after the drag, clicking "Move Fix login copy" opens the menu.
+- Actual: `tests/e2e/drawer.spec.ts:235` times out at 10 s on `getByRole('menu')` toBeVisible, at the same position in both full runs.
+- Evidence: ticket BUG-067.
+- Suggested severity: major until disproved (drag is a hard requirement; a Move menu that fails to open after a drag would be a product bug).
+- Status: in progress on ticket/BUG-067
