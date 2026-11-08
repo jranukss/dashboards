@@ -3,7 +3,8 @@ import { createHarness, T0 } from '../../tests/follow-harness.ts'
 import type { Harness } from '../../tests/follow-harness.ts'
 import { project, task } from '../../tests/store-builders.ts'
 import { NO_HOOKS, runCommand } from '../store/commands/index.ts'
-import { createFollower, FIRST_MESSAGE_WAIT_MS } from './follower.ts'
+import { createFollower, FIRST_MESSAGE_WAIT_MS, HOOK_RETRIES, HOOK_RETRY_MS, HOOK_SILENCE_MS } from './follower.ts'
+import { APPROVE_STEP } from './status.ts'
 
 let h: Harness
 afterEach(async () => {
@@ -348,5 +349,120 @@ describe('follower: linking pending desktop launches (R-CL-11, R-CL-12)', () => 
     h.say('cli-scan', 'user', Date.now(), { text: 'hello', entrypoint: 'claude-desktop' })
     await h.poll()
     expect(h.task('a').session?.cliSessionId).toBe('cli-scan')
+  })
+})
+
+describe('follower: hook events (T12.04, R-CL-27)', () => {
+  const launch = (id: string, at: number) => h.linked(id, { status: 'progress' }, { cliSessionId: undefined, launch: { at }, prompt: `Prompt ${id}`, startedAt: at })
+  const SESSION = 'cli-hooked'
+  const event = (name: string, sessionId = SESSION, extra: { notificationType?: string; cwd?: string } = {}) => h.hooks.take({ event: name, sessionId, cwd: h.cwd, ...extra }, Date.now())
+
+  it('T12.04 first event of any type counts as the start: a Stop links the launch through its record before the next poll', async () => {
+    h = await createHarness()
+    launch('a', T0)
+    h.record(1, { cliSessionId: SESSION, createdAt: T0 + 3000 })
+    expect(event('Stop').first).toBe(true)
+    // The follower is not started, so nothing but this event can link it.
+    await h.follower.hookEvent(SESSION)
+    expect(h.task('a').session).toMatchObject({ cliSessionId: SESSION, desktopSessionId: expect.stringMatching(/^local_00000001/) })
+    expect(h.task('a').session).not.toHaveProperty('launch')
+    expect(h.waits).toEqual([])
+  })
+
+  it('T12.04 a SessionStart for a session with no desktop record never links, even in the launch folder (negative)', async () => {
+    h = await createHarness()
+    launch('a', T0)
+    event('SessionStart', 'terminal-session')
+    await h.follower.hookEvent('terminal-session')
+    expect(h.task('a').session).toHaveProperty('launch')
+    expect(h.task('a').session?.cliSessionId).toBeUndefined()
+  })
+
+  it('T12.04 retries the record read 4 times at 250 ms, then falls back to polling', async () => {
+    h = await createHarness()
+    launch('a', T0)
+    event('SessionStart')
+    await h.follower.hookEvent(SESSION)
+    expect(h.waits).toEqual(Array(HOOK_RETRIES).fill(HOOK_RETRY_MS))
+    expect([HOOK_RETRIES, HOOK_RETRY_MS]).toEqual([4, 250])
+    expect(h.task('a').session).toHaveProperty('launch')
+    // The record turns up later: the normal poll links it.
+    h.record(1, { cliSessionId: SESSION, createdAt: Date.now() })
+    await h.poll()
+    expect(h.task('a').session?.cliSessionId).toBe(SESSION)
+  })
+
+  it('T12.04 stops retrying as soon as the record is read', async () => {
+    h = await createHarness()
+    launch('a', T0)
+    event('SessionStart')
+    h.onWait = (n) => {
+      if (n === 2) h.record(1, { cliSessionId: SESSION, createdAt: Date.now() })
+    }
+    await h.follower.hookEvent(SESSION)
+    expect(h.waits).toEqual([HOOK_RETRY_MS, HOOK_RETRY_MS])
+    expect(h.task('a').session?.cliSessionId).toBe(SESSION)
+  })
+
+  it('T12.04 an event for a session with no pending launch polls once and does not wait', async () => {
+    h = await createHarness()
+    h.linked('a')
+    event('Stop', 'somebody-else')
+    await h.follower.hookEvent('somebody-else')
+    expect(h.waits).toEqual([])
+  })
+
+  it('T12.04 a permission_prompt Notification moves a linked desktop task to Waiting at once; idle_prompt does not', async () => {
+    h = await createHarness()
+    h.linked('a', {}, { cliSessionId: SESSION })
+    h.say(SESSION, 'work', T0, { entrypoint: 'claude-desktop' })
+    event('UserPromptSubmit')
+    await h.follower.hookEvent(SESSION)
+    expect(h.task('a').status).toBe('progress')
+
+    event('Notification', SESSION, { notificationType: 'idle_prompt' })
+    await h.follower.hookEvent(SESSION)
+    expect(h.task('a').status).toBe('progress')
+
+    event('Notification', SESSION, { notificationType: 'permission_prompt' })
+    await h.follower.hookEvent(SESSION)
+    expect(h.task('a')).toMatchObject({ status: 'waiting', session: { question: APPROVE_STEP } })
+    expect(h.events).toEqual([{ kind: 'question', taskId: 'a', askedAt: expect.any(Number) }])
+
+    // A later idle_prompt must not take the open prompt away.
+    event('Notification', SESSION, { notificationType: 'idle_prompt' })
+    await h.follower.hookEvent(SESSION)
+    expect(h.task('a').status).toBe('waiting')
+  })
+
+  describe('"Installed, but no events received" (noEventsSince)', () => {
+    const install = () => h.store.apply((d) => void (d.meta.hooks = { state: 'installed', at: T0 }))
+
+    it('T12.04 is set while a followed session ran with no hook event, and cleared when it sends one', async () => {
+      h = await createHarness()
+      install()
+      h.linked('a', {}, { cliSessionId: SESSION })
+      h.say(SESSION, 'work', T0 + 1000, { entrypoint: 'claude-desktop' })
+      h.clock.now = T0 + 1000 + HOOK_SILENCE_MS - 1
+      await h.poll()
+      expect(h.store.get().meta.hooks?.noEventsSince).toBeUndefined()
+      h.clock.now = T0 + 1000 + HOOK_SILENCE_MS + 1
+      await h.poll()
+      expect(h.store.get().meta.hooks).toMatchObject({ state: 'installed', noEventsSince: T0 })
+      event('UserPromptSubmit')
+      await h.poll()
+      expect(h.store.get().meta.hooks?.noEventsSince).toBeUndefined()
+    })
+
+    it('T12.04 stays unset for a session that moved before the hooks were installed, and when none is installed', async () => {
+      h = await createHarness()
+      h.linked('a', {}, { cliSessionId: SESSION })
+      h.say(SESSION, 'work', T0 - 5000, { entrypoint: 'claude-desktop' })
+      h.clock.now = T0 + 60_000
+      await h.poll()
+      install()
+      await h.poll()
+      expect(h.store.get().meta.hooks?.noEventsSince).toBeUndefined()
+    })
   })
 })

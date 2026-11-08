@@ -86,19 +86,35 @@ describe('linkPendingLaunches', () => {
     expect(links).toEqual([{ taskId: 'a', cliSessionId: 't', desktopSessionId: 'local_7' }])
   })
 
-  it('a SessionStart hook in the same folder links at once, with no record yet', () => {
-    const hooks = [
-      { sessionId: 'elsewhere', cwd: 'C:\\fixtures\\other', at: T0 + 100 },
-      { sessionId: 'before', cwd: FOLDER, at: T0 - 60_000 },
-      { sessionId: 'h-1', cwd: FOLDER, at: T0 + 1500 },
-    ]
-    expect(linkPendingLaunches([launched('a', T0)], [], [], hooks)).toEqual([{ taskId: 'a', cliSessionId: 'h-1' }])
-  })
+  describe('by hook (T12.04)', () => {
+    // A record with no cwd of its own: the hook's cwd is what places the session in the launch's folder.
+    const bare = (n: number, createdAt = T0 + 1500) => record(n, createdAt, { cwd: undefined })
 
-  it('one session never links two launches', () => {
-    const hooks = [{ sessionId: 'h-1', cwd: FOLDER, at: T0 + 1500 }]
-    const links = linkPendingLaunches([launched('a', T0), launched('b', T0 + 10)], [], [], hooks)
-    expect(links).toEqual([{ taskId: 'a', cliSessionId: 'h-1' }])
+    it('T12.04 hook start links only through a record with the same cliSessionId', () => {
+      const hooks = [
+        { sessionId: 'elsewhere', cwd: 'C:\\fixtures\\other', at: T0 + 100 },
+        { sessionId: 'before', cwd: FOLDER, at: T0 - 60_000 },
+        { sessionId: 'cli-1', cwd: FOLDER, at: T0 + 1500 },
+      ]
+      expect(linkPendingLaunches([launched('a', T0)], [bare(1)], [], hooks)).toEqual([{ taskId: 'a', cliSessionId: 'cli-1', desktopSessionId: 'local_1' }])
+    })
+
+    it('T12.04 a hook cwd in upper case with forward slashes matches the folder', () => {
+      const hooks = [{ sessionId: 'cli-1', cwd: 'C:/FIXTURES/PLAYGROUND/', at: T0 + 1500 }]
+      expect(linkPendingLaunches([launched('a', T0)], [bare(1)], [], hooks).map((l) => l.taskId)).toEqual(['a'])
+    })
+
+    it('T12.04 a hook start with no record never links, even in the same folder (a terminal session)', () => {
+      const hooks = [{ sessionId: 'terminal', cwd: FOLDER, at: T0 + 1500 }]
+      expect(linkPendingLaunches([launched('a', T0)], [record(9, T0 + 1500, { cliSessionId: 'cli-other', cwd: 'C:\\fixtures\\other' })], [], hooks)).toEqual([])
+      expect(linkPendingLaunches([launched('a', T0)], [], [], hooks)).toEqual([])
+    })
+
+    it('one session never links two launches', () => {
+      const hooks = [{ sessionId: 'cli-1', cwd: FOLDER, at: T0 + 1500 }]
+      const links = linkPendingLaunches([launched('a', T0), launched('b', T0 + 10)], [bare(1)], [], hooks)
+      expect(links).toEqual([{ taskId: 'a', cliSessionId: 'cli-1', desktopSessionId: 'local_1' }])
+    })
   })
 
   it('returns nothing when no launch is pending', () => {
@@ -141,8 +157,8 @@ describe('linkPendingLaunches', () => {
     it('matches transcripts and hooks the same way', () => {
       const tasks = [asking('a', T0, 'one'), asking('b', T0 + 1000, 'two')]
       expect(linkPendingLaunches(tasks, [], [transcript('t-1', T0 + 4000)], [], new Map([['t-1', 'two']])).map((l) => l.taskId)).toEqual(['b'])
-      const hooks = [{ sessionId: 'h-1', cwd: FOLDER, at: T0 + 4000 }]
-      expect(linkPendingLaunches(tasks, [], [], hooks, new Map([['h-1', 'two']])).map((l) => l.taskId)).toEqual(['b'])
+      const hooks = [{ sessionId: 'cli-1', cwd: FOLDER, at: T0 + 4000 }]
+      expect(linkPendingLaunches(tasks, [record(1, T0 + 4000, { cwd: undefined })], [], hooks, new Map([['cli-1', 'two']])).map((l) => l.taskId)).toEqual(['b'])
     })
 
     it('a match still needs the launch time and the folder', () => {
