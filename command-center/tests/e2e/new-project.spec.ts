@@ -155,16 +155,6 @@ test('T05.03 a typed Name is kept when another folder is chosen (AC 13)', async 
   await expect(name).toHaveValue('My name')
 })
 
-test('T05.03 Browse with the picker not built yet shows the Field error, typing clears it, focus is on Browse (AC 5)', async ({ page }) => {
-  const { dialog, folder } = await openDialog(page)
-  const browse = dialog.getByRole('button', { name: 'Browse' })
-  await browse.click()
-  await expect(dialog.getByRole('alert')).toHaveText("Couldn't open the folder picker. Type or paste the folder path instead.")
-  await expect(browse).toBeFocused()
-  await folder.fill('C')
-  await expect(dialog.getByRole('alert')).toHaveCount(0)
-})
-
 test.describe('with the picker set', () => {
   test('T05.03 CC_FOLDER_PICK_RESULT=error: Field error, cleared on typing, focus on Browse (AC 5)', async ({ page }) => {
     test.setTimeout(120_000)

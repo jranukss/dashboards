@@ -63,7 +63,8 @@ const vite = path.join(appRoot, 'node_modules', 'vite', 'bin', 'vite.js')
 const child = spawn(process.execPath, [vite, '--port', String(port), '--strictPort'], {
   cwd: appRoot,
   stdio: 'inherit',
-  env: { ...process.env, ...fixture.env, CC_PORT: String(port) },
+  // The fixture USERPROFILE is a fake folder, which stops the native folder dialog's PowerShell: hand it the real one.
+  env: { ...process.env, ...fixture.env, CC_PORT: String(port), ...(process.env.USERPROFILE ? { CC_REAL_USERPROFILE: process.env.USERPROFILE } : {}) },
 })
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => child.kill(signal))
 // A parent that started this with an IPC channel (the e2e smoke test) stops it by closing the channel: Windows has no signals.
