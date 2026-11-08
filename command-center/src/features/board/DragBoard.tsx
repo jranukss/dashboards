@@ -191,6 +191,7 @@ export function DragBoard({ scope, columns, onOpenTask, onTaskAction, onMoved, o
 
   // Where the pointer is while a card is held (null for the keyboard), and where it was at pick-up.
   const pointerY = useRef<number | null>(null)
+  const pointerX = useRef<number | null>(null)
   const origin = useRef<{ x: number; y: number } | null>(null)
   // The card the held one is over. dnd-kit reports a change of card only, so moving within it is followed from the pointer.
   const overNow = useRef<{ id: string | number; rect: { top: number; height: number } } | null>(null)
@@ -231,12 +232,6 @@ export function DragBoard({ scope, columns, onOpenTask, onTaskAction, onMoved, o
 
   const shown = drag?.layout ?? layoutOf(columns)
   const cards = useMemo(() => new Map(columns.flatMap((lane) => lane.tasks.flatMap((t): [string, TaskCardProps][] => (t.id === undefined ? [] : [[t.id, t]])))), [columns])
-
-  useEffect(() => {
-    // Let the layout settle for a frame after a card changed lane before it may change lane again.
-    const frame = requestAnimationFrame(() => (hopped.current = false))
-    return () => cancelAnimationFrame(frame)
-  }, [drag?.layout])
 
   const collisionDetection: CollisionDetection = useCallback((detected) => {
     droppables.current = detected.droppableContainers
@@ -289,6 +284,7 @@ export function DragBoard({ scope, columns, onOpenTask, onTaskAction, onMoved, o
 
   const reset = () => {
     pointerY.current = null
+    pointerX.current = null
     origin.current = null
     overNow.current = null
     lastOver.current = null
@@ -301,6 +297,7 @@ export function DragBoard({ scope, columns, onOpenTask, onTaskAction, onMoved, o
     if (!(activatorEvent instanceof KeyboardEvent)) {
       const point = activatorEvent instanceof TouchEvent ? activatorEvent.touches[0] : (activatorEvent as MouseEvent)
       pointerY.current = point?.clientY ?? null
+      pointerX.current = point?.clientX ?? null
       origin.current = point ? { x: point.clientX, y: point.clientY } : null
     }
     const layout = layoutOf(props.current.columns)
@@ -339,15 +336,43 @@ export function DragBoard({ scope, columns, onOpenTask, onTaskAction, onMoved, o
     settle(overNow.current ?? over, active.rect.current.translated?.top)
   }
 
+  /** Puts the held card by the pointer against the card under it as the page lays it out now, else the card dnd-kit last reported. */
+  const reevaluate = () => {
+    const y = pointerY.current
+    const x = pointerX.current
+    const held = dragRef.current?.id
+    if (y === null || x === null) return
+    const under = droppables.current.find((c) => {
+      if (isLaneDropId(c.id) || String(c.id) === held || !c.node.current) return false
+      const r = clientRect(c.node.current)
+      return x >= r.left && x < r.right && y >= r.top && y < r.bottom
+    })
+    const id = under?.id ?? overNow.current?.id
+    const rect = id !== undefined && liveRect(id)
+    if (id === undefined || !rect || isLaneDropId(id)) return
+    overNow.current = { id, rect: { top: rect.top, height: rect.height } }
+    settle(overNow.current, undefined)
+  }
+
+  useEffect(() => {
+    // Let the layout settle for a frame after a card changed lane before it may change lane again.
+    const frame = requestAnimationFrame(() => {
+      hopped.current = false
+      // The cards have moved: judge the pointer against the layout as it is now, so no slot is kept from a rectangle read before it (BUG-062).
+      reevaluate()
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [drag?.layout])
+
   const holding = drag !== null
   useEffect(() => {
     if (!holding) return
     const follow = (event: MouseEvent | TouchEvent) => {
       if (pointerY.current === null) return
-      pointerY.current = ('touches' in event ? event.touches[0] : event)?.clientY ?? pointerY.current
-      const now = overNow.current
-      const rect = now && liveRect(now.id)
-      if (now && rect && !isLaneDropId(now.id)) settle({ id: now.id, rect }, undefined)
+      const point = 'touches' in event ? event.touches[0] : event
+      pointerY.current = point?.clientY ?? pointerY.current
+      pointerX.current = point?.clientX ?? pointerX.current
+      reevaluate()
     }
     document.addEventListener('mousemove', follow)
     document.addEventListener('touchmove', follow)

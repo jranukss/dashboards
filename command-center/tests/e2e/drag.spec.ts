@@ -797,9 +797,13 @@ async function carryNearCentre(page: Page, held: string, target: Locator, offset
   const edge = (await page.locator('.cc-board').boundingBox())!
   // At 1280 px the lane reaches the board's right edge: keep the pointer out of the autoscroll band.
   const x = Math.min(box.x + box.width / 2, edge.x + edge.width - 96)
-  await pickUp(page, card(lane(page, /^Pending/), held), { x, y: box.y + box.height / 2 + offset }, 30)
+  const y = box.y + box.height / 2 + offset
+  await pickUp(page, card(lane(page, /^Pending/), held), { x, y }, 30)
   await scrollSettled(page)
   await expectStill(target)
+  // The pointer's offset from the target's centre as the board is laid out now: a miss shows whether the aim or the product was off.
+  const now = (await target.boundingBox())!
+  test.info().annotations.push({ type: 'aim', description: `wanted ${offset} px from the centre, is ${Math.round(y - (now.y + now.height / 2))} px from it now` })
 }
 
 const sizes = [{ width: 1400, height: 900 }, { width: 1280, height: 900 }]
