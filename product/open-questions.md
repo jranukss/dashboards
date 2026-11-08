@@ -541,3 +541,15 @@ All questions (Q-001 to Q-045) were answered on 2026-10-17. Nothing is open.
   B. Not in v1; the cost log stays an engineering tool.
 - Recommendation: A, because the calendar's cost depends on the model chosen (Q-052) and the line shows Juan the effect of his choice.
 - Status: answered 2026-10-19: A (Juan, in this session; see decisions.md)
+
+## Raised from tech-lead change requests (2026-11-08)
+
+### Q-054 · Should Command Center tell Juan that its hooks run in every Claude session on the computer, desktop app included? [non-blocking]
+- Affects: flows/install-claude-hooks.md, screens/settings.md, components/organisms/Banner.md
+- Why it matters: spike T12.02 (TR-027) showed the hooks reach every Claude Code session at once, already-running ones and the Claude desktop app's Code tab included, not only sessions Command Center starts. The first-run Banner and the Settings row say what the hooks do but not where they run. Nothing changes for Juan's own sessions (the script sends no conversation text and exits within 1 second), so this is only about disclosure.
+- Options:
+  A. Say nothing more; the current Banner ("Your own hooks were not changed.") and Settings row stay as written. No new copy; the reach is documented in the flow only.
+  B. Add a caption under the Settings hooks row: "Runs in every Claude Code session on this computer, in a terminal or the Claude desktop app. Only sessions linked to a task change anything." Visible where Juan manages the hooks; one more line in Settings.
+  C. As B, and add the same sentence to the first-run Banner. Juan learns it at the moment the hooks arrive; the Banner gets longer.
+- Recommendation: A, because Juan set up and watched the spike himself and the hooks change nothing in sessions that are not linked to a task; B is the cheap fallback if he wants it on screen.
+- Status: open (requirements written with A, assumed, pending Q-054)

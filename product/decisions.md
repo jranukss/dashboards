@@ -139,3 +139,9 @@ These are not Juan's decisions. They are design-review fixes that follow sources
 | --- | --- | --- | --- |
 | Q-052 | B (Juan, also his answer to the tech lead's TQ-002) | One "Claude model" field in Settings drives the Weekly sync Assistant, the command bar and the calendar refresh. TR-004 accepted. | screens/settings.md, components/atoms/Select.md |
 | Q-053 | A | A read-only cost line under the model field: Command Center's own `claude -p` calls over the last 7 days, total and per feature; never Juan's own sessions. | screens/settings.md |
+
+## 2026-11-08 · Change requests from the tech lead
+
+| TR | Outcome and what changed | Files |
+| --- | --- | --- |
+| TR-027 from tech lead, accepted (option A) | Spike T12.02 showed hooks take effect at once in already-running sessions on install and stop at once on removal, and that the desktop Code tab fires user hooks. First run step 4 now says hooks take effect at once with no restart (a session already running is linked by polling, R-CL-11); Removal step 3 adds "Running sessions stop sending events at once; polling keeps them updated."; the Why section states the hooks' reach and that only a `permission_prompt` Notification means "Approve the step in Claude" (matches R-CL-27); "no events received" counts any session; acceptance criteria 10 to 12 added. No Juan-facing copy changed; opened Q-054 (disclosure, non-blocking). Not Juan's decision: a correction to match observed behaviour. | flows/install-claude-hooks.md, open-questions.md |
