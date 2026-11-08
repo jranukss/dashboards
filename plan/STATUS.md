@@ -32,9 +32,9 @@ At risk:
 ## In progress (senior-engineer)
 - [T06.11](epics/E06-tasks-boards/T06.11-cross-lane-drop-below-centre.md) A cross-lane drop just below a card's centre lands below that card (BUG-062) · branch ticket/T06.11
 
-- [T08.02](epics/E08-general-conversations/T08.02-general-drawer-chat.md) Drawer chat for general tasks · branch ticket/T08.02 · QA round 1 failed: QA08.02-01 focus lost to body after Talk to Claude about this (blocking); BUG-063 logged
 
 ## In code review (code-reviewer)
+- [T08.02](epics/E08-general-conversations/T08.02-general-drawer-chat.md) Drawer chat for general tasks · branch ticket/T08.02 · round 2 after QA fixes
 - [T05.04](epics/E05-projects/T05.04-native-folder-picker.md) Native Windows folder dialog for Browse · branch ticket/T05.04 · needs Juan's hand check of the real dialog
 
 ## In QA (qa-engineer)
@@ -180,7 +180,7 @@ Questions and requests:
 | Ticket | Title | Status | Rounds | Depends on | Updated |
 | --- | --- | --- | --- | --- | --- |
 | [T08.01](epics/E08-general-conversations/T08.01-conversation-backend.md) | Conversation backend for general tasks | done | 0 | T07.01, T02.06, T01.08 | 2026-10-26 |
-| [T08.02](epics/E08-general-conversations/T08.02-general-drawer-chat.md) | Drawer chat for general tasks | in-progress | 1 | T08.01, T06.04, T03.09, T04.03 | 2026-11-08 |
+| [T08.02](epics/E08-general-conversations/T08.02-general-drawer-chat.md) | Drawer chat for general tasks | in-code-review | 1 | T08.01, T06.04, T03.09, T04.03 | 2026-11-08 |
 | [T08.03](epics/E08-general-conversations/T08.03-conversation-hardening.md) | Conversation backend hardening: general tasks only, no unhandled rejection, no duplicate after a retry | done | 0 | T08.01 | 2026-10-27 |
 
 ## E09 · Home
