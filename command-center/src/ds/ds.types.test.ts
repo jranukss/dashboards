@@ -91,7 +91,8 @@ same<Same<DueRowProps, DS.DueRowProps>>()
 same<Same<EmptyStateProps, DS.EmptyStateProps>>()
 same<Same<CommandTriggerProps, DS.CommandTriggerProps>>()
 same<Same<TaskCardProps, DS.TaskCardProps>>()
-same<Same<ChatMessageProps, DS.ChatMessageProps>>()
+// TR-022: ChatMessage gained undoDisabled and undoTitle (T10.08) before design/system index.d.ts has them; drop the Omit once it does.
+same<Same<Omit<ChatMessageProps, 'undoDisabled' | 'undoTitle'>, DS.ChatMessageProps>>()
 // TR-015: Toast gained actionDisabled and actionTitle (T04.05) before design/system index.d.ts has them; drop the Omit once it does.
 same<Same<Omit<ToastProps, 'actionDisabled' | 'actionTitle'>, DS.ToastProps>>()
 same<Same<SidebarProject, DS.SidebarProject>>()
