@@ -17,7 +17,7 @@ Waiting only on a ticket in the pipeline: T13.01 (needs T06.06 and T09.02).
 Order in E07 after T07.04 (2026-11-02 ruling, CR05.08-01/02): **T07.05 → T07.09 → T07.06**. T07.05 now also kills live background runs on archive and delete (its AC 8), so the Archive and Delete dialogs' "N background runs stop" is true in every merged build; T07.09 (failure toasts, task lines, banner, Undo, unarchive Respond) is the next lane-A ticket after T07.05, ahead of T07.06.
 
 Parallel-safe now (separate worktrees, no shared files; each keeps `--grep @drag` green): one ticket from each lane at a time.
-- Lane A, task drawer: T08.02 (QA failed round 1, with the engineer) → T07.04 → T07.05 → T07.09 (serial: they edit the drawer and the run server).
+- Lane A, task drawer: T08.02 (in QA, round 2) → T07.04 → T07.05 → T07.09 (serial: they edit the drawer and the run server).
 - Lane B, project page: T05.04 (in QA) → T13.06 (Button, IconButton, Archive and Delete project).
 - Lane C, boards: T06.11 (in progress, unblocked 2026-11-08 by the AC 5 ruling; DragBoard.tsx, placement.ts and drag.spec.ts only).
 - Lane D, Weekly page: nothing ready (T10.08 and T10.09 merged).
@@ -180,7 +180,7 @@ Questions and requests:
 | Ticket | Title | Status | Rounds | Depends on | Updated |
 | --- | --- | --- | --- | --- | --- |
 | [T08.01](epics/E08-general-conversations/T08.01-conversation-backend.md) | Conversation backend for general tasks | done | 0 | T07.01, T02.06, T01.08 | 2026-10-26 |
-| [T08.02](epics/E08-general-conversations/T08.02-general-drawer-chat.md) | Drawer chat for general tasks | in-code-review | 1 | T08.01, T06.04, T03.09, T04.03 | 2026-11-08 |
+| [T08.02](epics/E08-general-conversations/T08.02-general-drawer-chat.md) | Drawer chat for general tasks | in-qa | 1 | T08.01, T06.04, T03.09, T04.03 | 2026-11-08 |
 | [T08.03](epics/E08-general-conversations/T08.03-conversation-hardening.md) | Conversation backend hardening: general tasks only, no unhandled rejection, no duplicate after a retry | done | 0 | T08.01 | 2026-10-27 |
 
 ## E09 · Home
