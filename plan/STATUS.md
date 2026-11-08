@@ -1,6 +1,6 @@
 # Status
 
-2026-11-08 · 117 tickets in 13 epics · todo 24 · in-progress 1 · in-code-review 2 · in-qa 0 · in-review 0 · blocked 0 · done 90 · open bugs 1
+2026-11-08 · 117 tickets in 13 epics · todo 24 · in-progress 1 · in-code-review 1 · in-qa 1 · in-review 0 · blocked 0 · done 90 · open bugs 1
 
 Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done. Rules in `README.md`. The ticket files are the source of truth; rebuild this file from their `status:` lines when they disagree. **Only the tech lead edits the header, Next up and Bugs; other roles change only their own ticket's lines** (README, "STATUS.md has one writer for counts").
 
@@ -17,7 +17,7 @@ Waiting only on a ticket in the pipeline: T13.01 (needs T06.06 and T09.02).
 Order in E07 after T07.04 (2026-11-02 ruling, CR05.08-01/02): **T07.05 → T07.09 → T07.06**. T07.05 now also kills live background runs on archive and delete (its AC 8), so the Archive and Delete dialogs' "N background runs stop" is true in every merged build; T07.09 (failure toasts, task lines, banner, Undo, unarchive Respond) is the next lane-A ticket after T07.05, ahead of T07.06.
 
 Parallel-safe now (separate worktrees, no shared files; each keeps `--grep @drag` green): one ticket from each lane at a time.
-- Lane A, task drawer: T08.02 (in code review) → T07.04 → T07.05 → T07.09 (serial: they edit the drawer and the run server).
+- Lane A, task drawer: T08.02 (in QA) → T07.04 → T07.05 → T07.09 (serial: they edit the drawer and the run server).
 - Lane B, project page: T05.04 (in code review, Juan's hand check) → T13.06 (Button, IconButton, Archive and Delete project).
 - Lane C, boards: T06.11 (in progress, unblocked 2026-11-08 by the AC 5 ruling; DragBoard.tsx, placement.ts and drag.spec.ts only).
 - Lane D, Weekly page: nothing ready (T10.08 and T10.09 merged).
@@ -33,10 +33,10 @@ At risk:
 - [T06.11](epics/E06-tasks-boards/T06.11-cross-lane-drop-below-centre.md) A cross-lane drop just below a card's centre lands below that card (BUG-062) · branch ticket/T06.11
 
 ## In code review (code-reviewer)
-- [T08.02](epics/E08-general-conversations/T08.02-general-drawer-chat.md) Drawer chat for general tasks · branch ticket/T08.02 · ChatPanel `typeWhileBusy` accepted 2026-11-08 (TR-026)
 - [T05.04](epics/E05-projects/T05.04-native-folder-picker.md) Native Windows folder dialog for Browse · branch ticket/T05.04 · needs Juan's hand check of the real dialog
 
 ## In QA (qa-engineer)
+- [T08.02](epics/E08-general-conversations/T08.02-general-drawer-chat.md) Drawer chat for general tasks · branch ticket/T08.02 · ChatPanel `typeWhileBusy` accepted 2026-11-08 (TR-026)
 
 ## Waiting for Juan
 In review (approve, then the main thread merges `ticket/<id>` into `v1`):

@@ -319,3 +319,18 @@ Juan asked the main thread to run tickets non-stop. When code review and QA both
 - **TQ-005 = A (Juan):** a disabled button stays reachable by Tab and reads its reason; no look change. T13.06, T13.07, T13.02 AC 7 and TR-024 stand as planned.
 - **BUG-062 (QA note on T06.07):** the intended rule (DragBoard `settle()`, R-TASK-5(a)) is "below a card's centre lands below it", so "one slot above" is a bug, major until disproved (drag is a hard requirement). T06.11 reproduces first (real-mouse `@drag`, 10 repeats, two sizes, under load), fixes if it fails, closes as not reproduced if not.
 - Expertise: backend (process lifecycle, command side effects that must not fail the write), AI engineering (CLI transcript duplication, prompt-cache cost), frontend (dnd-kit collision and stale layout after a lane hop), planning (closing a truthfulness gap by moving one line of scope earlier rather than reordering a chain).
+
+## 2026-11-08 · T08.02: ChatPanel `typeWhileBusy` accepted (answer to senior-engineer)
+- **Question:** ChatPanel disables its textarea while `busy`, but T08.02's Scope and AC 6 (2026-10-26, from the T08.01 review) need the text editable while "Claude is replying…". The engineer built option A: an optional `typeWhileBusy` prop.
+- **Ruling:** accept A. Default off, so the handoff's ChatPanel state ("composer disabled") still holds for AssistantChat and every other caller; with it, only the textarea's `disabled` is lifted, and Send and Enter stay blocked because `cannotSend` includes `busy`. Keeping the textarea enabled also keeps focus in the composer (a disabled element drops focus to BODY), which the handoff's "Focus stays in the composer after sending" needs.
+- **Rejected:** `busy` off plus `sendDisabled` (TR-021) with a hand-made busy line (duplicates ChatPanel's busy text and log, and gives a replying state the CANNOT_SAVE_REASON `title`); a composer outside ChatPanel (forks the component contract).
+- **TR-026** (ux-designer, not sent) asks to record the prop and the state; the `ds.types.test.ts` Omit stays until then. The ticket's progress log carries the ruling and four checks for the code reviewer.
+- **STATUS refresh:** T09.06 and T10.08 done and merged; T09.07 ready (with Juan); T13.06 ready (T05.08 merged); T05.04 in code review pending Juan's hand check; T06.11 in progress.
+- Expertise: frontend (React controlled inputs, design-system contract compatibility), accessibility (focus retention, WCAG 2.4.3).
+
+## 2026-11-08 · T06.11: AC 3 vs AC 5, one T06.08 drag test corrected (answer to senior-engineer)
+- **Question:** with the centre rule applied in one lane (AC 3), T06.08 "BUG-042 slow drop near the bottom of the window does not scroll the page" fails: it releases 6 px below the target's top (above its centre) and expects the card below the target, which only held because of `arrayMove`.
+- **Ruling: A.** The test encoded the bug; its purpose is autoscroll. AC 5 amended for that test only: release 8 px below the target's centre, everything else unchanged, the release point asserted to be inside the same bottom band, no-scroll and landing assertions word for word. Ticket unblocked (in-progress).
+- **Rejected B** (arrayMove kept in one lane): in-lane upward reorder just below centre stays wrong, against AC 3, R-TASK-5(a) and the hard drag requirement.
+- The one in-lane miss in 80 runs must be rerun and recorded before hand-off (AC 4: no hidden flake).
+- Expertise: frontend (dnd-kit sortable reordering), quality (tests assert the rule, not past behaviour).
