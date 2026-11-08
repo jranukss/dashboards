@@ -598,3 +598,13 @@ Format:
 - Evidence: test-results/qa/T07.04/cr0701-500-light.png (the 500 faked in the page; the throw reproduced with a stand-in executable) in the T07.04 worktree.
 - Suggested severity: minor.
 - Status: open
+
+### BUG-065 · Drag: under heavy machine load an in-lane drop can still land one slot above the pointer
+- Found on: T06.11 (QA round 2, 2026-11-08; Juan accepted the ticket with this known gap).
+- Steps: run `npx playwright test -g "reorder down and to the bottom of a lane" --repeat-each 60` in the T06.11 worktree while six busy loops and a second Playwright run are going; expect a miss in roughly 1 of 50 to 200.
+- Expected: the card lands just below a target when released 8 px below its centre, every time.
+- Actual: on a saturated machine the card lands one slot above (the BUG-062 symptom). Idle: 0 misses in 50 real-mouse drops and 80 of 80 repeats.
+- Likely cause: the final slot is judged from a rectangle read while neighbouring cards are still animating. Suggested fix: re-judge at release against the settled layout.
+- Evidence: T06.11 ticket, QA section; scratch script qa.mjs.
+- Suggested severity: minor (load-only, correctable by nudging the card); drag is a hard requirement, so fix before release.
+- Status: open
