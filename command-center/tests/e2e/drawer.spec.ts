@@ -212,6 +212,8 @@ test('T06.04 lists inside the drawer are reachable (AC 8)', async ({ page }) => 
   await expect.poll(async () => (await taskOf('t-big-001')).projectId).toBe('p-big-07')
 })
 
+const DND_CLICK_GUARD_MS = 100
+
 test('T06.04 @drag opening the drawer does not break dragging or the Move menu', async ({ page }) => {
   await start(page, 'default', '/projects/p-playground')
   const pending = lane(page, /^Pending/)
@@ -228,9 +230,11 @@ test('T06.04 @drag opening the drawer does not break dragging or the Move menu',
   await page.mouse.move(to.x + to.width / 2, to.y + 6, { steps: 30 })
   await page.mouse.up()
   await expect.poll(async () => (await pending.locator('.cc-task__titletext').allTextContents())[0]).toBe('Fix login copy')
-  // Let the drop settle before the next click: the server has the order and dnd-kit has given focus back to the card.
+  // Let the drop settle before the next click: focus is still on the card and the server has the order.
   await expect(card(pending, 'Fix login copy').getByRole('button', { name: /^Fix login copy/ })).toBeFocused()
   await expect.poll(async () => (await taskOf('t-login-copy')).order < (await taskOf('t-onboarding')).order).toBe(true)
+  // dnd-kit keeps swallowing clicks for 50 ms after a drag ends (AbstractPointerSensor.detach, no state to wait on), so a click that fast, which a person cannot make, does nothing (BUG-067).
+  await page.waitForTimeout(DND_CLICK_GUARD_MS)
   await page.getByRole('button', { name: 'Move Fix login copy' }).click()
   await expect(page.getByRole('menu')).toBeVisible()
   await page.keyboard.press('Escape')
