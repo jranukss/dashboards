@@ -46,6 +46,7 @@ import { sweepPromptFiles } from './claude/cli.ts'
 import { createConversations } from './claude/conversation.ts'
 import type { Conversations } from './claude/conversation.ts'
 import { createFollower } from './claude/follower.ts'
+import { startHooks } from './claude/hooks/start.ts'
 import { createStarter } from './claude/start.ts'
 import type { Starter } from './claude/start.ts'
 import type { Follower } from './claude/follower.ts'
@@ -72,6 +73,7 @@ import { fileBackend } from './store/backend.ts'
 import { NO_HOOKS, resolveFolders, runCommand } from './store/commands/index.ts'
 import { finalizeAllPending } from './store/pending.ts'
 import { openStore } from './store/store.ts'
+import type { Store } from './store/store.ts'
 
 const CLAUDE = process.platform === 'win32' ? 'claude.exe' : 'claude'
 /** How long after startup the prompt files are swept a second time. */
@@ -500,6 +502,8 @@ export interface AppConfig {
   env?: NodeJS.ProcessEnv
   /** Which folders are never projects, default `notProjectKind`. Tests whose folders live under %TEMP% pass their own (T05.01). */
   classify?: Classify
+  /** Install Command Center's Claude hooks when the server starts with no hooks record (T12.03). Only the real entries set it, so a test never writes Claude's settings. */
+  hooks?: boolean
 }
 
 /** The port a listening server is bound to. */
@@ -509,15 +513,29 @@ export function listeningPort(server: Pick<Server, 'address'> | null | undefined
   return address.port
 }
 
+/** The port once the server is listening, which is after `createApp` returns; gives up after about 10 seconds. */
+async function whenListening(port: () => number): Promise<number> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return port()
+    } catch (e) {
+      if (attempt >= 200) throw e
+      await new Promise((resolve) => setTimeout(resolve, 50).unref())
+    }
+  }
+}
+
 /** The request handler, and `close()` to stop watching the store and save what is pending. */
 export type App = RequestHandler & { close(): Promise<void> }
 
 export function createApp(config: AppConfig): App {
   const { dataDir } = config
   // Opened at startup, so a first start creates cc-store.json right away (T02.02 AC 1).
+  let current: Store | undefined
   const opened = openStore(fileBackend(dataDir, { log: (message) => void logServer(dataDir, 'store', message) })).then((store) => {
     // A process that died mid-Undo left rows that would hide records for good (T02.06 AC 6).
     finalizeAllPending(store)
+    current = store
     return store
   })
   opened.catch((e: Error) => console.error(`Command Center could not open its data: ${e.message}`))
@@ -579,7 +597,11 @@ export function createApp(config: AppConfig): App {
   assisting.catch(() => {}) // `opened` reported why; the routes answer 500 from it
   const starting: Promise<Starter> = opened.then((store) => createStarter({ store, host }))
   starting.catch(() => {}) // `opened` reported why; the routes answer 500 from it
-  const machine = createMachine(dataDir, host)
+  const machine = createMachine(dataDir, host, () => current?.get().meta.hooks)
+  if (config.hooks) {
+    const log = (message: string) => void logServer(dataDir, 'hooks', message)
+    opened.then((store) => whenListening(config.port).then((port) => startHooks({ store, port, dataDir, claudeHome: claudeHome(host).path, log }))).catch(() => undefined)
+  }
 
   const routes: Route[] = [
     { method: 'GET', path: '/api/health', handler: ({ res }) => send(res, 200, { ok: true }) },

@@ -160,4 +160,6 @@ export interface HooksRecord {
   path?: string
   reason?: string
   lastEventAt?: number
+  /** What Command Center created in settings.json, so a removal only deletes containers it made (R-CL-27). */
+  created?: { hooks: boolean; events: string[] }
 }

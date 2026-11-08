@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "model": "opus",
+  "permissions": {
+    "allow": ["Bash(npm test)", "Read"],
+    "deny": ["Read(./.env)"]
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "",
+        "hooks": [{ "type": "command", "command": "node \"C:\\fixtures\\tools\\.pixel-agents\\hooks\\claude-hook.js\"" }]
+      },
+      {
+        "matcher": "",
+        "hooks": [{ "type": "command", "command": "rtk hook session-start" }]
+      }
+    ],
+    "Stop": [
+      {
+        "matcher": "",
+        "hooks": [{ "type": "command", "command": "node \"C:\\fixtures\\tools\\.pixel-agents\\hooks\\claude-hook.js\"" }]
+      },
+      {
+        "matcher": "",
+        "hooks": [{ "type": "command", "command": "rtk hook stop" }]
+      }
+    ],
+    "Notification": [
+      {
+        "matcher": "",
+        "hooks": [{ "type": "command", "command": "node \"C:\\fixtures\\tools\\.pixel-agents\\hooks\\claude-hook.js\"" }]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "matcher": "",
+        "hooks": [{ "type": "command", "command": "node \"C:\\fixtures\\tools\\.pixel-agents\\hooks\\claude-hook.js\"" }]
+      },
+      {
+        "matcher": "",
+        "hooks": [{ "type": "command", "command": "rtk hook prompt" }]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [{ "type": "command", "command": "rtk hook claude" }]
+      }
+    ]
+  }
+}
