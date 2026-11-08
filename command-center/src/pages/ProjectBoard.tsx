@@ -5,17 +5,19 @@ import { useToday } from '../app/today.ts'
 import { useCounts, useLane, useLoaded, useOpenCounts, useProject } from '../data/cache.ts'
 import { useFolderFacts } from '../data/claudeMd.ts'
 import { useLiveReadings } from '../data/live.ts'
+import { useCanSave } from '../data/useCanSave.ts'
 import { useLiveChange } from '../data/useLiveChange.ts'
 import { Skeleton } from '../ds/atoms/Skeleton'
 import { EmptyState } from '../ds/molecules/EmptyState'
 import { StatusBar } from '../ds/molecules/StatusBar'
 import type { BoardLane } from '../ds/organisms/Board'
 import { useAddTaskDialog } from '../features/dialogs/useAddTaskDialog.ts'
+import { retryClaude, startClaude, useStartState } from '../features/claude/startClaude.ts'
 import { useOpenTask } from '../features/drawer/useOpenTask.ts'
 import { DragBoard } from '../features/board/DragBoard.tsx'
 import { toast } from '../features/toasts/useToast.ts'
 import { STATUS_LABEL } from '../../shared/status.ts'
-import { boardSummary, cardLive, cardProps } from './boardCards.ts'
+import { boardSummary, cardAction, cardLive, cardProps, launchTryAgainAt } from './boardCards.ts'
 import { Placeholder } from './Placeholder.tsx'
 import { ProjectHeader } from './ProjectHeader.tsx'
 import { ProjectTabs } from './ProjectTabs.tsx'
@@ -45,10 +47,13 @@ export function ProjectBoard() {
   const counts = useCounts(scope)
   const open = useOpenCounts().byProject[id] ?? 0
   const liveEntries = useLiveReadings()
-  const now = useNow()
+  const canSave = useCanSave()
+  const startState = useStartState()
+  const tasks = Object.values(lanes).flat()
+  const now = useNow(tasks.flatMap((task) => launchTryAgainAt(task) ?? []))
   const ready = loaded && project !== undefined
   const archived = project?.closedAt !== undefined
-  const lives = Object.fromEntries(Object.values(lanes).flatMap((lane) => lane.map((task) => [task.id, cardLive(task, liveEntries.get(task.id)?.entry, now)] as const)))
+  const lives = Object.fromEntries(tasks.map((task) => [task.id, cardLive(task, liveEntries.get(task.id)?.entry, now)] as const))
   const pulsing = useLiveChange(
     id,
     ready ? Object.fromEntries(Object.entries(lives).map(([taskId, { state }]) => [taskId, { state, seeded: liveEntries.get(taskId)?.seeded }])) : undefined,
@@ -61,7 +66,16 @@ export function ProjectBoard() {
     status,
     tasks: lanes[status].map((task) => {
       const { state: _state, ...live } = lives[task.id]
-      return { ...cardProps(task, today), ...live, ...(pulsing.has(task.id) && { livePulse: true }) }
+      const failed = startState.errors.get(task.id)
+      // A start that failed leaves the task as it was, so its card says why until the next try (flows/start-task-with-claude.md).
+      const line = failed === undefined ? live : { live: `Couldn't start: ${failed}`, liveTone: 'error' as const }
+      return {
+        ...cardProps(task, today),
+        ...cardAction(task, now),
+        ...line,
+        ...(startState.starting.has(task.id) && { actionLoading: true }),
+        ...(pulsing.has(task.id) && { livePulse: true }),
+      }
     }),
     ...(status === 'done' && { olderCount: older, olderOpen: showOlder, onShowOlder: () => setShowOlder((v) => !v) }),
   }))
@@ -90,6 +104,12 @@ export function ProjectBoard() {
           scope={scope}
           columns={columns}
           onOpenTask={(task) => task.id && openTask(task.id)}
+          onTaskAction={(task) => {
+            if (!task.id) return
+            if (task.action === 'start' || task.action === 'retry') {
+              if (canSave) void (task.action === 'start' ? startClaude(task.id) : retryClaude(task.id))
+            } else openTask(task.id, { atConversation: true })
+          }}
           onMoved={(task, status) => toast({ tone: 'info', text: `Moved “${task.title}” to ${STATUS_LABEL[status]}` })}
           readOnly={archived}
           loading={!ready}

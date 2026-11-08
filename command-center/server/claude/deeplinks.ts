@@ -1,0 +1,59 @@
+/**
+ * The `claude://` links Command Center opens, and whether this machine can open them (R-OS-24, R-CL-43, ADR-007).
+ * The links are undocumented, so a failure is only what can be detected: no handler registered, or the opener erroring.
+ */
+import { execFile } from 'node:child_process'
+import path from 'node:path'
+import { envVar, hostEnv } from '../host/paths.ts'
+import type { HostEnv } from '../host/paths.ts'
+
+/** The most characters of a prompt the link carries: the desktop app takes about 14,000 (R-OS-24). */
+export const PROMPT_LIMIT = 14_000
+
+/** The prompt as the link carries it: at most `PROMPT_LIMIT` characters, never half of an emoji. */
+export function capPrompt(prompt: string): { prompt: string; cut: boolean } {
+  const characters = [...prompt]
+  return characters.length > PROMPT_LIMIT ? { prompt: characters.slice(0, PROMPT_LIMIT).join(''), cut: true } : { prompt, cut: false }
+}
+
+/** `claude://code/new` for a prompt in a folder, every value encoded, with `cut` set when the prompt was shortened. */
+export function newSessionUrl(prompt: string, folder: string): { url: string; cut: boolean; prompt: string } {
+  const capped = capPrompt(prompt)
+  return { url: `claude://code/new?q=${encodeURIComponent(capped.prompt)}&folder=${encodeURIComponent(folder)}`, cut: capped.cut, prompt: capped.prompt }
+}
+
+/** Whether `reg query <key> /ve` finds the key. */
+export type RegQuery = (key: string) => Promise<boolean>
+
+const KEYS = ['HKCU\\Software\\Classes\\claude', 'HKLM\\Software\\Classes\\claude']
+const CACHE_MS = 60_000
+
+const regQuery =
+  (host: HostEnv): RegQuery =>
+  (key) =>
+    new Promise((resolve) => {
+      const reg = path.win32.join(envVar(host, 'SystemRoot') ?? 'C:\\Windows', 'System32', 'reg.exe')
+      execFile(reg, ['query', key, '/ve'], { windowsHide: true }, (error) => resolve(!error))
+    })
+
+/**
+ * A check of whether a `claude:` handler is registered, asked at most once a minute. Only Windows is checked: elsewhere,
+ * and while `CC_OPENER_LOG` stands in for the opener (R-Q-3), a handler counts as there.
+ */
+export function createHandlerCheck(query: (host: HostEnv) => RegQuery = regQuery, now: () => number = Date.now): (host?: HostEnv) => Promise<boolean> {
+  let cached: { at: number; found: Promise<boolean> } | undefined
+  return (host = hostEnv()) => {
+    if (host.platform !== 'win32' || envVar(host, 'CC_OPENER_LOG')) return Promise.resolve(true)
+    const at = now()
+    if (cached && at - cached.at < CACHE_MS) return cached.found
+    const ask = query(host)
+    const found = (async () => {
+      for (const key of KEYS) if (await ask(key)) return true
+      return false
+    })()
+    cached = { at, found }
+    return found
+  }
+}
+
+export const handlerRegistered = createHandlerCheck()

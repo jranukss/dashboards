@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router'
 import { TITLE_MAX, TITLE_REQUIRED } from '../../../shared/commands.ts'
 import type { Priority } from '../../../shared/model.ts'
 import { useFields, useProjects } from '../../data/cache.ts'
+import { useFolderFacts } from '../../data/claudeMd.ts'
 import { send } from '../../data/commands.ts'
 import { CANNOT_SAVE_REASON, useCanSave } from '../../data/useCanSave.ts'
 import { Button } from '../../ds/atoms/Button'
@@ -14,10 +15,13 @@ import { Combobox } from '../../ds/molecules/Combobox'
 import { Field } from '../../ds/molecules/Field'
 import { Segmented } from '../../ds/molecules/Segmented'
 import { Dialog } from '../../ds/organisms/Dialog'
+import { startClaude } from '../claude/startClaude.ts'
 import { toast } from '../toasts/useToast.ts'
 import type { AddTaskPreset } from './useAddTaskDialog.ts'
 
 export const NO_PROJECT = 'No project (general)'
+export const START_LABEL = 'Start a Claude conversation for this task'
+export const FOLDER_GONE = "This project's folder isn't on this machine any more."
 export const CONFLICT_TEXT = 'Loaded newer data saved in another tab. Press Add task again.'
 /** A project list longer than this is a Combobox, not a Select. */
 export const COMBOBOX_OVER = 12
@@ -52,8 +56,14 @@ export function AddTaskDialog({ preset, onClose }: { preset: AddTaskPreset; onCl
   const [titleError, setTitleError] = useState<string>()
   const [error, setError] = useState<string>()
   const [busy, setBusy] = useState(false)
+  const [startNow, setStartNow] = useState(false)
+  const { facts } = useFolderFacts(projectId || undefined)
 
   const options = [{ value: '', label: NO_PROJECT }, ...active.map((p) => ({ value: p.id, label: p.name, color: p.color }))]
+  const chosen = active.find((p) => p.id === projectId)
+  const folderGone = facts?.folderMissing === true
+  // Only a project task can start in Claude, and not from a folder that is gone.
+  const starting = startNow && chosen !== undefined && !folderGone
 
   async function add() {
     if (busy) return
@@ -65,9 +75,10 @@ export function AddTaskDialog({ preset, onClose }: { preset: AddTaskPreset; onCl
       return
     }
     setBusy(true)
+    const id = crypto.randomUUID()
     const reply = await send({
       type: 'task.create',
-      payload: { title: text, ...(details.trim() && { details }), ...(due && { due }), priority, ...(projectId && { projectId }) },
+      payload: { id, title: text, ...(details.trim() && { details }), ...(due && { due }), priority, ...(projectId && { projectId }) },
     })
     setBusy(false)
     if (reply.kind === 'refused') return setError(reply.error)
@@ -82,6 +93,7 @@ export function AddTaskDialog({ preset, onClose }: { preset: AddTaskPreset; onCl
       ...(pathname !== board && { action: { label: 'View', run: () => navigate(board) } }),
     })
     onClose()
+    if (starting) void startClaude(id)
   }
 
   return (
@@ -94,7 +106,7 @@ export function AddTaskDialog({ preset, onClose }: { preset: AddTaskPreset; onCl
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>Cancel</Button>
-          <Button variant="primary" loading={busy} disabled={!canSave} title={canSave ? undefined : CANNOT_SAVE_REASON} onClick={() => void add()}>Add task</Button>
+          <Button variant="primary" loading={busy} disabled={!canSave} title={canSave ? undefined : CANNOT_SAVE_REASON} onClick={() => void add()}>{starting ? 'Add and start in Claude' : 'Add task'}</Button>
         </>
       }
     >
@@ -132,6 +144,15 @@ export function AddTaskDialog({ preset, onClose }: { preset: AddTaskPreset; onCl
         </div>
         <Segmented label="Priority" options={PRIORITIES} value={priority} disabled={busy} onChange={(v) => setPriority(v as Priority)} />
       </div>
+      {chosen && (
+        <label className="flex min-h-[var(--control-md)] items-start gap-2 py-1_5">
+          <input type="checkbox" className="mt-0_5 accent-[var(--accent)]" checked={starting} disabled={busy || folderGone} onChange={(e) => setStartNow(e.target.checked)} />
+          <span className="flex flex-col">
+            <span className="small">{START_LABEL}</span>
+            <span className="caption break-all text-muted">{folderGone ? FOLDER_GONE : `Opens Claude desktop in the ${chosen.folder} folder.`}</span>
+          </span>
+        </label>
+      )}
     </Dialog>
   )
 }

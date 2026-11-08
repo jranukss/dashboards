@@ -32,12 +32,16 @@ class FakeEventSource {
 let data: Store
 let commands: { type: string; payload: Record<string, unknown> }[]
 let reply: () => Response
+let folderMissing = false
+let starts: Record<string, unknown>[]
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
 
 beforeEach(() => {
   canSave = true
   commands = []
+  starts = []
+  folderMissing = false
   data = makeStore([], [])
   reply = () => json({ rev: 2, changed: [], fields: {} })
   toastStore.reset()
@@ -48,6 +52,11 @@ beforeEach(() => {
       if (url === '/api/commands') {
         commands.push(JSON.parse(String(init?.body)))
         return reply()
+      }
+      if (url.endsWith('/claude-md')) return json({ exists: false, folderMissing })
+      if (url === '/api/claude/start') {
+        starts.push(JSON.parse(String(init?.body)))
+        return json({ cut: false })
       }
       return json({ store: structuredClone(data), rev: 1 })
     }),
@@ -190,5 +199,49 @@ describe('T06.01 AddTaskDialog', () => {
     release()
     await waitFor(() => expect(toastStore.getState().current).not.toBeNull())
     expect(commands.filter((c) => c.type === 'task.create')).toHaveLength(1)
+  })
+})
+
+describe('T07.04 the Start a Claude conversation checkbox', () => {
+  const live = () => makeStore([project('p-live', { name: 'Live', folder: 'C:/Work/Live' })], [])
+  const creates = () => commands.filter((c) => c.type === 'task.create')
+  const checkbox = () => screen.getByRole('checkbox', { name: /Start a Claude conversation for this task/ })
+
+  it('is not there for a general task, and is there with the folder for a project task', async () => {
+    const { user } = await open(live())
+    expect(screen.queryByRole('checkbox')).toBeNull()
+    await user.selectOptions(projectField(), 'p-live')
+    expect(checkbox()).not.toBeChecked()
+    expect(checkbox()).toHaveAccessibleName(/Opens Claude desktop in the C:\/Work\/Live folder\./)
+  })
+
+  it('turns the primary into "Add and start in Claude", which adds the task and then starts it with the id it was added with', async () => {
+    const { user, onClose } = await open(live(), { projectId: 'p-live' })
+    await user.click(checkbox())
+    expect(screen.queryByRole('button', { name: 'Add task' })).toBeNull()
+    await user.type(titleField(), 'Ship it')
+    await user.click(screen.getByRole('button', { name: 'Add and start in Claude' }))
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    await waitFor(() => expect(starts).toHaveLength(1))
+    expect(starts[0]).toEqual({ taskId: creates()[0].payload.id, mode: 'desktop' })
+  })
+
+  it('starts nothing when it is off, and nothing when the add is refused (negative)', async () => {
+    const { user } = await open(live(), { projectId: 'p-live' })
+    await user.type(titleField(), 'Plain')
+    await user.click(addButton())
+    await waitFor(() => expect(creates()).toHaveLength(1))
+    expect(starts).toEqual([])
+  })
+
+  it('is disabled with the reason when the folder is missing, and the primary stays "Add task" (negative)', async () => {
+    folderMissing = true
+    const { user } = await open(live(), { projectId: 'p-live' })
+    await waitFor(() => expect(checkbox()).toBeDisabled())
+    expect(checkbox()).toHaveAccessibleName(/This project's folder isn't on this machine any more\./)
+    await user.type(titleField(), 'Plain')
+    await user.click(addButton())
+    await waitFor(() => expect(creates()).toHaveLength(1))
+    expect(starts).toEqual([])
   })
 })
