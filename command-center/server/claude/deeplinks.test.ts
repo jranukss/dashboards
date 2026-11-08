@@ -21,7 +21,7 @@ describe('newSessionUrl', () => {
   })
 
   it('never cuts an emoji in half, at the character cap or the link cap', () => {
-    const { prompt, cut, url } = newSessionUrl('😀'.repeat(14_001), 'C:\p')
+    const { prompt, cut, url } = newSessionUrl('😀'.repeat(14_001), 'C:/p')
     expect(cut).toBe(true)
     expect(url.length).toBeLessThanOrEqual(LINK_LIMIT)
     expect(prompt).toBe('😀'.repeat([...prompt].length))
@@ -30,7 +30,7 @@ describe('newSessionUrl', () => {
 })
 
 describe('newSessionUrl, the encoded length (BUG-064, CR07.04-01)', () => {
-  const folder = 'C:\Users\Juan Ramirez\Playground'
+  const folder = 'C:/Users/Juan Ramirez/Playground'
 
   it('cuts a 14,000-character CJK prompt until the link fits, and says it was cut', () => {
     const { url, cut, prompt } = newSessionUrl('日本語'.repeat(4667), folder)
