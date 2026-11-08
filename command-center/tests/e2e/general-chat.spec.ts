@@ -49,8 +49,23 @@ test('T08.02 Talk to Claude prefills title and details, and sends nothing', asyn
   await expect.poll(async () => (await taskOf('t-kevin')).details).toBe('Three tickets have no steps to reproduce.')
   await d.getByRole('button', { name: 'Talk to Claude about this' }).click()
   await expect(composer(page)).toHaveValue(`${KEVIN}\n\nThree tickets have no steps to reproduce.`)
+  // The button is gone: focus is in the composer, not on the body (QA08.02-01).
+  await expect(composer(page)).toBeFocused()
   expect(sends).toEqual([])
   expect((await taskOf('t-kevin')).chat).toBeUndefined()
+})
+
+test('T08.02 Talk to Claude about this by keyboard leaves focus in the composer, and the copy caption names what Open a copy does', async ({ page }) => {
+  await start(page, '/general?task=t-kevin')
+  const d = drawer(page, KEVIN)
+  await d.getByRole('button', { name: 'Talk to Claude about this' }).focus()
+  await page.keyboard.press('Enter')
+  await expect(composer(page)).toBeFocused()
+  await composer(page).press('Enter')
+  await expect(d.getByRole('log').getByText(REPLY)).toBeVisible()
+  const copy = d.getByRole('button', { name: 'Open a copy in Claude' })
+  await expect(copy).toHaveAccessibleDescription('Claude desktop imports a copy of this conversation.')
+  await expect(d.getByText('Claude desktop imports a copy of this conversation.')).toBeVisible()
 })
 
 test('T08.02 a reply with the drawer closed shows a toast with Open, which opens the conversation', async ({ page }) => {

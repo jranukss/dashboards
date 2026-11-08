@@ -80,6 +80,7 @@ describe('TaskConversation', () => {
     expect(screen.getByRole('textbox', { name: 'Message' })).toHaveValue('Give Kevin feedback\n\nAbout the Jira tickets.')
     expect(sends).toEqual([])
     expect(screen.getByRole('region', { name: 'Claude' })).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: 'Message' })).toHaveFocus()
   })
 
   it('T08.02 the composer does not send while a reply is pending, keeps the text, and sends once it is over', async () => {
@@ -141,6 +142,7 @@ describe('TaskConversation', () => {
     await user.click(screen.getByRole('button', { name: 'Continue in terminal' }))
     await user.click(screen.getByRole('button', { name: 'Open a copy in Claude' }))
     expect(opens).toEqual([{ as: 'terminal' }, { as: 'app' }])
+    expect(screen.getByRole('button', { name: 'Open a copy in Claude' })).toHaveAccessibleDescription('Claude desktop imports a copy of this conversation.')
   })
 
   it('T08.02 what was said in a terminal shows too: the rebuilt conversation wins over the saved one', async () => {

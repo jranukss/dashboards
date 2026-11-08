@@ -10,6 +10,7 @@ import { toast } from '../toasts/useToast.ts'
 
 const TRANSCRIPT_GONE = "Can't continue this conversation: its transcript is gone."
 const INPUT_ID = 'cc-task-chat'
+const COPY_CAPTION_ID = 'cc-task-chat-copy'
 
 /** HH:MM on the 24-hour clock, in the computer's time zone. */
 const clock = (ms: number) => new Date(ms).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false })
@@ -32,6 +33,8 @@ export function TaskConversation({ task, readOnly, atConversation }: { task: Tas
   const [sending, setSending] = useState(false)
   const [rebuilt, setRebuilt] = useState<{ messages: TaskChat['messages']; transcriptMissing: boolean }>()
   const root = useRef<HTMLDivElement>(null)
+  /** Talk to Claude about this was pressed: its button is gone, so the composer it filled takes focus. */
+  const focusComposer = useRef(false)
   const chat = task.chat
   const started = chat !== undefined
 
@@ -51,11 +54,21 @@ export function TaskConversation({ task, readOnly, atConversation }: { task: Tas
     log?.focus({ preventScroll: true })
   }, [atConversation, started])
 
+  useEffect(() => {
+    if (!talking || !focusComposer.current) return
+    focusComposer.current = false
+    root.current?.querySelector<HTMLElement>('textarea')?.focus()
+  }, [talking])
+
   if (!chat && !talking) {
     return (
       <section className="flex flex-col items-start gap-2 rounded-md border border-dashed border-line-control px-4 py-3" aria-label="Claude">
         <p className="caption text-muted">Talk this through with Claude. The conversation is saved with the task.</p>
-        <Button variant="primary" icon="chat" disabled={readOnly || !canSave} title={canSave ? undefined : CANNOT_SAVE_REASON} onClick={() => (setDraft(firstMessage(task)), setTalking(true))}>
+        <Button variant="primary" icon="chat" disabled={readOnly || !canSave} title={canSave ? undefined : CANNOT_SAVE_REASON} onClick={() => {
+            focusComposer.current = true
+            setDraft(firstMessage(task))
+            setTalking(true)
+          }}>
           Talk to Claude about this
         </Button>
       </section>
@@ -121,11 +134,16 @@ export function TaskConversation({ task, readOnly, atConversation }: { task: Tas
             Continue in terminal
           </Button>
           {openIn === 'desktop' && (
-            <Button variant="secondary" icon="external" onClick={() => void act('app')}>
+            <Button variant="secondary" icon="external" aria-describedby={COPY_CAPTION_ID} onClick={() => void act('app')}>
               Open a copy in Claude
             </Button>
           )}
         </div>
+      )}
+      {canOpen && openIn === 'desktop' && (
+        <p id={COPY_CAPTION_ID} className="caption text-muted">
+          Claude desktop imports a copy of this conversation.
+        </p>
       )}
     </div>
   )
