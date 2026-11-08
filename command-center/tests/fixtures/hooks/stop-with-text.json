@@ -1,0 +1,16 @@
+{
+  "session_id": "b1eff7d7-440b-4e81-b858-1dce450199a4",
+  "transcript_path": "C:\\fixtures\\claude\\projects\\C--fixtures-playground\\b1eff7d7-440b-4e81-b858-1dce450199a4.jsonl",
+  "cwd": "C:\\fixtures\\playground",
+  "prompt_id": "5f7d3c1e-0b0a-4c55-9f0e-6f1d2a9e8b11",
+  "permission_mode": "auto",
+  "effort": "high",
+  "scratchpad_dir": "C:\\fixtures\\claude\\scratchpad\\b1eff7d7",
+  "hook_event_name": "Stop",
+  "stop_hook_active": false,
+  "prompt": "FAKE-PROMPT-TEXT please rewrite the confidential onboarding plan",
+  "last_assistant_message": "FAKE-ASSISTANT-TEXT here is the confidential onboarding plan you asked for",
+  "message": "FAKE-MESSAGE-TEXT",
+  "background_tasks": [],
+  "session_crons": []
+}
