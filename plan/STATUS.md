@@ -16,7 +16,7 @@ Order in E07 after T07.04 (2026-11-02 ruling, CR05.08-01/02): **T07.05 → T07.0
 Parallel-safe now (separate worktrees, no shared files; each keeps `--grep @drag` green): one ticket from each lane at a time.
 - Lane A, task drawer: T07.04 (in QA) → T07.05 → T07.09 → T07.06 (serial: they edit the drawer and the run server).
 - Lane B, project page: nothing ready (T05.04 and T13.06 done).
-- Lane C, boards: T06.11 (QA failed round 1, back to the engineer).
+- Lane C, boards: nothing ready (T06.11 merged, BUG-065 open).
 - Lane D, Weekly page: nothing ready.
 - Lane E, hooks: T12.03 now (server/claude/hooks only; no shared files with lanes A to C) → T12.04 (touches linker, follower and status: start it only after T07.04 merges, same follower files as lane A).
 - With Juan, any time he is present: T09.07; T12.04 QA step 8 (a non-auto desktop session asking for a permission) when T12.04 reaches QA.
@@ -29,7 +29,6 @@ At risk:
 
 ## In progress (senior-engineer)
 
-- [T06.11](epics/E06-tasks-boards/T06.11-cross-lane-drop-below-centre.md) A cross-lane drop just below a card's centre lands below that card (BUG-062) · branch ticket/T06.11 (QA round 1 failed: rare load-only miss, see ticket)
 - [T12.03](epics/E12-settings-hooks/T12.03-hooks-installer.md) Hooks installer and remover · branch ticket/T12.03
 - [T07.04](epics/E07-claude-sessions/T07.04-start-in-claude-desktop.md) Start in Claude (desktop app), with launch pending and Try again · QA round 1 failed (focus drops to body after Start in Claude, QA07.04-01/02) · branch ticket/T07.04
 
