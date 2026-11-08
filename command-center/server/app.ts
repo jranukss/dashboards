@@ -16,6 +16,7 @@
  *
  * - GET  /api/machine        the machine report (R-OS-5, R-OS-6)
  * - POST /api/machine/check  check again (Settings → Machine)
+ * - POST /api/hooks          one Claude Code hook event from the hook script, token instead of Origin (server/claude/hooks/endpoint.ts, T12.04)
  * - POST /api/commands       one typed command on the store, `{type, payload, expect}` (ADR-003, T02.04)
  * - POST /api/command/parse  command bar text → one proposed action, `{text, currentProjectId?}` (server/command/, T11.01)
  * - GET  /api/events         server-sent events: changes, reload, live, event, replied, heartbeat (server/http/sse.ts, T02.06)
@@ -46,6 +47,8 @@ import { sweepPromptFiles } from './claude/cli.ts'
 import { createConversations } from './claude/conversation.ts'
 import type { Conversations } from './claude/conversation.ts'
 import { createFollower } from './claude/follower.ts'
+import { hookRoute, hookToken } from './claude/hooks/endpoint.ts'
+import { createHookFeed } from './claude/hooks/events.ts'
 import { startHooks } from './claude/hooks/start.ts'
 import { createStarter } from './claude/start.ts'
 import type { Starter } from './claude/start.ts'
@@ -559,6 +562,7 @@ export function createApp(config: AppConfig): App {
   const sse = () => (hub ??= opened.then((store) => createSse(store, { live: () => Object.assign({}, ...liveMaps.map((map) => map.all())) })))
   const publish = (name: 'live' | 'event' | 'replied') => (data: object) => void sse().then((events) => events.publish(name, data))
   // Follows every linked Claude session from startup on, with or without a tab open (R-CL-20, ADR-005).
+  const hookFeed = createHookFeed()
   const following: Promise<Follower | undefined> = opened.then(
     (store) => {
       const follower = createFollower({
@@ -570,6 +574,7 @@ export function createApp(config: AppConfig): App {
         },
         publishLive: publish('live'),
         publishEvent: publish('event'),
+        hooks: hookFeed,
       })
       liveMaps.push(follower.live)
       follower.start()
@@ -605,6 +610,8 @@ export function createApp(config: AppConfig): App {
 
   const routes: Route[] = [
     { method: 'GET', path: '/api/health', handler: ({ res }) => send(res, 200, { ok: true }) },
+
+    hookRoute({ feed: hookFeed, token: () => hookToken(dataDir), store: opened, follower: following, log: (message) => void logServer(dataDir, 'hooks', message) }),
 
     { method: 'GET', path: '/api/machine', handler: ({ res }) => send(res, 200, machine.machineReport()) },
 

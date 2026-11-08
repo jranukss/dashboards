@@ -160,6 +160,8 @@ export interface HooksRecord {
   path?: string
   reason?: string
   lastEventAt?: number
+  /** Set while a Claude session ran with no hook event from it: the time of the last event (or of the install) that Settings shows as "no events received since". */
+  noEventsSince?: number
   /** What Command Center created in settings.json, so a removal only deletes containers it made (R-CL-27). */
   created?: { hooks: boolean; events: string[] }
 }

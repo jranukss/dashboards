@@ -25,7 +25,7 @@ function isJson(contentType: string | undefined): boolean {
   return contentType?.split(';')[0].trim().toLowerCase() === 'application/json'
 }
 
-const tooLarge = () => new HttpError(413, 'That request is too large (the limit is 4 MB)')
+const tooLarge = (limit: number) => new HttpError(413, `That request is too large (the limit is ${limit >= 1024 * 1024 ? `${limit / (1024 * 1024)} MB` : `${limit / 1024} KB`})`)
 
 /**
  * The parsed JSON body; an empty body is `{}`. Throws HttpError 415 without JSON content type, 413 over
@@ -39,7 +39,7 @@ export async function readJson<T = unknown>(req: IncomingMessage, limit = MAX_BO
   }
   if (Number(req.headers['content-length']) > limit) {
     req.resume()
-    throw tooLarge()
+    throw tooLarge(limit)
   }
   const raw = await new Promise<string>((resolve, reject) => {
     const chunks: Buffer[] = []
@@ -49,7 +49,7 @@ export async function readJson<T = unknown>(req: IncomingMessage, limit = MAX_BO
       if (size > limit) chunks.length = 0
       else chunks.push(chunk)
     })
-    req.on('end', () => (size > limit ? reject(tooLarge()) : resolve(Buffer.concat(chunks).toString('utf8'))))
+    req.on('end', () => (size > limit ? reject(tooLarge(limit)) : resolve(Buffer.concat(chunks).toString('utf8'))))
     req.on('error', reject)
   })
   try {
