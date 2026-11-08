@@ -35,12 +35,12 @@ At risk:
 
 ## In code review (code-reviewer)
 - [T08.02](epics/E08-general-conversations/T08.02-general-drawer-chat.md) Drawer chat for general tasks · branch ticket/T08.02 · round 2 after QA fixes
-- [T05.04](epics/E05-projects/T05.04-native-folder-picker.md) Native Windows folder dialog for Browse · branch ticket/T05.04 · in QA
 
 ## In QA (qa-engineer)
 
 ## Waiting for Juan
 In review (approve, then the main thread merges `ticket/<id>` into `v1`):
+- [T05.04](epics/E05-projects/T05.04-native-folder-picker.md) Native Windows folder dialog for Browse · branch ticket/T05.04 · QA passed 2026-11-08 at 6f389d1; with Juan: not merged until he approves
 
 Questions and requests:
 - Open questions: none. TQ-001 to TQ-005 answered (TQ-005 = A, Juan 2026-11-02).
