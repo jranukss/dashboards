@@ -38,7 +38,6 @@ At risk:
 
 ## Waiting for Juan
 In review (approve, then the main thread merges `ticket/<id>` into `v1`):
-- [T13.06](epics/E13-quality-release/T13.06-disabled-reason-button.md) A disabled button's reason reaches keyboard and screen-reader users · QA passed 2026-11-08 (commit 9d33b6f, branch `ticket/T13.06`)
 
 Questions and requests:
 - Open questions: none. TQ-001 to TQ-005 answered (TQ-005 = A, Juan 2026-11-02).
@@ -235,5 +234,5 @@ Questions and requests:
 | [T13.03](epics/E13-quality-release/T13.03-terminal-window-focus.md) | Bring a running terminal session to the front (SHOULD) | todo | 0 | T07.06 | 2026-10-19 |
 | [T13.04](epics/E13-quality-release/T13.04-end-to-end-real-claude.md) | End-to-end check with the real Claude desktop app | todo | 0 | T07.10, T12.05, T09.02 | 2026-10-19 |
 | [T13.05](epics/E13-quality-release/T13.05-release-and-cleanup.md) | Release: daily use, README and POC cleanup | todo | 0 | T13.01, T13.02, T13.04 | 2026-10-19 |
-| [T13.06](epics/E13-quality-release/T13.06-disabled-reason-button.md) | A disabled button's reason reaches keyboard and screen-reader users (Button, IconButton, Archive project) | in-review | 0 | T05.08 | 2026-11-08 |
+| [T13.06](epics/E13-quality-release/T13.06-disabled-reason-button.md) | A disabled button's reason reaches keyboard and screen-reader users (Button, IconButton, Archive project) | done | 0 | T05.08 | 2026-11-08 |
 | [T13.07](epics/E13-quality-release/T13.07-disabled-reason-everywhere.md) | Every control disabled with a reason uses the focusable pattern | todo | 0 | T13.06, T08.02, T07.04, T07.09, T09.05, T10.08, T11.02, T12.05, T05.10 | 2026-11-02 |
