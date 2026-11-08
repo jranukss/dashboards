@@ -33,7 +33,6 @@ At risk:
 
 
 ## In code review (code-reviewer)
-- [T13.06](epics/E13-quality-release/T13.06-disabled-reason-button.md) A disabled button's reason reaches keyboard and screen-reader users · branch ticket/T13.06
 
 ## In QA (qa-engineer)
 - [T13.06](epics/E13-quality-release/T13.06-disabled-reason-button.md) A disabled button's reason reaches keyboard and screen-reader users (Button, IconButton, Archive project) · T05.08 merged; it touches the Context/project page, so start it after T05.04 merges or rebase onto it
