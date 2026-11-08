@@ -199,3 +199,37 @@ describe('startup sweep of Assistant prompt files', () => {
     }
   })
 })
+
+describe('hooks on start (T12.03)', () => {
+  const settingsAfterStart = async (hooks: boolean) => {
+    const dir = path.join(appRoot, `hooks-${hooks}`)
+    const home = path.join(dir, 'claude')
+    mkdirSync(home, { recursive: true })
+    const dataDir = path.join(dir, 'data')
+    const env = { ...process.env, CC_CLAUDE_HOME: home, CC_CLAUDE_DESKTOP: path.join(dir, 'no-desktop') }
+    const server = await start({ appRoot, dataDir, port: 0 }, (config) => createApp({ ...config, env }), hooks ? { hooks } : {})
+    try {
+      const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
+      const file = path.join(home, 'settings.json')
+      for (let i = 0; i < 100 && hooks && !existsSync(file); i++) await new Promise((r) => setTimeout(r, 50))
+      const row = ((await (await fetch(`${base}/api/machine`)).json()) as { rows: { id: string; state: string }[] }).rows.find((r) => r.id === 'hooks')
+      return { settings: existsSync(file) ? readFileSync(file, 'utf8') : undefined, config: existsSync(path.join(dataDir, 'hooks', 'config.json')), row, port: (server.address() as AddressInfo).port, dataDir }
+    } finally {
+      await new Promise((resolve) => server.close(resolve))
+    }
+  }
+
+  it('T12.03 a server started with hooks creates the settings file with ours and the real port', async () => {
+    const got = await settingsAfterStart(true)
+    expect(got.settings).toContain('--command-center-hook')
+    expect(got.row?.state).toBe('found')
+    expect(JSON.parse(readFileSync(path.join(got.dataDir, 'hooks', 'config.json'), 'utf8')).port).toBe(got.port)
+  })
+
+  it('T12.03 a server started without hooks never touches Claude settings (negative)', async () => {
+    const got = await settingsAfterStart(false)
+    expect(got.settings).toBeUndefined()
+    expect(got.config).toBe(false)
+    expect(got.row?.state).toBe('pending')
+  })
+})

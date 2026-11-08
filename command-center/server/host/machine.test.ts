@@ -5,6 +5,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { MachineReport, MachineRowId } from '../../shared/machine.ts'
+import type { HooksRecord } from '../../shared/model.ts'
 import { removeSandbox } from '../../tests/fixtures/sandbox.ts'
 import { rawRequest } from '../../tests/request.ts'
 import { createApp } from '../app.ts'
@@ -45,6 +46,20 @@ function folder(...parts: string[]): string {
 const row = (report: MachineReport, id: MachineRowId) => report.rows.find((r) => r.id === id)!
 
 describe('createMachine', () => {
+  it('T12.03 the hooks row follows the installer record, and the install-or-remove words it uses', () => {
+    let record: HooksRecord | undefined
+    const machine = createMachine(folder('data'), hostEnv(env, 'win32'), () => record)
+    expect(row(machine.machineReport(), 'hooks').state).toBe('pending')
+    record = { state: 'installed', at: 1, path: '/claude/settings.json' }
+    expect(row(machine.machineReport(), 'hooks')).toMatchObject({ state: 'found', reason: 'Installed', path: '/claude/settings.json' })
+    record = { state: 'failed', at: 1, reason: "settings file isn't valid JSON" }
+    expect(row(machine.recheck(), 'hooks')).toMatchObject({ state: 'cant-read', reason: "Can't install: settings file isn't valid JSON" })
+    record = { state: 'failed', at: 1, reason: 'Claude CLI home not found' }
+    expect(row(machine.machineReport(), 'hooks')).toMatchObject({ state: 'not-found', reason: 'Not installed: Claude CLI home not found' })
+    record = { state: 'removed', at: 1 }
+    expect(row(machine.machineReport(), 'hooks').state).toBe('not-installed')
+  })
+
   it('lists the rows in Settings order, calendar and hooks pending', () => {
     const report = createMachine(folder('data'), hostEnv(env, 'win32')).machineReport()
     expect(report.rows.map((r) => [r.id, r.label])).toEqual([
