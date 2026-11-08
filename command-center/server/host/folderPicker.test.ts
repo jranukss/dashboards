@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
-import { pickFolder } from './folderPicker.ts'
+import { pickerEnv, pickFolder } from './folderPicker.ts'
 import { hostEnv } from './paths.ts'
 
 const root = mkdtempSync(path.join(os.tmpdir(), 'cc-picker-'))
@@ -61,6 +61,16 @@ describe('pickFolder', () => {
     expect(await pickFolder({ host, program: stub('garbled', 'not json') })).toMatchObject({ error: expect.any(String) })
     expect(await pickFolder({ host, program: stub('empty-path', '{"path":""}') })).toMatchObject({ error: expect.any(String) })
     expect(await pickFolder({ host, program: path.join(root, 'no-such-program.exe') })).toMatchObject({ error: expect.stringContaining('ENOENT') })
+  })
+
+  it('T05.04 PowerShell gets the real USERPROFILE when CC_REAL_USERPROFILE is set, the environment unchanged otherwise', async () => {
+    const fake = hostEnv({ USERPROFILE: 'X:/fake', APPDATA: 'X:/fake', CC_REAL_USERPROFILE: 'X:/real' }, 'win32')
+    expect(pickerEnv(fake)).toEqual({ USERPROFILE: 'X:/real', APPDATA: 'X:/fake', CC_REAL_USERPROFILE: 'X:/real' })
+    const plain = hostEnv({ USERPROFILE: 'X:/fake' }, 'win32')
+    expect(pickerEnv(plain)).toBe(plain.env)
+    const file = path.join(root, 'profile.mjs')
+    writeFileSync(file, "process.stdout.write(JSON.stringify({ path: process.env.USERPROFILE }))")
+    expect(await pickFolder({ host: fake, program: file })).toEqual({ path: 'X:/real' })
   })
 
   it('T05.04 only works on Windows', async () => {

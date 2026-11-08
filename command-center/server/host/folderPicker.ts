@@ -68,6 +68,15 @@ export async function pickFolder(options: PickOptions = {}): Promise<PickResult>
   }
 }
 
+/**
+ * The environment PowerShell runs with. It exits before the dialog shows when USERPROFILE is a fake folder, as the
+ * dev fixtures make it (R-Q-3), so `CC_REAL_USERPROFILE`, when set, gives it back the real one.
+ */
+export function pickerEnv(host: HostEnv): NodeJS.ProcessEnv {
+  const real = envVar(host, 'CC_REAL_USERPROFILE')
+  return real ? { ...host.env, USERPROFILE: real } : host.env
+}
+
 function powershell(host: HostEnv): string | undefined {
   if (host.platform !== 'win32') return undefined
   return path.win32.join(envVar(host, 'SystemRoot') ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe')
@@ -75,7 +84,7 @@ function powershell(host: HostEnv): string | undefined {
 
 function run(program: string, host: HostEnv, timeoutMs: number): Promise<PickResult> {
   const encoded = Buffer.from(SCRIPT, 'utf16le').toString('base64')
-  const child = spawnChild(program, ['-NoProfile', '-STA', '-EncodedCommand', encoded], { env: host.env })
+  const child = spawnChild(program, ['-NoProfile', '-STA', '-EncodedCommand', encoded], { env: pickerEnv(host) })
   return new Promise((resolve) => {
     let out = ''
     let done = false
