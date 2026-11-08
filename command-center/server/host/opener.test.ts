@@ -9,6 +9,11 @@ const root = mkdtempSync(path.join(os.tmpdir(), 'cc-opener-'))
 afterAll(() => rmSync(root, { recursive: true, force: true }))
 
 describe('open', () => {
+  it.skipIf(process.platform !== 'win32')('answers a link past the command-line limit with a reason written for Juan, instead of throwing (BUG-064)', async () => {
+    const result = await open(`claude://code/new?q=${'a'.repeat(40_000)}`, { host: hostEnv({}, 'win32'), opener: process.execPath })
+    expect(result).toEqual({ ok: false, reason: "Couldn't open it: the task is too long for Claude desktop to open. Shorten its details" })
+  })
+
   it('T01.06 CC_OPENER_LOG records the exact target and launches nothing', async () => {
     const log = path.join(root, 'opener.log')
     writeFileSync(log, '')

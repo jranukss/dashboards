@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { hostEnv } from '../host/paths.ts'
-import { createHandlerCheck, newSessionUrl, PROMPT_LIMIT } from './deeplinks.ts'
+import { createHandlerCheck, LINK_LIMIT, newSessionUrl, PROMPT_LIMIT } from './deeplinks.ts'
 
 describe('newSessionUrl', () => {
   it('encodes the prompt and the folder, so & # and non-ASCII text stay inside their values', () => {
@@ -20,11 +20,35 @@ describe('newSessionUrl', () => {
     expect(newSessionUrl('a'.repeat(14_000), 'C:\\p').cut).toBe(false)
   })
 
-  it('never cuts an emoji in half', () => {
-    const { prompt, cut } = newSessionUrl('😀'.repeat(14_001), 'C:\\p')
+  it('never cuts an emoji in half, at the character cap or the link cap', () => {
+    const { prompt, cut, url } = newSessionUrl('😀'.repeat(14_001), 'C:\p')
     expect(cut).toBe(true)
-    expect([...prompt]).toHaveLength(14_000)
-    expect(prompt.endsWith('😀')).toBe(true)
+    expect(url.length).toBeLessThanOrEqual(LINK_LIMIT)
+    expect(prompt).toBe('😀'.repeat([...prompt].length))
+    expect(() => encodeURIComponent(prompt)).not.toThrow()
+  })
+})
+
+describe('newSessionUrl, the encoded length (BUG-064, CR07.04-01)', () => {
+  const folder = 'C:\Users\Juan Ramirez\Playground'
+
+  it('cuts a 14,000-character CJK prompt until the link fits, and says it was cut', () => {
+    const { url, cut, prompt } = newSessionUrl('日本語'.repeat(4667), folder)
+    expect(url.length).toBeLessThanOrEqual(LINK_LIMIT)
+    expect(cut).toBe(true)
+    expect(prompt.length).toBeGreaterThan(3000)
+    expect(prompt.length).toBeLessThan(PROMPT_LIMIT)
+    // As long as it can be: one more character would not fit.
+    expect(newSessionUrl(prompt + '日', folder).url.length).toBeLessThanOrEqual(LINK_LIMIT)
+    expect(new URL(url).searchParams.get('q')).toBe(prompt)
+  })
+
+  it('cuts a punctuation-heavy prompt the same way, and keeps one that fits whole', () => {
+    const { url, cut, prompt } = newSessionUrl('&#% '.repeat(3500), folder)
+    expect(url.length).toBeLessThanOrEqual(LINK_LIMIT)
+    expect(cut).toBe(true)
+    expect(new URL(url).searchParams.get('q')).toBe(prompt)
+    expect(newSessionUrl('日本語'.repeat(1000), folder)).toMatchObject({ cut: false })
   })
 })
 

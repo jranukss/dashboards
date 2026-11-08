@@ -16,10 +16,32 @@ export function capPrompt(prompt: string): { prompt: string; cut: boolean } {
   return characters.length > PROMPT_LIMIT ? { prompt: characters.slice(0, PROMPT_LIMIT).join(''), cut: true } : { prompt, cut: false }
 }
 
-/** `claude://code/new` for a prompt in a folder, every value encoded, with `cut` set when the prompt was shortened. */
+/**
+ * The longest link the opener can be given: Windows allows 32,767 characters on a command line, and the program and its
+ * first argument take some. The link is percent-encoded, so 14,000 CJK characters make 126,000.
+ */
+export const LINK_LIMIT = 30_000
+
+/**
+ * `claude://code/new` for a prompt in a folder, every value encoded, with `cut` set when the prompt was shortened: to
+ * `PROMPT_LIMIT` characters, and then until the encoded link fits `LINK_LIMIT`. `prompt` is the text the link carries.
+ */
 export function newSessionUrl(prompt: string, folder: string): { url: string; cut: boolean; prompt: string } {
   const capped = capPrompt(prompt)
-  return { url: `claude://code/new?q=${encodeURIComponent(capped.prompt)}&folder=${encodeURIComponent(folder)}`, cut: capped.cut, prompt: capped.prompt }
+  const link = (text: string) => `claude://code/new?q=${encodeURIComponent(text)}&folder=${encodeURIComponent(folder)}`
+  const characters = [...capped.prompt]
+  let url = link(capped.prompt)
+  if (url.length <= LINK_LIMIT) return { url, cut: capped.cut, prompt: capped.prompt }
+  // The longest prefix whose link fits; the length of a link only grows with the prefix.
+  let fits = 0
+  for (let most = characters.length; fits < most; ) {
+    const middle = Math.ceil((fits + most) / 2)
+    if (link(characters.slice(0, middle).join('')).length <= LINK_LIMIT) fits = middle
+    else most = middle - 1
+  }
+  const text = characters.slice(0, fits).join('')
+  url = link(text)
+  return { url, cut: true, prompt: text }
 }
 
 /** Whether `reg query <key> /ve` finds the key. */

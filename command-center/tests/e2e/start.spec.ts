@@ -243,6 +243,42 @@ test('T07.04 a prompt with & # and non-ASCII text survives the link, and pressin
   expect(link.searchParams.get('folder')).toBe(where('Sandbox project'))
 })
 
+const activeTag = (page: Page) => page.evaluate(() => document.activeElement?.tagName)
+
+test('T07.04 QA07.04-01 pressing Enter on Start in Claude on a card leaves focus on its title button, never on BODY', async ({ page }) => {
+  await open(page)
+  await startButton(page, 'Renew the staging certificate').focus()
+  await page.keyboard.press('Enter')
+  const moved = card(lane(page, /^In progress/), 'Renew the staging certificate')
+  await expect(moved).toContainText(PENDING_LINE)
+  await expect(moved.locator('.cc-task__open')).toBeFocused()
+  expect(await activeTag(page)).not.toBe('BODY')
+  // A start that fails leaves the button, and focus, where they were.
+  await open(page, '/projects/p-acme')
+  await page.evaluate(async () =>
+    fetch('/api/commands', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ type: 'task.create', payload: { title: 'Add a report', projectId: 'p-acme' } }) }),
+  )
+  await startButton(page, 'Add a report').focus()
+  await page.keyboard.press('Enter')
+  await expect(card(lane(page, /^Pending/), 'Add a report')).toContainText("Couldn't start:")
+  await expect(startButton(page, 'Add a report')).toBeFocused()
+})
+
+test('T07.04 QA07.04-02 pressing Space on Start in Claude in the drawer keeps focus inside it, on the launch banner', async ({ page }) => {
+  await open(page, '/projects/p-playground?task=t-login-copy')
+  const drawer = page.getByRole('dialog', { name: 'Fix login copy' })
+  await drawer.getByRole('button', { name: 'Start in Claude' }).focus()
+  await page.keyboard.press('Space')
+  const banner = drawer.getByRole('region', { name: 'Claude launch' })
+  await expect(banner).toContainText(PENDING_LINE)
+  await expect(banner).toBeFocused()
+  expect(await activeTag(page)).not.toBe('BODY')
+  // The next Tab goes on from the banner, not to Delete task.
+  await page.keyboard.press('Tab')
+  await expect(drawer.getByRole('button', { name: 'Delete task' })).not.toBeFocused()
+  expect(await activeTag(page)).not.toBe('BODY')
+})
+
 // The states a card and the drawer can be in, in both themes (T07.04 Verification).
 for (const colorScheme of ['light', 'dark'] as const) {
   test(`T07.04 a11y the board with a pending, a stalled and a failed start, and the drawer banner, in ${colorScheme}, has no axe violations`, async ({ page }) => {

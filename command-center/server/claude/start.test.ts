@@ -76,6 +76,13 @@ describe('start', () => {
     expect(get('t-a').session!.prompt).toHaveLength(14_000)
   })
 
+  it('cuts a 14,000-character CJK prompt until the encoded link fits, and says so (BUG-064)', async () => {
+    const { starter, get, links } = await setup([task('t-a', { title: 'Big', details: '日本語'.repeat(4667) })])
+    expect(await starter.start('t-a', undefined)).toEqual({ ok: true, cut: true })
+    expect(links()[0]!.length).toBeLessThanOrEqual(30_000)
+    expect(get('t-a').session!.prompt.length).toBeLessThan(14_000)
+  })
+
   it('AC 5: opens nothing and saves nothing when the folder is missing (negative)', async () => {
     const { starter, get, links } = await setup([task('t-a', { projectId: 'p-acme' })], [project('p-acme', { folder: path.join(root, 'gone') })])
     expect(await starter.start('t-a', undefined)).toEqual({

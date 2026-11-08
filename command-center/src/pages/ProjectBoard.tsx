@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router'
 import { useNow } from '../app/now.ts'
 import { useToday } from '../app/today.ts'
@@ -51,6 +51,14 @@ export function ProjectBoard() {
   const startState = useStartState()
   const tasks = Object.values(lanes).flat()
   const now = useNow(tasks.flatMap((task) => launchTryAgainAt(task) ?? []))
+  /** The card whose Start in Claude was pressed: its button goes away when the card moves, so its title button takes focus there. */
+  const refocus = useRef<string>(undefined)
+  useEffect(() => {
+    const id = refocus.current
+    if (id === undefined || !tasks.some((t) => t.id === id && t.session)) return
+    refocus.current = undefined
+    document.querySelector<HTMLElement>(`[data-task-id="${CSS.escape(id)}"] .cc-task__open`)?.focus()
+  })
   const ready = loaded && project !== undefined
   const archived = project?.closedAt !== undefined
   const lives = Object.fromEntries(tasks.map((task) => [task.id, cardLive(task, liveEntries.get(task.id)?.entry, now)] as const))
@@ -107,7 +115,13 @@ export function ProjectBoard() {
           onTaskAction={(task) => {
             if (!task.id) return
             if (task.action === 'start' || task.action === 'retry') {
-              if (canSave) void (task.action === 'start' ? startClaude(task.id) : retryClaude(task.id))
+              if (!canSave) return
+              if (task.action === 'retry') return void retryClaude(task.id)
+              const id = task.id
+              refocus.current = id
+              void startClaude(id).then((started) => {
+                if (!started && refocus.current === id) refocus.current = undefined
+              })
             } else openTask(task.id, { atConversation: true })
           }}
           onMoved={(task, status) => toast({ tone: 'info', text: `Moved “${task.title}” to ${STATUS_LABEL[status]}` })}
