@@ -589,3 +589,12 @@ Format:
 - Evidence: test-results/qa/T08.02/07a-replying-light.png in the T08.02 worktree.
 - Suggested severity: minor.
 - Status: open
+
+### BUG-064 · A long prompt whose percent-encoded link passes 32,767 characters answers 500 "spawn ENAMETOOLONG"
+- Found on: T07.04 (QA round 1, also CR07.04-01).
+- Steps: `npm run dev:fixtures -- --port N --store default`; on a real Windows machine (not the opener log), Add task on Playground with about 5,000 CJK characters in Details, tick "Start a Claude conversation for this task", press "Add and start in Claude". Measured without launching anything: CJK 3,000 characters opens, CJK 14,000 throws `spawn ENAMETOOLONG` (126,062-character link); the limit is about 3,600 CJK characters or 10,000 to 11,000 punctuation characters.
+- Expected: "Couldn't start Claude: the task is too long for Claude desktop to open; shorten the details" (422, task stays Pending), or the cap also counts the encoded length.
+- Actual: `server/host/opener.ts` says it never throws, but `spawn` throws synchronously inside the promise, so `open()` rejects and the router answers 500 `{error:"spawn ENAMETOOLONG"}`; the card line reads "Couldn't start: spawn ENAMETOOLONG" and the toast "spawn ENAMETOOLONG" with no "Couldn't start Claude:" prefix. The task stays Pending and nothing is lost.
+- Evidence: test-results/qa/T07.04/cr0701-500-light.png (the 500 faked in the page; the throw reproduced with a stand-in executable) in the T07.04 worktree.
+- Suggested severity: minor.
+- Status: open
