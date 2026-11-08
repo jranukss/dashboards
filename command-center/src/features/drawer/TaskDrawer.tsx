@@ -219,7 +219,8 @@ function Eyebrow({ task, project }: { task: Task; project: Project | undefined }
   return (
     <>
       <StatusBadge status={task.status} />
-      {(task.session || task.chat) && <Tag tone="claude">Claude</Tag>}
+      {/* A launch still waiting for Claude desktop is not a conversation yet. */}
+      {((task.session && !task.session.launch) || task.chat) && <Tag tone="claude">Claude</Tag>}
       {project ? (
         <a className="cc-link inline-flex items-center gap-1_5" href={`/projects/${project.id}`}>
           <ColorDot color={project.color} faded={project.closedAt !== undefined} />
