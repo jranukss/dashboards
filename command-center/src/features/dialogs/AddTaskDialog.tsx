@@ -46,6 +46,8 @@ export function AddTaskDialog({ preset, onClose }: { preset: AddTaskPreset; onCl
   const base = useId()
   const titleId = `${base}-title`
   const projectFieldId = `${base}-project`
+  const startId = `${base}-start`
+  const startHintId = `${base}-start-hint`
 
   const wanted = preset.projectId === undefined ? lastProjectId : preset.projectId
   const [projectId, setProjectId] = useState(() => (wanted && active.some((p) => p.id === wanted) ? wanted : ''))
@@ -145,13 +147,17 @@ export function AddTaskDialog({ preset, onClose }: { preset: AddTaskPreset; onCl
         <Segmented label="Priority" options={PRIORITIES} value={priority} disabled={busy} onChange={(v) => setPriority(v as Priority)} />
       </div>
       {chosen && (
-        <label className="flex min-h-[var(--control-md)] items-start gap-2 py-1_5">
-          <input type="checkbox" className="mt-0_5 accent-[var(--accent)]" checked={starting} disabled={busy || folderGone} onChange={(e) => setStartNow(e.target.checked)} />
-          <span className="flex flex-col">
-            <span className="small">{START_LABEL}</span>
-            <span className="caption break-all text-muted">{folderGone ? FOLDER_GONE : `Opens Claude desktop in the ${chosen.folder} folder.`}</span>
-          </span>
-        </label>
+        <div className="flex min-h-[var(--control-md)] items-start gap-2 py-1_5">
+          <input id={startId} type="checkbox" className="mt-0_5 accent-[var(--accent)]" checked={starting} disabled={busy || folderGone} aria-describedby={startHintId} onChange={(e) => setStartNow(e.target.checked)} />
+          <div className="flex flex-col">
+            <label htmlFor={startId} className="small">
+              {START_LABEL}
+            </label>
+            <span id={startHintId} className="caption break-all text-muted">
+              {folderGone ? FOLDER_GONE : `Opens Claude desktop in the ${chosen.folder} folder.`}
+            </span>
+          </div>
+        </div>
       )}
     </Dialog>
   )

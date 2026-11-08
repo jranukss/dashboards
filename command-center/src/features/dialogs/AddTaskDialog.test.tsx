@@ -212,7 +212,7 @@ describe('T07.04 the Start a Claude conversation checkbox', () => {
     expect(screen.queryByRole('checkbox')).toBeNull()
     await user.selectOptions(projectField(), 'p-live')
     expect(checkbox()).not.toBeChecked()
-    expect(checkbox()).toHaveAccessibleName(/Opens Claude desktop in the C:\/Work\/Live folder\./)
+    expect(checkbox()).toHaveAccessibleDescription('Opens Claude desktop in the C:/Work/Live folder.')
   })
 
   it('turns the primary into "Add and start in Claude", which adds the task and then starts it with the id it was added with', async () => {
@@ -238,7 +238,7 @@ describe('T07.04 the Start a Claude conversation checkbox', () => {
     folderMissing = true
     const { user } = await open(live(), { projectId: 'p-live' })
     await waitFor(() => expect(checkbox()).toBeDisabled())
-    expect(checkbox()).toHaveAccessibleName(/This project's folder isn't on this machine any more\./)
+    expect(checkbox()).toHaveAccessibleDescription("This project's folder isn't on this machine any more.")
     await user.type(titleField(), 'Plain')
     await user.click(addButton())
     await waitFor(() => expect(creates()).toHaveLength(1))
