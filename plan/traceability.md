@@ -70,7 +70,7 @@ Every requirement ID, screen, flow and component maps to at least one ticket, or
 | R-CL-6 | MUST | T07.04 |
 | R-CL-7 | LATER | Won't for v1: LATER: Q-002 |
 | R-CL-10 | MUST | T07.02, T07.05 |
-| R-CL-11 | MUST | T07.02 |
+| R-CL-11 | MUST | T07.02, T12.04, T13.04 |
 | R-CL-12 | MUST | T07.02, T07.03 |
 | R-CL-13 | LATER | Won't for v1: LATER: Q-031 |
 | R-CL-14 | LATER | Won't for v1: LATER: Q-031 |
@@ -82,7 +82,7 @@ Every requirement ID, screen, flow and component maps to at least one ticket, or
 | R-CL-24 | MUST | T07.01, T07.07 |
 | R-CL-25 | MUST | T07.10 |
 | R-CL-26 | MUST | T07.03 |
-| R-CL-27 | MUST | T12.02, T12.03, T12.04 |
+| R-CL-27 | MUST | T12.02, T12.03, T12.04, T13.04 |
 | R-CL-30 | MUST | T07.06, T13.04 |
 | R-CL-31 | MUST | T07.06, T13.04 |
 | R-CL-32 | MUST NOT | T07.06 |
