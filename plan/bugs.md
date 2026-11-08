@@ -589,3 +589,22 @@ Format:
 - Evidence: test-results/qa/T08.02/07a-replying-light.png in the T08.02 worktree.
 - Suggested severity: minor.
 - Status: open
+
+### BUG-064 · A long prompt whose percent-encoded link passes 32,767 characters answers 500 "spawn ENAMETOOLONG"
+- Found on: T07.04 (QA round 1, also CR07.04-01).
+- Steps: `npm run dev:fixtures -- --port N --store default`; on a real Windows machine (not the opener log), Add task on Playground with about 5,000 CJK characters in Details, tick "Start a Claude conversation for this task", press "Add and start in Claude". Measured without launching anything: CJK 3,000 characters opens, CJK 14,000 throws `spawn ENAMETOOLONG` (126,062-character link); the limit is about 3,600 CJK characters or 10,000 to 11,000 punctuation characters.
+- Expected: "Couldn't start Claude: the task is too long for Claude desktop to open; shorten the details" (422, task stays Pending), or the cap also counts the encoded length.
+- Actual: `server/host/opener.ts` says it never throws, but `spawn` throws synchronously inside the promise, so `open()` rejects and the router answers 500 `{error:"spawn ENAMETOOLONG"}`; the card line reads "Couldn't start: spawn ENAMETOOLONG" and the toast "spawn ENAMETOOLONG" with no "Couldn't start Claude:" prefix. The task stays Pending and nothing is lost.
+- Evidence: test-results/qa/T07.04/cr0701-500-light.png (the 500 faked in the page; the throw reproduced with a stand-in executable) in the T07.04 worktree.
+- Suggested severity: minor.
+- Status: fixed on ticket/T07.04 at c5f5e01 (verified QA round 2, 2026-11-08); closes when the branch merges
+
+### BUG-065 · Drag: under heavy machine load an in-lane drop can still land one slot above the pointer
+- Found on: T06.11 (QA round 2, 2026-11-08; Juan accepted the ticket with this known gap).
+- Steps: run `npx playwright test -g "reorder down and to the bottom of a lane" --repeat-each 60` in the T06.11 worktree while six busy loops and a second Playwright run are going; expect a miss in roughly 1 of 50 to 200.
+- Expected: the card lands just below a target when released 8 px below its centre, every time.
+- Actual: on a saturated machine the card lands one slot above (the BUG-062 symptom). Idle: 0 misses in 50 real-mouse drops and 80 of 80 repeats.
+- Likely cause: the final slot is judged from a rectangle read while neighbouring cards are still animating. Suggested fix: re-judge at release against the settled layout.
+- Evidence: T06.11 ticket, QA section; scratch script qa.mjs.
+- Suggested severity: minor (load-only, correctable by nudging the card); drag is a hard requirement, so fix before release.
+- Status: open

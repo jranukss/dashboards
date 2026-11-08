@@ -186,3 +186,24 @@ export async function fetchConversation(taskId: string): Promise<{ messages: Tas
     return undefined
   }
 }
+
+/** What `POST /api/claude/start` and `/retry` answered: `cut` is set when the prompt was shortened; `reason` is the part of `error` after "Couldn't start Claude: ". Never rejects. */
+export type ClaudeCall = { ok: true; cut: boolean } | { ok: false; error: string; reason?: string }
+
+async function claudeCall(path: 'start' | 'retry', payload: Record<string, string>): Promise<ClaudeCall> {
+  let res: Response
+  try {
+    res = await fetch(`/api/claude/${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) })
+  } catch {
+    return { ok: false, error: "Command Center's server isn't reachable." }
+  }
+  const body = await res.json().catch(() => undefined)
+  if (res.ok) return { ok: true, cut: body?.cut === true }
+  return { ok: false, error: String(body?.error ?? `The server answered ${res.status}.`), ...(typeof body?.reason === 'string' && { reason: body.reason }) }
+}
+
+/** `POST /api/claude/start`: opens the task in the Claude desktop app and moves it to In progress. */
+export const startInClaude = (taskId: string): Promise<ClaudeCall> => claudeCall('start', { taskId, mode: 'desktop' })
+
+/** `POST /api/claude/retry`: opens the link again for a launch that is still pending. */
+export const retryInClaude = (taskId: string): Promise<ClaudeCall> => claudeCall('retry', { taskId })

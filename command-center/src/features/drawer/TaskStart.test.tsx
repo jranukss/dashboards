@@ -1,0 +1,97 @@
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import type { Task } from '../../../shared/model.ts'
+import { CANNOT_SAVE_REASON } from '../../data/useCanSave.ts'
+import { resetStartState } from '../claude/startClaude.ts'
+import { toastStore } from '../toasts/useToast.ts'
+import { LaunchBanner, NoConversation } from './TaskStart.tsx'
+
+const api = vi.hoisted(() => ({ startInClaude: vi.fn(), retryInClaude: vi.fn() }))
+vi.mock('../../data/api.ts', async (original) => ({ ...(await original<typeof import('../../data/api.ts')>()), ...api }))
+const canSave = vi.hoisted(() => ({ value: true }))
+vi.mock('../../data/useCanSave.ts', async (original) => ({ ...(await original<typeof import('../../data/useCanSave.ts')>()), useCanSave: () => canSave.value }))
+
+const NOW = new Date('2026-11-08T12:00:00').getTime()
+const task = (over: Partial<Task> = {}): Task => ({
+  id: 't1', projectId: 'p', title: 'Add divide', details: '', status: 'pending', priority: 'none', order: 1, createdAt: 1, updatedAt: 1, history: [], rev: 1, ...over,
+})
+const launching = (ago: number) => task({ id: 't2', status: 'progress', session: { kind: 'desktop', folder: 'C:\\p', prompt: 'Add divide', startedAt: NOW - ago, launch: { at: NOW - ago } } })
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] })
+  vi.setSystemTime(NOW)
+  toastStore.reset()
+})
+afterEach(() => {
+  vi.useRealTimers()
+  canSave.value = true
+  resetStartState()
+  api.startInClaude.mockReset()
+  api.retryInClaude.mockReset()
+})
+
+test('T07.04 saving controls are disabled with the reason while the server is unreachable', () => {
+  canSave.value = false
+  const { rerender } = render(
+    <>
+      <NoConversation task={task()} />
+      <LaunchBanner task={launching(3 * 60_000)} />
+    </>,
+  )
+  for (const name of ['Start in Claude', 'Try again']) {
+    const button = screen.getByRole('button', { name })
+    expect(button).toBeDisabled()
+    expect(button).toHaveAttribute('title', CANNOT_SAVE_REASON)
+    fireEvent.click(button)
+  }
+  expect(api.startInClaude).not.toHaveBeenCalled()
+  expect(api.retryInClaude).not.toHaveBeenCalled()
+
+  // The server is back: both work again, with no reload and no stale reason.
+  canSave.value = true
+  api.startInClaude.mockResolvedValue({ ok: true, cut: false })
+  api.retryInClaude.mockResolvedValue({ ok: true, cut: false })
+  rerender(
+    <>
+      <NoConversation task={task()} />
+      <LaunchBanner task={launching(3 * 60_000)} />
+    </>,
+  )
+  for (const name of ['Start in Claude', 'Try again']) {
+    expect(screen.getByRole('button', { name })).toBeEnabled()
+    expect(screen.getByRole('button', { name })).not.toHaveAttribute('title')
+  }
+  fireEvent.click(screen.getByRole('button', { name: 'Start in Claude' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+  expect(api.startInClaude).toHaveBeenCalledWith('t1')
+  expect(api.retryInClaude).toHaveBeenCalledWith('t2')
+})
+
+test('T07.04 the launch banner says what to do for 2 minutes, then offers Try again, and never gives the task back to Pending', async () => {
+  render(<LaunchBanner task={launching(110_000)} />)
+  expect(screen.getByText('Opened in Claude desktop · confirm the folder and press send')).toBeInTheDocument()
+  expect(screen.queryByRole('button')).toBeNull()
+
+  await act(() => vi.advanceTimersByTimeAsync(11_000))
+  expect(screen.getByText('Opened in Claude desktop 2 min ago.')).toBeInTheDocument()
+  expect(screen.getByText(/Not started yet\? Press send in Claude desktop, or try again\./)).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Try again' })).toBeEnabled()
+
+  await act(() => vi.advanceTimersByTimeAsync(60 * 60_000))
+  expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Start in Claude' })).toBeNull()
+})
+
+test('T07.04 a failed start says why under the card, a toast says it too, and Try again clears it', async () => {
+  vi.useRealTimers()
+  api.startInClaude.mockResolvedValueOnce({ ok: false, error: "Couldn't start Claude: Acme Portal's folder isn't on this machine any more", reason: "Acme Portal's folder isn't on this machine any more" })
+  render(<NoConversation task={task()} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Start in Claude' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't start Claude: Acme Portal's folder isn't on this machine any more")
+  expect(toastStore.getState().current?.text).toBe("Couldn't start Claude: Acme Portal's folder isn't on this machine any more")
+
+  api.startInClaude.mockResolvedValueOnce({ ok: true, cut: true })
+  fireEvent.click(screen.getByRole('button', { name: 'Start in Claude' }))
+  await vi.waitFor(() => expect(toastStore.getState().current?.text).toBe('Opening Claude desktop with this task. Press send there. Cut to 14,000 characters to fit Claude desktop. The full details stay on the task.'))
+  expect(screen.queryByRole('alert')).toBeNull()
+})

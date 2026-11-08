@@ -94,6 +94,12 @@ function setStatus(task: Task, status: Status, now: number) {
   else delete task.doneAt
 }
 
+/** Moving a card out of In progress gives up a desktop launch that found no session yet: nothing links to it later (Q-043). */
+function cancelPendingLaunch(task: Task) {
+  const { session } = task
+  if (session?.kind === 'desktop' && session.launch && !session.cliSessionId && task.status !== 'progress') delete task.session
+}
+
 /** A move Juan made sticks until Claude shows new activity (Q-004). */
 function markManualMove(task: Task, now: number) {
   if (task.session) task.session.manualMoveAt = now
@@ -184,6 +190,7 @@ export const placeTask: Handler = (draft, payload, expect, now) => {
   }
   task.order = order
   setStatus(task, status, now)
+  cancelPendingLaunch(task)
   markManualMove(task, now)
   task.updatedAt = now
 }
@@ -197,6 +204,7 @@ export const moveTask: Handler = (draft, payload, expect, now) => {
   if (status === task.status) return
   task.order = topOf(orders(column(draft, task.projectId, status, task)))
   setStatus(task, status, now)
+  cancelPendingLaunch(task)
   markManualMove(task, now)
   task.updatedAt = now
 }

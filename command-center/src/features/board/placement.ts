@@ -22,10 +22,12 @@ export function positionOf(layout: Layout, id: string): { status: Status; positi
 
 /**
  * Where a dragged card goes when the pointer (or the keyboard's box) is over `overId`: a lane (its end) or
- * another card. Inside its own lane the card takes that card's place; in another lane it goes above it, or
- * below it when `below` (the slot the user chose, R-TASK-5a). Returns `layout` itself when nothing changes.
+ * another card. In another lane it goes above that card, or below it when `below` (the slot the user chose,
+ * R-TASK-5a). Inside its own lane it takes that card's place, unless `byCentre` (a pointer): then it too goes
+ * above or below that card by `below`, so the card the pointer is over cannot undo the slot chosen (BUG-062).
+ * Returns `layout` itself when nothing changes.
  */
-export function moveInLayout(layout: Layout, id: string, overId: string, below: boolean): Layout {
+export function moveInLayout(layout: Layout, id: string, overId: string, below: boolean, byCentre = false): Layout {
   const from = laneOf(layout, id)
   if (!from || overId === id) return layout
   const lane = isLaneDropId(overId) ? laneOfDropId(overId) : laneOf(layout, overId)
@@ -36,6 +38,11 @@ export function moveInLayout(layout: Layout, id: string, overId: string, below: 
     return { ...layout, [from]: layout[from]!.filter((t) => t !== id), [lane]: [...target.filter((t) => t !== id), id] }
   }
   const at = target.indexOf(overId)
+  if (lane === from && byCentre) {
+    const next = target.filter((t) => t !== id)
+    next.splice(next.indexOf(overId) + (below ? 1 : 0), 0, id)
+    return next.every((t, i) => t === target[i]) ? layout : { ...layout, [lane]: next }
+  }
   if (lane === from) {
     // Like arrayMove: the card takes the other card's index, so it ends up above it going up and below it going down.
     const next = target.filter((t) => t !== id)

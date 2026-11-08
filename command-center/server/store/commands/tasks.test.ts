@@ -323,6 +323,26 @@ describe('task.move', () => {
   })
 })
 
+describe('a launch that found no session yet (T07.04, Q-043)', () => {
+  const pending = { ...session, launch: { at: 5 } }
+
+  it('is cancelled by a drop or a Move to out of In progress, and the card is a plain task again', async () => {
+    const { run, get } = await setup([task('t-a', { status: 'progress', session: pending }), task('t-b', { status: 'progress', order: 2048, session: pending })])
+    ok(run('task.place', { id: 't-a', status: 'pending' }, { status: 'progress', order: 1024 }))
+    expect(get('t-a')).not.toHaveProperty('session')
+    ok(run('task.move', { id: 't-b', status: 'review' }, { status: 'progress' }))
+    expect(get('t-b')).not.toHaveProperty('session')
+  })
+
+  it('stays when the card is only reordered within In progress, and when a linked session moves (negative)', async () => {
+    const { run, get } = await setup([task('t-a', { status: 'progress', session: pending }), task('t-b', { status: 'progress', order: 2048 }), task('t-c', { status: 'progress', order: 4096, session: { ...session, cliSessionId: 'cli-1' } })])
+    ok(run('task.place', { id: 't-a', status: 'progress', afterId: 't-b' }, { status: 'progress', order: 1024 }))
+    expect(get('t-a')!.session!.launch).toEqual({ at: 5 })
+    ok(run('task.move', { id: 't-c', status: 'review' }, { status: 'progress' }))
+    expect(get('t-c')!.session!.cliSessionId).toBe('cli-1')
+  })
+})
+
 describe('task.delete, task.undoDelete and pendingDelete.finalize (AC 5)', () => {
   it('deletes, undoes to the same column and order, and refuses undo after finalize', async () => {
     const { store, run, get, lane } = await setup([task('t-1', { order: 1024 }), task('t-2', { status: 'review', order: 2048, rev: 4 }), task('t-3', { status: 'review', order: 4096 })])

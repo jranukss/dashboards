@@ -27,6 +27,7 @@ import { toast } from '../toasts/useToast.ts'
 import { clearDraft, readDraft, writeDraft } from './draft.ts'
 import { History } from './History.tsx'
 import { TaskConversation } from './TaskConversation.tsx'
+import { LaunchBanner, NoConversation } from './TaskStart.tsx'
 import { TASK_PARAM, useCloseTask, useOpenedAtConversation } from './useOpenTask.ts'
 
 export const DELETED_ELSEWHERE = 'This task was deleted in another tab.'
@@ -202,8 +203,10 @@ function OpenTaskDrawer({ id }: { id: string }) {
     >
       {task && (
         <>
+          <LaunchBanner task={task} />
           <Details task={task} lock={lock} />
           <Fields task={task} lock={lock} />
+          {!readOnly && task.projectId !== undefined && !task.session && !task.chat && task.status !== 'done' && <NoConversation task={task} />}
           {(task.projectId === undefined || task.chat) && <TaskConversation task={task} readOnly={readOnly} atConversation={atConversation} />}
           <History entries={task.history} />
         </>
@@ -216,7 +219,8 @@ function Eyebrow({ task, project }: { task: Task; project: Project | undefined }
   return (
     <>
       <StatusBadge status={task.status} />
-      {(task.session || task.chat) && <Tag tone="claude">Claude</Tag>}
+      {/* A launch still waiting for Claude desktop is not a conversation yet. */}
+      {((task.session && !task.session.launch) || task.chat) && <Tag tone="claude">Claude</Tag>}
       {project ? (
         <a className="cc-link inline-flex items-center gap-1_5" href={`/projects/${project.id}`}>
           <ColorDot color={project.color} faded={project.closedAt !== undefined} />

@@ -1,9 +1,11 @@
 # Install and remove the Claude Code hooks
 
-Status: reviewed (Q-042 decided 2026-10-17: B, install automatically on first run). Requirements: R-CL-27, R-CL-20 (polling), R-DATA-2 (exception below), R-RUN-2 (exception below), R-OS-1, R-OS-60.
+Status: reviewed (Q-042 decided 2026-10-17: B, install automatically on first run; revised 2026-11-08 for TR-027). Requirements: R-CL-27, R-CL-20 (polling), R-DATA-2 (exception below), R-RUN-2 (exception below), R-OS-1, R-OS-60.
 
 ## Why
 Hooks let Claude Code tell Command Center the moment a session starts, stops, asks something or gets a prompt (`SessionStart`, `Stop`, `Notification`, `UserPromptSubmit`), so cards move instantly and session linking is exact. Polling every 3 seconds stays as the fallback in every case.
+
+What the hooks reach (spike T12.02, R-CL-27): every Claude Code session on the computer, in a terminal and in the Claude desktop app's Code tab (which fires `SessionStart`, `UserPromptSubmit` and `Stop`). Only sessions linked to a task change anything; events from other sessions are ignored. "Asks" covers two cases: a question at the end of a turn arrives with `Stop` and is detected as today (R-CL-23); a request for approval arrives as a `Notification` whose type is `permission_prompt`, the only Notification type confirmed so far and the only one that means "Approve the step in Claude". Any other Notification type only makes the next check happen at once.
 
 ## Written exceptions this decision needs
 - **R-DATA-2** ("never write to Claude's files") gets one exception: Command Center may add and remove **its own hook entries** in Claude Code's user settings file, `<Claude CLI home>/settings.json` (`CLAUDE_CONFIG_DIR` or `~/.claude`, R-OS-1). Nothing else in that file, and no other file under Claude's folders, is ever written.
@@ -21,7 +23,7 @@ Hooks let Claude Code tell Command Center the moment a session starts, stops, as
    - **File missing**: it creates the file containing only `{ "hooks": { … its entries … } }`.
    - **Entries with the marker already exist** (reinstall, port changed): they are replaced in place, never duplicated.
 3. → Home shows a one-time neutral Banner: "**Command Center added its hooks to Claude Code.** Tasks now update the moment Claude starts, stops or asks. Your own hooks were not changed." with **Open Settings** (opens Settings → Claude) and a Close button. It is shown once and never again after Close.
-4. → Hooks only affect sessions that start after the install; running sessions keep being followed by polling.
+4. → Hooks take effect at once, also in sessions that are already running: no Claude session needs a restart (observed in spike T12.02; TR-027). Polling keeps following every session either way. A session that was already running when the hooks arrived never sends `SessionStart`, so it is linked by polling (R-CL-11) and its later events (`UserPromptSubmit`, `Stop`, `Notification`) then speed up its updates.
 
 ## When it can't install
 | Situation | What happens | What Juan sees |
@@ -35,11 +37,11 @@ In every case polling continues, and **Install hooks** in Settings tries again.
 ## Removal (Settings → Claude → Remove hooks)
 1. Juan presses Remove hooks. → Dialog "Remove Command Center's hooks? Your own hooks stay. Tasks then update every 3 seconds." Cancel / **Remove hooks**.
 2. Confirm → Command Center removes only entries with the marker; removes an event list it leaves empty and the `hooks` key if it becomes empty, but only if Command Center created them (otherwise empty containers are left as they were); writes atomically; deletes the stored secret.
-3. → Toast "Removed Command Center's hooks". The Settings row shows **Install hooks**. The removal is remembered: Command Center never reinstalls the hooks on its own, on any later start; only **Install hooks** adds them back (decided, Q-044).
+3. → Toast "Removed Command Center's hooks". The Settings row shows **Install hooks**. The removal is remembered: Command Center never reinstalls the hooks on its own, on any later start; only **Install hooks** adds them back (decided, Q-044). Running sessions stop sending events at once, with no restart (T12.02; TR-027); polling keeps them updated.
 Failure: same table as above; toast "Couldn't remove the hooks: ‹reason›"; nothing changed.
 
 ## Fallback
-Polling (R-CL-20) never stops, with or without hooks. A hook event only makes the next check happen at once. If hook events stop arriving (Command Center restarted on another port, script removed), nothing breaks; Settings shows "Installed, but no events received since ‹time›" after a session ran with no event.
+Polling (R-CL-20) never stops, with or without hooks. A hook event only makes the next check happen at once. If hook events stop arriving (Command Center restarted on another port, script removed), nothing breaks; Settings shows "Installed, but no events received since ‹time›" after polling saw a Claude session run (linked to a task or not) with no hook event from it.
 
 ## Acceptance criteria
 1. Given a settings file with two hooks of Juan's own, when Command Center starts for the first time, then the file still has those two hooks unchanged, plus Command Center's entries, and a backup of the original is in `data/backups/`.
@@ -51,9 +53,12 @@ Polling (R-CL-20) never stops, with or without hooks. A hook event only makes th
 7. Given a request to the hook endpoint without the secret, then it is refused (negative).
 8. Given hooks are removed or failing, then cards still update within 3 seconds by polling.
 9. Given the first-run Banner was closed, then it never shows again.
+10. Given a Claude session (terminal or desktop Code tab) linked to a task is already running when the hooks are installed, when Claude ends its next turn, then the card updates from the `Stop` event without the session being restarted (TR-027).
+11. Given the hooks are removed while a linked session is running, then that session sends no more hook events and its card still updates within 3 seconds by polling; nothing asks Juan to restart Claude (negative; TR-027).
+12. Given a `Notification` event whose type is not `permission_prompt`, then the card does not show "Approve the step in Claude" (negative; R-CL-27).
 
 ## Priority
 Must (decided by Juan, Q-042). Should be built after polling works, since polling is the fallback.
 
 ## Questions
-Decided: Q-042, Q-044.
+Decided: Q-042, Q-044. Open: Q-054 (non-blocking; written with its recommendation, no new copy).

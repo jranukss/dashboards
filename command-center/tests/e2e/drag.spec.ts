@@ -14,9 +14,13 @@ import { startFixtureServer } from '../fixture-server.ts'
 // Every test starts its own server, because a drop writes to the store.
 const RECONCILE = "Reconcile the quarterly onboarding checklist with the support handbook, the staging runbook and the vendor access list before the next release review..............................."
 const CANNOT_SAVE = "Can't save: Command Center's server isn't reachable."
-// The T06.02 tests aim at points measured once, before the drag. A 900 px window fits the whole page, so the page cannot
-// autoscroll under them (T06.08 adds that, and tests it with windows of its own).
-test.use({ viewport: { width: 1280, height: 900 } })
+// The T06.02 tests aim at points measured once, before the drag. A 1100 px window fits the whole page (900 px did until
+// T07.04 gave every card a Start in Claude button), so the page cannot autoscroll under them (T06.08 adds that, and tests it with windows of its own).
+test.use({ viewport: { width: 1280, height: 1100 } })
+/** The scrolling window of the T06.08 tests: Pending ends below it. It was 420 px before the cards got a button row (T07.04). */
+const TALL = 630
+/** The window of the band-depth tests: the card picked up sits well clear of the bottom band. It was 600 px before T07.04. */
+const BAND_WINDOW = 760
 let run: Awaited<ReturnType<typeof startFixtureServer>>
 let url = ''
 
@@ -404,11 +408,11 @@ async function pickUp(page: Page, source: Locator, to?: { x: number; y: number }
   return from
 }
 
-/** A page that scrolls: Pending ends below a 1280x420 window. */
+/** A page that scrolls: Pending ends below a 1280 px wide window of TALL px. */
 async function openTall(page: Page) {
-  await page.setViewportSize({ width: 1280, height: 420 })
+  await page.setViewportSize({ width: 1280, height: TALL })
   await open(page)
-  expect(await lane(page, /^Pending/).evaluate((el) => el.getBoundingClientRect().bottom)).toBeGreaterThan(420)
+  expect(await lane(page, /^Pending/).evaluate((el) => el.getBoundingClientRect().bottom)).toBeGreaterThan(TALL)
   expect(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBeGreaterThan(150)
   // The lanes start low on the page; scroll until the first cards are in the window.
   await page.evaluate(() => window.scrollTo(0, 250))
@@ -473,9 +477,9 @@ async function expectStill(target: Locator) {
 async function scrollPageWhileHolding(page: Page) {
   const source = card(lane(page, /^Pending/), 'Write onboarding checklist')
   const x = (await centre(source)).x
-  await pickUp(page, source, { x, y: 420 - 20 })
+  await pickUp(page, source, { x, y: TALL - 20 })
   await expect.poll(() => scrollY(page), { timeout: 1500 }).toBeGreaterThan(150)
-  await page.mouse.move(x, 210, { steps: 8 })
+  await page.mouse.move(x, TALL / 2, { steps: 8 })
   await scrollSettled(page)
   return x
 }
@@ -484,7 +488,7 @@ test('T06.08 @drag holding a card at the bottom edge scrolls the page, and back 
   await openTall(page)
   const source = card(lane(page, /^Pending/), 'Write onboarding checklist')
   const x = (await centre(source)).x
-  await pickUp(page, source, { x, y: 420 - 20 })
+  await pickUp(page, source, { x, y: TALL - 20 })
   await expect.poll(() => scrollY(page), { timeout: 1500 }).toBeGreaterThan(300)
   const down = await scrollY(page)
   await page.mouse.move(x, 20, { steps: 10 })
@@ -498,7 +502,7 @@ test('T06.08 @drag drop after the page scrolled lands between the two chosen car
   const before = await titles(pending)
   const x = await scrollPageWhileHolding(page)
   // The card under the pointer now was below the fold at pick-up.
-  const at = await cardAt(pending, 210)
+  const at = await cardAt(pending, TALL / 2)
   const target = (await at.locator('.cc-task__titletext').textContent())!
   const want = before.filter((t) => t !== 'Write onboarding checklist')
   want.splice(want.indexOf(target), 0, 'Write onboarding checklist')
@@ -519,7 +523,7 @@ test('T06.08 @drag cross-lane drop after scrolling lands under the pointer', asy
   let under: Locator | undefined
   for (const c of await review.locator('.cc-task').all()) {
     const b = (await c.boundingBox())!
-    if (b.y > EDGE_BAND + 10 && b.y + b.height < 420 - EDGE_BAND - 10) under = c
+    if (b.y > EDGE_BAND + 10 && b.y + b.height < TALL - EDGE_BAND - 10) under = c
   }
   expect(under, 'a card of In review is on screen').toBeDefined()
   const target = (await under!.locator('.cc-task__titletext').textContent())!
@@ -662,22 +666,30 @@ test('T06.08 @drag BUG-042 slow drop near the bottom of the window does not scro
   await open(page)
   const pending = lane(page, /^Pending/)
   await expect(card(pending, 'Extra task 5')).toBeVisible()
+  // The cards are further apart than the 60 px this test looks in (they have a button row since T07.04): the window ends 130 px below the centre of the fourth.
+  const fourth = (await pending.locator('.cc-task').nth(3).boundingBox())!
+  const height = Math.round(fourth.y + fourth.height / 2 + 130)
+  await page.setViewportSize({ width: 1400, height })
   // A card whose centre is 100 to 160 px above the bottom of the window.
   let target: Locator | undefined
   for (const c of await pending.locator('.cc-task').all()) {
     const b = (await c.boundingBox())!
     const mid = b.y + b.height / 2
-    if (mid >= 900 - 160 && mid <= 900 - 100) target = c
+    if (mid >= height - 160 && mid <= height - 100) target = c
   }
   expect(target, 'a card sits 100 to 160 px above the bottom edge').toBeDefined()
   const name = (await target!.locator('.cc-task__titletext').textContent())!
   const b = (await target!.boundingBox())!
   const y0 = await scrollY(page)
-  // Moving a card down onto another puts it in that card's slot: the other one moves up.
+  // The release point is 8 px below the target's centre (T06.11 ruling, 2026-11-08): by the centre rule (R-TASK-5a) the card then lands right below it.
+  // It stays in what dnd-kit's default band (the bottom 20 percent of the window) would have scrolled, and out of the 64 px band the board uses.
+  const release = b.y + b.height / 2 + 8
+  expect(release).toBeGreaterThanOrEqual(900 * 0.8)
+  expect(release).toBeLessThan(900 - EDGE_BAND)
   const slot = (await titles(pending)).indexOf(name)
   const want = (await titles(pending)).filter((t) => t !== 'Write onboarding checklist')
   want.splice(slot, 0, 'Write onboarding checklist')
-  await pickUp(page, card(pending, 'Write onboarding checklist'), { x: b.x + b.width / 2, y: b.y + 6 }, 40)
+  await pickUp(page, card(pending, 'Write onboarding checklist'), { x: b.x + b.width / 2, y: release }, 40)
   await page.waitForTimeout(150)
   expect(await scrollY(page)).toBe(y0)
   await announced(page, { lane: 'Pending', position: slot + 1, total: want.length })
@@ -691,7 +703,7 @@ test('T06.08 @drag BUG-042 slow drop near the bottom of the window does not scro
 
 for (const width of [360, 1280, 1400, 1800]) {
   test(`T06.08 @drag no autoscroll band is deeper than ${EDGE_BAND} px at ${width} wide`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 600 })
+    await page.setViewportSize({ width, height: BAND_WINDOW })
     await addTasks(6)
     await open(page)
     const board = page.locator('.cc-board')
@@ -700,7 +712,7 @@ for (const width of [360, 1280, 1400, 1800]) {
     const source = card(lane(page, /^Pending/), 'Fix login copy')
 
     // 80 px from the bottom and the right edge: nothing scrolls.
-    await pickUp(page, source, { x: edge.x + edge.width - inset, y: 600 - inset })
+    await pickUp(page, source, { x: edge.x + edge.width - inset, y: BAND_WINDOW - inset })
     await page.waitForTimeout(800)
     expect(await scrollY(page), 'bottom').toBe(0)
     expect(await boardScroll(page), 'right').toBe(0)
@@ -781,3 +793,64 @@ test.describe('touch', () => {
     await release()
   })
 })
+
+// T06.11 (BUG-062): the centre rule. Released below a card's vertical centre the held card lands below that card, above the centre it lands above.
+/**
+ * Picks `held` up in Pending and carries it to `offset` px from the vertical centre of `target` (positive is below it) in 30 steps,
+ * one straight move with no correction. Waits until the board has stopped moving and the live region has said where the card
+ * is, then returns the pointer's place; the button stays down.
+ */
+async function carryNearCentre(page: Page, held: string, target: Locator, offset: number) {
+  const box = (await target.boundingBox())!
+  const edge = (await page.locator('.cc-board').boundingBox())!
+  // At 1280 px the lane reaches the board's right edge: keep the pointer out of the autoscroll band.
+  const x = Math.min(box.x + box.width / 2, edge.x + edge.width - 96)
+  const y = box.y + box.height / 2 + offset
+  await pickUp(page, card(lane(page, /^Pending/), held), { x, y }, 30)
+  await scrollSettled(page)
+  await expectStill(target)
+  // The pointer's offset from the target's centre as the board is laid out now: a miss shows whether the aim or the product was off.
+  const now = (await target.boundingBox())!
+  test.info().annotations.push({ type: 'aim', description: `wanted ${offset} px from the centre, is ${Math.round(y - (now.y + now.height / 2))} px from it now` })
+}
+
+const sizes = [{ width: 1400, height: 900 }, { width: 1280, height: 900 }]
+
+for (const size of sizes) {
+  for (const [side, offset, position] of [['below', 8, 3], ['above', -8, 2]] as const) {
+    test(`T06.11 @drag cross-lane drop just ${side} a card's centre lands ${side} it at ${size.width}x${size.height}`, async ({ page }) => {
+      await page.setViewportSize(size)
+      await open(page)
+      const review = lane(page, /^In review/)
+      const want = ['Tidy the README', 'Update the contributor guide', 'Check the footer links']
+      want.splice(position - 1, 0, 'Fix login copy')
+      await carryNearCentre(page, 'Fix login copy', card(review, 'Update the contributor guide'), offset)
+      await page.mouse.up()
+      await expect(liveRegion(page)).toHaveText(`Dropped Fix login copy in In review, position ${position} of 4.`)
+      expect(await titles(review)).toEqual(want)
+      expect((await storeTasks()).get('t-login-copy')!.status).toBe('review')
+      await page.reload()
+      expect(await titles(lane(page, /^In review/))).toEqual(want)
+    })
+  }
+}
+
+for (const [way, held, over, sides] of [
+  ['up', 'Renew the staging certificate', 'Write onboarding checklist', [['below', 8, 2], ['above', -8, 1]]],
+  ['down', 'Fix login copy', 'Renew the staging certificate', [['below', 8, 4], ['above', -8, 3]]],
+] as const) {
+  for (const [side, offset, position] of sides) {
+    test(`T06.11 @drag reorder in one lane follows the same centre rule, ${way}, just ${side} the centre`, async ({ page }) => {
+      await open(page)
+      const pending = lane(page, /^Pending/)
+      const want = (await titles(pending)).filter((t) => t !== held)
+      want.splice(position - 1, 0, held)
+      await carryNearCentre(page, held, card(pending, over), offset)
+      await page.mouse.up()
+      await expect(liveRegion(page)).toHaveText(`Dropped ${held} in Pending, position ${position} of 4.`)
+      expect(await titles(pending)).toEqual(want)
+      await page.reload()
+      expect(await titles(lane(page, /^Pending/))).toEqual(want)
+    })
+  }
+}
