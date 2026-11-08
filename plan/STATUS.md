@@ -33,11 +33,11 @@ At risk:
 
 ## In code review (code-reviewer)
 
-- [T12.03](epics/E12-settings-hooks/T12.03-hooks-installer.md) Hooks installer and remover · branch ticket/T12.03
 
 
 ## In QA (qa-engineer)
 
+- [T12.03](epics/E12-settings-hooks/T12.03-hooks-installer.md) Hooks installer and remover · branch ticket/T12.03
 
 ## Waiting for Juan
 In review (approve, then the main thread merges `ticket/<id>` into `v1`):
