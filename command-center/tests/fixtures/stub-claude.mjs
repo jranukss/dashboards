@@ -9,6 +9,8 @@
  * - `needs-input`: ends the turn with a question and the `[NEEDS INPUT]` marker.
  * - `slow`: starts a tool call and keeps running until it is killed (for Stop).
  * - `error`: fails after the prompt, exit code 1.
+ * - `dup-usage`: ends the turn with one message that the transcript carries three times (same `message.id`
+ *   and `usage`), the way the real CLI streams it; the result's usage counts it once.
  *
  * It writes the transcript for `--session-id <id>` (new) or `--resume <id>` (appended) under
  * `CC_CLAUDE_HOME`, which must be inside the OS temp folder, and prints the `--output-format json`
@@ -80,7 +82,7 @@ try {
 }
 
 const scenario = /#scenario:([a-z-]+)/.exec(prompt)?.[1] ?? 'finish'
-if (!['finish', 'ask', 'needs-input', 'slow', 'error'].includes(scenario)) fail(`unknown scenario ${scenario}`)
+if (!['finish', 'ask', 'needs-input', 'slow', 'error', 'dup-usage'].includes(scenario)) fail(`unknown scenario ${scenario}`)
 const format = flags['--output-format'] ?? 'text'
 const resumeId = flags['--resume'] ?? flags['-r']
 const sessionId = resumeId ?? flags['--session-id'] ?? randomUUID()
@@ -115,8 +117,11 @@ if (scenario === 'slow') {
   // Runs until killed, like a long tool call.
   setInterval(() => {}, 60_000)
 } else {
-  const reply = REPLIES[scenario]
-  appendLines(file, [...workLines(w, cwd), w.text(reply)])
+  const reply = REPLIES[scenario] ?? REPLIES.finish
+  if (scenario === 'dup-usage') {
+    const message = w.text(reply)
+    appendLines(file, [message, message, message])
+  } else appendLines(file, [...workLines(w, cwd), w.text(reply)])
   print({ isError: false, text: reply })
 }
 
