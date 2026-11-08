@@ -1,6 +1,8 @@
 import { useState } from 'react'
+import { useNow } from '../app/now.ts'
 import { useToday } from '../app/today.ts'
 import { useLane, useLoaded } from '../data/cache.ts'
+import { useLiveReadings } from '../data/live.ts'
 import { Button } from '../ds/atoms/Button'
 import { EmptyState } from '../ds/molecules/EmptyState'
 import type { BoardLane } from '../ds/organisms/Board'
@@ -10,18 +12,21 @@ import { useAddTaskDialog } from '../features/dialogs/useAddTaskDialog.ts'
 import { useOpenTask } from '../features/drawer/useOpenTask.ts'
 import { toast } from '../features/toasts/useToast.ts'
 import { STATUS_LABEL } from '../../shared/status.ts'
-import { cardProps } from './boardCards.ts'
+import { cardLive, cardProps } from './boardCards.ts'
 
 const LANES = ['pending', 'progress', 'done'] as const
 
 /**
  * The tasks that belong to no project: three lanes with the same drag and drop as a project board
- * (product/screens/general-tasks.md). Their conversation (card tag and action, "Claude is replying…") comes with E08.
+ * (product/screens/general-tasks.md). A task with a conversation has the Claude tag and Open conversation, and the live line
+ * "Claude is replying…" while a reply is being written.
  */
 export function GeneralTasks() {
   const { openAddTask } = useAddTaskDialog()
   const openTask = useOpenTask()
   const loaded = useLoaded()
+  const liveEntries = useLiveReadings()
+  const now = useNow()
   const today = new Date(`${useToday()}T00:00:00`)
   const [showOlder, setShowOlder] = useState(false)
   const lanes = {
@@ -33,7 +38,10 @@ export function GeneralTasks() {
 
   const columns: BoardLane[] = LANES.map((status) => ({
     status,
-    tasks: lanes[status].map((task) => cardProps(task, today)),
+    tasks: lanes[status].map((task) => {
+      const { state: _state, ...live } = cardLive(task, liveEntries.get(task.id)?.entry, now)
+      return { ...cardProps(task, today), ...(task.chat && { claude: true, action: 'open' as const }), ...live }
+    }),
     ...(status === 'done' && { olderCount: older, olderOpen: showOlder, onShowOlder: () => setShowOlder((v) => !v) }),
   }))
   const add = () => openAddTask({ projectId: null })
@@ -58,6 +66,7 @@ export function GeneralTasks() {
           scope="general"
           columns={columns}
           onOpenTask={(task) => task.id && openTask(task.id)}
+          onTaskAction={(task) => task.id && openTask(task.id, { atConversation: true })}
           onMoved={(task, status) => toast({ tone: 'info', text: `Moved “${task.title}” to ${STATUS_LABEL[status]}` })}
           loading={!loaded}
           onAdd={add}

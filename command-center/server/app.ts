@@ -26,6 +26,7 @@
  * - PUT  /api/projects/:id/claude-md  create the project's CLAUDE.md from `{text}`; never replaces one (T05.03)
  * - POST /api/conversations/:taskId/send  a message in a general task's conversation; 202, the reply comes as `replied` (server/routes/conversations.ts, T08.01)
  * - GET  /api/conversations/:taskId  the conversation rebuilt from its transcript, `{messages, transcriptMissing}`
+ * - POST /api/conversations/:taskId/open  continue it in a terminal or open a copy in the Claude desktop app (T08.02)
  * - POST /api/notebook/send       a message to the Weekly sync Assistant; 202, the notes and the reply arrive as store changes (server/routes/notebook.ts, T10.02)
  * - POST /api/notebook/undo-filed  take a filed note back out, `{entryId}`
  *
@@ -57,6 +58,7 @@ import type { Sse } from './http/sse.ts'
 import { createImporter } from './projects/import.ts'
 import type { Classify } from './projects/import.ts'
 import { appFolders } from './host/folders.ts'
+import { openConversation } from './claude/conversationOpen.ts'
 import { conversationRoutes } from './routes/conversations.ts'
 import { notebookRoutes } from './routes/notebook.ts'
 import { folderRoutes } from './routes/folders.ts'
@@ -621,7 +623,9 @@ export function createApp(config: AppConfig): App {
 
     ...projectRoutes(opened),
 
-    ...conversationRoutes(talking),
+    ...conversationRoutes(talking, async (taskId, as) =>
+      openConversation({ store: await opened, home: claudeHome(host).path, cwd: conversations, bin: () => claudeBin(hostEnv(config.env)).path, host }, taskId, as),
+    ),
 
     ...notebookRoutes(assisting),
 

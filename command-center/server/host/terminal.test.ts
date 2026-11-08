@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process'
 import { EventEmitter } from 'node:events'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
@@ -56,6 +56,15 @@ describe('openTerminal', () => {
     expect(calls[0].exe).toBe(wt)
     expect(calls[0].args).toEqual(['-d', expect.stringContaining('project folder'), claude, '--resume', 'abc'])
     expect(calls[0].options).toMatchObject({ detached: true, stdio: 'ignore' })
+  })
+
+  it('T08.02 with CC_OPENER_LOG set, the command is recorded and no window is started', async () => {
+    const { calls, spawn } = fakeSpawn({})
+    const log = path.join(root, 'opener.log')
+    const result = await openTerminal(folder, [claude, '--resume', 'abc'], undefined, { host: host({ CC_OPENER_LOG: log }), spawn })
+    expect(result.ok).toBe(true)
+    expect(calls).toHaveLength(0)
+    expect(JSON.parse(readFileSync(log, 'utf8'))).toMatchObject({ target: 'terminal', argv: [claude, '--resume', 'abc'] })
   })
 
   it('T01.06 falls back to cmd.exe when wt.exe is not found, and says which one it used', async () => {

@@ -34,6 +34,8 @@ export interface ChatPanelProps {
   /** Sending or replying: the composer is disabled and `busyText` shows at the end of the log. */
   busy?: boolean
   busyText?: string
+  /** With `busy`, the text can still be typed; Send and Enter stay blocked until it ends (the draft for the next message). */
+  typeWhileBusy?: boolean
   emptyText?: string
   /** Send stays disabled (Enter too) while true, with `sendTitle` as the button's `title`; the text can still be typed. */
   sendDisabled?: boolean
@@ -61,6 +63,7 @@ export function ChatPanel({
   onSend,
   busy,
   busyText,
+  typeWhileBusy,
   emptyText,
   sendDisabled,
   sendTitle,
@@ -168,7 +171,7 @@ export function ChatPanel({
       {readOnly ? null : (
         <div className="cc-chat__compose" ref={composer}>
           <label className="cc-sr" htmlFor={inputId}>{inputLabel}</label>
-          <TextArea id={inputId} rows={2} placeholder={placeholder} className="cc-chat__input" disabled={busy} value={value} onChange={change} onKeyDown={onKeyDown} aria-describedby={hintId} />
+          <TextArea id={inputId} rows={2} placeholder={placeholder} className="cc-chat__input" disabled={busy && !typeWhileBusy} value={value} onChange={change} onKeyDown={onKeyDown} aria-describedby={hintId} />
           <div className="cc-chat__row">
             <Button variant="primary" icon="send" onClick={send} disabled={cannotSend} title={sendDisabled ? sendTitle : undefined}>{sendLabel}</Button>
             <span id={hintId} className="cc-chat__hint caption">{hint}</span>
