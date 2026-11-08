@@ -16,7 +16,7 @@
 
 .cc-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: var(--control-md); padding: 0 var(--space-4); border-radius: var(--radius-md); border: 1px solid transparent; font-family: var(--font-sans); font-size: var(--font-size-body); font-weight: 600; line-height: 1; white-space: nowrap; cursor: pointer; text-decoration: none; transition: background-color .15s ease, border-color .15s ease, color .15s ease, transform .1s ease; }
 .cc-btn:active { transform: translateY(1px); }
-.cc-btn:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+.cc-btn:disabled, .cc-btn[aria-disabled="true"]:not(.cc-btn--loading):not(.cc-btn--spinning) { opacity: .45; cursor: not-allowed; transform: none; }
 /* T03.13 (TR-006, design-spec Motion): under reduced motion the press does not move and no transition runs. */
 @media (prefers-reduced-motion: reduce) { .cc-btn { transition: none; } .cc-btn:active { transform: none; } }
 .cc-btn--sm { min-height: var(--control-sm); padding: 0 var(--space-3); font-size: var(--font-size-small); border-radius: var(--radius-control); }

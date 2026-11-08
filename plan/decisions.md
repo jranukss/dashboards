@@ -334,3 +334,16 @@ Juan asked the main thread to run tickets non-stop. When code review and QA both
 - **Rejected B** (arrayMove kept in one lane): in-lane upward reorder just below centre stays wrong, against AC 3, R-TASK-5(a) and the hard drag requirement.
 - The one in-lane miss in 80 runs must be rerun and recorded before hand-off (AC 4: no hidden flake).
 - Expertise: frontend (dnd-kit sortable reordering), quality (tests assert the rule, not past behaviour).
+
+## 2026-11-08 · Spike T12.02 applied to the hooks plan (tech lead)
+- **Source:** T12.02 Evidence and code review rounds 1 and 2 (TL-1 to TL-6, CRT12.02-03/04); Juan approved T12.02 and it is done (coordinator, 2026-11-08; separate QA skipped).
+- **TL-1 resolved:** desktop Code sessions fire `SessionStart`, `UserPromptSubmit` and `Stop`; `session_id` = the record's `cliSessionId`, `cwd` = the record's `cwd`. R-CL-11 reworded: a hook event makes the record match happen at once; **a hook never links by folder alone** (new rule, tech lead: otherwise a terminal session in the same folder could take a desktop launch; the record appeared about 4 s before `SessionStart`, so the follower re-reads records on the event and retries 4 x 250 ms). Paths compared with the existing `sameFolder` (case, slash direction).
+- **TL-2:** the script picks `{hook_event_name, session_id, cwd, transcript_path, notification_type, source}` and sends nothing else; `prompt` and `last_assistant_message` never leave Claude (R-OS-51). The endpoint picks the same fields and ignores unknown keys (never 400 for extras). ADR-009 amended; T12.04 AC 6, AC 10.
+- **TL-3:** hooks reach running sessions on install and removal. The first event of any type from an unseen session is its start (T12.04 AC 7). Flow step 4 says otherwise: TR-027 to the product owner (not sent).
+- **TL-4:** Git Bash parses the hook command. T12.03 builds it in `hookCommand()` with bash escaping of `$`, backticks and a backslash before them or before the closing quote, tests it through `bash -c` (AC 7), and keeps the spike's entry shape (`matcher: ""`, `timeout: 10`). Escaping chosen over refusing such paths, which would need new copy.
+- **TL-5:** only `notification_type === "permission_prompt"` sets "Approve the step in Claude" (T12.04 AC 5, negative for other types). R-CL-27 states it.
+- **TL-6:** events for sessions with no task are accepted (204) and only nudge (T12.04 AC 8; R-CL-27 note).
+- **Open items carried:** desktop `Notification` is unobserved (the desktop session ran in `auto`): T12.04 QA step 8 with Juan if present, else T13.04's new hooks checklist line; the 45 s stall rule stays as fallback. Hook time with node start-up is unmeasured: T12.04 AC 9 (20 runs, p95 under 1 s, else stop and ask).
+- Files: plan/adr/ADR-009-claude-code-hooks.md, plan/architecture.md (5.2, 5.6), REQUIREMENTS.md (R-CL-11, R-CL-27), T12.03, T12.04, T12.05 (exploration focus only), T13.04 (checklist, Covers), plan/traceability.md, plan/requests.md (TR-027). T13.02 unaffected (no hooks UI beyond T12.05, which it already sweeps).
+- Expertise: AI engineering (Claude Code hook payloads, desktop session records), security (secrets and conversation text out of logs), backend (Git Bash quoting on Windows), quality (negative tests for each finding).
+

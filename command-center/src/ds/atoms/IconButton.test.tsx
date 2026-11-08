@@ -43,3 +43,30 @@ test('T03.02 a disabled IconButton does not run', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Delete' }))
   expect(onClick).not.toHaveBeenCalled()
 })
+
+test('T13.06 disabledReason keeps the IconButton focusable and describes the reason', async () => {
+  render(<IconButton icon="close" label="Close" disabledReason="Not now." />)
+  const button = screen.getByRole('button', { name: 'Close' })
+  expect(button).toHaveAttribute('aria-disabled', 'true')
+  expect(button).not.toHaveAttribute('disabled')
+  expect(button).toHaveAttribute('title', 'Not now.')
+  expect(button).toHaveAccessibleDescription('Not now.')
+  await userEvent.tab()
+  expect(button).toHaveFocus()
+})
+
+test('T13.06 disabledReason ignores click, Enter, Space and form submit on IconButton (negative)', async () => {
+  const onClick = vi.fn()
+  const onSubmit = vi.fn((e: { preventDefault: () => void }) => e.preventDefault())
+  render(
+    <form onSubmit={onSubmit}>
+      <IconButton icon="close" label="Close" disabledReason="Not now." onClick={onClick} />
+    </form>,
+  )
+  await userEvent.click(screen.getByRole('button', { name: 'Close' }))
+  screen.getByRole('button', { name: 'Close' }).focus()
+  await userEvent.keyboard('{Enter}')
+  await userEvent.keyboard(' ')
+  expect(onClick).not.toHaveBeenCalled()
+  expect(onSubmit).not.toHaveBeenCalled()
+})

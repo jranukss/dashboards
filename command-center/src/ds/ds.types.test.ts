@@ -61,8 +61,9 @@ const same = <T extends true>(): T | undefined => undefined
 
 same<Same<IconName, DS.IconName>>()
 same<Same<IconProps, DS.IconProps>>()
-same<Same<ButtonProps, DS.ButtonProps>>()
-same<Same<IconButtonProps, DS.IconButtonProps>>()
+// TR-024: Button and IconButton gained `disabledReason` (T13.06) before design/system index.d.ts has it; drop the Omits once it does.
+same<Same<Omit<ButtonProps, 'disabledReason'>, DS.ButtonProps>>()
+same<Same<Omit<IconButtonProps, 'disabledReason'>, DS.IconButtonProps>>()
 same<Same<StatusBadgeProps, DS.StatusBadgeProps>>()
 same<Same<TagProps, DS.TagProps>>()
 same<Same<ColorDotProps, DS.ColorDotProps>>()

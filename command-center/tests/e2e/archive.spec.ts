@@ -270,3 +270,18 @@ test('T05.07 Archive project waits while the Change folder form is open', async 
   await page.getByRole('button', { name: 'Cancel' }).click()
   for (const button of await page.getByRole('button', { name: 'Archive project', exact: true }).all()) await expect(button).toBeEnabled()
 })
+
+test('T13.06 Archive project is reachable by Tab and says why while the editor is dirty', async ({ page }) => {
+  await page.goto(`${run.url}/projects/p-dashboards/context`)
+  await page.getByRole('textbox', { name: 'CLAUDE.md' }).fill('# Edited, not saved')
+  const button = page.getByRole('button', { name: 'Archive project', exact: true }).first()
+  await expect(button).toHaveAttribute('aria-disabled', 'true')
+  await expect(button).not.toHaveAttribute('disabled', /.*/)
+  await expect(button).toHaveAccessibleDescription('Save or discard your changes on this page first.')
+  await button.focus()
+  await expect(button).toBeFocused()
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('Space')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  expect(await closedAt('p-dashboards')).toBeUndefined()
+})

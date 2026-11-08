@@ -164,7 +164,7 @@ All under `/api`. Every request passes the guard (§8).
 - `claude/follower.ts` runs in the server every 3 s for every task whose session is In progress, Waiting, In review or Done-but-linked, archived projects included. It also runs at once on start and on any hook event.
 - **Transitions** are written to the task: the new status, the top of the lane, history "Moved to ‹status› by Claude", question and askedAt, finalText. Live details go to the `LiveMap`.
 - **Manual move (Q-004):** a manual move records `session.manualMoveAt = now`. The follower changes the status only when `lastActivityAt > manualMoveAt`; then it clears `manualMoveAt`.
-- **Pending desktop launch:** `session.launch` means not linked yet. The linker (R-CL-11) matches the first unlinked desktop record in the same folder with `createdAt ≥ launch.at - 2 s`, oldest launch first. The POC's transcript-scan fallback stays. A `SessionStart` hook with the same `cwd` links at once. Moving the card out of In progress deletes `session` entirely, which cancels the launch (Q-043).
+- **Pending desktop launch:** `session.launch` means not linked yet. The linker (R-CL-11) matches the first unlinked desktop record in the same folder with `createdAt ≥ launch.at - 2 s`, oldest launch first. The POC's transcript-scan fallback stays. Any hook event (usually `SessionStart`) runs the follower at once, and the launch links as soon as the desktop record with that `cliSessionId` is read (ADR-009, amended 2026-11-08); a hook never links by folder alone. Moving the card out of In progress deletes `session` entirely, which cancels the launch (Q-043).
 - **Events** raised to the client: `question` (once per `askedAt`), `finished`, `replied`. Archived projects raise none (Q-039).
 
 ### 5.3 Starting and running (R-CL-1 to R-CL-6, R-CL-10, R-CL-34, R-CL-40, R-CL-42, R-OS-24)
@@ -205,12 +205,13 @@ All under `/api`. Every request passes the guard (§8).
   - Invalid JSON or a file that isn't writable: nothing is written, and the reason is recorded.
   - Removal deletes marker entries only and cleans up empty containers only if Command Center created them.
   - `meta.hooks = {state, installedAt | removedAt, reason}`. "Removed" is sticky (Q-044).
-- **Script:** reads `data/hooks/config.json {port, token}` and the event JSON on stdin, POSTs to `127.0.0.1:<port>/api/hooks` with a 700 ms timeout, ignores every error, prints nothing and exits 0 within 1 s.
-- **Endpoint:** token checked in constant time (`crypto.timingSafeEqual`); 403 without it. It nudges the follower and passes `{session_id, cwd, hook_event_name, notification type}` to the linker. It never edits tasks itself.
-- **Unknowns, verified in spike T12.02 with Juan before the installer ships:**
-  - how the hook command line is parsed on Windows (quoting a path with spaces);
-  - whether sessions in the Claude desktop app run user hooks;
-  - the exact `Notification` payload for a permission prompt.
+- **Script:** reads `data/hooks/config.json {port, token}` and the event JSON on stdin, picks `{hook_event_name, session_id, cwd, transcript_path, notification_type, source}` and drops the rest (`prompt` and `last_assistant_message` hold conversation text), POSTs to `127.0.0.1:<port>/api/hooks` with a 700 ms timeout, ignores every error, prints nothing and exits 0 within 1 s (node start-up timed in T12.04).
+- **Endpoint:** token checked in constant time (`crypto.timingSafeEqual`); 403 without it. It picks the same fields and ignores unknown keys (never 400 for extra keys), accepts events for sessions with no task, and treats the first event of any type from an unseen session as its start. It nudges the follower; a pending launch links only to the desktop record whose `cliSessionId` equals the event's `session_id` (`sameFolder` for paths). Only `notification_type === "permission_prompt"` means Waiting at once. It never edits tasks itself and never logs payload text.
+- **Settled by spike T12.02 (2026-11-08, ADR-009 amended):**
+  - the command line is parsed by Git Bash; double-quoted backslash paths with spaces work; `$`, backticks and a backslash before them are escaped by the installer;
+  - desktop Code sessions fire `SessionStart`, `UserPromptSubmit` and `Stop`, with `session_id` = the record's `cliSessionId` and the record's `cwd`;
+  - the permission `Notification` is `notification_type: "permission_prompt"` (CLI); from a desktop session it is still unobserved (needs a non-`auto` desktop session with Juan, in T12.04 QA or T13.04);
+  - hooks take effect in already-running sessions, and fire for every session on the machine.
 
 ## 6. Frontend (React 19, Vite 8, Tailwind v4, dnd-kit)
 
