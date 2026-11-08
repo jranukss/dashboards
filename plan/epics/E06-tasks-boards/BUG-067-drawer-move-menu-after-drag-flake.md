@@ -2,7 +2,7 @@
 id: BUG-067
 epic: E06
 title: The Move menu does not open after a drag in the full e2e order (BUG-067)
-status: in-qa
+status: done
 branch: ticket/BUG-067
 rounds: 0
 depends_on: [T06.11]

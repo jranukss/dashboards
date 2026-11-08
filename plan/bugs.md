@@ -626,4 +626,4 @@ Format:
 - Evidence: ticket BUG-067 (Evidence section).
 - Root cause: test race, not a product bug. dnd-kit swallows clicks for 50 ms after a drag ends; the test clicked 38 ms after mouse-up on a fast run.
 - Suggested severity: major until disproved (drag is a hard requirement); disproved, the product is fine.
-- Status: fixed on ticket/BUG-067 at 209383e (test change); closes when the branch merges
+- Status: fixed on ticket/BUG-067 at 209383e (test change); merged into v1
