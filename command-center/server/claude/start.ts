@@ -6,6 +6,7 @@
  */
 import type { Project, Task } from '../../shared/model.ts'
 import { topOf } from '../../shared/order.ts'
+import { hasSession } from '../../shared/runs.ts'
 import { taskPrompt } from '../../shared/prompt.ts'
 import { STATUS_LABEL } from '../../shared/status.ts'
 import { resolveFolder } from '../host/folders.ts'
@@ -56,7 +57,7 @@ export function startable(store: Store, taskId: string, prompt?: unknown): { ok:
   const project = store.get().projects.find((p) => p.id === task.projectId)
   if (!project) return { ok: false, status: 409, error: 'Only a project task can be started in Claude.' }
   if (project.closedAt !== undefined) return { ok: false, status: 409, error: `${project.name} is archived. Unarchive it to start Claude.` }
-  if (task.session || task.chat) return { ok: false, status: 409, error: 'This task already has a Claude conversation.' }
+  if (hasSession(task) || task.chat) return { ok: false, status: 409, error: 'This task already has a Claude conversation.' }
   if (task.status === 'done') return { ok: false, status: 409, error: 'A task that is done cannot be started in Claude.' }
   return { ok: true, project, prompt: prompt ?? taskPrompt(task) }
 }
@@ -99,7 +100,7 @@ export function createStarter({ store, host = hostEnv(), now = Date.now, handler
         const at = now()
         const saved = store.apply((draft) => {
           const current = draft.tasks.find((t) => t.id === taskId)
-          if (!current || current.session || current.chat) return false
+          if (!current || hasSession(current) || current.chat) return false
           current.order = topOf(draft.tasks.filter((t) => t.projectId === current.projectId && t.status === 'progress' && t !== current).map((t) => t.order))
           if (current.status !== 'progress') {
             current.status = 'progress'

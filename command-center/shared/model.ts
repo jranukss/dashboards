@@ -83,6 +83,8 @@ export interface TaskSession {
   question?: string
   askedAt?: number
   finalText?: string
+  /** A background run that ended with an error on its own (T07.07). Starting again, or a reply, clears it; an older save has none. */
+  failed?: { at: number; reason: string; exitCode: number | null }
 }
 
 export interface TaskChat {

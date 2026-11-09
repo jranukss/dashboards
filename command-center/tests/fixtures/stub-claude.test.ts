@@ -94,6 +94,13 @@ describe('stub claude', () => {
     expect(lines(id(4))).toHaveLength(1)
   })
 
+  it('#scenario:error-midway works a step first, then fails with exit code 1', async () => {
+    const run = await stub(['-p', '--output-format', 'json', '--session-id', id(8)], '#scenario:error-midway')
+    expect(run.code).toBe(1)
+    expect(json(run)).toMatchObject({ is_error: true, session_id: id(8) })
+    expect(lines(id(8)).length).toBeGreaterThan(1)
+  })
+
   it('#scenario:slow keeps running mid-step until killed (AC 3)', async () => {
     const proc = spawn(process.execPath, [STUB_CLAUDE, '-p', '--output-format', 'json', '--session-id', id(5)], { cwd: project, env: { ...process.env, CC_CLAUDE_HOME: home }, windowsHide: true })
     const exited = new Promise<number | null>((resolve) => proc.on('exit', (code) => resolve(code)))
