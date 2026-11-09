@@ -654,3 +654,19 @@ Format:
 - Evidence: T07.09 QA round 1 busy-state script (dialog count 0 after Escape, one POST, "Archived Playground" toast).
 - Suggested severity: minor.
 - Status: fixed on ticket/BUG-069 at 0d9aacb (dialog stays open and busy while the command is in flight); closes when the branch merges
+
+### BUG-071 · Archive or Delete dialog cannot be closed if the command request never answers
+- Found on: BUG-069 QA round 1 (2026-11-08); from CR-BUG-069-01.
+- Steps: open a project, page.route('**/api/commands', () => {}) so it never answers, press Archive project in the dialog, wait 8 s, press Escape.
+- Expected: after a long timeout the dialog frees up (unreachable toast) or can be closed.
+- Actual: dialog stays open and busy until the page is reloaded (`postCommand` has no timeout).
+- Evidence: BUG-069 QA scratch script, "HANG dialog visible after 8s + Escape: true".
+- Suggested severity: minor (needs a half-open connection); fix with a ~30 s AbortSignal.timeout in `postCommand`.
+
+### BUG-072 · Header Close in the Archive and Delete dialogs looks enabled but does nothing while busy
+- Found on: BUG-069 QA round 1 (2026-11-08); from CR-BUG-069-02.
+- Steps: confirm Archive project on a project with a live run (slow command), click the X.
+- Expected: Close looks disabled and gives the same reason as Cancel.
+- Actual: no visual change, no title, no aria-disabled (Cancel has them).
+- Evidence: test-results/qa/BUG-069/busy-delete-light.png in the worktree.
+- Suggested severity: minor.
