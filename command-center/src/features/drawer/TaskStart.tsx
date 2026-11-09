@@ -75,10 +75,19 @@ export function BackgroundRun({ task, readOnly }: { task: Task; readOnly: boolea
   const strip = useRef<HTMLElement>(null)
   const session = task.session
   const live = session?.kind === 'background' && session.pid !== undefined && !session.stopped && !readOnly
+  /** Focus is in the strip, and the drawer it is in, so that it can be given back when the strip goes away. */
+  const holding = useRef<Element | null>(null)
   useEffect(() => {
-    if (!live || focusRunOf !== task.id) return
-    focusRunOf = undefined
-    strip.current?.focus()
+    if (live) {
+      if (focusRunOf !== task.id) return
+      focusRunOf = undefined
+      strip.current?.focus()
+      return
+    }
+    // The strip went away (Stop, or the run ended) while it had focus: the drawer's heading, which it also takes on open, not the page.
+    const drawer = holding.current
+    holding.current = null
+    if (drawer && (!document.activeElement || document.activeElement === document.body)) drawer.querySelector<HTMLElement>('h2')?.focus()
   }, [live, task.id])
   if (session?.kind !== 'background') return null
   if (session.stopped?.by === 'you') {
@@ -90,7 +99,18 @@ export function BackgroundRun({ task, readOnly }: { task: Task; readOnly: boolea
   }
   if (session.pid === undefined || readOnly) return null
   return (
-    <section ref={strip} tabIndex={-1} className="flex flex-col items-start gap-2 rounded-md bg-surface-2 px-4 py-3 outline-none" aria-label="Background run">
+    <section
+      ref={strip}
+      tabIndex={-1}
+      className="flex flex-col items-start gap-2 rounded-md bg-surface-2 px-4 py-3 outline-none"
+      aria-label="Background run"
+      onFocus={() => {
+        holding.current = strip.current?.closest('[role="dialog"]') ?? null
+      }}
+      onBlur={(e) => {
+        if (!strip.current?.contains(e.relatedTarget as Node | null) && e.relatedTarget) holding.current = null
+      }}
+    >
       <p className="small inline-flex items-center gap-1_5 text-ink-2">
         <Icon name="clock" size={14} />
         Claude is working in the background.

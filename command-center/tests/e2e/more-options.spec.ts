@@ -212,3 +212,36 @@ test('T07.05 archiving or deleting the project ends its background run (AC 8)', 
   await expect.poll(() => alive(second)).toBe(false)
   await expect.poll(() => alive(secondTool)).toBe(false)
 })
+
+const focused = (page: Page) => page.evaluate(() => ({ tag: document.activeElement?.tagName, inDrawer: !!document.activeElement?.closest('[role="dialog"]') }))
+
+test('T07.05 focus stays in the drawer after Stop, with the keyboard (QA07.05-01)', async ({ page }) => {
+  await start(page)
+  const drawer = drawerOf(page)
+  await drawer.getByRole('button', { name: 'More options' }).click()
+  await dialogOf(page).getByRole('radio', { name: 'In the background' }).click()
+  await dialogOf(page).getByRole('textbox', { name: 'Prompt' }).fill(`${TITLE} #scenario:slow`)
+  await dialogOf(page).getByRole('button', { name: 'Start in Claude' }).focus()
+  await page.keyboard.press('Enter')
+  const strip = drawer.getByRole('region', { name: 'Background run' })
+  await expect(strip).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(strip.getByRole('button', { name: 'Stop' })).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(strip).toHaveCount(0)
+  await expect(drawer.getByRole('heading', { name: TITLE })).toBeFocused()
+  expect(await focused(page)).toEqual({ tag: 'H2', inDrawer: true })
+})
+
+test('T07.05 focus stays in the drawer when the run ends while the strip has it (QA07.05-02)', async ({ page }) => {
+  await start(page)
+  await drawerOf(page).getByRole('button', { name: 'More options' }).click()
+  await dialogOf(page).getByRole('radio', { name: 'In the background' }).click()
+  await dialogOf(page).getByRole('button', { name: 'Start in Claude' }).focus()
+  await page.keyboard.press('Enter')
+  // The stub's default run finishes at once: the strip may take focus and lose it again.
+  await expect.poll(async () => (await taskOf()).session?.pid, { timeout: 20_000 }).toBeUndefined()
+  await expect(dialogOf(page)).toHaveCount(0)
+  await expect(drawerOf(page).getByRole('region', { name: 'Background run' })).toHaveCount(0)
+  await expect.poll(() => focused(page)).toEqual({ tag: 'H2', inDrawer: true })
+})
