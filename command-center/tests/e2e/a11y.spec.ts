@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 import { readyForAxe } from './ready-for-axe.ts'
 import { startFixtureServer } from '../fixture-server.ts'
+import { appendLines, findTranscript, lastEntry, REPLIES, transcriptWriter } from '../fixtures/claude-lines.mjs'
 
 // Every page and the /__ds gallery, in light and dark, with no axe violations. Later tickets add their routes here.
 const routes = ['/__ds', '/', '/notebooks/weekly-sync', '/general']
@@ -365,6 +366,29 @@ for (const colorScheme of ['light', 'dark'] as const) {
       expect(results.violations).toEqual([])
     } finally {
       await big.stop().catch(() => {})
+    }
+  })
+}
+
+// T07.10: Home with the question toast showing, after a background run asks while Juan is there.
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`T07.10 a11y / with the question toast in ${colorScheme} has no axe violations`, async ({ page }) => {
+    test.setTimeout(90_000)
+    const run = await startFixtureServer('default')
+    try {
+      await readyForAxe(page, colorScheme, () => page.goto(`${run.url}/`))
+      const home = /Claude home \(CC_CLAUDE_HOME\)\s+(.+)/.exec(run.out())![1]!.trim()
+      const file = findTranscript(home, 'fx-working')!
+      const last = lastEntry(file)!
+      const w = transcriptWriter({ sessionId: last.sessionId!, cwd: last.cwd as string, entrypoint: last.entrypoint as 'sdk-cli', parentUuid: last.uuid })
+      appendLines(file, [w.text(REPLIES['needs-input'])])
+      const toast = page.getByRole('alert').filter({ hasText: 'Claude needs answers in 3 tasks' })
+      await expect(toast).toBeVisible({ timeout: 15_000 })
+      await expect(toast.getByRole('button', { name: 'Respond' })).toBeVisible()
+      const results = await new AxeBuilder({ page }).analyze()
+      expect(results.violations).toEqual([])
+    } finally {
+      await run.stop().catch(() => {})
     }
   })
 }
