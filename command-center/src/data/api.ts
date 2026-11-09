@@ -65,6 +65,13 @@ export async function fetchMachine(): Promise<MachineReport> {
   return res.json()
 }
 
+/** `POST /api/machine/check`: runs the checks that can change without a restart again and answers the new report. */
+export async function checkMachine(): Promise<MachineReport> {
+  const res = await fetch('/api/machine/check', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })
+  if (!res.ok) throw new Error(`The server answered ${res.status}`)
+  return res.json()
+}
+
 /** What `GET /api/projects/:id/claude-md` says: the folder, and the file's text (LF line breaks) with the mtime to send back on save. `readError` is why an existing file can't be edited. */
 export interface ClaudeMdRead {
   exists: boolean

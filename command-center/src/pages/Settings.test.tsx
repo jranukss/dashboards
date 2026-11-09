@@ -1,0 +1,120 @@
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { Command } from '../../shared/commands.ts'
+import type { MachineReport } from '../../shared/machine.ts'
+import type { Project, Settings as SettingsData } from '../../shared/model.ts'
+import { CANNOT_SAVE_REASON } from '../data/useCanSave.ts'
+import { toastStore } from '../features/toasts/useToast.ts'
+import { Settings } from './Settings.tsx'
+
+let canSave = true
+const sent: Command[] = []
+const settings: SettingsData = { openIn: 'desktop', terminal: 'wt', assistantModel: 'opus', theme: 'system' }
+const lax: Project = { id: 'p-1', name: 'Playground', color: 'cobalt', folder: 'C:\\work', createdAt: 1, rev: 1, allowCommands: true }
+const plain: Project = { ...lax, id: 'p-2', name: 'Quiet', allowCommands: undefined }
+let projects: Project[]
+
+vi.mock('../data/useCanSave.ts', async (original) => ({ ...(await original<typeof import('../data/useCanSave.ts')>()), useCanSave: () => canSave }))
+vi.mock('../data/cache.ts', () => ({
+  useLoaded: () => true,
+  useFields: () => ({ settings }),
+  useProjects: () => ({ active: projects, archived: [] }),
+}))
+vi.mock('../data/commands.ts', () => ({
+  send: vi.fn(async (command: Command) => {
+    sent.push(command)
+    return { kind: 'ok', result: { changed: [] } }
+  }),
+}))
+
+const report = (rows: MachineReport['rows']): MachineReport => ({ rows, checkedAt: '2026-11-09T10:00:00Z' })
+const cli = { id: 'claude-cli', label: 'Claude CLI', state: 'found', path: 'C:\\bin\\claude.exe', reason: 'On PATH' } as const
+const terminal = { id: 'terminal', label: 'Terminal', state: 'found', path: 'C:\\win\\wt.exe', reason: 'Windows Terminal' } as const
+let machine: MachineReport
+
+beforeEach(() => {
+  canSave = true
+  sent.length = 0
+  projects = [lax, plain]
+  machine = report([cli, terminal])
+  toastStore.reset()
+  vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(machine))))
+})
+afterEach(() => vi.unstubAllGlobals())
+
+const renderPage = async () => {
+  render(
+    <MemoryRouter>
+      <Settings />
+    </MemoryRouter>,
+  )
+  await screen.findByText('Claude CLI')
+}
+
+describe('Settings', () => {
+  it('T12.01 saving controls are disabled with the reason while the server is unreachable, and work again after (AC 7)', async () => {
+    const user = userEvent.setup()
+    canSave = false
+    await renderPage()
+    const theme = screen.getByRole('radiogroup', { name: 'Theme' })
+    for (const radio of within(theme).getAllByRole('radio')) expect(radio).toBeDisabled()
+    expect(theme.parentElement).toHaveAttribute('title', CANNOT_SAVE_REASON)
+    expect(screen.getByRole('radiogroup', { name: 'Open in Claude uses' }).parentElement).toHaveAttribute('title', CANNOT_SAVE_REASON)
+    for (const name of ['Terminal', 'Model']) {
+      expect(screen.getByRole('combobox', { name })).toBeDisabled()
+      expect(screen.getByRole('combobox', { name })).toHaveAttribute('title', CANNOT_SAVE_REASON)
+    }
+    await user.click(within(theme).getByRole('radio', { name: 'Dark' }))
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Model' }), 'sonnet')
+    expect(sent).toEqual([])
+
+    canSave = true
+    cleanup()
+    await renderPage()
+    expect(screen.getByRole('combobox', { name: 'Model' })).toBeEnabled()
+    await user.click(screen.getByRole('radio', { name: 'Dark' }))
+    expect(sent).toEqual([{ type: 'settings.patch', payload: { set: { theme: 'dark' } }, expect: { theme: 'system' } }])
+  })
+
+  it('T12.01 a changed choice is sent expecting the old value, and the Saved caption shows by its heading', async () => {
+    const user = userEvent.setup()
+    await renderPage()
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Model' }), 'sonnet')
+    expect(sent).toEqual([{ type: 'settings.patch', payload: { set: { assistantModel: 'sonnet' } }, expect: { assistantModel: 'opus' } }])
+    const card = screen.getByRole('region', { name: 'Claude model' })
+    await waitFor(() => expect(within(card).getByRole('status')).toHaveTextContent('Saved'))
+  })
+
+  it('T12.01 CC_TERMINAL set: Terminal is disabled and says so (AC 3)', async () => {
+    machine = report([cli, { ...terminal, setBy: 'CC_TERMINAL', reason: 'Set by CC_TERMINAL: Windows Terminal' }])
+    await renderPage()
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Terminal' })).toBeDisabled())
+    expect(screen.getByRole('combobox', { name: 'Terminal' })).toHaveAccessibleDescription('Set by CC_TERMINAL')
+  })
+
+  it('T12.01 the CLI banner shows only when the CLI is not found (AC 2)', async () => {
+    machine = report([{ ...cli, state: 'not-found', reason: 'Not on PATH or in ~/.local/bin or ~/.claude/local' }, terminal])
+    await renderPage()
+    expect(await screen.findByRole('alert')).toHaveTextContent('Claude CLI not found.')
+    expect(screen.getByText('Not on PATH or in ~/.local/bin or ~/.claude/local')).toBeInTheDocument()
+  })
+
+  it('T12.01 only projects that allow commands are listed, as links to their Context tab', async () => {
+    await renderPage()
+    expect(screen.getByRole('link', { name: 'Playground' })).toHaveAttribute('href', '/projects/p-1/context')
+    expect(screen.queryByRole('link', { name: 'Quiet' })).toBeNull()
+  })
+
+  it('T12.01 no project allowing commands says so', async () => {
+    projects = [plain]
+    await renderPage()
+    expect(screen.getByText('No project allows commands.')).toBeInTheDocument()
+  })
+
+  it('T12.01 no git, gh, branch or pull request setting appears (AC 5)', async () => {
+    await renderPage()
+    expect(document.body.textContent).not.toMatch(/\bgit\b|\bgh\b|branch|pull request/i)
+  })
+})

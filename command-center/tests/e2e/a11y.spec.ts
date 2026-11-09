@@ -5,7 +5,7 @@ import { startFixtureServer } from '../fixture-server.ts'
 import { appendLines, findTranscript, lastEntry, REPLIES, transcriptWriter } from '../fixtures/claude-lines.mjs'
 
 // Every page and the /__ds gallery, in light and dark, with no axe violations. Later tickets add their routes here.
-const routes = ['/__ds', '/', '/notebooks/weekly-sync', '/general']
+const routes = ['/__ds', '/', '/notebooks/weekly-sync', '/general', '/settings']
 
 for (const route of routes) {
   for (const colorScheme of ['light', 'dark'] as const) {
