@@ -12,7 +12,7 @@ v1 after today's merges (T09.06, T10.08, T05.04, T08.02, T13.06, T12.02, T06.11,
 Agent-ready now, in order:
 1. [T07.09](epics/E07-claude-sessions/T07.09-archive-delete-stop-runs.md) Archive and Delete stop runs · in-qa (code review passed 2026-11-08) · first by the 2026-11-02 ruling (T07.05 → T07.09 → T07.06); now also AC 11: runs that died with an earlier server are not counted or stopped (T07.05 QA saw "4 background runs stop" with one process)
 2. [T07.06](epics/E07-claude-sessions/T07.06-respond-and-open.md) Respond and open · in-qa (code review passed round 2 2026-11-09, code 4a808cc) · unlocks T07.07, T07.10, T09.02 and T13.03 (with Juan)
-3. [T06.12](epics/E06-tasks-boards/T06.12-in-lane-drop-under-load.md) In-lane drop under load (BUG-065) · in-qa (code d4ac81f); release blocker (T13.05 depends on it); small, drag only
+3. [T06.12](epics/E06-tasks-boards/T06.12-in-lane-drop-under-load.md) In-lane drop under load (BUG-065) · QA passed 2026-11-09 (code d4ac81f), waiting for Juan; release blocker (T13.05 depends on it); small, drag only
 4. [T11.02](epics/E11-command-bar/T11.02-command-bar-ui.md) Command bar UI · ready (T07.04, T08.02 done) · gates T13.07, T13.02
 
 Then, as each unblocks (single-agent order): T07.07 (after T07.06) → T07.10 → T12.01 → T12.05 → T09.02 → T12.06 → T13.01 → T09.04 → T09.05 (both after T09.07) → T13.07 → T13.02 → T13.04 (with Juan) → T13.05 (with Juan).
@@ -49,6 +49,7 @@ At risk:
 
 ## Waiting for Juan
 In review (approve, then the main thread merges `ticket/<id>` into `v1`):
+- [T06.12](epics/E06-tasks-boards/T06.12-in-lane-drop-under-load.md) In-lane drop under load (BUG-065) · QA passed 2026-11-09, code d4ac81f, branch `ticket/T06.12`; 0 product misses in 200 loaded real-mouse drops (light and dark)
 
 Questions and requests:
 - Open questions: TQ-006 (non-blocking: where a task goes when its background run ends with an error; planned with A). TQ-001 to TQ-005 answered.
@@ -169,7 +170,7 @@ Questions and requests:
 | [T06.09](epics/E06-tasks-boards/T06.09-drag-tests-sync-points.md) | Drag tests wait on the board, not the clock (autoscroll drops) | done | 1 | T06.08 | 2026-11-02 |
 | [T06.10](epics/E06-tasks-boards/T06.10-drawer-flush-pending-due.md) | Task drawer keeps a Due change made just before closing (BUG-050, BUG-051) | done | 0 | T06.04 | 2026-11-02 |
 | [T06.11](epics/E06-tasks-boards/T06.11-cross-lane-drop-below-centre.md) | A cross-lane drop just below a card's centre lands below that card (BUG-062) | done | 2 | T06.08, T06.09 | 2026-11-08 |
-| [T06.12](epics/E06-tasks-boards/T06.12-in-lane-drop-under-load.md) | An in-lane drop lands below the target even on a busy machine (BUG-065) | in-qa | 0 | T06.11 | 2026-11-09 |
+| [T06.12](epics/E06-tasks-boards/T06.12-in-lane-drop-under-load.md) | An in-lane drop lands below the target even on a busy machine (BUG-065) | in-review | 0 | T06.11 | 2026-11-09 |
 | [BUG-067](epics/E06-tasks-boards/BUG-067-drawer-move-menu-after-drag-flake.md) | The Move menu does not open after a drag in the full e2e order (BUG-067) | done | 0 | T06.11 | 2026-11-08 |
 
 ## E07 · Claude sessions: start, follow, respond (the core)
