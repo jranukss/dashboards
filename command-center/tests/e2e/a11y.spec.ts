@@ -272,6 +272,26 @@ test.describe('project board', () => {
     }
   }
 
+  // More options open over the drawer (T07.05): in the background, and with a prompt over the desktop limit (the cut note).
+  for (const colorScheme of ['light', 'dark'] as const) {
+    for (const mode of ['background', 'cut'] as const) {
+      test(`T07.05 a11y More options (${mode}) in ${colorScheme} has no axe violations`, async ({ page }) => {
+        await page.emulateMedia({ colorScheme })
+        await page.goto(`${run.url}/projects/p-playground?task=t-login-copy`)
+        await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme)
+        await page.getByRole('button', { name: 'More options' }).click()
+        const dialog = page.getByRole('dialog', { name: 'Start “Fix login copy” in Claude' })
+        await expect(dialog.getByRole('textbox', { name: 'Prompt' })).toBeFocused()
+        if (mode === 'background') await dialog.getByRole('radio', { name: 'In the background' }).click()
+        else await dialog.getByRole('textbox', { name: 'Prompt' }).fill('x'.repeat(14_001))
+        await expect(dialog.getByText(mode === 'background' ? /^Accept edits:/ : /^Cut to 14,000/)).toBeVisible()
+        await page.screenshot({ path: `test-results/shots/T07.05-more-options-${mode}-${colorScheme}.png` })
+        const results = await new AxeBuilder({ page }).analyze()
+        expect(results.violations).toEqual([])
+      })
+    }
+  }
+
   // The notes, and a past week that repeats clients of this week: each ClientNotes region has its own name (AC 6), with no axe rule disabled.
   for (const colorScheme of ['light', 'dark'] as const) {
     test(`T10.01 a11y /notebooks/weekly-sync with notes in ${colorScheme} has no axe violations`, async ({ page }) => {

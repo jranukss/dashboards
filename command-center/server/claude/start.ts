@@ -6,6 +6,7 @@
  */
 import type { Project, Task } from '../../shared/model.ts'
 import { topOf } from '../../shared/order.ts'
+import { taskPrompt } from '../../shared/prompt.ts'
 import { STATUS_LABEL } from '../../shared/status.ts'
 import { resolveFolder } from '../host/folders.ts'
 import type { FolderReason } from '../host/folders.ts'
@@ -43,9 +44,6 @@ export const MISSING_REASON: Record<FolderReason, (project: string) => string> =
 }
 
 export const refused = (reason: string): Refusal => ({ ok: false, status: 422, error: `Couldn't start Claude: ${reason}`, reason })
-
-/** The title, a blank line and the details (R-CL-2); the title alone when there are none. */
-export const taskPrompt = (task: Pick<Task, 'title' | 'details'>): string => (task.details.trim() ? `${task.title}\n\n${task.details.trim()}` : task.title)
 
 /** A launch that has not found its session yet. */
 const isPendingLaunch = (task: Task) => task.session?.kind === 'desktop' && !!task.session.launch && !task.session.cliSessionId

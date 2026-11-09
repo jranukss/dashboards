@@ -3,11 +3,12 @@
  * tasks being opened and the reasons a start failed live in the module, so a card and the drawer of the same task agree.
  */
 import { useSyncExternalStore } from 'react'
-import { retryInClaude, startInClaude } from '../../data/api.ts'
-import type { ClaudeCall } from '../../data/api.ts'
+import { retryInClaude, startInClaude, stopRun } from '../../data/api.ts'
+import type { ClaudeCall, StartOptions } from '../../data/api.ts'
 import { toast } from '../toasts/useToast.ts'
 
 export const OPENING_TOAST = 'Opening Claude desktop with this task. Press send there.'
+export const BACKGROUND_TOAST = 'Started in the background.'
 export const CUT_NOTE = 'Cut to 14,000 characters to fit Claude desktop. The full details stay on the task.'
 
 interface StartState {
@@ -55,17 +56,29 @@ async function run(taskId: string, call: (id: string) => Promise<ClaudeCall>): P
   return result
 }
 
-function report(result: ClaudeCall | undefined) {
+function report(result: ClaudeCall | undefined, started = OPENING_TOAST) {
   if (!result) return
-  if (result.ok) toast({ tone: 'info', text: result.cut ? `${OPENING_TOAST} ${CUT_NOTE}` : OPENING_TOAST })
+  if (result.ok) toast({ tone: 'info', text: result.cut ? `${started} ${CUT_NOTE}` : started })
   else toast({ tone: 'warning', text: result.error })
 }
 
-/** Opens the task in Claude desktop. Resolves to whether the link was opened; a failure is a toast and the task's error line. */
-export async function startClaude(taskId: string): Promise<boolean> {
-  const result = await run(taskId, startInClaude)
-  report(result)
+/**
+ * Opens the task in Claude desktop, or runs it in the background when `options.mode` says so. Resolves to whether it started;
+ * a failure is a toast and the task's error line. The More options dialog shows the cut note itself, so it asks for none here.
+ */
+export async function startClaude(taskId: string, options?: StartOptions & { dialog?: boolean }): Promise<boolean> {
+  const { dialog, ...start } = options ?? {}
+  const result = await run(taskId, options ? (id) => startInClaude(id, start) : startInClaude)
+  const text = start.mode === 'background' ? BACKGROUND_TOAST : OPENING_TOAST
+  report(result && dialog && result.ok ? { ...result, cut: false } : result, text)
   return result?.ok === true
+}
+
+/** Ends the background run of a task. A failure is a toast; the task stays as it was. */
+export async function stopClaude(taskId: string): Promise<boolean> {
+  const result = await stopRun(taskId)
+  if (!result.ok) toast({ tone: 'warning', text: result.error })
+  return result.ok
 }
 
 /** Opens the same link again (Try again). */

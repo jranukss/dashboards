@@ -7,7 +7,8 @@ import type { StoreBackend } from '../store/backend.ts'
 import { emptyStore, openStore } from '../store/store.ts'
 import type { Store } from '../store/store.ts'
 import { tempFolder } from '../../tests/fixtures/sandbox.ts'
-import { createStarter, taskPrompt } from './start.ts'
+import { taskPrompt } from '../../shared/prompt.ts'
+import { createStarter } from './start.ts'
 import type { Starter } from './start.ts'
 
 const root = tempFolder('cc-start-')

@@ -187,10 +187,10 @@ export async function fetchConversation(taskId: string): Promise<{ messages: Tas
   }
 }
 
-/** What `POST /api/claude/start` and `/retry` answered: `cut` is set when the prompt was shortened; `reason` is the part of `error` after "Couldn't start Claude: ". Never rejects. */
+/** What `POST /api/claude/start`, `/retry` and `/stop` answered: `cut` is set when the prompt was shortened; `reason` is the part of `error` after "Couldn't start Claude: ". Never rejects. */
 export type ClaudeCall = { ok: true; cut: boolean } | { ok: false; error: string; reason?: string }
 
-async function claudeCall(path: 'start' | 'retry', payload: Record<string, string>): Promise<ClaudeCall> {
+async function claudeCall(path: 'start' | 'retry' | 'stop', payload: Record<string, string>): Promise<ClaudeCall> {
   let res: Response
   try {
     res = await fetch(`/api/claude/${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) })
@@ -202,8 +202,17 @@ async function claudeCall(path: 'start' | 'retry', payload: Record<string, strin
   return { ok: false, error: String(body?.error ?? `The server answered ${res.status}.`), ...(typeof body?.reason === 'string' && { reason: body.reason }) }
 }
 
-/** `POST /api/claude/start`: opens the task in the Claude desktop app and moves it to In progress. */
-export const startInClaude = (taskId: string): Promise<ClaudeCall> => claudeCall('start', { taskId, mode: 'desktop' })
+/** Where a start runs, and the prompt that replaces the title and details when More options edited it. */
+export interface StartOptions {
+  mode?: 'desktop' | 'background'
+  prompt?: string
+}
+
+/** `POST /api/claude/start`: opens the task in the Claude desktop app, or runs it in the background, and moves it to In progress. */
+export const startInClaude = (taskId: string, { mode = 'desktop', prompt }: StartOptions = {}): Promise<ClaudeCall> => claudeCall('start', { taskId, mode, ...(prompt !== undefined && { prompt }) })
+
+/** `POST /api/claude/stop`: ends a background run; the task goes to Waiting. */
+export const stopRun = (taskId: string): Promise<ClaudeCall> => claudeCall('stop', { taskId })
 
 /** `POST /api/claude/retry`: opens the link again for a launch that is still pending. */
 export const retryInClaude = (taskId: string): Promise<ClaudeCall> => claudeCall('retry', { taskId })

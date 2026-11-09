@@ -1,12 +1,13 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { duration } from '../../../shared/dates.ts'
-import type { Task } from '../../../shared/model.ts'
+import type { Project, Task } from '../../../shared/model.ts'
 import { useNow } from '../../app/now.ts'
 import { CANNOT_SAVE_REASON, useCanSave } from '../../data/useCanSave.ts'
 import { Button } from '../../ds/atoms/Button'
 import { Icon } from '../../ds/atoms/Icon'
 import { LAUNCH_WAIT_MS, launchTryAgainAt, pendingLaunch } from '../../pages/boardCards.ts'
-import { retryClaude, startClaude, useStartState } from '../claude/startClaude.ts'
+import { MoreOptionsDialog } from '../dialogs/MoreOptionsDialog.tsx'
+import { retryClaude, startClaude, stopClaude, useStartState } from '../claude/startClaude.ts'
 
 /** The task whose Start in Claude was pressed in the drawer: its button goes away, so the banner that replaces it takes focus. */
 let focusBannerOf: string | undefined
@@ -62,22 +63,69 @@ export function LaunchBanner({ task }: { task: Task }) {
   )
 }
 
-/** A project task with no conversation, not Done: the dashed card with Start in Claude (More options arrives with T07.05). */
-export function NoConversation({ task }: { task: Task }) {
+/**
+ * A background run of this task: Stop while it is alive (R-CL-34), and "Stopped by you" once it was. The full live banner,
+ * with the activity line and Open a copy, is T07.07's; this is the part that lets Juan end a run.
+ */
+export function BackgroundRun({ task, readOnly }: { task: Task; readOnly: boolean }) {
+  const canSave = useCanSave()
+  const [stopping, setStopping] = useState(false)
+  const session = task.session
+  if (session?.kind !== 'background') return null
+  if (session.stopped?.by === 'you') {
+    return (
+      <p className="small rounded-md bg-surface-2 px-4 py-3 text-ink-2" role="status">
+        Stopped by you. The conversation is kept.
+      </p>
+    )
+  }
+  if (session.pid === undefined || readOnly) return null
+  return (
+    <section className="flex flex-col items-start gap-2 rounded-md bg-surface-2 px-4 py-3" aria-label="Background run">
+      <p className="small inline-flex items-center gap-1_5 text-ink-2">
+        <Icon name="clock" size={14} />
+        Claude is working in the background.
+      </p>
+      <Button
+        variant="secondary"
+        icon="stop"
+        loading={stopping}
+        disabled={!canSave}
+        title={canSave ? undefined : CANNOT_SAVE_REASON}
+        onClick={() => {
+          setStopping(true)
+          void stopClaude(task.id).finally(() => setStopping(false))
+        }}
+      >
+        Stop
+      </Button>
+    </section>
+  )
+}
+
+/** A project task with no conversation, not Done: the dashed card with Start in Claude and More options. */
+export function NoConversation({ task, project }: { task: Task; project?: Project }) {
   const canSave = useCanSave()
   const starting = useStartState().starting.has(task.id)
+  const [more, setMore] = useState(false)
   return (
     <section className="flex flex-col items-start gap-2 rounded-md border border-dashed border-line-control px-4 py-3" aria-label="Claude">
       <p className="caption text-muted">No Claude conversation yet. Start one and Claude gets this task&apos;s title and details; this card then follows it.</p>
-      <Button variant="primary" icon="play" loading={starting} disabled={!canSave} title={canSave ? undefined : CANNOT_SAVE_REASON} onClick={() => {
-          focusBannerOf = task.id
-          void startClaude(task.id).then((started) => {
-            if (!started && focusBannerOf === task.id) focusBannerOf = undefined
-          })
-        }}>
-        Start in Claude
-      </Button>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button variant="primary" icon="play" loading={starting} disabled={!canSave} title={canSave ? undefined : CANNOT_SAVE_REASON} onClick={() => {
+            focusBannerOf = task.id
+            void startClaude(task.id).then((started) => {
+              if (!started && focusBannerOf === task.id) focusBannerOf = undefined
+            })
+          }}>
+          Start in Claude
+        </Button>
+        <Button variant="ghost" disabled={!project} onClick={() => setMore(true)}>
+          More options
+        </Button>
+      </div>
       <StartError task={task} />
+      {more && project && <MoreOptionsDialog task={task} project={project} onClose={() => setMore(false)} />}
     </section>
   )
 }
