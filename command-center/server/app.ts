@@ -8,7 +8,7 @@
  * - POST /api/chat          one turn of a general task's conversation (`claude -p`, read-only tools)
  * - POST /api/run           start Claude on a task in the project folder (background, desktop app or terminal)
  * - POST /api/reply         answer a background session (`claude -p --resume`)
- * - POST /api/open          show a session in the Claude desktop app, or a project's folder (`target: 'folder'`, T05.06)
+ * - POST /api/open          show a session in the Claude desktop app, or a project's folder (`target: 'folder'`, T05.06); a task's session is opened by `target: 'conversation' | 'copy' | 'terminal'` with `taskId` (T07.06)
  * - GET  /api/claude-projects  folders Claude Code has worked in (transcripts + desktop records)
  * - POST /api/sessions      status of sessions, read from ~/.claude (live registry + transcripts)
  *
@@ -31,6 +31,7 @@
  * - POST /api/claude/start  open a task in the Claude desktop app, or run it in the background, `{taskId, mode: 'desktop' | 'background', prompt?}` → `{cut}` (server/routes/claude.ts, T07.04, T07.05)
  * - POST /api/claude/retry  open the link again for a launch still pending, `{taskId}`
  * - POST /api/claude/stop   end a background run; the task goes to Waiting, `{taskId}` (T07.05)
+ * - POST /api/claude/reply  resume a background session with Juan's answer, `{taskId, text}` (T07.06)
  * - POST /api/notebook/send       a message to the Weekly sync Assistant; 202, the notes and the reply arrive as store changes (server/routes/notebook.ts, T10.02)
  * - POST /api/notebook/undo-filed  take a filed note back out, `{entryId}`
  *
@@ -70,7 +71,8 @@ import { createImporter } from './projects/import.ts'
 import type { Classify } from './projects/import.ts'
 import { appFolders } from './host/folders.ts'
 import { openConversation } from './claude/conversationOpen.ts'
-import { claudeRoutes } from './routes/claude.ts'
+import { createSessionOpener } from './claude/openSession.ts'
+import { claudeRoutes, isSessionTarget, openRoute } from './routes/claude.ts'
 import { conversationRoutes } from './routes/conversations.ts'
 import { notebookRoutes } from './routes/notebook.ts'
 import { folderRoutes } from './routes/folders.ts'
@@ -603,6 +605,8 @@ export function createApp(config: AppConfig): App {
     createAssistant({ store, home: claudeHome(host).path, cwd: path.join(dataDir, 'notebooks', 'weekly-sync'), claude: () => ({ bin: claudeBin(hostEnv(config.env)).path, dataDir, env: childEnv(config.env) }) }),
   )
   assisting.catch(() => {}) // `opened` reported why; the routes answer 500 from it
+  const opening = opened.then((store) => createSessionOpener({ store, host }))
+  opening.catch(() => {}) // `opened` reported why; the routes answer 500 from it
   const starting: Promise<Starter> = opened.then((store) => createStarter({ store, host }))
   starting.catch(() => {}) // `opened` reported why; the routes answer 500 from it
   // Background runs (T07.05): the ones a previous server started and that are still alive are picked up here.
@@ -733,6 +737,7 @@ export function createApp(config: AppConfig): App {
       handler: async ({ res, body }) => {
         const { target: opens, projectId, sessionId } = body as { target?: string; projectId?: unknown; sessionId: string }
         if (opens === 'folder') return openProjectFolder(opened, res, projectId, host)
+        if (isSessionTarget(opens)) return openRoute(res, await opening, body)
         // "Open in Claude": show the session in the desktop app.
         const id = runs.get(sessionId)?.linkedId ?? sessionId
         if (!/^[0-9a-f-]{36}$/i.test(id) || !(await findTranscript(id))) return send(res, 404, { error: 'Claude hasn’t saved this session yet' })

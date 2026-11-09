@@ -73,6 +73,8 @@ export interface TaskSession {
   permissionMode?: 'acceptEdits' | 'auto'
   model?: string
   pid?: number
+  /** When the process now recorded in `pid` was started, once it is not the first run: a reply starts a new process (T07.06). */
+  runStartedAt?: number
   /** R-CL-34, Q-008, Q-038 */
   stopped?: { by: 'you' | 'archive' | 'delete'; at: number }
   /** Q-004: a manual move sticks until activity after this. */
