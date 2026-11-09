@@ -91,6 +91,13 @@ describe('T07.04 the card of a task started in Claude', () => {
     expect(launchTryAgainAt(linked)).toBeUndefined()
     expect(cardAction(task({ chat: { sessionId: 's', startedAt: 1, messages: [] } }), NOW)).toEqual({ claude: true, action: 'open' })
   })
+
+  test('T07.06 a waiting task with a session says Respond, in any other lane Open conversation', () => {
+    const waiting = task({ status: 'waiting', session: { ...session, cliSessionId: 'cli-1', desktopSessionId: 'local_1' } })
+    expect(cardAction(waiting, NOW)).toEqual({ claude: true, action: 'respond' })
+    expect(cardAction({ ...waiting, status: 'review' }, NOW)).toEqual({ claude: true, action: 'open' })
+    expect(cardAction(task({ status: 'waiting', chat: { sessionId: 's', startedAt: 1, messages: [] } }), NOW)).toEqual({ claude: true, action: 'open' })
+  })
 })
 
 describe('T07.09 cardLive for a run that archiving or deleting stopped', () => {
