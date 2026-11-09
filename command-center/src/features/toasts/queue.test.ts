@@ -102,4 +102,25 @@ describe('T04.02 toast queue (Toast.md acceptance criteria)', () => {
     const second = run([show({ text: 'one' }), show({ text: 'two' })])
     expect(run([{ type: 'close', id: first.id }], second)).toBe(second)
   })
+
+  it('T07.10 AC 1: one question toast per askedAt; the same askedAt again changes nothing, a new one reopens a closed toast', () => {
+    const asked = (askedAt: number, count = 1) => questionCount({ count, project: 'Dashboards', respond: () => undefined, askedAt })
+    const first = run([asked(100)])
+    expect(shown(first)?.text).toBe('Claude needs an answer in Dashboards')
+    expect(shown(run([asked(100)], first))?.text).toBe('Claude needs an answer in Dashboards')
+    const closed = run([{ type: 'close' }], first)
+    expect(shown(run([asked(100)], closed))).toBeNull()
+    expect(shown(run([asked(200)], closed))?.text).toBe('Claude needs an answer in Dashboards')
+  })
+
+  it('T07.10 AC 2: a second question while the first is unanswered is one toast with the count', () => {
+    const state = run([questionCount({ count: 1, project: 'Dashboards', respond: () => undefined, askedAt: 100 }), questionCount({ count: 2, respond: () => undefined, askedAt: 200 })])
+    expect(shown(state)?.text).toBe('Claude needs answers in 2 tasks')
+  })
+
+  it('T07.10 a count update without askedAt keeps the last askedAt', () => {
+    const closed = run([questionCount({ count: 2, respond: () => undefined, askedAt: 100 }), { type: 'close' }])
+    expect(closed.lastAskedAt).toBe(100)
+    expect(shown(run([ask(1)], closed))).toBeNull()
+  })
 })

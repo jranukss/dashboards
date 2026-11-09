@@ -1,0 +1,106 @@
+/**
+ * Windows notifications for Claude's questions (R-CL-25, ADR-010): the browser's Notification API, one per question
+ * (task and askedAt) across every open tab. The permission is asked only from a click (`requestPermission`, called by the
+ * Settings button), never on its own; it is read again whenever the window gets focus, because the Blocked text tells
+ * Juan to change it in the browser and come back.
+ */
+
+export type PermissionState = 'granted' | 'denied' | 'default' | 'unsupported'
+
+export const permission = (): PermissionState => (typeof Notification === 'undefined' ? 'unsupported' : Notification.permission)
+
+/** Asks the browser for the permission. Call it only from a click: the browser then shows its prompt. */
+export async function requestPermission(): Promise<PermissionState> {
+  if (typeof Notification === 'undefined') return 'unsupported'
+  await Notification.requestPermission()
+  return permission()
+}
+
+/** Calls `listener` with the new permission when it changed, checked each time the window gets focus. Returns the way to stop. */
+export function watchPermission(listener: (state: PermissionState) => void): () => void {
+  let last = permission()
+  const onFocus = () => {
+    const now = permission()
+    if (now === last) return
+    last = now
+    listener(now)
+  }
+  window.addEventListener('focus', onFocus)
+  return () => window.removeEventListener('focus', onFocus)
+}
+
+export interface QuestionNotice {
+  taskId: string
+  askedAt: number
+  title: string
+  /** Absent for a general task. */
+  project?: string
+}
+
+/** How long a tab waits for the other tabs' claims before it decides whether its token is the lowest. */
+export const CLAIM_WINDOW_MS = 300
+
+const CHANNEL = 'cc-question-notifications'
+const tabId = crypto.randomUUID()
+
+let channel: BroadcastChannel | undefined
+/** Questions this tab already decided on, so a repeated event never shows twice. */
+const decided = new Set<string>()
+const claims = new Map<string, { tokens: Set<string>; own: boolean; show?: () => void }>()
+
+const keyOf = ({ taskId, askedAt }: Pick<QuestionNotice, 'taskId' | 'askedAt'>) => `${taskId}|${askedAt}`
+
+/** Decides at the end of the window: the tab with the lowest token shows the notification. */
+function startWindow(key: string) {
+  const claim = claims.get(key)!
+  setTimeout(() => {
+    claims.delete(key)
+    decided.add(key)
+    if (claim.own && [...claim.tokens].every((token) => token >= tabId)) claim.show?.()
+  }, CLAIM_WINDOW_MS)
+}
+
+/** Starts hearing the other tabs' claims. A tab calls it as soon as it opens, so it never misses the first claim of a question. */
+export function listenForClaims(): BroadcastChannel | undefined {
+  if (channel || typeof BroadcastChannel === 'undefined') return channel
+  channel = new BroadcastChannel(CHANNEL)
+  channel.onmessage = (e: MessageEvent<{ key?: unknown; tab?: unknown }>) => {
+    const { key, tab } = e.data ?? {}
+    if (typeof key !== 'string' || typeof tab !== 'string' || tab === tabId || decided.has(key)) return
+    const known = claims.get(key)
+    const claim = known ?? { tokens: new Set<string>(), own: false }
+    claim.tokens.add(tab)
+    if (!known) {
+      claims.set(key, claim)
+      startWindow(key)
+    }
+  }
+  return channel
+}
+
+/**
+ * Shows "Claude needs an answer" for this question if notifications are allowed and this tab wins among the tabs that
+ * heard it. `onClick` runs when Juan clicks the notification, after the window is focused.
+ */
+export function notifyQuestion(notice: QuestionNotice, onClick: () => void): void {
+  if (permission() !== 'granted') return
+  const key = keyOf(notice)
+  if (decided.has(key)) return
+  const show = () => {
+    const shown = new Notification('Claude needs an answer', { body: notice.project ? `${notice.title} · ${notice.project}` : notice.title, tag: key })
+    shown.onclick = () => {
+      window.focus()
+      shown.close()
+      onClick()
+    }
+  }
+  const known = claims.get(key)
+  const claim = known ?? { tokens: new Set<string>(), own: true }
+  claim.own = true
+  claim.show = show
+  if (!known) {
+    claims.set(key, claim)
+    startWindow(key)
+  }
+  listenForClaims()?.postMessage({ key, tab: tabId })
+}

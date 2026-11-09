@@ -36,6 +36,8 @@ export interface Questions {
   /** The project's name, used when the count is 1. */
   project?: string
   respond: () => void
+  /** When the newest question was asked (T07.10). A different value than the last one is a new question, even when the count did not grow. */
+  askedAt?: number
 }
 
 export interface QueueState {
@@ -43,6 +45,8 @@ export interface QueueState {
   questions: Questions | null
   /** Juan closed the question toast: it stays away until a new question arrives. */
   questionsClosed: boolean
+  /** The `askedAt` of the newest question the queue was told about. */
+  lastAskedAt?: number
   nextId: number
 }
 
@@ -100,10 +104,10 @@ export function reduce(state: QueueState, action: QueueAction): QueueState {
       return closeShown(state, action.id)
     case 'questionCount': {
       const { questions } = action
-      if (questions.count <= 0) return { ...state, questions: null, questionsClosed: false }
-      // Only a bigger count is a new question; fewer means some were answered and the closed toast stays closed.
-      const isNew = !state.questions || questions.count > state.questions.count
-      return { ...state, questions, questionsClosed: isNew ? false : state.questionsClosed }
+      if (questions.count <= 0) return { ...state, questions: null, questionsClosed: false, lastAskedAt: undefined }
+      // A bigger count or a new `askedAt` is a new question; fewer means some were answered and the closed toast stays closed.
+      const isNew = !state.questions || questions.count > state.questions.count || (questions.askedAt !== undefined && questions.askedAt !== state.lastAskedAt)
+      return { ...state, questions, lastAskedAt: questions.askedAt ?? state.lastAskedAt, questionsClosed: isNew ? false : state.questionsClosed }
     }
   }
 }
