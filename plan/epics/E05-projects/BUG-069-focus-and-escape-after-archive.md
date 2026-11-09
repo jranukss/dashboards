@@ -2,7 +2,7 @@
 id: BUG-069
 epic: E05
 title: Focus lands on the page after Archive, Unarchive and Delete, and the dialogs wait while the command runs (BUG-069, BUG-070)
-status: in-review
+status: done
 branch: ticket/BUG-069
 rounds: 0
 depends_on: [T07.09]
