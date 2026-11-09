@@ -26,6 +26,8 @@ export interface Route {
   path: string
   handler: (ctx: RouteContext) => unknown
   guard?: RouteGuard
+  /** A smaller cap on the JSON body than the default 4 MB. */
+  maxBodyBytes?: number
 }
 
 export function send(res: ServerResponse, status: number, data?: unknown) {
@@ -66,7 +68,7 @@ export function createRouter(routes: Route[], options: { port: () => number }): 
     if (refused) return send(res, 403, { error: refused })
     if (!found) return next && !url.pathname.startsWith('/api/') ? next() : send(res, 404, { error: 'Not found' })
     try {
-      const body = hasBody(req.method) ? await readJson(req) : undefined
+      const body = hasBody(req.method) ? await readJson(req, found.route.maxBodyBytes) : undefined
       await found.route.handler({ req, res, url, params: found.params, body })
     } catch (e) {
       if (e instanceof HttpError) return send(res, e.status, { error: e.message })

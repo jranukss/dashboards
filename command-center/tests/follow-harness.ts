@@ -1,6 +1,8 @@
 import { mkdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { createFollower } from '../server/claude/follower.ts'
+import { createHookFeed } from '../server/claude/hooks/events.ts'
+import type { HookFeed } from '../server/claude/hooks/events.ts'
 import type { Follower } from '../server/claude/follower.ts'
 import { fileBackend } from '../server/store/backend.ts'
 import { openStore } from '../server/store/store.ts'
@@ -19,6 +21,11 @@ export interface Harness {
   home: string
   store: Store
   follower: Follower
+  /** What the hook endpoint would have heard (T12.04). */
+  hooks: HookFeed
+  /** The pauses the follower asked for between record reads after a hook event; they pass at once. `onWait` runs at each one. */
+  waits: number[]
+  onWait?: (n: number) => void
   live: LiveMessage[]
   events: SessionEvent[]
   /** The time the follower sees; move it to let a desktop session look stalled. */
@@ -49,7 +56,14 @@ export async function createHarness(): Promise<Harness> {
   const live: LiveMessage[] = []
   const events: SessionEvent[] = []
   const clock = { now: Date.now() }
-  const follower = createFollower({ store, home, desktopDir: () => desktop, publishLive: (m) => live.push(m), publishEvent: (e) => events.push(e), now: () => clock.now, log: (m) => console.error(m) })
+  const hooks = createHookFeed(T0 - 1)
+  const waits: number[] = []
+  const harness: { onWait?: (n: number) => void } = {}
+  const wait = async (ms: number) => {
+    waits.push(ms)
+    harness.onWait?.(waits.length)
+  }
+  const follower = createFollower({ store, home, desktopDir: () => desktop, publishLive: (m) => live.push(m), publishEvent: (e) => events.push(e), hooks, wait, now: () => clock.now, log: (m) => console.error(m) })
   let records = 0
   const writers = new Map<string, ReturnType<typeof transcriptWriter>>()
 
@@ -59,6 +73,11 @@ export async function createHarness(): Promise<Harness> {
     home,
     store,
     follower,
+    hooks,
+    waits,
+    set onWait(fn: ((n: number) => void) | undefined) {
+      harness.onWait = fn
+    },
     live,
     events,
     clock,

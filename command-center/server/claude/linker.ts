@@ -1,7 +1,7 @@
 /**
  * Links each pending desktop launch to the Claude session it started (R-CL-11, R-CL-12, ADR-005).
  * The desktop app picks its own session id, so a launch is matched by folder and time, and by the
- * prompt when several launches wait in one folder. Pure: the follower reads the files and hands the
+ * prompt when several launches wait in one folder. A hook event counts only through the app's record of that session. Pure: the follower reads the files and hands the
  * facts in, and writes the result to the tasks.
  */
 import type { Task } from '../../shared/model.ts'
@@ -18,7 +18,7 @@ export interface DesktopTranscript {
   bornAt: number
 }
 
-/** A `SessionStart` hook event: the session that started, and where. */
+/** The first hook event of a session, of any type: the session that started, and where. */
 export interface HookStart {
   sessionId: string
   cwd: string
@@ -49,7 +49,7 @@ interface Candidate {
 /**
  * The links for every pending desktop launch (a task whose session has `launch` and no
  * `cliSessionId`). Sessions are taken in this order: desktop records by `createdAt`, then
- * `SessionStart` hooks, then desktop transcripts by birth. A session can go to a launch in the same
+ * hook starts that have a record, then desktop transcripts by birth. A session can go to a launch in the same
  * folder made at or before it (less the skew). Of the launches that qualify, it goes to:
  * 1. the one whose stored prompt matches the session's first message (`firstMessages`, by CLI session
  *    id). This pass covers every session first, so no session takes the place of another's match;
@@ -81,7 +81,13 @@ export function linkPendingLaunches(
       .filter((r): r is DesktopRecord & { cliSessionId: string; cwd: string } => !!r.cliSessionId && !!r.cwd)
       .sort((a, b) => (a.createdAt ?? 0) - (b.createdAt ?? 0))
       .map((r) => ({ cliSessionId: r.cliSessionId, desktopSessionId: r.sessionId, cwd: r.cwd, at: r.createdAt ?? 0 })),
-    ...[...hookStarts].sort((a, b) => a.at - b.at).map((h) => ({ cliSessionId: h.sessionId, desktopSessionId: desktopIdOf(h.sessionId), cwd: h.cwd, at: h.at })),
+    // A hook event alone never links: the desktop app's own record for that session must exist (ADR-009), or a terminal session in the folder would take the launch.
+    ...[...hookStarts]
+      .sort((a, b) => a.at - b.at)
+      .flatMap((h) => {
+        const desktopSessionId = desktopIdOf(h.sessionId)
+        return desktopSessionId ? [{ cliSessionId: h.sessionId, desktopSessionId, cwd: h.cwd, at: h.at }] : []
+      }),
     ...[...transcripts].sort((a, b) => a.bornAt - b.bornAt).map((t) => ({ cliSessionId: t.id, desktopSessionId: desktopIdOf(t.id), cwd: t.cwd, at: t.bornAt })),
   ]
 

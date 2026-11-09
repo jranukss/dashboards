@@ -179,6 +179,18 @@ describe('deriveStatus rules', () => {
     expect(derive(midStep(), { hook }, NOW + 2_000).status).toBe('progress')
   })
 
+  it('T12.04 only permission_prompt sets Approve the step', () => {
+    const waiting = (notificationType?: string) => derive(midStep(), { hook: { event: 'Notification', at: NOW + 1, ...(notificationType && { notificationType }) } }, NOW + 2_000)
+    expect(waiting('permission_prompt')).toMatchObject({ status: 'waiting', question: APPROVE_STEP })
+    for (const other of ['idle_prompt', 'auth_success', 'elicitation_dialog', undefined]) expect(waiting(other).status).toBe('progress')
+  })
+
+  it('T12.04 idle_prompt changes nothing: not even a long quiet desktop step turns into a prompt', () => {
+    const hook = { event: 'Notification', notificationType: 'idle_prompt', at: NOW + 1 }
+    expect(derive(midStep(), { hook }, NOW + DESKTOP_STALL_MS * 4)).toEqual(derive(midStep(), { hook: { event: 'UserPromptSubmit', at: NOW + 1 } }, NOW + DESKTOP_STALL_MS * 4))
+    expect(derive(midStep(), { hook }, NOW + DESKTOP_STALL_MS * 4).status).toBe('progress')
+  })
+
   it('the 45 s guess applies only to desktop sessions', () => {
     expect(derive(midStep({ desktop: false }), {}, NOW + DESKTOP_STALL_MS + 1_000).status).toBe('progress')
     expect(derive(midStep(), {}, NOW + DESKTOP_STALL_MS).status).toBe('progress')
