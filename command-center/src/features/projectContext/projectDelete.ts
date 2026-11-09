@@ -2,6 +2,7 @@ import type { NavigateFunction } from 'react-router'
 import type { Project } from '../../../shared/model.ts'
 import { send } from '../../data/commands.ts'
 import type { CommandReply } from '../../data/api.ts'
+import { focusPageWhenLost } from '../archive/focusPageWhenLost.ts'
 import { toast } from '../toasts/useToast.ts'
 
 /**
@@ -14,6 +15,7 @@ export async function deleteProject(project: Project, navigate: NavigateFunction
   const reply = await send({ type: 'project.delete', payload: { id: project.id }, expect: { rev: project.rev } })
   if (reply.kind !== 'ok') return reply
   navigate('/')
+  focusPageWhenLost()
   const pendingId = reply.result.pendingDeleteId
   const [failed] = reply.result.stopFailures ?? []
   if (pendingId) {

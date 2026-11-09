@@ -9,6 +9,8 @@ import { archiveFacts } from '../archive/archiveFacts.ts'
 import { useProjectTasks } from '../archive/useProjectTasks.ts'
 import { deleteProject } from '../projectContext/projectDelete.ts'
 
+const WAIT_REASON = 'Waiting for the background runs to stop.'
+
 /**
  * The "Delete ‹project›?" alertdialog (product/screens/dialogs.md, flows/delete-project.md): says what is removed, with real
  * counts, and that the folder stays. Focus starts on Cancel; nothing is removed until Delete project is pressed.
@@ -43,10 +45,10 @@ export function DeleteProjectDialog({ project, onClose }: { project: Project; on
       title={`Delete ${project.name}?`}
       description={description}
       error={error}
-      onClose={onClose}
+      onClose={busy ? undefined : onClose}
       footer={
         <>
-          <Button variant="ghost" onClick={onClose}>Cancel</Button>
+          <Button variant="ghost" disabledReason={busy ? WAIT_REASON : undefined} onClick={onClose}>Cancel</Button>
           <Button variant="danger" icon="trash" loading={busy} disabled={!canSave} title={canSave ? undefined : CANNOT_SAVE_REASON} onClick={() => void confirm()}>Delete project</Button>
         </>
       }

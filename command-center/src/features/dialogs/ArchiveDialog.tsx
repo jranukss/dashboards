@@ -9,6 +9,8 @@ import { archiveFacts, archiveLines } from '../archive/archiveFacts.ts'
 import { archiveProject } from '../archive/projectArchive.ts'
 import { useProjectTasks } from '../archive/useProjectTasks.ts'
 
+const WAIT_REASON = 'Waiting for the background runs to stop.'
+
 /**
  * The "Archive ‹project›?" dialog (product/screens/dialogs.md, flows/archive-and-unarchive.md): what changes, only the lines
  * that apply, with real counts. Confirm archives, opens Home and offers Undo; Cancel and Escape change nothing.
@@ -37,10 +39,10 @@ export function ArchiveDialog({ project, onClose }: { project: Project; onClose:
       title={`Archive ${project.name}?`}
       description="It leaves the sidebar, Home and Due dates. Nothing is deleted, and you can unarchive it from Archived projects."
       error={error}
-      onClose={onClose}
+      onClose={busy ? undefined : onClose}
       footer={
         <>
-          <Button variant="ghost" onClick={onClose}>Cancel</Button>
+          <Button variant="ghost" disabledReason={busy ? WAIT_REASON : undefined} onClick={onClose}>Cancel</Button>
           <Button variant="primary" icon="archive" loading={busy} disabled={!canSave} title={canSave ? undefined : CANNOT_SAVE_REASON} onClick={() => void confirm()}>Archive project</Button>
         </>
       }
