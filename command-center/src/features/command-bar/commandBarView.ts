@@ -44,7 +44,7 @@ export function dueText(iso: string): string {
 }
 
 /** Where `open` goes: a page, or a project's board. */
-export const pathFor = (target: string): string => (target in PAGE_PATH ? PAGE_PATH[target as CommandPage] : `/projects/${encodeURIComponent(target)}`)
+export const pathFor = (target: string): string => (Object.hasOwn(PAGE_PATH, target) ? PAGE_PATH[target as CommandPage] : `/projects/${encodeURIComponent(target)}`)
 
 /** The task a proposal acts on, once picked: the only candidate, or the one Juan chose. */
 export function chosenTask(proposal: Proposal, lookup: Lookup, picked?: string): Task | undefined {
@@ -82,7 +82,7 @@ export function previewOf(proposal: Proposal, lookup: Lookup, task?: Task): Prev
       return { command: 'Start conversation', icon: 'chat', primary: 'Start conversation', rows: [{ term: 'Topic', kind: 'strong', text: proposal.title ?? '' }] }
     case 'open': {
       const target = proposal.target ?? ''
-      const name = target in PAGE_NAME ? PAGE_NAME[target as CommandPage] : lookup.project(target)?.name
+      const name = Object.hasOwn(PAGE_NAME, target) ? PAGE_NAME[target as CommandPage] : lookup.project(target)?.name
       if (!name) return undefined
       return { command: `Go to ${name}`, icon: 'external', primary: `Go to ${name}`, rows: [] }
     }

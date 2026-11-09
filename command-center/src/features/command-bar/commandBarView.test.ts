@@ -44,6 +44,9 @@ describe('T11.02 command bar wording', () => {
     expect(pathFor('weekly')).toBe('/notebooks/weekly-sync')
     expect(pathFor('home')).toBe('/')
     expect(pathFor('p-dash')).toBe('/projects/p-dash')
+    // Names from the object's prototype are not pages.
+    expect(pathFor('constructor')).toBe('/projects/constructor')
+    expect(previewOf({ action: 'open', target: 'toString' }, lookup)).toBeUndefined()
   })
 
   it('T11.02 examples use the projects and tasks Juan has', () => {
