@@ -636,3 +636,19 @@ Format:
 - Evidence: `command-center/test-results/qa/T07.05/06b-cli-missing-light.png` in the T07.05 worktree.
 - Suggested severity: minor (accessibility noise, no loss of function).
 - Status: ticketed 2026-11-08 → T07.07 (AC 10): one surface and one live region per start failure (the dialog, else the drawer line; one toast only from the Add task checkbox). Chosen over T07.10 because T07.07 builds the failure line and edits the same start code; T07.10 handles question and finish toasts.
+
+### BUG-069 · Focus drops to BODY after confirming Archive, Unarchive or Delete project
+- Found on: T07.09 QA round 1 (2026-11-08). Not caused by T07.09 (no focus code in its diff); it comes from T05.07 and T05.08.
+- Steps: fixture server (`npm run dev:fixtures -- --port 5295 --store default`); open /projects/p-dashboards, Archive project, confirm; read `document.activeElement`. Same after Unarchive project, and after Delete project (page goes to Home).
+- Expected: focus lands on a sensible control (WCAG 2.4.3), for example the page heading or the new Unarchive button.
+- Actual: `document.activeElement` is BODY.
+- Evidence: T07.09 QA round 1 (scripted focus reads).
+- Suggested severity: minor (the 2026-10-21 ruling treats focus lost to body as blocking on a component a ticket ports; this predates T07.09, tech lead to decide).
+
+### BUG-070 · Escape or Cancel while Archive or Delete is stopping runs closes the dialog, but the command still completes
+- Found on: T07.09 QA round 1 (2026-11-08).
+- Steps: delay POST /api/commands by 2 s (page.route), open Archive project on a project with a live background run, press Archive project, press Escape within a second.
+- Expected: the dialog stays until the work ends (confirm is busy), or Escape really cancels.
+- Actual: the dialog closes at once; one project.archive was already sent and the project is archived 2 s later, so Escape looks like a cancel but is not. Window up to about 3 s, only with live runs.
+- Evidence: T07.09 QA round 1 busy-state script (dialog count 0 after Escape, one POST, "Archived Playground" toast).
+- Suggested severity: minor.
