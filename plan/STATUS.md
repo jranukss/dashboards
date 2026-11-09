@@ -39,7 +39,7 @@ At risk:
 - T13.07 waits on several tickets and lands late; T13.02 waits on it.
 
 ## In progress (senior-engineer)
-- None.
+- [T07.07](epics/E07-claude-sessions/T07.07-drawer-conversation-and-live-banner.md) Drawer conversation and live banner · QA failed round 1 (2026-11-09): QA07.07-01, focus drops to the page after "Show earlier messages". Bugs logged: BUG-074, BUG-075.
 
 ## In code review (code-reviewer)
 - None.
@@ -182,7 +182,7 @@ Questions and requests:
 | [T07.04](epics/E07-claude-sessions/T07.04-start-in-claude-desktop.md) | Start in Claude (desktop app), with launch pending and Try again | done | 1 | T07.03, T06.04, T01.06, T04.03 | 2026-11-08 |
 | [T07.05](epics/E07-claude-sessions/T07.05-more-options-and-background.md) | More options dialog, background runs and Stop | done | 2 | T07.04, T04.03 | 2026-11-08 |
 | [T07.06](epics/E07-claude-sessions/T07.06-respond-and-open.md) | Respond, the reply box and Open in Claude | done | 1 | T07.05, T04.03 | 2026-11-08 |
-| [T07.07](epics/E07-claude-sessions/T07.07-drawer-conversation-and-live-banner.md) | Drawer: the conversation, the live banner and session details | in-qa | 0 | T07.06, T04.03 | 2026-11-09 |
+| [T07.07](epics/E07-claude-sessions/T07.07-drawer-conversation-and-live-banner.md) | Drawer: the conversation, the live banner and session details | in-progress | 1 | T07.06, T04.03 | 2026-11-09 |
 | [T07.08](epics/E07-claude-sessions/T07.08-card-live-states-and-pulse.md) | Live lines on cards and the pulse-on-change rule | done | 0 | T07.03, T06.02 | 2026-11-01 |
 | [T07.09](epics/E07-claude-sessions/T07.09-archive-delete-stop-runs.md) | Archiving and deleting stop background runs | in-code-review | 0 | T07.05, T05.07, T05.08 | 2026-11-08 |
 | [T07.10](epics/E07-claude-sessions/T07.10-question-toasts-and-notifications.md) | Question and finished toasts; Windows notifications | todo | 0 | T07.06, T04.02 | 2026-10-19 |

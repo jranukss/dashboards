@@ -678,3 +678,19 @@ Format:
 - Actual: the toast shows and the box keeps the text at first, but about 1.5 s later the task moves to In progress ("Moved to In progress by Claude" in History), the box disappears and focus goes to the drawer h2. Likely cause: the stub writes the user line to the transcript before failing, and the transcript watcher reads that as activity. A real failing resume (for example "No conversation found") may not write anything, so this may only be a stub artifact; worth a look at what the watcher does after a run exits non-zero (see TQ-006).
 - Evidence: test-results/qa/T07.06/err-click-light.png in the worktree.
 - Suggested severity: minor.
+
+### BUG-074 · After "Show earlier messages" the drawer log jumps to its top
+- Found on: T07.07 QA round 1 (2026-11-09).
+- Steps: npm run dev:fixtures -- --port 5285 --store default; run npm run fixture:sim -- fx-working work 40 times; open /projects/p-playground?task=t-working; scroll the log to the top; click "Show earlier messages".
+- Expected: the message that was at the top stays in view and the earlier ones appear above it.
+- Actual: the log ends at scrollTop 0 on the earliest message of the whole conversation (scrollHeight 1476 to 2740), so Juan loses his place.
+- Evidence: test-results/qa/T07.07/after-show-earlier-light.png in the worktree (dashboards-wt/T07.07/command-center).
+- Suggested severity: minor.
+
+### BUG-075 · The failure line says "Couldn't start Claude" on an In review card after a run that worked
+- Found on: T07.07 QA round 1 (2026-11-09), CR07.07-04.
+- Steps: start Fix login copy In the background with the prompt ending #scenario:error-midway (the card goes to Waiting for you with "Claude stopped with an error: ... Respond to continue."); in the drawer set Move to to In review.
+- Expected: wording that is true for a run that started and worked (for example the "Claude stopped with an error: ‹reason›" line without "Respond to continue").
+- Actual: the alert reads "Couldn't start Claude: The stub failed after working (#scenario:error-midway)."
+- Evidence: test-results/qa/T07.07/failed-in-review-light.png in the worktree (dashboards-wt/T07.07/command-center).
+- Suggested severity: minor.
