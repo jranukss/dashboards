@@ -11,7 +11,7 @@ v1 after today's merges (T09.06, T10.08, T05.04, T08.02, T13.06, T12.02, T06.11,
 
 Agent-ready now, in order:
 1. [T07.09](epics/E07-claude-sessions/T07.09-archive-delete-stop-runs.md) Archive and Delete stop runs · in-qa (code review passed 2026-11-08) · first by the 2026-11-02 ruling (T07.05 → T07.09 → T07.06); now also AC 11: runs that died with an earlier server are not counted or stopped (T07.05 QA saw "4 background runs stop" with one process)
-2. [T07.06](epics/E07-claude-sessions/T07.06-respond-and-open.md) Respond and open · in-code-review (round 1 fixes at 4a808cc: QA07.06-01 focus fixed, CR07.06-01/02 done, verify green) · unlocks T07.07, T07.10, T09.02 and T13.03 (with Juan)
+2. [T07.06](epics/E07-claude-sessions/T07.06-respond-and-open.md) Respond and open · in-qa (code review passed round 2 2026-11-09, code 4a808cc) · unlocks T07.07, T07.10, T09.02 and T13.03 (with Juan)
 3. [T06.12](epics/E06-tasks-boards/T06.12-in-lane-drop-under-load.md) In-lane drop under load (BUG-065) · ready · new; release blocker (T13.05 depends on it); small, drag only
 4. [T11.02](epics/E11-command-bar/T11.02-command-bar-ui.md) Command bar UI · ready (T07.04, T08.02 done) · gates T13.07, T13.02
 
