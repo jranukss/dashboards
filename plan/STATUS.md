@@ -227,7 +227,7 @@ Questions and requests:
 | Ticket | Title | Status | Rounds | Depends on | Updated |
 | --- | --- | --- | --- | --- | --- |
 | [T11.01](epics/E11-command-bar/T11.01-command-parser.md) | Command parser: plain English to one proposed action | done | 0 | T01.08, T02.06 | 2026-10-26 |
-| [T11.02](epics/E11-command-bar/T11.02-command-bar-ui.md) | Command bar UI and performing the actions | todo | 0 | T11.01, T11.03, T06.01, T07.04, T08.02, T10.03, T09.01, T04.03 | 2026-10-26 |
+| [T11.02](epics/E11-command-bar/T11.02-command-bar-ui.md) | Command bar UI and performing the actions | in-progress | 0 | T11.01, T11.03, T06.01, T07.04, T08.02, T10.03, T09.01, T04.03 | 2026-10-26 |
 | [T11.03](epics/E11-command-bar/T11.03-archived-marker-id.md) | Command parser: the archived marker carries the project's id and fires on a named archived project | done | 1 | T11.01 | 2026-10-26 |
 
 ## E12 · Settings and Claude Code hooks
