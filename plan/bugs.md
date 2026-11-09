@@ -670,3 +670,11 @@ Format:
 - Actual: no visual change, no title, no aria-disabled (Cancel has them).
 - Evidence: test-results/qa/BUG-069/busy-delete-light.png in the worktree.
 - Suggested severity: minor.
+
+### BUG-073 · After a failed reply the task still moves to In progress with no run
+- Found on: T07.06 QA round 2 (2026-11-09).
+- Steps: npm run dev:fixtures -- --port 5291 --store default; open /projects/p-playground?task=t-needs-input; type `please #scenario:error` in "Your answer"; Enter; wait 2 s.
+- Expected: toast "Couldn't send your reply" and the task stays Waiting for you with the box and your text (what respond.spec.ts asserts, immediately after the toast).
+- Actual: the toast shows and the box keeps the text at first, but about 1.5 s later the task moves to In progress ("Moved to In progress by Claude" in History), the box disappears and focus goes to the drawer h2. Likely cause: the stub writes the user line to the transcript before failing, and the transcript watcher reads that as activity. A real failing resume (for example "No conversation found") may not write anything, so this may only be a stub artifact; worth a look at what the watcher does after a run exits non-zero (see TQ-006).
+- Evidence: test-results/qa/T07.06/err-click-light.png in the worktree.
+- Suggested severity: minor.

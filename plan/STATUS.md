@@ -49,6 +49,7 @@ At risk:
 
 ## Waiting for Juan
 In review (approve, then the main thread merges `ticket/<id>` into `v1`):
+- [T07.06](epics/E07-claude-sessions/T07.06-respond-and-open.md) Respond and open: QA passed round 2 (2026-11-09, code 4a808cc), branch `ticket/T07.06` unmerged.
 
 Questions and requests:
 - Open questions: TQ-006 (non-blocking: where a task goes when its background run ends with an error; planned with A). TQ-001 to TQ-005 answered.
@@ -181,7 +182,7 @@ Questions and requests:
 | [T07.03](epics/E07-claude-sessions/T07.03-session-follower.md) | The follower: keep every linked task in step with Claude | done | 0 | T07.02, T02.06, T01.10 | 2026-10-26 |
 | [T07.04](epics/E07-claude-sessions/T07.04-start-in-claude-desktop.md) | Start in Claude (desktop app), with launch pending and Try again | done | 1 | T07.03, T06.04, T01.06, T04.03 | 2026-11-08 |
 | [T07.05](epics/E07-claude-sessions/T07.05-more-options-and-background.md) | More options dialog, background runs and Stop | done | 2 | T07.04, T04.03 | 2026-11-08 |
-| [T07.06](epics/E07-claude-sessions/T07.06-respond-and-open.md) | Respond, the reply box and Open in Claude | in-code-review | 1 | T07.05, T04.03 | 2026-11-08 |
+| [T07.06](epics/E07-claude-sessions/T07.06-respond-and-open.md) | Respond, the reply box and Open in Claude | in-review | 1 | T07.05, T04.03 | 2026-11-08 |
 | [T07.07](epics/E07-claude-sessions/T07.07-drawer-conversation-and-live-banner.md) | Drawer: the conversation, the live banner and session details | todo | 0 | T07.06, T04.03 | 2026-11-08 |
 | [T07.08](epics/E07-claude-sessions/T07.08-card-live-states-and-pulse.md) | Live lines on cards and the pulse-on-change rule | done | 0 | T07.03, T06.02 | 2026-11-01 |
 | [T07.09](epics/E07-claude-sessions/T07.09-archive-delete-stop-runs.md) | Archiving and deleting stop background runs | in-code-review | 0 | T07.05, T05.07, T05.08 | 2026-11-08 |
