@@ -15,10 +15,11 @@ export async function deleteProject(project: Project, navigate: NavigateFunction
   if (reply.kind !== 'ok') return reply
   navigate('/')
   const pendingId = reply.result.pendingDeleteId
+  const [failed] = reply.result.stopFailures ?? []
   if (pendingId) {
     toast({
-      tone: 'success',
-      text: `Deleted ${project.name}`,
+      tone: failed === undefined ? 'success' : 'warning',
+      text: failed === undefined ? `Deleted ${project.name}` : `Deleted ${project.name}, but couldn't stop a Claude run: ${failed}`,
       action: {
         label: 'Undo',
         run: async () => {

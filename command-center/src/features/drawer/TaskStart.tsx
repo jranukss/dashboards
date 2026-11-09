@@ -65,6 +65,17 @@ export function LaunchBanner({ task }: { task: Task }) {
   )
 }
 
+/** An archived project's task whose conversation is in the Claude desktop app and still running there (task-drawer.md, "Archived project"). */
+export function DesktopStillRunning({ task, readOnly }: { task: Task; readOnly: boolean }) {
+  const { session } = task
+  if (!readOnly || session?.kind !== 'desktop' || session.stopped || !['progress', 'waiting'].includes(task.status)) return null
+  return (
+    <p className="small rounded-md bg-surface-2 px-4 py-3 text-ink-2" role="status">
+      Still running in the Claude desktop app.
+    </p>
+  )
+}
+
 /**
  * A background run of this task: Stop while it is alive (R-CL-34), and "Stopped by you" once it was. The full live banner,
  * with the activity line and Open a copy, is T07.07's; this is the part that lets Juan end a run.
@@ -90,14 +101,25 @@ export function BackgroundRun({ task, readOnly }: { task: Task; readOnly: boolea
     if (drawer && (!document.activeElement || document.activeElement === document.body)) drawer.querySelector<HTMLElement>('h2')?.focus()
   }, [live, task.id])
   if (session?.kind !== 'background') return null
-  if (session.stopped?.by === 'you') {
+  if (session.stopped) {
+    const { by } = session.stopped
+    // Archiving or deleting stopped it (Q-008, Q-038): read-only it says the conversation is kept, once the project is live again how to go on.
+    const text = by === 'you' ? 'Stopped by you. The conversation is kept.' : `Stopped when the project was ${by === 'archive' ? 'archived' : 'deleted'}. ${readOnly ? 'The conversation is kept.' : 'Respond to continue.'}`
     return (
       <p className="small rounded-md bg-surface-2 px-4 py-3 text-ink-2" role="status">
-        Stopped by you. The conversation is kept.
+        {text}
       </p>
     )
   }
-  if (session.pid === undefined || readOnly) return null
+  if (session.pid === undefined) return null
+  if (readOnly) {
+    // Archiving could not stop it (flows/archive-and-unarchive.md, Failures): no Stop here, the project is read-only.
+    return (
+      <p className="small rounded-md bg-surface-2 px-4 py-3 text-ink-2" role="status">
+        Still running in the background. It could not be stopped when the project was archived.
+      </p>
+    )
+  }
   return (
     <section
       ref={strip}

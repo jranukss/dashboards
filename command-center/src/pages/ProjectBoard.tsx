@@ -61,7 +61,7 @@ export function ProjectBoard() {
   })
   const ready = loaded && project !== undefined
   const archived = project?.closedAt !== undefined
-  const lives = Object.fromEntries(tasks.map((task) => [task.id, cardLive(task, liveEntries.get(task.id)?.entry, now)] as const))
+  const lives = Object.fromEntries(tasks.map((task) => [task.id, cardLive(task, liveEntries.get(task.id)?.entry, now, archived)] as const))
   const pulsing = useLiveChange(
     id,
     ready ? Object.fromEntries(Object.entries(lives).map(([taskId, { state }]) => [taskId, { state, seeded: liveEntries.get(taskId)?.seeded }])) : undefined,

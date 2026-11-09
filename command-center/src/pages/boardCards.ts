@@ -62,12 +62,21 @@ export function cardAction(task: Task, now: number): Pick<TaskCardProps, 'claude
   return task.projectId !== undefined && task.status !== 'done' ? { action: 'start' } : {}
 }
 
+/** What a run that archiving or deleting stopped says on its card: plain on the read-only board, with the way on once it is live again (Q-038, CR-014). */
+const stoppedLine = (task: Task, archived: boolean): string | undefined => {
+  const by = task.session?.stopped?.by
+  if (task.status !== 'waiting' || (by !== 'archive' && by !== 'delete')) return undefined
+  return `Stopped when the project was ${by === 'archive' ? 'archived' : 'deleted'}${archived ? '' : '. Respond to continue.'}`
+}
+
 /**
  * The live line and question of a card (R-CL-22, product/components/molecules/TaskCard.md). The lane the store puts the task
  * in decides whether the entry applies: a card Juan moved by hand while Claude works shows no dot. Archived
  * projects raise nothing live (`quiet`, Q-039).
  */
-export function cardLive(task: Task, entry: LiveEntry | undefined, now: number): CardLive {
+export function cardLive(task: Task, entry: LiveEntry | undefined, now: number, archived = false): CardLive {
+  const stopped = stoppedLine(task, archived)
+  if (stopped) return { state: 'none', live: stopped, liveTone: 'idle' }
   const launch = pendingLaunch(task)
   if (launch) {
     return { state: 'none', liveTone: 'idle', live: now >= launch.at + LAUNCH_WAIT_MS ? 'Not started yet? Press send in Claude desktop, or try again.' : 'Opened in Claude desktop · confirm the folder and press send' }

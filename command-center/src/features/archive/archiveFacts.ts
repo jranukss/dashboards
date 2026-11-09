@@ -1,11 +1,12 @@
 import { dueGroup } from '../../../shared/dates.ts'
 import type { Task } from '../../../shared/model.ts'
+import { liveRuns } from '../../../shared/runs.ts'
 
 /** What archiving changes for a project's tasks, with real counts (product/screens/dialogs.md, "Archive ‹project›?"). */
 export interface ArchiveFacts {
   /** Open tasks (not Done): they stay as they are. */
   open: number
-  /** Background runs working now: archiving stops them (Q-008). */
+  /** Background runs alive now: archiving stops them (Q-008). The same list the server stops, so the count is the stops. */
   runs: number
   /** Conversations in the Claude desktop app that keep running there. */
   desktop: number
@@ -15,17 +16,15 @@ export interface ArchiveFacts {
   questions: number
 }
 
-const isLive = (t: Task, kind: 'background' | 'desktop', status: Task['status'][]) => t.session?.kind === kind && !t.session.stopped && status.includes(t.status)
-
 /** Conversations in the Claude desktop app that are running (working or asking), and so keep running when the project is archived. */
-export const desktopRunning = (tasks: readonly Task[]): number => tasks.filter((t) => isLive(t, 'desktop', ['progress', 'waiting'])).length
+export const desktopRunning = (tasks: readonly Task[]): number => tasks.filter((t) => t.session?.kind === 'desktop' && !t.session.stopped && ['progress', 'waiting'].includes(t.status)).length
 
 /** Counts for the Archive dialog. `today` is a local date (YYYY-MM-DD). */
 export function archiveFacts(tasks: readonly Task[], today: Date): ArchiveFacts {
   const open = tasks.filter((t) => t.status !== 'done')
   return {
     open: open.length,
-    runs: open.filter((t) => isLive(t, 'background', ['progress'])).length,
+    runs: liveRuns(tasks).length,
     desktop: desktopRunning(open),
     due: open.filter((t) => t.due && ['today', 'tomorrow', 'next7'].includes(dueGroup(t.due, today))).length,
     questions: open.filter((t) => t.status === 'waiting' && t.session?.question).length,
@@ -48,10 +47,11 @@ export function archiveLines(f: ArchiveFacts): string[] {
   ].filter((line): line is string => line !== false)
 }
 
-/** The session sentences of the archived banner (Q-008), each only when it applies. */
-export function bannerSentences(stopped: number, desktop: number): string[] {
+/** The session sentences of the archived banner (Q-008), each only when it applies. `still` is a run that archiving could not stop (flows/archive-and-unarchive.md, Failures). */
+export function bannerSentences(stopped: number, desktop: number, still = 0): string[] {
   return [
     stopped > 0 && (stopped === 1 ? '1 background run was stopped; its conversation is kept.' : `${stopped} background runs were stopped; their conversations are kept.`),
+    still > 0 && (still === 1 ? '1 background run is still running; it could not be stopped.' : `${still} background runs are still running; they could not be stopped.`),
     desktop > 0 && `${many(desktop, 'conversation', 'conversations')} in the Claude desktop app ${desktop === 1 ? 'keeps' : 'keep'} running there.`,
   ].filter((line): line is string => line !== false)
 }
