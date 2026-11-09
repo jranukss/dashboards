@@ -644,6 +644,7 @@ Format:
 - Actual: `document.activeElement` is BODY.
 - Evidence: T07.09 QA round 1 (scripted focus reads).
 - Suggested severity: minor (the 2026-10-21 ruling treats focus lost to body as blocking on a component a ticket ports; this predates T07.09, tech lead to decide).
+- Status: fixed on ticket/BUG-069 at 0d9aacb (focus goes to `#cc-main` after the page changes); closes when the branch merges
 
 ### BUG-070 · Escape or Cancel while Archive or Delete is stopping runs closes the dialog, but the command still completes
 - Found on: T07.09 QA round 1 (2026-11-08).
@@ -652,3 +653,4 @@ Format:
 - Actual: the dialog closes at once; one project.archive was already sent and the project is archived 2 s later, so Escape looks like a cancel but is not. Window up to about 3 s, only with live runs.
 - Evidence: T07.09 QA round 1 busy-state script (dialog count 0 after Escape, one POST, "Archived Playground" toast).
 - Suggested severity: minor.
+- Status: fixed on ticket/BUG-069 at 0d9aacb (dialog stays open and busy while the command is in flight); closes when the branch merges
