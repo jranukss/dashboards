@@ -613,6 +613,8 @@ export function createApp(config: AppConfig): App {
     return { runs, hooks: projectHooks(store, runs.stop, log) }
   })
   running.catch(() => {}) // `opened` reported why; the routes answer 500 from it
+  const runsOnly = running.then((r) => r.runs)
+  runsOnly.catch(() => {})
   const machine = createMachine(dataDir, host, () => current?.get().meta.hooks)
   if (config.hooks) {
     const log = (message: string) => void logServer(dataDir, 'hooks', message)
@@ -674,7 +676,7 @@ export function createApp(config: AppConfig): App {
       openConversation({ store: await opened, home: claudeHome(host).path, cwd: conversations, bin: () => claudeBin(hostEnv(config.env)).path, host }, taskId, as),
     ),
 
-    ...claudeRoutes(starting, running.then((r) => r.runs)),
+    ...claudeRoutes(starting, runsOnly),
 
     ...notebookRoutes(assisting),
 
