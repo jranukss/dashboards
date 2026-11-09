@@ -6,6 +6,8 @@
  * named store (stores/, T02.08) into the data folder as cc-store.json, with its dates and folders
  * resolved now; without it the data folder starts empty. The temp folders are removed when the
  * server stops. Runs with type stripping on, because it imports sandbox.ts and stores.ts.
+ * `CC_FIXTURE_CLAUDE_BIN=<path>` replaces the stub as `CC_CLAUDE_BIN` (a test of a missing CLI points it nowhere), and
+ * `CC_CLAUDE_ARGS_LOG` passes through, so the stub records each call's arguments.
  */
 import { spawn } from 'node:child_process'
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
@@ -64,7 +66,7 @@ const child = spawn(process.execPath, [vite, '--port', String(port), '--strictPo
   cwd: appRoot,
   stdio: 'inherit',
   // The fixture USERPROFILE is a fake folder, which stops the native folder dialog's PowerShell: hand it the real one.
-  env: { ...process.env, ...fixture.env, CC_PORT: String(port), ...(process.env.USERPROFILE ? { CC_REAL_USERPROFILE: process.env.USERPROFILE } : {}) },
+  env: { ...process.env, ...fixture.env, ...(process.env.CC_FIXTURE_CLAUDE_BIN ? { CC_CLAUDE_BIN: process.env.CC_FIXTURE_CLAUDE_BIN } : {}), CC_PORT: String(port), ...(process.env.USERPROFILE ? { CC_REAL_USERPROFILE: process.env.USERPROFILE } : {}) },
 })
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => child.kill(signal))
 // A parent that started this with an IPC channel (the e2e smoke test) stops it by closing the channel: Windows has no signals.

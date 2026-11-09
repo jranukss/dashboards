@@ -4,11 +4,11 @@
  */
 import { execFile } from 'node:child_process'
 import path from 'node:path'
+import { PROMPT_LIMIT } from '../../shared/prompt.ts'
 import { envVar, hostEnv } from '../host/paths.ts'
 import type { HostEnv } from '../host/paths.ts'
 
-/** The most characters of a prompt the link carries: the desktop app takes about 14,000 (R-OS-24). */
-export const PROMPT_LIMIT = 14_000
+export { PROMPT_LIMIT }
 
 /** The prompt as the link carries it: at most `PROMPT_LIMIT` characters, never half of an emoji. */
 export function capPrompt(prompt: string): { prompt: string; cut: boolean } {

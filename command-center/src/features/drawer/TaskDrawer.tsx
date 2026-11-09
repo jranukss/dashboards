@@ -27,7 +27,7 @@ import { toast } from '../toasts/useToast.ts'
 import { clearDraft, readDraft, writeDraft } from './draft.ts'
 import { History } from './History.tsx'
 import { TaskConversation } from './TaskConversation.tsx'
-import { LaunchBanner, NoConversation } from './TaskStart.tsx'
+import { BackgroundRun, LaunchBanner, NoConversation } from './TaskStart.tsx'
 import { TASK_PARAM, useCloseTask, useOpenedAtConversation } from './useOpenTask.ts'
 
 export const DELETED_ELSEWHERE = 'This task was deleted in another tab.'
@@ -204,9 +204,10 @@ function OpenTaskDrawer({ id }: { id: string }) {
       {task && (
         <>
           <LaunchBanner task={task} />
+          <BackgroundRun task={task} readOnly={readOnly} />
           <Details task={task} lock={lock} />
           <Fields task={task} lock={lock} />
-          {!readOnly && task.projectId !== undefined && !task.session && !task.chat && task.status !== 'done' && <NoConversation task={task} />}
+          {!readOnly && task.projectId !== undefined && !task.session && !task.chat && task.status !== 'done' && <NoConversation task={task} project={project} />}
           {(task.projectId === undefined || task.chat) && <TaskConversation task={task} readOnly={readOnly} atConversation={atConversation} />}
           <History entries={task.history} />
         </>

@@ -74,7 +74,7 @@ export interface TaskSession {
   model?: string
   pid?: number
   /** R-CL-34, Q-008, Q-038 */
-  stopped?: { by: 'you' | 'archive'; at: number }
+  stopped?: { by: 'you' | 'archive' | 'delete'; at: number }
   /** Q-004: a manual move sticks until activity after this. */
   manualMoveAt?: number
   lastActivityAt?: number

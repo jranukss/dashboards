@@ -6,6 +6,7 @@
  */
 import type { Project, Task } from '../../shared/model.ts'
 import { topOf } from '../../shared/order.ts'
+import { taskPrompt } from '../../shared/prompt.ts'
 import { STATUS_LABEL } from '../../shared/status.ts'
 import { resolveFolder } from '../host/folders.ts'
 import type { FolderReason } from '../host/folders.ts'
@@ -16,7 +17,8 @@ import type { Store } from '../store/store.ts'
 import { handlerRegistered, newSessionUrl } from './deeplinks.ts'
 
 /** A refusal: `error` is written for Juan; `reason` is the part after "Couldn't start Claude: " when there is one. */
-export type StartResult = { ok: true; cut: boolean } | { ok: false; status: 400 | 404 | 409 | 422; error: string; reason?: string }
+export type Refusal = { ok: false; status: 400 | 404 | 409 | 422 | 500; error: string; reason?: string }
+export type StartResult = { ok: true; cut: boolean } | Refusal
 
 export interface Starter {
   /** Opens the link for a task with no conversation and moves it to In progress. `prompt` replaces the title and details. */
@@ -33,21 +35,31 @@ export interface StarterOptions {
   handler?: (host: HostEnv) => Promise<boolean>
 }
 
-const NOT_HERE: StartResult = { ok: false, status: 404, error: 'That task is not here any more.' }
-const MISSING_REASON: Record<FolderReason, (project: string) => string> = {
+export const NOT_HERE: Refusal = { ok: false, status: 404, error: 'That task is not here any more.' }
+export const MISSING_REASON: Record<FolderReason, (project: string) => string> = {
   missing: (project) => `${project}'s folder isn't on this machine any more`,
   'not-folder': (project) => `${project}'s folder isn't on this machine any more`,
   'not-absolute': (project) => `${project}'s folder isn't on this machine any more`,
   'cant-enter': (project) => `${project}'s folder can't be opened`,
 }
 
-const refused = (reason: string): StartResult => ({ ok: false, status: 422, error: `Couldn't start Claude: ${reason}`, reason })
-
-/** The title, a blank line and the details (R-CL-2); the title alone when there are none. */
-export const taskPrompt = (task: Pick<Task, 'title' | 'details'>): string => (task.details.trim() ? `${task.title}\n\n${task.details.trim()}` : task.title)
+export const refused = (reason: string): Refusal => ({ ok: false, status: 422, error: `Couldn't start Claude: ${reason}`, reason })
 
 /** A launch that has not found its session yet. */
 const isPendingLaunch = (task: Task) => task.session?.kind === 'desktop' && !!task.session.launch && !task.session.cliSessionId
+
+/** The task and project a start is for, and the prompt to give Claude; or why it cannot start. Shared by every way of starting a task. */
+export function startable(store: Store, taskId: string, prompt?: unknown): { ok: true; project: Project; prompt: string } | Refusal {
+  if (prompt !== undefined && (typeof prompt !== 'string' || !prompt.trim())) return { ok: false, status: 400, error: 'The prompt must be text.' }
+  const task = store.get().tasks.find((t) => t.id === taskId)
+  if (!task) return NOT_HERE
+  const project = store.get().projects.find((p) => p.id === task.projectId)
+  if (!project) return { ok: false, status: 409, error: 'Only a project task can be started in Claude.' }
+  if (project.closedAt !== undefined) return { ok: false, status: 409, error: `${project.name} is archived. Unarchive it to start Claude.` }
+  if (task.session || task.chat) return { ok: false, status: 409, error: 'This task already has a Claude conversation.' }
+  if (task.status === 'done') return { ok: false, status: 409, error: 'A task that is done cannot be started in Claude.' }
+  return { ok: true, project, prompt: prompt ?? taskPrompt(task) }
+}
 
 export function createStarter({ store, host = hostEnv(), now = Date.now, handler = handlerRegistered }: StarterOptions): Starter {
   /** Tasks being started now: a second press while the link is opening must not open a second one. */
@@ -79,16 +91,10 @@ export function createStarter({ store, host = hostEnv(), now = Date.now, handler
   return {
     start: (taskId, prompt) =>
       guarded(taskId, async () => {
-        if (prompt !== undefined && (typeof prompt !== 'string' || !prompt.trim())) return { ok: false, status: 400, error: 'The prompt must be text.' }
-        const task = store.get().tasks.find((t) => t.id === taskId)
-        if (!task) return NOT_HERE
-        const project = projectOf(task)
-        if (!project) return { ok: false, status: 409, error: 'Only a project task can be started in Claude.' }
-        if (project.closedAt !== undefined) return { ok: false, status: 409, error: `${project.name} is archived. Unarchive it to start Claude.` }
-        if (task.session || task.chat) return { ok: false, status: 409, error: 'This task already has a Claude conversation.' }
-        if (task.status === 'done') return { ok: false, status: 409, error: 'A task that is done cannot be started in Claude.' }
-
-        const link = await launch(project, project.folder, prompt ?? taskPrompt(task))
+        const ready = await startable(store, taskId, prompt)
+        if (!ready.ok) return ready
+        const { project, prompt: text } = ready
+        const link = await launch(project, project.folder, text)
         if (!('url' in link)) return link
         const at = now()
         const saved = store.apply((draft) => {
