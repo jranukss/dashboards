@@ -48,7 +48,6 @@ At risk:
 
 ## Waiting for Juan
 In review (approve, then the main thread merges `ticket/<id>` into `v1`):
-- T12.01 Settings page: QA passed 2026-11-09 (`ticket/T12.01`, commit 861adfd). One minor bug, BUG-076.
 
 Questions and requests:
 - Open questions: TQ-006 (non-blocking: where a task goes when its background run ends with an error; planned with A). TQ-001 to TQ-005 answered.
@@ -234,7 +233,7 @@ Questions and requests:
 
 | Ticket | Title | Status | Rounds | Depends on | Updated |
 | --- | --- | --- | --- | --- | --- |
-| [T12.01](epics/E12-settings-hooks/T12.01-settings-page.md) | Settings page | in-review | 0 | T04.01, T01.04, T07.10, T04.03 | 2026-11-09 |
+| [T12.01](epics/E12-settings-hooks/T12.01-settings-page.md) | Settings page | done | 0 | T04.01, T01.04, T07.10, T04.03 | 2026-11-09 |
 | [T12.02](epics/E12-settings-hooks/T12.02-hooks-spike.md) | Spike: how Claude Code runs our hook on Windows | done | 1 | T01.06 | 2026-10-19 |
 | [T12.03](epics/E12-settings-hooks/T12.03-hooks-installer.md) | Hooks installer and remover | done | 0 | T12.02, T02.05 | 2026-11-08 |
 | [T12.04](epics/E12-settings-hooks/T12.04-hook-script-and-endpoint.md) | Hook script and the hook endpoint | done | 1 | T12.03, T07.03 | 2026-11-08 |
