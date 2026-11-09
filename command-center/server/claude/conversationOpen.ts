@@ -29,7 +29,7 @@ export interface OpenConversationOptions {
 }
 
 /** `claude --resume`'s command line: a test stub is a script, which runs with Node. */
-const commandFor = (bin: string, sessionId: string) => (/\.(mjs|js)$/i.test(bin) ? [process.execPath, bin, '--resume', sessionId] : [bin, '--resume', sessionId])
+export const commandFor = (bin: string, sessionId: string) => (/\.(mjs|js)$/i.test(bin) ? [process.execPath, bin, '--resume', sessionId] : [bin, '--resume', sessionId])
 
 export async function openConversation({ store, home, cwd, bin, host = hostEnv() }: OpenConversationOptions, taskId: string, as: OpenAs): Promise<OpenOutcome> {
   const task = store.get().tasks.find((t) => t.id === taskId)

@@ -36,6 +36,11 @@ const STARTED_BEFORE_MS = 60_000
 /** ...and no later than this after it. */
 const STARTED_AFTER_MS = 5000
 
+/** How long a reply waits to see whether Claude ends at once: a session that cannot be resumed fails within this. */
+export const REPLY_GRACE_MS = 1500
+const OUTPUT_CAP = 16_384
+const REPLY_FAILED = "Couldn't send your reply: "
+
 export type StoppedBy = 'you' | 'archive' | 'delete'
 export type StopResult = { ok: true } | Refusal
 
@@ -48,6 +53,8 @@ const STOPPED_TEXT: Record<StoppedBy, string> = {
 export interface Runs {
   /** Starts `claude -p` for a task with no conversation and links the task to its session id. */
   start(taskId: string, prompt?: unknown): Promise<{ ok: true } | Refusal>
+  /** Resumes the task's session with Juan's answer, in the folder it ran in, and moves the task to In progress (R-CL-30). */
+  reply(taskId: string, text: unknown): Promise<{ ok: true } | Refusal>
   /** Ends the run's process tree and moves the task to Waiting (R-CL-34). */
   stop(taskId: string, options?: { by?: StoppedBy }): Promise<StopResult>
   /** Picks up the runs the task records say are still alive and are really those runs, and forgets (and logs) the pids of the rest, so they are never counted or stopped. Nothing it forgets is ever killed. */
@@ -67,6 +74,28 @@ export interface RunsOptions {
   startTime?: (pid: number) => Promise<number | undefined>
   /** Problems worth a line in the server log. Never given a prompt or a transcript. */
   log?: (message: string) => void
+}
+
+/** How a process ended: its exit code and what it printed (capped), which says why when it failed. */
+interface RunEnd {
+  code: number | null
+  output: string
+  errors: string
+}
+
+/** The reason a reply's process failed, on one line: the CLI's own message when it printed one. */
+function failureReason({ code, output, errors }: RunEnd): string {
+  const lastLine = (text: string) => text.trim().split(/\r?\n/).pop() ?? ''
+  let reason = ''
+  try {
+    const result = (JSON.parse(lastLine(output)) as { result?: unknown }).result
+    if (typeof result === 'string') reason = result
+  } catch {
+    // Not JSON: the error stream is the message.
+  }
+  reason ||= lastLine(errors)
+  reason = reason.replace(/\s+/g, ' ').trim().replace(/\.$/, '')
+  return (reason || `Claude ended with exit code ${code}`).slice(0, 200)
 }
 
 /** A run being tracked: our own child, or only the pid of one a previous server started. */
@@ -126,6 +155,7 @@ export function createRuns({ store, host = hostEnv(), env = process.env, now = D
       const session = findTask(draft, taskId)?.session
       if (session?.pid !== pid) return false
       delete session.pid
+      delete session.runStartedAt
       return true
     })
   }
@@ -165,12 +195,37 @@ export function createRuns({ store, host = hostEnv(), env = process.env, now = D
       task.history.push({ at, status: 'waiting', text: STOPPED_TEXT[by] })
       delete task.doneAt
       delete task.session.pid
+      delete task.session.runStartedAt
       delete task.session.manualMoveAt
       task.session.stopped = { by, at }
       task.updatedAt = at
       return true
     })
     return { ok: true }
+  }
+
+  /** Starts `claude` with the text on stdin and tracks it as the run of the task; `finished` says how it ended. */
+  async function launchRun(taskId: string, bin: string, args: string[], cwd: string, stdin: string) {
+    const child = spawnChild(bin, args, { cwd, stdin, env })
+    const spawned = await new Promise<{ ok: true; pid: number } | { ok: false; code: string }>((resolve) => {
+      child.once('spawn', () => resolve({ ok: true, pid: child.pid! }))
+      child.once('error', (e: NodeJS.ErrnoException) => resolve({ ok: false, code: e.code ?? e.message }))
+    })
+    if (!spawned.ok) return spawned
+    const { pid } = spawned
+    let output = ''
+    let errors = ''
+    child.stdout?.on('data', (chunk: Buffer) => void (output = (output + chunk).slice(-OUTPUT_CAP)))
+    child.stderr?.on('data', (chunk: Buffer) => void (errors = (errors + chunk).slice(-OUTPUT_CAP)))
+    const finished = new Promise<RunEnd>((resolve) =>
+      child.once('close', (code) => {
+        if (live.get(taskId)?.pid === pid && code) log(`The run of task ${taskId} ended with exit code ${code}`)
+        ended(taskId, pid)
+        resolve({ code, output, errors })
+      }),
+    )
+    live.set(taskId, { pid, child, exited: finished.then(() => undefined) })
+    return { ok: true as const, pid, child, finished }
   }
 
   async function begin(taskId: string, prompt: unknown): Promise<{ ok: true } | Refusal> {
@@ -185,23 +240,9 @@ export function createRuns({ store, host = hostEnv(), env = process.env, now = D
     const sessionId = randomUUID()
     const permissionMode = project.allowCommands ? 'auto' : 'acceptEdits'
     const args = ['-p', '--output-format', 'json', '--session-id', sessionId, '--permission-mode', permissionMode, '--append-system-prompt', RUN_SYSTEM_PROMPT]
-    const child = spawnChild(bin.path, args, { cwd: folder.path, stdin: ready.prompt, env })
-    const spawned = await new Promise<{ ok: true; pid: number } | { ok: false; code: string }>((resolve) => {
-      child.once('spawn', () => resolve({ ok: true, pid: child.pid! }))
-      child.once('error', (e: NodeJS.ErrnoException) => resolve({ ok: false, code: e.code ?? e.message }))
-    })
-    if (!spawned.ok) return refused(`Claude didn't start (${spawned.code})`)
-    const { pid } = spawned
-    child.stdout?.resume()
-    child.stderr?.resume()
-    const exited = new Promise<void>((resolve) =>
-      child.once('close', (code) => {
-        if (live.get(taskId)?.pid === pid && code) log(`The run of task ${taskId} ended with exit code ${code}`)
-        ended(taskId, pid)
-        resolve()
-      }),
-    )
-    live.set(taskId, { pid, child, exited })
+    const run = await launchRun(taskId, bin.path, args, folder.path, ready.prompt)
+    if (!run.ok) return refused(`Claude didn't start (${run.code})`)
+    const { pid } = run
 
     const at = now()
     const saved = store.apply((draft) => {
@@ -225,7 +266,77 @@ export function createRuns({ store, host = hostEnv(), env = process.env, now = D
     return { ok: true }
   }
 
+  const unsent = (reason: string, status: 409 | 422 = 422): Refusal => ({ ok: false, status, error: `${REPLY_FAILED}${reason}`, reason })
+
+  async function respond(taskId: string, text: string): Promise<{ ok: true } | Refusal> {
+    const task = store.get().tasks.find((t) => t.id === taskId)
+    if (!task) return NOT_HERE
+    const { session } = task
+    const project = store.get().projects.find((p) => p.id === task.projectId)
+    if (session?.kind === 'desktop') return { ok: false, status: 409, error: 'This conversation is in the Claude desktop app. Answer there.' }
+    if (session?.kind !== 'background' || !session.cliSessionId) return { ok: false, status: 409, error: 'This task has no Claude session to reply to.' }
+    if (live.has(taskId) || session.pid !== undefined) return { ok: false, status: 409, error: 'Claude is still working on this task.' }
+    if (project?.closedAt !== undefined) return { ok: false, status: 409, error: `${project?.name ?? 'The project'} is archived. Unarchive it to continue Claude.` }
+    const folder = await resolveFolder(session.folder)
+    if (!folder.ok) return unsent(MISSING_REASON[folder.reason](project?.name ?? 'The project'))
+    const bin = claudeBin(host)
+    if (!bin.found) return unsent(NO_CLI)
+
+    const permissionMode = session.permissionMode ?? 'acceptEdits'
+    const args = ['-p', '--output-format', 'json', '--resume', session.cliSessionId, '--permission-mode', permissionMode, '--append-system-prompt', RUN_SYSTEM_PROMPT]
+    const run = await launchRun(taskId, bin.path, args, folder.path, text)
+    if (!run.ok) return unsent(`Claude didn't start (${run.code})`)
+    const { pid, child } = run
+    // A session that cannot be resumed fails within moments; one that is working is still running when the wait is over.
+    const early = await Promise.race([run.finished, new Promise<undefined>((resolve) => setTimeout(resolve, REPLY_GRACE_MS, undefined).unref())])
+    if (early?.code) return unsent(failureReason(early))
+
+    const at = now()
+    const running = child.exitCode === null
+    const saved = store.apply((draft) => {
+      const current = draft.tasks.find((t) => t.id === taskId)
+      if (!current?.session || current.session.cliSessionId !== session.cliSessionId || current.session.pid !== undefined) return false
+      current.order = topOf(draft.tasks.filter((t) => t.projectId === current.projectId && t.status === 'progress' && t !== current).map((t) => t.order))
+      if (current.status !== 'progress') {
+        current.status = 'progress'
+        current.history.push({ at, status: 'progress', text: `Moved to ${STATUS_LABEL.progress}` })
+      }
+      delete current.doneAt
+      delete current.session.manualMoveAt
+      delete current.session.stopped
+      delete current.session.question
+      delete current.session.askedAt
+      delete current.session.finalText
+      if (running) {
+        current.session.pid = pid
+        current.session.runStartedAt = at
+      } else {
+        delete current.session.pid
+        delete current.session.runStartedAt
+      }
+      current.updatedAt = at
+      return true
+    })
+    if (!saved) {
+      live.delete(taskId)
+      await killTree(pid, host)
+      return NOT_HERE
+    }
+    return { ok: true }
+  }
+
   return {
+    async reply(taskId, text) {
+      if (typeof text !== 'string' || !text.trim()) return { ok: false, status: 400, error: 'Write your answer first.' }
+      if (starting.has(taskId)) return { ok: false, status: 409, error: 'Claude is already being started for this task.' }
+      starting.add(taskId)
+      try {
+        return await respond(taskId, text)
+      } finally {
+        starting.delete(taskId)
+      }
+    },
+
     async start(taskId, prompt) {
       if (starting.has(taskId)) return { ok: false, status: 409, error: 'Claude is already being started for this task.' }
       starting.add(taskId)
@@ -246,7 +357,7 @@ export function createRuns({ store, host = hostEnv(), env = process.env, now = D
       stopping.add(taskId)
       try {
         // A run this server started is certainly ours; one it only adopted, or a record it never adopted, is checked first.
-        if (!run?.child && !(await isRecordedRun(pid, session.startedAt))) {
+        if (!run?.child && !(await isRecordedRun(pid, session.runStartedAt ?? session.startedAt))) {
           live.delete(taskId)
           forget(taskId, pid)
           return { ok: false, status: 409, error: NOT_RUNNING }
@@ -269,7 +380,7 @@ export function createRuns({ store, host = hostEnv(), env = process.env, now = D
       const recorded = liveOf([...data.tasks, ...pendingTasks(data)])
       for (const task of recorded) {
         const pid = task.session!.pid!
-        if (isAlive(pid) && (await isRecordedRun(pid, task.session!.startedAt))) live.set(task.id, { pid, exited: new Promise(() => undefined) })
+        if (isAlive(pid) && (await isRecordedRun(pid, task.session!.runStartedAt ?? task.session!.startedAt))) live.set(task.id, { pid, exited: new Promise(() => undefined) })
         else {
           log(`The run of task ${task.id} (pid ${pid}) is not running any more; its pid was cleared`)
           forget(task.id, pid)

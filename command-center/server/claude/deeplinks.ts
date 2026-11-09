@@ -60,11 +60,13 @@ const regQuery =
 
 /**
  * A check of whether a `claude:` handler is registered, asked at most once a minute. Only Windows is checked: elsewhere,
- * and while `CC_OPENER_LOG` stands in for the opener (R-Q-3), a handler counts as there.
+ * and while `CC_OPENER_LOG` stands in for the opener (R-Q-3), a handler counts as there. `CC_CLAUDE_HANDLER=absent` makes a test machine
+ * without one.
  */
 export function createHandlerCheck(query: (host: HostEnv) => RegQuery = regQuery, now: () => number = Date.now): (host?: HostEnv) => Promise<boolean> {
   let cached: { at: number; found: Promise<boolean> } | undefined
   return (host = hostEnv()) => {
+    if (envVar(host, 'CC_CLAUDE_HANDLER') === 'absent') return Promise.resolve(false)
     if (host.platform !== 'win32' || envVar(host, 'CC_OPENER_LOG')) return Promise.resolve(true)
     const at = now()
     if (cached && at - cached.at < CACHE_MS) return cached.found

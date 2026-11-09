@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router'
 import { useNow } from '../app/now.ts'
 import { useToday } from '../app/today.ts'
-import { useCounts, useLane, useLoaded, useOpenCounts, useProject } from '../data/cache.ts'
+import { useCounts, useFields, useLane, useLoaded, useOpenCounts, useProject } from '../data/cache.ts'
 import { useFolderFacts } from '../data/claudeMd.ts'
 import { useLiveReadings } from '../data/live.ts'
 import { useCanSave } from '../data/useCanSave.ts'
@@ -12,6 +12,7 @@ import { EmptyState } from '../ds/molecules/EmptyState'
 import { StatusBar } from '../ds/molecules/StatusBar'
 import type { BoardLane } from '../ds/organisms/Board'
 import { useAddTaskDialog } from '../features/dialogs/useAddTaskDialog.ts'
+import { openInClaude } from '../features/claude/respondClaude.ts'
 import { retryClaude, startClaude, useStartState } from '../features/claude/startClaude.ts'
 import { useOpenTask } from '../features/drawer/useOpenTask.ts'
 import { DragBoard } from '../features/board/DragBoard.tsx'
@@ -48,6 +49,7 @@ export function ProjectBoard() {
   const open = useOpenCounts().byProject[id] ?? 0
   const liveEntries = useLiveReadings()
   const canSave = useCanSave()
+  const openIn = useFields().settings?.openIn ?? 'desktop'
   const startState = useStartState()
   const tasks = Object.values(lanes).flat()
   const now = useNow(tasks.flatMap((task) => launchTryAgainAt(task) ?? []))
@@ -122,7 +124,15 @@ export function ProjectBoard() {
               void startClaude(id).then((started) => {
                 if (!started && refocus.current === id) refocus.current = undefined
               })
-            } else openTask(task.id, { atConversation: true })
+            } else if (task.action === 'respond' && !canSave) {
+              return
+            } else {
+              // A desktop conversation is answered and read in the desktop app; a background run in the drawer (flows/answer-claude.md).
+              const target = tasks.find((t) => t.id === task.id)
+              if (target?.session?.kind === 'desktop') void openInClaude(target, openIn)
+              else if (task.action === 'respond') openTask(task.id, { atReply: true })
+              else openTask(task.id, { atConversation: true })
+            }
           }}
           onMoved={(task, status) => toast({ tone: 'info', text: `Moved “${task.title}” to ${STATUS_LABEL[status]}` })}
           readOnly={archived}

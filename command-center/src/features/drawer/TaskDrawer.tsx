@@ -27,8 +27,9 @@ import { toast } from '../toasts/useToast.ts'
 import { clearDraft, readDraft, writeDraft } from './draft.ts'
 import { History } from './History.tsx'
 import { TaskConversation } from './TaskConversation.tsx'
+import { OpenInClaude, WaitingBanner } from './TaskRespond.tsx'
 import { BackgroundRun, DesktopStillRunning, LaunchBanner, NoConversation } from './TaskStart.tsx'
-import { TASK_PARAM, useCloseTask, useOpenedAtConversation } from './useOpenTask.ts'
+import { TASK_PARAM, useCloseTask, useOpenedAtConversation, useOpenedAtReply } from './useOpenTask.ts'
 
 export const DELETED_ELSEWHERE = 'This task was deleted in another tab.'
 export const LINKED_HINT = (folder: string) => `Linked to a Claude session in ${folder}`
@@ -77,6 +78,7 @@ function OpenTaskDrawer({ id }: { id: string }) {
   const project = useProject(task?.projectId)
   const canSave = useCanSave()
   const atConversation = useOpenedAtConversation()
+  const atReply = useOpenedAtReply()
   const base = useId()
   const penId = `${base}-pen`
   const [editing, setEditing] = useState(false)
@@ -192,6 +194,8 @@ function OpenTaskDrawer({ id }: { id: string }) {
           <span className="caption text-muted">Read-only while the project is archived</span>
         ) : task ? (
           <>
+            {/* A banner that shows this button (the live banner, T07.07) would replace it here. */}
+            {task.session && !task.session.launch && <OpenInClaude task={task} />}
             <span className="flex-1" />
             <Button variant="danger" icon="trash" disabled={lock.disabled} title={lock.title} onClick={() => void remove()}>
               Delete task
@@ -205,6 +209,7 @@ function OpenTaskDrawer({ id }: { id: string }) {
         <>
           <LaunchBanner task={task} />
           <BackgroundRun task={task} readOnly={readOnly} />
+          <WaitingBanner task={task} readOnly={readOnly} focusReply={atReply} />
           <DesktopStillRunning task={task} readOnly={readOnly} />
           <Details task={task} lock={lock} />
           <Fields task={task} lock={lock} />

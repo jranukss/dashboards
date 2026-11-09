@@ -272,6 +272,25 @@ test.describe('project board', () => {
     }
   }
 
+  // The Waiting banner (T07.06): a desktop question with Respond, and a background one with the reply box; shots of drawer states #1 and #2.
+  for (const [route, name, shot] of [
+    ['/projects/p-playground?task=t-waiting', 'Pick a date library', 'waiting-desktop'],
+    ['/projects/p-playground?task=t-needs-input', 'Choose a retry policy', 'waiting-background'],
+  ] as const) {
+    for (const colorScheme of ['light', 'dark'] as const) {
+      test(`T07.06 a11y ${route} in ${colorScheme} has no axe violations`, async ({ page }) => {
+        await page.emulateMedia({ colorScheme })
+        await page.goto(`${run.url}${route}`)
+        await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme)
+        await expect(page.getByRole('dialog', { name })).toBeVisible()
+        await expect(page.getByRole('region', { name: 'Claude is asking' })).toBeVisible()
+        await page.screenshot({ path: `test-results/shots/T07.06-drawer-${shot}-${colorScheme}.png` })
+        const results = await new AxeBuilder({ page }).analyze()
+        expect(results.violations).toEqual([])
+      })
+    }
+  }
+
   // More options open over the drawer (T07.05): in the background, and with a prompt over the desktop limit (the cut note).
   for (const colorScheme of ['light', 'dark'] as const) {
     for (const mode of ['background', 'cut'] as const) {

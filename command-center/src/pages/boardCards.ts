@@ -53,11 +53,12 @@ export const launchTryAgainAt = (task: Task): number | undefined => {
 /**
  * The one next action of a card and its Claude tag (product/components/molecules/TaskCard.md): Start in Claude on a project task
  * with no conversation that is not Done; Try again once a launch has waited 2 minutes, nothing before; Open conversation once
- * a conversation exists. Respond for a waiting task comes with T07.06.
+ * a conversation exists, and Respond instead once a task with a session waits for Juan (R-CL-30).
  */
 export function cardAction(task: Task, now: number): Pick<TaskCardProps, 'claude' | 'action'> {
   const launch = pendingLaunch(task)
   if (launch) return now >= launch.at + LAUNCH_WAIT_MS ? { action: 'retry' } : {}
+  if (task.session && task.status === 'waiting') return { claude: true, action: 'respond' }
   if (task.session || task.chat) return { claude: true, action: 'open' }
   return task.projectId !== undefined && task.status !== 'done' ? { action: 'start' } : {}
 }

@@ -219,6 +219,30 @@ describe('adopt', () => {
     expect(get('t-a')).toMatchObject({ status: 'waiting', session: { stopped: { by: 'you' } } })
   })
 
+  /** A resumed run: the session began long ago, and the process now recorded started at `runStartedAt`. */
+  const resumed = (id: string, pid: number, runStartedAt: number) =>
+    running(id, pid, { session: { kind: 'background', folder, prompt: id, startedAt: 1, runStartedAt, cliSessionId: `sid-${id}`, permissionMode: 'acceptEdits', pid } })
+
+  it('CR07.06-01: a resumed run with an old startedAt and a fresh runStartedAt is adopted and stoppable', async () => {
+    const pid = stray()
+    const { runs, get } = await setup([resumed('t-r', pid, Date.now())])
+    await runs.adopt()
+    expect(get('t-r').session!.pid).toBe(pid)
+    expect(await runs.stop('t-r')).toEqual({ ok: true })
+    expect(isAlive(pid)).toBe(false)
+    expect(get('t-r').session!.runStartedAt).toBeUndefined()
+  })
+
+  it('CR07.06-01: a resumed run whose runStartedAt is stale is not adopted and never killed (negative)', async () => {
+    const pid = stray()
+    const { runs, get } = await setup([resumed('t-s', pid, 1)])
+    await runs.adopt()
+    expect(get('t-s').session!.pid).toBeUndefined()
+    expect(get('t-s').session!.runStartedAt).toBeUndefined()
+    expect(await runs.stop('t-s')).toMatchObject({ ok: false, status: 409, error: NOT_RUNNING })
+    expect(isAlive(pid)).toBe(true)
+  })
+
   it('CR07.05-01: a live process that is not the recorded run is not adopted and never killed (negative)', async () => {
     const other = stray()
     // Recorded long before this process started: the number was reused.
@@ -380,5 +404,77 @@ describe('archiving and deleting stop runs (AC 8)', () => {
     await until(() => !isAlive(child))
     await until(() => store.get().pendingDeletes[0]!.tasks![0]!.session!.stopped !== undefined)
     expect(store.get().pendingDeletes[0]!.tasks![0]).toMatchObject({ status: 'waiting', session: { stopped: { by: 'delete' } } })
+  })
+})
+
+describe('T07.06 reply', () => {
+  /** A task whose run finished once, so the stub has a transcript to resume: Waiting with a question, as the follower leaves it. */
+  async function answered(over: Partial<Task['session']> = {}, archived = false) {
+    const made = await setup([task('t-a')])
+    await made.runs.start('t-a', 'First #scenario:ask')
+    await until(() => made.get('t-a').session!.pid === undefined)
+    made.store.apply((draft) => {
+      const t = draft.tasks[0]!
+      t.status = 'waiting'
+      Object.assign(t.session!, { question: 'Which one?', askedAt: 5, ...over })
+      if (archived) draft.projects[0]!.closedAt = 9
+      return true
+    })
+    return made
+  }
+
+  it('AC 2: resumes the same session id in the same folder, moves the task to In progress and records the new process', async () => {
+    const { runs, get, calls } = await answered()
+    const id = get('t-a').session!.cliSessionId!
+    expect(await runs.reply('t-a', 'use exponential\nbackoff #scenario:slow')).toEqual({ ok: true })
+    const session = get('t-a').session!
+    expect(get('t-a').status).toBe('progress')
+    expect(session).toMatchObject({ pid: expect.any(Number), runStartedAt: NOW, cliSessionId: id })
+    expect(session.question).toBeUndefined()
+    await until(() => calls().length === 2)
+    const call = calls()[1]!
+    expect(flag(call.args, '--resume')).toBe(id)
+    expect(call.args).not.toContain('--session-id')
+    expect(call.cwd).toBe(folder)
+    expect(call.args).not.toContain('use exponential\nbackoff #scenario:slow')
+    await runs.stop('t-a')
+  })
+
+  it.each(['you', 'archive'] as const)('AC 7: a run stopped by %s is resumed, `stopped` is cleared and the follower may follow it again', async (by) => {
+    const { runs, get } = await answered({ stopped: { by, at: 4 } })
+    expect(await runs.reply('t-a', 'go on #scenario:slow')).toEqual({ ok: true })
+    expect(get('t-a').session!.stopped).toBeUndefined()
+    expect(get('t-a').session!.pid).toBeDefined()
+    await runs.stop('t-a')
+  })
+
+  it('AC 6: a session that cannot be resumed fails, says why and changes nothing (negative)', async () => {
+    const { runs, get } = await answered()
+    const before = structuredClone(get('t-a'))
+    const result = await runs.reply('t-a', 'hello #scenario:error')
+    expect(result).toMatchObject({ ok: false, status: 422, error: "Couldn't send your reply: The stub was asked to fail (#scenario:error)", reason: 'The stub was asked to fail (#scenario:error)' })
+    expect(get('t-a')).toEqual(before)
+  })
+
+  it('409 while the run is alive (negative), and nothing is started twice', async () => {
+    const { runs, calls } = await answered()
+    await runs.reply('t-a', 'one #scenario:slow')
+    expect(await runs.reply('t-a', 'two')).toMatchObject({ ok: false, status: 409, error: 'Claude is still working on this task.' })
+    await until(() => calls().length === 2)
+    expect(calls()).toHaveLength(2)
+    await runs.stop('t-a')
+  })
+
+  it('refuses empty text, a desktop conversation, an archived project and a missing folder, and starts nothing (negative)', async () => {
+    const { runs, calls } = await answered()
+    expect(await runs.reply('t-a', '  ')).toMatchObject({ ok: false, status: 400 })
+    const desktop = await setup([task('t-d', { status: 'waiting', session: { kind: 'desktop', folder, prompt: 'x', startedAt: 1, cliSessionId: 'sid-d' } })])
+    expect(await desktop.runs.reply('t-d', 'hi')).toMatchObject({ ok: false, status: 409 })
+    const archived = await answered({}, true)
+    expect(await archived.runs.reply('t-a', 'hi')).toMatchObject({ ok: false, status: 409, error: expect.stringContaining('archived') })
+    const gone = await answered({ folder: path.join(root, 'nowhere') })
+    expect(await gone.runs.reply('t-a', 'hi')).toMatchObject({ ok: false, error: expect.stringContaining("Couldn't send your reply:") })
+    expect(await runs.reply('missing', 'hi')).toMatchObject({ ok: false, status: 404 })
+    expect(calls()).toHaveLength(3) // only the first prompt of each of the three tasks that were set up
   })
 })

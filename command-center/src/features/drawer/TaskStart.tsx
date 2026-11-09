@@ -8,6 +8,7 @@ import { Icon } from '../../ds/atoms/Icon'
 import { LAUNCH_WAIT_MS, launchTryAgainAt, pendingLaunch } from '../../pages/boardCards.ts'
 import { MoreOptionsDialog } from '../dialogs/MoreOptionsDialog.tsx'
 import { retryClaude, startClaude, stopClaude, useStartState } from '../claude/startClaude.ts'
+import { OpenInClaude } from './TaskRespond.tsx'
 
 /** The task whose Start in Claude was pressed in the drawer: its button goes away, so the banner that replaces it takes focus. */
 let focusBannerOf: string | undefined
@@ -70,9 +71,12 @@ export function DesktopStillRunning({ task, readOnly }: { task: Task; readOnly: 
   const { session } = task
   if (!readOnly || session?.kind !== 'desktop' || session.stopped || !['progress', 'waiting'].includes(task.status)) return null
   return (
-    <p className="small rounded-md bg-surface-2 px-4 py-3 text-ink-2" role="status">
-      Still running in the Claude desktop app.
-    </p>
+    <div className="flex flex-col items-start gap-2 rounded-md bg-surface-2 px-4 py-3">
+      <p className="small text-ink-2" role="status">
+        Still running in the Claude desktop app.
+      </p>
+      <OpenInClaude task={task} />
+    </div>
   )
 }
 
