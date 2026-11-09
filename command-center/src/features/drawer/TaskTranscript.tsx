@@ -1,0 +1,120 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import type { Task } from '../../../shared/model.ts'
+import { fetchTranscript } from '../../data/api.ts'
+import type { TranscriptLine } from '../../data/api.ts'
+import { useLiveReadings } from '../../data/live.ts'
+import { Button } from '../../ds/atoms/Button'
+import { ChatPanel } from '../../ds/organisms/ChatPanel'
+import { entryTime } from './entryTime.ts'
+
+/** How often the open conversation asks for what was added: a new message shows within this (R-CL-24). */
+export const TRANSCRIPT_POLL_MS = 2000
+
+const clock = (ms: number) => new Date(ms).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false })
+
+/** The lines held now, with the newest page merged in. The same object when nothing changed, so the log is not redrawn for nothing. */
+function merged(held: ReadonlyMap<number, TranscriptLine>, page: readonly TranscriptLine[]): ReadonlyMap<number, TranscriptLine> {
+  if (page.every((l) => held.get(l.i)?.text === l.text && held.get(l.i)?.from === l.from)) return held
+  const next = new Map(held)
+  for (const l of page) next.set(l.i, l)
+  return next
+}
+
+/**
+ * The conversation of a task's Claude session (R-CL-24, R-CL-33): what Juan and Claude said and one quiet line per tool step,
+ * newest page first with "Show earlier messages" for the rest. It reads again while the drawer is open, so new lines appear without
+ * a reload; the log keeps its place when Juan scrolled up (ChatPanel). When Claude ended its turn, its last message is the final one.
+ */
+export function SessionConversation({ task, atConversation }: { task: Task; atConversation: boolean }) {
+  const [held, setHeld] = useState<ReadonlyMap<number, TranscriptLine>>(new Map())
+  const [loaded, setLoaded] = useState(false)
+  const [missing, setMissing] = useState(false)
+  const [loadingEarlier, setLoadingEarlier] = useState(false)
+  const root = useRef<HTMLDivElement>(null)
+  const activityAt = useLiveReadings().get(task.id)?.entry.lastActivityAt
+  const id = task.id
+
+  // The newest page now, whenever the task or its live entry changes, and on a timer while the drawer is open.
+  useEffect(() => {
+    let current = true
+    const read = () =>
+      void fetchTranscript(id).then((page) => {
+        if (!current || !page) return
+        setLoaded(true)
+        setMissing(page.missing)
+        setHeld((now) => merged(now, page.lines))
+      })
+    read()
+    const timer = setInterval(read, TRANSCRIPT_POLL_MS)
+    return () => {
+      current = false
+      clearInterval(timer)
+    }
+  }, [id, task.rev, activityAt])
+
+  // Open conversation lands on the conversation: scrolled into view, focus on its log.
+  useEffect(() => {
+    if (!atConversation || !loaded) return
+    const log = root.current?.querySelector<HTMLElement>('[role="log"]')
+    log?.scrollIntoView({ block: 'center' })
+    log?.focus({ preventScroll: true })
+  }, [atConversation, loaded])
+
+  const lines = useMemo(() => [...held.values()].sort((a, b) => a.i - b.i), [held])
+  const first = lines[0]?.i ?? 0
+  const final = task.status === 'review' && lines.at(-1)?.from === 'claude'
+  const messages = useMemo(
+    () => lines.map((l, n) => ({ from: l.from, time: l.from === 'tool' ? undefined : clock(l.at), text: l.text, final: final && n === lines.length - 1 })),
+    [lines, final],
+  )
+
+  async function showEarlier() {
+    setLoadingEarlier(true)
+    const page = await fetchTranscript(id, first)
+    setLoadingEarlier(false)
+    if (page) setHeld((now) => merged(now, page.lines))
+  }
+
+  if (missing) {
+    return (
+      <p role="status" className="caption text-muted">
+        The conversation isn&apos;t available: Claude&apos;s transcript for this session is gone.
+      </p>
+    )
+  }
+  return (
+    <div ref={root} className="flex flex-col gap-2">
+      {first > 0 && (
+        <Button variant="ghost" size="sm" loading={loadingEarlier} onClick={() => void showEarlier()}>
+          Show earlier messages
+        </Button>
+      )}
+      <ChatPanel title="Conversation" inputId="cc-session-log" emptyText={loaded ? 'Nothing said in this session yet.' : 'Loading the conversation…'} messages={messages} readOnly />
+    </div>
+  )
+}
+
+/** Folder, where it runs, the model and when it started (R-CL-33). There is no Unlink: linking is Claude's, not Juan's (Q-031). */
+export function SessionDetails({ task, now }: { task: Task; now: number }) {
+  const { session } = task
+  if (!session) return null
+  const rows: Array<[string, string]> = [
+    ['Folder', session.folder],
+    ['Runs in', session.kind === 'desktop' ? 'Claude desktop app' : 'The background'],
+    ['Model', session.model ?? 'Not known yet'],
+    ['Started', entryTime(session.startedAt, now)],
+  ]
+  return (
+    <section aria-label="Session" className="flex flex-col gap-2">
+      <h3 className="small m-0 font-semibold">Session</h3>
+      <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+        {rows.map(([term, value]) => (
+          <div key={term} className="contents">
+            <dt className="small text-muted">{term}</dt>
+            <dd className={`small m-0 min-w-0 break-all ${term === 'Folder' ? 'mono-sm' : ''}`}>{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  )
+}

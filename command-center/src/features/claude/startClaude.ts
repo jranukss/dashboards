@@ -1,6 +1,7 @@
 /**
  * Start in Claude and Try again, as the card, the drawer and Add task all press them (flows/start-task-with-claude.md). The
- * tasks being opened and the reasons a start failed live in the module, so a card and the drawer of the same task agree.
+ * tasks being opened and the reasons a start failed live in the module. A failure shows in exactly one place and only that place is a
+ * live region (BUG-068): the More options dialog, the line under the drawer's banner, or one toast when neither is on screen.
  */
 import { useSyncExternalStore } from 'react'
 import { retryInClaude, startInClaude, stopRun } from '../../data/api.ts'
@@ -9,19 +10,27 @@ import { toast } from '../toasts/useToast.ts'
 
 export const OPENING_TOAST = 'Opening Claude desktop with this task. Press send there.'
 export const BACKGROUND_TOAST = 'Started in the background.'
-export const CUT_NOTE = 'Cut to 14,000 characters to fit Claude desktop. The full details stay on the task.'
+export const CUT_NOTE = 'Cut to fit Claude desktop. The full details stay on the task.'
+
+/** Where a start was pressed, which is where its failure shows: the More options dialog, the drawer's banner, or a toast. */
+export type StartSurface = 'dialog' | 'drawer' | 'toast'
+
+interface StartFailure {
+  reason: string
+  surface: Exclude<StartSurface, 'toast'>
+}
 
 interface StartState {
   /** Tasks whose link is being opened now. */
   starting: ReadonlySet<string>
-  /** Why the last start of a task failed, as "‹project›'s folder isn't on this machine any more": shown on its card and in its drawer until the next try. */
-  errors: ReadonlyMap<string, string>
+  /** Why the last start of a task failed, as "‹project›'s folder isn't on this machine any more", and where it shows, until the next try. A toast keeps nothing. */
+  errors: ReadonlyMap<string, StartFailure>
 }
 
 let state: StartState = { starting: new Set(), errors: new Map() }
 const listeners = new Set<() => void>()
 
-function update(change: (starting: Set<string>, errors: Map<string, string>) => void) {
+function update(change: (starting: Set<string>, errors: Map<string, StartFailure>) => void) {
   const starting = new Set(state.starting)
   const errors = new Map(state.errors)
   change(starting, errors)
@@ -42,7 +51,7 @@ export function resetStartState() {
   listeners.forEach((listener) => listener())
 }
 
-async function run(taskId: string, call: (id: string) => Promise<ClaudeCall>): Promise<ClaudeCall | undefined> {
+async function run(taskId: string, surface: StartSurface, call: (id: string) => Promise<ClaudeCall>): Promise<ClaudeCall | undefined> {
   if (state.starting.has(taskId)) return undefined
   update((starting, errors) => {
     starting.add(taskId)
@@ -51,26 +60,26 @@ async function run(taskId: string, call: (id: string) => Promise<ClaudeCall>): P
   const result = await call(taskId)
   update((starting, errors) => {
     starting.delete(taskId)
-    if (!result.ok) errors.set(taskId, result.reason ?? result.error)
+    if (!result.ok && surface !== 'toast') errors.set(taskId, { reason: result.reason ?? result.error, surface })
   })
   return result
 }
 
-function report(result: ClaudeCall | undefined, started = OPENING_TOAST) {
+function report(result: ClaudeCall | undefined, surface: StartSurface, started = OPENING_TOAST) {
   if (!result) return
   if (result.ok) toast({ tone: 'info', text: result.cut ? `${started} ${CUT_NOTE}` : started })
-  else toast({ tone: 'warning', text: result.error })
+  else if (surface === 'toast') toast({ tone: 'warning', text: result.error })
 }
 
 /**
- * Opens the task in Claude desktop, or runs it in the background when `options.mode` says so. Resolves to whether it started;
- * a failure is a toast and the task's error line. The More options dialog shows the cut note itself, so it asks for none here.
+ * Opens the task in Claude desktop, or runs it in the background when `options.mode` says so. Resolves to whether it started.
+ * A failure shows where `surface` says (a toast by default). The More options dialog shows the cut note itself, so it asks for none here.
  */
-export async function startClaude(taskId: string, options?: StartOptions & { dialog?: boolean }): Promise<boolean> {
-  const { dialog, ...start } = options ?? {}
-  const result = await run(taskId, options ? (id) => startInClaude(id, start) : startInClaude)
+export async function startClaude(taskId: string, options?: StartOptions & { surface?: StartSurface }): Promise<boolean> {
+  const { surface = 'toast', ...start } = options ?? {}
+  const result = await run(taskId, surface, (id) => startInClaude(id, start))
   const text = start.mode === 'background' ? BACKGROUND_TOAST : OPENING_TOAST
-  report(result && dialog && result.ok ? { ...result, cut: false } : result, text)
+  report(result && surface === 'dialog' && result.ok ? { ...result, cut: false } : result, surface, text)
   return result?.ok === true
 }
 
@@ -82,8 +91,8 @@ export async function stopClaude(taskId: string): Promise<boolean> {
 }
 
 /** Opens the same link again (Try again). */
-export async function retryClaude(taskId: string): Promise<boolean> {
-  const result = await run(taskId, retryInClaude)
-  report(result)
+export async function retryClaude(taskId: string, surface: StartSurface = 'toast'): Promise<boolean> {
+  const result = await run(taskId, surface, retryInClaude)
+  report(result, surface)
   return result?.ok === true
 }

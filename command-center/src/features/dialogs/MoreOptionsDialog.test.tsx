@@ -1,11 +1,11 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import type { Project, Task } from '../../../shared/model.ts'
 import { CANNOT_SAVE_REASON } from '../../data/useCanSave.ts'
 import { CUT_NOTE, resetStartState } from '../claude/startClaude.ts'
 import { toastStore } from '../toasts/useToast.ts'
-import { BackgroundRun } from '../drawer/TaskStart.tsx'
+import { LiveBanner, NoConversation } from '../drawer/TaskStart.tsx'
 import { ACCEPT_EDITS_LINE, ALLOW_COMMANDS_LINE, MoreOptionsDialog } from './MoreOptionsDialog.tsx'
 
 const api = vi.hoisted(() => ({ startInClaude: vi.fn(), stopRun: vi.fn() }))
@@ -81,7 +81,7 @@ test('T07.05 saving controls are disabled with the reason while the server is un
   const both = () => (
     <>
       <MoreOptionsDialog task={task()} project={project()} onClose={() => undefined} />
-      <BackgroundRun task={running()} readOnly={false} />
+      <LiveBanner task={running()} readOnly={false} />
     </>
   )
   const { rerender } = render(both())
@@ -109,21 +109,40 @@ test('T07.05 saving controls are disabled with the reason while the server is un
 })
 
 test('T07.05 Stop shows for a live background run only: not for a stopped, a finished, a desktop or a read-only one (negative)', () => {
-  const { container, rerender } = render(<BackgroundRun task={running()} readOnly />)
+  const { container, rerender } = render(<LiveBanner task={running()} readOnly />)
   expect(container).toBeEmptyDOMElement()
-  rerender(<BackgroundRun task={running({ pid: undefined })} readOnly={false} />)
+  rerender(<LiveBanner task={running({ pid: undefined })} readOnly={false} />)
   expect(screen.queryByRole('button', { name: 'Stop' })).toBeNull()
-  rerender(<BackgroundRun task={running({ kind: 'desktop' })} readOnly={false} />)
+  rerender(<LiveBanner task={running({ kind: 'desktop' })} readOnly={false} />)
   expect(screen.queryByRole('button', { name: 'Stop' })).toBeNull()
-  rerender(<BackgroundRun task={running({ pid: undefined, stopped: { by: 'you', at: 2 } })} readOnly={false} />)
+  rerender(<LiveBanner task={running({ pid: undefined, stopped: { by: 'you', at: 2 } })} readOnly={false} />)
   expect(screen.getByRole('status')).toHaveTextContent('Stopped by you')
   expect(screen.queryByRole('button', { name: 'Stop' })).toBeNull()
 })
 
 test('T07.05 a refused Stop says why in a toast', async () => {
   api.stopRun.mockResolvedValue({ ok: false, error: 'Claude is not running on this task.' })
-  render(<BackgroundRun task={running()} readOnly={false} />)
+  render(<LiveBanner task={running()} readOnly={false} />)
   await userEvent.click(screen.getByRole('button', { name: 'Stop' }))
   await act(async () => undefined)
   expect(toastStore.getState().current?.text).toBe('Claude is not running on this task.')
+})
+
+test('T07.07 a start failure from More options is announced once: in the dialog, no toast, no drawer line behind it (AC 10)', async () => {
+  api.startInClaude.mockResolvedValue({ ok: false, error: `Couldn't start Claude: ${NO_CLI}`, reason: NO_CLI })
+  render(<NoConversation task={task()} project={project()} />)
+  await userEvent.click(screen.getByRole('button', { name: 'More options' }))
+  const dialog = screen.getByRole('dialog')
+  await userEvent.click(within(dialog).getByRole('radio', { name: 'In the background' }))
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Start in Claude' }))
+  const regions = await screen.findAllByText(`Couldn't start Claude: ${NO_CLI}`)
+  expect(regions).toHaveLength(1)
+  expect(regions[0]!.closest('[role="alert"], [role="status"]')).not.toBeNull()
+  expect(screen.getByRole('dialog')).toContainElement(regions[0]!)
+  expect(toastStore.getState().current).toBeNull()
+})
+
+test('T07.07 the cut note has no number, so a prompt cut by the link-length cap is never misreported (AC 11)', () => {
+  expect(CUT_NOTE).toBe('Cut to fit Claude desktop. The full details stay on the task.')
+  expect(CUT_NOTE).not.toMatch(/\d/)
 })

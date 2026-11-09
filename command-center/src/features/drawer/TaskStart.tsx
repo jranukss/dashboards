@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { duration } from '../../../shared/dates.ts'
-import type { Project, Task } from '../../../shared/model.ts'
+import type { Project, Task, TaskSession } from '../../../shared/model.ts'
+import { isWorking } from '../../../shared/runs.ts'
 import { useNow } from '../../app/now.ts'
+import { useLiveReadings } from '../../data/live.ts'
 import { CANNOT_SAVE_REASON, useCanSave } from '../../data/useCanSave.ts'
 import { Button } from '../../ds/atoms/Button'
 import { Icon } from '../../ds/atoms/Icon'
+import { LiveDot } from '../../ds/atoms/LiveDot'
 import { LAUNCH_WAIT_MS, launchTryAgainAt, pendingLaunch } from '../../pages/boardCards.ts'
 import { MoreOptionsDialog } from '../dialogs/MoreOptionsDialog.tsx'
 import { retryClaude, startClaude, stopClaude, useStartState } from '../claude/startClaude.ts'
@@ -17,10 +20,10 @@ let focusRunOf: string | undefined
 
 /** Inline under the banner (or the dashed card) when a start failed: the task is as it was. */
 function StartError({ task }: { task: Task }) {
-  const failed = useStartState().errors.get(task.id)
-  return failed === undefined ? null : (
+  const failure = useStartState().errors.get(task.id)
+  return failure?.surface !== 'drawer' ? null : (
     <p role="alert" className="caption text-danger">
-      Couldn&apos;t start Claude: {failed}
+      Couldn&apos;t start Claude: {failure.reason}
     </p>
   )
 }
@@ -56,7 +59,7 @@ export function LaunchBanner({ task }: { task: Task }) {
       {stalled && (
         <>
           <p className="caption text-muted">Not started yet? Press send in Claude desktop, or try again. Moving this task out of In progress cancels it.</p>
-          <Button variant="secondary" icon="refresh" loading={starting} disabled={!canSave} title={canSave ? undefined : CANNOT_SAVE_REASON} onClick={() => void retryClaude(task.id)}>
+          <Button variant="secondary" icon="refresh" loading={starting} disabled={!canSave} title={canSave ? undefined : CANNOT_SAVE_REASON} onClick={() => void retryClaude(task.id, 'drawer')}>
             Try again
           </Button>
         </>
@@ -80,16 +83,25 @@ export function DesktopStillRunning({ task, readOnly }: { task: Task; readOnly: 
   )
 }
 
+/** "Claude is working. Editing calc.py, started 2 min ago in the Claude desktop app." (handoff/screens/task-drawer.md, the Working banner). */
+function workingText(session: TaskSession, activity: string | undefined, now: number): string {
+  const ago = duration(now - session.startedAt, now)
+  const started = ago === 'now' ? 'just now' : `${ago} ago`
+  return `Claude is working${activity ? `. ${activity}` : ''}, started ${started} ${session.kind === 'desktop' ? 'in the Claude desktop app' : 'in the background'}.`
+}
+
 /**
- * A background run of this task: Stop while it is alive (R-CL-34), and "Stopped by you" once it was. The full live banner,
- * with the activity line and Open a copy, is T07.07's; this is the part that lets Juan end a run.
+ * The live banner of a task Claude is working on (R-CL-24): what it is doing now and since when, Open in Claude (a copy, for a
+ * background run) and Stop for a background run (R-CL-34). "Stopped by you" shows in its place once a run was stopped.
  */
-export function BackgroundRun({ task, readOnly }: { task: Task; readOnly: boolean }) {
+export function LiveBanner({ task, readOnly }: { task: Task; readOnly: boolean }) {
   const canSave = useCanSave()
   const [stopping, setStopping] = useState(false)
   const strip = useRef<HTMLElement>(null)
   const session = task.session
-  const live = session?.kind === 'background' && session.pid !== undefined && !session.stopped && !readOnly
+  const activity = useLiveReadings().get(task.id)?.entry.activity
+  const now = useNow()
+  const live = isWorking(task, readOnly)
   /** Focus is in the strip, and the drawer it is in, so that it can be given back when the strip goes away. */
   const holding = useRef<Element | null>(null)
   useEffect(() => {
@@ -104,8 +116,7 @@ export function BackgroundRun({ task, readOnly }: { task: Task; readOnly: boolea
     holding.current = null
     if (drawer && (!document.activeElement || document.activeElement === document.body)) drawer.querySelector<HTMLElement>('h2')?.focus()
   }, [live, task.id])
-  if (session?.kind !== 'background') return null
-  if (session.stopped) {
+  if (session?.kind === 'background' && session.stopped) {
     const { by } = session.stopped
     // Archiving or deleting stopped it (Q-008, Q-038): read-only it says the conversation is kept, once the project is live again how to go on.
     const text = by === 'you' ? 'Stopped by you. The conversation is kept.' : `Stopped when the project was ${by === 'archive' ? 'archived' : 'deleted'}. ${readOnly ? 'The conversation is kept.' : 'Respond to continue.'}`
@@ -115,13 +126,13 @@ export function BackgroundRun({ task, readOnly }: { task: Task; readOnly: boolea
       </p>
     )
   }
-  if (session.pid === undefined || readOnly) return null
+  if (!live || !session) return null
   return (
     <section
       ref={strip}
       tabIndex={-1}
-      className="flex flex-col items-start gap-2 rounded-md bg-surface-2 px-4 py-3 outline-none"
-      aria-label="Background run"
+      className="flex flex-col items-start gap-2 rounded-md bg-accent-soft px-4 py-3 text-accent-ink outline-none"
+      aria-label={session.kind === 'background' ? 'Background run' : 'Claude is working'}
       onFocus={() => {
         holding.current = strip.current?.closest('[role="dialog"]') ?? null
       }}
@@ -129,24 +140,44 @@ export function BackgroundRun({ task, readOnly }: { task: Task; readOnly: boolea
         if (!strip.current?.contains(e.relatedTarget as Node | null) && e.relatedTarget) holding.current = null
       }}
     >
-      <p className="small inline-flex items-center gap-1_5 text-ink-2">
-        <Icon name="clock" size={14} />
-        Claude is working in the background.
+      <p className="small inline-flex items-start gap-1_5">
+        <LiveDot tone="progress" className="mt-1" />
+        {workingText(session, activity, now)}
       </p>
-      <Button
-        variant="secondary"
-        icon="stop"
-        loading={stopping}
-        disabled={!canSave}
-        title={canSave ? undefined : CANNOT_SAVE_REASON}
-        onClick={() => {
-          setStopping(true)
-          void stopClaude(task.id).finally(() => setStopping(false))
-        }}
-      >
-        Stop
-      </Button>
+      <div className="flex flex-wrap items-center gap-2">
+        <OpenInClaude task={task} />
+        {session.kind === 'background' && (
+          <Button
+            variant="secondary"
+            icon="stop"
+            loading={stopping}
+            disabled={!canSave}
+            title={canSave ? undefined : CANNOT_SAVE_REASON}
+            onClick={() => {
+              setStopping(true)
+              void stopClaude(task.id).finally(() => setStopping(false))
+            }}
+          >
+            Stop
+          </Button>
+        )}
+      </div>
     </section>
+  )
+}
+
+/**
+ * Why a background run ended with an error on its own, under the banner where a start failure shows (R-CL-24; TQ-006 A, assumed):
+ * a run that did nothing went back to Pending, so it reads as a start that failed; one that had worked waits for Juan.
+ */
+export function RunFailure({ task }: { task: Task }) {
+  const failed = task.session?.failed
+  if (!failed) return null
+  const text = task.status === 'waiting' ? `Claude stopped with an error: ${failed.reason.replace(/\.$/, '')}. Respond to continue.` : `Couldn't start Claude: ${failed.reason}`
+  return (
+    <p role="alert" className="caption text-danger">
+      {text}
+    </p>
   )
 }
 
@@ -162,7 +193,7 @@ export function NoConversation({ task, project }: { task: Task; project?: Projec
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="primary" icon="play" loading={starting} disabled={!canSave} title={canSave ? undefined : CANNOT_SAVE_REASON} onClick={() => {
               focusBannerOf = task.id
-              void startClaude(task.id).then((started) => {
+              void startClaude(task.id, { surface: 'drawer' }).then((started) => {
                 if (!started && focusBannerOf === task.id) focusBannerOf = undefined
               })
             }}>

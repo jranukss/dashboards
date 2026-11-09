@@ -76,13 +76,10 @@ export function ProjectBoard() {
     status,
     tasks: lanes[status].map((task) => {
       const { state: _state, ...live } = lives[task.id]
-      const failed = startState.errors.get(task.id)
-      // A start that failed leaves the task as it was, so its card says why until the next try (flows/start-task-with-claude.md).
-      const line = failed === undefined ? live : { live: `Couldn't start: ${failed}`, liveTone: 'error' as const }
       return {
         ...cardProps(task, today),
         ...cardAction(task, now),
-        ...line,
+        ...live,
         ...(startState.starting.has(task.id) && { actionLoading: true }),
         ...(pulsing.has(task.id) && { livePulse: true }),
       }
