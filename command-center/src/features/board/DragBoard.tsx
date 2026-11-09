@@ -353,6 +353,12 @@ export function DragBoard({ scope, columns, onOpenTask, onTaskAction, onMoved, o
     const x = pointerX.current
     const held = dragRef.current?.id
     if (y === null || x === null) return
+    // The pointer is over the held card's own slot: the card is where the pointer is, and the card dnd-kit last reported may predate it (BUG-065).
+    const own = held === undefined ? undefined : droppables.current.find((c) => String(c.id) === held)?.node.current
+    if (own) {
+      const r = clientRect(own)
+      if (x >= r.left && x < r.right && y >= r.top && y < r.bottom) return
+    }
     const under = droppables.current.find((c) => {
       if (isLaneDropId(c.id) || String(c.id) === held || !c.node.current) return false
       const r = clientRect(c.node.current)
@@ -375,6 +381,24 @@ export function DragBoard({ scope, columns, onOpenTask, onTaskAction, onMoved, o
     return () => cancelAnimationFrame(frame)
   }, [drag?.layout])
 
+  // The arrangement the page shows as of its last commit: the cards' rectangles belong to it, not to a layout still waiting to be drawn.
+  const resting = useRef<Layout>({})
+  useLayoutEffect(() => {
+    resting.current = Object.fromEntries(columns.map((lane) => [lane.status, (shown[lane.status] ?? []).filter((id) => cards.has(id))]))
+  })
+
+  /**
+   * At release, the slot is judged again from the pointer against the board as it rests (BUG-065). The layout held so far was
+   * judged from rectangles that can predate the last change under a busy machine; the page itself cannot disagree with itself.
+   */
+  const judgeAtRest = () => {
+    const d = dragRef.current
+    if (!d || pointerY.current === null) return
+    dragRef.current = { ...d, layout: resting.current }
+    hopped.current = false
+    reevaluate()
+  }
+
   const holding = drag !== null
   useEffect(() => {
     if (!holding) return
@@ -394,6 +418,7 @@ export function DragBoard({ scope, columns, onOpenTask, onTaskAction, onMoved, o
   }, [holding])
 
   const onDragEnd = ({ over }: DragEndEvent) => {
+    judgeAtRest()
     const d = dragRef.current
     reset()
     if (!d) return

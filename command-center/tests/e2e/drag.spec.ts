@@ -854,3 +854,31 @@ for (const [way, held, over, sides] of [
     })
   }
 }
+
+// T06.12 (BUG-065): the release is judged against the board as it rests, so a release right at the end of a move, while the
+// cards are still being laid out again, lands where the pointer is: just below a card's centre below it, just above it above.
+/** Carries `held` to `offset` px from the centre of `target` in one move and lets go at once: no wait for the board to settle. */
+async function releaseAtOnce(page: Page, held: string, target: Locator, offset: number) {
+  // Aim at the board as it rests: fonts arriving late re-wrap the cards, and a busy machine shows that after the page is visible.
+  await page.evaluate(() => document.fonts.ready)
+  await expectStill(target)
+  const box = (await target.boundingBox())!
+  const x = box.x + box.width / 2
+  await pickUp(page, card(lane(page, /^Pending/), held), { x, y: box.y + box.height / 2 + offset }, 30)
+  await page.mouse.up()
+}
+
+for (const [side, offset, position] of [['below', 8, 4], ['above', -8, 3]] as const) {
+  test(`T06.12 @drag in-lane release just ${side} centre ${side === 'below' ? 'while cards animate ' : ''}lands ${side}`, async ({ page }) => {
+    await open(page)
+    const pending = lane(page, /^Pending/)
+    const held = 'Fix login copy'
+    const want = (await titles(pending)).filter((t) => t !== held)
+    want.splice(position - 1, 0, held)
+    await releaseAtOnce(page, held, card(pending, 'Renew the staging certificate'), offset)
+    await expect(liveRegion(page)).toHaveText(`Dropped ${held} in Pending, position ${position} of 4.`)
+    expect(await titles(pending)).toEqual(want)
+    await page.reload()
+    expect(await titles(lane(page, /^Pending/))).toEqual(want)
+  })
+}
