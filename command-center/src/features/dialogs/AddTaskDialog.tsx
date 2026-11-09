@@ -51,7 +51,7 @@ export function AddTaskDialog({ preset, onClose }: { preset: AddTaskPreset; onCl
 
   const wanted = preset.projectId === undefined ? lastProjectId : preset.projectId
   const [projectId, setProjectId] = useState(() => (wanted && active.some((p) => p.id === wanted) ? wanted : ''))
-  const [title, setTitle] = useState('')
+  const [title, setTitle] = useState(preset.title ?? '')
   const [details, setDetails] = useState('')
   const [due, setDue] = useState('')
   const [priority, setPriority] = useState<Priority>('none')

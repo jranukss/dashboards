@@ -3,6 +3,7 @@
  * proposed action. Claude only proposes. Nothing here changes the store, and every id in the answer is
  * checked against it, so a made-up or archived project never reaches the client.
  */
+import { MAX_TEXT_CHARS } from '../../shared/commandBar.ts'
 import { isoDate, isIsoDate } from '../../shared/dates.ts'
 import type { Project, Store } from '../../shared/model.ts'
 import { printJson } from '../claude/cli.ts'
@@ -13,7 +14,7 @@ import type { ParseResult, Proposal } from './schema.ts'
 /** Q-019: no answer in 20 s means "Couldn't reach Claude." */
 export const PARSE_TIMEOUT_MS = 20_000
 export const UNREACHABLE = "Couldn't reach Claude."
-export const MAX_TEXT_CHARS = 2000
+export { MAX_TEXT_CHARS }
 /** Open tasks listed in the prompt, most recently changed first: titles and ids only, to keep the call cheap. */
 const MAX_PROMPT_TASKS = 300
 

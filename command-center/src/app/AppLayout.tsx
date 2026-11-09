@@ -4,6 +4,7 @@ import { AppShell } from '../ds/organisms/AppShell'
 import { TaskDrawer } from '../features/drawer/TaskDrawer.tsx'
 import { TASK_PARAM } from '../features/drawer/useOpenTask.ts'
 import { useRepliedToasts } from '../features/drawer/useRepliedToasts.ts'
+import { CommandBarProvider } from '../features/command-bar/CommandBarProvider.tsx'
 import { AddTaskProvider } from '../features/dialogs/AddTaskProvider.tsx'
 import { NewProjectProvider } from '../features/dialogs/NewProjectProvider.tsx'
 import { ToastRegion } from '../features/toasts/ToastRegion.tsx'
@@ -27,13 +28,15 @@ export function AppLayout() {
     <Providers>
       <NewProjectProvider onDone={() => setMenuOpen(false)}>
         <AddTaskProvider>
-          <AppShell banner={<ConnectionBanner />} menuOpen={menuOpen} onMenuToggle={setMenuOpen} sidebar={<SidebarContainer onNavigate={closeMenu} />}>
-            {/* `contents` keeps the wrapper out of the shell's column; it only catches the page's links. */}
-            <div className="contents" onClick={onPageClick}>
-              <Outlet />
-              <TaskDrawer />
-            </div>
-          </AppShell>
+          <CommandBarProvider>
+            <AppShell banner={<ConnectionBanner />} menuOpen={menuOpen} onMenuToggle={setMenuOpen} sidebar={<SidebarContainer onNavigate={closeMenu} />}>
+              {/* `contents` keeps the wrapper out of the shell's column; it only catches the page's links. */}
+              <div className="contents" onClick={onPageClick}>
+                <Outlet />
+                <TaskDrawer />
+              </div>
+            </AppShell>
+          </CommandBarProvider>
         </AddTaskProvider>
       </NewProjectProvider>
       <ToastRegion drawerOpen={drawerOpen} />

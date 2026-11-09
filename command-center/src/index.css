@@ -82,3 +82,7 @@ body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--f
 
 /* The task drawer's Edit title: the input takes the heading's place (it stays in the DOM as the dialog's name). */
 .cc-drawer--editing-title .cc-drawer__title { display: none; }
+
+/* The command bar's input: borderless, in the header row of the bare Dialog (its focus ring comes from .cc-focus). */
+.cc-cmdbar__input { flex: 1; min-width: 0; min-height: var(--control-lg); padding: 0 var(--space-2); border: 0; border-radius: var(--radius-md); background: transparent; color: var(--ink); font-family: var(--font-sans); font-size: var(--font-size-control-lg); font-weight: 500; }
+.cc-cmdbar__input::placeholder { color: var(--muted); font-weight: 400; }
