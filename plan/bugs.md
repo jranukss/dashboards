@@ -686,6 +686,7 @@ Format:
 - Actual: the log ends at scrollTop 0 on the earliest message of the whole conversation (scrollHeight 1476 to 2740), so Juan loses his place.
 - Evidence: test-results/qa/T07.07/after-show-earlier-light.png in the worktree (dashboards-wt/T07.07/command-center).
 - Suggested severity: minor.
+- Status: fixed on ticket/T07.07 in a783212; verified in QA round 2 (2026-11-09): scrollTop equals the added height, the same line stays at the same offset.
 
 ### BUG-075 · The failure line says "Couldn't start Claude" on an In review card after a run that worked
 - Found on: T07.07 QA round 1 (2026-11-09), CR07.07-04.
