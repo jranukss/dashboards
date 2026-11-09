@@ -51,10 +51,16 @@ export function readHookPayload(body: unknown): HookPayload | undefined {
   if (typeof body !== 'object' || body === null || Array.isArray(body)) return undefined
   const b = body as Record<string, unknown>
   if (!isText(b.hook_event_name) || !isText(b.session_id) || !b.hook_event_name || !b.session_id) return undefined
-  const payload: HookPayload = { event: b.hook_event_name.slice(0, MAX_NAME), sessionId: b.session_id }
-  const fields = { cwd: optional(b.cwd), transcriptPath: optional(b.transcript_path), notificationType: optional(b.notification_type)?.slice(0, MAX_NAME), source: optional(b.source) } as const
-  for (const [key, value] of Object.entries(fields)) if (value !== undefined) Object.assign(payload, { [key]: value })
-  return payload
+  const notificationType = optional(b.notification_type)?.slice(0, MAX_NAME)
+  const [cwd, transcriptPath, source] = [optional(b.cwd), optional(b.transcript_path), optional(b.source)]
+  return {
+    event: b.hook_event_name.slice(0, MAX_NAME),
+    sessionId: b.session_id,
+    ...(cwd !== undefined && { cwd }),
+    ...(transcriptPath !== undefined && { transcriptPath }),
+    ...(notificationType !== undefined && { notificationType }),
+    ...(source !== undefined && { source }),
+  }
 }
 
 /** The short form of a session id that is safe to log. */

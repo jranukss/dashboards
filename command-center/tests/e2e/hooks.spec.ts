@@ -65,7 +65,8 @@ test('T12.04 SessionStart links a pending launch before the next poll (AC 3)', a
   writeRecord(SESSION, folder)
   // Claude reports its own cwd in whatever spelling it has: here upper case with forward slashes.
   fire(dataDir, { hook_event_name: 'SessionStart', session_id: SESSION, cwd: folder.toUpperCase().replaceAll('\\', '/'), source: 'startup', prompt: 'FAKE-PROMPT-TEXT' })
-  // The follower polls every 3 s; the event nudges it, so the link lands well inside that. The unit tests prove the nudge with no timer running.
+  // A smoke check: the 1.2 s window against a 3 s poll can also pass on a lucky poll. The real proof that the event, not the poll, links
+  // the task is the follower unit test with the follower not started (follower.test.ts, T12.04).
   await expect.poll(async () => (await taskOf('t-onboarding')).session?.cliSessionId, { timeout: 1200 }).toBe(SESSION)
   const session = (await taskOf('t-onboarding')).session!
   expect(session).toMatchObject({ cliSessionId: SESSION, desktopSessionId: expect.stringMatching(/^local_/) })
