@@ -41,7 +41,7 @@ async function setup(projects: Project[] = [project('p-play'), project('p-other'
   const store = await openStore(memory({ ...emptyStore(), projects, tasks, ...extra }))
   opened.push(store)
   const calls: string[] = []
-  const hooks: ProjectHooks = { onArchive: (id) => calls.push(`archive ${id}`), onDelete: (id) => calls.push(`delete ${id}`) }
+  const hooks: ProjectHooks = { onArchive: (id) => void calls.push(`archive ${id}`), onDelete: (id) => void calls.push(`delete ${id}`) }
   const run = (type: string, payload: unknown, expectations?: unknown) => runCommand(store, { type, payload, expect: expectations }, NOW, hooks)
   const get = (id: string) => store.get().projects.find((p) => p.id === id)
   return { store, run, get, calls }

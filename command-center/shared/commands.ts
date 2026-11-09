@@ -89,6 +89,8 @@ export interface CommandResult {
   fields: StoreFields
   /** The pending delete a delete made, for its Undo toast and `finalize`. */
   pendingDeleteId?: string
+  /** Archive and delete: why a background run of the project could not be stopped, one entry per run. The command itself was kept. */
+  stopFailures?: string[]
 }
 
 /** 409: the records as they are now; empty when the record is gone. */
