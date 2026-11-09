@@ -6,6 +6,7 @@ import { Home } from '../pages/Home.tsx'
 import { Placeholder } from '../pages/Placeholder.tsx'
 import { ProjectBoard } from '../pages/ProjectBoard.tsx'
 import { ProjectContext } from '../pages/ProjectContext.tsx'
+import { Settings } from '../pages/Settings.tsx'
 import { WeeklySync } from '../pages/WeeklySync.tsx'
 import { AppLayout } from './AppLayout.tsx'
 
@@ -24,7 +25,7 @@ export const createAppRouter = () =>
           <Route path="general" element={<GeneralTasks />} />
           <Route path="due" element={<DueDates />} />
           <Route path="notebooks/weekly-sync" element={<WeeklySync />} />
-          <Route path="settings" element={<Placeholder title="Settings" epic="E12" />} />
+          <Route path="settings" element={<Settings />} />
           <Route path="*" element={<Placeholder title="Page not found" note="There is nothing at this address." />} />
         </Route>
         {DesignSystem && (

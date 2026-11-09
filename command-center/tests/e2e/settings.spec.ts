@@ -1,0 +1,107 @@
+import { expect, test } from '@playwright/test'
+import type { BrowserContext, Page } from '@playwright/test'
+import { startFixtureServer } from '../fixture-server.ts'
+
+// The Settings page (T12.01) on the `default` store.
+test.use({ viewport: { width: 1280, height: 900 } })
+let run: Awaited<ReturnType<typeof startFixtureServer>>
+
+test.afterEach(async () => {
+  await run?.stop().catch(() => {})
+})
+
+/** `Notification.permission` as given (headless Chromium reports 'denied' whatever the context granted); asks are counted. */
+async function spyOnNotifications(context: BrowserContext, permission: NotificationPermission) {
+  await context.addInitScript((initial) => {
+    const log = { asked: 0 }
+    ;(window as unknown as { __asked: typeof log }).__asked = log
+    class Spy {
+      static get permission() {
+        return initial
+      }
+      static async requestPermission() {
+        log.asked++
+        return initial
+      }
+    }
+    Object.defineProperty(window, 'Notification', { value: Spy, configurable: true })
+  }, permission)
+}
+const asked = (page: Page) => page.evaluate(() => (window as unknown as { __asked: { asked: number } }).__asked.asked)
+
+test('T12.01 the Settings item opens the page and is active (AC 1)', async ({ page }) => {
+  run = await startFixtureServer('default')
+  await page.goto(`${run.url}/`)
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /^Settings/ }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible()
+  await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /^Settings/ })).toHaveAttribute('aria-current', 'page')
+  for (const name of ['Machine', 'Opening things', 'Claude', 'Claude model', 'Appearance']) await expect(page.getByRole('heading', { level: 2, name, exact: true })).toBeVisible()
+  await expect(page.getByText('Saved on this computer in data/.')).toBeVisible()
+})
+
+test('T12.01 with the CLI missing, the sidebar status line lands on Machine and the row says where it looked (AC 2)', async ({ page }) => {
+  run = await startFixtureServer('default', undefined, { CC_FIXTURE_CLAUDE_BIN: 'C:/nope/nothing/claude.exe' })
+  await page.goto(`${run.url}/`)
+  await page.getByRole('link', { name: 'Claude CLI not found' }).click()
+  await expect(page).toHaveURL(/\/settings#machine$/)
+  const machine = page.getByRole('region', { name: 'Machine' })
+  await expect(machine).toBeFocused()
+  await expect(page.getByRole('alert').filter({ hasText: 'Claude CLI not found.' })).toBeVisible()
+  const row = machine.locator('dt', { hasText: 'Claude CLI' }).first().locator('xpath=..')
+  await expect(row).toContainText('Not found')
+  await expect(row).toContainText('No file at')
+})
+
+test('T12.01 with CC_TERMINAL set, Terminal is disabled and says why (AC 3, negative)', async ({ page }) => {
+  run = await startFixtureServer('default', undefined, { CC_TERMINAL: 'cmd' })
+  await page.goto(`${run.url}/settings`)
+  const terminal = page.getByRole('combobox', { name: 'Terminal' })
+  await expect(terminal).toBeDisabled()
+  await expect(page.getByRole('region', { name: 'Opening things' })).toContainText('Set by CC_TERMINAL')
+  await expect(terminal).toHaveValue('cmd')
+})
+
+test('T12.01 picking Sonnet saves with a Saved caption, no toast, and survives a reload (AC 4)', async ({ page }) => {
+  run = await startFixtureServer('default')
+  await page.goto(`${run.url}/settings`)
+  const card = page.getByRole('region', { name: 'Claude model' })
+  await card.getByRole('combobox', { name: 'Model' }).selectOption('sonnet')
+  await expect(card.getByRole('status')).toHaveText('Saved')
+  await expect(page.getByRole('alert')).toHaveCount(0)
+  expect((await run.state()).settings.assistantModel).toBe('sonnet')
+  await expect(card.getByRole('status')).toHaveText('', { timeout: 5_000 })
+  await page.reload()
+  await expect(page.getByRole('combobox', { name: 'Model' })).toHaveValue('sonnet')
+})
+
+test('T12.01 the theme applies at once and no git, gh, branch or pull request setting appears (AC 5, negative)', async ({ page }) => {
+  run = await startFixtureServer('default')
+  await page.goto(`${run.url}/settings`)
+  await page.getByRole('radio', { name: 'Dark' }).click()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  await expect(page.getByRole('radio', { name: 'Dark' })).toHaveAttribute('aria-checked', 'true')
+  expect(await page.getByRole('main').innerText()).not.toMatch(/\bgit\b|\bgh\b|branch|pull request/i)
+})
+
+test('T12.01 notifications Off: the button asks for the permission; Blocked has no button (AC 6)', async ({ page }) => {
+  run = await startFixtureServer('default')
+  await spyOnNotifications(page.context(), 'default')
+  await page.goto(`${run.url}/settings`)
+  await expect(page.getByText('Off', { exact: true })).toBeVisible()
+  expect(await asked(page)).toBe(0)
+  await page.getByRole('button', { name: 'Turn on notifications' }).click()
+  await expect.poll(() => asked(page)).toBe(1)
+})
+
+test('T12.01 notifications Blocked shows the fix, and On shows once the permission is granted and the window is focused again (AC 6)', async ({ page }) => {
+  run = await startFixtureServer('default')
+  await spyOnNotifications(page.context(), 'denied')
+  await page.goto(`${run.url}/settings`)
+  await expect(page.getByText("Blocked in the browser's site settings. Allow notifications for this site there, then come back.")).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Turn on notifications' })).toHaveCount(0)
+  await page.evaluate(() => {
+    Object.defineProperty(window.Notification, 'permission', { get: () => 'granted', configurable: true })
+    window.dispatchEvent(new Event('focus'))
+  })
+  await expect(page.getByText('On', { exact: true })).toBeVisible()
+})
