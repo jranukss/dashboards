@@ -190,7 +190,7 @@ export async function fetchConversation(taskId: string): Promise<{ messages: Tas
 /** What `POST /api/claude/start`, `/retry` and `/stop` answered: `cut` is set when the prompt was shortened; `reason` is the part of `error` after "Couldn't start Claude: ". Never rejects. */
 export type ClaudeCall = { ok: true; cut: boolean } | { ok: false; error: string; reason?: string }
 
-async function claudeCall(path: 'start' | 'retry' | 'stop', payload: Record<string, string>): Promise<ClaudeCall> {
+async function claudeCall(path: 'start' | 'retry' | 'stop' | 'reply', payload: Record<string, string>): Promise<ClaudeCall> {
   let res: Response
   try {
     res = await fetch(`/api/claude/${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) })
@@ -216,3 +216,22 @@ export const stopRun = (taskId: string): Promise<ClaudeCall> => claudeCall('stop
 
 /** `POST /api/claude/retry`: opens the link again for a launch that is still pending. */
 export const retryInClaude = (taskId: string): Promise<ClaudeCall> => claudeCall('retry', { taskId })
+
+/** `POST /api/claude/reply`: resumes a background session with Juan's answer and moves the task to In progress. `reason` is the part of `error` after "Couldn't send your reply: ". */
+export const replyToClaude = (taskId: string, text: string): Promise<ClaudeCall> => claudeCall('reply', { taskId, text })
+
+/** What `POST /api/open` answered for a task's session: `fellBack` is set when the app could not be opened and a terminal was. Never rejects. */
+export type OpenCall = { ok: true; fellBack?: 'terminal' } | { ok: false; error: string }
+
+/** `POST /api/open {target, taskId}`: shows a session in the Claude desktop app, imports a copy of it there, or resumes it in a terminal. */
+export async function openSession(taskId: string, target: 'conversation' | 'copy' | 'terminal'): Promise<OpenCall> {
+  let res: Response
+  try {
+    res = await fetch('/api/open', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ target, taskId }) })
+  } catch {
+    return { ok: false, error: "Command Center's server isn't reachable." }
+  }
+  const body = await res.json().catch(() => undefined)
+  if (res.ok) return { ok: true, ...(body?.fellBack === 'terminal' && { fellBack: 'terminal' as const }) }
+  return { ok: false, error: String(body?.error ?? `The server answered ${res.status}.`) }
+}

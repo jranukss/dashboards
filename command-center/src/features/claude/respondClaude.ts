@@ -1,0 +1,37 @@
+/**
+ * Respond, Open in Claude and the reply box (flows/answer-claude.md, R-CL-30 to R-CL-32, CR-001, CR-003). A desktop conversation
+ * is shown in the desktop app, whatever Settings says; a background run is opened as a copy there, or in a terminal when
+ * Settings says so, and the server falls back to a terminal when the app does not answer.
+ */
+import { openSession, replyToClaude } from '../../data/api.ts'
+import type { Task } from '../../../shared/model.ts'
+import { toast } from '../toasts/useToast.ts'
+
+export const REPLY_SENT_TOAST = 'Reply sent. Claude is working again.'
+export const FELL_BACK_TOAST = "Opened in a terminal because Claude desktop didn't respond"
+
+/** What the Open in Claude button of this task says (CR-003). */
+export function openLabel(task: Task, openIn: 'desktop' | 'terminal'): string {
+  if (task.session?.kind === 'desktop') return 'Open in Claude'
+  return openIn === 'terminal' ? 'Open in a terminal' : 'Open a copy in Claude'
+}
+
+/** Opens the task's session where its kind and Settings say. A failure is a warning toast. */
+export async function openInClaude(task: Task, openIn: 'desktop' | 'terminal'): Promise<boolean> {
+  const target = task.session?.kind === 'desktop' ? 'conversation' : openIn === 'terminal' ? 'terminal' : 'copy'
+  const result = await openSession(task.id, target)
+  if (!result.ok) toast({ tone: 'warning', text: result.error })
+  else if (result.fellBack) toast({ tone: 'info', text: FELL_BACK_TOAST })
+  return result.ok
+}
+
+/** Sends Juan's answer to a background session. Resolves to why it failed, as the toast says it, or undefined when it was sent. */
+export async function sendReply(taskId: string, text: string): Promise<string | undefined> {
+  const result = await replyToClaude(taskId, text)
+  if (result.ok) {
+    toast({ tone: 'success', text: REPLY_SENT_TOAST })
+    return undefined
+  }
+  toast({ tone: 'warning', text: result.error })
+  return result.error
+}
