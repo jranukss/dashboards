@@ -66,7 +66,7 @@ describe('Start in Claude routes (T07.04)', () => {
     const before = logged().length
     expect((await post('start', {})).status).toBe(400)
     expect((await post('start', { taskId: 't-login-copy' })).status).toBe(400)
-    expect((await post('start', { taskId: 't-login-copy', mode: 'background' })).status).toBe(400)
+    expect((await post('start', { taskId: 't-login-copy', mode: 'terminal' })).status).toBe(400)
     expect((await post('start', { taskId: 't-login-copy', mode: 'desktop', prompt: 5 })).status).toBe(400)
     expect((await post('start', { taskId: 't-nope', mode: 'desktop' })).status).toBe(404)
     expect((await post('start', { taskId: 't-done-today', mode: 'desktop' })).status).toBe(409)
@@ -81,5 +81,27 @@ describe('Start in Claude routes (T07.04)', () => {
     expect((await post('start', { taskId: 't-login-copy', mode: 'desktop' }, 'http://evil.example')).status).toBe(403)
     expect(logged()).toHaveLength(before)
     expect((await taskOf('t-login-copy')).status).toBe('pending')
+  })
+})
+
+describe('background runs and Stop (T07.05)', () => {
+  it('starts a background run, answers {cut: false}, then Stop moves the task to Waiting; a second Stop is a 409', async () => {
+    const started = await post('start', { taskId: 't-long-title', mode: 'background', prompt: 'Look around #scenario:slow' })
+    expect(started.status).toBe(200)
+    expect(await started.json()).toEqual({ cut: false })
+    expect(await taskOf('t-long-title')).toMatchObject({ status: 'progress', session: { kind: 'background', permissionMode: 'acceptEdits', pid: expect.any(Number) } })
+
+    const stopped = await post('stop', { taskId: 't-long-title' })
+    expect(stopped.status).toBe(200)
+    expect(await taskOf('t-long-title')).toMatchObject({ status: 'waiting', session: { stopped: { by: 'you' } } })
+    expect((await post('stop', { taskId: 't-long-title' })).status).toBe(409)
+  })
+
+  it('refuses a stop without a task, for an unknown task, and from another origin (negative)', async () => {
+    expect((await post('stop', {})).status).toBe(400)
+    expect((await post('stop', { taskId: 't-nope' })).status).toBe(404)
+    expect((await post('stop', { taskId: 't-login-copy' }, 'http://evil.example')).status).toBe(403)
+    expect((await post('start', { taskId: 't-login-copy', mode: 'background' }, 'http://evil.example')).status).toBe(403)
+    expect((await taskOf('t-login-copy')).session).toBeUndefined()
   })
 })

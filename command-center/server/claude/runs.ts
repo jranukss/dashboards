@@ -1,0 +1,244 @@
+/**
+ * Background runs (R-CL-3b, R-CL-10, R-CL-34, R-CL-40; architecture §5.3): `claude -p` in the project's folder with the
+ * prompt on stdin, linked to its task by the session id it was given. The pid is stored on the task, so a restarted server
+ * adopts a run that is still alive. Stop ends the whole process tree and leaves the task in Waiting; the status of a
+ * running task keeps coming from the transcript (the follower), never from here.
+ */
+import { randomUUID } from 'node:crypto'
+import type { ChildProcess } from 'node:child_process'
+import type { Store as StoreData, Task } from '../../shared/model.ts'
+import { topOf } from '../../shared/order.ts'
+import { STATUS_LABEL } from '../../shared/status.ts'
+import { resolveFolder } from '../host/folders.ts'
+import { claudeBin } from '../host/locate.ts'
+import { hostEnv } from '../host/paths.ts'
+import type { HostEnv } from '../host/paths.ts'
+import { isAlive, killTree, spawnChild } from '../host/processes.ts'
+import type { ProjectHooks } from '../store/commands/index.ts'
+import type { Store } from '../store/store.ts'
+import { MISSING_REASON, NOT_HERE, refused, startable } from './start.ts'
+import type { Refusal } from './start.ts'
+import { NEEDS_INPUT } from './status.ts'
+
+/** What the CLI is told to do when it needs Juan: end the turn with the marker, which makes the task Waiting (R-CL-23). */
+export const RUN_SYSTEM_PROMPT = `You are running unattended from a task dashboard; nobody sees your output until your turn ends. If you need a decision or information from the user before you can continue, ask it in your final message and end that message with a line containing exactly ${NEEDS_INPUT}. Do not use that marker otherwise.`
+export const NO_CLI = "the Claude CLI wasn't found. See Settings → Machine."
+export const NOT_RUNNING = 'Claude is not running on this task.'
+/** How often a run adopted after a restart is checked for being gone (it is not our child, so no exit event comes). */
+export const ADOPTED_POLL_MS = 3000
+/** How long Stop waits for the killed process to be reported gone before it records the stop anyway. */
+const EXIT_WAIT_MS = 3000
+
+export type StoppedBy = 'you' | 'archive' | 'delete'
+export type StopResult = { ok: true } | Refusal
+
+const STOPPED_TEXT: Record<StoppedBy, string> = {
+  you: 'Stopped by you',
+  archive: 'Stopped when the project was archived',
+  delete: 'Stopped when the project was deleted',
+}
+
+export interface Runs {
+  /** Starts `claude -p` for a task with no conversation and links the task to its session id. */
+  start(taskId: string, prompt?: unknown): Promise<{ ok: true } | Refusal>
+  /** Ends the run's process tree and moves the task to Waiting (R-CL-34). */
+  stop(taskId: string, options?: { by?: StoppedBy }): Promise<StopResult>
+  /** Picks up the runs the task records say are still alive, and forgets the pids of those that are not. */
+  adopt(): void
+  /** Stops watching adopted runs; the processes keep running. */
+  close(): void
+}
+
+export interface RunsOptions {
+  store: Store
+  host?: HostEnv
+  /** The environment `claude` gets (the host's `process.env` by default). */
+  env?: NodeJS.ProcessEnv
+  now?: () => number
+  pollMs?: number
+  /** Problems worth a line in the server log. Never given a prompt or a transcript. */
+  log?: (message: string) => void
+}
+
+/** A run being tracked: our own child, or only the pid of one a previous server started. */
+interface Live {
+  pid: number
+  child?: ChildProcess
+  exited: Promise<void>
+}
+
+/** The background runs that are alive according to the records: in `tasks`, or in a pending project delete. */
+function liveRuns(data: Readonly<StoreData>, projectId: string): Task[] {
+  const tasks = [...data.tasks, ...data.pendingDeletes.flatMap((d) => (d.kind === 'project' ? (d.tasks ?? []) : []))]
+  return tasks.filter((t) => t.projectId === projectId && t.session?.kind === 'background' && t.session.pid !== undefined && !t.session.stopped)
+}
+
+/**
+ * What archiving or deleting a project does to its runs (2026-11-02 ruling): `stop` is called once for each live background run,
+ * after the command's change was kept. A stop that fails is logged and never reaches the command.
+ */
+export function projectHooks(store: Store, stop: Runs['stop'], log: (message: string) => void = console.warn): ProjectHooks {
+  const stopAll = (projectId: string, by: StoppedBy) => {
+    for (const task of liveRuns(store.get(), projectId)) {
+      try {
+        void Promise.resolve(stop(task.id, { by })).then(
+          (result) => result.ok || log(`Could not stop the run of task ${task.id}: ${result.error}`),
+          (e: Error) => log(`Could not stop the run of task ${task.id}: ${e.message}`),
+        )
+      } catch (e) {
+        log(`Could not stop the run of task ${task.id}: ${(e as Error).message}`)
+      }
+    }
+  }
+  return { onArchive: (projectId) => stopAll(projectId, 'archive'), onDelete: (projectId) => stopAll(projectId, 'delete') }
+}
+
+export function createRuns({ store, host = hostEnv(), env = process.env, now = Date.now, pollMs = ADOPTED_POLL_MS, log = console.warn }: RunsOptions): Runs {
+  const live = new Map<string, Live>()
+  /** Tasks being started now: a second press while the process is starting must not start a second one. */
+  const starting = new Set<string>()
+  let timer: NodeJS.Timeout | undefined
+
+  /** The task wherever it is held: a pending project delete keeps its tasks out of `tasks` until Undo. */
+  const findTask = (draft: StoreData, taskId: string): Task | undefined =>
+    draft.tasks.find((t) => t.id === taskId) ?? draft.pendingDeletes.flatMap((d) => (d.kind === 'project' ? (d.tasks ?? []) : [])).find((t) => t.id === taskId)
+
+  /** The task no longer has this pid: its process is gone. The status stays with the follower. */
+  function forget(taskId: string, pid: number) {
+    store.apply((draft) => {
+      const session = findTask(draft, taskId)?.session
+      if (session?.pid !== pid) return false
+      delete session.pid
+      return true
+    })
+  }
+
+  /** A run we track is over without Stop. */
+  function ended(taskId: string, pid: number) {
+    if (live.get(taskId)?.pid !== pid) return
+    live.delete(taskId)
+    forget(taskId, pid)
+    if (!live.size) clearInterval(timer)
+  }
+
+  function watchAdopted() {
+    timer ??= setInterval(() => {
+      for (const [taskId, run] of live) if (!run.child && !isAlive(run.pid)) ended(taskId, run.pid)
+    }, pollMs)
+    timer.unref()
+  }
+
+  async function begin(taskId: string, prompt: unknown): Promise<{ ok: true } | Refusal> {
+    const ready = startable(store, taskId, prompt)
+    if (!ready.ok) return ready
+    const { project } = ready
+    const folder = await resolveFolder(project.folder)
+    if (!folder.ok) return refused(MISSING_REASON[folder.reason](project.name))
+    const bin = claudeBin(host)
+    if (!bin.found) return refused(NO_CLI)
+
+    const sessionId = randomUUID()
+    const permissionMode = project.allowCommands ? 'auto' : 'acceptEdits'
+    const args = ['-p', '--output-format', 'json', '--session-id', sessionId, '--permission-mode', permissionMode, '--append-system-prompt', RUN_SYSTEM_PROMPT]
+    const child = spawnChild(bin.path, args, { cwd: folder.path, stdin: ready.prompt, env })
+    const spawned = await new Promise<{ ok: true; pid: number } | { ok: false; code: string }>((resolve) => {
+      child.once('spawn', () => resolve({ ok: true, pid: child.pid! }))
+      child.once('error', (e: NodeJS.ErrnoException) => resolve({ ok: false, code: e.code ?? e.message }))
+    })
+    if (!spawned.ok) return refused(`Claude didn't start (${spawned.code})`)
+    const { pid } = spawned
+    child.stdout?.resume()
+    child.stderr?.resume()
+    const exited = new Promise<void>((resolve) =>
+      child.once('close', (code) => {
+        if (live.get(taskId)?.pid === pid && code) log(`The run of task ${taskId} ended with exit code ${code}`)
+        ended(taskId, pid)
+        resolve()
+      }),
+    )
+    live.set(taskId, { pid, child, exited })
+
+    const at = now()
+    const saved = store.apply((draft) => {
+      const current = draft.tasks.find((t) => t.id === taskId)
+      if (!current || current.session || current.chat) return false
+      current.order = topOf(draft.tasks.filter((t) => t.projectId === current.projectId && t.status === 'progress' && t !== current).map((t) => t.order))
+      if (current.status !== 'progress') {
+        current.status = 'progress'
+        current.history.push({ at, status: 'progress', text: `Moved to ${STATUS_LABEL.progress}` })
+      }
+      delete current.doneAt
+      current.session = { kind: 'background', folder: folder.path, prompt: ready.prompt, startedAt: at, cliSessionId: sessionId, permissionMode, pid }
+      current.updatedAt = at
+      return true
+    })
+    if (!saved) {
+      live.delete(taskId)
+      await killTree(pid, host)
+      return NOT_HERE
+    }
+    return { ok: true }
+  }
+
+  return {
+    async start(taskId, prompt) {
+      if (starting.has(taskId)) return { ok: false, status: 409, error: 'Claude is already being started for this task.' }
+      starting.add(taskId)
+      try {
+        return await begin(taskId, prompt)
+      } finally {
+        starting.delete(taskId)
+      }
+    },
+
+    async stop(taskId, { by = 'you' } = {}) {
+      const task = findTask(store.get(), taskId)
+      if (!task) return NOT_HERE
+      const { session } = task
+      const pid = live.get(taskId)?.pid ?? session?.pid
+      if (session?.kind !== 'background' || pid === undefined || session.stopped) return { ok: false, status: 409, error: NOT_RUNNING }
+      const run = live.get(taskId)
+      live.delete(taskId)
+      const killed = await killTree(pid, host)
+      if (!killed && isAlive(pid)) {
+        if (run) live.set(taskId, run)
+        return { ok: false, status: 500, error: "Couldn't stop Claude: the process wouldn't end." }
+      }
+      await Promise.race([run?.exited, new Promise((resolve) => setTimeout(resolve, EXIT_WAIT_MS).unref())])
+      const at = now()
+      store.apply((draft) => {
+        const task = findTask(draft, taskId)
+        if (!task?.session || task.session.pid !== pid) return false
+        const inPending = !draft.tasks.includes(task)
+        if (task.status !== 'waiting') {
+          if (!inPending) task.order = topOf(draft.tasks.filter((t) => t.projectId === task.projectId && t.status === 'waiting' && t !== task).map((t) => t.order))
+          task.status = 'waiting'
+        }
+        task.history.push({ at, status: 'waiting', text: STOPPED_TEXT[by] })
+        delete task.doneAt
+        delete task.session.pid
+        delete task.session.manualMoveAt
+        task.session.stopped = { by, at }
+        task.updatedAt = at
+        return true
+      })
+      return { ok: true }
+    },
+
+    adopt() {
+      const data = store.get()
+      const recorded = data.tasks.filter((t) => t.session?.kind === 'background' && t.session.pid !== undefined && !t.session.stopped)
+      for (const task of recorded) {
+        const pid = task.session!.pid!
+        if (isAlive(pid)) live.set(task.id, { pid, exited: new Promise(() => undefined) })
+        else forget(task.id, pid)
+      }
+      if (live.size) watchAdopted()
+    },
+
+    close() {
+      clearInterval(timer)
+      timer = undefined
+    },
+  }
+}

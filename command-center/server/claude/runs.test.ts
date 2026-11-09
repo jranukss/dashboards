@@ -1,0 +1,280 @@
+import { spawn } from 'node:child_process'
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import path from 'node:path'
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { Project, Store as StoreData, Task } from '../../shared/model.ts'
+import { STUB_CLAUDE, tempFolder } from '../../tests/fixtures/sandbox.ts'
+import { hostEnv } from '../host/paths.ts'
+import { isAlive } from '../host/processes.ts'
+import type { StoreBackend } from '../store/backend.ts'
+import { runCommand } from '../store/commands/index.ts'
+import { emptyStore, openStore } from '../store/store.ts'
+import type { Store } from '../store/store.ts'
+import { createRuns, NO_CLI, NOT_RUNNING, projectHooks, RUN_SYSTEM_PROMPT } from './runs.ts'
+import type { Runs } from './runs.ts'
+
+const root = tempFolder('cc-runs-')
+afterAll(() => rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }))
+
+const NOW = 1_760_000_000_000
+const folder = path.join(root, 'Playground')
+const home = path.join(root, 'claude-home')
+const argsLog = path.join(root, 'args.log')
+mkdirSync(folder, { recursive: true })
+mkdirSync(home, { recursive: true })
+
+const memory = (data: StoreData): StoreBackend => ({ load: async () => structuredClone(data), save: async () => undefined, watch: () => () => undefined })
+const project = (over: Partial<Project> = {}): Project => ({ id: 'p-play', name: 'Playground', color: 'cobalt', folder, createdAt: 1, rev: 1, ...over })
+const task = (id: string, over: Partial<Task> = {}): Task => ({ id, projectId: 'p-play', title: id, details: '', status: 'pending', priority: 'none', order: 1024, createdAt: 1, updatedAt: 1, history: [{ at: 1, status: 'pending', text: 'Created' }], rev: 1, ...over })
+const running = (id: string, pid: number, over: Partial<Task> = {}): Task =>
+  task(id, { status: 'progress', session: { kind: 'background', folder, prompt: id, startedAt: 1, cliSessionId: `sid-${id}`, permissionMode: 'acceptEdits', pid }, ...over })
+
+const opened: Store[] = []
+const made: Runs[] = []
+const strays: number[] = []
+afterEach(async () => {
+  made.splice(0).forEach((r) => r.close())
+  for (const pid of strays.splice(0)) {
+    try {
+      process.kill(pid)
+    } catch {
+      // Already gone: the test ended it.
+    }
+  }
+  await Promise.all(opened.splice(0).map((s) => s.close()))
+})
+beforeEach(() => writeFileSync(argsLog, ''))
+
+async function setup(tasks: Task[], projects: Project[] = [project()], env: Record<string, string> = {}) {
+  const store = await openStore(memory({ ...emptyStore(), projects, tasks }))
+  opened.push(store)
+  const log = vi.fn()
+  const host = hostEnv({ CC_CLAUDE_BIN: STUB_CLAUDE, ...env })
+  const runs = createRuns({ store, host, env: { ...process.env, CC_CLAUDE_HOME: home, CC_CLAUDE_ARGS_LOG: argsLog }, now: () => NOW, pollMs: 50, log })
+  made.push(runs)
+  const get = (id: string) => store.get().tasks.find((t) => t.id === id)!
+  const calls = () =>
+    readFileSync(argsLog, 'utf8')
+      .split('\n')
+      .filter(Boolean)
+      .map((l) => JSON.parse(l) as { args: string[]; cwd: string })
+  return { store, runs, get, calls, log, host }
+}
+
+async function until(check: () => boolean, ms = 8000) {
+  const end = Date.now() + ms
+  while (!check()) {
+    if (Date.now() > end) throw new Error('timed out waiting')
+    await new Promise((r) => setTimeout(r, 25))
+  }
+}
+
+const flag = (args: string[], name: string) => args[args.indexOf(name) + 1]
+
+describe('start (background)', () => {
+  it('AC 2: runs claude -p in the folder with acceptEdits, the NEEDS INPUT rule and a session id, and links the task at once', async () => {
+    const { runs, get, calls } = await setup([task('t-a', { title: 'Fix it', details: 'Now' })])
+    expect(await runs.start('t-a', 'Fix it\n\nNow #scenario:slow')).toEqual({ ok: true })
+    const session = get('t-a').session!
+    expect(session).toMatchObject({ kind: 'background', folder, startedAt: NOW, permissionMode: 'acceptEdits', cliSessionId: expect.stringMatching(/^[0-9a-f-]{36}$/), pid: expect.any(Number) })
+    expect(get('t-a')).toMatchObject({ status: 'progress', history: [expect.anything(), { text: 'Moved to In progress' }] })
+    await until(() => calls().length === 1)
+    const [call] = calls()
+    expect(call!.args.slice(0, 3)).toEqual(['-p', '--output-format', 'json'])
+    expect(flag(call!.args, '--session-id')).toBe(session.cliSessionId)
+    expect(flag(call!.args, '--permission-mode')).toBe('acceptEdits')
+    expect(flag(call!.args, '--append-system-prompt')).toBe(RUN_SYSTEM_PROMPT)
+    expect(call!.cwd).toBe(folder)
+    await runs.stop('t-a')
+  })
+
+  it('AC 3: a project that allows commands runs with auto', async () => {
+    const { runs, get, calls } = await setup([task('t-a')], [project({ allowCommands: true })])
+    await runs.start('t-a', 'x #scenario:slow')
+    expect(get('t-a').session!.permissionMode).toBe('auto')
+    await until(() => calls().length === 1)
+    expect(flag(calls()[0]!.args, '--permission-mode')).toBe('auto')
+    await runs.stop('t-a')
+  })
+
+  it('uses the title and details when no prompt is given, and puts the prompt on stdin, not in the arguments', async () => {
+    const { runs, get, calls } = await setup([task('t-a', { title: 'Fix it', details: 'Now' })])
+    await runs.start('t-a')
+    expect(get('t-a').session!.prompt).toBe('Fix it\n\nNow')
+    await until(() => calls().length === 1)
+    expect(calls()[0]!.args).not.toContain('Fix it\n\nNow')
+  })
+
+  it('AC 6: with no Claude CLI it refuses with the Settings → Machine reason and starts nothing (negative)', async () => {
+    const { runs, get, calls } = await setup([task('t-a')], [project()], { CC_CLAUDE_BIN: path.join(root, 'nowhere', 'claude') })
+    const result = await runs.start('t-a', 'x')
+    expect(result).toMatchObject({ ok: false, status: 422, error: `Couldn't start Claude: ${NO_CLI}`, reason: NO_CLI })
+    expect(NO_CLI).toBe("the Claude CLI wasn't found. See Settings → Machine.")
+    expect(get('t-a').status).toBe('pending')
+    expect(get('t-a').session).toBeUndefined()
+    expect(calls()).toEqual([])
+  })
+
+  it('refuses a task that has a conversation, is done, or belongs to an archived project, and a folder that is gone (negative)', async () => {
+    const { runs, get } = await setup([task('t-had', { session: { kind: 'desktop', folder, prompt: 'p', startedAt: 1 } }), task('t-done', { status: 'done' }), task('t-gone')], [project()])
+    expect(await runs.start('t-had', 'x')).toMatchObject({ ok: false, status: 409 })
+    expect(await runs.start('t-done', 'x')).toMatchObject({ ok: false, status: 409 })
+    expect(await runs.start('nope', 'x')).toMatchObject({ ok: false, status: 404 })
+    expect(await runs.start('t-gone', '   ')).toMatchObject({ ok: false, status: 400 })
+    expect(get('t-gone').session).toBeUndefined()
+    const archived = await setup([task('t-a')], [project({ closedAt: 5 })])
+    expect(await archived.runs.start('t-a', 'x')).toMatchObject({ ok: false, status: 409 })
+    const missing = await setup([task('t-a')], [project({ folder: path.join(root, 'gone') })])
+    expect(await missing.runs.start('t-a', 'x')).toMatchObject({ ok: false, status: 422, error: expect.stringContaining("Playground's folder isn't on this machine any more") })
+  })
+
+  it('a second start while the first is still starting is refused (negative)', async () => {
+    const { runs, calls } = await setup([task('t-a')])
+    const [first, second] = await Promise.all([runs.start('t-a', 'x #scenario:slow'), runs.start('t-a', 'x #scenario:slow')])
+    expect([first.ok, second.ok].sort()).toEqual([false, true])
+    await until(() => calls().length >= 1)
+    expect(calls()).toHaveLength(1)
+    await runs.stop('t-a')
+  })
+
+  it('a run that ends on its own forgets its pid and leaves the status to the follower', async () => {
+    const { runs, get } = await setup([task('t-a')])
+    await runs.start('t-a', 'x #scenario:finish')
+    await until(() => get('t-a').session!.pid === undefined)
+    expect(get('t-a')).toMatchObject({ status: 'progress', session: { cliSessionId: expect.any(String) } })
+    expect(get('t-a').session!.stopped).toBeUndefined()
+  })
+
+  it('a run that fails is logged with its exit code, never its output', async () => {
+    const { runs, get, log } = await setup([task('t-a')])
+    await runs.start('t-a', 'secret words #scenario:error')
+    await until(() => get('t-a').session!.pid === undefined)
+    expect(log).toHaveBeenCalledWith(expect.stringMatching(/ended with exit code 1$/))
+    expect(JSON.stringify(log.mock.calls)).not.toContain('secret')
+  })
+})
+
+describe('stop', () => {
+  it('AC 4: ends the process, moves the task to the top of Waiting with "Stopped by you", and a second Stop is refused', async () => {
+    const { runs, get } = await setup([task('t-a'), task('t-w', { status: 'waiting', order: 500 })])
+    await runs.start('t-a', 'x #scenario:slow')
+    const { pid } = get('t-a').session!
+    expect(isAlive(pid!)).toBe(true)
+    expect(await runs.stop('t-a')).toEqual({ ok: true })
+    expect(isAlive(pid!)).toBe(false)
+    const stopped = get('t-a')
+    expect(stopped).toMatchObject({ status: 'waiting', order: 500 - 1024, history: expect.arrayContaining([{ at: NOW, status: 'waiting', text: 'Stopped by you' }]) })
+    expect(stopped.session).toMatchObject({ stopped: { by: 'you', at: NOW }, cliSessionId: expect.any(String) })
+    expect(stopped.session!.pid).toBeUndefined()
+    expect(await runs.stop('t-a')).toMatchObject({ ok: false, status: 409, error: NOT_RUNNING })
+  })
+
+  it('refuses a task with no run, a desktop conversation, an unknown task and a run that already finished (negative)', async () => {
+    const { runs } = await setup([task('t-none'), task('t-desktop', { session: { kind: 'desktop', folder, prompt: 'p', startedAt: 1, cliSessionId: 'x' } }), running('t-done', 0)])
+    expect(await runs.stop('t-none')).toMatchObject({ ok: false, status: 409 })
+    expect(await runs.stop('t-desktop')).toMatchObject({ ok: false, status: 409 })
+    expect(await runs.stop('nope')).toMatchObject({ ok: false, status: 404 })
+  })
+})
+
+describe('adopt', () => {
+  /** A process that outlives the test's Runs, as the run of a server that restarted. */
+  function stray(): number {
+    const child = spawn(process.execPath, ['-e', 'setInterval(() => {}, 60000)'], { stdio: 'ignore', windowsHide: true })
+    child.unref()
+    strays.push(child.pid!)
+    return child.pid!
+  }
+
+  it('AC 5: re-adopts a pid that is alive after a restart, and Stop still ends it', async () => {
+    const pid = stray()
+    const { runs, get } = await setup([running('t-a', pid)])
+    runs.adopt()
+    expect(get('t-a').session!.pid).toBe(pid)
+    expect(await runs.stop('t-a')).toEqual({ ok: true })
+    expect(isAlive(pid)).toBe(false)
+    expect(get('t-a')).toMatchObject({ status: 'waiting', session: { stopped: { by: 'you' } } })
+  })
+
+  it('forgets a pid that is gone, at once, and one that dies later, within a poll', async () => {
+    const pid = stray()
+    const { runs, get } = await setup([running('t-dead', 2 ** 22 - 3), running('t-later', pid)])
+    runs.adopt()
+    expect(get('t-dead').session!.pid).toBeUndefined()
+    expect(get('t-later').session!.pid).toBe(pid)
+    process.kill(pid)
+    await until(() => get('t-later').session!.pid === undefined)
+    expect(get('t-later').session!.stopped).toBeUndefined()
+  })
+
+  it('leaves a stopped run and a desktop conversation alone', async () => {
+    const pid = stray()
+    const stopped = running('t-stopped', pid)
+    stopped.session!.stopped = { by: 'you', at: 2 }
+    const { runs, get } = await setup([stopped, task('t-desktop', { session: { kind: 'desktop', folder, prompt: 'p', startedAt: 1 } })])
+    runs.adopt()
+    expect(get('t-stopped').session!.pid).toBe(pid)
+    expect(await runs.stop('t-stopped')).toMatchObject({ ok: false, status: 409 })
+  })
+})
+
+describe('archiving and deleting stop runs (AC 8)', () => {
+  const tasks = () => [running('t-a', 111), running('t-b', 222), task('t-desktop', { status: 'progress', session: { kind: 'desktop', folder, prompt: 'p', startedAt: 1, cliSessionId: 'c' } }), task('t-idle'), running('t-ended', 0, { session: { kind: 'background', folder, prompt: 'p', startedAt: 1, cliSessionId: 'e' } }), running('t-other', 333, { projectId: 'p-other' })]
+  const projects = [project(), project({ id: 'p-other', name: 'Other' })]
+
+  async function commands(stop: Runs['stop']) {
+    const store = await openStore(memory({ ...emptyStore(), projects, tasks: tasks() }))
+    opened.push(store)
+    const log = vi.fn()
+    return { store, log, hooks: projectHooks(store, stop, log) }
+  }
+
+  it('project.archive calls stop once for each live background run of the project, never for desktop sessions', async () => {
+    const stop = vi.fn(async () => ({ ok: true as const }))
+    const { store, hooks } = await commands(stop)
+    const outcome = runCommand(store, { type: 'project.archive', payload: { id: 'p-play' }, expect: { rev: 1 } }, NOW, hooks)
+    expect(outcome.status).toBe(200)
+    expect(stop.mock.calls).toEqual([
+      ['t-a', { by: 'archive' }],
+      ['t-b', { by: 'archive' }],
+    ])
+  })
+
+  it('project.delete does the same with the tasks the delete took out of the board', async () => {
+    const stop = vi.fn(async () => ({ ok: true as const }))
+    const { store, hooks } = await commands(stop)
+    const outcome = runCommand(store, { type: 'project.delete', payload: { id: 'p-play' }, expect: { rev: 1 } }, NOW, hooks)
+    expect(outcome.status).toBe(200)
+    expect(store.get().tasks.some((t) => t.id === 't-a')).toBe(false)
+    expect(stop.mock.calls).toEqual([
+      ['t-a', { by: 'delete' }],
+      ['t-b', { by: 'delete' }],
+    ])
+  })
+
+  it.each(['project.archive', 'project.delete'])('%s still commits when stop throws, rejects or fails, and logs it (negative)', async (type) => {
+    const stop = vi
+      .fn()
+      .mockImplementationOnce(() => {
+        throw new Error('boom')
+      })
+      .mockRejectedValueOnce(new Error('nope'))
+    const { store, hooks, log } = await commands(stop)
+    const outcome = runCommand(store, { type, payload: { id: 'p-play' }, expect: { rev: 1 } }, NOW, hooks)
+    expect(outcome.status).toBe(200)
+    expect(store.get().projects.some((p) => p.id === 'p-play' && p.closedAt !== undefined) || !store.get().projects.some((p) => p.id === 'p-play')).toBe(true)
+    await until(() => log.mock.calls.length === 2)
+    expect(log.mock.calls.map(([m]) => m)).toEqual([expect.stringContaining('t-a: boom'), expect.stringContaining('t-b: nope')])
+  })
+
+  it('kills the real process of a project that is deleted, and the pending delete keeps the task as stopped', async () => {
+    const { store, runs, get } = await setup([task('t-a')])
+    await runs.start('t-a', 'x #scenario:slow')
+    const { pid } = get('t-a').session!
+    const hooks = projectHooks(store, runs.stop, () => undefined)
+    runCommand(store, { type: 'project.delete', payload: { id: 'p-play' }, expect: { rev: 1 } }, NOW, hooks)
+    await until(() => !isAlive(pid!))
+    await until(() => store.get().pendingDeletes[0]!.tasks![0]!.session!.stopped !== undefined)
+    expect(store.get().pendingDeletes[0]!.tasks![0]).toMatchObject({ status: 'waiting', session: { stopped: { by: 'delete' } } })
+  })
+})

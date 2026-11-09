@@ -28,8 +28,9 @@
  * - POST /api/conversations/:taskId/send  a message in a general task's conversation; 202, the reply comes as `replied` (server/routes/conversations.ts, T08.01)
  * - GET  /api/conversations/:taskId  the conversation rebuilt from its transcript, `{messages, transcriptMissing}`
  * - POST /api/conversations/:taskId/open  continue it in a terminal or open a copy in the Claude desktop app (T08.02)
- * - POST /api/claude/start  open a task in the Claude desktop app, `{taskId, mode: 'desktop', prompt?}` → `{cut}` (server/routes/claude.ts, T07.04)
+ * - POST /api/claude/start  open a task in the Claude desktop app, or run it in the background, `{taskId, mode: 'desktop' | 'background', prompt?}` → `{cut}` (server/routes/claude.ts, T07.04, T07.05)
  * - POST /api/claude/retry  open the link again for a launch still pending, `{taskId}`
+ * - POST /api/claude/stop   end a background run; the task goes to Waiting, `{taskId}` (T07.05)
  * - POST /api/notebook/send       a message to the Weekly sync Assistant; 202, the notes and the reply arrive as store changes (server/routes/notebook.ts, T10.02)
  * - POST /api/notebook/undo-filed  take a filed note back out, `{entryId}`
  *
@@ -50,6 +51,8 @@ import { createFollower } from './claude/follower.ts'
 import { hookRoute, hookToken } from './claude/hooks/endpoint.ts'
 import { createHookFeed } from './claude/hooks/events.ts'
 import { startHooks } from './claude/hooks/start.ts'
+import { createRuns, projectHooks } from './claude/runs.ts'
+import type { Runs } from './claude/runs.ts'
 import { createStarter } from './claude/start.ts'
 import type { Starter } from './claude/start.ts'
 import type { Follower } from './claude/follower.ts'
@@ -73,7 +76,7 @@ import { notebookRoutes } from './routes/notebook.ts'
 import { folderRoutes } from './routes/folders.ts'
 import { openProjectFolder, projectRoutes } from './routes/projects.ts'
 import { fileBackend } from './store/backend.ts'
-import { NO_HOOKS, resolveFolders, runCommand } from './store/commands/index.ts'
+import { resolveFolders, runCommand } from './store/commands/index.ts'
 import { finalizeAllPending } from './store/pending.ts'
 import { openStore } from './store/store.ts'
 import type { Store } from './store/store.ts'
@@ -602,6 +605,14 @@ export function createApp(config: AppConfig): App {
   assisting.catch(() => {}) // `opened` reported why; the routes answer 500 from it
   const starting: Promise<Starter> = opened.then((store) => createStarter({ store, host }))
   starting.catch(() => {}) // `opened` reported why; the routes answer 500 from it
+  // Background runs (T07.05): the ones a previous server started and that are still alive are picked up here.
+  const running: Promise<{ runs: Runs; hooks: ReturnType<typeof projectHooks> }> = opened.then((store) => {
+    const log = (message: string) => void logServer(dataDir, 'runs', message)
+    const runs = createRuns({ store, host, env: config.env, log })
+    runs.adopt()
+    return { runs, hooks: projectHooks(store, runs.stop, log) }
+  })
+  running.catch(() => {}) // `opened` reported why; the routes answer 500 from it
   const machine = createMachine(dataDir, host, () => current?.get().meta.hooks)
   if (config.hooks) {
     const log = (message: string) => void logServer(dataDir, 'hooks', message)
@@ -634,7 +645,7 @@ export function createApp(config: AppConfig): App {
         // A delete belongs to the tab that made it, if that tab's event stream is still open.
         const conn = req.headers['x-cc-conn']
         const connId = typeof conn === 'string' && (await sse()).has(conn) ? conn : undefined
-        const { status, body: answer } = 'status' in resolved ? resolved : runCommand(await opened, resolved.body, Date.now(), NO_HOOKS, connId)
+        const { status, body: answer } = 'status' in resolved ? resolved : runCommand(await opened, resolved.body, Date.now(), (await running).hooks, connId)
         return send(res, status, answer)
       },
     },
@@ -663,7 +674,7 @@ export function createApp(config: AppConfig): App {
       openConversation({ store: await opened, home: claudeHome(host).path, cwd: conversations, bin: () => claudeBin(hostEnv(config.env)).path, host }, taskId, as),
     ),
 
-    ...claudeRoutes(starting),
+    ...claudeRoutes(starting, running.then((r) => r.runs)),
 
     ...notebookRoutes(assisting),
 
@@ -744,6 +755,7 @@ export function createApp(config: AppConfig): App {
 
   const close = () => {
     clearTimeout(sweepAgain)
+    void running.then(({ runs }) => runs.close(), () => undefined)
     return following
       .then((follower) => follower?.stop())
       .then(() => hub?.then((events) => events.close(), () => undefined))
