@@ -14,12 +14,12 @@ const folder = path.join(root, 'Playground')
 mkdirSync(folder, { recursive: true })
 
 const memory = (data: StoreData): StoreBackend => ({ load: async () => structuredClone(data), save: async () => undefined, watch: () => () => undefined })
-const base = { id: 't', title: 't', details: '', status: 'review', priority: 'none', order: 1, createdAt: 1, updatedAt: 1, history: [], rev: 1 } as const
+const base: Task = { id: 't', title: 't', details: '', status: 'review', priority: 'none', order: 1, createdAt: 1, updatedAt: 1, history: [], rev: 1 }
 const desktop: Task = { ...base, session: { kind: 'desktop', folder, prompt: 'p', startedAt: 1, cliSessionId: 'fx-finished', desktopSessionId: 'local_c51e9a08-7d3b-4a62-9f4e-6b2d8c0a1f37' } }
 const background: Task = { ...base, session: { kind: 'background', folder, prompt: 'p', startedAt: 1, cliSessionId: 'fx-needs-input', pid: undefined } }
 
 /** An opener over one task with the opener log standing in for the OS, as its entries (links and terminals). */
-async function setup(task: Task, { handler = true, openIn = 'desktop' as const, env = {} as Record<string, string> } = {}) {
+async function setup(task: Task, { handler = true, openIn = 'desktop' as 'desktop' | 'terminal', env = {} as Record<string, string> } = {}) {
   const log = path.join(root, `opener-${Math.random().toString(36).slice(2)}.log`)
   writeFileSync(log, '')
   const store = await openStore(memory({ ...emptyStore(), tasks: [task], settings: { ...emptyStore().settings, openIn } }))

@@ -11,10 +11,10 @@ import { TextArea } from '../../ds/atoms/TextArea'
 import { Field } from '../../ds/molecules/Field'
 import { openInClaude, openLabel, sendReply } from '../claude/respondClaude.ts'
 
-export const REPLY_HINT = 'Enter sends · Shift+Enter for a new line'
+const REPLY_HINT = 'Enter sends · Shift+Enter for a new line'
 
 /** Whether a background run can be resumed with a reply: it waits for Juan and its process is gone (R-CL-30, Q-003). */
-export const canReply = (task: Task): boolean => task.session?.kind === 'background' && task.status === 'waiting' && task.session.pid === undefined && !!task.session.cliSessionId
+const canReply = (task: Task): boolean => task.session?.kind === 'background' && task.status === 'waiting' && task.session.pid === undefined && !!task.session.cliSessionId
 
 /**
  * What Juan types to a background run that waits for him: the box, its hint and Send reply. Enter sends and Shift+Enter adds a
