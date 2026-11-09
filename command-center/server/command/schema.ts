@@ -2,17 +2,16 @@
  * What the command bar asks Claude for (R-CMD-1, Q-020): one of six actions with its fields, or
  * `understood: false` with a hint. The schema has no owner field on purpose: "for Claude" is ignored.
  */
+import { ACTIONS, PAGES } from '../../shared/commandBar.ts'
 import type { Status } from '../../shared/model.ts'
 
-export const ACTIONS = ['add_task', 'start_in_claude', 'note', 'talk_about', 'open', 'move'] as const
-export type CommandAction = (typeof ACTIONS)[number]
+// The actions, pages and the answer's shape are shared with the command bar in the browser.
+export { ACTIONS, PAGES }
+export type { CommandAction, CommandPage, ParseResult, Proposal } from '../../shared/commandBar.ts'
 
 /** The most candidate tasks a proposal lists (Q-019). */
 export const MAX_CANDIDATES = 5
 export const MAX_TITLE_CHARS = 200
-
-export const PAGES = ['home', 'general', 'due', 'weekly', 'settings'] as const
-export type CommandPage = (typeof PAGES)[number]
 
 export const STATUSES: readonly Status[] = ['pending', 'progress', 'waiting', 'review', 'done']
 
@@ -33,22 +32,3 @@ export const COMMAND_SCHEMA = {
     text: { type: 'string', description: 'note: the text for the Weekly sync notes' },
   },
 } as const
-
-/** The proposal the route answers with: only fields the action uses, ids checked against the store. */
-export interface Proposal {
-  action: CommandAction
-  title?: string
-  details?: string
-  projectId?: string
-  due?: string
-  taskIds?: string[]
-  target?: string
-  status?: Status
-  text?: string
-}
-
-export type ParseResult =
-  | { result: 'proposal'; proposal: Proposal }
-  | { result: 'not-understood'; hint?: string }
-  | { result: 'archived'; projectId: string; projectName: string }
-  | { result: 'unreachable'; message: string; reason?: string }

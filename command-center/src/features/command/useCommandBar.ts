@@ -4,8 +4,8 @@ export interface CommandBarControl {
   openCommandBar(): void
 }
 
-// Until the command bar is built (T11.02) and provides this, opening does nothing.
+// Without the provider (a page rendered on its own in a test) opening does nothing.
 export const CommandBarContext = createContext<CommandBarControl>({ openCommandBar() {} })
 
-/** Opens the command bar from anywhere in the app: Home's trigger now, Ctrl K later (T11.02). */
+/** Opens the command bar from anywhere in the app: Home's trigger; Ctrl K is handled by the provider itself. */
 export const useCommandBar = () => useContext(CommandBarContext)

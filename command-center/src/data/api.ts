@@ -1,4 +1,5 @@
 /** The two calls the data layer makes to the local API (architecture §4). */
+import type { ParseResult } from '../../shared/commandBar.ts'
 import type { Command, CommandConflict, CommandResult } from '../../shared/commands.ts'
 import type { MachineReport } from '../../shared/machine.ts'
 import type { Store, TaskChat } from '../../shared/model.ts'
@@ -36,6 +37,25 @@ export async function postCommand(command: Command, connId?: string, keepalive?:
   if (res.ok) return { kind: 'ok', result: body as CommandResult }
   if (res.status === 409) return { kind: 'conflict', conflict: body as CommandConflict }
   return { kind: 'refused', error: String(body?.error ?? `The server answered ${res.status}.`) }
+}
+
+/** Said when the parser could not be asked: no answer, a refusal or a server that is not there. */
+export const CLAUDE_UNREACHABLE = "Couldn't reach Claude."
+
+/** `POST /api/command/parse`: the sentence in, one proposed action out (R-CMD-1). Never rejects; `signal` cancels it. */
+export async function parseCommandText(text: string, currentProjectId: string | undefined, signal?: AbortSignal): Promise<ParseResult> {
+  try {
+    const res = await fetch('/api/command/parse', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ text, ...(currentProjectId && { currentProjectId }) }),
+      signal,
+    })
+    if (res.ok) return (await res.json()) as ParseResult
+  } catch {
+    // Falls through to the same answer as a refusal.
+  }
+  return { result: 'unreachable', message: CLAUDE_UNREACHABLE }
 }
 
 /** `GET /api/machine`: what Command Center found on this computer (the sidebar's status lines). */

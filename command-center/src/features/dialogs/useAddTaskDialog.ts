@@ -1,8 +1,9 @@
 import { createContext, useContext } from 'react'
 
-/** Where the Add task dialog starts. `projectId`: a project's id, `null` for No project, left out for the last project used. */
+/** Where the Add task dialog starts. `projectId`: a project's id, `null` for No project, left out for the last project used. `title`: what the command bar's Edit in form carries over. */
 export interface AddTaskPreset {
   projectId?: string | null
+  title?: string
 }
 
 export interface AddTaskDialogControl {

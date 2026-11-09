@@ -347,3 +347,46 @@ for (const colorScheme of ['light', 'dark'] as const) {
     }
   })
 }
+
+// T11.02: the command bar in each state over Home, in light and dark, wide and at 360 px (a bottom sheet). The stub claude answers the parser with the `#reply:` in the sentence.
+test.describe('command bar', () => {
+  let run: Awaited<ReturnType<typeof startFixtureServer>>
+  test.beforeAll(async () => {
+    test.setTimeout(120_000)
+    run = await startFixtureServer('default')
+  })
+  test.afterAll(async () => {
+    await run.stop()
+  })
+
+  const states: Array<[string, string | undefined, string]> = [
+    ['examples', undefined, 'Try'],
+    ['understood', `add a task #reply:${JSON.stringify({ action: 'add_task', title: 'Hook up calendar', projectId: 'p-dashboards', due: '2026-11-13' })}`, 'Claude understood'],
+    ['which task', `move it #reply:${JSON.stringify({ action: 'move', taskIds: ['t-review-1', 't-review-2'], status: 'done' })}`, 'Which task?'],
+    ['not understood', `weather #reply:${JSON.stringify({ understood: false })}`, "Couldn't tell what to do."],
+    ['archived', `old site #reply:${JSON.stringify({ action: 'add_task', title: 'A', projectId: 'p-oldsite' })}`, 'Old Site is archived.'],
+  ]
+
+  for (const width of [1280, 360]) {
+    for (const colorScheme of ['light', 'dark'] as const) {
+      for (const [state, sentence, shown] of states) {
+        test(`T11.02 a11y the command bar (${state}) at ${width} px in ${colorScheme} has no axe violations`, async ({ page }) => {
+          await page.setViewportSize({ width, height: width === 360 ? 800 : 900 })
+          await readyForAxe(page, colorScheme, async () => {
+            await page.goto(`${run.url}/`)
+          })
+          await page.keyboard.press('Control+k')
+          const bar = page.getByRole('dialog', { name: 'Command bar' })
+          await expect(bar).toBeVisible()
+          if (sentence) {
+            await page.getByLabel('Tell Claude what to do').fill(sentence)
+            await page.keyboard.press('Enter')
+          }
+          await expect(bar).toContainText(shown)
+          const results = await new AxeBuilder({ page }).analyze()
+          expect(results.violations).toEqual([])
+        })
+      }
+    }
+  }
+})
