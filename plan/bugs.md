@@ -607,7 +607,7 @@ Format:
 - Likely cause: the final slot is judged from a rectangle read while neighbouring cards are still animating. Suggested fix: re-judge at release against the settled layout.
 - Evidence: T06.11 ticket, QA section; scratch script qa.mjs.
 - Suggested severity: minor (load-only, correctable by nudging the card); drag is a hard requirement, so fix before release.
-- Status: open
+- Status: ticketed 2026-11-08 → T06.12 (new, agent-ready; T13.05 depends on it). Not T13.01: that waits on T09.02 and is about budgets, not the drop rule.
 
 ### BUG-066 · Hooks installer says "isn't valid JSON" for a settings file that is valid JSON of the wrong shape
 - Found on: T12.03 (QA round 1, 2026-11-08; same as code-review note CR12.03-01).
@@ -616,7 +616,7 @@ Format:
 - Actual: row state `cant-read`, reason "Can't install: settings file isn't valid JSON". The file is untouched (sha256 unchanged), so it is safe, but a user who opens the file sees valid JSON and is misled.
 - Evidence: T12.03 ticket, QA round 1.
 - Suggested severity: minor.
-- Status: open
+- Status: ticketed 2026-11-08 → T12.05 (Scope, AC 6): new reason "settings file isn't in the format Claude Code uses"; copy pending TR-028 (product owner, not sent).
 
 ### BUG-067 · e2e: "T06.04 @drag opening the drawer does not break dragging or the Move menu" fails in full runs (Move menu not visible after a drag)
 - Found on: the full `CC_E2E_WORKERS=2 npm run verify` of T06.11 and of v1 afterwards (2026-11-08).
@@ -635,3 +635,4 @@ Format:
 - Actual: "Couldn't start Claude: the Claude CLI wasn't found. See Settings → Machine." appears in the dialog, in a toast, in the drawer's Claude box and on the board card; three `status`/`alert` regions carry the text, so a screen reader announces it three times.
 - Evidence: `command-center/test-results/qa/T07.05/06b-cli-missing-light.png` in the T07.05 worktree.
 - Suggested severity: minor (accessibility noise, no loss of function).
+- Status: ticketed 2026-11-08 → T07.07 (AC 10): one surface and one live region per start failure (the dialog, else the drawer line; one toast only from the Add task checkbox). Chosen over T07.10 because T07.07 builds the failure line and edits the same start code; T07.10 handles question and finish toasts.

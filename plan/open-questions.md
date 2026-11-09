@@ -1,6 +1,6 @@
 # Open questions for Juan (tech lead)
 
-TQ-001 to TQ-005 are answered. Open: none. Numbered TQ-###, never reused. A question marked **[blocking]** stops work until Juan answers it. A **[non-blocking]** question is planned with the recommendation and marked "assumed, pending TQ-###" where it applies.
+TQ-001 to TQ-005 are answered. Open: TQ-006 (non-blocking). Numbered TQ-###, never reused. A question marked **[blocking]** stops work until Juan answers it. A **[non-blocking]** question is planned with the recommendation and marked "assumed, pending TQ-###" where it applies.
 
 ## Blocking
 
@@ -64,3 +64,14 @@ TQ-001 to TQ-005 are answered. Open: none. Numbered TQ-###, never reused. A ques
   C. Won't fix for v1: keep `disabled` + `title`. No work; keyboard and screen-reader users get no reason.
 - Recommendation: A. It fixes the gap once in the design system, keeps every page's look, and the unreachable case is rare enough that a description is the right weight.
 - Status: answered 2026-11-02 by Juan: A (a disabled button stays reachable by Tab and reads its reason; no look change), as planned.
+
+### TQ-006 · Where does a task go when its background run ends with an error on its own? [non-blocking]
+- Affects: T07.07 (Scope, AC 7), T07.09 (a run found dead at server start), TR-030, product/flows/start-task-with-claude.md
+- Why it matters: today a background run that exits with an error (Claude CLI logged out, session id rejected, a crash) leaves the task In progress forever with no message, and Home counts it as working. T07.07 adds the reason line "Couldn't start Claude: ‹reason›"; the card also has to go somewhere.
+- Options:
+  A. Split by progress: no transcript activity yet → back to Pending with Start in Claude (same as a start failure in the flow); some activity → Waiting for you with "Claude stopped with an error: ‹reason›. Respond to continue." Respond resumes the session. Trade-off: two outcomes to test; the second line is new copy (TR-030).
+  B. Always Waiting for you with the reason; Respond resumes. Simple, but a run that never started shows as a question to answer.
+  C. Always back to Pending with the reason; Start in Claude starts a fresh session. Simple, but work already done in that session is no longer one click away (still in History and Claude).
+  D. Leave the card where it is and show only the line; Juan moves it. Least code, but Home keeps counting it as working.
+- Recommendation: A. It matches the flow for a start that never got going and keeps a half-done session resumable; Home's counts stay true.
+- Status: open; T07.07 is planned with A (assumed, pending TQ-006).

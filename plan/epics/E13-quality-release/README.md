@@ -18,6 +18,6 @@ Command Center v1 meets its performance and accessibility bars, the core Claude 
 | [T13.02](T13.02-accessibility-sweep.md) | Accessibility sweep of every page | T09.05, T10.05, T11.02, T12.05, T05.08, T07.09, T05.10, T13.07 | agent | M | no |
 | [T13.03](T13.03-terminal-window-focus.md) | Bring a running terminal session to the front (SHOULD) | T07.06 | with Juan | S | yes |
 | [T13.04](T13.04-end-to-end-real-claude.md) | End-to-end check with the real Claude desktop app | T07.10, T12.05, T09.02 | with Juan | M | no |
-| [T13.05](T13.05-release-and-cleanup.md) | Release: daily use, README and POC cleanup | T13.01, T13.02, T13.04 | with Juan | S | no |
+| [T13.05](T13.05-release-and-cleanup.md) | Release: daily use, README and POC cleanup | T13.01, T13.02, T13.04, T06.12 | with Juan | S | no |
 | [T13.06](T13.06-disabled-reason-button.md) | A disabled button's reason reaches keyboard and screen-reader users (BUG-059) | T05.08 | agent | S | yes |
 | [T13.07](T13.07-disabled-reason-everywhere.md) | Every control disabled with a reason uses the focusable pattern | T13.06, T08.02, T07.04, T07.09, T09.05, T10.08, T11.02, T12.05, T05.10 | agent | M | no |

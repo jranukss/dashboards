@@ -1,6 +1,6 @@
 # E06 · Tasks and boards: add, drag, move, drawer, General tasks, Due dates
 
-Status: todo
+Status: in progress (T06.12 todo; T06.01 to T06.11 done)
 
 ## Goal
 Tasks are added through one dialog, moved by drag and drop (mouse, touch, keyboard) or the grip's Move menu, edited in the task drawer, and listed on General tasks and Due dates.
@@ -28,3 +28,4 @@ Tasks are added through one dialog, moved by drag and drop (mouse, touch, keyboa
 | [T06.09](T06.09-drag-tests-sync-points.md) | Drag tests wait on the board, not the clock (autoscroll drops) | T06.08 | agent | S | yes (tests only) |
 | [T06.10](T06.10-drawer-flush-pending-due.md) | Task drawer keeps a Due change made just before closing (BUG-050, BUG-051) | T06.04 | agent | S | no (TaskDrawer.tsx; run before T06.05) |
 | [T06.11](T06.11-cross-lane-drop-below-centre.md) | A cross-lane drop just below a card's centre lands below that card (BUG-062) | T06.08, T06.09 | agent | S | yes (only ticket editing DragBoard.tsx now) |
+| [T06.12](T06.12-in-lane-drop-under-load.md) | An in-lane drop lands below the target even on a busy machine (BUG-065) | T06.11 | agent | S | yes (only ticket editing DragBoard.tsx now) |

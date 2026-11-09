@@ -347,3 +347,16 @@ Juan asked the main thread to run tickets non-stop. When code review and QA both
 - Files: plan/adr/ADR-009-claude-code-hooks.md, plan/architecture.md (5.2, 5.6), REQUIREMENTS.md (R-CL-11, R-CL-27), T12.03, T12.04, T12.05 (exploration focus only), T13.04 (checklist, Covers), plan/traceability.md, plan/requests.md (TR-027). T13.02 unaffected (no hooks UI beyond T12.05, which it already sweeps).
 - Expertise: AI engineering (Claude Code hook payloads, desktop session records), security (secrets and conversation text out of logs), backend (Git Bash quoting on Windows), quality (negative tests for each finding).
 
+
+## 2026-11-08 · Plan refresh after today's merges; T07.05 review items, BUG-065/066/068, CR07.04-02, CR12.04-03 (tech lead)
+- **STATUS rebuilt** from the ticket files: 118 tickets (T06.12 new), 99 done, 19 todo. Next up ordered for **one agent at a time** (Juan, 2026-11-08): T07.09 → T07.06 → T06.12 → T11.02, then T07.07 → T07.10 → T12.01 → T12.05 → T09.02 → T12.06 → T13.01 → T09.04 → T09.05 → T13.07 → T13.02 → T13.04 → T13.05. With Juan: T09.07 now; T13.03, T13.04, T13.05 later.
+- **Failed background run → T07.07** (T07.05 code-review ruling): optional `TaskSession.failed {at, reason, exitCode}` set by `runs.ended` on a non-zero or signal exit when not stopped; reason from the stream's error result, else stderr, else "Claude exited with code N"; drawer line "Couldn't start Claude: ‹reason›". Destination assumed per **TQ-006 A** (open, non-blocking); Waiting copy TR-030. Additive field, no migration.
+- **BUG-068 → T07.07, not T07.10:** T07.07 builds the failure line and edits the same start code (`startClaude.ts`); the rule is one surface and one live region per failure (dialog, else drawer line; one toast only from the Add task checkbox), matching start-task-with-claude.md ("inline under the banner").
+- **Dead runs counted by Archive/Delete → T07.09 AC 11** (the main thread's assignment; the T07.05 log had said T07.07): the count belongs with T07.09's one-source rule (AC 10). Dead stored pids are cleared at server start; their card's destination stays T07.07/TQ-006.
+- **BUG-066 → T12.05 AC 6:** new `REASON.shape` "settings file isn't in the format Claude Code uses"; the flow has no row for it, so the copy is the product owner's: TR-028 (not sent; built as suggested).
+- **CR07.04-02 cut note → T07.07 AC 11:** "Cut to fit Claude desktop. The full details stay on the task."; product copy, TR-029 (not sent; built as suggested).
+- **BUG-065 → new T06.12** (agent, S, depends on T06.11; T13.05 depends on it). Not T13.01 (waits on T09.02; budgets, not the drop rule) nor T13.02 (accessibility).
+- **CR12.04-03 → T12.05 Scope and AC 7:** `noEventsSince` covers linked tasks only; no UI text may claim every session is watched. Flow wording TR-031 (not sent).
+- **TR-027** recorded as accepted (option A) from product/decisions.md.
+- Files: STATUS.md, requests.md, open-questions.md (TQ-006), bugs.md, traceability.md, T07.07, T07.09, T12.05, T13.05, new T06.12, E06 and E13 READMEs.
+- Expertise: backend (child-process exit handling, pid reuse after restart), accessibility (one live region per message, WCAG 4.1.3), frontend (dnd-kit release against the resting layout), AI engineering (CLI error results in stream-json).
