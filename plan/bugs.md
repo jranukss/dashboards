@@ -627,3 +627,11 @@ Format:
 - Root cause: test race, not a product bug. dnd-kit swallows clicks for 50 ms after a drag ends; the test clicked 38 ms after mouse-up on a fast run.
 - Suggested severity: major until disproved (drag is a hard requirement); disproved, the product is fine.
 - Status: fixed on ticket/BUG-067 at 209383e (test change); merged into v1
+
+### BUG-068 · A failed background start shows its error four times and announces it three times
+- Found on: T07.05 QA round 1 (2026-11-08).
+- Steps: run the app with `CC_CLAUDE_BIN` pointing at a missing file (`CC_FIXTURE_CLAUDE_BIN=C:/nonexistent/claude.exe` with `dev:fixtures`). Add a task in Playground, open it, More options, In the background, Start in Claude.
+- Expected: one clear message (the dialog line), or the dialog line plus one toast.
+- Actual: "Couldn't start Claude: the Claude CLI wasn't found. See Settings → Machine." appears in the dialog, in a toast, in the drawer's Claude box and on the board card; three `status`/`alert` regions carry the text, so a screen reader announces it three times.
+- Evidence: `command-center/test-results/qa/T07.05/06b-cli-missing-light.png` in the T07.05 worktree.
+- Suggested severity: minor (accessibility noise, no loss of function).
