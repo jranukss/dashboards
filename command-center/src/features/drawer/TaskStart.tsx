@@ -109,23 +109,25 @@ export function NoConversation({ task, project }: { task: Task; project?: Projec
   const starting = useStartState().starting.has(task.id)
   const [more, setMore] = useState(false)
   return (
-    <section className="flex flex-col items-start gap-2 rounded-md border border-dashed border-line-control px-4 py-3" aria-label="Claude">
-      <p className="caption text-muted">No Claude conversation yet. Start one and Claude gets this task&apos;s title and details; this card then follows it.</p>
-      <div className="flex flex-wrap items-center gap-2">
-        <Button variant="primary" icon="play" loading={starting} disabled={!canSave} title={canSave ? undefined : CANNOT_SAVE_REASON} onClick={() => {
-            focusBannerOf = task.id
-            void startClaude(task.id).then((started) => {
-              if (!started && focusBannerOf === task.id) focusBannerOf = undefined
-            })
-          }}>
-          Start in Claude
-        </Button>
-        <Button variant="ghost" disabled={!project} onClick={() => setMore(true)}>
-          More options
-        </Button>
-      </div>
-      <StartError task={task} />
+    <>
+      <section className="flex flex-col items-start gap-2 rounded-md border border-dashed border-line-control px-4 py-3" aria-label="Claude">
+        <p className="caption text-muted">No Claude conversation yet. Start one and Claude gets this task&apos;s title and details; this card then follows it.</p>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="primary" icon="play" loading={starting} disabled={!canSave} title={canSave ? undefined : CANNOT_SAVE_REASON} onClick={() => {
+              focusBannerOf = task.id
+              void startClaude(task.id).then((started) => {
+                if (!started && focusBannerOf === task.id) focusBannerOf = undefined
+              })
+            }}>
+            Start in Claude
+          </Button>
+          <Button variant="ghost" disabled={!project} onClick={() => setMore(true)}>
+            More options
+          </Button>
+        </div>
+        <StartError task={task} />
+      </section>
       {more && project && <MoreOptionsDialog task={task} project={project} onClose={() => setMore(false)} />}
-    </section>
+    </>
   )
 }

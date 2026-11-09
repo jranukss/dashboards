@@ -89,6 +89,12 @@ test('T07.05 More options prefills the prompt, offers no picker or Git, and Esca
   await expect(dialog.getByRole('listbox')).toHaveCount(0)
   await expect(dialog).toContainText('Fixture Playground Project')
 
+  // Tab stays in the Dialog, not the drawer behind it, in both directions.
+  for (const key of ['Tab', 'Tab', 'Tab', 'Tab', 'Tab', 'Tab', 'Tab', 'Shift+Tab', 'Shift+Tab']) {
+    await page.keyboard.press(key)
+    expect(await dialog.evaluate((el) => el.contains(document.activeElement))).toBe(true)
+  }
+
   await page.keyboard.press('Escape')
   await expect(dialog).toHaveCount(0)
   await expect(drawerOf(page)).toBeVisible()
