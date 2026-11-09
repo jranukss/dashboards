@@ -11,6 +11,8 @@ import { retryClaude, startClaude, stopClaude, useStartState } from '../claude/s
 
 /** The task whose Start in Claude was pressed in the drawer: its button goes away, so the banner that replaces it takes focus. */
 let focusBannerOf: string | undefined
+/** The task whose background run was started from More options: the strip that replaces the dashed card takes focus. */
+let focusRunOf: string | undefined
 
 /** Inline under the banner (or the dashed card) when a start failed: the task is as it was. */
 function StartError({ task }: { task: Task }) {
@@ -70,7 +72,14 @@ export function LaunchBanner({ task }: { task: Task }) {
 export function BackgroundRun({ task, readOnly }: { task: Task; readOnly: boolean }) {
   const canSave = useCanSave()
   const [stopping, setStopping] = useState(false)
+  const strip = useRef<HTMLElement>(null)
   const session = task.session
+  const live = session?.kind === 'background' && session.pid !== undefined && !session.stopped && !readOnly
+  useEffect(() => {
+    if (!live || focusRunOf !== task.id) return
+    focusRunOf = undefined
+    strip.current?.focus()
+  }, [live, task.id])
   if (session?.kind !== 'background') return null
   if (session.stopped?.by === 'you') {
     return (
@@ -81,7 +90,7 @@ export function BackgroundRun({ task, readOnly }: { task: Task; readOnly: boolea
   }
   if (session.pid === undefined || readOnly) return null
   return (
-    <section className="flex flex-col items-start gap-2 rounded-md bg-surface-2 px-4 py-3" aria-label="Background run">
+    <section ref={strip} tabIndex={-1} className="flex flex-col items-start gap-2 rounded-md bg-surface-2 px-4 py-3 outline-none" aria-label="Background run">
       <p className="small inline-flex items-center gap-1_5 text-ink-2">
         <Icon name="clock" size={14} />
         Claude is working in the background.
@@ -127,7 +136,15 @@ export function NoConversation({ task, project }: { task: Task; project?: Projec
         </div>
         <StartError task={task} />
       </section>
-      {more && project && <MoreOptionsDialog task={task} project={project} onClose={() => setMore(false)} />}
+      {more && project && <MoreOptionsDialog
+          task={task}
+          project={project}
+          onStarting={(where) => {
+            focusBannerOf = where === 'desktop' ? task.id : undefined
+            focusRunOf = where === 'background' ? task.id : undefined
+          }}
+          onClose={() => setMore(false)}
+        />}
     </>
   )
 }

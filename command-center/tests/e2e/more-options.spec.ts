@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { expect, test } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
@@ -47,6 +47,12 @@ const calls = () =>
     .filter(Boolean)
     .map((l) => JSON.parse(l) as { args: string[]; cwd: string })
 const flag = (args: string[], name: string) => args[args.indexOf(name) + 1]
+/** The process the stub's slow run started as its tool, for a Stop that must end the tree (`CC_STUB_CHILD_PID_FILE`). */
+const childPidFile = () => path.join(path.dirname(argsLog), 'child.pid')
+const toolPid = async () => {
+  await expect.poll(() => existsSync(childPidFile()) && readFileSync(childPidFile(), 'utf8') !== '').toBe(true)
+  return Number(readFileSync(childPidFile(), 'utf8'))
+}
 
 async function post(route: string, body: unknown) {
   return fetch(`${run.url}${route}`, { method: 'POST', headers: { origin: run.url, 'content-type': 'application/json' }, body: JSON.stringify(body) })
@@ -143,17 +149,22 @@ test('T07.05 a project that allows commands runs with auto, and the dialog says 
 })
 
 test('T07.05 Stop on a slow run ends the process and leaves the task Waiting with "Stopped by you" (AC 4)', async ({ page }) => {
-  await start(page)
+  await start(page, { CC_STUB_CHILD_PID_FILE: childPidFile() })
   await startFromDialog(page, { prompt: `${TITLE} #scenario:slow` })
   await expect(dialogOf(page)).toHaveCount(0)
+  // Focus goes to the strip that replaced the dashed card, not to the page.
+  await expect(drawerOf(page).getByRole('region', { name: 'Background run' })).toBeFocused()
   const { pid } = (await taskOf()).session!
   expect(pid).toBeGreaterThan(0)
   expect(alive(pid!)).toBe(true)
+  const tool = await toolPid()
+  expect(alive(tool)).toBe(true)
 
   await drawerOf(page).getByRole('button', { name: 'Stop' }).click()
   await expect(drawerOf(page).getByText('Stopped by you', { exact: false }).first()).toBeVisible()
   await expect(drawerOf(page).getByRole('button', { name: 'Stop' })).toHaveCount(0)
   await expect.poll(() => alive(pid!)).toBe(false)
+  await expect.poll(() => alive(tool)).toBe(false)
   const stopped = await taskOf()
   expect(stopped.status).toBe('waiting')
   expect(stopped.session).toMatchObject({ stopped: { by: 'you' }, cliSessionId: expect.any(String) })
@@ -175,24 +186,29 @@ test('T07.05 with no Claude CLI the error names Settings → Machine and nothing
 })
 
 test('T07.05 archiving or deleting the project ends its background run (AC 8)', async ({ page }) => {
-  await start(page)
+  await start(page, { CC_STUB_CHILD_PID_FILE: childPidFile() })
   await startFromDialog(page, { prompt: `${TITLE} #scenario:slow` })
   await expect(dialogOf(page)).toHaveCount(0)
   const first = (await taskOf()).session!.pid!
   expect(alive(first)).toBe(true)
+  const tool = await toolPid()
   const project = (await run.state()).projects.find((p) => p.id === 'p-playground')!
   expect((await post('/api/commands', { type: 'project.archive', payload: { id: project.id }, expect: { rev: project.rev } })).status).toBe(200)
   await expect.poll(() => alive(first)).toBe(false)
+  await expect.poll(() => alive(tool)).toBe(false)
   expect((await taskOf()).session).toMatchObject({ stopped: { by: 'archive' } })
 
   // Unarchived and started again on another task, the delete does the same.
   const archived = (await run.state()).projects.find((p) => p.id === 'p-playground')!
   expect((await post('/api/commands', { type: 'project.unarchive', payload: { id: project.id }, expect: { rev: archived.rev } })).status).toBe(200)
   const other = 't-onboarding'
+  rmSync(childPidFile(), { force: true })
   expect((await post('/api/claude/start', { taskId: other, mode: 'background', prompt: 'Go #scenario:slow' })).status).toBe(200)
   const second = (await taskOf(other)).session!.pid!
   expect(alive(second)).toBe(true)
+  const secondTool = await toolPid()
   const unarchived = (await run.state()).projects.find((p) => p.id === 'p-playground')!
   expect((await post('/api/commands', { type: 'project.delete', payload: { id: project.id }, expect: { rev: unarchived.rev } })).status).toBe(200)
   await expect.poll(() => alive(second)).toBe(false)
+  await expect.poll(() => alive(secondTool)).toBe(false)
 })

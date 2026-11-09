@@ -13,7 +13,7 @@ import { resolveFolder } from '../host/folders.ts'
 import { claudeBin } from '../host/locate.ts'
 import { hostEnv } from '../host/paths.ts'
 import type { HostEnv } from '../host/paths.ts'
-import { isAlive, killTree, spawnChild } from '../host/processes.ts'
+import { isAlive, killTree, processStartTime, spawnChild } from '../host/processes.ts'
 import type { ProjectHooks } from '../store/commands/index.ts'
 import type { Store } from '../store/store.ts'
 import { MISSING_REASON, NOT_HERE, refused, startable } from './start.ts'
@@ -28,6 +28,10 @@ export const NOT_RUNNING = 'Claude is not running on this task.'
 export const ADOPTED_POLL_MS = 3000
 /** How long Stop waits for the killed process to be reported gone before it records the stop anyway. */
 const EXIT_WAIT_MS = 3000
+/** A process is the run recorded on a task when it started no earlier than this before the task's `startedAt` (the process starts first)... */
+const STARTED_BEFORE_MS = 60_000
+/** ...and no later than this after it. */
+const STARTED_AFTER_MS = 5000
 
 export type StoppedBy = 'you' | 'archive' | 'delete'
 export type StopResult = { ok: true } | Refusal
@@ -43,8 +47,8 @@ export interface Runs {
   start(taskId: string, prompt?: unknown): Promise<{ ok: true } | Refusal>
   /** Ends the run's process tree and moves the task to Waiting (R-CL-34). */
   stop(taskId: string, options?: { by?: StoppedBy }): Promise<StopResult>
-  /** Picks up the runs the task records say are still alive, and forgets the pids of those that are not. */
-  adopt(): void
+  /** Picks up the runs the task records say are still alive and are really those runs, and forgets the pids of the rest. Nothing it forgets is ever killed. */
+  adopt(): Promise<void>
   /** Stops watching adopted runs; the processes keep running. */
   close(): void
 }
@@ -56,6 +60,8 @@ export interface RunsOptions {
   env?: NodeJS.ProcessEnv
   now?: () => number
   pollMs?: number
+  /** When a process started, asked before a recorded pid is adopted or killed; tests replace it. */
+  startTime?: (pid: number) => Promise<number | undefined>
   /** Problems worth a line in the server log. Never given a prompt or a transcript. */
   log?: (message: string) => void
 }
@@ -93,10 +99,12 @@ export function projectHooks(store: Store, stop: Runs['stop'], log: (message: st
   return { onArchive: (projectId) => stopAll(projectId, 'archive'), onDelete: (projectId) => stopAll(projectId, 'delete') }
 }
 
-export function createRuns({ store, host = hostEnv(), env = process.env, now = Date.now, pollMs = ADOPTED_POLL_MS, log = console.warn }: RunsOptions): Runs {
+export function createRuns({ store, host = hostEnv(), env = process.env, now = Date.now, pollMs = ADOPTED_POLL_MS, startTime = (pid) => processStartTime(pid, host), log = console.warn }: RunsOptions): Runs {
   const live = new Map<string, Live>()
   /** Tasks being started now: a second press while the process is starting must not start a second one. */
   const starting = new Set<string>()
+  /** Tasks being stopped now: a second Stop (a tab, an archive) must not kill the same pid again. */
+  const stopping = new Set<string>()
   let timer: NodeJS.Timeout | undefined
 
   /** The task wherever it is held: a pending project delete keeps its tasks out of `tasks` until Undo. */
@@ -113,6 +121,12 @@ export function createRuns({ store, host = hostEnv(), env = process.env, now = D
     })
   }
 
+  /** Whether the process with this id is the run recorded on the task, not a program that got the number later (ids are reused). */
+  async function isRecordedRun(pid: number, startedAt: number): Promise<boolean> {
+    const started = await startTime(pid)
+    return started !== undefined && started >= startedAt - STARTED_BEFORE_MS && started <= startedAt + STARTED_AFTER_MS
+  }
+
   /** A run we track is over without Stop. */
   function ended(taskId: string, pid: number) {
     if (live.get(taskId)?.pid !== pid) return
@@ -126,6 +140,28 @@ export function createRuns({ store, host = hostEnv(), env = process.env, now = D
       for (const [taskId, run] of live) if (!run.child && !isAlive(run.pid)) ended(taskId, run.pid)
     }, pollMs)
     timer.unref()
+  }
+
+  /** Records the stop on the task: Waiting at the top of the lane, the pid gone, `stopped` set. */
+  function settle(taskId: string, pid: number, by: StoppedBy): StopResult {
+    const at = now()
+    store.apply((draft) => {
+      const task = findTask(draft, taskId)
+      if (!task?.session || task.session.pid !== pid) return false
+      const inPending = !draft.tasks.includes(task)
+      if (task.status !== 'waiting') {
+        if (!inPending) task.order = topOf(draft.tasks.filter((t) => t.projectId === task.projectId && t.status === 'waiting' && t !== task).map((t) => t.order))
+        task.status = 'waiting'
+      }
+      task.history.push({ at, status: 'waiting', text: STOPPED_TEXT[by] })
+      delete task.doneAt
+      delete task.session.pid
+      delete task.session.manualMoveAt
+      task.session.stopped = { by, at }
+      task.updatedAt = at
+      return true
+    })
+    return { ok: true }
   }
 
   async function begin(taskId: string, prompt: unknown): Promise<{ ok: true } | Refusal> {
@@ -195,42 +231,35 @@ export function createRuns({ store, host = hostEnv(), env = process.env, now = D
       const task = findTask(store.get(), taskId)
       if (!task) return NOT_HERE
       const { session } = task
-      const pid = live.get(taskId)?.pid ?? session?.pid
-      if (session?.kind !== 'background' || pid === undefined || session.stopped) return { ok: false, status: 409, error: NOT_RUNNING }
       const run = live.get(taskId)
-      live.delete(taskId)
-      const killed = await killTree(pid, host)
-      if (!killed && isAlive(pid)) {
-        if (run) live.set(taskId, run)
-        return { ok: false, status: 500, error: "Couldn't stop Claude: the process wouldn't end." }
-      }
-      await Promise.race([run?.exited, new Promise((resolve) => setTimeout(resolve, EXIT_WAIT_MS).unref())])
-      const at = now()
-      store.apply((draft) => {
-        const task = findTask(draft, taskId)
-        if (!task?.session || task.session.pid !== pid) return false
-        const inPending = !draft.tasks.includes(task)
-        if (task.status !== 'waiting') {
-          if (!inPending) task.order = topOf(draft.tasks.filter((t) => t.projectId === task.projectId && t.status === 'waiting' && t !== task).map((t) => t.order))
-          task.status = 'waiting'
+      const pid = run?.pid ?? session?.pid
+      if (session?.kind !== 'background' || pid === undefined || session.stopped || stopping.has(taskId)) return { ok: false, status: 409, error: NOT_RUNNING }
+      stopping.add(taskId)
+      try {
+        // A run this server started is certainly ours; one it only adopted, or a record it never adopted, is checked first.
+        if (!run?.child && !(await isRecordedRun(pid, session.startedAt))) {
+          live.delete(taskId)
+          forget(taskId, pid)
+          return { ok: false, status: 409, error: NOT_RUNNING }
         }
-        task.history.push({ at, status: 'waiting', text: STOPPED_TEXT[by] })
-        delete task.doneAt
-        delete task.session.pid
-        delete task.session.manualMoveAt
-        task.session.stopped = { by, at }
-        task.updatedAt = at
-        return true
-      })
-      return { ok: true }
+        live.delete(taskId)
+        const killed = await killTree(pid, host)
+        if (!killed && isAlive(pid)) {
+          if (run) live.set(taskId, run)
+          return { ok: false, status: 500, error: "Couldn't stop Claude: the process wouldn't end." }
+        }
+        await Promise.race([run?.exited, new Promise((resolve) => setTimeout(resolve, EXIT_WAIT_MS).unref())])
+        return settle(taskId, pid, by)
+      } finally {
+        stopping.delete(taskId)
+      }
     },
 
-    adopt() {
-      const data = store.get()
-      const recorded = data.tasks.filter((t) => t.session?.kind === 'background' && t.session.pid !== undefined && !t.session.stopped)
+    async adopt() {
+      const recorded = store.get().tasks.filter((t) => t.session?.kind === 'background' && t.session.pid !== undefined && !t.session.stopped)
       for (const task of recorded) {
         const pid = task.session!.pid!
-        if (isAlive(pid)) live.set(task.id, { pid, exited: new Promise(() => undefined) })
+        if (isAlive(pid) && (await isRecordedRun(pid, task.session!.startedAt))) live.set(task.id, { pid, exited: new Promise(() => undefined) })
         else forget(task.id, pid)
       }
       if (live.size) watchAdopted()

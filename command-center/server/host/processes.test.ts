@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
-import { childEnv, isAlive, killTree, spawnChild } from './processes.ts'
+import { childEnv, isAlive, killTree, processStartTime, spawnChild } from './processes.ts'
 
 const root = mkdtempSync(path.join(os.tmpdir(), 'cc-processes-'))
 afterAll(() => rmSync(root, { recursive: true, force: true }))
@@ -75,5 +75,26 @@ setInterval(() => {}, 1000)`,
     expect(isAlive(0)).toBe(false)
     expect(await killTree(-1)).toBe(false)
     expect(await killTree(p.pid!)).toBe(false)
+  })
+})
+
+describe('processStartTime', () => {
+  it('reads when a live process started, within a few seconds of now for one just spawned', async () => {
+    const before = Date.now()
+    const child = spawn(process.execPath, ['-e', 'setInterval(() => {}, 60000)'], { stdio: 'ignore', windowsHide: true })
+    try {
+      await new Promise((resolve) => child.once('spawn', resolve))
+      const started = await processStartTime(child.pid!)
+      expect(started).toBeGreaterThan(before - 3000)
+      expect(started).toBeLessThan(Date.now() + 3000)
+    } finally {
+      child.kill()
+    }
+  })
+
+  it('is undefined for a process that is gone and for ids that are not processes (negative)', async () => {
+    expect(await processStartTime(2 ** 22 - 3)).toBeUndefined()
+    expect(await processStartTime(0)).toBeUndefined()
+    expect(await processStartTime(-5)).toBeUndefined()
   })
 })

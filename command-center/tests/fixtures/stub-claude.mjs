@@ -7,7 +7,8 @@
  * - `finish` (the default): works one step, then ends the turn with a summary.
  * - `ask`: ends the turn with a question.
  * - `needs-input`: ends the turn with a question and the `[NEEDS INPUT]` marker.
- * - `slow`: starts a tool call and keeps running until it is killed (for Stop).
+ * - `slow`: starts a tool call and keeps running until it is killed (for Stop). With `CC_STUB_CHILD_PID_FILE=<file>` it
+ *   also starts a child process, as a real tool call would, and writes the child's pid to that file (a Stop must end it too).
  * - `error`: fails after the prompt, exit code 1.
  * - `dup-usage`: ends the turn with one message that the transcript carries three times (same `message.id`
  *   and `usage`), the way the real CLI streams it; the result's usage counts it once.
@@ -21,7 +22,8 @@
  * the flag like a Claude Code that predates it.
  */
 import { randomUUID } from 'node:crypto'
-import { appendFileSync, mkdirSync, readFileSync } from 'node:fs'
+import { spawn } from 'node:child_process'
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { appendLines, findTranscript, lastEntry, projectDirName, REPLIES, requireTempFolder, transcriptWriter, workLines } from './claude-lines.mjs'
 
@@ -114,6 +116,10 @@ if (scenario === 'error') {
 }
 if (scenario === 'slow') {
   appendLines(file, [w.toolUse('Bash', { command: 'npm run build', description: 'Build the project' })])
+  if (process.env.CC_STUB_CHILD_PID_FILE) {
+    const tool = spawn(process.execPath, ['-e', 'setInterval(() => {}, 60000)'], { stdio: 'ignore', windowsHide: true })
+    writeFileSync(process.env.CC_STUB_CHILD_PID_FILE, String(tool.pid))
+  }
   // Runs until killed, like a long tool call.
   setInterval(() => {}, 60_000)
 } else {

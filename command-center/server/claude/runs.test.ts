@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process'
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Project, Store as StoreData, Task } from '../../shared/model.ts'
@@ -45,12 +45,12 @@ afterEach(async () => {
 })
 beforeEach(() => writeFileSync(argsLog, ''))
 
-async function setup(tasks: Task[], projects: Project[] = [project()], env: Record<string, string> = {}) {
+async function setup(tasks: Task[], projects: Project[] = [project()], env: Record<string, string> = {}, extra: { startTime?: (pid: number) => Promise<number | undefined>; childPidFile?: string } = {}) {
   const store = await openStore(memory({ ...emptyStore(), projects, tasks }))
   opened.push(store)
   const log = vi.fn()
   const host = hostEnv({ CC_CLAUDE_BIN: STUB_CLAUDE, ...env })
-  const runs = createRuns({ store, host, env: { ...process.env, CC_CLAUDE_HOME: home, CC_CLAUDE_ARGS_LOG: argsLog }, now: () => NOW, pollMs: 50, log })
+  const runs = createRuns({ store, host, env: { ...process.env, CC_CLAUDE_HOME: home, CC_CLAUDE_ARGS_LOG: argsLog, ...(extra.childPidFile && { CC_STUB_CHILD_PID_FILE: extra.childPidFile }) }, now: () => NOW, pollMs: 50, log, ...(extra.startTime && { startTime: extra.startTime }) })
   made.push(runs)
   const get = (id: string) => store.get().tasks.find((t) => t.id === id)!
   const calls = () =>
@@ -169,6 +169,26 @@ describe('stop', () => {
     expect(await runs.stop('t-a')).toMatchObject({ ok: false, status: 409, error: NOT_RUNNING })
   })
 
+  it('CR07.05-02: two Stops at once end the run once; the second is refused', async () => {
+    const { runs } = await setup([task('t-a')])
+    await runs.start('t-a', 'x #scenario:slow')
+    const results = await Promise.all([runs.stop('t-a'), runs.stop('t-a', { by: 'archive' })])
+    expect(results.map((r) => r.ok).sort()).toEqual([false, true])
+    expect(results.find((r) => !r.ok)).toMatchObject({ status: 409, error: NOT_RUNNING })
+  })
+
+  it('CR07.05-04: Stop ends a child process of the run too (AC 4)', async () => {
+    const childPidFile = path.join(root, 'child-stop.pid')
+    rmSync(childPidFile, { force: true })
+    const { runs } = await setup([task('t-a')], [project()], {}, { childPidFile })
+    await runs.start('t-a', 'x #scenario:slow')
+    await until(() => existsSync(childPidFile) && readFileSync(childPidFile, 'utf8') !== '')
+    const child = Number(readFileSync(childPidFile, 'utf8'))
+    expect(isAlive(child)).toBe(true)
+    await runs.stop('t-a')
+    await until(() => !isAlive(child))
+  })
+
   it('refuses a task with no run, a desktop conversation, an unknown task and a run that already finished (negative)', async () => {
     const { runs } = await setup([task('t-none'), task('t-desktop', { session: { kind: 'desktop', folder, prompt: 'p', startedAt: 1, cliSessionId: 'x' } }), running('t-done', 0)])
     expect(await runs.stop('t-none')).toMatchObject({ ok: false, status: 409 })
@@ -185,21 +205,59 @@ describe('adopt', () => {
     strays.push(child.pid!)
     return child.pid!
   }
+  /** A run record whose process started just now, as one the previous server started would have. */
+  const recorded = (id: string, pid: number) => running(id, pid, { session: { kind: 'background', folder, prompt: id, startedAt: Date.now(), cliSessionId: `sid-${id}`, permissionMode: 'acceptEdits', pid } })
 
-  it('AC 5: re-adopts a pid that is alive after a restart, and Stop still ends it', async () => {
+  it('AC 5: re-adopts a pid that is alive after a restart and is the recorded run, and Stop still ends it', async () => {
     const pid = stray()
-    const { runs, get } = await setup([running('t-a', pid)])
-    runs.adopt()
+    const { runs, get } = await setup([recorded('t-a', pid)])
+    await runs.adopt()
     expect(get('t-a').session!.pid).toBe(pid)
     expect(await runs.stop('t-a')).toEqual({ ok: true })
     expect(isAlive(pid)).toBe(false)
     expect(get('t-a')).toMatchObject({ status: 'waiting', session: { stopped: { by: 'you' } } })
   })
 
+  it('CR07.05-01: a live process that is not the recorded run is not adopted and never killed (negative)', async () => {
+    const other = stray()
+    // Recorded long before this process started: the number was reused.
+    const { runs, get } = await setup([running('t-reused', other)])
+    await runs.adopt()
+    expect(get('t-reused').session!.pid).toBeUndefined()
+    expect(get('t-reused').status).toBe('progress')
+    expect(await runs.stop('t-reused')).toMatchObject({ ok: false, status: 409, error: NOT_RUNNING })
+    expect(isAlive(other)).toBe(true)
+  })
+
+  it('CR07.05-01: a process that started after the run was recorded is not adopted (negative)', async () => {
+    const other = stray()
+    const { runs, get } = await setup([recorded('t-later', other)], [project()], {}, { startTime: async () => Date.now() + 60_000 })
+    await runs.adopt()
+    expect(get('t-later').session!.pid).toBeUndefined()
+    expect(isAlive(other)).toBe(true)
+  })
+
+  it('CR07.05-01: a start time that cannot be read means not adopted, and not killed (negative)', async () => {
+    const other = stray()
+    const { runs, get } = await setup([recorded('t-blind', other)], [project()], {}, { startTime: async () => undefined })
+    await runs.adopt()
+    expect(get('t-blind').session!.pid).toBeUndefined()
+    expect(isAlive(other)).toBe(true)
+  })
+
+  it('CR07.05-01: Stop on a recorded pid that was never adopted checks it too, and refuses a process that is not the run (negative)', async () => {
+    const other = stray()
+    const { runs, get } = await setup([running('t-never', other)])
+    expect(await runs.stop('t-never')).toMatchObject({ ok: false, status: 409, error: NOT_RUNNING })
+    expect(isAlive(other)).toBe(true)
+    expect(get('t-never').session!.pid).toBeUndefined()
+    expect(get('t-never').status).toBe('progress')
+  })
+
   it('forgets a pid that is gone, at once, and one that dies later, within a poll', async () => {
     const pid = stray()
-    const { runs, get } = await setup([running('t-dead', 2 ** 22 - 3), running('t-later', pid)])
-    runs.adopt()
+    const { runs, get } = await setup([running('t-dead', 2 ** 22 - 3), recorded('t-later', pid)])
+    await runs.adopt()
     expect(get('t-dead').session!.pid).toBeUndefined()
     expect(get('t-later').session!.pid).toBe(pid)
     process.kill(pid)
@@ -209,12 +267,13 @@ describe('adopt', () => {
 
   it('leaves a stopped run and a desktop conversation alone', async () => {
     const pid = stray()
-    const stopped = running('t-stopped', pid)
+    const stopped = recorded('t-stopped', pid)
     stopped.session!.stopped = { by: 'you', at: 2 }
     const { runs, get } = await setup([stopped, task('t-desktop', { session: { kind: 'desktop', folder, prompt: 'p', startedAt: 1 } })])
-    runs.adopt()
+    await runs.adopt()
     expect(get('t-stopped').session!.pid).toBe(pid)
     expect(await runs.stop('t-stopped')).toMatchObject({ ok: false, status: 409 })
+    expect(isAlive(pid)).toBe(true)
   })
 })
 
@@ -267,13 +326,18 @@ describe('archiving and deleting stop runs (AC 8)', () => {
     expect(log.mock.calls.map(([m]) => m)).toEqual([expect.stringContaining('t-a: boom'), expect.stringContaining('t-b: nope')])
   })
 
-  it('kills the real process of a project that is deleted, and the pending delete keeps the task as stopped', async () => {
-    const { store, runs, get } = await setup([task('t-a')])
+  it('kills the real process, and its child, of a project that is deleted, and the pending delete keeps the task as stopped (CR07.05-04)', async () => {
+    const childPidFile = path.join(root, 'child-delete.pid')
+    rmSync(childPidFile, { force: true })
+    const { store, runs, get } = await setup([task('t-a')], [project()], {}, { childPidFile })
     await runs.start('t-a', 'x #scenario:slow')
     const { pid } = get('t-a').session!
+    await until(() => existsSync(childPidFile) && readFileSync(childPidFile, 'utf8') !== '')
+    const child = Number(readFileSync(childPidFile, 'utf8'))
     const hooks = projectHooks(store, runs.stop, () => undefined)
     runCommand(store, { type: 'project.delete', payload: { id: 'p-play' }, expect: { rev: 1 } }, NOW, hooks)
     await until(() => !isAlive(pid!))
+    await until(() => !isAlive(child))
     await until(() => store.get().pendingDeletes[0]!.tasks![0]!.session!.stopped !== undefined)
     expect(store.get().pendingDeletes[0]!.tasks![0]).toMatchObject({ status: 'waiting', session: { stopped: { by: 'delete' } } })
   })

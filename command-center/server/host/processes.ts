@@ -81,3 +81,24 @@ export function isAlive(pid: number): boolean {
     return (error as NodeJS.ErrnoException).code === 'EPERM'
   }
 }
+
+/**
+ * When the process with this id started, in epoch milliseconds, or undefined when it is not there or cannot be read. Read-only:
+ * `Get-Process` on Windows, `ps` elsewhere. A process id alone is not an identity (the system reuses them); the start time is
+ * what tells a run Command Center started from a later program that got its number.
+ */
+export function processStartTime(pid: number, host: HostEnv = hostEnv()): Promise<number | undefined> {
+  if (!Number.isInteger(pid) || pid <= 0) return Promise.resolve(undefined)
+  const win = process.platform === 'win32'
+  const exe = win ? path.win32.join(envVar(host, 'SystemRoot') ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe') : 'ps'
+  const args = win
+    ? ['-NoProfile', '-NonInteractive', '-Command', `[DateTimeOffset]::new((Get-Process -Id ${pid} -ErrorAction Stop).StartTime).ToUnixTimeMilliseconds()`]
+    : ['-o', 'etimes=', '-p', String(pid)]
+  return new Promise((resolve) => {
+    execFile(exe, args, { windowsHide: true, timeout: 10_000 }, (error, stdout) => {
+      const value = Number(stdout.trim())
+      if (error || !Number.isFinite(value) || value <= 0) return resolve(undefined)
+      resolve(win ? value : Date.now() - value * 1000)
+    })
+  })
+}

@@ -609,7 +609,7 @@ export function createApp(config: AppConfig): App {
   const running: Promise<{ runs: Runs; hooks: ReturnType<typeof projectHooks> }> = opened.then((store) => {
     const log = (message: string) => void logServer(dataDir, 'runs', message)
     const runs = createRuns({ store, host, env: config.env, log })
-    runs.adopt()
+    runs.adopt().catch((e: Error) => log(`Could not adopt background runs: ${e.message}`))
     return { runs, hooks: projectHooks(store, runs.stop, log) }
   })
   running.catch(() => {}) // `opened` reported why; the routes answer 500 from it

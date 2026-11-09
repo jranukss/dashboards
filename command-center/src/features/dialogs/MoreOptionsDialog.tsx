@@ -20,10 +20,11 @@ const WHERE = [
 /**
  * The More options dialog (product/screens/dialogs.md): start this one task in Claude with an edited prompt, in the desktop app
  * or in the background. No task picker, branch, worktree or pull request (Q-001, Q-002). It closes when the start worked; a
- * failure stays inside it with the reason and the prompt as typed. The cut note is for the desktop link only: a background
+ * failure stays inside it with the reason and the prompt as typed. `onStarting` is told where just before the start, and `undefined`
+ * when it failed, so the strip or banner that replaces the opener can take focus when it appears. The cut note is for the desktop link only: a background
  * run reads the whole prompt from stdin.
  */
-export function MoreOptionsDialog({ task, project, onClose }: { task: Task; project: Project; onClose: () => void }) {
+export function MoreOptionsDialog({ task, project, onStarting, onClose }: { task: Task; project: Project; onStarting?: (where: 'desktop' | 'background' | undefined) => void; onClose: () => void }) {
   const base = useId()
   const promptId = `${base}-prompt`
   const noteId = `${base}-cut`
@@ -39,8 +40,10 @@ export function MoreOptionsDialog({ task, project, onClose }: { task: Task; proj
 
   async function start() {
     setTried(true)
+    onStarting?.(where)
     const started = await startClaude(task.id, { mode: where, prompt, dialog: true })
     if (started) onClose()
+    else onStarting?.(undefined)
   }
 
   return (
