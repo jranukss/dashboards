@@ -695,3 +695,11 @@ Format:
 - Actual: the alert reads "Couldn't start Claude: The stub failed after working (#scenario:error-midway)."
 - Evidence: test-results/qa/T07.07/failed-in-review-light.png in the worktree (dashboards-wt/T07.07/command-center).
 - Suggested severity: minor.
+
+### BUG-076 · Settings: pressing the "Claude CLI not found" status line again does not refocus Machine
+- Found on: T12.01 (QA round 1; same as code review note CR12.01-03).
+- Steps: start with `CC_FIXTURE_CLAUDE_BIN` pointing at a missing file, open `/`, click the sidebar line "Claude CLI not found" (lands on `/settings#machine`, Machine focused), then click the same sidebar line again.
+- Expected: Machine is scrolled to and focused again.
+- Actual: the URL stays `/settings#machine` and focus goes to `#cc-main`.
+- Evidence: scratch script output in the QA run (no screenshot); `test-results/qa/T12.01/03-cli-missing-light.png` shows the first landing.
+- Suggested severity: minor.
