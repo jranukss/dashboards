@@ -40,5 +40,5 @@ Out of scope: other dialogs; the Undo paths (already land on main).
 ## Evidence
 - Code on ticket/BUG-069 in `C:\Users\Juan Ramirez\Documents\dashboards-wt\BUG-069` at 0d9aacb: new `src/features/archive/focusPageWhenLost.ts` (two animation frames after navigate, then focus `#cc-main` if focus is BODY or detached), called from `archiveProject`, `unarchiveProject`, `deleteProject`; `ArchiveDialog` and `DeleteProjectDialog` pass no `onClose` while `busy` and disable Cancel with a reason.
 - Tests: `tests/e2e/archive-focus.spec.ts` (5): focus after Archive, Unarchive, Delete; Archive and Delete dialogs stay open and busy through Escape, Cancel, Close and scrim click with one POST. 5 of 5 pass; `vitest src/features` 218 of 218.
-- Full verify: VERIFY_RESULT
+- Full verify at 0d9aacb: `CC_E2E_WORKERS=2 npm run verify` passed (typecheck, lint, unit, 501 of 501 e2e including the whole @drag suite; exit 0, 10.2 min). Recorded hash: 0d9aacb.
 - Look at: the two-frame wait in `focusPageWhenLost` (the dialog's focus restore and the page swap have no shared signal to await).
