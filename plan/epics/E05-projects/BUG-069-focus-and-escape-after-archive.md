@@ -2,7 +2,7 @@
 id: BUG-069
 epic: E05
 title: Focus lands on the page after Archive, Unarchive and Delete, and the dialogs wait while the command runs (BUG-069, BUG-070)
-status: in-code-review
+status: in-qa
 branch: ticket/BUG-069
 rounds: 0
 depends_on: [T07.09]
@@ -36,9 +36,31 @@ Out of scope: other dialogs; the Undo paths (already land on main).
 ## Progress log
 - 2026-11-08 · created and started · senior-engineer · from BUG-069, BUG-070
 - 2026-11-08 · ready for code review · senior-engineer · 0d9aacb
+- 2026-11-08 · code review passed · code-reviewer
 
 ## Evidence
 - Code on ticket/BUG-069 in `C:\Users\Juan Ramirez\Documents\dashboards-wt\BUG-069` at 0d9aacb: new `src/features/archive/focusPageWhenLost.ts` (two animation frames after navigate, then focus `#cc-main` if focus is BODY or detached), called from `archiveProject`, `unarchiveProject`, `deleteProject`; `ArchiveDialog` and `DeleteProjectDialog` pass no `onClose` while `busy` and disable Cancel with a reason.
 - Tests: `tests/e2e/archive-focus.spec.ts` (5): focus after Archive, Unarchive, Delete; Archive and Delete dialogs stay open and busy through Escape, Cancel, Close and scrim click with one POST. 5 of 5 pass; `vitest src/features` 218 of 218.
 - Full verify at 0d9aacb: `CC_E2E_WORKERS=2 npm run verify` passed (typecheck, lint, unit, 501 of 501 e2e including the whole @drag suite; exit 0, 10.2 min). Recorded hash: 0d9aacb.
 - Look at: the two-frame wait in `focusPageWhenLost` (the dialog's focus restore and the page swap have no shared signal to await).
+
+## Code review — round 1
+Date 2026-11-08. Reviewer: code-reviewer. Verdict: approved, no blocking findings.
+
+Checked: diff `v1...ticket/BUG-069` (6 files), `Dialog`, `Button`, `AppShell`, `send`/`postCommand`. Scope respected; no new dependency; no `any`.
+
+Commands run in the worktree at 0d9aacb (settings.json sha256 unchanged, port from `freePort`, never 5284):
+- `npx playwright test tests/e2e/archive-focus.spec.ts`: 5 passed.
+- Fix reverted (the four source files restored to v1, spec kept): 5 of 5 failed (3 on `toBeFocused`, 2 timeouts waiting for the dialog to stay); source restored to 0d9aacb, worktree clean.
+- archive, archive-runs, delete-project and archive-focus specs: 42 passed (T07.09 stopFailures toasts and Undo covered there).
+- `npx playwright test --grep @drag`: 49 passed.
+- Full `npm run verify` not re-run, as asked; relying on the engineer's 501 e2e at 0d9aacb for the rest.
+
+Judgement:
+- `#cc-main` is the right target: `main#cc-main` has `tabIndex={-1}` (AppShell:55), is the same target as the skip link and the sidebar's `closeMenu`, so a screen reader reads the page from its start, and the next Tab goes to the first control in the page (WCAG 2.4.3 holds).
+- Two frames: reasonable. The Dialog's focus return to the opener runs on unmount; the check "BODY or detached" makes the helper a no-op if anything else already has focus, so it cannot steal focus.
+- No regression: `archiveProject` still toasts stopFailures and Undo after the focus call.
+
+Findings
+- CR-BUG-069-01 (non-blocking) · `src/features/dialogs/ArchiveDialog.tsx:42`, `DeleteProjectDialog.tsx:48`, `src/data/api.ts:26`: while busy there is no way out if the POST never answers. `fetch` has no timeout, so a half-open connection leaves the dialog uncloseable until the page is reloaded. A refusal or a down server does resolve (`unreachable`/`refused` re-enable it), so this is only the hang case, and the server's stop step is bounded. Suggested fix: a long client-side timeout (for example 30 s via `AbortSignal.timeout`) in `postCommand` that returns `unreachable`, or record it as a known limit.
+- CR-BUG-069-02 (non-blocking) · same dialogs: the header Close button stays visually enabled and silent while busy (it has `onClick` undefined, not `aria-disabled`). Cancel explains itself; Close does not. Suggested fix: leave as is, or pass the same reason to the icon button if it supports it.

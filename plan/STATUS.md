@@ -152,7 +152,7 @@ Questions and requests:
 | [T05.10](epics/E05-projects/T05.10-leave-guard-back-and-commands.md) | The CLAUDE.md leave guard also stops browser Back and in-app navigation by code | done | 1 | T05.05 | 2026-11-01 |
 | [T05.11](epics/E05-projects/T05.11-new-project-dialog-polish.md) | New project dialog: mono suggestion paths and a full-width Folder field at 360 px (BUG-043, BUG-044) | done | 0 | T05.03 | 2026-11-01 |
 | [T05.12](epics/E05-projects/T05.12-guard-new-claude-md.md) | A just-created CLAUDE.md (the template, not yet saved) is guarded like any unsaved edit (BUG-047) | done | 0 | T05.10 | 2026-11-01 |
-| [BUG-069](epics/E05-projects/BUG-069-focus-and-escape-after-archive.md) | Focus lands on the page after Archive, Unarchive and Delete; dialogs wait while the command runs (BUG-069, BUG-070) | in-code-review | 0 | T07.09 | 2026-11-08 |
+| [BUG-069](epics/E05-projects/BUG-069-focus-and-escape-after-archive.md) | Focus lands on the page after Archive, Unarchive and Delete; dialogs wait while the command runs (BUG-069, BUG-070) | in-qa | 0 | T07.09 | 2026-11-08 |
 
 ## E06 · Tasks and boards: add, drag, move, drawer, General tasks, Due dates
 
