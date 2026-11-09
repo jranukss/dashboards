@@ -85,7 +85,7 @@ test('T07.06 a background reply resumes the same session in the same folder and 
   await card(page, BACKGROUND).getByRole('button', { name: /^Respond/ }).click()
   const box = drawer(page).getByRole('textbox', { name: 'Your answer' })
   await expect(box).toBeFocused()
-  await expect(drawer(page).getByText('The retry policy is not written down anywhere')).toBeVisible()
+  await expect(drawer(page).getByLabel('The question')).toContainText('The retry policy is not written down anywhere')
   await expect(drawer(page).getByRole('button', { name: 'Send reply' })).toBeDisabled()
 
   await box.fill('use exponential')

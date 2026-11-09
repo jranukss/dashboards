@@ -162,6 +162,7 @@ test('T07.07 nothing shows for a run that is not working: stopped, failed, finis
   }
   expect(none(working('background', { status: 'review' }))).toBe(true)
   expect(none(working('background'), true)).toBe(true)
+  expect(none(working('background', { session: { kind: 'background', folder: 'C:/p', prompt: 'p', startedAt: 1, cliSessionId: 'c', launch: { at: 1 } } }))).toBe(true)
   const failed = working('background')
   failed.session = { ...failed.session!, pid: undefined, failed: { at: 1, reason: 'x', exitCode: 1 } }
   expect(none(failed)).toBe(true)

@@ -149,7 +149,7 @@ test('T07.04 @drag a launch-pending card dragged to Pending cancels the launch, 
   await expect(back.getByRole('button', { name: `Start in Claude: ${TITLE}` })).toBeVisible()
 })
 
-test('T07.04 a project whose folder is gone opens no link and says why on the toast and the card (AC 5)', async ({ page }) => {
+test('T07.04 a project whose folder is gone opens no link and says why on one toast, not on the card (AC 5; BUG-068)', async ({ page }) => {
   await open(page, '/projects/p-acme')
   await page.evaluate(async () =>
     fetch('/api/commands', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ type: 'task.create', payload: { title: 'Add a report', projectId: 'p-acme' } }) }),
@@ -157,7 +157,7 @@ test('T07.04 a project whose folder is gone opens no link and says why on the to
   await startButton(page, 'Add a report').click()
   const reason = "Acme Portal's folder isn't on this machine any more"
   await expect(page.getByText(`Couldn't start Claude: ${reason}`, { exact: true })).toBeVisible()
-  await expect(card(lane(page, /^Pending/), 'Add a report')).toContainText(`Couldn't start: ${reason}`)
+  await expect(card(lane(page, /^Pending/), 'Add a report')).not.toContainText("Couldn't start")
   expect(opened()).toEqual([])
   await expect(lane(page, /^In progress/)).not.toContainText('Add a report')
 })
@@ -260,7 +260,7 @@ test('T07.04 QA07.04-01 pressing Enter on Start in Claude on a card leaves focus
   )
   await startButton(page, 'Add a report').focus()
   await page.keyboard.press('Enter')
-  await expect(card(lane(page, /^Pending/), 'Add a report')).toContainText("Couldn't start:")
+  await expect(page.getByText(/^Couldn't start Claude: /)).toBeVisible()
   await expect(startButton(page, 'Add a report')).toBeFocused()
 })
 
@@ -303,7 +303,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       fetch('/api/commands', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ type: 'task.create', payload: { title: 'Add a report', projectId: 'p-acme' } }) }),
     )
     await startButton(page, 'Add a report').click()
-    await expect(card(lane(page, /^Pending/), 'Add a report')).toContainText("Couldn't start:")
+    await expect(page.getByText(/^Couldn't start Claude: /)).toBeVisible()
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
     await page.screenshot({ path: `test-results/shots/T07.04-card-error-${colorScheme}.png` })
   })

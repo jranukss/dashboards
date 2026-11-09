@@ -146,7 +146,7 @@ export function LiveBanner({ task, readOnly }: { task: Task; readOnly: boolean }
       </p>
       <div className="flex flex-wrap items-center gap-2">
         <OpenInClaude task={task} />
-        {session.kind === 'background' && (
+        {session.kind === 'background' && session.pid !== undefined && (
           <Button
             variant="secondary"
             icon="stop"

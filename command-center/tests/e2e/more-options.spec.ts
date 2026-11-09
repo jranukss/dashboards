@@ -226,6 +226,8 @@ test('T07.05 focus stays in the drawer after Stop, with the keyboard (QA07.05-01
   const strip = drawer.getByRole('region', { name: 'Background run' })
   await expect(strip).toBeFocused()
   await page.keyboard.press('Tab')
+  await expect(strip.getByRole('button', { name: 'Open a copy in Claude' })).toBeFocused()
+  await page.keyboard.press('Tab')
   await expect(strip.getByRole('button', { name: 'Stop' })).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(strip).toHaveCount(0)

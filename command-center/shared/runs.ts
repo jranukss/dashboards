@@ -16,9 +16,9 @@ export const failedStart = (task: Task): boolean => task.session?.failed !== und
 /** The task has a Claude session that can be followed, opened or answered. */
 export const hasSession = (task: Task): boolean => task.session !== undefined && !failedStart(task)
 
-/** Whether the live banner shows for this task: Claude is working on it, in the desktop app or in a background process Stop can end. */
+/** Whether the live banner shows for this task: its session is followed and the transcript says Claude is working (the card is In progress). */
 export function isWorking(task: Task, readOnly: boolean): boolean {
   const { session } = task
   if (!session || readOnly || session.stopped || session.failed || session.launch || task.status !== 'progress') return false
-  return session.kind === 'desktop' || session.pid !== undefined
+  return true
 }
