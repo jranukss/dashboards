@@ -10,6 +10,7 @@
  * - `slow`: starts a tool call and keeps running until it is killed (for Stop). With `CC_STUB_CHILD_PID_FILE=<file>` it
  *   also starts a child process, as a real tool call would, and writes the child's pid to that file (a Stop must end it too).
  * - `error`: fails after the prompt, exit code 1.
+ * - `error-midway`: works one step, then fails with an error result, exit code 1 (a run that stopped halfway).
  * - `dup-usage`: ends the turn with one message that the transcript carries three times (same `message.id`
  *   and `usage`), the way the real CLI streams it; the result's usage counts it once.
  *
@@ -84,7 +85,7 @@ try {
 }
 
 const scenario = /#scenario:([a-z-]+)/.exec(prompt)?.[1] ?? 'finish'
-if (!['finish', 'ask', 'needs-input', 'slow', 'error', 'dup-usage'].includes(scenario)) fail(`unknown scenario ${scenario}`)
+if (!['finish', 'ask', 'needs-input', 'slow', 'error', 'error-midway', 'dup-usage'].includes(scenario)) fail(`unknown scenario ${scenario}`)
 const format = flags['--output-format'] ?? 'text'
 const resumeId = flags['--resume'] ?? flags['-r']
 const sessionId = resumeId ?? flags['--session-id'] ?? randomUUID()
@@ -112,6 +113,11 @@ appendLines(file, [w.user(prompt)])
 
 if (scenario === 'error') {
   print({ isError: true, text: 'The stub was asked to fail (#scenario:error).' })
+  process.exit(1)
+}
+if (scenario === 'error-midway') {
+  appendLines(file, workLines(w, cwd))
+  print({ isError: true, text: 'The stub failed after working (#scenario:error-midway).' })
   process.exit(1)
 }
 if (scenario === 'slow') {

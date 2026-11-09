@@ -478,3 +478,98 @@ describe('T07.06 reply', () => {
     expect(calls()).toHaveLength(3) // only the first prompt of each of the three tasks that were set up
   })
 })
+
+describe('T07.07 a run that fails on its own', () => {
+  const homed = { CC_CLAUDE_HOME: home }
+  /** A `claude` that prints `stdout` and `stderr`, then exits with `code`. */
+  const fake = (name: string, { stdout = '', stderr = '', code = 1 }: { stdout?: string; stderr?: string; code?: number }) => {
+    const file = path.join(root, `${name}.mjs`)
+    writeFileSync(file, `process.stdin.resume(); process.stdin.on('end', () => { process.stdout.write(${JSON.stringify(stdout)}); process.stderr.write(${JSON.stringify(stderr)}); process.exit(${code}) })\n`)
+    return file
+  }
+
+  it('T07.07 a run that exits non-zero on its own stores failed with the error text and leaves In progress (AC 7)', async () => {
+    const { runs, get } = await setup([task('t-a')], [project()], homed)
+    await runs.start('t-a', 'Fix it #scenario:error')
+    await until(() => get('t-a').session!.failed !== undefined)
+    const { session } = get('t-a')
+    expect(session!.failed).toEqual({ at: NOW, reason: 'The stub was asked to fail (#scenario:error).', exitCode: 1 })
+    expect(session!.pid).toBeUndefined()
+    // Claude did nothing: back to Pending (TQ-006 A, assumed).
+    expect(get('t-a').status).toBe('pending')
+    expect(get('t-a').history.at(-1)).toMatchObject({ status: 'pending', text: 'Moved to Pending after Claude failed' })
+  })
+
+  it('T07.07 a run that failed after working goes to Waiting for you', async () => {
+    const { runs, get } = await setup([task('t-a')], [project()], homed)
+    await runs.start('t-a', 'Fix it #scenario:error-midway')
+    await until(() => get('t-a').session!.failed !== undefined)
+    expect(get('t-a').status).toBe('waiting')
+    expect(get('t-a').session!.failed!.reason).toBe('The stub failed after working (#scenario:error-midway).')
+  })
+
+  it('T07.07 the reason falls back to the last stderr line, then to the exit code, trimmed to 200 characters', async () => {
+    const cases: [string, Parameters<typeof fake>[1], string][] = [
+      ['stderr', { stderr: 'warming up\nnot logged in\n' }, 'not logged in'],
+      ['code', { code: 3 }, 'Claude exited with code 3'],
+      ['long', { stderr: 'x'.repeat(400) }, 'x'.repeat(200)],
+      ['not-error', { stdout: '{"is_error":false,"result":"fine"}', stderr: 'crashed' }, 'crashed'],
+    ]
+    for (const [name, output, reason] of cases) {
+      const { runs, get } = await setup([task('t-a')], [project()], { ...homed, CC_CLAUDE_BIN: fake(name, output) })
+      await runs.start('t-a', 'Fix it')
+      await until(() => get('t-a').session!.failed !== undefined)
+      expect(get('t-a').session!.failed).toMatchObject({ reason, exitCode: output.code ?? 1 })
+      expect(get('t-a').session!.failed!.reason).not.toContain('Fix it')
+    }
+  })
+
+  it('T07.07 exit 0 and stopped runs never set failed (AC 8)', async () => {
+    const done = await setup([task('t-a')], [project()], homed)
+    await done.runs.start('t-a', 'All good #scenario:finish')
+    await until(() => done.get('t-a').session!.pid === undefined)
+    expect(done.get('t-a').session!.failed).toBeUndefined()
+
+    for (const by of ['you', 'archive', 'delete'] as const) {
+      const { runs, get } = await setup([task('t-a')], [project()], homed)
+      await runs.start('t-a', 'Long #scenario:slow')
+      await runs.stop('t-a', { by })
+      await new Promise((r) => setTimeout(r, 200))
+      expect(get('t-a').session!.failed).toBeUndefined()
+      expect(get('t-a').session!.stopped?.by).toBe(by)
+    }
+  })
+
+  it('T07.07 a task Juan moved by hand stays where he put it, with the failure recorded', async () => {
+    const { runs, get, store } = await setup([task('t-a')], [project()], homed)
+    await runs.start('t-a', 'Fix it #scenario:slow')
+    store.apply((draft) => {
+      draft.tasks[0]!.status = 'review'
+      draft.tasks[0]!.session!.manualMoveAt = NOW + 1
+      return true
+    })
+    process.kill(get('t-a').session!.pid!)
+    await until(() => get('t-a').session!.failed !== undefined)
+    expect(get('t-a').status).toBe('review')
+  })
+
+  it('T07.07 starting again clears failed: a reply, and Start in Claude on a failed start (AC 9)', async () => {
+    const { runs, get } = await setup([task('t-a')], [project()], homed)
+    await runs.start('t-a', 'Fix it #scenario:error-midway')
+    await until(() => get('t-a').session!.failed !== undefined)
+    expect(get('t-a').status).toBe('waiting')
+    expect(await runs.reply('t-a', 'go on #scenario:slow')).toEqual({ ok: true })
+    expect(get('t-a').session!.failed).toBeUndefined()
+    await runs.stop('t-a')
+
+    const again = await setup([task('t-b')], [project()], homed)
+    await again.runs.start('t-b', 'Fix it #scenario:error')
+    await until(() => again.get('t-b').session!.failed !== undefined)
+    expect(again.get('t-b').status).toBe('pending')
+    // A failed start is not a conversation: Start in Claude begins a new session.
+    expect(await again.runs.start('t-b', 'Fix it #scenario:slow')).toEqual({ ok: true })
+    expect(again.get('t-b').session!.failed).toBeUndefined()
+    expect(again.get('t-b').status).toBe('progress')
+    await again.runs.stop('t-b')
+  })
+})

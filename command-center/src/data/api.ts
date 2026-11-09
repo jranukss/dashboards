@@ -207,6 +207,34 @@ export async function fetchConversation(taskId: string): Promise<{ messages: Tas
   }
 }
 
+/** One line of a Claude session's conversation, as `GET /api/tasks/:id/transcript` has it. `i` is its place in the transcript. */
+export interface TranscriptLine {
+  i: number
+  from: 'you' | 'claude' | 'tool'
+  text: string
+  at: number
+}
+
+export interface TranscriptPage {
+  lines: TranscriptLine[]
+  /** Pass as `before` for the page before this one; undefined when this page starts the conversation. */
+  earlier?: number
+  /** The task has a session whose transcript file is gone. */
+  missing: boolean
+}
+
+/** `GET /api/tasks/:id/transcript`: the newest page, or the one before `before`. Undefined when the server did not give one. */
+export async function fetchTranscript(taskId: string, before?: number): Promise<TranscriptPage | undefined> {
+  try {
+    const res = await fetch(`/api/tasks/${encodeURIComponent(taskId)}/transcript${before === undefined ? '' : `?before=${before}`}`)
+    if (!res.ok) return undefined
+    const body = await res.json()
+    return Array.isArray(body?.lines) ? { lines: body.lines, earlier: typeof body.earlier === 'number' ? body.earlier : undefined, missing: body.missing === true } : undefined
+  } catch {
+    return undefined
+  }
+}
+
 /** What `POST /api/claude/start`, `/retry` and `/stop` answered: `cut` is set when the prompt was shortened; `reason` is the part of `error` after "Couldn't start Claude: ". Never rejects. */
 export type ClaudeCall = { ok: true; cut: boolean } | { ok: false; error: string; reason?: string }
 

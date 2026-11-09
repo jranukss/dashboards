@@ -291,6 +291,27 @@ test.describe('project board', () => {
     }
   }
 
+  // The drawer's live banner, conversation and session details (T07.07): a background run working, and a desktop session in review (state #7).
+  for (const [route, name, shot] of [
+    ['/projects/p-playground?task=t-working', 'Wire calendar refresh', 'main'],
+    ['/projects/p-playground?task=t-review-1', 'Tidy the README', 'in-review'],
+  ] as const) {
+    for (const colorScheme of ['light', 'dark'] as const) {
+      test(`T07.07 a11y ${route} in ${colorScheme} has no axe violations`, async ({ page }) => {
+        await page.emulateMedia({ colorScheme })
+        await page.goto(`${run.url}${route}`)
+        await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme)
+        await expect(page.getByRole('dialog', { name })).toBeVisible()
+        await expect(page.getByRole('heading', { name, level: 2 })).toBeFocused()
+        await expect(page.getByRole('log')).toContainText(shot === 'main' ? 'Edited calendar.ts' : 'Done. I updated the checklist')
+        await expect(page.getByRole('region', { name: 'Session' })).toBeVisible()
+        await page.screenshot({ path: `test-results/shots/T07.07-drawer-${shot}-${colorScheme}.png` })
+        const results = await new AxeBuilder({ page }).analyze()
+        expect(results.violations).toEqual([])
+      })
+    }
+  }
+
   // More options open over the drawer (T07.05): in the background, and with a prompt over the desktop limit (the cut note).
   for (const colorScheme of ['light', 'dark'] as const) {
     for (const mode of ['background', 'cut'] as const) {
@@ -303,7 +324,7 @@ test.describe('project board', () => {
         await expect(dialog.getByRole('textbox', { name: 'Prompt' })).toBeFocused()
         if (mode === 'background') await dialog.getByRole('radio', { name: 'In the background' }).click()
         else await dialog.getByRole('textbox', { name: 'Prompt' }).fill('x'.repeat(14_001))
-        await expect(dialog.getByText(mode === 'background' ? /^Accept edits:/ : /^Cut to 14,000/)).toBeVisible()
+        await expect(dialog.getByText(mode === 'background' ? /^Accept edits:/ : /^Cut to fit Claude desktop/)).toBeVisible()
         await page.screenshot({ path: `test-results/shots/T07.05-more-options-${mode}-${colorScheme}.png` })
         const results = await new AxeBuilder({ page }).analyze()
         expect(results.violations).toEqual([])

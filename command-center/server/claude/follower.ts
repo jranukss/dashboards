@@ -80,8 +80,8 @@ interface Transition {
 
 const LIVE_STATE: Record<DerivedStatus['status'], LiveState> = { progress: 'working', waiting: 'waiting', review: 'finished' }
 
-/** A stopped run's Waiting state belongs to Stop (R-CL-34), so it is not followed. */
-const isFollowed = (task: Task): task is Followed => !!task.session?.cliSessionId && !task.session.stopped
+/** A stopped run's Waiting state belongs to Stop (R-CL-34) and a failed run's to its failure (T07.07), so neither is followed. */
+const isFollowed = (task: Task): task is Followed => !!task.session?.cliSessionId && !task.session.stopped && !task.session.failed
 
 const isArchived = (data: Readonly<StoreData>, task: Task) => task.projectId !== undefined && data.projects.find((p) => p.id === task.projectId)?.closedAt !== undefined
 
@@ -178,7 +178,7 @@ export function createFollower({ store, home, desktopDir, publishLive, publishEv
         const task = draft.tasks.find((t) => t.id === tr.taskId)
         const session = task?.session
         // Juan moved it, stopped it or deleted it since the poll read the file: the next poll decides again.
-        if (!task || !session || session.cliSessionId !== tr.cliSessionId || session.stopped || task.status !== tr.from || session.manualMoveAt !== tr.manualMoveAt) continue
+        if (!task || !session || session.cliSessionId !== tr.cliSessionId || session.stopped || session.failed || task.status !== tr.from || session.manualMoveAt !== tr.manualMoveAt) continue
         const { derived } = tr
         const moved = derived.status !== task.status
         const asked = derived.status === 'waiting' && (moved || derived.question !== session.question)

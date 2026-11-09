@@ -6,3 +6,19 @@ import type { Task } from './model.ts'
  * fewer stops than happen. A pid that is gone is cleared when the server starts, so it is never in this list.
  */
 export const liveRuns = (tasks: readonly Task[]): Task[] => tasks.filter((t) => t.session?.kind === 'background' && t.session.pid !== undefined && !t.session.stopped)
+
+/**
+ * A run that failed before Claude did anything leaves its task Pending with a session that is no conversation: Start in Claude begins
+ * again (T07.07). Every place that asks whether a task has a conversation asks through `hasSession`.
+ */
+export const failedStart = (task: Task): boolean => task.session?.failed !== undefined && task.status === 'pending'
+
+/** The task has a Claude session that can be followed, opened or answered. */
+export const hasSession = (task: Task): boolean => task.session !== undefined && !failedStart(task)
+
+/** Whether the live banner shows for this task: its session is followed and the transcript says Claude is working (the card is In progress). */
+export function isWorking(task: Task, readOnly: boolean): boolean {
+  const { session } = task
+  if (!session || readOnly || session.stopped || session.failed || session.launch || task.status !== 'progress') return false
+  return true
+}

@@ -30,7 +30,8 @@ export function MoreOptionsDialog({ task, project, onStarting, onClose }: { task
   const noteId = `${base}-cut`
   const canSave = useCanSave()
   const starting = useStartState().starting.has(task.id)
-  const failed = useStartState().errors.get(task.id)
+  const failure = useStartState().errors.get(task.id)
+  const failed = failure?.surface === 'dialog' ? failure.reason : undefined
   const [prompt, setPrompt] = useState(() => taskPrompt(task))
   /** An error left by an earlier start (a card's button) is not this dialog's to show. */
   const [tried, setTried] = useState(false)
@@ -41,7 +42,7 @@ export function MoreOptionsDialog({ task, project, onStarting, onClose }: { task
   async function start() {
     setTried(true)
     onStarting?.(where)
-    const started = await startClaude(task.id, { mode: where, prompt, dialog: true })
+    const started = await startClaude(task.id, { mode: where, prompt, surface: 'dialog' })
     if (started) onClose()
     else onStarting?.(undefined)
   }

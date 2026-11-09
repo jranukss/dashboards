@@ -8,11 +8,11 @@ import { randomUUID } from 'node:crypto'
 import type { ChildProcess } from 'node:child_process'
 import type { Store as StoreData, Task } from '../../shared/model.ts'
 import { topOf } from '../../shared/order.ts'
-import { liveRuns as liveOf } from '../../shared/runs.ts'
+import { hasSession, liveRuns as liveOf } from '../../shared/runs.ts'
 import { STATUS_LABEL } from '../../shared/status.ts'
 import { resolveFolder } from '../host/folders.ts'
 import { claudeBin } from '../host/locate.ts'
-import { hostEnv } from '../host/paths.ts'
+import { claudeHome, hostEnv } from '../host/paths.ts'
 import type { HostEnv } from '../host/paths.ts'
 import { isAlive, killTree, processStartTime, spawnChild } from '../host/processes.ts'
 import type { ProjectHooks } from '../store/commands/index.ts'
@@ -20,6 +20,7 @@ import type { Store } from '../store/store.ts'
 import { MISSING_REASON, NOT_HERE, refused, startable } from './start.ts'
 import type { Refusal } from './start.ts'
 import { NEEDS_INPUT } from './status.ts'
+import { claudeActedSince, findTranscript } from './transcript.ts'
 
 /** What the CLI is told to do when it needs Juan: end the turn with the marker, which makes the task Waiting (R-CL-23). */
 export const RUN_SYSTEM_PROMPT = `You are running unattended from a task dashboard; nobody sees your output until your turn ends. If you need a decision or information from the user before you can continue, ask it in your final message and end that message with a line containing exactly ${NEEDS_INPUT}. Do not use that marker otherwise.`
@@ -83,9 +84,24 @@ interface RunEnd {
   errors: string
 }
 
+const lastLine = (text: string) => text.trim().split(/\r?\n/).pop() ?? ''
+
+/** Why a run ended with an error on its own (T07.07): the error result's text, else the last line on stderr, else the exit code. At most 200 characters, never the prompt. */
+function runFailure({ code, output, errors }: RunEnd): string {
+  let reason = ''
+  try {
+    const result = JSON.parse(lastLine(output)) as { is_error?: unknown; result?: unknown }
+    if (result.is_error === true && typeof result.result === 'string') reason = result.result
+  } catch {
+    // Not JSON: the error stream is the message.
+  }
+  reason ||= lastLine(errors)
+  reason = reason.replace(/\s+/g, ' ').trim()
+  return (reason || (code === null ? 'Claude was ended unexpectedly' : `Claude exited with code ${code}`)).slice(0, 200)
+}
+
 /** The reason a reply's process failed, on one line: the CLI's own message when it printed one. */
 function failureReason({ code, output, errors }: RunEnd): string {
-  const lastLine = (text: string) => text.trim().split(/\r?\n/).pop() ?? ''
   let reason = ''
   try {
     const result = (JSON.parse(lastLine(output)) as { result?: unknown }).result
@@ -103,6 +119,8 @@ interface Live {
   pid: number
   child?: ChildProcess
   exited: Promise<void>
+  /** When the process was launched: Claude's entries from then on are this run's. */
+  since: number
 }
 
 /** The live background runs of a project: in `tasks`, or in a pending project delete. */
@@ -166,12 +184,49 @@ export function createRuns({ store, host = hostEnv(), env = process.env, now = D
     return started !== undefined && started >= startedAt - STARTED_BEFORE_MS && started <= startedAt + STARTED_AFTER_MS
   }
 
-  /** A run we track is over without Stop. */
-  function ended(taskId: string, pid: number) {
-    if (live.get(taskId)?.pid !== pid) return
+  /**
+   * A run we track is over without Stop. One that exited with an error on its own (`end`) is recorded as failed. A reply that
+   * fails within its grace period is reported to the one who sent it, so it is not recorded here.
+   */
+  function ended(taskId: string, pid: number, end?: RunEnd) {
+    const run = live.get(taskId)
+    if (run?.pid !== pid) return
     live.delete(taskId)
-    forget(taskId, pid)
     if (!live.size) clearInterval(timer)
+    if (!end || end.code === 0 || starting.has(taskId)) return forget(taskId, pid)
+    failed(taskId, pid, run.since, end).catch((e: Error) => {
+      log(`Could not record the failure of the run of task ${taskId}: ${e.message}`)
+      forget(taskId, pid)
+    })
+  }
+
+  /**
+   * Records that the run ended with an error: the reason on the session, and the task out of In progress (TQ-006 A, assumed): back to
+   * Pending when Claude did nothing, Waiting for you when it did. A task Juan moved by hand stays where he put it (Q-004).
+   */
+  async function failed(taskId: string, pid: number, since: number, end: RunEnd) {
+    const id = findTask(store.get(), taskId)?.session?.cliSessionId
+    const file = id ? await findTranscript(id, claudeHome(host).path) : undefined
+    const acted = file ? await claudeActedSince(file, since).catch(() => false) : false
+    const reason = runFailure(end)
+    const at = now()
+    store.apply((draft) => {
+      const task = findTask(draft, taskId)
+      const session = task?.session
+      if (!task || session?.pid !== pid || session.stopped) return false
+      delete session.pid
+      delete session.runStartedAt
+      session.failed = { at, reason, exitCode: end.code }
+      const status = acted ? 'waiting' : 'pending'
+      if (session.manualMoveAt === undefined && task.status !== status && draft.tasks.includes(task)) {
+        task.order = topOf(draft.tasks.filter((t) => t.projectId === task.projectId && t.status === status && t !== task).map((t) => t.order))
+        task.status = status
+        task.history.push({ at, status, text: `Moved to ${STATUS_LABEL[status]} after Claude failed` })
+        delete task.doneAt
+      }
+      task.updatedAt = at
+      return true
+    })
   }
 
   function watchAdopted() {
@@ -206,6 +261,7 @@ export function createRuns({ store, host = hostEnv(), env = process.env, now = D
 
   /** Starts `claude` with the text on stdin and tracks it as the run of the task; `finished` says how it ended. */
   async function launchRun(taskId: string, bin: string, args: string[], cwd: string, stdin: string) {
+    const since = now()
     const child = spawnChild(bin, args, { cwd, stdin, env })
     const spawned = await new Promise<{ ok: true; pid: number } | { ok: false; code: string }>((resolve) => {
       child.once('spawn', () => resolve({ ok: true, pid: child.pid! }))
@@ -220,11 +276,12 @@ export function createRuns({ store, host = hostEnv(), env = process.env, now = D
     const finished = new Promise<RunEnd>((resolve) =>
       child.once('close', (code) => {
         if (live.get(taskId)?.pid === pid && code) log(`The run of task ${taskId} ended with exit code ${code}`)
-        ended(taskId, pid)
-        resolve({ code, output, errors })
+        const end = { code, output, errors }
+        ended(taskId, pid, end)
+        resolve(end)
       }),
     )
-    live.set(taskId, { pid, child, exited: finished.then(() => undefined) })
+    live.set(taskId, { pid, child, exited: finished.then(() => undefined), since })
     return { ok: true as const, pid, child, finished }
   }
 
@@ -247,7 +304,7 @@ export function createRuns({ store, host = hostEnv(), env = process.env, now = D
     const at = now()
     const saved = store.apply((draft) => {
       const current = draft.tasks.find((t) => t.id === taskId)
-      if (!current || current.session || current.chat) return false
+      if (!current || hasSession(current) || current.chat) return false
       current.order = topOf(draft.tasks.filter((t) => t.projectId === current.projectId && t.status === 'progress' && t !== current).map((t) => t.order))
       if (current.status !== 'progress') {
         current.status = 'progress'
@@ -304,6 +361,7 @@ export function createRuns({ store, host = hostEnv(), env = process.env, now = D
       delete current.doneAt
       delete current.session.manualMoveAt
       delete current.session.stopped
+      delete current.session.failed
       delete current.session.question
       delete current.session.askedAt
       delete current.session.finalText
@@ -380,7 +438,7 @@ export function createRuns({ store, host = hostEnv(), env = process.env, now = D
       const recorded = liveOf([...data.tasks, ...pendingTasks(data)])
       for (const task of recorded) {
         const pid = task.session!.pid!
-        if (isAlive(pid) && (await isRecordedRun(pid, task.session!.runStartedAt ?? task.session!.startedAt))) live.set(task.id, { pid, exited: new Promise(() => undefined) })
+        if (isAlive(pid) && (await isRecordedRun(pid, task.session!.runStartedAt ?? task.session!.startedAt))) live.set(task.id, { pid, exited: new Promise(() => undefined), since: task.session!.runStartedAt ?? task.session!.startedAt })
         else {
           log(`The run of task ${task.id} (pid ${pid}) is not running any more; its pid was cleared`)
           forget(task.id, pid)

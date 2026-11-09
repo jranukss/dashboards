@@ -1,6 +1,7 @@
 import { dueGroup, duration, relative } from '../../shared/dates.ts'
 import type { LiveEntry } from '../../shared/live.ts'
 import type { Status, Task } from '../../shared/model.ts'
+import { hasSession } from '../../shared/runs.ts'
 import type { TaskCardProps } from '../ds/molecules/TaskCard'
 
 /** The due line of a card (R-TASK-6): "Oct 24", "Today", "Tomorrow"; overdue is the date, in red, with "N d late". */
@@ -59,7 +60,7 @@ export function cardAction(task: Task, now: number): Pick<TaskCardProps, 'claude
   const launch = pendingLaunch(task)
   if (launch) return now >= launch.at + LAUNCH_WAIT_MS ? { action: 'retry' } : {}
   if (task.session && task.status === 'waiting') return { claude: true, action: 'respond' }
-  if (task.session || task.chat) return { claude: true, action: 'open' }
+  if (hasSession(task) || task.chat) return { claude: true, action: 'open' }
   return task.projectId !== undefined && task.status !== 'done' ? { action: 'start' } : {}
 }
 

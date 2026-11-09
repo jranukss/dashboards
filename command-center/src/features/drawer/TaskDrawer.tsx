@@ -4,7 +4,9 @@ import { useSearchParams } from 'react-router'
 import { TITLE_MAX } from '../../../shared/commands.ts'
 import type { TaskFields } from '../../../shared/commands.ts'
 import type { Priority, Project, Status, Task } from '../../../shared/model.ts'
+import { hasSession, isWorking } from '../../../shared/runs.ts'
 import { STATUS_LABEL, lanesFor } from '../../../shared/status.ts'
+import { useNow } from '../../app/now.ts'
 import { cache, useLoaded, useProject, useProjects, useTask } from '../../data/cache.ts'
 import { send } from '../../data/commands.ts'
 import type { CommandReply } from '../../data/api.ts'
@@ -28,7 +30,8 @@ import { clearDraft, readDraft, writeDraft } from './draft.ts'
 import { History } from './History.tsx'
 import { TaskConversation } from './TaskConversation.tsx'
 import { OpenInClaude, WaitingBanner } from './TaskRespond.tsx'
-import { BackgroundRun, DesktopStillRunning, LaunchBanner, NoConversation } from './TaskStart.tsx'
+import { DesktopStillRunning, LaunchBanner, LiveBanner, NoConversation, RunFailure } from './TaskStart.tsx'
+import { SessionConversation, SessionDetails } from './TaskTranscript.tsx'
 import { TASK_PARAM, useCloseTask, useOpenedAtConversation, useOpenedAtReply } from './useOpenTask.ts'
 
 export const DELETED_ELSEWHERE = 'This task was deleted in another tab.'
@@ -80,6 +83,7 @@ function OpenTaskDrawer({ id }: { id: string }) {
   const atConversation = useOpenedAtConversation()
   const atReply = useOpenedAtReply()
   const base = useId()
+  const now = useNow()
   const penId = `${base}-pen`
   const [editing, setEditing] = useState(false)
   const [title, setTitle] = useState('')
@@ -194,8 +198,8 @@ function OpenTaskDrawer({ id }: { id: string }) {
           <span className="caption text-muted">Read-only while the project is archived</span>
         ) : task ? (
           <>
-            {/* A banner that shows this button (the live banner, T07.07) would replace it here. */}
-            {task.session && !task.session.launch && <OpenInClaude task={task} />}
+            {/* The live banner has this button itself while Claude is working. */}
+            {hasSession(task) && !task.session!.launch && !isWorking(task, false) && <OpenInClaude task={task} />}
             <span className="flex-1" />
             <Button variant="danger" icon="trash" disabled={lock.disabled} title={lock.title} onClick={() => void remove()}>
               Delete task
@@ -208,13 +212,16 @@ function OpenTaskDrawer({ id }: { id: string }) {
       {task && (
         <>
           <LaunchBanner task={task} />
-          <BackgroundRun task={task} readOnly={readOnly} />
+          <LiveBanner task={task} readOnly={readOnly} />
           <WaitingBanner task={task} readOnly={readOnly} focusReply={atReply} />
           <DesktopStillRunning task={task} readOnly={readOnly} />
+          <RunFailure task={task} />
           <Details task={task} lock={lock} />
           <Fields task={task} lock={lock} />
-          {!readOnly && task.projectId !== undefined && !task.session && !task.chat && task.status !== 'done' && <NoConversation task={task} project={project} />}
+          {!readOnly && task.projectId !== undefined && !hasSession(task) && !task.chat && task.status !== 'done' && <NoConversation task={task} project={project} />}
           {(task.projectId === undefined || task.chat) && <TaskConversation task={task} readOnly={readOnly} atConversation={atConversation} />}
+          {hasSession(task) && task.session!.cliSessionId && !task.session!.launch && <SessionConversation task={task} atConversation={atConversation} />}
+          {hasSession(task) && !task.session!.launch && <SessionDetails task={task} now={now} />}
           <History entries={task.history} />
         </>
       )}
@@ -227,7 +234,7 @@ function Eyebrow({ task, project }: { task: Task; project: Project | undefined }
     <>
       <StatusBadge status={task.status} />
       {/* A launch still waiting for Claude desktop is not a conversation yet. */}
-      {((task.session && !task.session.launch) || task.chat) && <Tag tone="claude">Claude</Tag>}
+      {((hasSession(task) && !task.session!.launch) || task.chat) && <Tag tone="claude">Claude</Tag>}
       {project ? (
         <a className="cc-link inline-flex items-center gap-1_5" href={`/projects/${project.id}`}>
           <ColorDot color={project.color} faded={project.closedAt !== undefined} />
@@ -294,7 +301,7 @@ function Fields({ task, lock }: { task: Task; lock: Lock }) {
   const own = task.projectId === undefined ? undefined : [...active, ...archived].find((p) => p.id === task.projectId)
   const statuses: Status[] = lanesFor(task).includes(task.status) ? [...lanesFor(task)] : [task.status, ...lanesFor(task)]
   const options = [{ value: '', label: NO_PROJECT }, ...(own && own.closedAt !== undefined ? [{ value: own.id, label: own.name, color: own.color }] : []), ...active.map((p) => ({ value: p.id, label: p.name, color: p.color }))]
-  const linked = task.projectId !== undefined && task.session !== undefined
+  const linked = task.projectId !== undefined && hasSession(task)
   const projectLocked = lock.disabled || linked
 
   const moveTo = (status: Status) => {

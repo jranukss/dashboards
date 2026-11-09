@@ -74,6 +74,7 @@ import { openConversation } from './claude/conversationOpen.ts'
 import { createSessionOpener } from './claude/openSession.ts'
 import { claudeRoutes, isSessionTarget, openRoute } from './routes/claude.ts'
 import { conversationRoutes } from './routes/conversations.ts'
+import { transcriptRoutes } from './routes/transcript.ts'
 import { notebookRoutes } from './routes/notebook.ts'
 import { folderRoutes } from './routes/folders.ts'
 import { openProjectFolder, projectRoutes } from './routes/projects.ts'
@@ -683,6 +684,8 @@ export function createApp(config: AppConfig): App {
     ),
 
     ...claudeRoutes(starting, runsOnly),
+
+    ...transcriptRoutes(opened, () => claudeHome(host).path),
 
     ...notebookRoutes(assisting),
 

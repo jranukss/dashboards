@@ -122,6 +122,21 @@ export async function readTranscriptTail(file: string): Promise<TranscriptInfo> 
   return info
 }
 
+/** Whether Claude did anything (a tool call or some text) at or after `since`: what tells a run that never got going from one that stopped midway (T07.07). */
+export async function claudeActedSince(file: string, since: number): Promise<boolean> {
+  for (const line of await readTail(file, TAIL_BYTES)) {
+    let entry: Entry
+    try {
+      entry = JSON.parse(line) as Entry
+    } catch {
+      continue
+    }
+    if (entry.type !== 'assistant' || !Array.isArray(entry.message?.content) || Date.parse(entry.timestamp ?? '') < since) continue
+    if ((entry.message.content as Content[]).some((c) => c.type === 'tool_use' || (c.type === 'text' && !!c.text?.trim()))) return true
+  }
+  return false
+}
+
 /** The text of the first message Juan sent in a session, trimmed; undefined until one is saved. Matches a pending launch to its session (R-CL-11). */
 export async function firstUserMessage(file: string): Promise<string | undefined> {
   for (const line of await readHead(file, HEAD_BYTES)) {
