@@ -49,7 +49,6 @@ At risk:
 
 ## Waiting for Juan
 In review (approve, then the main thread merges `ticket/<id>` into `v1`):
-- [T07.09](epics/E07-claude-sessions/T07.09-archive-delete-stop-runs.md) Archive and Delete stop runs · QA passed 2026-11-08 (code ed4535a); Respond resume and Open in Claude on the archived strip wait for T07.06; BUG-069 and BUG-070 logged (minor).
 
 Questions and requests:
 - Open questions: TQ-006 (non-blocking: where a task goes when its background run ends with an error; planned with A). TQ-001 to TQ-005 answered.
