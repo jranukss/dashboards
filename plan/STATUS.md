@@ -10,7 +10,7 @@ v1 after today's merges (T09.06, T10.08, T05.04, T08.02, T13.06, T12.02, T06.11,
 **One agent at a time** (Juan, 2026-11-08): one ticket moves through the pipeline at once, in this order. `parallel: true` no longer means "start alongside"; it only says the ticket shares no files.
 
 Agent-ready now, in order:
-1. [T07.09](epics/E07-claude-sessions/T07.09-archive-delete-stop-runs.md) Archive and Delete stop runs · in-progress · first by the 2026-11-02 ruling (T07.05 → T07.09 → T07.06); now also AC 11: runs that died with an earlier server are not counted or stopped (T07.05 QA saw "4 background runs stop" with one process)
+1. [T07.09](epics/E07-claude-sessions/T07.09-archive-delete-stop-runs.md) Archive and Delete stop runs · in-code-review · first by the 2026-11-02 ruling (T07.05 → T07.09 → T07.06); now also AC 11: runs that died with an earlier server are not counted or stopped (T07.05 QA saw "4 background runs stop" with one process)
 2. [T07.06](epics/E07-claude-sessions/T07.06-respond-and-open.md) Respond and open · ready · unlocks T07.07, T07.10, T09.02 and T13.03 (with Juan)
 3. [T06.12](epics/E06-tasks-boards/T06.12-in-lane-drop-under-load.md) In-lane drop under load (BUG-065) · ready · new; release blocker (T13.05 depends on it); small, drag only
 4. [T11.02](epics/E11-command-bar/T11.02-command-bar-ui.md) Command bar UI · ready (T07.04, T08.02 done) · gates T13.07, T13.02
@@ -184,7 +184,7 @@ Questions and requests:
 | [T07.06](epics/E07-claude-sessions/T07.06-respond-and-open.md) | Respond, the reply box and Open in Claude | todo | 0 | T07.05, T04.03 | 2026-10-26 |
 | [T07.07](epics/E07-claude-sessions/T07.07-drawer-conversation-and-live-banner.md) | Drawer: the conversation, the live banner and session details | todo | 0 | T07.06, T04.03 | 2026-11-08 |
 | [T07.08](epics/E07-claude-sessions/T07.08-card-live-states-and-pulse.md) | Live lines on cards and the pulse-on-change rule | done | 0 | T07.03, T06.02 | 2026-11-01 |
-| [T07.09](epics/E07-claude-sessions/T07.09-archive-delete-stop-runs.md) | Archiving and deleting stop background runs | in-progress | 0 | T07.05, T05.07, T05.08 | 2026-11-08 |
+| [T07.09](epics/E07-claude-sessions/T07.09-archive-delete-stop-runs.md) | Archiving and deleting stop background runs | in-code-review | 0 | T07.05, T05.07, T05.08 | 2026-11-08 |
 | [T07.10](epics/E07-claude-sessions/T07.10-question-toasts-and-notifications.md) | Question and finished toasts; Windows notifications | todo | 0 | T07.06, T04.02 | 2026-10-19 |
 | [T07.11](epics/E07-claude-sessions/T07.11-status-registry-edge-cases.md) | Question detection and session parsing edge cases (inline fences, full-width ?, null registry file, missing start time) | done | 0 | — | 2026-10-26 |
 
