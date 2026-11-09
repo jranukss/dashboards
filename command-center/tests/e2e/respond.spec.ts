@@ -59,6 +59,9 @@ async function openBoard(page: Page) {
 const card = (page: Page, id: string) => page.locator(`[data-task-id="${id}"]`)
 const drawer = (page: Page) => page.getByRole('dialog')
 
+/** The box unmounts when the task goes to In progress: focus must stay in the open drawer, never fall to the page (QA07.06-01). */
+const focusStaysInDrawer = (page: Page) => expect.poll(() => page.evaluate(() => document.activeElement?.closest('[role="dialog"]') !== null && document.activeElement !== document.body)).toBe(true)
+
 /** Settings → Opening things = a terminal, through the command Settings itself sends. */
 async function useTerminal() {
   const reply = await post('/api/commands', { type: 'settings.patch', payload: { set: { openIn: 'terminal' } }, expect: { openIn: 'desktop' } })
@@ -100,6 +103,7 @@ test('T07.06 a background reply resumes the same session in the same folder and 
   expect(path.resolve(call!.cwd)).toBe(path.resolve(before.session!.folder))
   // The box is gone with the question: the task is working again.
   await expect(drawer(page).getByRole('textbox', { name: 'Your answer' })).toHaveCount(0)
+  await focusStaysInDrawer(page)
   await expect(page.getByRole('region', { name: /^In progress/ }).locator(`[data-task-id="${BACKGROUND}"]`)).toBeVisible()
 })
 
@@ -162,9 +166,12 @@ test('T07.06 a run Stop ended, and one archiving stopped, resume with a reply th
 
   await page.goto(`${run.url}/projects/p-playground`)
   await card(page, 't-login-copy').getByRole('button', { name: /^Respond/ }).click()
-  await drawer(page).getByRole('textbox', { name: 'Your answer' }).fill('go on #scenario:slow')
-  await drawer(page).getByRole('button', { name: 'Send reply' }).click()
+  const answer = drawer(page).getByRole('textbox', { name: 'Your answer' })
+  await answer.fill('go on #scenario:slow')
+  await answer.press('Enter')
   await expect.poll(async () => (await taskOf('t-login-copy')).session!.stopped).toBeUndefined()
+  await expect(answer).toHaveCount(0)
+  await focusStaysInDrawer(page)
   const resumed = await taskOf('t-login-copy')
   expect(resumed.status).toBe('progress')
   expect(resumed.session!.pid).not.toBe(first.pid)

@@ -71,13 +71,33 @@ export function WaitingBanner({ task, readOnly, focusReply }: { task: Task; read
   const openIn = useFields().settings?.openIn ?? 'desktop'
   const now = useNow()
   const [opening, setOpening] = useState(false)
-  if (readOnly || !session || session.launch || task.status !== 'waiting') return null
-  const desktop = session.kind === 'desktop'
-  if (!desktop && !canReply(task)) return null
+  const desktop = session?.kind === 'desktop'
+  const shown = !readOnly && !!session && !session.launch && task.status === 'waiting' && (desktop || canReply(task))
+  const banner = useRef<HTMLElement>(null)
+  /** The drawer that focus was in while it was in the banner, so it can be given back when the banner goes away (QA07.06-01). */
+  const holding = useRef<Element | null>(null)
+  useEffect(() => {
+    if (shown) return
+    // A reply moved the task out of Waiting and the box (or Respond) unmounted under focus: the drawer's heading, not the page.
+    const drawer = holding.current
+    holding.current = null
+    if (drawer && (!document.activeElement || document.activeElement === document.body)) drawer.querySelector<HTMLElement>('h2')?.focus()
+  }, [shown])
+  if (!shown || !session) return null
   const asked = session.question !== undefined && session.askedAt !== undefined ? duration(now - session.askedAt, now) : undefined
 
   return (
-    <section className="flex flex-col items-start gap-2 rounded-md bg-status-waiting-soft px-4 py-3 text-status-waiting-ink" aria-label="Claude is asking">
+    <section
+      ref={banner}
+      className="flex flex-col items-start gap-2 rounded-md bg-status-waiting-soft px-4 py-3 text-status-waiting-ink"
+      aria-label="Claude is asking"
+      onFocus={() => {
+        holding.current = banner.current?.closest('[role="dialog"]') ?? null
+      }}
+      onBlur={(e) => {
+        if (!banner.current?.contains(e.relatedTarget as Node | null) && e.relatedTarget) holding.current = null
+      }}
+    >
       {session.question !== undefined && (
         <>
           <p className="small inline-flex items-center gap-1_5 font-semibold">

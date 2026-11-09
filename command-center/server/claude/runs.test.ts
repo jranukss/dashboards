@@ -219,6 +219,30 @@ describe('adopt', () => {
     expect(get('t-a')).toMatchObject({ status: 'waiting', session: { stopped: { by: 'you' } } })
   })
 
+  /** A resumed run: the session began long ago, and the process now recorded started at `runStartedAt`. */
+  const resumed = (id: string, pid: number, runStartedAt: number) =>
+    running(id, pid, { session: { kind: 'background', folder, prompt: id, startedAt: 1, runStartedAt, cliSessionId: `sid-${id}`, permissionMode: 'acceptEdits', pid } })
+
+  it('CR07.06-01: a resumed run with an old startedAt and a fresh runStartedAt is adopted and stoppable', async () => {
+    const pid = stray()
+    const { runs, get } = await setup([resumed('t-r', pid, Date.now())])
+    await runs.adopt()
+    expect(get('t-r').session!.pid).toBe(pid)
+    expect(await runs.stop('t-r')).toEqual({ ok: true })
+    expect(isAlive(pid)).toBe(false)
+    expect(get('t-r').session!.runStartedAt).toBeUndefined()
+  })
+
+  it('CR07.06-01: a resumed run whose runStartedAt is stale is not adopted and never killed (negative)', async () => {
+    const pid = stray()
+    const { runs, get } = await setup([resumed('t-s', pid, 1)])
+    await runs.adopt()
+    expect(get('t-s').session!.pid).toBeUndefined()
+    expect(get('t-s').session!.runStartedAt).toBeUndefined()
+    expect(await runs.stop('t-s')).toMatchObject({ ok: false, status: 409, error: NOT_RUNNING })
+    expect(isAlive(pid)).toBe(true)
+  })
+
   it('CR07.05-01: a live process that is not the recorded run is not adopted and never killed (negative)', async () => {
     const other = stray()
     // Recorded long before this process started: the number was reused.

@@ -155,6 +155,7 @@ export function createRuns({ store, host = hostEnv(), env = process.env, now = D
       const session = findTask(draft, taskId)?.session
       if (session?.pid !== pid) return false
       delete session.pid
+      delete session.runStartedAt
       return true
     })
   }
@@ -194,6 +195,7 @@ export function createRuns({ store, host = hostEnv(), env = process.env, now = D
       task.history.push({ at, status: 'waiting', text: STOPPED_TEXT[by] })
       delete task.doneAt
       delete task.session.pid
+      delete task.session.runStartedAt
       delete task.session.manualMoveAt
       task.session.stopped = { by, at }
       task.updatedAt = at
@@ -308,7 +310,10 @@ export function createRuns({ store, host = hostEnv(), env = process.env, now = D
       if (running) {
         current.session.pid = pid
         current.session.runStartedAt = at
-      } else delete current.session.pid
+      } else {
+        delete current.session.pid
+        delete current.session.runStartedAt
+      }
       current.updatedAt = at
       return true
     })
