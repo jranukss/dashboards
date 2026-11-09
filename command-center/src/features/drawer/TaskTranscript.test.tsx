@@ -87,3 +87,25 @@ test('T07.07 the session details show Folder, Runs in, Model and Started, and th
   expect(screen.queryByRole('button')).toBeNull()
   expect(screen.queryByText(/unlink/i)).toBeNull()
 })
+
+test('T07.07 after Show earlier messages focus moves to the log and the lines being read keep their place (QA07.07-01, BUG-074)', async () => {
+  api.fetchTranscript.mockImplementation(async (_id: string, before?: number) =>
+    before === undefined ? { lines: [line(5, 'claude', 'Newest')], earlier: 5, missing: false } : { lines: [line(0, 'tool', 'Read a.ts')], missing: false },
+  )
+  render(<SessionConversation task={task()} atConversation={false} />)
+  await settle()
+  const log = screen.getByRole('log')
+  let height = 400
+  Object.defineProperty(log, 'scrollHeight', { configurable: true, get: () => height })
+  log.scrollTop = 0
+  const button = screen.getByRole('button', { name: 'Show earlier messages' })
+  button.focus()
+  vi.useRealTimers()
+  height = 400
+  await userEvent.click(button)
+  // The earlier line adds 150 px above: the offset grows by as much, so the same lines stay in view.
+  await screen.findByText('Read a.ts')
+  expect(screen.queryByRole('button', { name: 'Show earlier messages' })).toBeNull()
+  expect(log).toHaveFocus()
+  expect(screen.queryByRole('button', { name: 'New message' })).toBeNull()
+})

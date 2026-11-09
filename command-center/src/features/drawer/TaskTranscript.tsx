@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { Task } from '../../../shared/model.ts'
 import { fetchTranscript } from '../../data/api.ts'
 import type { TranscriptLine } from '../../data/api.ts'
@@ -31,6 +31,8 @@ export function SessionConversation({ task, atConversation }: { task: Task; atCo
   const [missing, setMissing] = useState(false)
   const [loadingEarlier, setLoadingEarlier] = useState(false)
   const root = useRef<HTMLDivElement>(null)
+  /** The log's height and offset before earlier lines were added: the lines Juan was reading stay where they were. */
+  const keep = useRef<{ height: number; top: number }>(undefined)
   const activityAt = useLiveReadings().get(task.id)?.entry.lastActivityAt
   const id = task.id
 
@@ -68,11 +70,24 @@ export function SessionConversation({ task, atConversation }: { task: Task; atCo
     [lines, final],
   )
 
+  // Earlier lines went in above the ones being read: put the log back where it was, and give it the focus the button had.
+  useLayoutEffect(() => {
+    const log = root.current?.querySelector<HTMLElement>('[role="log"]')
+    const was = keep.current
+    if (!log || !was) return
+    keep.current = undefined
+    log.scrollTop = log.scrollHeight - was.height + was.top
+    log.focus({ preventScroll: true })
+  }, [first])
+
   async function showEarlier() {
+    const log = root.current?.querySelector<HTMLElement>('[role="log"]')
     setLoadingEarlier(true)
     const page = await fetchTranscript(id, first)
     setLoadingEarlier(false)
-    if (page) setHeld((now) => merged(now, page.lines))
+    if (!page) return
+    keep.current = log ? { height: log.scrollHeight, top: log.scrollTop } : undefined
+    setHeld((now) => merged(now, page.lines))
   }
 
   if (missing) {

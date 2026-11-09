@@ -92,6 +92,30 @@ test('T07.07 new messages appear within 3 s and the scroll position is kept when
   await expect(log).toContainText('Edited newer.ts')
 })
 
+test('T07.07 Show earlier messages keeps focus in the drawer and the place in the log (QA07.07-01, BUG-074)', async ({ page }) => {
+  await serve()
+  append('fx-working', (w, cwd) => Array.from({ length: 120 }, (_, i) => w.toolUse('Read', { file_path: path.join(cwd, `file${i}.ts`) })))
+  await page.goto(`${run.url}/projects/p-playground?task=t-working`)
+  const dialog = drawer(page, 'Wire calendar refresh')
+  const log = dialog.getByRole('log')
+  await expect(log).toContainText('Read file119.ts')
+  await log.evaluate((el) => (el.scrollTop = 0))
+  // Where one line sits in the log's box: the same line, in the same place, before and after.
+  const place = (text: string) =>
+    log.evaluate((el, t) => {
+      const line = [...el.querySelectorAll('.cc-msg')].find((m) => m.textContent?.includes(t))!
+      return Math.round(line.getBoundingClientRect().top - el.getBoundingClientRect().top)
+    }, text)
+  const before = await place('Read file70.ts')
+  await dialog.getByRole('button', { name: 'Show earlier messages' }).focus()
+  await page.keyboard.press('Enter')
+  await expect(log).toBeFocused()
+  expect(await place('Read file70.ts')).toBe(before)
+  await expect(dialog.getByRole('button', { name: 'New message' })).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+})
+
 test("T07.07 a finished session ends with Claude's final message highlighted and Open in Claude in the footer (AC 3)", async ({ page }) => {
   await serve()
   await page.goto(`${run.url}/projects/p-playground?task=t-review-1`)

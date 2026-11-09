@@ -83,6 +83,7 @@ export function ChatPanel({
   /** The log is scrolled to its end, so a new message scrolls it on; false once Juan scrolls up to read. */
   const atEnd = useRef(true)
   const seen = useRef(messages.length)
+  const tail = useRef(messages.at(-1))
   const [unread, setUnread] = useState(false)
 
   const toEnd = () => {
@@ -100,8 +101,12 @@ export function ChatPanel({
 
   // A new message follows the end of the log, unless Juan scrolled up (then the pill offers the jump). His own message always does.
   useLayoutEffect(() => {
-    const grew = messages.length > seen.current
+    const last = messages.at(-1)
+    const before = tail.current
+    // Lines added above (earlier messages) leave the last message as it was: nothing is new.
+    const grew = messages.length > seen.current && !(before && last && before.from === last.from && before.time === last.time && before.text === last.text)
     seen.current = messages.length
+    tail.current = last
     if (atEnd.current || (grew && messages.at(-1)?.from === 'you')) toEnd()
     else if (grew) setUnread(true)
   }, [messages, busy])
