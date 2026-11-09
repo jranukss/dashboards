@@ -16,6 +16,7 @@ let tasks: Task[] = []
 
 let canSave = true
 const sent: Command[] = []
+let answer: { changed: never[]; pendingDeleteId: string; stopFailures?: string[] } = { changed: [], pendingDeleteId: 'pd-1' }
 vi.mock('../../data/useCanSave.ts', async (original) => ({ ...(await original<typeof import('../../data/useCanSave.ts')>()), useCanSave: () => canSave }))
 vi.mock('../../data/cache.ts', () => ({
   useLane: (_scope: unknown, status: string) => tasks.filter((t) => t.status === status),
@@ -25,16 +26,17 @@ vi.mock('../../data/cache.ts', () => ({
 vi.mock('../../data/commands.ts', () => ({
   send: vi.fn(async (command: Command) => {
     sent.push(command)
-    return { kind: 'ok', result: { changed: [], pendingDeleteId: 'pd-1' } }
+    return { kind: 'ok', result: answer }
   }),
 }))
 
 const task = (fields: Partial<Task>): Task => ({ id: 't', title: 't', details: '', status: 'pending', priority: 'none', order: 1, createdAt: 1, updatedAt: 1, history: [], rev: 1, ...fields })
-const background = (id: string): Task => task({ id, status: 'progress', session: { kind: 'background', folder: 'f', prompt: 'p', startedAt: 1 } })
+const background = (id: string): Task => task({ id, status: 'progress', session: { kind: 'background', folder: 'f', prompt: 'p', startedAt: 1, pid: 7 } })
 
 beforeEach(() => {
   canSave = true
   sent.length = 0
+  answer = { changed: [], pendingDeleteId: 'pd-1' }
   tasks = []
   toastStore.reset()
 })
@@ -136,6 +138,26 @@ describe('T05.08 DeleteProjectDialog', () => {
     expect(onClose).toHaveBeenCalled()
     expect(sent).toEqual([])
     expect(toastStore.getState().current).toBeNull()
+  })
+
+  it('T07.09 Escape sends nothing, and a run with no live process is not counted (AC 9, 11)', async () => {
+    const user = userEvent.setup()
+    const onClose = vi.fn()
+    tasks = [background('a'), task({ id: 'dead', status: 'progress', session: { kind: 'background', folder: 'f', prompt: 'p', startedAt: 1 } })]
+    render(dialog(onClose))
+    expect(screen.getByRole('alertdialog')).toHaveAccessibleDescription(/ 1 background run stops\.$/)
+    await user.keyboard('{Escape}')
+    expect(onClose).toHaveBeenCalled()
+    expect(sent).toEqual([])
+  })
+
+  it('T07.09 a run that could not be stopped still deletes, with the warning toast and Undo (AC 7)', async () => {
+    const user = userEvent.setup()
+    answer = { changed: [], pendingDeleteId: 'pd-1', stopFailures: ['it is stuck'] }
+    render(dialog())
+    await user.click(screen.getByRole('button', { name: 'Delete project' }))
+    expect(sent).toEqual([{ type: 'project.delete', payload: { id: 'p-1' }, expect: { rev: 4 } }])
+    expect(toastStore.getState().current).toMatchObject({ tone: 'warning', text: "Deleted Playground, but couldn't stop a Claude run: it is stuck", action: { label: 'Undo' } })
   })
 
   it('confirming deletes expecting the rev; the toast offers Undo, which restores and does not finalize (AC 2)', async () => {

@@ -8,6 +8,7 @@ import { randomUUID } from 'node:crypto'
 import type { ChildProcess } from 'node:child_process'
 import type { Store as StoreData, Task } from '../../shared/model.ts'
 import { topOf } from '../../shared/order.ts'
+import { liveRuns as liveOf } from '../../shared/runs.ts'
 import { STATUS_LABEL } from '../../shared/status.ts'
 import { resolveFolder } from '../host/folders.ts'
 import { claudeBin } from '../host/locate.ts'
@@ -24,6 +25,8 @@ import { NEEDS_INPUT } from './status.ts'
 export const RUN_SYSTEM_PROMPT = `You are running unattended from a task dashboard; nobody sees your output until your turn ends. If you need a decision or information from the user before you can continue, ask it in your final message and end that message with a line containing exactly ${NEEDS_INPUT}. Do not use that marker otherwise.`
 export const NO_CLI = "the Claude CLI wasn't found. See Settings → Machine."
 export const NOT_RUNNING = 'Claude is not running on this task.'
+const STOP_FAILED = "Couldn't stop Claude: "
+export const WONT_END = `${STOP_FAILED}the process wouldn't end.`
 /** How often a run adopted after a restart is checked for being gone (it is not our child, so no exit event comes). */
 export const ADOPTED_POLL_MS = 3000
 /** How long Stop waits for the killed process to be reported gone before it records the stop anyway. */
@@ -47,7 +50,7 @@ export interface Runs {
   start(taskId: string, prompt?: unknown): Promise<{ ok: true } | Refusal>
   /** Ends the run's process tree and moves the task to Waiting (R-CL-34). */
   stop(taskId: string, options?: { by?: StoppedBy }): Promise<StopResult>
-  /** Picks up the runs the task records say are still alive and are really those runs, and forgets the pids of the rest. Nothing it forgets is ever killed. */
+  /** Picks up the runs the task records say are still alive and are really those runs, and forgets (and logs) the pids of the rest, so they are never counted or stopped. Nothing it forgets is ever killed. */
   adopt(): Promise<void>
   /** Stops watching adopted runs; the processes keep running. */
   close(): void
@@ -73,28 +76,34 @@ interface Live {
   exited: Promise<void>
 }
 
-/** The background runs that are alive according to the records: in `tasks`, or in a pending project delete. */
+/** The live background runs of a project: in `tasks`, or in a pending project delete. */
 function liveRuns(data: Readonly<StoreData>, projectId: string): Task[] {
-  const tasks = [...data.tasks, ...data.pendingDeletes.flatMap((d) => (d.kind === 'project' ? (d.tasks ?? []) : []))]
-  return tasks.filter((t) => t.projectId === projectId && t.session?.kind === 'background' && t.session.pid !== undefined && !t.session.stopped)
+  return liveOf([...data.tasks, ...pendingTasks(data)].filter((t) => t.projectId === projectId))
 }
+
+const pendingTasks = (data: Readonly<StoreData>): Task[] => data.pendingDeletes.flatMap((d) => (d.kind === 'project' ? (d.tasks ?? []) : []))
 
 /**
  * What archiving or deleting a project does to its runs (2026-11-02 ruling): `stop` is called once for each live background run,
- * after the command's change was kept. A stop that fails is logged and never reaches the command.
+ * after the command's change was kept. A stop that fails is logged and never fails the command; its reason is handed back so the
+ * command's answer can carry the warning (a run that was already gone, 409, is not a failure).
  */
 export function projectHooks(store: Store, stop: Runs['stop'], log: (message: string) => void = console.warn): ProjectHooks {
-  const stopAll = (projectId: string, by: StoppedBy) => {
-    for (const task of liveRuns(store.get(), projectId)) {
-      try {
-        void Promise.resolve(stop(task.id, { by })).then(
-          (result) => result.ok || log(`Could not stop the run of task ${task.id}: ${result.error}`),
-          (e: Error) => log(`Could not stop the run of task ${task.id}: ${e.message}`),
-        )
-      } catch (e) {
-        log(`Could not stop the run of task ${task.id}: ${(e as Error).message}`)
-      }
-    }
+  const stopAll = async (projectId: string, by: StoppedBy): Promise<string[]> => {
+    const failures = await Promise.all(
+      liveRuns(store.get(), projectId).map(async (task) => {
+        let reason: string | undefined
+        try {
+          const result = await stop(task.id, { by })
+          if (!result.ok && result.status !== 409) reason = result.error.replace(STOP_FAILED, '').replace(/\.$/, '')
+        } catch (e) {
+          reason = (e as Error).message
+        }
+        if (reason !== undefined) log(`Could not stop the run of task ${task.id}: ${reason}`)
+        return reason
+      }),
+    )
+    return failures.filter((r): r is string => r !== undefined)
   }
   return { onArchive: (projectId) => stopAll(projectId, 'archive'), onDelete: (projectId) => stopAll(projectId, 'delete') }
 }
@@ -246,7 +255,7 @@ export function createRuns({ store, host = hostEnv(), env = process.env, now = D
         const killed = await killTree(pid, host)
         if (!killed && isAlive(pid)) {
           if (run) live.set(taskId, run)
-          return { ok: false, status: 500, error: "Couldn't stop Claude: the process wouldn't end." }
+          return { ok: false, status: 500, error: WONT_END }
         }
         await Promise.race([run?.exited, new Promise((resolve) => setTimeout(resolve, EXIT_WAIT_MS).unref())])
         return settle(taskId, pid, by)
@@ -256,11 +265,15 @@ export function createRuns({ store, host = hostEnv(), env = process.env, now = D
     },
 
     async adopt() {
-      const recorded = store.get().tasks.filter((t) => t.session?.kind === 'background' && t.session.pid !== undefined && !t.session.stopped)
+      const data = store.get()
+      const recorded = liveOf([...data.tasks, ...pendingTasks(data)])
       for (const task of recorded) {
         const pid = task.session!.pid!
         if (isAlive(pid) && (await isRecordedRun(pid, task.session!.startedAt))) live.set(task.id, { pid, exited: new Promise(() => undefined) })
-        else forget(task.id, pid)
+        else {
+          log(`The run of task ${task.id} (pid ${pid}) is not running any more; its pid was cleared`)
+          forget(task.id, pid)
+        }
       }
       if (live.size) watchAdopted()
     },

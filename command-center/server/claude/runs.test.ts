@@ -10,7 +10,8 @@ import type { StoreBackend } from '../store/backend.ts'
 import { runCommand } from '../store/commands/index.ts'
 import { emptyStore, openStore } from '../store/store.ts'
 import type { Store } from '../store/store.ts'
-import { createRuns, NO_CLI, NOT_RUNNING, projectHooks, RUN_SYSTEM_PROMPT } from './runs.ts'
+import { archiveFacts } from '../../src/features/archive/archiveFacts.ts'
+import { createRuns, NO_CLI, NOT_RUNNING, projectHooks, RUN_SYSTEM_PROMPT, WONT_END } from './runs.ts'
 import type { Runs } from './runs.ts'
 
 const root = tempFolder('cc-runs-')
@@ -265,6 +266,33 @@ describe('adopt', () => {
     expect(get('t-later').session!.stopped).toBeUndefined()
   })
 
+  it('T07.09 dead stored pids are cleared at start and never counted or stopped (AC 11)', async () => {
+    const pid = stray()
+    const { runs, store, get, log } = await setup([running('t-dead-1', 2 ** 22 - 3), running('t-dead-2', 2 ** 22 - 4), running('t-dead-3', 2 ** 22 - 5), recorded('t-live', pid)])
+    await runs.adopt()
+    for (const id of ['t-dead-1', 't-dead-2', 't-dead-3']) {
+      expect(get(id).session!.pid).toBeUndefined()
+      expect(log).toHaveBeenCalledWith(expect.stringContaining(id))
+    }
+    expect(get('t-live').session!.pid).toBe(pid)
+    // The list the dialogs count and the hooks stop: the one live run.
+    expect(archiveFacts(store.get().tasks, new Date()).runs).toBe(1)
+    const stop = vi.fn(runs.stop)
+    const outcome = runCommand(store, { type: 'project.archive', payload: { id: 'p-play' }, expect: { rev: 1 } }, NOW, projectHooks(store, stop, log))
+    expect(outcome.status === 200 && (await outcome.stops)).toEqual([])
+    expect(stop.mock.calls).toEqual([['t-live', { by: 'archive' }]])
+    expect(isAlive(pid)).toBe(false)
+  })
+
+  it('T07.09 a pid recorded in a pending project delete is checked too', async () => {
+    const { runs, store } = await setup([])
+    store.apply((draft) => {
+      draft.pendingDeletes.push({ id: 'pd-1', kind: 'project', recordId: 'p-play', at: 1, tasks: [running('t-pending', 2 ** 22 - 3)] })
+    })
+    await runs.adopt()
+    expect(store.get().pendingDeletes[0].tasks![0].session!.pid).toBeUndefined()
+  })
+
   it('leaves a stopped run and a desktop conversation alone', async () => {
     const pid = stray()
     const stopped = recorded('t-stopped', pid)
@@ -324,6 +352,18 @@ describe('archiving and deleting stop runs (AC 8)', () => {
     expect(store.get().projects.some((p) => p.id === 'p-play' && p.closedAt !== undefined) || !store.get().projects.some((p) => p.id === 'p-play')).toBe(true)
     await until(() => log.mock.calls.length === 2)
     expect(log.mock.calls.map(([m]) => m)).toEqual([expect.stringContaining('t-a: boom'), expect.stringContaining('t-b: nope')])
+  })
+
+  it.each(['project.archive', 'project.delete'])('T07.09 %s answers with the reason of each run that would not stop, and not for one that had just finished (AC 5, 7)', async (type) => {
+    const stop = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: false, status: 500, error: WONT_END })
+      .mockResolvedValueOnce({ ok: false, status: 409, error: NOT_RUNNING })
+    const { store, hooks, log } = await commands(stop)
+    const outcome = runCommand(store, { type, payload: { id: 'p-play' }, expect: { rev: 1 } }, NOW, hooks)
+    expect(outcome.status).toBe(200)
+    expect(outcome.status === 200 && (await outcome.stops)).toEqual(["the process wouldn't end"])
+    expect(log).toHaveBeenCalledTimes(1)
   })
 
   it('kills the real process, and its child, of a project that is deleted, and the pending delete keeps the task as stopped (CR07.05-04)', async () => {

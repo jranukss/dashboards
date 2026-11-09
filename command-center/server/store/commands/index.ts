@@ -48,13 +48,14 @@ const HANDLERS: Record<CommandType, Handler> = {
 
 /** What happens beyond the data when a project is archived or deleted. Stopping runs fills these in (T07.09). */
 export interface ProjectHooks {
-  onArchive(projectId: string): void
-  onDelete(projectId: string): void
+  /** Resolves with the reason of each run that could not be stopped; the command's answer carries them. */
+  onArchive(projectId: string): Promise<string[]> | void
+  onDelete(projectId: string): Promise<string[]> | void
 }
 
 export const NO_HOOKS: ProjectHooks = { onArchive: () => undefined, onDelete: () => undefined }
 
-export type CommandOutcome = { status: 200; body: CommandResult } | { status: 409; body: CommandConflict } | { status: 400; body: { error: string } }
+export type CommandOutcome = { status: 200; body: CommandResult; stops?: Promise<string[]> } | { status: 409; body: CommandConflict } | { status: 400; body: { error: string } }
 
 const refuse = (error: string): CommandOutcome => ({ status: 400, body: { error } })
 
@@ -108,9 +109,8 @@ export function runCommand(store: Store, body: unknown, now = Date.now(), hooks:
         return result
       }) ?? {}
     // After the change is kept, so a hook never sees a command that was then refused.
-    if (project?.event === 'archive') hooks.onArchive(project.id)
-    if (project?.event === 'delete') hooks.onDelete(project.id)
-    return { status: 200, body: { rev: store.rev(), changed, projects, fields, ...applied } }
+    const stops = project?.event === 'archive' ? hooks.onArchive(project.id) : project?.event === 'delete' ? hooks.onDelete(project.id) : undefined
+    return { status: 200, body: { rev: store.rev(), changed, projects, fields, ...applied }, ...(stops && { stops }) }
   } catch (e) {
     if (e instanceof Conflict) return { status: 409, body: { current: e.current, ...(e.projects && { projects: e.projects }), ...(e.fields && { fields: e.fields }) } }
     if (e instanceof Refused) return refuse(e.message)

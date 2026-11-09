@@ -647,8 +647,10 @@ export function createApp(config: AppConfig): App {
         // A delete belongs to the tab that made it, if that tab's event stream is still open.
         const conn = req.headers['x-cc-conn']
         const connId = typeof conn === 'string' && (await sse()).has(conn) ? conn : undefined
-        const { status, body: answer } = 'status' in resolved ? resolved : runCommand(await opened, resolved.body, Date.now(), (await running).hooks, connId)
-        return send(res, status, answer)
+        const outcome = 'status' in resolved ? resolved : runCommand(await opened, resolved.body, Date.now(), (await running).hooks, connId)
+        // An archive or delete answers once its runs are stopped, so a failure to stop one can come with the answer.
+        const failures = outcome.status === 200 && outcome.stops ? await outcome.stops : []
+        return send(res, outcome.status, failures.length ? { ...outcome.body, stopFailures: failures } : outcome.body)
       },
     },
 

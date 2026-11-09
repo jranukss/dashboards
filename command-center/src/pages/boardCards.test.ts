@@ -92,3 +92,19 @@ describe('T07.04 the card of a task started in Claude', () => {
     expect(cardAction(task({ chat: { sessionId: 's', startedAt: 1, messages: [] } }), NOW)).toEqual({ claude: true, action: 'open' })
   })
 })
+
+describe('T07.09 cardLive for a run that archiving or deleting stopped', () => {
+  const stopped = (by: 'archive' | 'delete' | 'you', status: Task['status'] = 'waiting') => ({ id: 't1', title: 'Wire', status, session: { kind: 'background', stopped: { by, at: 1 } } }) as Task
+  const entry: LiveEntry = { state: 'working', startedAt: 1, lastActivityAt: 2 }
+
+  test('the archived board says it plainly, with no dot and no pulse state; live again it says how to go on (Q-038, CR-014)', () => {
+    expect(cardLive(stopped('archive'), entry, 10, true)).toEqual({ state: 'none', live: 'Stopped when the project was archived', liveTone: 'idle' })
+    expect(cardLive(stopped('archive'), undefined, 10)).toEqual({ state: 'none', live: 'Stopped when the project was archived. Respond to continue.', liveTone: 'idle' })
+    expect(cardLive(stopped('delete'), undefined, 10)).toMatchObject({ live: 'Stopped when the project was deleted. Respond to continue.' })
+  })
+
+  test('a run Juan stopped, or a card that left Waiting, gets no such line (negative)', () => {
+    expect(cardLive(stopped('you'), undefined, 10).live).toBeUndefined()
+    expect(cardLive(stopped('archive', 'review'), undefined, 10).live).toBeUndefined()
+  })
+})

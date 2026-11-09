@@ -17,6 +17,7 @@ let tasks: Task[] = []
 
 let canSave = true
 const sent: Command[] = []
+let answer: { changed: never[]; stopFailures?: string[] } = { changed: [] }
 vi.mock('../../data/useCanSave.ts', async (original) => ({ ...(await original<typeof import('../../data/useCanSave.ts')>()), useCanSave: () => canSave }))
 vi.mock('../../data/cache.ts', () => ({
   useLane: (_scope: unknown, status: string) => tasks.filter((t) => t.status === status),
@@ -26,7 +27,7 @@ vi.mock('../../data/cache.ts', () => ({
 vi.mock('../../data/commands.ts', () => ({
   send: vi.fn(async (command: Command) => {
     sent.push(command)
-    return { kind: 'ok', result: { changed: [] } }
+    return { kind: 'ok', result: answer }
   }),
 }))
 
@@ -35,6 +36,7 @@ const task = (fields: Partial<Task>): Task => ({ id: 't', title: 't', details: '
 beforeEach(() => {
   canSave = true
   sent.length = 0
+  answer = { changed: [] }
   tasks = []
   toastStore.reset()
 })
@@ -118,6 +120,34 @@ describe('T05.07 ArchiveDialog', () => {
     expect(sent).toEqual([])
   })
 
+  it('T07.09 Escape sends nothing, and the runs line counts only runs with a live process (AC 9, 11)', async () => {
+    const user = userEvent.setup()
+    tasks = [task({ id: 'a', status: 'progress', session: { kind: 'background', folder: 'f', prompt: 'p', startedAt: 1, pid: 7 } }), task({ id: 'dead', status: 'progress', session: { kind: 'background', folder: 'f', prompt: 'p', startedAt: 1 } })]
+    const onClose = vi.fn()
+    render(
+      <MemoryRouter>
+        <ArchiveDialog project={project} onClose={onClose} />
+      </MemoryRouter>,
+    )
+    expect(screen.getByText('1 background run stops now; its conversation is kept.')).toBeInTheDocument()
+    await user.keyboard('{Escape}')
+    expect(onClose).toHaveBeenCalled()
+    expect(sent).toEqual([])
+  })
+
+  it('T07.09 a run that could not be stopped still archives, with the warning toast (AC 5)', async () => {
+    const user = userEvent.setup()
+    answer = { changed: [], stopFailures: ["the process wouldn't end"] }
+    render(
+      <MemoryRouter>
+        <ArchiveDialog project={project} onClose={() => {}} />
+      </MemoryRouter>,
+    )
+    await user.click(screen.getByRole('button', { name: 'Archive project' }))
+    expect(sent).toEqual([{ type: 'project.archive', payload: { id: 'p-1' }, expect: { rev: 4 } }])
+    expect(toastStore.getState().current).toMatchObject({ tone: 'warning', text: "Archived Playground, but couldn't stop a Claude run: the process wouldn't end", action: { label: 'Undo' } })
+  })
+
   it('shows no list for a project with nothing to say', () => {
     render(
       <MemoryRouter>
@@ -165,6 +195,17 @@ describe('T05.07 ArchivedBanner', () => {
       </MemoryRouter>,
     )
     expect(screen.getByRole('status')).toHaveTextContent('1 background run was stopped; its conversation is kept. 1 conversation in the Claude desktop app keeps running there.')
+  })
+
+  it('T07.09 says a run that is still alive is still running (AC 5)', () => {
+    tasks = [task({ id: 'a', status: 'progress', session: { kind: 'background', folder: 'f', prompt: 'p', startedAt: 1, pid: 7 } })]
+    render(
+      <MemoryRouter>
+        <ArchivedBanner project={archived} />
+      </MemoryRouter>,
+    )
+    expect(screen.getByRole('status')).toHaveTextContent('1 background run is still running; it could not be stopped.')
+    expect(screen.getByRole('status')).not.toHaveTextContent(/paused|was stopped/)
   })
 
   it('adds the year when the archive was not this year', () => {

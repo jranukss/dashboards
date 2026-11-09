@@ -13,9 +13,10 @@ export async function archiveProject(project: Project, navigate: NavigateFunctio
   const reply = await send({ type: 'project.archive', payload: { id: project.id }, expect: { rev: project.rev } })
   if (reply.kind !== 'ok') return reply
   navigate('/')
+  const [failed] = reply.result.stopFailures ?? []
   toast({
-    tone: 'success',
-    text: `Archived ${project.name}`,
+    tone: failed === undefined ? 'success' : 'warning',
+    text: failed === undefined ? `Archived ${project.name}` : `Archived ${project.name}, but couldn't stop a Claude run: ${failed}`,
     action: {
       label: 'Undo',
       run: async () => {

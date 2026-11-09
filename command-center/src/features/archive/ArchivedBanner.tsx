@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router'
 import type { Project } from '../../../shared/model.ts'
+import { liveRuns } from '../../../shared/runs.ts'
 import { CANNOT_SAVE_REASON, useCanSave } from '../../data/useCanSave.ts'
 import { Button } from '../../ds/atoms/Button'
 import { Banner } from '../../ds/organisms/Banner'
@@ -25,7 +26,7 @@ export function ArchivedBanner({ project }: { project: Project }) {
         </Button>
       }
     >
-      Hidden from the sidebar, Home and Due dates. Nothing was deleted. {bannerSentences(stoppedRuns(tasks), desktopRunning(tasks)).join(' ')}
+      Hidden from the sidebar, Home and Due dates. Nothing was deleted. {bannerSentences(stoppedRuns(tasks), desktopRunning(tasks), liveRuns(tasks).length).join(' ')}
     </Banner>
   )
 }
