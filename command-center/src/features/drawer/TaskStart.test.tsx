@@ -97,7 +97,7 @@ test('T07.04 a failed start says why under the card, a toast says it too, and Tr
 })
 
 test('T07.09 a run that archiving or deleting stopped says so: kept while read-only, Respond to continue once live again', () => {
-  const stopped = (by: 'archive' | 'delete') => task({ status: 'waiting', session: { kind: 'background', folder: 'C:\p', prompt: 'p', startedAt: 1, stopped: { by, at: 2 } } })
+  const stopped = (by: 'archive' | 'delete') => task({ status: 'waiting', session: { kind: 'background', folder: 'C:/p', prompt: 'p', startedAt: 1, stopped: { by, at: 2 } } })
   const { rerender } = render(<BackgroundRun task={stopped('archive')} readOnly />)
   expect(screen.getByRole('status')).toHaveTextContent('Stopped when the project was archived. The conversation is kept.')
   rerender(<BackgroundRun task={stopped('archive')} readOnly={false} />)
@@ -107,13 +107,13 @@ test('T07.09 a run that archiving or deleting stopped says so: kept while read-o
 })
 
 test('T07.09 an archived project shows "Still running in the Claude desktop app." for a desktop conversation that is running, and only then', () => {
-  const desktop = (over: Partial<Task> = {}) => task({ status: 'progress', session: { kind: 'desktop', folder: 'C:\p', prompt: 'p', startedAt: 1, cliSessionId: 'c' }, ...over })
+  const desktop = (over: Partial<Task> = {}) => task({ status: 'progress', session: { kind: 'desktop', folder: 'C:/p', prompt: 'p', startedAt: 1, cliSessionId: 'c' }, ...over })
   const { container, rerender } = render(<DesktopStillRunning task={desktop()} readOnly />)
   expect(screen.getByRole('status')).toHaveTextContent('Still running in the Claude desktop app.')
   rerender(<DesktopStillRunning task={desktop()} readOnly={false} />)
   expect(container).toBeEmptyDOMElement()
   rerender(<DesktopStillRunning task={desktop({ status: 'review' })} readOnly />)
   expect(container).toBeEmptyDOMElement()
-  rerender(<DesktopStillRunning task={task({ status: 'progress', session: { kind: 'background', folder: 'C:\p', prompt: 'p', startedAt: 1, pid: 3 } })} readOnly />)
+  rerender(<DesktopStillRunning task={task({ status: 'progress', session: { kind: 'background', folder: 'C:/p', prompt: 'p', startedAt: 1, pid: 3 } })} readOnly />)
   expect(container).toBeEmptyDOMElement()
 })
