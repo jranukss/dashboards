@@ -12,12 +12,22 @@ export const TRANSCRIPT_POLL_MS = 2000
 
 const clock = (ms: number) => new Date(ms).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false })
 
-/** The lines held now, with the newest page merged in. The same object when nothing changed, so the log is not redrawn for nothing. */
-function merged(held: ReadonlyMap<number, TranscriptLine>, page: readonly TranscriptLine[]): ReadonlyMap<number, TranscriptLine> {
-  if (page.every((l) => held.get(l.i)?.text === l.text && held.get(l.i)?.from === l.from)) return held
-  const next = new Map(held)
-  for (const l of page) next.set(l.i, l)
-  return next
+/** The lines held, and how many of those the last change added above the first (earlier messages), which are not new to the log. */
+interface Held {
+  lines: ReadonlyMap<number, TranscriptLine>
+  prepended: number
+}
+
+/**
+ * The held lines with a page merged in. The same object when nothing changed, so the log is not redrawn for nothing. `above` says the
+ * page is an earlier one: its new lines are counted as added above, never as new messages.
+ */
+function merged(held: Held, page: readonly TranscriptLine[], above = false): Held {
+  if (page.every((l) => held.lines.get(l.i)?.text === l.text && held.lines.get(l.i)?.from === l.from)) return held
+  const lines = new Map(held.lines)
+  const added = page.filter((l) => !lines.has(l.i)).length
+  for (const l of page) lines.set(l.i, l)
+  return { lines, prepended: above ? added : 0 }
 }
 
 /**
@@ -26,7 +36,7 @@ function merged(held: ReadonlyMap<number, TranscriptLine>, page: readonly Transc
  * a reload; the log keeps its place when Juan scrolled up (ChatPanel). When Claude ended its turn, its last message is the final one.
  */
 export function SessionConversation({ task, atConversation }: { task: Task; atConversation: boolean }) {
-  const [held, setHeld] = useState<ReadonlyMap<number, TranscriptLine>>(new Map())
+  const [held, setHeld] = useState<Held>({ lines: new Map(), prepended: 0 })
   const [loaded, setLoaded] = useState(false)
   const [missing, setMissing] = useState(false)
   const [loadingEarlier, setLoadingEarlier] = useState(false)
@@ -62,7 +72,7 @@ export function SessionConversation({ task, atConversation }: { task: Task; atCo
     log?.focus({ preventScroll: true })
   }, [atConversation, loaded])
 
-  const lines = useMemo(() => [...held.values()].sort((a, b) => a.i - b.i), [held])
+  const lines = useMemo(() => [...held.lines.values()].sort((a, b) => a.i - b.i), [held.lines])
   const first = lines[0]?.i ?? 0
   const final = task.status === 'review' && lines.at(-1)?.from === 'claude'
   const messages = useMemo(
@@ -87,7 +97,7 @@ export function SessionConversation({ task, atConversation }: { task: Task; atCo
     setLoadingEarlier(false)
     if (!page) return
     keep.current = log ? { height: log.scrollHeight, top: log.scrollTop } : undefined
-    setHeld((now) => merged(now, page.lines))
+    setHeld((now) => merged(now, page.lines, true))
   }
 
   if (missing) {
@@ -104,7 +114,7 @@ export function SessionConversation({ task, atConversation }: { task: Task; atCo
           Show earlier messages
         </Button>
       )}
-      <ChatPanel title="Conversation" inputId="cc-session-log" emptyText={loaded ? 'Nothing said in this session yet.' : 'Loading the conversation…'} messages={messages} readOnly />
+      <ChatPanel title="Conversation" inputId="cc-session-log" emptyText={loaded ? 'Nothing said in this session yet.' : 'Loading the conversation…'} messages={messages} prepended={held.prepended} readOnly />
     </div>
   )
 }

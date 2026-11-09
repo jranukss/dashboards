@@ -44,6 +44,8 @@ export interface ChatPanelProps {
   sendTitle?: string
   /** No composer: a project task's transcript. */
   readOnly?: boolean
+  /** How many of the lines that came with this render went in above the first (earlier messages loaded): they never count as a new message. Give 0 (the default) on any other render. */
+  prepended?: number
   className?: string
 }
 
@@ -70,6 +72,7 @@ export function ChatPanel({
   sendDisabled,
   sendTitle,
   readOnly,
+  prepended = 0,
   className,
 }: ChatPanelProps) {
   const generated = useId()
@@ -83,7 +86,6 @@ export function ChatPanel({
   /** The log is scrolled to its end, so a new message scrolls it on; false once Juan scrolls up to read. */
   const atEnd = useRef(true)
   const seen = useRef(messages.length)
-  const tail = useRef(messages.at(-1))
   const [unread, setUnread] = useState(false)
 
   const toEnd = () => {
@@ -101,15 +103,12 @@ export function ChatPanel({
 
   // A new message follows the end of the log, unless Juan scrolled up (then the pill offers the jump). His own message always does.
   useLayoutEffect(() => {
-    const last = messages.at(-1)
-    const before = tail.current
-    // Lines added above (earlier messages) leave the last message as it was: nothing is new.
-    const grew = messages.length > seen.current && !(before && last && before.from === last.from && before.time === last.time && before.text === last.text)
+    // Lines the caller says went in above (earlier messages) are not new, whatever the last message looks like.
+    const grew = messages.length - seen.current > prepended
     seen.current = messages.length
-    tail.current = last
     if (atEnd.current || (grew && messages.at(-1)?.from === 'you')) toEnd()
     else if (grew) setUnread(true)
-  }, [messages, busy])
+  }, [messages, busy, prepended])
 
   const jumpToEnd = () => {
     toEnd()

@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import type { Task } from '../../../shared/model.ts'
@@ -108,4 +108,21 @@ test('T07.07 after Show earlier messages focus moves to the log and the lines be
   expect(screen.queryByRole('button', { name: 'Show earlier messages' })).toBeNull()
   expect(log).toHaveFocus()
   expect(screen.queryByRole('button', { name: 'New message' })).toBeNull()
+})
+
+test('T07.07 a repeated identical tool step shows the New message pill while Juan has scrolled up (QA07.07-02)', async () => {
+  api.fetchTranscript.mockResolvedValue({ lines: [line(0, 'you', 'Fix it'), line(1, 'tool', 'Searched for refresh')], missing: false })
+  render(<SessionConversation task={task()} atConversation={false} />)
+  await settle()
+  const log = screen.getByRole('log')
+  Object.defineProperty(log, 'scrollHeight', { configurable: true, get: () => 1000 })
+  Object.defineProperty(log, 'clientHeight', { configurable: true, get: () => 100 })
+  log.scrollTop = 0
+  fireEvent.scroll(log)
+  expect(screen.queryByRole('button', { name: 'New message' })).toBeNull()
+
+  // The same step again: sender, time and text equal the last line's, only its place is new.
+  api.fetchTranscript.mockResolvedValue({ lines: [line(0, 'you', 'Fix it'), line(1, 'tool', 'Searched for refresh'), line(2, 'tool', 'Searched for refresh')], missing: false })
+  await act(() => vi.advanceTimersByTimeAsync(TRANSCRIPT_POLL_MS))
+  expect(screen.getByRole('button', { name: 'New message' })).toBeInTheDocument()
 })

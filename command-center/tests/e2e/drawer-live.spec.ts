@@ -85,11 +85,12 @@ test('T07.07 new messages appear within 3 s and the scroll position is kept when
   await log.evaluate((el) => (el.scrollTop = 0))
   await expect.poll(() => log.evaluate((el) => el.scrollTop)).toBe(0)
 
-  append('fx-working', (w, cwd) => [w.toolUse('Edit', { file_path: path.join(cwd, 'newer.ts'), old_string: 'a', new_string: 'b' })])
+  // Two of the same step in a row: the second looks like the last line, and is still new.
+  append('fx-working', (w, cwd) => [w.toolUse('Read', { file_path: path.join(cwd, 'file39.ts') })])
   await expect(dialog.getByRole('button', { name: 'New message' })).toBeVisible({ timeout: 3000 })
   expect(await log.evaluate((el) => el.scrollTop)).toBe(0)
   await dialog.getByRole('button', { name: 'New message' }).click()
-  await expect(log).toContainText('Edited newer.ts')
+  await expect(log.locator('.cc-msg--tool').filter({ hasText: 'Read file39.ts' })).toHaveCount(2)
 })
 
 test('T07.07 Show earlier messages keeps focus in the drawer and the place in the log (QA07.07-01, BUG-074)', async ({ page }) => {
