@@ -13,7 +13,7 @@ Agent-ready now, in order:
 1. [T07.09](epics/E07-claude-sessions/T07.09-archive-delete-stop-runs.md) Archive and Delete stop runs · in-qa (code review passed 2026-11-08) · first by the 2026-11-02 ruling (T07.05 → T07.09 → T07.06); now also AC 11: runs that died with an earlier server are not counted or stopped (T07.05 QA saw "4 background runs stop" with one process)
 2. [T07.06](epics/E07-claude-sessions/T07.06-respond-and-open.md) Respond and open · in-qa (code review passed round 2 2026-11-09, code 4a808cc) · unlocks T07.07, T07.10, T09.02 and T13.03 (with Juan)
 3. [T06.12](epics/E06-tasks-boards/T06.12-in-lane-drop-under-load.md) In-lane drop under load (BUG-065) · QA passed 2026-11-09 (code d4ac81f), approved by Juan (standing approval), merged; release blocker (T13.05 depends on it); small, drag only
-4. [T11.02](epics/E11-command-bar/T11.02-command-bar-ui.md) Command bar UI · in-progress (round 1 changes requested, 2026-11-09) · gates T13.07, T13.02
+4. [T11.02](epics/E11-command-bar/T11.02-command-bar-ui.md) Command bar UI · in-code-review (round 1 fixes, code ba121d1, 2026-11-09) · gates T13.07, T13.02
 
 Then, as each unblocks (single-agent order): T07.07 (after T07.06) → T07.10 → T12.01 → T12.05 → T09.02 → T12.06 → T13.01 → T09.04 → T09.05 (both after T09.07) → T13.07 → T13.02 → T13.04 (with Juan) → T13.05 (with Juan).
 
@@ -227,7 +227,7 @@ Questions and requests:
 | Ticket | Title | Status | Rounds | Depends on | Updated |
 | --- | --- | --- | --- | --- | --- |
 | [T11.01](epics/E11-command-bar/T11.01-command-parser.md) | Command parser: plain English to one proposed action | done | 0 | T01.08, T02.06 | 2026-10-26 |
-| [T11.02](epics/E11-command-bar/T11.02-command-bar-ui.md) | Command bar UI and performing the actions | in-progress | 1 | T11.01, T11.03, T06.01, T07.04, T08.02, T10.03, T09.01, T04.03 | 2026-10-26 |
+| [T11.02](epics/E11-command-bar/T11.02-command-bar-ui.md) | Command bar UI and performing the actions | in-code-review | 1 | T11.01, T11.03, T06.01, T07.04, T08.02, T10.03, T09.01, T04.03 | 2026-10-26 |
 | [T11.03](epics/E11-command-bar/T11.03-archived-marker-id.md) | Command parser: the archived marker carries the project's id and fires on a named archived project | done | 1 | T11.01 | 2026-10-26 |
 
 ## E12 · Settings and Claude Code hooks
