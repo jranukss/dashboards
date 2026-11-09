@@ -4,7 +4,7 @@ import type { Task } from '../../../shared/model.ts'
 import { CANNOT_SAVE_REASON } from '../../data/useCanSave.ts'
 import { resetStartState } from '../claude/startClaude.ts'
 import { toastStore } from '../toasts/useToast.ts'
-import { LaunchBanner, NoConversation } from './TaskStart.tsx'
+import { BackgroundRun, DesktopStillRunning, LaunchBanner, NoConversation } from './TaskStart.tsx'
 
 const api = vi.hoisted(() => ({ startInClaude: vi.fn(), retryInClaude: vi.fn() }))
 vi.mock('../../data/api.ts', async (original) => ({ ...(await original<typeof import('../../data/api.ts')>()), ...api }))
@@ -94,4 +94,26 @@ test('T07.04 a failed start says why under the card, a toast says it too, and Tr
   fireEvent.click(screen.getByRole('button', { name: 'Start in Claude' }))
   await vi.waitFor(() => expect(toastStore.getState().current?.text).toBe('Opening Claude desktop with this task. Press send there. Cut to 14,000 characters to fit Claude desktop. The full details stay on the task.'))
   expect(screen.queryByRole('alert')).toBeNull()
+})
+
+test('T07.09 a run that archiving or deleting stopped says so: kept while read-only, Respond to continue once live again', () => {
+  const stopped = (by: 'archive' | 'delete') => task({ status: 'waiting', session: { kind: 'background', folder: 'C:\p', prompt: 'p', startedAt: 1, stopped: { by, at: 2 } } })
+  const { rerender } = render(<BackgroundRun task={stopped('archive')} readOnly />)
+  expect(screen.getByRole('status')).toHaveTextContent('Stopped when the project was archived. The conversation is kept.')
+  rerender(<BackgroundRun task={stopped('archive')} readOnly={false} />)
+  expect(screen.getByRole('status')).toHaveTextContent('Stopped when the project was archived. Respond to continue.')
+  rerender(<BackgroundRun task={stopped('delete')} readOnly={false} />)
+  expect(screen.getByRole('status')).toHaveTextContent('Stopped when the project was deleted. Respond to continue.')
+})
+
+test('T07.09 an archived project shows "Still running in the Claude desktop app." for a desktop conversation that is running, and only then', () => {
+  const desktop = (over: Partial<Task> = {}) => task({ status: 'progress', session: { kind: 'desktop', folder: 'C:\p', prompt: 'p', startedAt: 1, cliSessionId: 'c' }, ...over })
+  const { container, rerender } = render(<DesktopStillRunning task={desktop()} readOnly />)
+  expect(screen.getByRole('status')).toHaveTextContent('Still running in the Claude desktop app.')
+  rerender(<DesktopStillRunning task={desktop()} readOnly={false} />)
+  expect(container).toBeEmptyDOMElement()
+  rerender(<DesktopStillRunning task={desktop({ status: 'review' })} readOnly />)
+  expect(container).toBeEmptyDOMElement()
+  rerender(<DesktopStillRunning task={task({ status: 'progress', session: { kind: 'background', folder: 'C:\p', prompt: 'p', startedAt: 1, pid: 3 } })} readOnly />)
+  expect(container).toBeEmptyDOMElement()
 })

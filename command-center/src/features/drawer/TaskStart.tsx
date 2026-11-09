@@ -111,15 +111,7 @@ export function BackgroundRun({ task, readOnly }: { task: Task; readOnly: boolea
       </p>
     )
   }
-  if (session.pid === undefined) return null
-  if (readOnly) {
-    // Archiving could not stop it (flows/archive-and-unarchive.md, Failures): no Stop here, the project is read-only.
-    return (
-      <p className="small rounded-md bg-surface-2 px-4 py-3 text-ink-2" role="status">
-        Still running in the background. It could not be stopped when the project was archived.
-      </p>
-    )
-  }
+  if (session.pid === undefined || readOnly) return null
   return (
     <section
       ref={strip}
