@@ -324,7 +324,7 @@ test.describe('project board', () => {
         await expect(dialog.getByRole('textbox', { name: 'Prompt' })).toBeFocused()
         if (mode === 'background') await dialog.getByRole('radio', { name: 'In the background' }).click()
         else await dialog.getByRole('textbox', { name: 'Prompt' }).fill('x'.repeat(14_001))
-        await expect(dialog.getByText(mode === 'background' ? /^Accept edits:/ : /^Cut to 14,000/)).toBeVisible()
+        await expect(dialog.getByText(mode === 'background' ? /^Accept edits:/ : /^Cut to fit Claude desktop/)).toBeVisible()
         await page.screenshot({ path: `test-results/shots/T07.05-more-options-${mode}-${colorScheme}.png` })
         const results = await new AxeBuilder({ page }).analyze()
         expect(results.violations).toEqual([])
