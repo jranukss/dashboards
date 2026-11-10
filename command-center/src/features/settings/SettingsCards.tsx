@@ -3,9 +3,11 @@ import type { Project, Settings } from '../../../shared/model.ts'
 import { CANNOT_SAVE_REASON, useCanSave } from '../../data/useCanSave.ts'
 import { Select } from '../../ds/atoms/Select'
 import { Field } from '../../ds/molecules/Field'
+import { CostLine } from './CostLine.tsx'
 import { HooksRow } from './HooksRow.tsx'
 import { NotificationsRow } from './NotificationsRow.tsx'
 import { SegmentedSetting, SettingsCard } from './SettingsParts.tsx'
+import { useCosts } from './useCosts.ts'
 import type { SettingsSection } from './useSettingsSave.ts'
 
 export interface CardProps {
@@ -101,6 +103,7 @@ export function ClaudeCard({ projects }: { projects: readonly Project[] }) {
 /** Claude model (R-NB-1, TQ-002 B): one choice for the Assistant, the command bar and the calendar refresh. */
 export function ModelCard({ settings, saved, save }: CardProps) {
   const canSave = useCanSave()
+  const costs = useCosts()
   return (
     <SettingsCard id="model" title="Claude model" section="model" saved={saved}>
       <p id="model-caption" className="caption text-muted">Used by the Weekly sync Assistant, the command bar and the calendar refresh.</p>
@@ -109,12 +112,13 @@ export function ModelCard({ settings, saved, save }: CardProps) {
           id="model-field"
           options={MODELS}
           value={settings.assistantModel}
-          aria-describedby="model-caption"
+          aria-describedby={costs ? 'model-caption model-cost' : 'model-caption'}
           disabled={!canSave}
           title={canSave ? undefined : CANNOT_SAVE_REASON}
           onChange={(e) => save('model', 'assistantModel', e.target.value as Settings['assistantModel'])}
         />
       </Field>
+      {costs && <CostLine id="model-cost" summary={costs} />}
     </SettingsCard>
   )
 }

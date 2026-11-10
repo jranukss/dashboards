@@ -1,3 +1,5 @@
+import { copyFileSync, mkdirSync } from 'node:fs'
+import path from 'node:path'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 import { readyForAxe } from './ready-for-axe.ts'
@@ -471,6 +473,23 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expect(page.getByRole('dialog', { name: "Remove Command Center's hooks?" })).toBeVisible()
       // The dialog fades in even with reduced motion; axe reads its colours once that is done.
       await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)))
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    } finally {
+      await run.stop().catch(() => {})
+    }
+  })
+}
+
+// Settings → Claude model with the cost line showing (T12.06), on a live server whose data folder holds the fixture log.
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`T12.06 a11y /settings with the cost line in ${colorScheme} has no axe violations`, async ({ page }) => {
+    const run = await startFixtureServer('default')
+    try {
+      const logs = path.join(/Data folder \(CC_DATA\)\s+(.+)/.exec(run.out())![1].trim().split('  (')[0], 'logs')
+      mkdirSync(logs, { recursive: true })
+      copyFileSync(path.resolve(import.meta.dirname, '../fixtures/claude-calls.jsonl'), path.join(logs, 'claude-calls.jsonl'))
+      await readyForAxe(page, colorScheme, () => page.goto(`${run.url}/settings`))
+      await expect(page.getByText(/^Last 7 days:/)).toBeVisible()
       expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
     } finally {
       await run.stop().catch(() => {})

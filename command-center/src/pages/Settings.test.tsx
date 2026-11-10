@@ -3,9 +3,11 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Command } from '../../shared/commands.ts'
+import type { CostSummary } from '../../shared/costs.ts'
 import type { MachineReport } from '../../shared/machine.ts'
 import type { Project, Settings as SettingsData } from '../../shared/model.ts'
 import { CANNOT_SAVE_REASON } from '../data/useCanSave.ts'
+import { initialQueue } from '../features/toasts/queue.ts'
 import { toastStore } from '../features/toasts/useToast.ts'
 import { Settings } from './Settings.tsx'
 
@@ -33,6 +35,7 @@ const report = (rows: MachineReport['rows']): MachineReport => ({ rows, checkedA
 const cli = { id: 'claude-cli', label: 'Claude CLI', state: 'found', path: 'C:\\bin\\claude.exe', reason: 'On PATH' } as const
 const terminal = { id: 'terminal', label: 'Terminal', state: 'found', path: 'C:\\win\\wt.exe', reason: 'Windows Terminal' } as const
 let machine: MachineReport
+let costs: CostSummary
 
 beforeEach(() => {
   canSave = true
@@ -40,7 +43,8 @@ beforeEach(() => {
   projects = [lax, plain]
   machine = report([cli, terminal])
   toastStore.reset()
-  vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(machine))))
+  costs = { days: 7, totalCostUsd: 1.844, calls: 212, kinds: { assistant: 31, 'command-bar': 40, calendar: 141, conversation: 0 } }
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => (String(url).startsWith('/api/claude/costs') ? new Response(JSON.stringify(costs)) : new Response(JSON.stringify(machine)))))
 })
 afterEach(() => vi.unstubAllGlobals())
 
@@ -85,6 +89,32 @@ describe('Settings', () => {
     expect(sent).toEqual([{ type: 'settings.patch', payload: { set: { assistantModel: 'sonnet' } }, expect: { assistantModel: 'opus' } }])
     const card = screen.getByRole('region', { name: 'Claude model' })
     await waitFor(() => expect(within(card).getByRole('status')).toHaveTextContent('Saved'))
+  })
+
+  it('T12.06 the cost line is plain text described-by the Model field, and no toast appears (AC 1, 4)', async () => {
+    await renderPage()
+    const line = await screen.findByText('Last 7 days: $1.84 across 212 calls · Assistant 31 · command bar 40 · calendar 141.')
+    expect(line.tagName).toBe('P')
+    expect(line).toHaveAttribute('id', 'model-cost')
+    expect(screen.getByRole('combobox', { name: 'Model' })).toHaveAccessibleDescription(/^Used by the Weekly sync Assistant.* Last 7 days: [$]1[.]84 across 212 calls/)
+    expect(toastStore.getState()).toEqual(initialQueue)
+  })
+
+  it('T12.06 no calls reads the no-calls text (AC 2); a single call is not plural', async () => {
+    costs = { days: 7, totalCostUsd: 0, calls: 0, kinds: { assistant: 0, 'command-bar': 0, calendar: 0, conversation: 0 } }
+    await renderPage()
+    expect(await screen.findByText('No Claude calls in the last 7 days.')).toBeInTheDocument()
+    cleanup()
+    costs = { days: 7, totalCostUsd: 0.0042, calls: 1, kinds: { assistant: 0, 'command-bar': 0, calendar: 0, conversation: 1 } }
+    await renderPage()
+    expect(await screen.findByText('Last 7 days: $0.00 across 1 call · conversation 1.')).toBeInTheDocument()
+  })
+
+  it('T12.06 when the cost cannot be read the page shows no line and the Model field keeps its caption', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => (String(url).startsWith('/api/claude/costs') ? new Response('{}', { status: 500 }) : new Response(JSON.stringify(machine)))))
+    await renderPage()
+    expect(screen.queryByText(/Last 7 days|No Claude calls/)).toBeNull()
+    expect(screen.getByRole('combobox', { name: 'Model' })).toHaveAccessibleDescription('Used by the Weekly sync Assistant, the command bar and the calendar refresh.')
   })
 
   it('T12.01 CC_TERMINAL set: Terminal is disabled and says so (AC 3)', async () => {
