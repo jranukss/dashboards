@@ -21,6 +21,9 @@ export async function fetchState(): Promise<{ store: Store; rev: number }> {
   return res.json()
 }
 
+/** A command that has not been answered after this long is given up as unreachable (BUG-071). */
+export const COMMAND_TIMEOUT_MS = 30_000
+
 /** `keepalive` lets the request finish after the page is gone (a reload). `connId` is the id this tab's event stream was given; the server finalizes a delete when that stream closes. */
 export async function postCommand(command: Command, connId?: string, keepalive?: boolean): Promise<CommandReply> {
   let res: Response
@@ -29,6 +32,7 @@ export async function postCommand(command: Command, connId?: string, keepalive?:
       method: 'POST',
       headers: { 'content-type': 'application/json', ...(connId && { 'x-cc-conn': connId }) },
       body: JSON.stringify(command),
+      signal: AbortSignal.timeout(COMMAND_TIMEOUT_MS),
       ...(keepalive && { keepalive }),
     })
   } catch {

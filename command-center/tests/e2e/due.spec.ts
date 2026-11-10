@@ -1,6 +1,8 @@
+import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 import { startFixtureServer } from '../fixture-server.ts'
+import { readyForAxe } from './ready-for-axe.ts'
 
 // The `default` store: Renew the staging certificate (Playground, due yesterday), Send the weekly summary (Dashboards, today),
 // Write onboarding checklist (Playground, tomorrow), the archived Old Site, and two general tasks without a date.
@@ -134,4 +136,20 @@ test('T06.07 a due date set in another tab moves its row live', async ({ page })
   await expect(group(page, 'Next 7 days').getByText('Nothing else due in the next 7 days.')).toBeVisible()
   await setDue(page, 't-login-copy', inDays(7))
   await expect(group(page, 'Next 7 days').getByRole('button', { name: /Fix login copy/ })).toContainText('in 7 d')
+})
+
+test('T13.08 an open No due date with nothing in it shows the empty line, and has no axe violations in light and dark (AC 7, AC 9)', async ({ page }) => {
+  await setDue(page, 't-dash-review', inDays(3))
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await readyForAxe(page, colorScheme, () => page.goto(`${run.url}/due`))
+    await page.getByLabel('Show').selectOption({ label: 'Dashboards' })
+    const none = page.getByRole('button', { name: /^No due date/ })
+    await none.click()
+    await expect(page.getByText('No open tasks without a due date.')).toBeVisible()
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    await page.screenshot({ path: `test-results/shots/T13.08-due-empty-${colorScheme}.png` })
+  }
+  await page.getByLabel('Show').selectOption({ label: 'General tasks' })
+  await expect(page.getByText('No open tasks without a due date.')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /^No date .*Give Kevin feedback/ })).toBeVisible()
 })

@@ -146,6 +146,21 @@ test('T03.10 Dialog: Close closes and focus returns to the opener', async () => 
   expect(opener).toHaveFocus()
 })
 
+test('T13.08 Dialog: closeReason makes Close focusable, described and inert (AC 5)', async () => {
+  const user = userEvent.setup()
+  const onClose = vi.fn()
+  render(<Dialog title="Archive" closeReason="Waiting for the background runs to stop." onClose={onClose}><p>Body text</p></Dialog>)
+  const close = screen.getByRole('button', { name: 'Close' })
+  close.focus()
+  expect(close).toHaveFocus()
+  expect(close).toHaveAttribute('aria-disabled', 'true')
+  expect(close).toHaveAccessibleDescription('Waiting for the background runs to stop.')
+  await user.click(close)
+  await user.keyboard('{Enter}')
+  await user.keyboard(' ')
+  expect(onClose).not.toHaveBeenCalled()
+})
+
 test('T03.10 Dialog: a scrim click closes when nothing was typed', async () => {
   const user = userEvent.setup()
   render(<Opener />)

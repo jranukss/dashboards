@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import { MemoryRouter } from 'react-router'
@@ -17,6 +17,7 @@ let tasks: Task[] = []
 
 let canSave = true
 const sent: Command[] = []
+let hold: Promise<void> | undefined
 let answer: { changed: never[]; stopFailures?: string[] } = { changed: [] }
 vi.mock('../../data/useCanSave.ts', async (original) => ({ ...(await original<typeof import('../../data/useCanSave.ts')>()), useCanSave: () => canSave }))
 vi.mock('../../data/cache.ts', () => ({
@@ -27,6 +28,7 @@ vi.mock('../../data/cache.ts', () => ({
 vi.mock('../../data/commands.ts', () => ({
   send: vi.fn(async (command: Command) => {
     sent.push(command)
+    await hold
     return { kind: 'ok', result: answer }
   }),
 }))
@@ -36,6 +38,7 @@ const task = (fields: Partial<Task>): Task => ({ id: 't', title: 't', details: '
 beforeEach(() => {
   canSave = true
   sent.length = 0
+  hold = undefined
   answer = { changed: [] }
   tasks = []
   toastStore.reset()
@@ -146,6 +149,44 @@ describe('T05.07 ArchiveDialog', () => {
     await user.click(screen.getByRole('button', { name: 'Archive project' }))
     expect(sent).toEqual([{ type: 'project.archive', payload: { id: 'p-1' }, expect: { rev: 4 } }])
     expect(toastStore.getState().current).toMatchObject({ tone: 'warning', text: "Archived Playground, but couldn't stop a Claude run: the process wouldn't end", action: { label: 'Undo' } })
+  })
+
+  it('T13.08 header Close is aria-disabled with the wait reason while busy and does nothing (AC 5)', async () => {
+    const user = userEvent.setup()
+    const onClose = vi.fn()
+    let release = () => {}
+    hold = new Promise<void>((resolve) => (release = resolve))
+    render(
+      <MemoryRouter>
+        <ArchiveDialog project={project} onClose={onClose} />
+      </MemoryRouter>,
+    )
+    await user.click(screen.getByRole('button', { name: 'Archive project' }))
+    const close = screen.getByRole('button', { name: 'Close' })
+    close.focus()
+    expect(close).toHaveFocus()
+    expect(close).toHaveAttribute('aria-disabled', 'true')
+    expect(close).toHaveAccessibleDescription('Waiting for the background runs to stop.')
+    await user.click(close)
+    await user.keyboard('{Enter}')
+    await user.keyboard(' ')
+    expect(onClose).not.toHaveBeenCalled()
+    release()
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
+  })
+
+  it('T13.08 header Close closes when idle (AC 6)', async () => {
+    const user = userEvent.setup()
+    const onClose = vi.fn()
+    render(
+      <MemoryRouter>
+        <ArchiveDialog project={project} onClose={onClose} />
+      </MemoryRouter>,
+    )
+    expect(screen.getByRole('button', { name: 'Close' })).not.toHaveAttribute('aria-disabled')
+    await user.click(screen.getByRole('button', { name: 'Close' }))
+    expect(onClose).toHaveBeenCalledTimes(1)
+    expect(sent).toEqual([])
   })
 
   it('shows no list for a project with nothing to say', () => {

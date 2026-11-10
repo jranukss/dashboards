@@ -51,6 +51,7 @@ export function useSessionEvents() {
       const { kind, taskId } = message
       if (typeof taskId !== 'string') return
       const task = cache.task(taskId)
+      // A task whose project is missing from the cache counts as archived on purpose: no notification for it.
       if (!task || isArchived(task)) return
       if (kind === 'question' && typeof message.askedAt === 'number') {
         tell(message.askedAt)

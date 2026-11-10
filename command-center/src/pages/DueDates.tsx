@@ -98,6 +98,7 @@ export function DueDates() {
               <ul id={`${uid}-none`} hidden={!noneOpen} className="flex flex-col gap-2">
                 {noneOpen && groups.none.map(row)}
               </ul>
+              {noneOpen && !groups.none.length && <p className={EMPTY_LINE}>No open tasks without a due date.</p>}
             </div>
           </>
         )}

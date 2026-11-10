@@ -168,6 +168,23 @@ test('T07.07 nothing shows for a run that is not working: stopped, failed, finis
   expect(none(failed)).toBe(true)
 })
 
+test('T13.08 RunFailure reads "Claude stopped with an error" on a task moved to In review or Done (AC 1)', () => {
+  const failedTask = (status: Task['status']) => task({ status, session: { kind: 'background', folder: 'C:/p', prompt: 'p', startedAt: 1, cliSessionId: 'c', failed: { at: 2, reason: 'The stub was asked to fail.', exitCode: 1 } } })
+  const { rerender } = render(<RunFailure task={failedTask('review')} />)
+  for (const status of ['review', 'progress', 'done'] as const) {
+    rerender(<RunFailure task={failedTask(status)} />)
+    expect(screen.getByRole('alert').textContent).toBe('Claude stopped with an error: The stub was asked to fail.')
+  }
+})
+
+test('T13.08 RunFailure keeps the Waiting and Pending wording (AC 2)', () => {
+  const failedTask = (status: Task['status']) => task({ status, session: { kind: 'background', folder: 'C:/p', prompt: 'p', startedAt: 1, cliSessionId: 'c', failed: { at: 2, reason: 'It broke.', exitCode: 1 } } })
+  const { rerender } = render(<RunFailure task={failedTask('waiting')} />)
+  expect(screen.getByRole('alert').textContent).toBe('Claude stopped with an error: It broke. Respond to continue.')
+  rerender(<RunFailure task={failedTask('pending')} />)
+  expect(screen.getByRole('alert').textContent).toBe("Couldn't start Claude: It broke.")
+})
+
 test('T07.07 a run that failed on its own reads as a start failure when it did nothing, and as a stop with an error when it had worked (AC 7)', () => {
   const failedTask = (status: Task['status']) => task({ status, session: { kind: 'background', folder: 'C:/p', prompt: 'p', startedAt: 1, cliSessionId: 'c', failed: { at: 2, reason: 'The stub was asked to fail (#scenario:error).', exitCode: 1 } } })
   const { rerender } = render(<RunFailure task={failedTask('pending')} />)

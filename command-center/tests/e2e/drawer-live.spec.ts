@@ -208,3 +208,23 @@ test('T07.07 a prompt cut to fit Claude desktop says so on the toast, with no nu
   await expect(page.getByText('Opening Claude desktop with this task. Press send there. Cut to fit Claude desktop. The full details stay on the task.', { exact: true })).toBeVisible()
   await expect(page.getByText(/Cut to \d/)).toHaveCount(0)
 })
+
+test('T13.08 failure line after a manual move to In review (AC 1, AC 2)', async ({ page }) => {
+  await serve()
+  await page.goto(`${run.url}/projects/p-playground?task=t-login-copy`)
+  const dialog = drawer(page, 'Fix login copy')
+  await startInBackground(page, 'Fix login copy #scenario:error-midway')
+  const reason = 'The stub failed after working (#scenario:error-midway).'
+  await expect(dialog.getByRole('alert')).toHaveText(`Claude stopped with an error: ${reason} Respond to continue.`, { timeout: 5000 })
+  await expect.poll(async () => (await taskOf('t-login-copy')).status).toBe('waiting')
+
+  for (const [value, name] of [['review', 'In review'], ['done', 'Done']] as const) {
+    await dialog.getByLabel('Move to').selectOption(value)
+    await expect(dialog.locator('.cc-drawer__eyebrow .cc-badge')).toHaveText(name)
+    const line = dialog.getByRole('alert').filter({ hasText: 'Claude stopped with an error' })
+    await expect(line).toHaveText(`Claude stopped with an error: ${reason.replace(/\.$/, '')}.`)
+    await expect(dialog.getByText(/Couldn't start Claude|Respond to continue/)).toHaveCount(0)
+  }
+  // The failure record stays after a manual move (Q-004).
+  expect((await taskOf('t-login-copy')).session!.failed).toMatchObject({ reason })
+})

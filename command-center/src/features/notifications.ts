@@ -37,7 +37,10 @@ export interface QuestionNotice {
   project?: string
 }
 
-/** How long a tab waits for the other tabs' claims before it decides whether its token is the lowest. */
+/**
+ * How long a tab waits for the other tabs' claims before it decides whether its token is the lowest. Known limit: a tab
+ * that hears the event more than this late may show a second notification.
+ */
 export const CLAIM_WINDOW_MS = 300
 
 const CHANNEL = 'cc-question-notifications'

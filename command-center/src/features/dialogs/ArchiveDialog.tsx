@@ -39,6 +39,7 @@ export function ArchiveDialog({ project, onClose }: { project: Project; onClose:
       title={`Archive ${project.name}?`}
       description="It leaves the sidebar, Home and Due dates. Nothing is deleted, and you can unarchive it from Archived projects."
       error={error}
+      closeReason={busy ? WAIT_REASON : undefined}
       onClose={busy ? undefined : onClose}
       footer={
         <>

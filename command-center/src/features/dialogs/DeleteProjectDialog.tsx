@@ -45,6 +45,7 @@ export function DeleteProjectDialog({ project, onClose }: { project: Project; on
       title={`Delete ${project.name}?`}
       description={description}
       error={error}
+      closeReason={busy ? WAIT_REASON : undefined}
       onClose={busy ? undefined : onClose}
       footer={
         <>

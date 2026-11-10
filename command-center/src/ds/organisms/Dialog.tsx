@@ -24,6 +24,8 @@ export interface DialogProps {
   bare?: boolean
   /** The server refused: shown at the top, the fields are kept. */
   error?: ReactNode
+  /** Why Close does nothing right now: it stays focusable, described by this and inert. */
+  closeReason?: string
   onClose?: () => void
   id?: string
   className?: string
@@ -36,7 +38,7 @@ const widths = { confirm: 480, form: 560, command: 760 }
  * `alertdialog`, the primary button when there are no fields), Tab stays inside, Escape and Close cancel,
  * a scrim click closes only while nothing has been typed, and focus returns to the opener.
  */
-export function Dialog({ title, description, children, footer, open, inline, size, width, role = 'dialog', bare, error, onClose, id, className }: DialogProps) {
+export function Dialog({ title, description, children, footer, open, inline, size, width, role = 'dialog', bare, error, closeReason, onClose, id, className }: DialogProps) {
   const generated = useId()
   const base = id ?? generated
   if (open === false) return null
@@ -57,7 +59,7 @@ export function Dialog({ title, description, children, footer, open, inline, siz
             <h2 id={`${base}-title`} className="cc-dialog__title title">{title}</h2>
             {description ? <p id={`${base}-desc`} className="cc-dialog__desc small">{description}</p> : null}
           </div>
-          <IconButton icon="close" label="Close" variant="ghost" onClick={onClose} />
+          <IconButton icon="close" label="Close" variant="ghost" disabledReason={closeReason} onClick={onClose} />
         </div>
       )}
       {error ? (

@@ -1,6 +1,6 @@
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router'
+import { Link, MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Command } from '../../shared/commands.ts'
 import type { CostSummary } from '../../shared/costs.ts'
@@ -48,20 +48,22 @@ beforeEach(() => {
 })
 afterEach(() => vi.unstubAllGlobals())
 
+const page = () => (
+  <MemoryRouter>
+    <Settings />
+  </MemoryRouter>
+)
 const renderPage = async () => {
-  render(
-    <MemoryRouter>
-      <Settings />
-    </MemoryRouter>,
-  )
+  const view = render(page())
   await screen.findByText('Claude CLI')
+  return view
 }
 
 describe('Settings', () => {
   it('T12.01 saving controls are disabled with the reason while the server is unreachable, and work again after (AC 7)', async () => {
     const user = userEvent.setup()
     canSave = false
-    await renderPage()
+    const { rerender } = await renderPage()
     const theme = screen.getByRole('radiogroup', { name: 'Theme' })
     for (const radio of within(theme).getAllByRole('radio')) expect(radio).toBeDisabled()
     expect(theme.parentElement).toHaveAttribute('title', CANNOT_SAVE_REASON)
@@ -75,11 +77,30 @@ describe('Settings', () => {
     expect(sent).toEqual([])
 
     canSave = true
-    cleanup()
-    await renderPage()
+    rerender(page())
     expect(screen.getByRole('combobox', { name: 'Model' })).toBeEnabled()
     await user.click(screen.getByRole('radio', { name: 'Dark' }))
     expect(sent).toEqual([{ type: 'settings.patch', payload: { set: { theme: 'dark' } }, expect: { theme: 'system' } }])
+  })
+
+  it('T13.08 following the Machine link again refocuses Machine (BUG-076)', async () => {
+    const scrollIntoView = vi.fn()
+    Element.prototype.scrollIntoView = scrollIntoView
+    const user = userEvent.setup()
+    render(
+      <MemoryRouter initialEntries={['/settings#machine']}>
+        <Link to="/settings#machine">Claude CLI not found</Link>
+        <Settings />
+      </MemoryRouter>,
+    )
+    await screen.findByText('Claude CLI')
+    const machineCard = document.getElementById('machine')!
+    await waitFor(() => expect(machineCard).toHaveFocus())
+    screen.getByRole('combobox', { name: 'Model' }).focus()
+    expect(machineCard).not.toHaveFocus()
+    await user.click(screen.getByRole('link', { name: 'Claude CLI not found' }))
+    await waitFor(() => expect(machineCard).toHaveFocus())
+    expect(scrollIntoView).toHaveBeenCalledTimes(2)
   })
 
   it('T12.01 a changed choice is sent expecting the old value, and the Saved caption shows by its heading', async () => {
