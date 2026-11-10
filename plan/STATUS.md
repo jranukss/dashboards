@@ -1,6 +1,6 @@
 # Status
 
-2026-11-10 · 121 tickets in 13 epics · todo 5 · in-progress 0 · in-code-review 1 · in-qa 0 · in-review 0 · blocked 0 · done 115 · open bugs 0
+2026-11-10 · 121 tickets in 13 epics · todo 5 · in-progress 0 · in-code-review 0 · in-qa 1 · in-review 0 · blocked 0 · done 115 · open bugs 0
 
 Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done. Rules in `README.md`. The ticket files are the source of truth; rebuild this file from their `status:` lines when they disagree. **Only the tech lead edits the header, Next up and Bugs; other roles change only their own ticket's lines** (README, "STATUS.md has one writer for counts").
 
@@ -29,9 +29,10 @@ At risk:
 - None.
 
 ## In code review (code-reviewer)
-- [T09.05](epics/E09-home/T09.05-agenda-panel.md) Rest of today: AgendaPanel, next meeting and the sidebar line · branch `ticket/T09.05`, commits b96e554, 46b7486
+- None.
 
 ## In QA (qa-engineer)
+- [T09.05](epics/E09-home/T09.05-agenda-panel.md) Rest of today: AgendaPanel, next meeting and the sidebar line · branch `ticket/T09.05`, commits b96e554, 46b7486
 
 
 ## Waiting for Juan
@@ -194,7 +195,7 @@ Questions and requests:
 | [T09.06](epics/E09-home/T09.06-calendar-spike-token-fix.md) | Calendar spike script counts each streamed message once and can repeat a call | done | 0 | T09.03 | 2026-11-08 |
 | [T09.07](epics/E09-home/T09.07-calendar-busy-day-rerun.md) | Calendar call on a day with timed meetings and join links, and the repeat-call cache | done | 0 | T09.06 | 2026-11-09 |
 | [T09.04](epics/E09-home/T09.04-calendar-backend.md) | Calendar backend: cache, refresh and states | done | 0 | T09.03, T02.06, T09.07 | 2026-11-10 |
-| [T09.05](epics/E09-home/T09.05-agenda-panel.md) | Rest of today: AgendaPanel, next meeting and the sidebar line | in-code-review | 0 | T09.04, T09.01 | 2026-11-10 |
+| [T09.05](epics/E09-home/T09.05-agenda-panel.md) | Rest of today: AgendaPanel, next meeting and the sidebar line | in-qa | 0 | T09.04, T09.01 | 2026-11-10 |
 
 ## E10 · Weekly sync notes
 
