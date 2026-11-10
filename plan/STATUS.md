@@ -1,18 +1,18 @@
 # Status
 
-2026-11-10 · 121 tickets in 13 epics · todo 6 · in-progress 0 · in-code-review 0 · in-qa 1 · in-review 0 · blocked 0 · done 114 · open bugs 0
+2026-11-10 · 121 tickets in 13 epics · todo 5 · in-progress 0 · in-code-review 0 · in-qa 0 · in-review 0 · blocked 0 · done 116 · open bugs 0
 
 Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done. Rules in `README.md`. The ticket files are the source of truth; rebuild this file from their `status:` lines when they disagree. **Only the tech lead edits the header, Next up and Bugs; other roles change only their own ticket's lines** (README, "STATUS.md has one writer for counts").
 
 Rebuilt 2026-11-09 from the ticket files (the tables had stale rows, for example T07.09 shown in-code-review). Lane A (drawer and runs), E08, E10, E11, E12, T13.01 and T13.08 are done. T09.07 done 2026-11-09 by Juan's decision (dry run on three test events, Haiku only; limits in its Evidence).
 
 ## Next up (dependencies all done)
-**One agent at a time** (Juan, 2026-11-08): one ticket moves through the pipeline at once, in this order. `parallel: true` no longer means "start alongside"; it only says the ticket shares no files.
+**Up to three agents at a time** (Juan, 2026-11-09; was one): one ticket moves through the pipeline at once, in this order. `parallel: true` no longer means "start alongside"; it only says the ticket shares no files.
 
 Agent-ready now:
-- [T09.04](epics/E09-home/T09.04-calendar-backend.md) Calendar backend: cache, refresh and states · in code review (moves out of Next up); Scope updated 2026-11-09 from T09.07 (ISO 8601 offsets, join link from the description, no-calendar-tool-call guard)
+- [T09.05](epics/E09-home/T09.05-agenda-panel.md) Rest of today: AgendaPanel, next meeting and the sidebar line · ready (T09.04 done)
 
-Then, in order: T09.05 → T13.07 → T13.02 → T13.05 (with Juan, last).
+Then, in order: T13.07 → T13.02 → T13.05 (with Juan, last).
 
 Needs Juan:
 - [T13.03](epics/E13-quality-release/T13.03-terminal-window-focus.md) Terminal window focus (SHOULD) · ready now (T07.06 done)
@@ -37,7 +37,6 @@ At risk:
 
 ## Waiting for Juan
 In review (approve, then the main thread merges `ticket/<id>` into `v1`):
-- [T09.04](epics/E09-home/T09.04-calendar-backend.md) Calendar backend: cache, refresh and states · branch ticket/T09.04 · 818768b · QA passed 2026-11-10 (API only, no UI)
 
 Questions and requests:
 - Open questions: TQ-006 (non-blocking: where a task goes when its background run ends with an error; built with A). TQ-001 to TQ-005 answered.
@@ -195,7 +194,7 @@ Questions and requests:
 | [T09.03](epics/E09-home/T09.03-calendar-spike.md) | Spike: the calendar call, its flags, speed and cost | done | 0 | T01.08 | 2026-11-02 |
 | [T09.06](epics/E09-home/T09.06-calendar-spike-token-fix.md) | Calendar spike script counts each streamed message once and can repeat a call | done | 0 | T09.03 | 2026-11-08 |
 | [T09.07](epics/E09-home/T09.07-calendar-busy-day-rerun.md) | Calendar call on a day with timed meetings and join links, and the repeat-call cache | done | 0 | T09.06 | 2026-11-09 |
-| [T09.04](epics/E09-home/T09.04-calendar-backend.md) | Calendar backend: cache, refresh and states | in-qa | 0 | T09.03, T02.06, T09.07 | 2026-11-10 |
+| [T09.04](epics/E09-home/T09.04-calendar-backend.md) | Calendar backend: cache, refresh and states | done | 0 | T09.03, T02.06, T09.07 | 2026-11-10 |
 | [T09.05](epics/E09-home/T09.05-agenda-panel.md) | Rest of today: AgendaPanel, next meeting and the sidebar line | todo | 0 | T09.04, T09.01 | 2026-10-19 |
 
 ## E10 · Weekly sync notes
