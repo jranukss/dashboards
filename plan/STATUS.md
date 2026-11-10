@@ -33,10 +33,11 @@ At risk:
 - None.
 
 ## In QA (qa-engineer)
-- [T09.04](epics/E09-home/T09.04-calendar-backend.md) Calendar backend: cache, refresh and states · branch ticket/T09.04 · 9acc4d1, 818768b · code review passed 2026-11-10
+
 
 ## Waiting for Juan
 In review (approve, then the main thread merges `ticket/<id>` into `v1`):
+- [T09.04](epics/E09-home/T09.04-calendar-backend.md) Calendar backend: cache, refresh and states · branch ticket/T09.04 · 818768b · QA passed 2026-11-10 (API only, no UI)
 
 Questions and requests:
 - Open questions: TQ-006 (non-blocking: where a task goes when its background run ends with an error; built with A). TQ-001 to TQ-005 answered.
