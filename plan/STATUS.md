@@ -27,7 +27,7 @@ At risk:
 - Design-system requests waiting on the ux-designer (not sent): TR-014 to TR-026, TR-032, TR-033. When answered, one E03 design-system sync ticket drops the `ds.types.test.ts` Omits.
 
 ## In progress (senior-engineer)
-- None.
+- [T09.04](epics/E09-home/T09.04-calendar-backend.md) Calendar backend: cache, refresh and states · branch ticket/T09.04
 
 ## In code review (code-reviewer)
 - None.
@@ -194,7 +194,7 @@ Questions and requests:
 | [T09.03](epics/E09-home/T09.03-calendar-spike.md) | Spike: the calendar call, its flags, speed and cost | done | 0 | T01.08 | 2026-11-02 |
 | [T09.06](epics/E09-home/T09.06-calendar-spike-token-fix.md) | Calendar spike script counts each streamed message once and can repeat a call | done | 0 | T09.03 | 2026-11-08 |
 | [T09.07](epics/E09-home/T09.07-calendar-busy-day-rerun.md) | Calendar call on a day with timed meetings and join links, and the repeat-call cache | done | 0 | T09.06 | 2026-11-09 |
-| [T09.04](epics/E09-home/T09.04-calendar-backend.md) | Calendar backend: cache, refresh and states | todo | 0 | T09.03, T02.06, T09.07 | 2026-11-09 |
+| [T09.04](epics/E09-home/T09.04-calendar-backend.md) | Calendar backend: cache, refresh and states | in-progress | 0 | T09.03, T02.06, T09.07 | 2026-11-09 |
 | [T09.05](epics/E09-home/T09.05-agenda-panel.md) | Rest of today: AgendaPanel, next meeting and the sidebar line | todo | 0 | T09.04, T09.01 | 2026-10-19 |
 
 ## E10 · Weekly sync notes
