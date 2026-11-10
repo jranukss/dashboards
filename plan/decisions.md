@@ -371,3 +371,13 @@ Juan asked the main thread to run tickets non-stop. When code review and QA both
 - **T09.07:** the 2026-11-09 22:11 attempt returned 0 events (night); not counted, rerun on a workday in daytime.
 - Files: bugs.md, requests.md, traceability.md, STATUS.md, new T13.08, T13.01 (Evidence correction), T13.04 (deferred checks), T13.05 (depends on T13.08), T09.07 (log), E13 README.
 - Expertise: frontend (React Router location key for same-URL navigation, ChatPanel state), accessibility (focusable disabled controls, WCAG 2.4.3 and 4.1.2), backend/runtime (fetch timeouts with keepalive), AI engineering (CLI resume failures vs the fixture stub).
+
+## 2026-11-09 · T09.07 done on a dry run by Juan's decision (tech lead)
+
+- **Juan's decision (2026-11-09, late night):** a dry run is enough for T09.07; the pipeline continues. T09.07 marked done without code review or QA (no code, live check only).
+- **What the dry run showed (Haiku, one call, three test events on 2026-11-10):** 3 events with exact titles in order, `start`/`end` as ISO 8601 with offset (`2026-11-10T10:00:00-06:00`), a join link from the conference data (Meet) and one from the description only, none for the event without a link, location in `meta`, one `list_events` call, 12.2 s, $0.0148, valid JSON.
+- **Accepted risk:** Haiku only (no Sonnet/Opus comparison); test events, not a real busy day; no started-but-not-ended or cross-time-zone case; the repeat-call cache saving is not established (the 22:11 `--repeat 2` calls did different work), so the daily cost is known only without a saving: about $0.014 to $0.015 a call, $0.85 to $0.90 a day at 60 calls. The Sonnet/Opus and repeat-cost checks are optional and deferred to T13.04 or later if Juan wants.
+- **T09.04 Scope and AC 7 to 10 updated:** parse with the offset and sort by instant; accept a non-Meet `https:` join link (it may come from the description); a response with no `list_events` tool call in the transcript is a failure, not an empty day (one retry, then stale with "The calendar was not checked"), because the 22:11 first call returned `[]` without calling the calendar.
+- The three test events stay on Juan's calendar until he says to delete them.
+- Files: T09.07 (status, Evidence, log), T09.04 (Scope, AC, test plan, log), STATUS.md.
+- Expertise: AI engineering (model tool-use is not guaranteed; verify the tool call in the transcript before trusting an empty structured answer), backend (ISO 8601 offsets, URL scheme allow-list), cost estimation.
