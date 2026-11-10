@@ -5,13 +5,11 @@ import type { Task } from '../../../shared/model.ts'
 import { useOpenTask } from '../drawer/useOpenTask.ts'
 import { listenForClaims, notifyQuestion } from '../notifications.ts'
 import { questionCount, toast, toastStore } from '../toasts/useToast.ts'
+import { waitingTasks } from '../../pages/homePanels.ts'
 import { respondTo } from './respondClaude.ts'
 
 /** Tasks in Waiting for you: the ones Home counts, so archived projects leave out. */
-function waitingTasks(): Task[] {
-  const active = new Set(cache.projects().active.map((p) => p.id))
-  return cache.tasks().filter((t) => t.status === 'waiting' && (t.projectId === undefined || active.has(t.projectId)))
-}
+const waitingNow = () => waitingTasks(cache.tasks(), cache.projects().active)
 
 const isArchived = (task: Task) => task.projectId !== undefined && !cache.projects().active.some((p) => p.id === task.projectId)
 
@@ -37,13 +35,13 @@ export function useSessionEvents() {
 
     /** The toast's Respond: that task when one waits, else Home at Waiting for you. */
     const respondToToast = () => {
-      const waiting = waitingTasks()
+      const waiting = waitingNow()
       if (waiting.length === 1) respond(waiting[0]!)
       else void latest.current.navigate('/#waiting')
     }
 
     const tell = (askedAt?: number) => {
-      const waiting = waitingTasks()
+      const waiting = waitingNow()
       // The event can be heard a moment before the change that made the task wait: a question always counts at least itself.
       const count = askedAt === undefined ? waiting.length : Math.max(waiting.length, 1)
       questionCount({ count, project: waiting.length === 1 ? projectName(waiting[0]!) : undefined, respond: respondToToast, askedAt })

@@ -131,3 +131,20 @@ test('T09.02 a question that has waited 30 minutes moves nothing on Home (AC 6, 
     await page.waitForTimeout(1000)
   }
 })
+
+test('T09.02 Show N more by keyboard puts focus on the first row it reveals, not on the page (QA09.02-01)', async ({ page }) => {
+  test.setTimeout(120_000)
+  run = await startFixtureServer('big')
+  await page.goto(`${run.url}/`)
+  const panel = waitingPanel(page)
+  const more = panel.getByRole('button', { name: /^Show \d+ more$/ })
+  await expect(more).toBeVisible()
+  const before = await panel.getByRole('heading', { level: 3 }).count()
+  expect(before).toBe(5)
+  await more.focus()
+  await page.keyboard.press('Enter')
+  await expect(more).toHaveCount(0)
+  expect(await panel.getByRole('heading', { level: 3 }).count()).toBeGreaterThan(before)
+  const sixth = panel.getByRole('heading', { level: 3 }).nth(5).getByRole('button')
+  await expect(sixth).toBeFocused()
+})

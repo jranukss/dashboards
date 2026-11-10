@@ -64,8 +64,29 @@ describe('Home panels', () => {
     expect(screen.getByText('Claude has 7 questions for you')).toBeInTheDocument()
     expect(within(panel).getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Question 1', 'Question 2', 'Question 3', 'Question 4', 'Question 5'])
     expect(within(panel).getByText('Asked 7 min ago')).toBeInTheDocument()
-    fireEvent.click(within(panel).getByRole('button', { name: 'Show 2 more' }))
+    const more = within(panel).getByRole('button', { name: 'Show 2 more' })
+    more.focus()
+    fireEvent.click(more)
     expect(within(panel).getAllByRole('heading', { level: 3 })).toHaveLength(7)
+    // The button is gone: focus goes to the first row that came in, not to the page.
+    expect(within(panel).getByRole('button', { name: 'Question 6' })).toHaveFocus()
+  })
+
+  it('moves focus to the first revealed row after Show N more in Claude is working on (QA09.02-01)', async () => {
+    const running = Array.from({ length: 7 }, (_, i) => task({ projectId: 'alpha', status: 'progress', title: `Run ${i + 1}`, session: { kind: 'background', folder: 'C:/x', prompt: 'p', startedAt: 0 } }))
+    await open(makeStore([project('alpha')], running))
+    await act(async () => {
+      running.forEach((t, i) => {
+        const data = JSON.stringify({ taskId: t.id, state: 'working', startedAt: NOON.getTime() - (i + 1) * 60_000, lastActivityAt: NOON.getTime() })
+        FakeEventSource.last.listeners.get('live')?.forEach((l) => l(new MessageEvent('live', { data })))
+      })
+      await vi.advanceTimersByTimeAsync(0)
+    })
+    const panel = screen.getByRole('region', { name: 'Claude is working on' })
+    expect(within(panel).getAllByRole('link')).toHaveLength(5)
+    fireEvent.click(within(panel).getByRole('button', { name: 'Show 2 more' }))
+    expect(within(panel).getAllByRole('link')).toHaveLength(7)
+    expect(within(panel).getByRole('link', { name: /^Run 6,/ })).toHaveFocus()
   })
 
   it('says so when nothing waits and nothing runs (negative)', async () => {

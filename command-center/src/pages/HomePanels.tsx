@@ -14,6 +14,30 @@ import { waitingRows, workingRows, type WaitingRow } from './homePanels.ts'
 /** The id the merged question toast links to (`/#waiting`). */
 const WAITING_ID = 'waiting'
 
+/** Rows shown before Show N more. Matches the panels' default `limit`. */
+const FIRST_ROWS = 5
+
+/**
+ * Whether Show N more was pressed, and its handler. The button removes itself, so focus would drop to the page: once the
+ * rest is shown, it goes to the first row that was added.
+ */
+function useShowMore(root: RefObject<HTMLElement | null>, row: string, target: string): [boolean, () => void] {
+  const [showAll, setShowAll] = useState(false)
+  const pressed = useRef(false)
+  useEffect(() => {
+    if (!showAll || !pressed.current) return
+    pressed.current = false
+    root.current?.querySelectorAll(row)[FIRST_ROWS]?.querySelector<HTMLElement>(target)?.focus()
+  }, [showAll, root, row, target])
+  return [
+    showAll,
+    () => {
+      pressed.current = true
+      setShowAll(true)
+    },
+  ]
+}
+
 /** Which of the questions the page cuts at four lines really overflow, measured on the page (the width decides). One that is open stays as it was. */
 function useCutQuestions(list: RefObject<HTMLElement | null>, shown: readonly WaitingRow[], open: ReadonlySet<string>) {
   const [cut, setCut] = useState<ReadonlySet<string>>(new Set())
@@ -50,10 +74,10 @@ export function WaitingPanel({ pulse }: { pulse: boolean }) {
   const now = useNow()
   const { hash, key } = useLocation()
   const root = useRef<HTMLDivElement>(null)
-  const [showAll, setShowAll] = useState(false)
+  const [showAll, showMore] = useShowMore(root, '.cc-attn__item', '.cc-attn__open')
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set())
   const rows = useMemo(() => waitingRows(tasks, active, now), [tasks, active, now])
-  const shown = useMemo(() => (showAll ? rows : rows.slice(0, 5)), [rows, showAll])
+  const shown = useMemo(() => (showAll ? rows : rows.slice(0, FIRST_ROWS)), [rows, showAll])
   const cut = useCutQuestions(root, shown, open)
 
   // `/#waiting` focuses the panel, which scrolls it into view, again each time the toast links to it.
@@ -65,8 +89,9 @@ export function WaitingPanel({ pulse }: { pulse: boolean }) {
     panel.focus()
   }, [hash, key, loaded])
 
+  const byId = new Map(tasks.map((t) => [t.id, t] as const))
   const items = rows.map((row) => {
-    const task = tasks.find((t) => t.id === row.id)!
+    const task = byId.get(row.id!)!
     const expanded = open.has(row.id!)
     return {
       ...row,
@@ -79,7 +104,9 @@ export function WaitingPanel({ pulse }: { pulse: boolean }) {
   })
   return (
     <div ref={root} id={WAITING_ID}>
-      <AttentionPanel items={items} pulse={pulse} showAll={showAll} onShowAll={() => setShowAll(true)} loading={!loaded} />
+      <AttentionPanel items={items} pulse={pulse} showAll={showAll} onShowAll={showMore}
+        loading={!loaded}
+      />
     </div>
   )
 }
@@ -92,7 +119,8 @@ export function WorkingPanel() {
   const live = useLiveReadings()
   const openTask = useOpenTask()
   const now = useNow()
-  const [showAll, setShowAll] = useState(false)
+  const root = useRef<HTMLDivElement>(null)
+  const [showAll, showMore] = useShowMore(root, '.cc-work__list > li', '.cc-work__row')
   const entries = useMemo(() => new Map([...live].map(([id, reading]) => [id, reading.entry] as const)), [live])
   const rows = useMemo(() => workingRows(tasks, active, entries, now), [tasks, active, entries, now])
   const running = new Set(rows.map((r) => r.id))
@@ -111,12 +139,12 @@ export function WorkingPanel() {
     openTask(id)
   }
   return (
-    <div onClick={open}>
+    <div ref={root} onClick={open}>
       <ClaudeWorkingPanel
         items={rows.map((row) => ({ ...row, href: `/?${TASK_PARAM}=${encodeURIComponent(row.id!)}` }))}
         pulse={pulsing.size > 0}
         showAll={showAll}
-        onShowAll={() => setShowAll(true)}
+        onShowAll={showMore}
         loading={!loaded}
       />
     </div>
