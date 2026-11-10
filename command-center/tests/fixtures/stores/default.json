@@ -629,6 +629,7 @@
     "title": "Design review",
     "start": "{{NOW-10m}}",
     "end": "{{NOW+20m}}",
+    "joinUrl": "https://meet.example.test/fixture-design-review",
     "meta": "3 attendees"
    },
    {

@@ -209,3 +209,101 @@ describe('Home', () => {
     expect(trigger).toHaveAccessibleDescription('Claude CLI not found')
   })
 })
+
+describe('Home agenda (T09.05)', () => {
+  const at = NOON.getTime()
+  const MIN = 60_000
+  const withCalendar = (calendar: Store['calendar']) => ({ ...makeStore([project('alpha')], []), calendar })
+  const meetings = [
+    { title: 'Client check-in', start: at + 25 * MIN, end: at + 55 * MIN, joinUrl: 'https://meet.example.test/c' },
+    { title: 'Planning', start: at + 180 * MIN, end: at + 240 * MIN },
+  ]
+
+  it('says the next meeting in the header and the agenda, then Now at the start, then drops it at its end (AC 1, AC 2)', async () => {
+    await open(withCalendar({ events: meetings, fetchedAt: at - 4 * MIN, state: 'ok' }))
+    const panel = screen.getByRole('region', { name: 'Rest of today' })
+    expect(screen.getByText('Next meeting in 25 min')).toBeInTheDocument()
+    expect(within(panel).getByText('in 25 min')).toBeInTheDocument()
+    expect(within(panel).getByText('From Google Calendar · updated 4 min ago · refreshes every 10 min')).toBeInTheDocument()
+    expect(within(panel).getByRole('link', { name: 'Join Client check-in' })).toHaveAttribute('target', '_blank')
+    expect(within(panel).queryByRole('link', { name: 'Join Planning' })).toBeNull()
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(25 * MIN)
+    })
+    expect(screen.getByText('Next meeting now')).toBeInTheDocument()
+    expect(within(panel).getByText('Now')).toBeInTheDocument()
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(30 * MIN)
+    })
+    expect(within(panel).queryByText('Client check-in')).toBeNull()
+    expect(screen.getByText(/^Next meeting in 2 h 5 min$/)).toBeInTheDocument()
+  })
+
+  it('says there are no more meetings when the last one is over', async () => {
+    await open(withCalendar({ events: [{ title: 'Done', start: at - 60 * MIN, end: at - 30 * MIN }], fetchedAt: at, state: 'ok' }))
+    expect(screen.getByText('No more meetings today')).toBeInTheDocument()
+    expect(screen.getAllByText('No more meetings today.').length).toBe(1)
+  })
+
+  it('keeps a stale cache on screen with its last good time and no dialog (AC 3, negative)', async () => {
+    await open(withCalendar({ events: meetings, fetchedAt: new Date(2026, 9, 17, 9, 40).getTime(), state: 'stale', lastError: 'x' }))
+    const panel = screen.getByRole('region', { name: 'Rest of today' })
+    expect(within(panel).getByText("Couldn't refresh from Google Calendar · last updated 09:40")).toBeInTheDocument()
+    expect(within(panel).getByText('Client check-in')).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+  })
+
+  it('shows nothing about meetings in the header when the calendar is unavailable or not connected', async () => {
+    await open(withCalendar({ events: [], state: 'disconnected' }))
+    expect(screen.queryByText(/Next meeting|No more meetings today$/)).toBeNull()
+    expect(screen.getByText('Connect Google Calendar to your claude.ai account to see meetings here.')).toBeInTheDocument()
+  })
+
+  it('has no prep text or action (AC 5, negative)', async () => {
+    await open(withCalendar({ events: meetings, fetchedAt: at, state: 'ok' }))
+    expect(screen.queryByText(/prep/i)).toBeNull()
+    expect(screen.queryByRole('button', { name: /prep/i })).toBeNull()
+  })
+
+  it('Refresh calendar is busy until the server answers, keeps focus and is announced only for a manual refresh', async () => {
+    let answer!: () => void
+    const done = new Promise<void>((resolve) => (answer = resolve))
+    const base = vi.mocked(globalThis.fetch).getMockImplementation() as (url: string, init?: RequestInit) => Promise<Response>
+    const spy = vi.fn(async (url: string, init?: RequestInit) => {
+      if (url === '/api/calendar/refresh') {
+        await done
+        return new Response('{}')
+      }
+      return base(url, init)
+    })
+    vi.stubGlobal('fetch', spy)
+    await open(withCalendar({ events: meetings, fetchedAt: at - 4 * MIN, state: 'ok' }))
+    const panel = screen.getByRole('region', { name: 'Rest of today' })
+    expect(panel.querySelector('.cc-panel__foot')).toHaveAttribute('aria-live', 'off')
+    const refresh = within(panel).getByRole('button', { name: 'Refresh calendar' })
+    refresh.focus()
+    await act(async () => {
+      fireEvent.click(refresh)
+      fireEvent.click(refresh)
+    })
+    expect(refresh).toHaveAttribute('aria-busy', 'true')
+    expect(panel).toHaveAttribute('aria-busy', 'true')
+    expect(panel.querySelector('.cc-panel__foot')).toHaveAttribute('aria-live', 'polite')
+    expect(spy.mock.calls.filter(([url]) => url === '/api/calendar/refresh')).toHaveLength(1)
+    await act(async () => {
+      answer()
+      await vi.advanceTimersByTimeAsync(0)
+    })
+    expect(refresh).not.toHaveAttribute('aria-busy')
+    expect(refresh).toHaveFocus()
+    // The answer itself is read; a later minute tick is not.
+    expect(panel.querySelector('.cc-panel__foot')).toHaveAttribute('aria-live', 'polite')
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(25 * MIN)
+    })
+    expect(panel.querySelector('.cc-panel__foot')).toHaveAttribute('aria-live', 'off')
+  })
+})

@@ -169,4 +169,21 @@ describe('SidebarContainer', () => {
     await open(makeStore([], []))
     expect(screen.queryByText(/Claude CLI/)).toBeNull()
   })
+
+  it('T09.05 shows the calendar line from the cache: via connector, or unavailable with the last good time', async () => {
+    const at = new Date(2026, 9, 20, 9, 40).getTime()
+    await open({ ...makeStore([], []), calendar: { events: [], fetchedAt: at, state: 'ok' } })
+    expect(screen.getByRole('link', { name: 'Google Calendar via connector' })).toHaveAttribute('href', '/settings#machine')
+    cache.stop()
+    await open({ ...makeStore([], []), calendar: { events: [], fetchedAt: at, state: 'stale', lastError: 'x' } })
+    expect(screen.getAllByRole('link', { name: 'Google Calendar unavailable · last updated 09:40' }).length).toBeGreaterThan(0)
+  })
+
+  it('T09.05 says the calendar is not connected, and unavailable with no cache time', async () => {
+    await open({ ...makeStore([], []), calendar: { events: [], state: 'disconnected' } })
+    expect(screen.getByRole('link', { name: 'Google Calendar not connected' })).toBeInTheDocument()
+    cache.stop()
+    await open({ ...makeStore([], []), calendar: { events: [], state: 'unavailable' } })
+    expect(screen.getAllByRole('link', { name: 'Google Calendar unavailable' }).length).toBeGreaterThan(0)
+  })
 })

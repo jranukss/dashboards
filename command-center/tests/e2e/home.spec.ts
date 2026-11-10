@@ -99,7 +99,7 @@ test('T09.01 the Done tile is named "Done in the last 7 days, N"', async ({ page
   await expect(page.getByText(`Done in the last 7 days, ${done}`)).toBeAttached()
 })
 
-test('T09.01 keyboard: Add task, the command trigger, the panels (T09.02), then the project cards in order', async ({ page }) => {
+test('T09.01 keyboard: Add task, the command trigger, the panels (T09.02, T09.05), then the project cards in order', async ({ page }) => {
   await page.goto(`${full.url}/`)
   await expect(page.getByRole('main').getByRole('link', { name: /^Playground/ })).toBeVisible()
   await expect(page.getByRole('region', { name: 'Claude is working on' }).getByRole('link')).toHaveCount(1, { timeout: 30_000 })
@@ -118,6 +118,13 @@ test('T09.01 keyboard: Add task, the command trigger, the panels (T09.02), then 
   for (const name of ['Pick a date library', 'Show all', 'Respond to Pick a date library', 'Choose a retry policy', 'Respond to Choose a retry policy']) {
     await page.keyboard.press('Tab')
     await expect(page.getByRole('region', { name: 'Waiting for you' }).getByRole('button', { name, exact: true })).toBeFocused()
+  }
+  // Rest of today (T09.05): Refresh calendar, then each meeting's Join (the fixture's Planning has none).
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('region', { name: 'Rest of today' }).getByRole('button', { name: 'Refresh calendar' })).toBeFocused()
+  for (const name of ['Join Design review', 'Join Client check-in']) {
+    await page.keyboard.press('Tab')
+    await expect(page.getByRole('region', { name: 'Rest of today' }).getByRole('link', { name })).toBeFocused()
   }
   await page.keyboard.press('Tab')
   await expect(page.getByRole('region', { name: 'Claude is working on' }).getByRole('link')).toBeFocused()
