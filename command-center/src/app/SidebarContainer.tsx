@@ -1,5 +1,6 @@
 import { useLocation } from 'react-router'
 import type { MachineReport, MachineRow } from '../../shared/machine.ts'
+import type { CalendarCache } from '../../shared/model.ts'
 import { useDueBadge, useFields, useLoaded, useOpenCounts, useProjects } from '../data/cache.ts'
 import { useNewProjectDialog } from '../features/dialogs/useNewProjectDialog.ts'
 import { Sidebar, type SidebarProject, type SidebarProps } from '../ds/organisms/Sidebar'
@@ -7,19 +8,30 @@ import { activeId } from './activeId.ts'
 import { useInAppLinks } from './inAppLinks.ts'
 import { useMachineReport } from './useMachineReport.ts'
 import { useToday } from './today.ts'
+import { timeOf } from '../pages/agendaView.ts'
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const MACHINE = '/settings#machine'
 
-/** The connection lines at the bottom (Sidebar.md): Claude CLI, and the calendar once its row has been checked. */
-function statusLines(report: MachineReport | undefined): NonNullable<SidebarProps['status']> {
+/** The calendar's line from its cache, which follows every refresh; undefined with no cache (the machine report speaks then). */
+function calendarLine(cache: CalendarCache | undefined): NonNullable<SidebarProps['status']>[number] | undefined {
+  if (!cache) return undefined
+  if (cache.state === 'ok') return { label: 'Google Calendar via connector', href: MACHINE }
+  if (cache.state === 'disconnected') return { label: 'Google Calendar not connected', ok: false, href: MACHINE }
+  return { label: `Google Calendar unavailable${cache.fetchedAt === undefined ? '' : ` · last updated ${timeOf(cache.fetchedAt)}`}`, ok: false, href: MACHINE }
+}
+
+/** The connection lines at the bottom (Sidebar.md): Claude CLI, and the calendar from its cache, or from its machine row once that has been checked. */
+function statusLines(report: MachineReport | undefined, cache: CalendarCache | undefined): NonNullable<SidebarProps['status']> {
   if (!report) return []
   const row = (id: MachineRow['id']) => report.rows.find((r) => r.id === id)
   const lines: NonNullable<SidebarProps['status']> = []
   const cli = row('claude-cli')
   if (cli) lines.push(cli.state === 'found' ? { label: 'Claude CLI connected · saving to data/', href: MACHINE } : { label: 'Claude CLI not found', ok: false, href: MACHINE })
   const calendar = row('calendar')
-  if (calendar && calendar.state !== 'pending') lines.push(calendar.state === 'found' ? { label: 'Google Calendar via connector', href: MACHINE } : { label: 'Google Calendar unavailable', ok: false, href: MACHINE })
+  const line = calendarLine(cache)
+  if (line) lines.push(line)
+  else if (calendar && calendar.state !== 'pending') lines.push(calendar.state === 'found' ? { label: 'Google Calendar via connector', href: MACHINE } : { label: 'Google Calendar unavailable', ok: false, href: MACHINE })
   return lines
 }
 
@@ -34,7 +46,8 @@ export function SidebarContainer({ onNavigate }: { onNavigate?: () => void }) {
   const open = useOpenCounts()
   const today = useToday()
   const due = useDueBadge(today)
-  const notebook = useFields().notebooks?.[0]
+  const fields = useFields()
+  const notebook = fields.notebooks?.[0]
   const report = useMachineReport()
   const newProject = useNewProjectDialog()
   const current = activeId(pathname)
@@ -64,7 +77,7 @@ export function SidebarContainer({ onNavigate }: { onNavigate?: () => void }) {
         projects={active.map((p) => project(p, loaded ? (open.byProject[p.id] ?? 0) : undefined))}
         archived={archived.map((p) => project(p))}
         settingsHref="/settings"
-        status={statusLines(report)}
+        status={statusLines(report, fields.calendar)}
         onNewProject={newProject.open}
       />
     </div>

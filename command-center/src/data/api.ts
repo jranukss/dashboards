@@ -84,6 +84,12 @@ export async function checkMachine(): Promise<MachineReport> {
   return res.json()
 }
 
+/** `POST /api/calendar/refresh` (Home → Refresh calendar): resolves when the refresh is done, about 10 s. The meetings themselves arrive through the event stream; a failed refresh is a 200 with the reason in the cache. */
+export async function refreshCalendar(): Promise<void> {
+  const res = await fetch('/api/calendar/refresh', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })
+  if (!res.ok) throw new Error(`The server answered ${res.status}`)
+}
+
 /** `POST /api/hooks/install` or `/remove` (Settings → Claude): the record the installer kept. A refusal is a `failed` record with its reason, not an error; throws only when the server did not answer. */
 export async function changeHooks(action: 'install' | 'remove'): Promise<HooksRecord> {
   const res = await fetch(`/api/hooks/${action}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })
