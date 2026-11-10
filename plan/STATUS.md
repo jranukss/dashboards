@@ -1,10 +1,10 @@
 # Status
 
-2026-11-09 · 121 tickets in 13 epics · todo 9 · in-progress 0 · in-code-review 0 · in-qa 0 · in-review 0 · blocked 0 · done 112 · open bugs 0
+2026-11-09 · 121 tickets in 13 epics · todo 9 · in-progress 0 · in-code-review 0 · in-qa 0 · in-review 1 · blocked 0 · done 111 · open bugs 0
 
 Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done. Rules in `README.md`. The ticket files are the source of truth; rebuild this file from their `status:` lines when they disagree. **Only the tech lead edits the header, Next up and Bugs; other roles change only their own ticket's lines** (README, "STATUS.md has one writer for counts").
 
-Rebuilt 2026-11-09 from the ticket files (the tables had stale rows, for example T07.09 shown in-code-review). Lane A (drawer and runs), E08, E10, E11, E12 and T13.01 are done; T13.08 is the only agent-ready ticket.
+Rebuilt 2026-11-09 from the ticket files (the tables had stale rows, for example T07.09 shown in-code-review). Lane A (drawer and runs), E08, E10, E11, E12 and T13.01 are done; T13.08 passed QA and waits for Juan.
 
 ## Next up (dependencies all done)
 **One agent at a time** (Juan, 2026-11-08): one ticket moves through the pipeline at once, in this order. `parallel: true` no longer means "start alongside"; it only says the ticket shares no files.
@@ -36,7 +36,7 @@ At risk:
 
 ## Waiting for Juan
 In review (approve, then the main thread merges `ticket/<id>` into `v1`):
-- None.
+- [T13.08](epics/E13-quality-release/T13.08-polish-small-bugs-and-review-notes.md) Polish: small bugs and review notes · QA passed 2026-11-09 (commit 832bef7, no blocking findings, no new bugs)
 
 Questions and requests:
 - Open questions: TQ-006 (non-blocking: where a task goes when its background run ends with an error; built with A). TQ-001 to TQ-005 answered.
@@ -241,4 +241,4 @@ Questions and requests:
 | [T13.05](epics/E13-quality-release/T13.05-release-and-cleanup.md) | Release: daily use, README and POC cleanup | todo | 0 | T13.01, T13.02, T13.04, T06.12, T13.08 | 2026-11-09 |
 | [T13.06](epics/E13-quality-release/T13.06-disabled-reason-button.md) | A disabled button's reason reaches keyboard and screen-reader users (Button, IconButton, Archive project) | done | 0 | T05.08 | 2026-11-08 |
 | [T13.07](epics/E13-quality-release/T13.07-disabled-reason-everywhere.md) | Every control disabled with a reason uses the focusable pattern | todo | 0 | T13.06, T08.02, T07.04, T07.09, T09.05, T10.08, T11.02, T12.05, T05.10 | 2026-11-02 |
-| [T13.08](epics/E13-quality-release/T13.08-polish-small-bugs-and-review-notes.md) | Polish - small bugs and review notes before release | in-qa | 0 | — | 2026-11-09 |
+| [T13.08](epics/E13-quality-release/T13.08-polish-small-bugs-and-review-notes.md) | Polish - small bugs and review notes before release | in-review | 0 | — | 2026-11-09 |
