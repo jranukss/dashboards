@@ -245,7 +245,7 @@ Questions and requests:
 
 | Ticket | Title | Status | Rounds | Depends on | Updated |
 | --- | --- | --- | --- | --- | --- |
-| [T13.01](epics/E13-quality-release/T13.01-performance-500.md) | Performance with 500 tasks and 50 projects | in-progress | 0 | T06.06, T06.07, T09.02, T01.10 | 2026-10-19 |
+| [T13.01](epics/E13-quality-release/T13.01-performance-500.md) | Performance with 500 tasks and 50 projects | in-code-review | 0 | T06.06, T06.07, T09.02, T01.10 | 2026-10-19 |
 | [T13.02](epics/E13-quality-release/T13.02-accessibility-sweep.md) | Accessibility sweep of every page | todo | 0 | T09.05, T10.05, T11.02, T12.05, T05.08, T07.09, T05.10, T13.07 | 2026-11-01 |
 | [T13.03](epics/E13-quality-release/T13.03-terminal-window-focus.md) | Bring a running terminal session to the front (SHOULD) | todo | 0 | T07.06 | 2026-10-19 |
 | [T13.04](epics/E13-quality-release/T13.04-end-to-end-real-claude.md) | End-to-end check with the real Claude desktop app | todo | 0 | T07.10, T12.05, T09.02 | 2026-11-08 |
