@@ -3,10 +3,11 @@ import type { Project, Settings } from '../../../shared/model.ts'
 import { CANNOT_SAVE_REASON, useCanSave } from '../../data/useCanSave.ts'
 import { Select } from '../../ds/atoms/Select'
 import { Field } from '../../ds/molecules/Field'
-import { CostLine, useCosts } from './CostLine.tsx'
+import { CostLine } from './CostLine.tsx'
 import { HooksRow } from './HooksRow.tsx'
 import { NotificationsRow } from './NotificationsRow.tsx'
 import { SegmentedSetting, SettingsCard } from './SettingsParts.tsx'
+import { useCosts } from './useCosts.ts'
 import type { SettingsSection } from './useSettingsSave.ts'
 
 export interface CardProps {
