@@ -1,3 +1,5 @@
+import { copyFileSync, mkdirSync, rmSync } from 'node:fs'
+import path from 'node:path'
 import { expect, test } from '@playwright/test'
 import type { BrowserContext, Page } from '@playwright/test'
 import { startFixtureServer } from '../fixture-server.ts'
@@ -104,4 +106,23 @@ test('T12.01 notifications Blocked shows the fix, and On shows once the permissi
     window.dispatchEvent(new Event('focus'))
   })
   await expect(page.getByText('On', { exact: true })).toBeVisible()
+})
+
+/** The server's data folder, as the fixture script prints it. */
+const dataFolder = () => /Data folder \(CC_DATA\)\s+(.+)/.exec(run.out())![1].trim().split('  (')[0]
+
+test('T12.06 the cost line sums the fixture log, skips the bad line and the old call, and goes when the log does (AC 1, 2, 3)', async ({ page }) => {
+  run = await startFixtureServer('default')
+  const logs = path.join(dataFolder(), 'logs')
+  mkdirSync(logs, { recursive: true })
+  copyFileSync(path.resolve(import.meta.dirname, '../fixtures/claude-calls.jsonl'), path.join(logs, 'claude-calls.jsonl'))
+  await page.goto(`${run.url}/settings`)
+  const line = page.getByText(/^Last 7 days:/)
+  await expect(line).toHaveText('Last 7 days: $1.42 across 6 calls · Assistant 2 · command bar 1 · calendar 2 · conversation 1.')
+  await expect(page.getByRole('combobox', { name: 'Model' })).toHaveAccessibleDescription(/Last 7 days: \$1\.42 across 6 calls/)
+  await expect(page.getByRole('alert')).toHaveCount(0)
+  rmSync(logs, { recursive: true, force: true })
+  await page.reload()
+  await expect(page.getByText('No Claude calls in the last 7 days.')).toBeVisible()
+  await expect(page.getByRole('combobox', { name: 'Model' })).toHaveAccessibleDescription(/No Claude calls in the last 7 days\.$/)
 })

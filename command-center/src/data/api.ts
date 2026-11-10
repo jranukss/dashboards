@@ -1,6 +1,7 @@
 /** The two calls the data layer makes to the local API (architecture §4). */
 import type { ParseResult } from '../../shared/commandBar.ts'
 import type { Command, CommandConflict, CommandResult } from '../../shared/commands.ts'
+import type { CostSummary } from '../../shared/costs.ts'
 import type { MachineReport } from '../../shared/machine.ts'
 import type { HooksRecord, Store, TaskChat } from '../../shared/model.ts'
 import type { FolderReason } from './folderReasons.ts'
@@ -61,6 +62,13 @@ export async function parseCommandText(text: string, currentProjectId: string | 
 /** `GET /api/machine`: what Command Center found on this computer (the sidebar's status lines). */
 export async function fetchMachine(): Promise<MachineReport> {
   const res = await fetch('/api/machine')
+  if (!res.ok) throw new Error(`The server answered ${res.status}`)
+  return res.json()
+}
+
+/** `GET /api/claude/costs?days=7`: what Command Center's own Claude calls cost over the last 7 days (Settings → Claude model). */
+export async function fetchCosts(): Promise<CostSummary> {
+  const res = await fetch('/api/claude/costs?days=7')
   if (!res.ok) throw new Error(`The server answered ${res.status}`)
   return res.json()
 }

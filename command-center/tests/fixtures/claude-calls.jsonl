@@ -1,0 +1,8 @@
+{"at":"2099-01-01T08:00:00.000Z","kind":"assistant","model":"opus","ms":9100,"total_cost_usd":0.5,"input_tokens":1200,"output_tokens":300}
+{"at":"2099-01-01T09:00:00.000Z","kind":"assistant","model":"opus","ms":8800,"total_cost_usd":0.31,"input_tokens":1100,"output_tokens":280}
+{"at":"2099-01-01T09:30:00.000Z","kind":"command-bar","model":"opus","ms":3200,"total_cost_usd":0.0412,"input_tokens":900,"output_tokens":60}
+{"at":"2099-01-01T10:00:00.000Z","kind":"calendar","model":"opus","ms":21000,"total_cost_usd":0.25,"input_tokens":4000,"output_tokens":700}
+{"at":"2099-01-01T10:05:00.000Z","kind":"calendar","model":"opus","ms":19000,"total_cost_usd":0.2,"input_tokens":3900,"output_tokens":650}
+{"at":"2099-01-01T10:10:00.000Z","kind":"conversation","model":null,"ms":7000,"total_cost_usd":0.12,"input_tokens":800,"output_tokens":200}
+this line is not JSON
+{"at":"2020-01-01T08:00:00.000Z","kind":"assistant","model":"opus","ms":9000,"total_cost_usd":9.99,"input_tokens":1,"output_tokens":1}

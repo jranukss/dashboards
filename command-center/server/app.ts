@@ -77,6 +77,7 @@ import { claudeRoutes, isSessionTarget, openRoute } from './routes/claude.ts'
 import { conversationRoutes } from './routes/conversations.ts'
 import { transcriptRoutes } from './routes/transcript.ts'
 import { notebookRoutes } from './routes/notebook.ts'
+import { costsRoutes } from './routes/costs.ts'
 import { hooksRoutes } from './routes/hooks.ts'
 import { folderRoutes } from './routes/folders.ts'
 import { openProjectFolder, projectRoutes } from './routes/projects.ts'
@@ -686,6 +687,8 @@ export function createApp(config: AppConfig): App {
     ),
 
     ...claudeRoutes(starting, runsOnly),
+
+    ...costsRoutes(dataDir),
 
     ...transcriptRoutes(opened, () => claudeHome(host).path),
 
