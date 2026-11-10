@@ -560,6 +560,7 @@ Format:
 - Evidence: command-center/test-results/qa/T06.07/16-acme-none-open-light.png (worktree dashboards-wt/T06.07)
 - Suggested severity: cosmetic (needs a product-owner wording decision)
 - Status: open
+- Triage (tech lead, 2026-11-09): fix now in T13.08 (scope 6): an open, empty "No due date" shows "No open tasks without a due date." in the existing empty-line style; copy assumed pending TR-034 (product owner, not sent).
 
 ### BUG-061 · Calendar spike: transcript token totals double-count streamed messages
 - Found on: T09.03 (QA round 1)
@@ -589,6 +590,7 @@ Format:
 - Evidence: test-results/qa/T08.02/07a-replying-light.png in the T08.02 worktree.
 - Suggested severity: minor.
 - Status: open
+- Triage (tech lead, 2026-11-09): closed, fixed: T08.02 round 2 added the caption with aria-describedby (QA round 2 pass); merged with T08.02.
 
 ### BUG-064 · A long prompt whose percent-encoded link passes 32,767 characters answers 500 "spawn ENAMETOOLONG"
 - Found on: T07.04 (QA round 1, also CR07.04-01).
@@ -662,6 +664,7 @@ Format:
 - Actual: dialog stays open and busy until the page is reloaded (`postCommand` has no timeout).
 - Evidence: BUG-069 QA scratch script, "HANG dialog visible after 8s + Escape: true".
 - Suggested severity: minor (needs a half-open connection); fix with a ~30 s AbortSignal.timeout in `postCommand`.
+- Triage (tech lead, 2026-11-09): fix now in T13.08 (scope 4): `postCommand` gives up after 30 s and answers unreachable, so the dialog frees.
 
 ### BUG-072 · Header Close in the Archive and Delete dialogs looks enabled but does nothing while busy
 - Found on: BUG-069 QA round 1 (2026-11-08); from CR-BUG-069-02.
@@ -670,6 +673,7 @@ Format:
 - Actual: no visual change, no title, no aria-disabled (Cancel has them).
 - Evidence: test-results/qa/BUG-069/busy-delete-light.png in the worktree.
 - Suggested severity: minor.
+- Triage (tech lead, 2026-11-09): fix now in T13.08 (scope 5): Dialog `closeReason` prop puts the header Close on the focusable disabled-with-reason pattern while busy; TR-033 (ux-designer, not sent).
 
 ### BUG-073 · After a failed reply the task still moves to In progress with no run
 - Found on: T07.06 QA round 2 (2026-11-09).
@@ -678,6 +682,7 @@ Format:
 - Actual: the toast shows and the box keeps the text at first, but about 1.5 s later the task moves to In progress ("Moved to In progress by Claude" in History), the box disappears and focus goes to the drawer h2. Likely cause: the stub writes the user line to the transcript before failing, and the transcript watcher reads that as activity. A real failing resume (for example "No conversation found") may not write anything, so this may only be a stub artifact; worth a look at what the watcher does after a run exits non-zero (see TQ-006).
 - Evidence: test-results/qa/T07.06/err-click-light.png in the worktree.
 - Suggested severity: minor.
+- Triage (tech lead, 2026-11-09): deferred to T13.04 (with Juan): likely a stub artifact (the stub writes the user line before failing); T13.04 checks a failed `--resume` with the real CLI and, if the task still moves, a bug ticket follows. Not worth changing the follower on stub evidence alone.
 
 ### BUG-074 · After "Show earlier messages" the drawer log jumps to its top
 - Found on: T07.07 QA round 1 (2026-11-09).
@@ -687,6 +692,7 @@ Format:
 - Evidence: test-results/qa/T07.07/after-show-earlier-light.png in the worktree (dashboards-wt/T07.07/command-center).
 - Suggested severity: minor.
 - Status: fixed on ticket/T07.07 in a783212; verified in QA round 2 (2026-11-09): scrollTop equals the added height, the same line stays at the same offset.
+- Triage (tech lead, 2026-11-09): closed, fixed on ticket/T07.07 (a783212), verified QA round 2, merged with T07.07.
 
 ### BUG-075 · The failure line says "Couldn't start Claude" on an In review card after a run that worked
 - Found on: T07.07 QA round 1 (2026-11-09), CR07.07-04.
@@ -695,6 +701,7 @@ Format:
 - Actual: the alert reads "Couldn't start Claude: The stub failed after working (#scenario:error-midway)."
 - Evidence: test-results/qa/T07.07/failed-in-review-light.png in the worktree (dashboards-wt/T07.07/command-center).
 - Suggested severity: minor.
+- Triage (tech lead, 2026-11-09): fix now in T13.08 (scope 1): the line reads "Claude stopped with an error: <reason>." on any status other than Pending (start failed) and Waiting (keeps "Respond to continue"); TR-030 amended with this variant (not sent).
 
 ### BUG-076 · Settings: pressing the "Claude CLI not found" status line again does not refocus Machine
 - Found on: T12.01 (QA round 1; same as code review note CR12.01-03).
@@ -703,3 +710,4 @@ Format:
 - Actual: the URL stays `/settings#machine` and focus goes to `#cc-main`.
 - Evidence: scratch script output in the QA run (no screenshot); `test-results/qa/T12.01/03-cli-missing-light.png` shows the first landing.
 - Suggested severity: minor.
+- Triage (tech lead, 2026-11-09): fix now in T13.08 (scope 2): the Settings hash effect also keys on the location key, so following the same link again refocuses Machine.

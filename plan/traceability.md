@@ -79,7 +79,7 @@ Every requirement ID, screen, flow and component maps to at least one ticket, or
 | R-CL-21 | MUST | T07.01 |
 | R-CL-22 | MUST | T07.01, T07.03, T07.08 |
 | R-CL-23 | MUST | T07.01, T07.11 |
-| R-CL-24 | MUST | T07.01, T07.07 |
+| R-CL-24 | MUST | T07.01, T07.07, T13.08 |
 | R-CL-25 | MUST | T07.10 |
 | R-CL-26 | MUST | T07.03 |
 | R-CL-27 | MUST | T12.02, T12.03, T12.04, T13.04 |
@@ -107,7 +107,7 @@ Every requirement ID, screen, flow and component maps to at least one ticket, or
 | R-Q-2 | MUST | T06.02 |
 | R-Q-3 | MUST | T01.07, T02.08, T01.11, T01.14 |
 | R-Q-4 | MUST | T02.07, T07.03, T13.01, T01.10 |
-| R-Q-5 | MUST | T03.01, T06.03, T10.09, T13.02, T13.06, T13.07 |
+| R-Q-5 | MUST | T03.01, T06.03, T10.09, T13.02, T13.06, T13.07, T13.08 |
 | R-Q-6 | MUST | T01.01, T13.05, T01.10 |
 
 R-TASK-5(f) (pull request on drop into Done) is LATER (Q-002); parts (a) to (e) are in T06.02.
@@ -117,14 +117,14 @@ R-TASK-5(f) (pull request on drop into Done) is LATER (Q-002); parts (a) to (e) 
 | Screen | Tickets |
 | --- | --- |
 | archived-project | T05.07 |
-| dialogs | T05.03, T05.08, T06.01, T07.05, T11.02 |
-| due-dates | T06.07 |
+| dialogs | T05.03, T05.08, T06.01, T07.05, T11.02, T13.08 |
+| due-dates | T06.07, T13.08 |
 | general-tasks | T06.06, T08.02 |
 | home | T09.01, T09.02, T09.05, T12.05 |
 | project-board | T05.02 |
 | project-context | T05.05, T05.06 |
-| settings | T12.01, T12.05, T12.06 |
-| task-drawer | T06.04, T06.05, T07.07, T08.02 |
+| settings | T12.01, T12.05, T12.06, T13.08 |
+| task-drawer | T06.04, T06.05, T07.07, T08.02, T13.08 |
 | weekly-sync-notes | T10.01, T10.03, T10.04 |
 
 Dialogs inside screens/dialogs.md: Add task T06.01 (+ checkbox T07.04), New project T05.03 (+ T05.04), More options T07.05, Archive T05.07, Delete project T05.08, Command bar T11.02, CLAUDE.md conflict and discard T05.05, Clients and Assistant instructions T10.04, Copy fallback T10.05, Remove hooks T12.05, toasts T04.02 and T07.10.
@@ -190,7 +190,7 @@ Dialogs inside screens/dialogs.md: Add task T06.01 (+ checkbox T07.04), New proj
 | ClaudeWorkingPanel | T03.09 | T09.02 |
 | ChatPanel | T03.09, T03.15 | T08.02, T10.03 |
 | ClientNotes | T03.09 | T10.01, T10.04 |
-| Dialog | T03.10 | T11.02 |
+| Dialog | T03.10, T13.08 | T11.02 |
 | Drawer | T03.10 | T06.04 |
 | Banner | T03.07 | T04.03, T05.07, T12.05 |
 | AppShell | T03.10 | T04.01 |
