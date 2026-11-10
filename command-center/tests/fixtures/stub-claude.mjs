@@ -15,7 +15,8 @@
  *   and `usage`), the way the real CLI streams it; the result's usage counts it once.
  *
  * A calendar call (the `calendar` preset: `--allowedTools` names the Google Calendar `list_events` tool, T09.04) never needs
- * `#reply`: `CC_STUB_CALENDAR` picks what happens, `ok` when it is unset.
+ * `#reply`: `CC_STUB_CALENDAR` picks what happens, `ok` when it is unset. A calendar call whose prompt has `#reply` or `#scenario`,
+ * with `CC_STUB_CALENDAR` unset, is answered like any other call (the calendar spike's tests).
  *
  * - `ok`: the transcript has a `list_events` tool call, then the answer `{events}`: three events starting in one, three and five
  *   hours (local offset), or the JSON array in `CC_STUB_CALENDAR_EVENTS`.
@@ -122,7 +123,9 @@ if (resumeId) {
 const w = transcriptWriter({ sessionId, cwd, entrypoint: 'sdk-cli', parentUuid })
 appendLines(file, [w.user(prompt)])
 
-const calendar = flags['--allowedTools']?.includes(CALENDAR_TOOL) ? (process.env.CC_STUB_CALENDAR ?? 'ok') : undefined
+// A prompt with #reply or #scenario (the spike's tests) is answered as any other call, unless CC_STUB_CALENDAR is set.
+const marked = /#(reply|scenario):/.test(prompt)
+const calendar = flags['--allowedTools']?.includes(CALENDAR_TOOL) && (process.env.CC_STUB_CALENDAR || !marked) ? (process.env.CC_STUB_CALENDAR || 'ok') : undefined
 if (calendar && !CALENDAR_SCENARIOS.includes(calendar)) fail(`unknown CC_STUB_CALENDAR ${calendar}`)
 if (calendar === 'error' || calendar === 'disconnected') {
   print({ isError: true, text: calendar === 'error' ? 'The stub was asked to fail (CC_STUB_CALENDAR=error).' : 'The Google Calendar connector is not connected for this account.' })
