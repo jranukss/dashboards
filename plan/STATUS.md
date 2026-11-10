@@ -1,6 +1,6 @@
 # Status
 
-2026-11-10 · 121 tickets in 13 epics · todo 5 · in-progress 0 · in-code-review 0 · in-qa 1 · in-review 0 · blocked 0 · done 115 · open bugs 0
+2026-11-10 · 121 tickets in 13 epics · todo 5 · in-progress 0 · in-code-review 0 · in-qa 0 · in-review 0 · blocked 0 · done 116 · open bugs 0
 
 Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done. Rules in `README.md`. The ticket files are the source of truth; rebuild this file from their `status:` lines when they disagree. **Only the tech lead edits the header, Next up and Bugs; other roles change only their own ticket's lines** (README, "STATUS.md has one writer for counts").
 
@@ -9,7 +9,7 @@ Rebuilt 2026-11-09 from the ticket files (the tables had stale rows, for example
 ## Next up (dependencies all done)
 **Up to three agents at a time** (Juan, 2026-11-09; was one): one ticket moves through the pipeline at once, in this order. `parallel: true` no longer means "start alongside"; it only says the ticket shares no files.
 
-Agent-ready now:
+Agent-ready now: T13.07 (all dependencies done).
 
 Then, in order: T13.07 → T13.02 → T13.05 (with Juan, last).
 
