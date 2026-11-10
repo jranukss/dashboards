@@ -31,10 +31,10 @@ describe('postCommand', () => {
   })
 
   it('T13.08 an answer before the timeout is used, and keepalive is still sent (AC 4 negative)', async () => {
-    const fetch = vi.fn(async () => new Response(JSON.stringify({ changed: [] }), { status: 200 }))
+    const fetch = vi.fn(async (_url: string, _init: RequestInit) => new Response(JSON.stringify({ changed: [] }), { status: 200 }))
     vi.stubGlobal('fetch', fetch)
     expect(await postCommand(command, undefined, true)).toEqual({ kind: 'ok', result: { changed: [] } })
-    const init = fetch.mock.calls[0]![1] as unknown as RequestInit
+    const init = fetch.mock.calls[0]![1]
     expect(init.keepalive).toBe(true)
     expect(init.signal).toBeInstanceOf(AbortSignal)
     expect(init.signal?.aborted).toBe(false)
