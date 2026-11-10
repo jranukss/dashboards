@@ -36,6 +36,19 @@ test('T12.05 first-run banner once', async ({ page }) => {
   await expect(banner(page)).toHaveCount(0)
 })
 
+test('T12.05 Enter on Close keeps keyboard focus on the page, not the body (QA12.05-01)', async ({ page }) => {
+  run = await startFixtureServer('default')
+  await page.goto(`${run.url}/`)
+  const close = banner(page).getByRole('button', { name: 'Close' })
+  await expect(close).toBeVisible()
+  await close.focus()
+  await page.keyboard.press('Enter')
+  await expect(banner(page)).toHaveCount(0)
+  await expect(page.locator('#cc-main')).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('main').getByRole('button', { name: 'Add task' })).toBeFocused()
+})
+
 test('T12.05 Open Settings goes to the Claude section', async ({ page }) => {
   run = await startFixtureServer('default')
   await page.goto(`${run.url}/`)

@@ -12,7 +12,11 @@ export function HooksNotice() {
   const { meta } = useFields()
   const notice = noticeFor(meta?.hooks, meta?.hooksNoticeClosed)
   if (!notice) return null
-  const close = () => void send({ type: 'meta.closeHooksNotice', payload: {} })
+  // The Close button goes away with the notice, so focus goes to the page, as the shell does when a menu or dialog closes.
+  const close = () => {
+    document.getElementById('cc-main')?.focus()
+    void send({ type: 'meta.closeHooksNotice', payload: {} })
+  }
   const open = (
     <Button size="sm" href="/settings#claude">
       Open Settings

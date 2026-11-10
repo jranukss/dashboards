@@ -33,6 +33,23 @@ describe('HooksNotice', () => {
   })
 
   it.each([
+    ['neutral', { state: 'installed', at: 1 } as HooksRecord],
+    ['warning', { state: 'failed', at: 1, reason: "settings file isn't valid JSON" } as HooksRecord],
+  ])('T12.05 Enter on Close in the %s notice moves focus to the page, not to the body (QA12.05-01)', async (_tone, hooks) => {
+    meta = { hooks }
+    const user = userEvent.setup()
+    render(
+      <main id="cc-main" tabIndex={-1}>
+        <HooksNotice />
+      </main>,
+    )
+    screen.getByRole('button', { name: 'Close' }).focus()
+    await user.keyboard('{Enter}')
+    expect(sent).toEqual([{ type: 'meta.closeHooksNotice', payload: {} }])
+    expect(document.getElementById('cc-main')).toHaveFocus()
+  })
+
+  it.each([
     ['invalid JSON', "settings file isn't valid JSON"],
     ['the wrong shape', "settings file isn't in the format Claude Code uses"],
   ])('T12.05 a failed install on %s shows the warning with the same reason', (_what, reason) => {
