@@ -239,7 +239,7 @@ Questions and requests:
 | [T12.03](epics/E12-settings-hooks/T12.03-hooks-installer.md) | Hooks installer and remover | done | 0 | T12.02, T02.05 | 2026-11-08 |
 | [T12.04](epics/E12-settings-hooks/T12.04-hook-script-and-endpoint.md) | Hook script and the hook endpoint | done | 1 | T12.03, T07.03 | 2026-11-08 |
 | [T12.05](epics/E12-settings-hooks/T12.05-hooks-ui-and-first-run-banner.md) | Hooks in Settings and the first-run banner | done | 1 | T12.04, T12.01, T09.01, T04.03 | 2026-11-09 |
-| [T12.06](epics/E12-settings-hooks/T12.06-claude-cost-line.md) | Settings: what Command Center's Claude calls cost | in-code-review | 0 | T12.01, T01.08 | 2026-10-19 |
+| [T12.06](epics/E12-settings-hooks/T12.06-claude-cost-line.md) | Settings: what Command Center's Claude calls cost | in-qa | 0 | T12.01, T01.08 | 2026-10-19 |
 
 ## E13 · Quality and release
 
