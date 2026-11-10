@@ -44,11 +44,11 @@ At risk:
 ## In code review (code-reviewer)
 
 ## In QA (qa-engineer)
-- [T09.02](epics/E09-home/T09.02-waiting-and-working-panels.md) Home: Waiting for you and Claude is working on · code review passed round 2 2026-11-09, code 569b9a5
 - None.
 
 ## Waiting for Juan
 In review (approve, then the main thread merges `ticket/<id>` into `v1`):
+- [T09.02](epics/E09-home/T09.02-waiting-and-working-panels.md) Home: Waiting for you and Claude is working on · QA passed round 2 2026-11-09, code 569b9a5
 
 Questions and requests:
 - Open questions: TQ-006 (non-blocking: where a task goes when its background run ends with an error; planned with A). TQ-001 to TQ-005 answered.
@@ -201,7 +201,7 @@ Questions and requests:
 | Ticket | Title | Status | Rounds | Depends on | Updated |
 | --- | --- | --- | --- | --- | --- |
 | [T09.01](epics/E09-home/T09.01-home-layout-and-counts.md) | Home: header, stat tiles and project cards | done | 0 | T04.01, T02.07, T03.07, T06.01, T05.03 | 2026-11-01 |
-| [T09.02](epics/E09-home/T09.02-waiting-and-working-panels.md) | Home: Waiting for you and Claude is working on | in-qa | 1 | T09.01, T07.06, T07.08 | 2026-11-09 |
+| [T09.02](epics/E09-home/T09.02-waiting-and-working-panels.md) | Home: Waiting for you and Claude is working on | in-review | 1 | T09.01, T07.06, T07.08 | 2026-11-09 |
 | [T09.03](epics/E09-home/T09.03-calendar-spike.md) | Spike: the calendar call, its flags, speed and cost | done | 0 | T01.08 | 2026-11-02 |
 | [T09.06](epics/E09-home/T09.06-calendar-spike-token-fix.md) | Calendar spike script counts each streamed message once and can repeat a call | done | 0 | T09.03 | 2026-11-08 |
 | [T09.07](epics/E09-home/T09.07-calendar-busy-day-rerun.md) | Calendar call on a day with timed meetings and join links, and the repeat-call cache | todo | 0 | T09.06 | 2026-11-02 |
