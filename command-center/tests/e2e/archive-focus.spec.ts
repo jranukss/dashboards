@@ -73,3 +73,29 @@ for (const action of ['Archive', 'Delete'] as const) {
     await expect(page).toHaveURL(`${run.url}/`)
   })
 }
+
+test('T13.08 a command that never answers is given up after 30 s: the dialog frees, says so, and focus stays inside it (AC 4)', async ({ page }) => {
+  test.setTimeout(90_000)
+  await page.route('**/api/commands', () => new Promise(() => {}))
+  await page.goto(`${run.url}/projects/p-dashboards`)
+  await page.getByRole('button', { name: 'Archive project' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('button', { name: 'Archive project' }).click()
+  const close = dialog.getByRole('button', { name: 'Close' })
+  await expect(close).toHaveAttribute('aria-disabled', 'true')
+  await close.focus()
+  // Before 30 s nothing changes.
+  await page.waitForTimeout(10_000)
+  await page.keyboard.press('Escape')
+  await close.click({ force: true })
+  await expect(dialog).toBeVisible()
+  await expect(close).toHaveAttribute('aria-disabled', 'true')
+  await expect(dialog.getByRole('alert')).toHaveCount(0)
+
+  await expect(dialog.getByRole('alert')).toContainText("Can't save", { timeout: 30_000 })
+  await expect(close).not.toHaveAttribute('aria-disabled', 'true')
+  expect(await page.evaluate(() => !!document.activeElement?.closest('[role=dialog]'))).toBe(true)
+  await dialog.getByRole('button', { name: 'Cancel' }).click()
+  await expect(dialog).toHaveCount(0)
+  expect(await focusedTag(page)).not.toBe('BODY')
+})

@@ -7,8 +7,8 @@ import { startFixtureServer } from '../fixture-server.ts'
 
 // R-Q-4 budgets on the `big` fixture store (500 tasks, 50 projects, 30 linked sessions), served from the production build
 // (`CC_FIXTURE_BUILT`): the dev server runs React's development build, whose renders are several times slower than the
-// app Juan runs. A board renders in under
-// 100 ms, Home in under 150 ms, and no main-thread task during a drag runs over 16 ms (one frame at 60 Hz).
+// app Juan runs. A board renders in under 100 ms, Home in under 150 ms, and no main-thread task during a drag runs
+// over 16 ms (one frame at 60 Hz).
 // Like the unit perf tests, a median over budget is measured once more after a pause, and the budget is never raised.
 const BOARD_MS = 100
 const HOME_MS = 150
@@ -23,9 +23,7 @@ const vite = path.resolve(import.meta.dirname, '../../node_modules/vite/bin/vite
 function build() {
   for (const args of [['build'], ['build', '--ssr', 'server/main.ts', '--outDir', 'dist-server']]) {
     const result = spawnSync(process.execPath, [vite, ...args], { cwd: path.resolve(import.meta.dirname, '../..'), encoding: 'utf8' })
-    if (result.status !== 0) throw new Error(`vite ${args.join(' ')} failed:
-${result.stdout}
-${result.stderr}`)
+    if (result.status !== 0) throw new Error(`vite ${args.join(' ')} failed:\n${result.stdout}\n${result.stderr}`)
   }
 }
 

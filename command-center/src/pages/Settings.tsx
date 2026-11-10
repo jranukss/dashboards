@@ -21,13 +21,13 @@ export function Settings() {
   const settings = useFields().settings
   const { active } = useProjects()
   const { saved, save } = useSettingsSave(settings)
-  const { hash } = useLocation()
+  const { hash, key } = useLocation()
   useEffect(() => {
     const target = hash && document.getElementById(hash.slice(1))
     if (!target) return
     target.scrollIntoView()
     target.focus({ preventScroll: true })
-  }, [hash])
+  }, [hash, key])
 
   const cliMissing = report?.rows.some((r) => r.id === 'claude-cli' && r.state !== 'found')
   const ready = loaded && settings !== undefined

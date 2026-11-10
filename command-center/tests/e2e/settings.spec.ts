@@ -126,3 +126,18 @@ test('T12.06 the cost line sums the fixture log, skips the bad line and the old 
   await expect(page.getByText('No Claude calls in the last 7 days.')).toBeVisible()
   await expect(page.getByRole('combobox', { name: 'Model' })).toHaveAccessibleDescription(/No Claude calls in the last 7 days\.$/)
 })
+
+test('T13.08 sidebar CLI line pressed twice focuses Machine (AC 3)', async ({ page }) => {
+  run = await startFixtureServer('default', undefined, { CC_FIXTURE_CLAUDE_BIN: 'C:/nope/nothing/claude.exe' })
+  await page.goto(`${run.url}/`)
+  const link = page.getByRole('link', { name: 'Claude CLI not found' })
+  await link.click()
+  await expect(page).toHaveURL(/\/settings#machine$/)
+  const machine = page.getByRole('region', { name: 'Machine' })
+  await expect(machine).toBeFocused()
+  await page.getByRole('radio', { name: 'Dark' }).focus()
+  await expect(machine).not.toBeFocused()
+  await link.click()
+  await expect(machine).toBeFocused()
+  await expect(page.locator('#cc-main')).not.toBeFocused()
+})

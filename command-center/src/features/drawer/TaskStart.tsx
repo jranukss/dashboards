@@ -168,12 +168,14 @@ export function LiveBanner({ task, readOnly }: { task: Task; readOnly: boolean }
 
 /**
  * Why a background run ended with an error on its own, under the banner where a start failure shows (R-CL-24; TQ-006 A, assumed):
- * a run that did nothing went back to Pending, so it reads as a start that failed; one that had worked waits for Juan.
+ * a run that did nothing went back to Pending, so it reads as a start that failed; one that had worked waits for Juan,
+ * and one Juan moved by hand (Q-004) keeps its record under wording that does not ask him to respond.
  */
 export function RunFailure({ task }: { task: Task }) {
   const failed = task.session?.failed
   if (!failed) return null
-  const text = task.status === 'waiting' ? `Claude stopped with an error: ${failed.reason.replace(/\.$/, '')}. Respond to continue.` : `Couldn't start Claude: ${failed.reason}`
+  const stopped = `Claude stopped with an error: ${failed.reason.replace(/\.$/, '')}.`
+  const text = task.status === 'pending' ? `Couldn't start Claude: ${failed.reason}` : task.status === 'waiting' ? `${stopped} Respond to continue.` : stopped
   return (
     <p role="alert" className="caption text-danger">
       {text}

@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 import { startFixtureServer } from '../fixture-server.ts'
+import { readyForAxe } from './ready-for-axe.ts'
 
 // Archive and unarchive (T05.07) on the `default` fixture store: Dashboards (p-dashboards) is active with one task due soon and no running
 // session, Acme Portal (p-acme) has no tasks, Old Site (p-oldsite) is archived with one stopped background run. Every test starts its own
@@ -285,3 +286,36 @@ test('T13.06 Archive project is reachable by Tab and says why while the editor i
   await expect(page.getByRole('dialog')).toHaveCount(0)
   expect(await closedAt('p-dashboards')).toBeUndefined()
 })
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`T13.08 the Archive dialog has no axe violations idle or busy, and busy keeps Close focusable but inert in ${colorScheme} (AC 5, AC 9)`, async ({ page }) => {
+    let release = () => {}
+    const held = new Promise<void>((resolve) => (release = resolve))
+    await page.route('**/api/commands', async (route) => {
+      await held
+      await route.continue().catch(() => {})
+    })
+    await readyForAxe(page, colorScheme, () => page.goto(`${run.url}/projects/p-dashboards`))
+    await page.getByRole('button', { name: 'Archive project' }).click()
+    const dialog = page.getByRole('dialog')
+    await expect(dialog).toBeVisible()
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+
+    await dialog.getByRole('button', { name: 'Archive project' }).click()
+    const close = dialog.getByRole('button', { name: 'Close' })
+    await expect(close).toHaveAttribute('aria-disabled', 'true')
+    await close.focus()
+    await expect(close).toBeFocused()
+    await expect(close).toHaveAccessibleDescription('Waiting for the background runs to stop.')
+    await page.screenshot({ path: `test-results/shots/T13.08-archive-busy-${colorScheme}.png` })
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    await close.click({ force: true })
+    await page.keyboard.press('Enter')
+    await page.keyboard.press('Space')
+    await expect(dialog).toBeVisible()
+    await expect(close).toBeFocused()
+    release()
+    await expect(dialog).toHaveCount(0)
+    await expect(page.locator('#cc-main')).toBeFocused()
+  })
+}

@@ -104,9 +104,7 @@ export function WaitingPanel({ pulse }: { pulse: boolean }) {
   })
   return (
     <div ref={root} id={WAITING_ID}>
-      <AttentionPanel items={items} pulse={pulse} showAll={showAll} onShowAll={showMore}
-        loading={!loaded}
-      />
+      <AttentionPanel items={items} pulse={pulse} showAll={showAll} onShowAll={showMore} loading={!loaded} />
     </div>
   )
 }
