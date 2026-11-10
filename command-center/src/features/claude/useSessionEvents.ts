@@ -5,13 +5,11 @@ import type { Task } from '../../../shared/model.ts'
 import { useOpenTask } from '../drawer/useOpenTask.ts'
 import { listenForClaims, notifyQuestion } from '../notifications.ts'
 import { questionCount, toast, toastStore } from '../toasts/useToast.ts'
-import { openInClaude } from './respondClaude.ts'
+import { waitingTasks } from '../../pages/homePanels.ts'
+import { respondTo } from './respondClaude.ts'
 
 /** Tasks in Waiting for you: the ones Home counts, so archived projects leave out. */
-function waitingTasks(): Task[] {
-  const active = new Set(cache.projects().active.map((p) => p.id))
-  return cache.tasks().filter((t) => t.status === 'waiting' && (t.projectId === undefined || active.has(t.projectId)))
-}
+const waitingNow = () => waitingTasks(cache.tasks(), cache.projects().active)
 
 const isArchived = (task: Task) => task.projectId !== undefined && !cache.projects().active.some((p) => p.id === task.projectId)
 
@@ -33,21 +31,17 @@ export function useSessionEvents() {
   useEffect(() => {
     listenForClaims()
 
-    /** What Respond does for one task: a desktop conversation is answered in the app, a background run in the drawer's reply box. */
-    const respondTo = (task: Task) => {
-      if (task.session?.kind === 'desktop') void openInClaude(task, cache.fields().settings?.openIn ?? 'desktop')
-      else latest.current.openTask(task.id, { atReply: true })
-    }
+    const respond = (task: Task) => respondTo(task, cache.fields().settings?.openIn ?? 'desktop', latest.current.openTask)
 
     /** The toast's Respond: that task when one waits, else Home at Waiting for you. */
     const respondToToast = () => {
-      const waiting = waitingTasks()
-      if (waiting.length === 1) respondTo(waiting[0]!)
+      const waiting = waitingNow()
+      if (waiting.length === 1) respond(waiting[0]!)
       else void latest.current.navigate('/#waiting')
     }
 
     const tell = (askedAt?: number) => {
-      const waiting = waitingTasks()
+      const waiting = waitingNow()
       // The event can be heard a moment before the change that made the task wait: a question always counts at least itself.
       const count = askedAt === undefined ? waiting.length : Math.max(waiting.length, 1)
       questionCount({ count, project: waiting.length === 1 ? projectName(waiting[0]!) : undefined, respond: respondToToast, askedAt })
@@ -60,7 +54,7 @@ export function useSessionEvents() {
       if (!task || isArchived(task)) return
       if (kind === 'question' && typeof message.askedAt === 'number') {
         tell(message.askedAt)
-        notifyQuestion({ taskId, askedAt: message.askedAt, title: task.title, project: projectName(task) }, () => respondTo(task))
+        notifyQuestion({ taskId, askedAt: message.askedAt, title: task.title, project: projectName(task) }, () => respond(task))
       } else if (kind === 'finished') {
         toast({ tone: 'success', text: `Claude finished “${task.title}”. It is ready for review.`, action: { label: 'Open', run: () => latest.current.openTask(taskId) } })
       }

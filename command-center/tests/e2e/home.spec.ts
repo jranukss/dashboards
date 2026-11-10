@@ -99,9 +99,10 @@ test('T09.01 the Done tile is named "Done in the last 7 days, N"', async ({ page
   await expect(page.getByText(`Done in the last 7 days, ${done}`)).toBeAttached()
 })
 
-test('T09.01 keyboard: Add task, then the command trigger, then the project cards in order', async ({ page }) => {
+test('T09.01 keyboard: Add task, the command trigger, the panels (T09.02), then the project cards in order', async ({ page }) => {
   await page.goto(`${full.url}/`)
   await expect(page.getByRole('main').getByRole('link', { name: /^Playground/ })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Claude is working on' }).getByRole('link')).toHaveCount(1, { timeout: 30_000 })
   // The first-run hooks notice (T12.05) sits above the header, so its two controls come first.
   await expect(page.getByRole('link', { name: 'Open Settings' })).toBeVisible()
   await page.getByRole('main').focus()
@@ -113,6 +114,13 @@ test('T09.01 keyboard: Add task, then the command trigger, then the project card
   await expect(page.getByRole('main').getByRole('button', { name: 'Add task' })).toBeFocused()
   await page.keyboard.press('Tab')
   await expect(page.getByRole('button', { name: /Tell Claude what to do/ })).toBeFocused()
+  // Waiting for you: each title, Show all on the long question, then Respond; then the working row (T09.02).
+  for (const name of ['Pick a date library', 'Show all', 'Respond to Pick a date library', 'Choose a retry policy', 'Respond to Choose a retry policy']) {
+    await page.keyboard.press('Tab')
+    await expect(page.getByRole('region', { name: 'Waiting for you' }).getByRole('button', { name, exact: true })).toBeFocused()
+  }
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('region', { name: 'Claude is working on' }).getByRole('link')).toBeFocused()
   for (const name of ['Acme Portal', 'Dashboards', 'Playground']) {
     await page.keyboard.press('Tab')
     await expect(page.getByRole('main').getByRole('link', { name: new RegExp(`^${name}`) })).toBeFocused()

@@ -393,6 +393,25 @@ for (const colorScheme of ['light', 'dark'] as const) {
   })
 }
 
+// T09.02: Home with the Waiting for you and Claude is working on panels filled, and again with the long question open.
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`T09.02 a11y / with both panels filled in ${colorScheme} has no axe violations`, async ({ page }) => {
+    test.setTimeout(90_000)
+    const run = await startFixtureServer('default')
+    try {
+      await readyForAxe(page, colorScheme, () => page.goto(`${run.url}/`))
+      await expect(page.getByRole('region', { name: 'Claude is working on' }).getByRole('link')).toHaveCount(1, { timeout: 30_000 })
+      await expect(page.getByRole('region', { name: 'Waiting for you' }).getByRole('listitem')).toHaveCount(2)
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+      await page.getByRole('button', { name: 'Show all' }).click()
+      await expect(page.getByRole('button', { name: 'Show less' })).toBeVisible()
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    } finally {
+      await run.stop().catch(() => {})
+    }
+  })
+}
+
 // T11.02: the command bar in each state over Home, in light and dark, wide and at 360 px (a bottom sheet). The stub claude answers the parser with the `#reply:` in the sentence.
 test.describe('command bar', () => {
   let run: Awaited<ReturnType<typeof startFixtureServer>>

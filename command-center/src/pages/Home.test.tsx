@@ -1,4 +1,5 @@
-import { act, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Store } from '../../shared/model.ts'
 import { DAY, project, store as makeStore, task } from '../../tests/store-builders.ts'
@@ -30,9 +31,9 @@ vi.stubGlobal(
 
 const NOON = new Date(2026, 9, 17, 12, 0, 0)
 
-async function open(store: Store) {
+async function open(store: Store, at = '/') {
   data = store
-  render(<Home />)
+  render(<MemoryRouter initialEntries={[at]}><Home /></MemoryRouter>)
   await act(async () => {
     FakeEventSource.last.listeners.get('hello')?.forEach((l) => l(new MessageEvent('hello', { data: JSON.stringify({ connId: 'c', rev: 1 }) })))
     await vi.advanceTimersByTimeAsync(0)
@@ -48,6 +49,62 @@ beforeEach(() => {
 afterEach(() => {
   cache.stop()
   vi.useRealTimers()
+})
+
+const asking = (n: number, over = {}) =>
+  Array.from({ length: n }, (_, i) =>
+    task({ projectId: 'alpha', status: 'waiting', title: `Question ${i + 1}`, session: { kind: 'background', folder: 'C:/x', prompt: 'p', startedAt: 0, question: `Which ${i + 1}?`, askedAt: NOON.getTime() - (n - i) * 60_000 }, ...over }),
+  )
+
+describe('Home panels', () => {
+  it("lists the questions with the header's count, five first and then Show N more (AC 1)", async () => {
+    await open(makeStore([project('alpha')], asking(7)))
+    const panel = screen.getByRole('region', { name: 'Waiting for you' })
+    expect(within(panel).getByText('7 questions')).toBeInTheDocument()
+    expect(screen.getByText('Claude has 7 questions for you')).toBeInTheDocument()
+    expect(within(panel).getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Question 1', 'Question 2', 'Question 3', 'Question 4', 'Question 5'])
+    expect(within(panel).getByText('Asked 7 min ago')).toBeInTheDocument()
+    const more = within(panel).getByRole('button', { name: 'Show 2 more' })
+    more.focus()
+    fireEvent.click(more)
+    expect(within(panel).getAllByRole('heading', { level: 3 })).toHaveLength(7)
+    // The button is gone: focus goes to the first row that came in, not to the page.
+    expect(within(panel).getByRole('button', { name: 'Question 6' })).toHaveFocus()
+  })
+
+  it('moves focus to the first revealed row after Show N more in Claude is working on (QA09.02-01)', async () => {
+    const running = Array.from({ length: 7 }, (_, i) => task({ projectId: 'alpha', status: 'progress', title: `Run ${i + 1}`, session: { kind: 'background', folder: 'C:/x', prompt: 'p', startedAt: 0 } }))
+    await open(makeStore([project('alpha')], running))
+    await act(async () => {
+      running.forEach((t, i) => {
+        const data = JSON.stringify({ taskId: t.id, state: 'working', startedAt: NOON.getTime() - (i + 1) * 60_000, lastActivityAt: NOON.getTime() })
+        FakeEventSource.last.listeners.get('live')?.forEach((l) => l(new MessageEvent('live', { data })))
+      })
+      await vi.advanceTimersByTimeAsync(0)
+    })
+    const panel = screen.getByRole('region', { name: 'Claude is working on' })
+    expect(within(panel).getAllByRole('link')).toHaveLength(5)
+    fireEvent.click(within(panel).getByRole('button', { name: 'Show 2 more' }))
+    expect(within(panel).getAllByRole('link')).toHaveLength(7)
+    expect(within(panel).getByRole('link', { name: /^Run 6,/ })).toHaveFocus()
+  })
+
+  it('says so when nothing waits and nothing runs (negative)', async () => {
+    await open(makeStore([project('alpha')], []))
+    expect(screen.getByText(/When a Claude session stops to ask you something/)).toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'Waiting for you' })).getByText('Nothing needs you')).toBeInTheDocument()
+    expect(screen.getByText("Claude isn't working on anything right now.")).toBeInTheDocument()
+  })
+
+  it('focuses the Waiting panel at /#waiting once the data is in, and not on a plain load', async () => {
+    await open(makeStore([project('alpha')], asking(1)), '/#waiting')
+    expect(screen.getByRole('region', { name: 'Waiting for you' })).toHaveFocus()
+  })
+
+  it('leaves focus alone at /', async () => {
+    await open(makeStore([project('alpha')], asking(1)))
+    expect(screen.getByRole('region', { name: 'Waiting for you' })).not.toHaveFocus()
+  })
 })
 
 describe('Home', () => {
@@ -129,7 +186,7 @@ describe('Home', () => {
 
   it('shows skeletons, not zeros, before the first data arrives', () => {
     data = makeStore([], [])
-    render(<Home />)
+    render(<MemoryRouter><Home /></MemoryRouter>)
     expect(document.querySelectorAll('.cc-stat[aria-busy="true"]')).toHaveLength(5)
     expect(screen.queryByText('00')).toBeNull()
     expect(screen.queryByText('No projects yet')).toBeNull()
