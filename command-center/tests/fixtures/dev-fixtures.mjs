@@ -8,6 +8,7 @@
  * server stops. Runs with type stripping on, because it imports sandbox.ts and stores.ts.
  * `CC_FIXTURE_CLAUDE_BIN=<path>` replaces the stub as `CC_CLAUDE_BIN` (a test of a missing CLI points it nowhere), and
  * `CC_CLAUDE_ARGS_LOG` passes through, so the stub records each call's arguments.
+ * `CC_FIXTURE_BUILT=1` runs the built server (`dist-server/main.js`, after `npm run build`) instead of vite: the production React, which the timing budgets of T13.01 are measured on.
  * `CC_FIXTURE_SETTINGS=<name>` puts `settings-json/<name>.json` in the fixture Claude home as its settings.json before the server starts, so the hooks installer meets that file (T12.05).
  */
 import { spawn } from 'node:child_process'
@@ -63,8 +64,8 @@ if (loaded) {
   }
 }
 
-const vite = path.join(appRoot, 'node_modules', 'vite', 'bin', 'vite.js')
-const child = spawn(process.execPath, [vite, '--port', String(port), '--strictPort'], {
+const server = process.env.CC_FIXTURE_BUILT ? [path.join(appRoot, 'dist-server', 'main.js')] : [path.join(appRoot, 'node_modules', 'vite', 'bin', 'vite.js'), '--port', String(port), '--strictPort']
+const child = spawn(process.execPath, server, {
   cwd: appRoot,
   stdio: 'inherit',
   // The fixture USERPROFILE is a fake folder, which stops the native folder dialog's PowerShell: hand it the real one.
