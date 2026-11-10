@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync, promises as fs } from 'node:fs'
 import path from 'node:path'
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest'
@@ -109,16 +110,27 @@ describe('install', () => {
     expect(readdirSync(t.home)).toEqual(['settings.json'])
   })
 
-  it.each([
-    ['a settings file that is a list', '[]'],
-    ['hooks that is not an object', '{"hooks": 3}'],
-    ['an event that is not a list', '{"hooks": {"Stop": {}}}'],
-    ['an empty file', ''],
-  ])('T12.03 refuses %s as not valid and leaves it alone', async (_what, text) => {
-    const t = setup(text)
+  it('T12.03 refuses an empty file as not valid and leaves it alone', async () => {
+    const t = setup('')
     expect(await t.run()).toMatchObject({ state: 'failed', reason: REASON.invalid })
-    expect(t.text()).toBe(text)
+    expect(t.text()).toBe('')
   })
+
+  it.each(['wrong-shape-list', 'wrong-shape-hooks-string', 'wrong-shape-event-string'])(
+    'T12.05 valid JSON of the wrong shape gives the shape reason and writes nothing: %s',
+    async (name) => {
+      for (const act of ['run', 'drop'] as const) {
+        const t = setup(fixture(name))
+        const before = createHash('sha256').update(readFileSync(t.file)).digest('hex')
+        const record = await t[act]()
+        expect(record).toEqual({ state: 'failed', at: NOW, reason: REASON.shape })
+        expect(REASON.shape).toBe("settings file isn't in the format Claude Code uses")
+        expect(createHash('sha256').update(readFileSync(t.file)).digest('hex')).toBe(before)
+        expect(t.backups()).toEqual([])
+        expect(existsSync(path.join(t.dataDir, 'hooks'))).toBe(false)
+      }
+    },
+  )
 
   it('T12.03 writes nothing when the settings file cannot be read as a file (not writable)', async () => {
     const t = setup()

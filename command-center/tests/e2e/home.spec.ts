@@ -102,7 +102,13 @@ test('T09.01 the Done tile is named "Done in the last 7 days, N"', async ({ page
 test('T09.01 keyboard: Add task, then the command trigger, then the project cards in order', async ({ page }) => {
   await page.goto(`${full.url}/`)
   await expect(page.getByRole('main').getByRole('link', { name: /^Playground/ })).toBeVisible()
+  // The first-run hooks notice (T12.05) sits above the header, so its two controls come first.
+  await expect(page.getByRole('link', { name: 'Open Settings' })).toBeVisible()
   await page.getByRole('main').focus()
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('link', { name: 'Open Settings' })).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('button', { name: 'Close' })).toBeFocused()
   await page.keyboard.press('Tab')
   await expect(page.getByRole('main').getByRole('button', { name: 'Add task' })).toBeFocused()
   await page.keyboard.press('Tab')

@@ -3,6 +3,7 @@ import type { Project, Settings } from '../../../shared/model.ts'
 import { CANNOT_SAVE_REASON, useCanSave } from '../../data/useCanSave.ts'
 import { Select } from '../../ds/atoms/Select'
 import { Field } from '../../ds/molecules/Field'
+import { HooksRow } from './HooksRow.tsx'
 import { NotificationsRow } from './NotificationsRow.tsx'
 import { SegmentedSetting, SettingsCard } from './SettingsParts.tsx'
 import type { SettingsSection } from './useSettingsSave.ts'
@@ -70,7 +71,7 @@ export function OpeningCard({ settings, saved, save, report }: CardProps & { rep
   )
 }
 
-/** Claude: what background runs may do, with the projects that allow commands, and the notifications. */
+/** Claude: what background runs may do, with the projects that allow commands, the hooks and the notifications. */
 export function ClaudeCard({ projects }: { projects: readonly Project[] }) {
   const allowing = projects.filter((p) => p.allowCommands)
   return (
@@ -91,6 +92,7 @@ export function ClaudeCard({ projects }: { projects: readonly Project[] }) {
           <p className="caption text-muted">No project allows commands.</p>
         )}
       </div>
+      <HooksRow />
       <NotificationsRow />
     </SettingsCard>
   )

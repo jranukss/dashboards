@@ -15,6 +15,7 @@ import { ProjectCard } from '../ds/organisms/ProjectCard'
 import { useCommandBar } from '../features/command/useCommandBar.ts'
 import { useAddTaskDialog } from '../features/dialogs/useAddTaskDialog.ts'
 import { useNewProjectDialog } from '../features/dialogs/useNewProjectDialog.ts'
+import { HooksNotice } from '../features/hooks/HooksNotice.tsx'
 import { clock, dateLine, greeting, lastTwoFolders, questionsText } from './homeView.ts'
 
 const TILES = 'grid grid-cols-[repeat(auto-fill,minmax(min(100%,132px),1fr))] gap-4'
@@ -70,6 +71,7 @@ export function Home() {
 
   return (
     <>
+      <HooksNotice />
       <PageHeader
         size="xl"
         eyebrow={

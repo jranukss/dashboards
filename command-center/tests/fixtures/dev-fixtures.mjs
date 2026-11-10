@@ -8,11 +8,12 @@
  * server stops. Runs with type stripping on, because it imports sandbox.ts and stores.ts.
  * `CC_FIXTURE_CLAUDE_BIN=<path>` replaces the stub as `CC_CLAUDE_BIN` (a test of a missing CLI points it nowhere), and
  * `CC_CLAUDE_ARGS_LOG` passes through, so the stub records each call's arguments.
+ * `CC_FIXTURE_SETTINGS=<name>` puts `settings-json/<name>.json` in the fixture Claude home as its settings.json before the server starts, so the hooks installer meets that file (T12.05).
  */
 import { spawn } from 'node:child_process'
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
-import { withFixtureEnv } from './sandbox.ts'
+import { FIXTURES_DIR, withFixtureEnv } from './sandbox.ts'
 import { installFixtureStore, isStoreName, STORE_NAMES } from './stores.ts'
 
 const appRoot = path.resolve(import.meta.dirname, '../..')
@@ -34,6 +35,7 @@ if (store !== undefined && !isStoreName(store)) {
 }
 
 const fixture = withFixtureEnv()
+if (process.env.CC_FIXTURE_SETTINGS) copyFileSync(path.join(FIXTURES_DIR, 'settings-json', `${path.basename(process.env.CC_FIXTURE_SETTINGS)}.json`), path.join(fixture.claudeHome, 'settings.json'))
 const loaded = store ? installFixtureStore(store, fixture.dataDir, fixture.root) : undefined
 const url = `http://127.0.0.1:${port}`
 const sim = 'npm run fixture:sim -- <transcript id> <work|ask|needs-input|finish|stall>'
