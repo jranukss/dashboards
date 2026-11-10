@@ -1,6 +1,6 @@
 # Status
 
-2026-11-09 · 121 tickets in 13 epics · todo 9 · in-progress 0 · in-code-review 0 · in-qa 0 · in-review 1 · blocked 0 · done 111 · open bugs 0
+2026-11-09 · 121 tickets in 13 epics · todo 8 · in-progress 0 · in-code-review 0 · in-qa 0 · in-review 0 · blocked 0 · done 112 · open bugs 0
 
 Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done. Rules in `README.md`. The ticket files are the source of truth; rebuild this file from their `status:` lines when they disagree. **Only the tech lead edits the header, Next up and Bugs; other roles change only their own ticket's lines** (README, "STATUS.md has one writer for counts").
 
@@ -10,7 +10,7 @@ Rebuilt 2026-11-09 from the ticket files (the tables had stale rows, for example
 **One agent at a time** (Juan, 2026-11-08): one ticket moves through the pipeline at once, in this order. `parallel: true` no longer means "start alongside"; it only says the ticket shares no files.
 
 Agent-ready now:
-1. [T13.08](epics/E13-quality-release/T13.08-polish-small-bugs-and-review-notes.md) Polish: small bugs and review notes before release · new 2026-11-09 · BUG-060, BUG-071, BUG-072, BUG-075, BUG-076 and the cheap review notes; T13.05 depends on it
+- None. Only T09.07 (Juan, daytime) can start; everything else waits on it or on Juan.
 
 Then, after T09.07 (Juan): T09.04 → T09.05 → T13.07 → T13.02 → T13.05 (with Juan, last).
 
@@ -18,7 +18,7 @@ Needs Juan:
 - [T09.07](epics/E09-home/T09.07-calendar-busy-day-rerun.md) Calendar rerun on a workday with timed meetings and join links · ready now, **in the daytime**: the 2026-11-09 22:11 attempt returned 0 events because that day's meetings were over; not counted · gates T09.04 → T09.05 → T13.07 → T13.02 → T13.05 (the critical path)
 - [T13.03](epics/E13-quality-release/T13.03-terminal-window-focus.md) Terminal window focus (SHOULD) · ready now (T07.06 done)
 - [T13.04](epics/E13-quality-release/T13.04-end-to-end-real-claude.md) End to end with real Claude · ready now (T07.10, T12.05, T09.02 done); now also checks BUG-073 and CR07.07-02 with the real CLI
-- [T13.05](epics/E13-quality-release/T13.05-release-and-cleanup.md) Release and cleanup · last (T13.02, T13.04, T13.08 still open)
+- [T13.05](epics/E13-quality-release/T13.05-release-and-cleanup.md) Release and cleanup · last (T13.02, T13.04, T13.08 done)
 
 At risk:
 - Juan's time is the critical path: T09.07 needs a workday with timed meetings, run while they are still ahead; T09.04, T09.05, T13.07, T13.02 and the release wait on it.
@@ -36,7 +36,6 @@ At risk:
 
 ## Waiting for Juan
 In review (approve, then the main thread merges `ticket/<id>` into `v1`):
-- [T13.08](epics/E13-quality-release/T13.08-polish-small-bugs-and-review-notes.md) Polish: small bugs and review notes · QA passed 2026-11-09 (commit 832bef7, no blocking findings, no new bugs)
 
 Questions and requests:
 - Open questions: TQ-006 (non-blocking: where a task goes when its background run ends with an error; built with A). TQ-001 to TQ-005 answered.
@@ -241,4 +240,4 @@ Questions and requests:
 | [T13.05](epics/E13-quality-release/T13.05-release-and-cleanup.md) | Release: daily use, README and POC cleanup | todo | 0 | T13.01, T13.02, T13.04, T06.12, T13.08 | 2026-11-09 |
 | [T13.06](epics/E13-quality-release/T13.06-disabled-reason-button.md) | A disabled button's reason reaches keyboard and screen-reader users (Button, IconButton, Archive project) | done | 0 | T05.08 | 2026-11-08 |
 | [T13.07](epics/E13-quality-release/T13.07-disabled-reason-everywhere.md) | Every control disabled with a reason uses the focusable pattern | todo | 0 | T13.06, T08.02, T07.04, T07.09, T09.05, T10.08, T11.02, T12.05, T05.10 | 2026-11-02 |
-| [T13.08](epics/E13-quality-release/T13.08-polish-small-bugs-and-review-notes.md) | Polish - small bugs and review notes before release | in-review | 0 | — | 2026-11-09 |
+| [T13.08](epics/E13-quality-release/T13.08-polish-small-bugs-and-review-notes.md) | Polish - small bugs and review notes before release | done | 0 | — | 2026-11-09 |
