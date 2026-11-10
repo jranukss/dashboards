@@ -53,9 +53,11 @@ export interface SseOptions {
   graceMs?: number
   /** Every live entry now, by task id: what a connecting tab is told (the follower's and the conversations' LiveMaps). */
   live?: () => Record<string, LiveEntry>
+  /** A tab opened or closed its stream; `open` is how many are open now (the calendar refreshes only while one is, T09.04). */
+  onConnections?: (open: number, change: 'opened' | 'closed') => void
 }
 
-export function createSse(store: Store, { heartbeatMs = HEARTBEAT_MS, graceMs = GRACE_MS, live = () => ({}) }: SseOptions = {}): Sse {
+export function createSse(store: Store, { heartbeatMs = HEARTBEAT_MS, graceMs = GRACE_MS, live = () => ({}), onConnections }: SseOptions = {}): Sse {
   const connections = new Map<string, Connection>()
   /** Closed connections whose pending deletes are waiting to be finalized. */
   const grace = new Map<string, NodeJS.Timeout>()
@@ -76,6 +78,7 @@ export function createSse(store: Store, { heartbeatMs = HEARTBEAT_MS, graceMs = 
     if (connections.get(conn.id) !== conn) return
     connections.delete(conn.id)
     clearInterval(conn.heartbeat)
+    onConnections?.(connections.size, 'closed')
     grace.set(
       conn.id,
       setTimeout(() => {
@@ -110,6 +113,7 @@ export function createSse(store: Store, { heartbeatMs = HEARTBEAT_MS, graceMs = 
       res.on('close', () => drop(conn))
       write(conn, 'hello', { connId: id, rev: store.rev() })
       for (const [taskId, entry] of Object.entries(live())) write(conn, 'live', { taskId, ...entry, snapshot: true })
+      onConnections?.(connections.size, 'opened')
     },
     has: (connId) => connections.has(connId) || grace.has(connId),
     publish: (name, data) => broadcast(name, data),

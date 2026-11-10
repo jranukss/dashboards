@@ -180,4 +180,49 @@ describe('stub claude', () => {
     expect(rejected.code).toBe(1)
     expect(rejected.stderr).toContain("error: unknown option '--system-prompt-file'")
   })
+
+  describe('T09.04 calendar calls (CC_STUB_CALENDAR)', () => {
+    const LIST = 'mcp__claude_ai_Google_Calendar__list_events'
+    const args = (n: number) => ['-p', '--output-format', 'json', '--tools', '', '--allowedTools', LIST, 'mcp__claude_ai_Google_Calendar__list_calendars', '--json-schema', '{}', '--session-id', id(n)]
+    const toolNames = (n: number): string[] => lines(id(n)).flatMap((l) => (Array.isArray(l.message?.content) ? l.message.content : []).filter((c: { type: string }) => c.type === 'tool_use').map((c: { name: string }) => c.name))
+
+    it('ok (the default) writes a list_events call to the transcript and answers three events with the local offset, with no #reply', async () => {
+      const run = await stub(args(1), 'What is on today?')
+      expect(run.code).toBe(0)
+      expect(toolNames(1)).toEqual([LIST, 'StructuredOutput'])
+      const { events } = json(run).structured_output
+      expect(events).toHaveLength(3)
+      for (const e of events) expect(e.start).toMatch(/T\d\d:\d\d:\d\d[+-]\d\d:\d\d$/)
+      expect(events.every((e: { start: string; end: string }) => Date.parse(e.start) < Date.parse(e.end))).toBe(true)
+    })
+
+    it('notool answers with no list_events call in the transcript, and [] unless CC_STUB_CALENDAR_EVENTS says otherwise', async () => {
+      const run = await stub(args(2), 'What is on today?', { CC_CLAUDE_HOME: home, CC_STUB_CALENDAR: 'notool' })
+      expect(run.code).toBe(0)
+      expect(toolNames(2)).toEqual(['StructuredOutput'])
+      expect(json(run).structured_output).toEqual({ events: [] })
+
+      const custom = JSON.stringify([{ title: 'X', start: 'a', end: 'b', joinUrl: '', meta: '' }])
+      const again = await stub(args(3), 'x', { CC_CLAUDE_HOME: home, CC_STUB_CALENDAR: 'ok', CC_STUB_CALENDAR_EVENTS: custom })
+      expect(json(again).structured_output.events).toEqual(JSON.parse(custom))
+      expect(toolNames(3)).toContain(LIST)
+    })
+
+    it('error and disconnected fail with exit code 1', async () => {
+      const error = await stub(args(4), 'x', { CC_CLAUDE_HOME: home, CC_STUB_CALENDAR: 'error' })
+      expect(error.code).toBe(1)
+      expect(json(error)).toMatchObject({ is_error: true })
+      const off = await stub(args(5), 'x', { CC_CLAUDE_HOME: home, CC_STUB_CALENDAR: 'disconnected' })
+      expect(off.code).toBe(1)
+      expect(json(off).result).toMatch(/not connected/)
+    })
+
+    it('a call without the calendar tool is not a calendar call, and an unknown setting is refused', async () => {
+      const plain = await stub(['-p', '--output-format', 'json', '--session-id', id(6)], 'Tidy', { CC_CLAUDE_HOME: home, CC_STUB_CALENDAR: 'error' })
+      expect(plain.code).toBe(0)
+      const unknown = await stub(args(7), 'x', { CC_CLAUDE_HOME: home, CC_STUB_CALENDAR: 'sometimes' })
+      expect(unknown.code).toBe(2)
+      expect(unknown.stderr).toMatch(/unknown CC_STUB_CALENDAR/)
+    })
+  })
 })

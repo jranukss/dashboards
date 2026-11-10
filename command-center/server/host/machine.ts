@@ -20,7 +20,7 @@ export interface Machine {
 }
 
 /** Resolves the locations now, from `host`'s environment, which is not read again afterwards. */
-export function createMachine(dataDir: string, host: HostEnv = hostEnv(), hooks: () => HooksRecord | undefined = () => undefined): Machine {
+export function createMachine(dataDir: string, host: HostEnv = hostEnv(), hooks: () => HooksRecord | undefined = () => undefined, calendar: () => MachineRow | undefined = () => undefined): Machine {
   const env = Object.freeze({ ...host.env })
   const frozen: HostEnv = { ...host, env }
   const home = claudeHome(frozen)
@@ -31,10 +31,13 @@ export function createMachine(dataDir: string, host: HostEnv = hostEnv(), hooks:
     checkedAt: new Date().toISOString(),
   })
   let report = check()
-  // The hooks row is the installer's last result, which changes without a check.
+  // The hooks row is the installer's last result and the calendar row the last refresh; both change without a check.
   const current = (): MachineReport => {
     const record = hooks()
-    return record ? { ...report, rows: report.rows.map((row) => (row.id === 'hooks' ? hooksRow(row, record) : row)) } : report
+    const refreshed = calendar()
+    if (!record && !refreshed) return report
+    const rows = report.rows.map((row) => (row.id === 'hooks' && record ? hooksRow(row, record) : row.id === 'calendar' && refreshed ? refreshed : row))
+    return { ...report, rows }
   }
   return {
     machineReport: current,
@@ -112,7 +115,7 @@ function hooksRow(pending: MachineRow, record: HooksRecord): MachineRow {
   return record.reason === REASON.noHome ? { ...row, state: 'not-found', reason: `Not installed: ${reason}` } : { ...row, state: 'cant-read', reason: `Can't install: ${reason}` }
 }
 
-/** Filled by the calendar (T09.04) and the hooks installer (T12.03). */
+/** Filled by the calendar's last refresh (T09.04) and the hooks installer (T12.03). */
 const pendingRows: MachineRow[] = [
   { id: 'calendar', label: 'Google Calendar', path: '', state: 'pending', reason: 'Not checked yet' },
   { id: 'hooks', label: 'Claude Code hooks', path: '', state: 'pending', reason: 'Not checked yet' },

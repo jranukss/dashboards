@@ -35,6 +35,7 @@
  * - POST /api/claude/reply  resume a background session with Juan's answer, `{taskId, text}` (T07.06)
  * - POST /api/notebook/send       a message to the Weekly sync Assistant; 202, the notes and the reply arrive as store changes (server/routes/notebook.ts, T10.02)
  * - POST /api/notebook/undo-filed  take a filed note back out, `{entryId}`
+ * - POST /api/calendar/refresh    refresh today's meetings from Google Calendar and answer the cache; a refresh already running is joined (server/routes/calendar.ts, T09.04)
  *
  * The session follower (server/claude/follower.ts, T07.03) runs inside the app from startup, writing to the store.
  */
@@ -44,6 +45,8 @@ import { existsSync, promises as fs, readFileSync, readdirSync, realpathSync, st
 import type { Server } from 'node:http'
 import os from 'node:os'
 import path from 'node:path'
+import { createAgenda } from './calendar/agenda.ts'
+import type { Agenda } from './calendar/agenda.ts'
 import { createAssistant } from './notebook/assistant.ts'
 import type { Assistant } from './notebook/assistant.ts'
 import { sweepPromptFiles } from './claude/cli.ts'
@@ -77,6 +80,7 @@ import { claudeRoutes, isSessionTarget, openRoute } from './routes/claude.ts'
 import { conversationRoutes } from './routes/conversations.ts'
 import { transcriptRoutes } from './routes/transcript.ts'
 import { notebookRoutes } from './routes/notebook.ts'
+import { calendarRoutes } from './routes/calendar.ts'
 import { costsRoutes } from './routes/costs.ts'
 import { hooksRoutes } from './routes/hooks.ts'
 import { folderRoutes } from './routes/folders.ts'
@@ -516,6 +520,8 @@ export interface AppConfig {
   classify?: Classify
   /** Install Command Center's Claude hooks when the server starts with no hooks record (T12.03). Only the real entries set it, so a test never writes Claude's settings. */
   hooks?: boolean
+  /** Refresh today's meetings on a schedule while a tab is open (T09.04). Only the real entries set it, so a test never reaches the real calendar; the refresh route works either way. */
+  calendar?: boolean
 }
 
 /** The port a listening server is bound to. */
@@ -568,7 +574,10 @@ export function createApp(config: AppConfig): App {
   // The LiveMaps of the follower and of the conversations: a tab that connects is told what they hold (CR07.03-01).
   const liveMaps: LiveMap[] = []
   let hub: Promise<Sse> | undefined
-  const sse = () => (hub ??= opened.then((store) => createSse(store, { live: () => Object.assign({}, ...liveMaps.map((map) => map.all())) })))
+  let agenda: Agenda | undefined
+  // Meetings are refreshed while a tab is connected, which is what the event stream says (T09.04).
+  const onConnections = config.calendar ? (open: number, change: 'opened' | 'closed') => (change === 'opened' ? agenda?.connected(open) : agenda?.disconnected(open)) : undefined
+  const sse = () => (hub ??= opened.then((store) => createSse(store, { live: () => Object.assign({}, ...liveMaps.map((map) => map.all())), onConnections })))
   const publish = (name: 'live' | 'event' | 'replied') => (data: object) => void sse().then((events) => events.publish(name, data))
   // Follows every linked Claude session from startup on, with or without a tab open (R-CL-20, ADR-005).
   const hookFeed = createHookFeed()
@@ -609,6 +618,11 @@ export function createApp(config: AppConfig): App {
     createAssistant({ store, home: claudeHome(host).path, cwd: path.join(dataDir, 'notebooks', 'weekly-sync'), claude: () => ({ bin: claudeBin(hostEnv(config.env)).path, dataDir, env: childEnv(config.env) }) }),
   )
   assisting.catch(() => {}) // `opened` reported why; the routes answer 500 from it
+  const calendarAgenda: Promise<Agenda> = opened.then((store) => {
+    agenda = createAgenda({ store, home: claudeHome(host).path, cwd: conversations, claude: () => ({ bin: claudeBin(hostEnv(config.env)).path, dataDir, env: childEnv(config.env) }) })
+    return agenda
+  })
+  calendarAgenda.catch(() => {}) // `opened` reported why; the routes answer 500 from it
   const opening = opened.then((store) => createSessionOpener({ store, host }))
   opening.catch(() => {}) // `opened` reported why; the routes answer 500 from it
   const starting: Promise<Starter> = opened.then((store) => createStarter({ store, host }))
@@ -623,7 +637,7 @@ export function createApp(config: AppConfig): App {
   running.catch(() => {}) // `opened` reported why; the routes answer 500 from it
   const runsOnly = running.then((r) => r.runs)
   runsOnly.catch(() => {})
-  const machine = createMachine(dataDir, host, () => current?.get().meta.hooks)
+  const machine = createMachine(dataDir, host, () => current?.get().meta.hooks, () => agenda?.row())
   const hooksLog = (message: string) => void logServer(dataDir, 'hooks', message)
   if (config.hooks) {
     opened.then((store) => whenListening(config.port).then((port) => startHooks({ store, port, dataDir, claudeHome: claudeHome(host).path, log: hooksLog }))).catch(() => undefined)
@@ -693,6 +707,8 @@ export function createApp(config: AppConfig): App {
     ...transcriptRoutes(opened, () => claudeHome(host).path),
 
     ...notebookRoutes(assisting),
+
+    ...calendarRoutes(calendarAgenda),
 
     ...hooksRoutes(async () => ({ store: await opened, port: await whenListening(config.port), dataDir, claudeHome: claudeHome(host).path, log: hooksLog })),
 
@@ -774,6 +790,7 @@ export function createApp(config: AppConfig): App {
 
   const close = () => {
     clearTimeout(sweepAgain)
+    agenda?.close()
     void running.then(({ runs }) => runs.close(), () => undefined)
     return following
       .then((follower) => follower?.stop())

@@ -75,7 +75,7 @@ async function serveStatic(config: Config, distDir: string, req: IncomingMessage
 }
 
 /** Listens on 127.0.0.1 at `config.port`. Rejects with "Port N is already in use" instead of moving. */
-export function start(config: Config, makeApp = createApp, options: Pick<AppConfig, 'hooks'> = {}): Promise<Server> {
+export function start(config: Config, makeApp = createApp, options: Pick<AppConfig, 'hooks' | 'calendar'> = {}): Promise<Server> {
   const distDir = path.join(config.appRoot, 'dist')
   const server = createServer()
   const app = makeApp({ dataDir: config.dataDir, port: () => listeningPort(server), ...options })
@@ -100,7 +100,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.ar
     console.error((e as Error).message)
     process.exit(1)
   }
-  start(config, createApp, { hooks: true }).then(
+  start(config, createApp, { hooks: true, calendar: true }).then(
     (server) => console.log(`Command Center listening on http://${HOST}:${listeningPort(server)}`),
     (e: Error) => {
       console.error(e.message)
