@@ -32,11 +32,12 @@ At risk:
 - None.
 
 ## In QA (qa-engineer)
-- [T09.05](epics/E09-home/T09.05-agenda-panel.md) Rest of today: AgendaPanel, next meeting and the sidebar line · branch `ticket/T09.05`, commits b96e554, 46b7486
+- None.
 
 
 ## Waiting for Juan
 In review (approve, then the main thread merges `ticket/<id>` into `v1`):
+- [T09.05](epics/E09-home/T09.05-agenda-panel.md) Rest of today: AgendaPanel · QA passed 2026-11-10, branch `ticket/T09.05`, commit 46b7486
 
 Questions and requests:
 - Open questions: TQ-006 (non-blocking: where a task goes when its background run ends with an error; built with A). TQ-001 to TQ-005 answered.
@@ -195,7 +196,7 @@ Questions and requests:
 | [T09.06](epics/E09-home/T09.06-calendar-spike-token-fix.md) | Calendar spike script counts each streamed message once and can repeat a call | done | 0 | T09.03 | 2026-11-08 |
 | [T09.07](epics/E09-home/T09.07-calendar-busy-day-rerun.md) | Calendar call on a day with timed meetings and join links, and the repeat-call cache | done | 0 | T09.06 | 2026-11-09 |
 | [T09.04](epics/E09-home/T09.04-calendar-backend.md) | Calendar backend: cache, refresh and states | done | 0 | T09.03, T02.06, T09.07 | 2026-11-10 |
-| [T09.05](epics/E09-home/T09.05-agenda-panel.md) | Rest of today: AgendaPanel, next meeting and the sidebar line | in-qa | 0 | T09.04, T09.01 | 2026-11-10 |
+| [T09.05](epics/E09-home/T09.05-agenda-panel.md) | Rest of today: AgendaPanel, next meeting and the sidebar line | in-review | 0 | T09.04, T09.01 | 2026-11-10 |
 
 ## E10 · Weekly sync notes
 
