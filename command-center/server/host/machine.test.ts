@@ -4,7 +4,7 @@ import type { AddressInfo } from 'node:net'
 import os from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { MachineReport, MachineRowId } from '../../shared/machine.ts'
+import type { MachineReport, MachineRow, MachineRowId } from '../../shared/machine.ts'
 import type { HooksRecord } from '../../shared/model.ts'
 import { removeSandbox } from '../../tests/fixtures/sandbox.ts'
 import { rawRequest } from '../../tests/request.ts'
@@ -58,6 +58,16 @@ describe('createMachine', () => {
     expect(row(machine.machineReport(), 'hooks')).toMatchObject({ state: 'not-found', reason: 'Not installed: Claude CLI home not found' })
     record = { state: 'removed', at: 1 }
     expect(row(machine.machineReport(), 'hooks').state).toBe('not-installed')
+  })
+
+  it('T09.04 the calendar row follows the last refresh once there is one', () => {
+    let calendar: MachineRow | undefined
+    const machine = createMachine(folder('data'), hostEnv(env, 'win32'), undefined, () => calendar)
+    expect(row(machine.machineReport(), 'calendar').state).toBe('pending')
+    calendar = { id: 'calendar', label: 'Google Calendar', path: '', state: 'found', reason: 'Connected through your claude.ai account · last updated 09:05' }
+    expect(row(machine.machineReport(), 'calendar')).toEqual(calendar)
+    expect(row(machine.recheck(), 'calendar')).toEqual(calendar)
+    expect(machine.machineReport().rows.map((r) => r.id)).toEqual(['claude-cli', 'claude-home', 'claude-desktop', 'terminal', 'data', 'calendar', 'hooks'])
   })
 
   it('lists the rows in Settings order, calendar and hooks pending', () => {

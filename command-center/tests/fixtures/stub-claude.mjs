@@ -14,6 +14,15 @@
  * - `dup-usage`: ends the turn with one message that the transcript carries three times (same `message.id`
  *   and `usage`), the way the real CLI streams it; the result's usage counts it once.
  *
+ * A calendar call (the `calendar` preset: `--allowedTools` names the Google Calendar `list_events` tool, T09.04) never needs
+ * `#reply`: `CC_STUB_CALENDAR` picks what happens, `ok` when it is unset.
+ *
+ * - `ok`: the transcript has a `list_events` tool call, then the answer `{events}`: three events starting in one, three and five
+ *   hours (local offset), or the JSON array in `CC_STUB_CALENDAR_EVENTS`.
+ * - `notool`: the same answer with no calendar tool call in the transcript (events `[]` unless `CC_STUB_CALENDAR_EVENTS` is set).
+ * - `error`: fails, exit code 1.
+ * - `disconnected`: fails saying the Google Calendar connector is not connected, exit code 1.
+ *
  * It writes the transcript for `--session-id <id>` (new) or `--resume <id>` (appended) under
  * `CC_CLAUDE_HOME`, which must be inside the OS temp folder, and prints the `--output-format json`
  * result. With `--json-schema`, `#reply:<json>` in the prompt is echoed as `structured_output`.
@@ -30,6 +39,8 @@ import { appendLines, findTranscript, lastEntry, projectDirName, REPLIES, requir
 
 /** Flags that take one value, and flags that take every value up to the next flag. */
 const VALUE_FLAGS = new Set(['--session-id', '--resume', '-r', '--output-format', '--input-format', '--json-schema', '--permission-mode', '--append-system-prompt', '--system-prompt', '--system-prompt-file', '--model', '--max-turns', '--settings', '--mcp-config', '--fallback-model'])
+const CALENDAR_TOOL = 'mcp__claude_ai_Google_Calendar__list_events'
+const CALENDAR_SCENARIOS = ['ok', 'notool', 'error', 'disconnected']
 const LIST_FLAGS = new Set(['--allowedTools', '--allowed-tools', '--disallowedTools', '--disallowed-tools', '--add-dir'])
 
 function parseArgs(argv) {
@@ -111,6 +122,26 @@ if (resumeId) {
 const w = transcriptWriter({ sessionId, cwd, entrypoint: 'sdk-cli', parentUuid })
 appendLines(file, [w.user(prompt)])
 
+const calendar = flags['--allowedTools']?.includes(CALENDAR_TOOL) ? (process.env.CC_STUB_CALENDAR ?? 'ok') : undefined
+if (calendar && !CALENDAR_SCENARIOS.includes(calendar)) fail(`unknown CC_STUB_CALENDAR ${calendar}`)
+if (calendar === 'error' || calendar === 'disconnected') {
+  print({ isError: true, text: calendar === 'error' ? 'The stub was asked to fail (CC_STUB_CALENDAR=error).' : 'The Google Calendar connector is not connected for this account.' })
+  process.exit(1)
+}
+if (calendar) {
+  const events = process.env.CC_STUB_CALENDAR_EVENTS ? JSON.parse(process.env.CC_STUB_CALENDAR_EVENTS) : calendar === 'ok' ? defaultEvents() : []
+  const lines = []
+  if (calendar === 'ok') {
+    const call = w.toolUse(CALENDAR_TOOL, { timeMin: new Date().toISOString() })
+    lines.push(call, w.toolResult(call, JSON.stringify(events)))
+  }
+  // The CLI's own tool for delivering a --json-schema answer, present in every real transcript.
+  lines.push(w.toolUse('StructuredOutput', { events }))
+  appendLines(file, lines)
+  print({ isError: false, text: '', structured: { events } })
+  process.exit(0)
+}
+
 if (scenario === 'error') {
   print({ isError: true, text: 'The stub was asked to fail (#scenario:error).' })
   process.exit(1)
@@ -138,7 +169,7 @@ if (scenario === 'slow') {
 }
 
 /** Prints the result in the requested output format. */
-function print({ isError, text }) {
+function print({ isError, text, structured }) {
   if (isError) process.exitCode = 1
   if (format !== 'json') {
     process[isError ? 'stderr' : 'stdout'].write(text + '\n')
@@ -158,7 +189,8 @@ function print({ isError, text }) {
     permission_denials: [],
     uuid: randomUUID(),
   }
-  if (flags['--json-schema'] && !isError) {
+  if (structured) result.structured_output = structured
+  else if (flags['--json-schema'] && !isError) {
     const reply = /#reply:(.*)$/m.exec(prompt)?.[1]
     if (!reply) return print({ isError: true, text: 'The stub needs #reply:<json> in the prompt to answer --json-schema.' })
     try {
@@ -168,4 +200,22 @@ function print({ isError, text }) {
     }
   }
   process.stdout.write(JSON.stringify(result) + '\n')
+}
+
+/** An ISO 8601 time with the local UTC offset, like the real calendar answer: 2026-11-10T10:00:00-06:00. */
+function withOffset(date) {
+  const pad = (n) => String(n).padStart(2, '0')
+  const minutes = -date.getTimezoneOffset()
+  const offset = `${minutes < 0 ? '-' : '+'}${pad(Math.floor(Math.abs(minutes) / 60))}:${pad(Math.abs(minutes) % 60)}`
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}${offset}`
+}
+
+/** Three meetings of one hour each, starting in one, three and five hours; the first has a Meet link. */
+function defaultEvents() {
+  const at = (hours) => withOffset(new Date(Math.round((Date.now() + hours * 3_600_000) / 60_000) * 60_000))
+  return [
+    { title: 'Team standup', start: at(1), end: at(2), joinUrl: 'https://meet.google.com/abc-defg-hij', meta: '' },
+    { title: 'Design review', start: at(3), end: at(4), joinUrl: '', meta: 'Room 2' },
+    { title: 'Client call', start: at(5), end: at(6), joinUrl: 'https://example.com/join/client', meta: '' },
+  ]
 }

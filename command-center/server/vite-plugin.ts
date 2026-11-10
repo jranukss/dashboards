@@ -4,7 +4,7 @@ import { createApp, listeningPort } from './app.ts'
 import type { AppConfig } from './app.ts'
 import { loadConfig, requireNode } from './config.ts'
 
-export function commandCenterApi(appRoot: string, makeApp = createApp, options: Pick<AppConfig, 'hooks'> = {}): Plugin {
+export function commandCenterApi(appRoot: string, makeApp = createApp, options: Pick<AppConfig, 'hooks' | 'calendar'> = {}): Plugin {
   return {
     name: 'command-center-api',
     configureServer(server) {

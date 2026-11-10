@@ -118,7 +118,7 @@ async function setup(data: Partial<StoreData> = {}, options: SseOptions = {}) {
     const hello = await stream.next('hello')
     return { stream, connId: hello.data.connId as string }
   }
-  return { store, sse, watchers, connect }
+  return { store, sse, watchers, connect, port }
 }
 
 describe('GET /api/events', () => {
@@ -209,6 +209,32 @@ describe('GET /api/events', () => {
     const { stream, connId } = await connect()
     stream.close()
     await until(() => !sse.has(connId))
+  })
+})
+
+describe('onConnections (T09.04)', () => {
+  it('says how many tabs are open each time one opens or closes', async () => {
+    const seen: [number, string][] = []
+    const { connect } = await setup({}, { onConnections: (open, change) => seen.push([open, change]) })
+    const a = await connect()
+    const b = await connect()
+    expect(seen).toEqual([[1, 'opened'], [2, 'opened']])
+    b.stream.close()
+    await until(() => seen.length === 3)
+    a.stream.close()
+    await until(() => seen.length === 4)
+    expect(seen.slice(2)).toEqual([[1, 'closed'], [0, 'closed']])
+  })
+
+  it('a tab that reconnects with its own id replaces its old stream: still one tab open, no closed report for the old one', async () => {
+    const seen: [number, string][] = []
+    const { connect, port } = await setup({}, { onConnections: (open, change) => seen.push([open, change]) })
+    const first = await connect()
+    const again = await open(port, first.connId)
+    streams.push(again)
+    await again.next('hello')
+    await new Promise((r) => setTimeout(r, 50))
+    expect(seen).toEqual([[1, 'opened'], [1, 'opened']])
   })
 })
 
