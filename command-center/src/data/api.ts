@@ -2,7 +2,7 @@
 import type { ParseResult } from '../../shared/commandBar.ts'
 import type { Command, CommandConflict, CommandResult } from '../../shared/commands.ts'
 import type { MachineReport } from '../../shared/machine.ts'
-import type { Store, TaskChat } from '../../shared/model.ts'
+import type { HooksRecord, Store, TaskChat } from '../../shared/model.ts'
 import type { FolderReason } from './folderReasons.ts'
 import { FOLDER_REASON_TEXT, isFolderReason } from './folderReasons.ts'
 
@@ -70,6 +70,13 @@ export async function checkMachine(): Promise<MachineReport> {
   const res = await fetch('/api/machine/check', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })
   if (!res.ok) throw new Error(`The server answered ${res.status}`)
   return res.json()
+}
+
+/** `POST /api/hooks/install` or `/remove` (Settings → Claude): the record the installer kept. A refusal is a `failed` record with its reason, not an error; throws only when the server did not answer. */
+export async function changeHooks(action: 'install' | 'remove'): Promise<HooksRecord> {
+  const res = await fetch(`/api/hooks/${action}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })
+  if (!res.ok) throw new Error(`The server answered ${res.status}`)
+  return ((await res.json()) as { record: HooksRecord }).record
 }
 
 /** What `GET /api/projects/:id/claude-md` says: the folder, and the file's text (LF line breaks) with the mtime to send back on save. `readError` is why an existing file can't be edited. */

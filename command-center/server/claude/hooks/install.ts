@@ -9,6 +9,7 @@ import { randomBytes } from 'node:crypto'
 import { existsSync, promises as fs } from 'node:fs'
 import path from 'node:path'
 import { isoDate } from '../../../shared/dates.ts'
+import { REASON } from '../../../shared/hooksReason.ts'
 import type { HooksRecord } from '../../../shared/model.ts'
 import { writeFileAtomic } from '../../host/files.ts'
 import { HOOK_SCRIPT } from './script.ts'
@@ -18,13 +19,7 @@ export const HOOK_EVENTS = ['SessionStart', 'Stop', 'Notification', 'UserPromptS
 /** Claude's own limit for a hook, in seconds; the script itself exits well before it. */
 const HOOK_TIMEOUT = 10
 
-/** Why nothing was written, in the words the Machine row and the Banner use. */
-export const REASON = {
-  invalid: "settings file isn't valid JSON",
-  unwritable: "settings file isn't writable",
-  noHome: 'Claude CLI home not found',
-  changed: 'settings file changed while Command Center was writing it',
-} as const
+export { REASON }
 
 export interface HooksPlace {
   /** Claude CLI's home, where settings.json lives (R-OS-1). */
@@ -99,14 +94,14 @@ function addOurs(settings: Json, command: string, created: Created): void {
     created.hooks = true
   }
   const hooks = settings.hooks
-  if (!isRecord(hooks)) return refuse(REASON.invalid)
+  if (!isRecord(hooks)) return refuse(REASON.shape)
   for (const event of HOOK_EVENTS) {
     const list = hooks[event]
     if (list === undefined) {
       hooks[event] = [entry]
       if (!created.events.includes(event)) created.events.push(event)
     } else if (!Array.isArray(list)) {
-      refuse(REASON.invalid)
+      refuse(REASON.shape)
     } else {
       const { kept, at } = withoutOurs(list)
       kept.splice(at < 0 ? kept.length : at, 0, entry)
@@ -118,11 +113,11 @@ function addOurs(settings: Json, command: string, created: Created): void {
 function removeOurs(settings: Json, created: Created | undefined): void {
   const hooks = settings.hooks
   if (hooks === undefined) return
-  if (!isRecord(hooks)) return refuse(REASON.invalid)
+  if (!isRecord(hooks)) return refuse(REASON.shape)
   for (const event of HOOK_EVENTS) {
     const list = hooks[event]
     if (list === undefined) continue
-    if (!Array.isArray(list)) return refuse(REASON.invalid)
+    if (!Array.isArray(list)) return refuse(REASON.shape)
     const { kept, at } = withoutOurs(list)
     if (at < 0) continue
     if (kept.length === 0 && created?.events.includes(event)) delete hooks[event]
@@ -160,7 +155,7 @@ function parse(original: Original | undefined): { settings: Json; format: (setti
   } catch {
     return refuse(REASON.invalid)
   }
-  if (!isRecord(settings)) return refuse(REASON.invalid)
+  if (!isRecord(settings)) return refuse(REASON.shape)
   const indent = /^([ \t]+)\S/m.exec(body)?.[1] ?? '  '
   const eol = body.includes('\r\n') ? '\r\n' : '\n'
   const final = /\n$/.test(body) ? eol : ''

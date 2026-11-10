@@ -25,15 +25,18 @@ function stateWord(row: MachineRow): string {
 function Row({ row }: { row: MachineRow }) {
   const word = stateWord(row)
   const setBy = row.setBy && !row.reason.includes(row.setBy) ? `Set by ${row.setBy}` : undefined
-  const why = row.reason && row.reason !== word ? row.reason : undefined
+  // A reason that starts with the state word ("Can't install: …") continues it instead of repeating it.
+  const why = row.reason && row.reason !== word ? (row.reason.startsWith(word) ? row.reason.slice(word.length) : ` ${row.reason}`) : undefined
   return (
     <div className="grid grid-cols-[minmax(0,12rem)_minmax(0,1fr)] gap-x-4 gap-y-1 max-sm:grid-cols-1">
       <dt className="small font-semibold">{row.label}</dt>
       <dd className="m-0 flex min-w-0 flex-col gap-0.5">
         <span className="small inline-flex items-center gap-2">
           <span className={`inline-block size-2 flex-none rounded-full ${DOTS[row.state]}`} aria-hidden="true" />
-          <b>{word}</b>
-          {why && <span className="text-ink-2">{why}</span>}
+          <span>
+            <b>{word}</b>
+            {why && <span className="text-ink-2">{why}</span>}
+          </span>
         </span>
         {row.path && <span className="cc-mono caption break-all text-muted">{row.path}</span>}
         {setBy && <span className="caption text-muted">{setBy}</span>}

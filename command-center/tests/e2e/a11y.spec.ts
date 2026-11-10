@@ -435,3 +435,26 @@ test.describe('command bar', () => {
     }
   }
 })
+
+// The hooks notice on Home, and Settings with the hooks row and the Remove hooks dialog, on a live server (T12.05).
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`T12.05 a11y the hooks notice, the hooks row and the Remove hooks dialog in ${colorScheme} have no axe violations`, async ({ page }) => {
+    test.setTimeout(90_000)
+    const run = await startFixtureServer('default')
+    try {
+      await readyForAxe(page, colorScheme, () => page.goto(`${run.url}/`))
+      await expect(page.getByRole('status').filter({ hasText: 'Command Center added its hooks to Claude Code.' })).toBeVisible()
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+      await page.goto(`${run.url}/settings#claude`)
+      await expect(page.getByTestId('hooks-state')).toContainText('Installed in')
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+      await page.getByRole('button', { name: 'Remove hooks' }).click()
+      await expect(page.getByRole('dialog', { name: "Remove Command Center's hooks?" })).toBeVisible()
+      // The dialog fades in even with reduced motion; axe reads its colours once that is done.
+      await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)))
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    } finally {
+      await run.stop().catch(() => {})
+    }
+  })
+}

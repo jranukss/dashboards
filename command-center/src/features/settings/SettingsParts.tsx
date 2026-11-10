@@ -22,7 +22,7 @@ export function SavedCaption({ section, saved }: { section: SettingsSection; sav
 /** A card of the page: a `section` with its `h2` and, when it saves, the Saved caption. */
 export function SettingsCard({ id, title, children, section, saved }: { id: string; title: string; children: ReactNode; section?: SettingsSection; saved?: SettingsSection }) {
   return (
-    <section id={id} className="cc-card cc-panel scroll-mt-4" aria-labelledby={`${id}-heading`}>
+    <section id={id} tabIndex={-1} className="cc-card cc-panel scroll-mt-4" aria-labelledby={`${id}-heading`}>
       <div className="cc-panel__head">
         <h2 id={`${id}-heading`} className="cc-panel__title heading">{title}</h2>
         {section && <SavedCaption section={section} saved={saved} />}

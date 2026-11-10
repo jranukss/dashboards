@@ -113,6 +113,16 @@ describe('Settings', () => {
     expect(screen.getByText('No project allows commands.')).toBeInTheDocument()
   })
 
+  it.each(["settings file isn't valid JSON", "settings file isn't in the format Claude Code uses"])('T12.05 the Machine hooks row says the reason once: %s', async (reason) => {
+    const hooks = { id: 'hooks', label: 'Claude Code hooks', state: 'cant-read', path: '', reason: `Can't install: ${reason}` } as const
+    machine = report([cli, terminal, hooks])
+    await renderPage()
+    const row = (await screen.findAllByText('Claude Code hooks'))[0]!.closest('div')!
+    expect(row).toHaveTextContent(`Can't install: ${reason}`)
+    expect(row.textContent).not.toContain("Can't installCan't install")
+    expect(row.textContent?.match(/Can't install/g)).toHaveLength(1)
+  })
+
   it('T12.01 no git, gh, branch or pull request setting appears (AC 5)', async () => {
     await renderPage()
     expect(document.body.textContent).not.toMatch(/\bgit\b|\bgh\b|branch|pull request/i)

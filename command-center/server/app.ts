@@ -16,6 +16,7 @@
  *
  * - GET  /api/machine        the machine report (R-OS-5, R-OS-6)
  * - POST /api/machine/check  check again (Settings → Machine)
+ * - POST /api/hooks/install, /api/hooks/remove  Settings → Install hooks and Remove hooks, `{record}` (server/routes/hooks.ts, T12.05)
  * - POST /api/hooks          one Claude Code hook event from the hook script, token instead of Origin (server/claude/hooks/endpoint.ts, T12.04)
  * - POST /api/commands       one typed command on the store, `{type, payload, expect}` (ADR-003, T02.04)
  * - POST /api/command/parse  command bar text → one proposed action, `{text, currentProjectId?}` (server/command/, T11.01)
@@ -76,6 +77,7 @@ import { claudeRoutes, isSessionTarget, openRoute } from './routes/claude.ts'
 import { conversationRoutes } from './routes/conversations.ts'
 import { transcriptRoutes } from './routes/transcript.ts'
 import { notebookRoutes } from './routes/notebook.ts'
+import { hooksRoutes } from './routes/hooks.ts'
 import { folderRoutes } from './routes/folders.ts'
 import { openProjectFolder, projectRoutes } from './routes/projects.ts'
 import { fileBackend } from './store/backend.ts'
@@ -621,9 +623,9 @@ export function createApp(config: AppConfig): App {
   const runsOnly = running.then((r) => r.runs)
   runsOnly.catch(() => {})
   const machine = createMachine(dataDir, host, () => current?.get().meta.hooks)
+  const hooksLog = (message: string) => void logServer(dataDir, 'hooks', message)
   if (config.hooks) {
-    const log = (message: string) => void logServer(dataDir, 'hooks', message)
-    opened.then((store) => whenListening(config.port).then((port) => startHooks({ store, port, dataDir, claudeHome: claudeHome(host).path, log }))).catch(() => undefined)
+    opened.then((store) => whenListening(config.port).then((port) => startHooks({ store, port, dataDir, claudeHome: claudeHome(host).path, log: hooksLog }))).catch(() => undefined)
   }
 
   const routes: Route[] = [
@@ -688,6 +690,8 @@ export function createApp(config: AppConfig): App {
     ...transcriptRoutes(opened, () => claudeHome(host).path),
 
     ...notebookRoutes(assisting),
+
+    ...hooksRoutes(async () => ({ store: await opened, port: await whenListening(config.port), dataDir, claudeHome: claudeHome(host).path, log: hooksLog })),
 
     {
       method: 'POST',
