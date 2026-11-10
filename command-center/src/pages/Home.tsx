@@ -16,6 +16,7 @@ import { useCommandBar } from '../features/command/useCommandBar.ts'
 import { useAddTaskDialog } from '../features/dialogs/useAddTaskDialog.ts'
 import { useNewProjectDialog } from '../features/dialogs/useNewProjectDialog.ts'
 import { HooksNotice } from '../features/hooks/HooksNotice.tsx'
+import { WaitingPanel, WorkingPanel } from './HomePanels.tsx'
 import { clock, dateLine, greeting, lastTwoFolders, questionsText } from './homeView.ts'
 
 const TILES = 'grid grid-cols-[repeat(auto-fill,minmax(min(100%,132px),1fr))] gap-4'
@@ -53,8 +54,8 @@ function ProjectCardContainer({ project }: { project: Project }) {
 
 /**
  * Home (product/screens/home.md): the date and greeting, how many questions wait, the command trigger, every task by
- * status and every project. The Waiting and Claude-working panels and the agenda join `.cc-home__side` and the grid in
- * T09.02 and T09.05; the next-meeting text goes after the questions in the header's meta line (T09.05).
+ * status and every project, and the Waiting and Claude-working panels. The agenda joins `.cc-home__side` in T09.05, which
+ * also puts the next-meeting text after the questions in the header's meta line.
  */
 export function Home() {
   const now = useMinuteClock()
@@ -103,6 +104,10 @@ export function Home() {
         disabledReason="Claude CLI not found"
       />
       <div className="cc-home">
+        <WaitingPanel pulse={pulse} />
+        <div className="cc-home__side">
+          <WorkingPanel />
+        </div>
         <section aria-labelledby="home-tasks" aria-busy={!loaded} className="flex flex-col gap-4">
           <div>
             <h2 id="home-tasks" className="heading">All tasks</h2>

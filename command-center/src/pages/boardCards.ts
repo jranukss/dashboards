@@ -71,6 +71,12 @@ const stoppedLine = (task: Task, archived: boolean): string | undefined => {
   return `Stopped when the project was ${by === 'archive' ? 'archived' : 'deleted'}${archived ? '' : '. Respond to continue.'}`
 }
 
+/** "Asked just now", "Asked 4 min ago", "Asked 2 h ago", or "Asked Oct 16" once it is a day old. */
+export function askedLine(ms: number, now: number): string {
+  const ago = duration(ms, now)
+  return ago === 'now' ? 'Asked just now' : /\d (min|h)$/.test(ago) ? `Asked ${ago} ago` : `Asked ${ago}`
+}
+
 /**
  * The live line and question of a card (R-CL-22, product/components/molecules/TaskCard.md). The lane the store puts the task
  * in decides whether the entry applies: a card Juan moved by hand while Claude works shows no dot. Archived
@@ -90,8 +96,7 @@ export function cardLive(task: Task, entry: LiveEntry | undefined, now: number, 
     return { state: 'working', live: `${entry.activity ?? 'Claude is working'} · ${duration(now - entry.startedAt, now)}`, liveTone: 'progress' }
   }
   if (entry.state === 'waiting' && task.status === 'waiting') {
-    const ago = duration(now - (task.session?.askedAt ?? entry.lastActivityAt), now)
-    return { state: 'waiting', live: ago === 'now' ? 'Asked just now' : /\d (min|h)$/.test(ago) ? `Asked ${ago} ago` : `Asked ${ago}`, liveTone: 'waiting', ...(question && { question }) }
+    return { state: 'waiting', live: askedLine(now - (task.session?.askedAt ?? entry.lastActivityAt), now), liveTone: 'waiting', ...(question && { question }) }
   }
   return question ? { state: 'none', question } : none
 }
