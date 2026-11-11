@@ -31,7 +31,7 @@ test('T04.03 the banner shows while the server is down and goes away when it is 
   }
 })
 
-test('T04.05 when the server drops while Undo has focus, focus goes back to where it came from, not to BODY', async ({ page }) => {
+test('T04.05 when the server drops while Undo has focus, Undo keeps focus and describes why (T13.07), not BODY', async ({ page }) => {
   test.setTimeout(120_000)
   const run = await startFixtureServer('default')
   try {
@@ -45,8 +45,9 @@ test('T04.05 when the server drops while Undo has focus, focus goes back to wher
     await expect(undo).toBeFocused()
     await run.stop()
     await expect(undo).toBeDisabled({ timeout: 30_000 })
-    // The region follows the playground buttons, so Tab enters the toast from the last one: that is the opener.
-    await expect(queue.getByRole('button', { name: 'Drawer open', exact: true })).toBeFocused()
+    // Undo is aria-disabled, not natively disabled (T13.07): it keeps focus and says why.
+    await expect(undo).toBeFocused()
+    await expect(undo).toHaveAccessibleDescription("Can't save: Command Center's server isn't reachable.")
   } finally {
     await run.stop().catch(() => {})
   }
