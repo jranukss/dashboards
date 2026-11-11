@@ -381,3 +381,10 @@ Juan asked the main thread to run tickets non-stop. When code review and QA both
 - The three test events stay on Juan's calendar until he says to delete them.
 - Files: T09.07 (status, Evidence, log), T09.04 (Scope, AC, test plan, log), STATUS.md.
 - Expertise: AI engineering (model tool-use is not guaranteed; verify the tool call in the transcript before trusting an empty structured answer), backend (ISO 8601 offsets, URL scheme allow-list), cost estimation.
+
+## 2026-11-10 · T13.07 unblocked: composites and form fields stay native disabled (tech lead)
+- **Source:** senior-engineer's two questions in T13.07 Evidence (WIP 3fc324d); code check in the worktree: Swatch, Segmented, Menu items and the native form fields use native `disabled`, contrary to the ticket's Scope line.
+- **Ruling (engineer's option B for both):** Swatch, Segmented and Menu items stay native `disabled` with their existing group-level reason (no keyboard-model or design-system contract change). The native form fields (drawer Details, Due date, status and project selects, Settings Terminal and Model selects, ProjectCard Name) stay native `disabled` and keep their `CANNOT_SAVE_REASON` title; the ConnectionBanner (`role="alert"`) gives the reason. AC 1 and AC 3 narrowed to Button, IconButton and design-system inner buttons; AC 6 added (fields and composites unchanged). T13.02 AC 7 narrowed to match and now confirms the banner announcement.
+- **Why no Juan question:** TQ-005 = A is about buttons ("a disabled button stays reachable by Tab and reads its reason"). Fields have no action to press, and WCAG does not require disabled controls to be focusable. A focusable disabled radio or menu item would change arrow-key order, which the ticket forbids. No follow-up ticket: the remaining gap (a field's title is mouse-only) is covered by the banner.
+- Files: T13.07 (Scope, AC 1, 3, 6, test plan, exploration, status), T13.02 (AC 7, log), STATUS.md.
+- Expertise: frontend accessibility (ARIA composite widgets, native disabled semantics, WCAG 2.2 AA).

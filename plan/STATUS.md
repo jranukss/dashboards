@@ -1,6 +1,6 @@
 # Status
 
-2026-11-10 · 121 tickets in 13 epics · todo 5 · in-progress 0 · in-code-review 0 · in-qa 0 · in-review 0 · blocked 0 · done 116 · open bugs 0
+2026-11-10 · 121 tickets in 13 epics · todo 4 · in-progress 1 · in-code-review 0 · in-qa 0 · in-review 0 · blocked 0 · done 116 · open bugs 0
 
 Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done. Rules in `README.md`. The ticket files are the source of truth; rebuild this file from their `status:` lines when they disagree. **Only the tech lead edits the header, Next up and Bugs; other roles change only their own ticket's lines** (README, "STATUS.md has one writer for counts").
 
@@ -9,7 +9,7 @@ Rebuilt 2026-11-09 from the ticket files (the tables had stale rows, for example
 ## Next up (dependencies all done)
 **Up to three agents at a time** (Juan, 2026-11-09; was one): one ticket moves through the pipeline at once, in this order. `parallel: true` no longer means "start alongside"; it only says the ticket shares no files.
 
-Agent-ready now: T13.07 (all dependencies done).
+Agent-ready now: none; T13.07 is in progress (unblocked 2026-11-10: composites and native form fields stay native `disabled`, AC 1 and AC 3 narrowed to buttons).
 
 Then, in order: T13.07 → T13.02 → T13.05 (with Juan, last).
 
@@ -26,7 +26,7 @@ At risk:
 - Design-system requests waiting on the ux-designer (not sent): TR-014 to TR-026, TR-032, TR-033. When answered, one E03 design-system sync ticket drops the `ds.types.test.ts` Omits.
 
 ## In progress (senior-engineer)
-- None.
+- [T13.07](epics/E13-quality-release/T13.07-disabled-reason-everywhere.md) Every control disabled with a reason uses the focusable pattern · resumed from WIP 3fc324d on ticket/T13.07.
 
 ## In code review (code-reviewer)
 - None.
@@ -240,5 +240,5 @@ Questions and requests:
 | [T13.04](epics/E13-quality-release/T13.04-end-to-end-real-claude.md) | End-to-end check with the real Claude desktop app | todo | 0 | T07.10, T12.05, T09.02 | 2026-11-09 |
 | [T13.05](epics/E13-quality-release/T13.05-release-and-cleanup.md) | Release: daily use, README and POC cleanup | todo | 0 | T13.01, T13.02, T13.04, T06.12, T13.08 | 2026-11-09 |
 | [T13.06](epics/E13-quality-release/T13.06-disabled-reason-button.md) | A disabled button's reason reaches keyboard and screen-reader users (Button, IconButton, Archive project) | done | 0 | T05.08 | 2026-11-08 |
-| [T13.07](epics/E13-quality-release/T13.07-disabled-reason-everywhere.md) | Every control disabled with a reason uses the focusable pattern | blocked | 0 | T13.06, T08.02, T07.04, T07.09, T09.05, T10.08, T11.02, T12.05, T05.10 | 2026-11-10 |
+| [T13.07](epics/E13-quality-release/T13.07-disabled-reason-everywhere.md) | Every control disabled with a reason uses the focusable pattern | in-progress | 0 | T13.06, T08.02, T07.04, T07.09, T09.05, T10.08, T11.02, T12.05, T05.10 | 2026-11-10 |
 | [T13.08](epics/E13-quality-release/T13.08-polish-small-bugs-and-review-notes.md) | Polish - small bugs and review notes before release | done | 0 | — | 2026-11-09 |
