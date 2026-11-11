@@ -235,8 +235,9 @@ test('T10.03 ChatPanel sendDisabled disables Send and Enter, with the title (neg
   await userEvent.type(input, 'hello{Enter}')
   expect(onSent).not.toHaveBeenCalled()
   expect(input).toHaveValue('hello')
-  expect(screen.getByRole('button', { name: 'Send' })).toBeDisabled()
+  expect(screen.getByRole('button', { name: 'Send' })).toHaveAttribute('aria-disabled', 'true')
   expect(screen.getByRole('button', { name: 'Send' })).toHaveAttribute('title', 'No can do')
+  expect(screen.getByRole('button', { name: 'Send' })).toHaveAccessibleDescription('No can do')
 })
 
 test('T08.02 ChatPanel with typeWhileBusy shows the busy line, keeps the text editable, and neither Enter nor Send sends', async () => {

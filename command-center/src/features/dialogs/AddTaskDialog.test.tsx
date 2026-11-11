@@ -99,8 +99,9 @@ describe('T06.01 AddTaskDialog', () => {
     canSave = false
     const { user } = await open(makeStore([], []))
     await user.type(titleField(), 'Write it')
-    expect(addButton()).toBeDisabled()
+    expect(addButton()).toHaveAttribute('aria-disabled', 'true')
     expect(addButton()).toHaveAttribute('title', CANNOT_SAVE_REASON)
+    expect(addButton()).toHaveAccessibleDescription(CANNOT_SAVE_REASON)
     await user.click(addButton())
     await user.type(titleField(), '{Enter}')
     expect(commands).toEqual([])
@@ -119,7 +120,8 @@ describe('T06.01 AddTaskDialog', () => {
     const { rerender } = render(ui())
     const user = userEvent.setup()
     await user.type(titleField(), 'Write it')
-    expect(addButton()).toBeDisabled()
+    expect(addButton()).toHaveAttribute('aria-disabled', 'true')
+    expect(addButton()).toHaveAccessibleDescription(CANNOT_SAVE_REASON)
     canSave = true
     rerender(ui())
     expect(addButton()).toBeEnabled()

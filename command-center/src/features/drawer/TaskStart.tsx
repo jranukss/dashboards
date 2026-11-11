@@ -4,7 +4,7 @@ import type { Project, Task, TaskSession } from '../../../shared/model.ts'
 import { isWorking } from '../../../shared/runs.ts'
 import { useNow } from '../../app/now.ts'
 import { useLiveReadings } from '../../data/live.ts'
-import { CANNOT_SAVE_REASON, useCanSave } from '../../data/useCanSave.ts'
+import { useSaveGate } from '../../data/useSaveGate.ts'
 import { Button } from '../../ds/atoms/Button'
 import { Icon } from '../../ds/atoms/Icon'
 import { LiveDot } from '../../ds/atoms/LiveDot'
@@ -36,7 +36,7 @@ export function LaunchBanner({ task }: { task: Task }) {
   const launch = pendingLaunch(task)
   const tryAgainAt = launchTryAgainAt(task)
   const now = useNow(tryAgainAt === undefined ? [] : [tryAgainAt])
-  const canSave = useCanSave()
+  const gate = useSaveGate()
   const starting = useStartState().starting.has(task.id)
   const banner = useRef<HTMLElement>(null)
   const shown = launch !== undefined
@@ -59,7 +59,7 @@ export function LaunchBanner({ task }: { task: Task }) {
       {stalled && (
         <>
           <p className="caption text-muted">Not started yet? Press send in Claude desktop, or try again. Moving this task out of In progress cancels it.</p>
-          <Button variant="secondary" icon="refresh" loading={starting} disabled={!canSave} title={canSave ? undefined : CANNOT_SAVE_REASON} onClick={() => void retryClaude(task.id, 'drawer')}>
+          <Button variant="secondary" icon="refresh" loading={starting} {...gate} onClick={() => void retryClaude(task.id, 'drawer')}>
             Try again
           </Button>
         </>
@@ -95,7 +95,7 @@ function workingText(session: TaskSession, activity: string | undefined, now: nu
  * background run) and Stop for a background run (R-CL-34). "Stopped by you" shows in its place once a run was stopped.
  */
 export function LiveBanner({ task, readOnly }: { task: Task; readOnly: boolean }) {
-  const canSave = useCanSave()
+  const gate = useSaveGate()
   const [stopping, setStopping] = useState(false)
   const strip = useRef<HTMLElement>(null)
   const session = task.session
@@ -151,8 +151,7 @@ export function LiveBanner({ task, readOnly }: { task: Task; readOnly: boolean }
             variant="secondary"
             icon="stop"
             loading={stopping}
-            disabled={!canSave}
-            title={canSave ? undefined : CANNOT_SAVE_REASON}
+            {...gate}
             onClick={() => {
               setStopping(true)
               void stopClaude(task.id).finally(() => setStopping(false))
@@ -185,7 +184,7 @@ export function RunFailure({ task }: { task: Task }) {
 
 /** A project task with no conversation, not Done: the dashed card with Start in Claude and More options. */
 export function NoConversation({ task, project }: { task: Task; project?: Project }) {
-  const canSave = useCanSave()
+  const gate = useSaveGate()
   const starting = useStartState().starting.has(task.id)
   const [more, setMore] = useState(false)
   return (
@@ -193,7 +192,7 @@ export function NoConversation({ task, project }: { task: Task; project?: Projec
       <section className="flex flex-col items-start gap-2 rounded-md border border-dashed border-line-control px-4 py-3" aria-label="Claude">
         <p className="caption text-muted">No Claude conversation yet. Start one and Claude gets this task&apos;s title and details; this card then follows it.</p>
         <div className="flex flex-wrap items-center gap-2">
-          <Button variant="primary" icon="play" loading={starting} disabled={!canSave} title={canSave ? undefined : CANNOT_SAVE_REASON} onClick={() => {
+          <Button variant="primary" icon="play" loading={starting} {...gate} onClick={() => {
               focusBannerOf = task.id
               void startClaude(task.id, { surface: 'drawer' }).then((started) => {
                 if (!started && focusBannerOf === task.id) focusBannerOf = undefined

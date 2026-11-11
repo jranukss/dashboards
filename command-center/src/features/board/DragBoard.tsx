@@ -78,6 +78,8 @@ const layoutOf = (columns: BoardLane[]): Layout =>
 const listenerOf = <T,>(listeners: Record<string, unknown> | undefined, name: string) => listeners?.[name] as T | undefined
 
 const gripTitles = new WeakMap<HTMLElement, string>()
+/** The one hidden sentence that describes every grip and saving action while the server is unreachable. */
+const REASON_ID = 'cc-board-cannot-save'
 
 /** One card: a wrapper the sensors listen on around the design system's TaskCard. */
 function SortableCard({ task, status, readOnly, canSave, moveMenu, refocus, onOpenTask, onTaskAction }: {
@@ -99,6 +101,8 @@ function SortableCard({ task, status, readOnly, canSave, moveMenu, refocus, onOp
     setNodeRef(el)
   }, [setNodeRef])
   const draggable = !readOnly && canSave
+  // Start in Claude, Try again and Respond save to the task: unreachable, they stay focusable but do nothing (TR-024). The card has no props for it.
+  const savesTask = !canSave && (task.action === 'start' || task.action === 'retry' || task.action === 'respond')
 
   // TaskCard fixes the grip's `title` and accepts no ref, so the grip is found in its wrapper (the sensors need it as the keyboard handle).
   useLayoutEffect(() => {
@@ -108,16 +112,18 @@ function SortableCard({ task, status, readOnly, canSave, moveMenu, refocus, onOp
     if (!gripTitles.has(grip)) gripTitles.set(grip, grip.title)
     grip.title = canSave ? gripTitles.get(grip)! : CANNOT_SAVE_REASON
     if (draggable) grip.setAttribute('aria-describedby', attributes['aria-describedby'])
+    else if (!canSave && !readOnly) grip.setAttribute('aria-describedby', REASON_ID)
     else grip.removeAttribute('aria-describedby')
 
-    // Start in Claude and Try again save to the task: while the server is unreachable they are disabled with the reason (CR04.03-01). The card has no props for it.
     const action = node.current?.querySelector<HTMLButtonElement>('.cc-task__actions button')
     if (!action) return
-    if (!canSave && (task.action === 'start' || task.action === 'retry' || task.action === 'respond')) {
-      action.disabled = true
+    if (savesTask) {
+      action.setAttribute('aria-disabled', 'true')
+      action.setAttribute('aria-describedby', REASON_ID)
       action.title = CANNOT_SAVE_REASON
     } else if (action.title === CANNOT_SAVE_REASON) {
-      action.disabled = false
+      action.removeAttribute('aria-disabled')
+      action.removeAttribute('aria-describedby')
       action.removeAttribute('title')
     }
   })
@@ -157,7 +163,7 @@ function SortableCard({ task, status, readOnly, canSave, moveMenu, refocus, onOp
         status={status}
         readOnly={readOnly || task.readOnly}
         onOpen={onOpenTask ? () => onOpenTask(task) : task.onOpen}
-        onAction={onTaskAction ? () => onTaskAction(task) : task.onAction}
+        onAction={savesTask ? undefined : onTaskAction ? () => onTaskAction(task) : task.onAction}
         onGripKeyDown={draggable ? listenerOf<KeyboardEventHandler>(listeners, 'onKeyDown') : undefined}
         moveMenu={readOnly ? undefined : moveMenu}
       />
@@ -553,6 +559,7 @@ export function DragBoard({ scope, columns, onOpenTask, onTaskAction, onMoved, o
         })}
       </div>
       <div role="status" className="cc-sr">{announcement}</div>
+      {canSave ? null : <span id={REASON_ID} className="cc-sr">{CANNOT_SAVE_REASON}</span>}
       <DragOverlay dropAnimation={null}>
         {lifted && target ? (
           <div aria-hidden="true" inert>

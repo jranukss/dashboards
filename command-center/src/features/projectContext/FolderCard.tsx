@@ -4,6 +4,7 @@ import type { FolderCheck } from '../../data/api.ts'
 import { send } from '../../data/commands.ts'
 import { checkMessage } from '../../data/folderReasons.ts'
 import { CANNOT_SAVE_REASON, useCanSave } from '../../data/useCanSave.ts'
+import { useSaveGate } from '../../data/useSaveGate.ts'
 import type { Project } from '../../../shared/model.ts'
 import { Button } from '../../ds/atoms/Button'
 import { TextInput } from '../../ds/atoms/TextInput'
@@ -32,7 +33,7 @@ export interface FolderCardProps {
 export function FolderCard({ project, onChanged, readOnly, onEditingChange }: FolderCardProps) {
   const heading = useId()
   const canSave = useCanSave()
-  const reason = canSave ? undefined : CANNOT_SAVE_REASON
+  const gate = useSaveGate()
   const changeId = `${heading}-change`
   const inputId = `${heading}-input`
   const browseId = `${heading}-browse`
@@ -151,7 +152,7 @@ export function FolderCard({ project, onChanged, readOnly, onEditingChange }: Fo
       <div className="flex flex-wrap items-center gap-2">
         <Button icon="folder" onClick={() => void open()}>Open folder</Button>
         <Button icon="copy" onClick={() => void copy()}>Copy path</Button>
-        {!editing && !readOnly && <Button id={changeId} variant="ghost" disabled={!canSave} title={reason} onClick={begin}>Change folder</Button>}
+        {!editing && !readOnly && <Button id={changeId} variant="ghost" {...gate} onClick={begin}>Change folder</Button>}
       </div>
       {editing && (
         // Enter in the field applies the change and Escape gives it up, as in a dialog.
@@ -169,7 +170,7 @@ export function FolderCard({ project, onChanged, readOnly, onEditingChange }: Fo
           </Field>
           <div className="flex flex-wrap items-center gap-2">
             <Button id={browseId} icon="folder" loading={picking} onClick={() => void browse()}>Browse</Button>
-            <Button variant="primary" loading={busy} disabled={!canSave} title={reason} onClick={() => void apply()}>Use this folder</Button>
+            <Button variant="primary" loading={busy} {...gate} onClick={() => void apply()}>Use this folder</Button>
             <Button variant="ghost" onClick={close}>Cancel</Button>
           </div>
         </div>

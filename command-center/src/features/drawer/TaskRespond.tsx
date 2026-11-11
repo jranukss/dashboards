@@ -4,7 +4,8 @@ import { duration } from '../../../shared/dates.ts'
 import type { Task } from '../../../shared/model.ts'
 import { useNow } from '../../app/now.ts'
 import { useFields } from '../../data/cache.ts'
-import { CANNOT_SAVE_REASON, useCanSave } from '../../data/useCanSave.ts'
+import { useCanSave } from '../../data/useCanSave.ts'
+import { useSaveGate } from '../../data/useSaveGate.ts'
 import { Button } from '../../ds/atoms/Button'
 import { Icon } from '../../ds/atoms/Icon'
 import { TextArea } from '../../ds/atoms/TextArea'
@@ -23,6 +24,7 @@ const canReply = (task: Task): boolean => task.session?.kind === 'background' &&
 function ReplyBox({ task, focus }: { task: Task; focus: boolean }) {
   const id = useId()
   const canSave = useCanSave()
+  const gate = useSaveGate()
   const [text, setText] = useState('')
   const [sending, setSending] = useState(false)
   const [error, setError] = useState<string>()
@@ -53,7 +55,7 @@ function ReplyBox({ task, focus }: { task: Task; focus: boolean }) {
       <Field label="Your answer" htmlFor={id} hint={REPLY_HINT} error={error} className="self-stretch">
         <TextArea id={id} rows={3} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={onKeyDown} />
       </Field>
-      <Button variant="primary" icon="send" loading={sending} disabled={empty || !canSave} title={canSave ? undefined : CANNOT_SAVE_REASON} onClick={() => void submit()}>
+      <Button variant="primary" icon="send" loading={sending} disabled={canSave && empty} {...gate} onClick={() => void submit()}>
         Send reply
       </Button>
     </div>
@@ -67,7 +69,7 @@ function ReplyBox({ task, focus }: { task: Task; focus: boolean }) {
  */
 export function WaitingBanner({ task, readOnly, focusReply }: { task: Task; readOnly: boolean; focusReply: boolean }) {
   const { session } = task
-  const canSave = useCanSave()
+  const gate = useSaveGate()
   const openIn = useFields().settings?.openIn ?? 'desktop'
   const now = useNow()
   const [opening, setOpening] = useState(false)
@@ -115,8 +117,7 @@ export function WaitingBanner({ task, readOnly, focusReply }: { task: Task; read
             variant="primary"
             icon="external"
             loading={opening}
-            disabled={!canSave}
-            title={canSave ? undefined : CANNOT_SAVE_REASON}
+            {...gate}
             onClick={() => {
               setOpening(true)
               void openInClaude(task, openIn).finally(() => setOpening(false))
@@ -136,7 +137,7 @@ export function WaitingBanner({ task, readOnly, focusReply }: { task: Task; read
 /** Open in Claude, Open a copy in Claude or Open in a terminal, by the kind of session and Settings (CR-001, CR-003). */
 export function OpenInClaude({ task, variant = 'secondary' }: { task: Task; variant?: 'secondary' | 'ghost' }) {
   const openIn = useFields().settings?.openIn ?? 'desktop'
-  const canSave = useCanSave()
+  const gate = useSaveGate()
   const [opening, setOpening] = useState(false)
   const desktop = task.session?.kind === 'desktop'
   const copyCaption = useId()
@@ -147,8 +148,7 @@ export function OpenInClaude({ task, variant = 'secondary' }: { task: Task; vari
         variant={variant}
         icon={!desktop && openIn === 'terminal' ? 'terminal' : 'external'}
         loading={opening}
-        disabled={!canSave}
-        title={canSave ? undefined : CANNOT_SAVE_REASON}
+        {...gate}
         aria-describedby={copy ? copyCaption : undefined}
         onClick={() => {
           setOpening(true)

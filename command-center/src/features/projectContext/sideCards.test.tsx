@@ -100,7 +100,10 @@ describe('saving controls while the server is unreachable', () => {
     expect(swatches.map((r) => r.getAttribute('aria-label'))).toEqual(['Cobalt', 'Violet', 'Green', 'Amber', 'Rose', 'Teal'])
     const options = screen.getAllByRole('radio').filter((r) => !r.classList.contains('cc-swatch'))
     const saving = [screen.getByRole('button', { name: 'Change folder' }), screen.getByRole('textbox', { name: 'Name' }), ...swatches, ...options]
-    for (const control of saving) expect(control).toBeDisabled()
+    const change = screen.getByRole('button', { name: 'Change folder' })
+    expect(change).toHaveAttribute('aria-disabled', 'true')
+    expect(change).toHaveAccessibleDescription(CANNOT_SAVE_REASON)
+    for (const control of saving.filter((c) => c !== change)) expect(control).toBeDisabled()
     // The control's own title is the reason; a swatch is still named by its colour (QA05.06-01).
     for (const control of [screen.getByRole('button', { name: 'Change folder' }), screen.getByRole('textbox', { name: 'Name' }), ...swatches]) expect(control).toHaveAttribute('title', CANNOT_SAVE_REASON)
     for (const control of options) expect(control.parentElement?.parentElement).toHaveAttribute('title', CANNOT_SAVE_REASON)
@@ -123,8 +126,9 @@ describe('saving controls while the server is unreachable', () => {
     canSave = false
     rerender(<FolderCard project={project} onChanged={() => {}} />)
     const apply = screen.getByRole('button', { name: 'Use this folder' })
-    expect(apply).toBeDisabled()
+    expect(apply).toHaveAttribute('aria-disabled', 'true')
     expect(apply).toHaveAttribute('title', CANNOT_SAVE_REASON)
+    expect(apply).toHaveAccessibleDescription(CANNOT_SAVE_REASON)
     expect(calls).toEqual([])
   })
 })

@@ -53,8 +53,9 @@ describe('T10.04 saving controls are disabled with the reason while the server i
     canSave = false
     rerender(<NoteEditor note={note} clients={clients} onClose={() => undefined} />)
     for (const name of ['Save', 'Delete']) {
-      expect(screen.getByRole('button', { name })).toBeDisabled()
+      expect(screen.getByRole('button', { name })).toHaveAttribute('aria-disabled', 'true')
       expect(screen.getByRole('button', { name })).toHaveAttribute('title', CANNOT_SAVE_REASON)
+      expect(screen.getByRole('button', { name })).toHaveAccessibleDescription(CANNOT_SAVE_REASON)
     }
     await user.click(screen.getByRole('button', { name: 'Save' }))
     expect(sent).toEqual([])
@@ -69,9 +70,11 @@ describe('T10.04 saving controls are disabled with the reason while the server i
     const user = userEvent.setup()
     canSave = false
     const { rerender } = render(<ClientsDialog notebook={notebook()} onClose={() => undefined} />)
-    expect(screen.getByRole('button', { name: 'Add' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Add' })).toHaveAttribute('aria-disabled', 'true')
     expect(screen.getByRole('button', { name: 'Add' })).toHaveAttribute('title', CANNOT_SAVE_REASON)
-    expect(screen.getByRole('button', { name: 'Remove Globex' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Add' })).toHaveAccessibleDescription(CANNOT_SAVE_REASON)
+    expect(screen.getByRole('button', { name: 'Remove Globex' })).toHaveAttribute('aria-disabled', 'true')
+    expect(screen.getByRole('button', { name: 'Remove Globex' })).toHaveAccessibleDescription(CANNOT_SAVE_REASON)
     expect(screen.getByRole('alert')).toHaveTextContent(CANNOT_SAVE_REASON)
     await user.type(screen.getByLabelText('Add a client'), 'Hooli{Enter}')
     await user.type(screen.getAllByLabelText('Client name')[0]!, 'x{Enter}')
@@ -88,8 +91,9 @@ describe('T10.04 saving controls are disabled with the reason while the server i
     canSave = false
     const { rerender } = render(<InstructionsDialog notebook={notebook('Be brief.')} onClose={() => undefined} />)
     await user.type(screen.getByLabelText('Instructions'), ' More.')
-    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Save' })).toHaveAttribute('aria-disabled', 'true')
     expect(screen.getByRole('button', { name: 'Save' })).toHaveAttribute('title', CANNOT_SAVE_REASON)
+    expect(screen.getByRole('button', { name: 'Save' })).toHaveAccessibleDescription(CANNOT_SAVE_REASON)
     await user.click(screen.getByRole('button', { name: 'Save' }))
     expect(sent).toEqual([])
 

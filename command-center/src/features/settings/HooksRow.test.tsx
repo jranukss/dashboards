@@ -38,8 +38,9 @@ describe('HooksRow', () => {
     canSave = false
     render(<HooksRow />)
     const button = screen.getByRole('button', { name })
-    expect(button).toBeDisabled()
+    expect(button).toHaveAttribute('aria-disabled', 'true')
     expect(button).toHaveAttribute('title', CANNOT_SAVE_REASON)
+    expect(button).toHaveAccessibleDescription(CANNOT_SAVE_REASON)
     await user.click(button)
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(hooksCalls()).toEqual([])

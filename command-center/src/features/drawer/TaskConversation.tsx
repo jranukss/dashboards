@@ -4,6 +4,7 @@ import { fetchConversation, openConversation, sendToConversation } from '../../d
 import { useFields } from '../../data/cache.ts'
 import { useLiveReadings } from '../../data/live.ts'
 import { CANNOT_SAVE_REASON, useCanSave } from '../../data/useCanSave.ts'
+import { useSaveGate } from '../../data/useSaveGate.ts'
 import { Button } from '../../ds/atoms/Button'
 import { ChatPanel, type ChatPanelMessage } from '../../ds/organisms/ChatPanel'
 import { toast } from '../toasts/useToast.ts'
@@ -26,6 +27,7 @@ const firstMessage = (task: Task) => (task.details.trim() ? `${task.title}\n\n${
  */
 export function TaskConversation({ task, readOnly, atConversation }: { task: Task; readOnly: boolean; atConversation: boolean }) {
   const canSave = useCanSave()
+  const gate = useSaveGate()
   const openIn = useFields().settings?.openIn ?? 'desktop'
   const replying = useLiveReadings().get(task.id)?.entry.replying === true
   const [draft, setDraft] = useState('')
@@ -64,7 +66,7 @@ export function TaskConversation({ task, readOnly, atConversation }: { task: Tas
     return (
       <section className="flex flex-col items-start gap-2 rounded-md border border-dashed border-line-control px-4 py-3" aria-label="Claude">
         <p className="caption text-muted">Talk this through with Claude. The conversation is saved with the task.</p>
-        <Button variant="primary" icon="chat" disabled={readOnly || !canSave} title={canSave ? undefined : CANNOT_SAVE_REASON} onClick={() => {
+        <Button variant="primary" icon="chat" disabled={canSave && readOnly} {...gate} onClick={() => {
             focusComposer.current = true
             setDraft(firstMessage(task))
             setTalking(true)

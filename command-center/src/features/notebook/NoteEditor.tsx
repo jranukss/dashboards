@@ -3,6 +3,7 @@ import type { KeyboardEvent } from 'react'
 import type { NotebookClient } from '../../../shared/model.ts'
 import { send } from '../../data/commands.ts'
 import { CANNOT_SAVE_REASON, useCanSave } from '../../data/useCanSave.ts'
+import { useSaveGate } from '../../data/useSaveGate.ts'
 import { Button } from '../../ds/atoms/Button'
 import { Select } from '../../ds/atoms/Select'
 import { TextArea } from '../../ds/atoms/TextArea'
@@ -32,12 +33,12 @@ export interface NoteEditorProps {
  */
 export function NoteEditor({ note, clients, onClose }: NoteEditorProps) {
   const canSave = useCanSave()
+  const gate = useSaveGate()
   const base = useId()
   const [text, setText] = useState(note.text)
   const [clientId, setClientId] = useState(note.clientId)
   const [error, setError] = useState<string>()
   const [busy, setBusy] = useState(false)
-  const reason = canSave ? undefined : CANNOT_SAVE_REASON
 
   async function save() {
     const trimmed = text.trim()
@@ -105,9 +106,9 @@ export function NoteEditor({ note, clients, onClose }: NoteEditorProps) {
         <Select id={`${base}-client`} value={clientId} disabled={busy} options={clients.map((c) => ({ value: c.id, label: c.name }))} onChange={(e) => setClientId(e.target.value)} />
       </Field>
       <div className="flex flex-wrap items-center gap-2">
-        <Button variant="primary" size="sm" loading={busy} disabled={!canSave} title={reason} onClick={() => void save()}>Save</Button>
+        <Button variant="primary" size="sm" loading={busy} {...gate} onClick={() => void save()}>Save</Button>
         <Button variant="ghost" size="sm" onClick={() => onClose('kept')}>Cancel</Button>
-        <Button variant="danger" size="sm" icon="trash" className="ml-auto" disabled={!canSave || busy} title={reason} onClick={() => void remove()}>Delete</Button>
+        <Button variant="danger" size="sm" icon="trash" className="ml-auto" disabled={canSave && busy} {...gate} onClick={() => void remove()}>Delete</Button>
       </div>
     </div>
   )

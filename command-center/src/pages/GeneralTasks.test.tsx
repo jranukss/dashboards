@@ -94,8 +94,9 @@ it('T06.06 saving controls are disabled with the reason while the server is unre
   await user.click(screen.getByRole('button', { name: 'Add task' }))
   const dialog = await screen.findByRole('dialog', { name: 'Add task' })
   const submit = Array.from(dialog.querySelectorAll('button')).find((b) => b.textContent === 'Add task')!
-  expect(submit).toBeDisabled()
+  expect(submit).toHaveAttribute('aria-disabled', 'true')
   expect(submit).toHaveAttribute('title', CANNOT_SAVE_REASON)
+  expect(submit).toHaveAccessibleDescription(CANNOT_SAVE_REASON)
   expect(commands).toEqual([])
 })
 

@@ -179,7 +179,7 @@ export function ChatPanel({
           <label className="cc-sr" htmlFor={inputId}>{inputLabel}</label>
           <TextArea id={inputId} rows={2} placeholder={placeholder} className="cc-chat__input" disabled={busy && !typeWhileBusy} value={value} onChange={change} onKeyDown={onKeyDown} aria-describedby={hintId} />
           <div className="cc-chat__row">
-            <Button variant="primary" icon="send" onClick={send} disabled={cannotSend} title={sendDisabled ? sendTitle : undefined}>{sendLabel}</Button>
+            <Button variant="primary" icon="send" onClick={send} disabled={cannotSend && !(sendDisabled && sendTitle)} disabledReason={sendDisabled ? sendTitle : undefined}>{sendLabel}</Button>
             <span id={hintId} className="cc-chat__hint caption">{hint}</span>
           </div>
         </div>

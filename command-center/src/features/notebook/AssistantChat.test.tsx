@@ -44,8 +44,9 @@ it('T10.03 saving controls are disabled with the reason while the server is unre
 
   canSave = false
   rerender(<AssistantChat notebook={book(undefined)} due={DUE} />)
-  expect(screen.getByRole('button', { name: 'Send' })).toBeDisabled()
+  expect(screen.getByRole('button', { name: 'Send' })).toHaveAttribute('aria-disabled', 'true')
   expect(screen.getByRole('button', { name: 'Send' })).toHaveAttribute('title', CANNOT_SAVE_REASON)
+  expect(screen.getByRole('button', { name: 'Send' })).toHaveAccessibleDescription(CANNOT_SAVE_REASON)
   await user.click(screen.getByRole('button', { name: 'Send' }))
   await user.type(input, '{Enter}')
   expect(calls).toEqual([])
@@ -162,8 +163,9 @@ it('T10.08 receipt Undo is disabled with the reason while the server is unreacha
   const undos = screen.getAllByRole('button', { name: /^Undo:/ })
   expect(undos).toHaveLength(2)
   for (const undo of undos) {
-    expect(undo).toBeDisabled()
+    expect(undo).toHaveAttribute('aria-disabled', 'true')
     expect(undo).toHaveAttribute('title', CANNOT_SAVE_REASON)
+    expect(undo).toHaveAccessibleDescription(CANNOT_SAVE_REASON)
     await user.click(undo)
   }
   expect(calls).toEqual([])

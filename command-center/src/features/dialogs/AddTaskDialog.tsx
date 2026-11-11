@@ -6,6 +6,7 @@ import { useFields, useProjects } from '../../data/cache.ts'
 import { useFolderFacts } from '../../data/claudeMd.ts'
 import { send } from '../../data/commands.ts'
 import { CANNOT_SAVE_REASON, useCanSave } from '../../data/useCanSave.ts'
+import { useSaveGate } from '../../data/useSaveGate.ts'
 import { Button } from '../../ds/atoms/Button'
 import { DateInput } from '../../ds/atoms/DateInput'
 import { Select } from '../../ds/atoms/Select'
@@ -41,6 +42,7 @@ export function AddTaskDialog({ preset, onClose }: { preset: AddTaskPreset; onCl
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const canSave = useCanSave()
+  const gate = useSaveGate()
   const { active } = useProjects()
   const lastProjectId = useFields().meta?.lastProjectId
   const base = useId()
@@ -108,7 +110,7 @@ export function AddTaskDialog({ preset, onClose }: { preset: AddTaskPreset; onCl
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>Cancel</Button>
-          <Button variant="primary" loading={busy} disabled={!canSave} title={canSave ? undefined : CANNOT_SAVE_REASON} onClick={() => void add()}>{starting ? 'Add and start in Claude' : 'Add task'}</Button>
+          <Button variant="primary" loading={busy} {...gate} onClick={() => void add()}>{starting ? 'Add and start in Claude' : 'Add task'}</Button>
         </>
       }
     >

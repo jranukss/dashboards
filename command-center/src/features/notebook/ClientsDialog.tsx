@@ -3,6 +3,7 @@ import { CLIENT_NAME_MAX, sameName } from '../../../shared/notebook.ts'
 import type { Notebook, NotebookClient } from '../../../shared/model.ts'
 import { send } from '../../data/commands.ts'
 import { CANNOT_SAVE_REASON, useCanSave } from '../../data/useCanSave.ts'
+import { useSaveGate } from '../../data/useSaveGate.ts'
 import { Button } from '../../ds/atoms/Button'
 import { IconButton } from '../../ds/atoms/IconButton'
 import { TextInput } from '../../ds/atoms/TextInput'
@@ -15,6 +16,7 @@ const duplicateName = (name: string) => `${name} is already in the list.`
 /** One client's name, renamed in place: Enter or leaving the field saves it, Escape puts the old name back. */
 function ClientRow({ client, active, addId }: { client: NotebookClient; active: NotebookClient[]; addId: string }) {
   const canSave = useCanSave()
+  const gate = useSaveGate()
   const id = useId()
   const [draft, setDraft] = useState(client.name)
   const [error, setError] = useState<string>()
@@ -95,7 +97,7 @@ function ClientRow({ client, active, addId }: { client: NotebookClient; active: 
         />
       </Field>
       <div className="pt-[calc(1lh+var(--space-1-5))]">
-        <IconButton icon="trash" variant="ghost" label={`Remove ${client.name}`} disabled={!canSave} onClick={() => void remove()} />
+        <IconButton icon="trash" variant="ghost" label={`Remove ${client.name}`} {...gate} onClick={() => void remove()} />
       </div>
     </li>
   )
@@ -107,6 +109,7 @@ function ClientRow({ client, active, addId }: { client: NotebookClient; active: 
  */
 export function ClientsDialog({ notebook, onClose }: { notebook: Notebook | undefined; onClose: () => void }) {
   const canSave = useCanSave()
+  const gate = useSaveGate()
   const base = useId()
   const [name, setName] = useState('')
   const [error, setError] = useState<string>()
@@ -168,7 +171,7 @@ export function ClientsDialog({ notebook, onClose }: { notebook: Notebook | unde
             />
           </Field>
           <div className="pt-[calc(1lh+var(--space-1-5))]">
-            <Button loading={busy} disabled={!canSave} title={canSave ? undefined : CANNOT_SAVE_REASON} onClick={() => void add()}>Add</Button>
+            <Button loading={busy} {...gate} onClick={() => void add()}>Add</Button>
           </div>
         </div>
       </div>

@@ -55,15 +55,17 @@ describe('TaskConversation', () => {
     canSave = false
     const { rerender } = render(panel(general()))
     const talk = screen.getByRole('button', { name: 'Talk to Claude about this' })
-    expect(talk).toBeDisabled()
+    expect(talk).toHaveAttribute('aria-disabled', 'true')
     expect(talk).toHaveAttribute('title', CANNOT_SAVE_REASON)
+    expect(talk).toHaveAccessibleDescription(CANNOT_SAVE_REASON)
 
     const chatting = withChat([{ from: 'claude', text: 'Hi', at: 1 }])
     rerender(panel(chatting))
     await user.type(screen.getByRole('textbox', { name: 'Message' }), 'hello{Enter}')
     const send = screen.getByRole('button', { name: 'Send' })
-    expect(send).toBeDisabled()
+    expect(send).toHaveAttribute('aria-disabled', 'true')
     expect(send).toHaveAttribute('title', CANNOT_SAVE_REASON)
+    expect(send).toHaveAccessibleDescription(CANNOT_SAVE_REASON)
     expect(sends).toEqual([])
 
     canSave = true

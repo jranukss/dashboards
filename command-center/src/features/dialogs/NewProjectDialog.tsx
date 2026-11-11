@@ -9,6 +9,7 @@ import { useProjects } from '../../data/cache.ts'
 import { send } from '../../data/commands.ts'
 import { FOLDER_REASON_TEXT, checkMessage } from '../../data/folderReasons.ts'
 import { CANNOT_SAVE_REASON, useCanSave } from '../../data/useCanSave.ts'
+import { useSaveGate } from '../../data/useSaveGate.ts'
 import { Button } from '../../ds/atoms/Button'
 import { TextArea } from '../../ds/atoms/TextArea'
 import { TextInput } from '../../ds/atoms/TextInput'
@@ -35,6 +36,7 @@ function folderName(folder: string): string {
 export function NewProjectDialog({ onClose }: { onClose: () => void }) {
   const navigate = useNavigate()
   const canSave = useCanSave()
+  const gate = useSaveGate()
   const { active, archived } = useProjects()
   const base = useId()
   const folderId = `${base}-folder`
@@ -183,7 +185,7 @@ export function NewProjectDialog({ onClose }: { onClose: () => void }) {
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>Cancel</Button>
-          <Button variant="primary" loading={busy} disabled={!canSave} title={canSave ? undefined : CANNOT_SAVE_REASON} onClick={() => void create()}>Create project</Button>
+          <Button variant="primary" loading={busy} {...gate} onClick={() => void create()}>Create project</Button>
         </>
       }
     >
@@ -202,7 +204,7 @@ export function NewProjectDialog({ onClose }: { onClose: () => void }) {
           {used && (
             <div className="small">
               {used.archived ? (
-                <Button size="sm" disabled={!canSave} title={canSave ? undefined : CANNOT_SAVE_REASON} loading={busy} onClick={() => void unarchive()}>Unarchive</Button>
+                <Button size="sm" {...gate} loading={busy} onClick={() => void unarchive()}>Unarchive</Button>
               ) : (
                 <Link to={`/projects/${used.id}`} className="cc-link cc-focus" onClick={onClose}>Open {used.name}</Link>
               )}

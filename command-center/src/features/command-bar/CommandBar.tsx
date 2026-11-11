@@ -8,7 +8,8 @@ import type { Task } from '../../../shared/model.ts'
 import { STATUS_LABEL } from '../../../shared/status.ts'
 import { CLAUDE_UNREACHABLE, parseCommandText } from '../../data/api.ts'
 import { cache, useProjects, useTasks } from '../../data/cache.ts'
-import { CANNOT_SAVE_REASON, useCanSave } from '../../data/useCanSave.ts'
+import { useCanSave } from '../../data/useCanSave.ts'
+import { useSaveGate } from '../../data/useSaveGate.ts'
 import { Button } from '../../ds/atoms/Button'
 import { ColorDot } from '../../ds/atoms/ColorDot'
 import { Icon } from '../../ds/atoms/Icon'
@@ -38,6 +39,7 @@ type Stage = { kind: 'idle' } | { kind: 'reading' } | { kind: 'answered'; result
  */
 export function CommandBar({ projectId, onClose, onEditInForm }: { projectId?: string; onClose: () => void; onEditInForm: (title: string) => void }) {
   const canSave = useCanSave()
+  const gate = useSaveGate()
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const openTask = useOpenTask()
@@ -132,7 +134,6 @@ export function CommandBar({ projectId, onClose, onEditInForm }: { projectId?: s
   }
 
   const editInForm = () => onEditInForm(text.trim().slice(0, TITLE_MAX))
-  const savingProps = { disabled: !canSave, title: canSave ? undefined : CANNOT_SAVE_REASON }
 
   const renderFooter = () => {
     if (needsPick) {
@@ -149,7 +150,7 @@ export function CommandBar({ projectId, onClose, onEditInForm }: { projectId?: s
     return (
       <>
         <Hint label={preview.primary} />
-        <Button variant="primary" icon={preview.icon} loading={busy} onClick={act} {...savingProps}>
+        <Button variant="primary" icon={preview.icon} loading={busy} onClick={act} {...gate}>
           {preview.primary}
         </Button>
       </>
@@ -219,7 +220,7 @@ export function CommandBar({ projectId, onClose, onEditInForm }: { projectId?: s
       return (
         <div role="status" className="flex flex-wrap items-center gap-3">
           <p className="small m-0 flex-1 text-ink">{result.projectName} is archived.</p>
-          <Button icon="undo" loading={busy} onClick={() => void run(() => unarchive(result.projectId, navigate))} {...savingProps}>
+          <Button icon="undo" loading={busy} onClick={() => void run(() => unarchive(result.projectId, navigate))} {...gate}>
             Unarchive
           </Button>
         </div>

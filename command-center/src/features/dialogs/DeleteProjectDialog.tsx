@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import type { Project } from '../../../shared/model.ts'
 import { useToday } from '../../app/today.ts'
-import { CANNOT_SAVE_REASON, useCanSave } from '../../data/useCanSave.ts'
+import { CANNOT_SAVE_REASON } from '../../data/useCanSave.ts'
+import { useSaveGate } from '../../data/useSaveGate.ts'
 import { Button } from '../../ds/atoms/Button'
 import { Dialog } from '../../ds/organisms/Dialog'
 import { archiveFacts } from '../archive/archiveFacts.ts'
@@ -17,7 +18,7 @@ const WAIT_REASON = 'Waiting for the background runs to stop.'
  */
 export function DeleteProjectDialog({ project, onClose }: { project: Project; onClose: () => void }) {
   const navigate = useNavigate()
-  const canSave = useCanSave()
+  const gate = useSaveGate()
   const tasks = useProjectTasks(project.id)
   const runs = archiveFacts(tasks, new Date(`${useToday()}T00:00:00`)).runs
   const [busy, setBusy] = useState(false)
@@ -50,7 +51,7 @@ export function DeleteProjectDialog({ project, onClose }: { project: Project; on
       footer={
         <>
           <Button variant="ghost" disabledReason={busy ? WAIT_REASON : undefined} onClick={onClose}>Cancel</Button>
-          <Button variant="danger" icon="trash" loading={busy} disabled={!canSave} title={canSave ? undefined : CANNOT_SAVE_REASON} onClick={() => void confirm()}>Delete project</Button>
+          <Button variant="danger" icon="trash" loading={busy} {...gate} onClick={() => void confirm()}>Delete project</Button>
         </>
       }
     />

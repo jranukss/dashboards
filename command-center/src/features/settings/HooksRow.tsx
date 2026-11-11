@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { recheckMachine } from '../../app/useMachineReport.ts'
 import { useFields } from '../../data/cache.ts'
 import { changeHooks } from '../../data/api.ts'
-import { CANNOT_SAVE_REASON, useCanSave } from '../../data/useCanSave.ts'
+import { useSaveGate } from '../../data/useSaveGate.ts'
 import { Button } from '../../ds/atoms/Button'
 import { Dialog } from '../../ds/organisms/Dialog'
 import { hooksView, sinceText } from '../hooks/hooksText.ts'
@@ -28,7 +28,7 @@ async function change(action: 'install' | 'remove'): Promise<boolean> {
 }
 
 function RemoveDialog({ onClose }: { onClose: () => void }) {
-  const canSave = useCanSave()
+  const gate = useSaveGate()
   const [busy, setBusy] = useState(false)
   async function confirm() {
     setBusy(true)
@@ -44,7 +44,7 @@ function RemoveDialog({ onClose }: { onClose: () => void }) {
       footer={
         <>
           <Button variant="ghost" disabledReason={busy ? WAIT_REASON : undefined} onClick={onClose}>Cancel</Button>
-          <Button variant="primary" loading={busy} disabled={!canSave} title={canSave ? undefined : CANNOT_SAVE_REASON} onClick={() => void confirm()}>Remove hooks</Button>
+          <Button variant="primary" loading={busy} {...gate} onClick={() => void confirm()}>Remove hooks</Button>
         </>
       }
     />
@@ -56,11 +56,10 @@ function RemoveDialog({ onClose }: { onClose: () => void }) {
  * hooks or Install hooks. Only linked tasks are ever looked at for "no events", so nothing here says every session is watched.
  */
 export function HooksRow() {
-  const canSave = useCanSave()
   const view = hooksView(useFields().meta?.hooks)
   const [removing, setRemoving] = useState(false)
   const [installing, setInstalling] = useState(false)
-  const reason = canSave ? undefined : CANNOT_SAVE_REASON
+  const gate = useSaveGate()
   async function install() {
     setInstalling(true)
     await change('install')
@@ -94,9 +93,9 @@ export function HooksRow() {
           )}
         </p>
         {view.kind === 'installed' ? (
-          <Button variant="secondary" disabled={!canSave} title={reason} onClick={() => setRemoving(true)}>Remove hooks</Button>
+          <Button variant="secondary" {...gate} onClick={() => setRemoving(true)}>Remove hooks</Button>
         ) : (
-          <Button variant="secondary" loading={installing} disabled={!canSave} title={reason} onClick={() => void install()}>Install hooks</Button>
+          <Button variant="secondary" loading={installing} {...gate} onClick={() => void install()}>Install hooks</Button>
         )}
       </div>
       {view.kind === 'installed' && view.noEventsSince !== undefined && <span className="cc-mono caption break-all text-muted">{view.path}</span>}
