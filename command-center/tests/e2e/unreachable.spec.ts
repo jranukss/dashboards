@@ -1,4 +1,4 @@
-import AxeBuilder from '@axe-core/playwright'
+import { realPageAxe } from './axe.ts'
 import { expect, test } from '@playwright/test'
 import { startFixtureServer } from '../fixture-server.ts'
 
@@ -21,7 +21,7 @@ test('T04.03 the banner shows while the server is down and goes away when it is 
     const expected = loadedAt.getHours() * 60 + loadedAt.getMinutes()
     expect(Math.min(Math.abs(minutes - expected), 1440 - Math.abs(minutes - expected))).toBeLessThanOrEqual(2)
     await expect(banner.getByRole('button')).toHaveCount(0)
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    expect((await realPageAxe(page).analyze()).violations).toEqual([])
 
     again = await startFixtureServer('default', Number(new URL(run.url).port))
     await expect(banner).toHaveCount(0, { timeout: 30_000 })

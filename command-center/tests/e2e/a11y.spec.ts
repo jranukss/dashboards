@@ -1,7 +1,10 @@
-import { copyFileSync, mkdirSync } from 'node:fs'
+import { copyFileSync, mkdirSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import AxeBuilder from '@axe-core/playwright'
+import axe from 'axe-core'
 import { expect, test } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { realPageAxe } from './axe.ts'
 import { readyForAxe } from './ready-for-axe.ts'
 import { startFixtureServer } from '../fixture-server.ts'
 import { appendLines, findTranscript, lastEntry, REPLIES, transcriptWriter } from '../fixtures/claude-lines.mjs'
@@ -21,7 +24,8 @@ for (const route of routes) {
       // The gallery shows each panel in several states, so one landmark name repeats there; a real page has each once (T13.02 checks that).
       // With the API refused, a real page shows the unreachable banner (T04.03), so axe also checks it.
       if (route === '/') await expect(page.getByRole('alert')).toContainText("Can't reach Command Center's server.")
-      const results = await (route === '/__ds' ? new AxeBuilder({ page }).disableRules(['landmark-unique']) : new AxeBuilder({ page })).analyze()
+      // The one place a rule is disabled outside ds-*.spec.ts: /__ds repeats each panel in several states on one page, so landmark-unique cannot hold there.
+      const results = await (route === '/__ds' ? new AxeBuilder({ page }).disableRules(['landmark-unique']) : realPageAxe(page)).analyze()
       expect(results.violations).toEqual([])
     })
   }
@@ -42,7 +46,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await folder.fill('C:/nope')
     await folder.press('Tab')
     await expect(page.getByRole('alert').filter({ hasText: "That folder isn't on this machine" })).toBeVisible()
-    const results = await new AxeBuilder({ page }).analyze()
+    const results = await realPageAxe(page).analyze()
     expect(results.violations).toEqual([])
   })
 }
@@ -57,7 +61,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.getByRole('main').getByRole('button', { name: 'Add task' }).click()
     const dialog = page.getByRole('dialog', { name: 'Add task' })
     await expect(dialog).toBeVisible()
-    const results = await new AxeBuilder({ page }).analyze()
+    const results = await realPageAxe(page).analyze()
     expect(results.violations).toEqual([])
   })
 }
@@ -75,7 +79,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.getByRole('button', { name: 'New project' }).click()
     await expect(page.getByRole('dialog', { name: 'New project' })).toBeVisible()
     await expect(page.getByRole('dialog').getByRole('list', { name: 'Folders Claude has worked in' })).toBeVisible()
-    const results = await new AxeBuilder({ page }).analyze()
+    const results = await realPageAxe(page).analyze()
     expect(results.violations).toEqual([])
   })
 }
@@ -92,7 +96,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await expect(page.getByRole('link', { name: 'Due dates 2 due today or overdue' }).first()).toBeVisible()
     await expect(page.getByRole('link', { name: 'Board 5 open tasks' })).toBeVisible()
     for (const section of ['#ds-navitem', '#ds-tabs']) {
-      const results = await new AxeBuilder({ page }).include(section).analyze()
+      const results = await realPageAxe(page).include(section).analyze()
       expect(results.violations, section).toEqual([])
     }
   })
@@ -115,7 +119,7 @@ test.describe('project board', () => {
       await page.goto(`${run.url}/nope`)
       await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme)
       await expect(page.getByRole('heading', { level: 1, name: 'Page not found' })).toBeVisible()
-      const results = await new AxeBuilder({ page }).analyze()
+      const results = await realPageAxe(page).analyze()
       expect(results.violations).toEqual([])
     })
   }
@@ -133,7 +137,7 @@ test.describe('project board', () => {
         await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme)
         const card = page.getByRole('region', { name: 'CLAUDE.md' })
         await expect(ready === 'textbox' ? card.getByRole('textbox') : ready === 'heading' ? card.getByRole('heading', { name: 'This folder has no CLAUDE.md yet' }) : card.getByRole('alert')).toBeVisible()
-        const results = await new AxeBuilder({ page }).analyze()
+        const results = await realPageAxe(page).analyze()
         expect(results.violations).toEqual([])
       })
     }
@@ -147,7 +151,7 @@ test.describe('project board', () => {
       await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme)
       await page.getByRole('textbox', { name: 'CLAUDE.md' }).fill('# Edited, not saved')
       await expect(page.getByRole('button', { name: 'Delete project' })).toHaveAttribute('aria-disabled', 'true')
-      const results = await new AxeBuilder({ page }).analyze()
+      const results = await realPageAxe(page).analyze()
       expect(results.violations).toEqual([])
     })
   }
@@ -163,7 +167,7 @@ test.describe('project board', () => {
       await page.getByRole('textbox', { name: /New folder/ }).fill('C:/nope')
       await page.getByRole('button', { name: 'Use this folder' }).click()
       await expect(page.getByRole('alert').filter({ hasText: "That folder isn't on this machine" })).toBeVisible()
-      const results = await new AxeBuilder({ page }).analyze()
+      const results = await realPageAxe(page).analyze()
       expect(results.violations).toEqual([])
     })
   }
@@ -177,7 +181,7 @@ test.describe('project board', () => {
         await expect(page.getByRole('navigation', { name: 'Project sections' }).getByRole('link', { name: /^Board/ })).toBeVisible()
         // A missing folder has no CLAUDE.md tag (BUG-040); its banner shows instead.
         await expect(route === '/projects/p-acme' ? page.getByRole('alert').filter({ hasText: "folder isn't on this machine" }) : page.getByRole('link', { name: /CLAUDE\.md/ })).toBeVisible()
-        const results = await new AxeBuilder({ page }).analyze()
+        const results = await realPageAxe(page).analyze()
         expect(results.violations).toEqual([])
       })
     }
@@ -194,7 +198,7 @@ test.describe('project board', () => {
         await expect(page.getByRole('region', { name: /^Overdue/ }).getByRole('button', { name: /Renew the staging certificate/ })).toBeVisible()
         await page.getByRole('button', { name: /^No due date/ }).click()
         await expect(page.getByRole('button', { name: /^No date .*Give Kevin feedback/ })).toBeVisible()
-        const results = await new AxeBuilder({ page }).analyze()
+        const results = await realPageAxe(page).analyze()
         expect(results.violations).toEqual([])
       })
     }
@@ -210,7 +214,7 @@ test.describe('project board', () => {
         await expect(page.getByRole('button', { name: 'Unarchive project' })).toBeVisible()
         await expect(route.endsWith('context') ? page.getByRole('heading', { name: 'Folder' }) : page.getByRole('region', { name: /^Pending/ })).toBeVisible()
         await expect(page.getByText('Reading CLAUDE.md…')).toHaveCount(0)
-        const results = await new AxeBuilder({ page }).analyze()
+        const results = await realPageAxe(page).analyze()
         expect(results.violations).toEqual([])
       })
     }
@@ -222,7 +226,7 @@ test.describe('project board', () => {
       await page.goto(`${run.url}/projects/p-playground`)
       await page.getByRole('button', { name: 'Archive project' }).click()
       await expect(page.getByRole('dialog', { name: 'Archive Playground?' })).toBeVisible()
-      const results = await new AxeBuilder({ page }).analyze()
+      const results = await realPageAxe(page).analyze()
       expect(results.violations).toEqual([])
       await page.keyboard.press('Escape')
     })
@@ -234,7 +238,7 @@ test.describe('project board', () => {
       await page.goto(`${run.url}/projects/p-playground/context`)
       await page.getByRole('button', { name: 'Delete project' }).click()
       await expect(page.getByRole('alertdialog', { name: 'Delete Playground?' })).toBeVisible()
-      const results = await new AxeBuilder({ page }).analyze()
+      const results = await realPageAxe(page).analyze()
       expect(results.violations).toEqual([])
       await page.keyboard.press('Escape')
     })
@@ -249,7 +253,7 @@ test.describe('project board', () => {
       await page.getByRole('button', { name: 'Move Fix login copy' }).click()
       await expect(page.getByRole('menu')).toBeVisible()
       await page.screenshot({ path: `test-results/shots/T06.03-move-menu-${colorScheme}.png` })
-      const results = await new AxeBuilder({ page }).analyze()
+      const results = await realPageAxe(page).analyze()
       expect(results.violations).toEqual([])
     })
   }
@@ -269,7 +273,7 @@ test.describe('project board', () => {
         await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme)
         await expect(page.getByRole('dialog', { name })).toBeVisible()
         await expect(page.getByRole('heading', { name, level: 2 })).toBeFocused()
-        const results = await new AxeBuilder({ page }).analyze()
+        const results = await realPageAxe(page).analyze()
         expect(results.violations).toEqual([])
       })
     }
@@ -288,7 +292,7 @@ test.describe('project board', () => {
         await expect(page.getByRole('dialog', { name })).toBeVisible()
         await expect(page.getByRole('region', { name: 'Claude is asking' })).toBeVisible()
         await page.screenshot({ path: `test-results/shots/T07.06-drawer-${shot}-${colorScheme}.png` })
-        const results = await new AxeBuilder({ page }).analyze()
+        const results = await realPageAxe(page).analyze()
         expect(results.violations).toEqual([])
       })
     }
@@ -309,7 +313,7 @@ test.describe('project board', () => {
         await expect(page.getByRole('log')).toContainText(shot === 'main' ? 'Edited calendar.ts' : 'Done. I updated the checklist')
         await expect(page.getByRole('region', { name: 'Session' })).toBeVisible()
         await page.screenshot({ path: `test-results/shots/T07.07-drawer-${shot}-${colorScheme}.png` })
-        const results = await new AxeBuilder({ page }).analyze()
+        const results = await realPageAxe(page).analyze()
         expect(results.violations).toEqual([])
       })
     }
@@ -329,7 +333,7 @@ test.describe('project board', () => {
         else await dialog.getByRole('textbox', { name: 'Prompt' }).fill('x'.repeat(14_001))
         await expect(dialog.getByText(mode === 'background' ? /^Accept edits:/ : /^Cut to fit Claude desktop/)).toBeVisible()
         await page.screenshot({ path: `test-results/shots/T07.05-more-options-${mode}-${colorScheme}.png` })
-        const results = await new AxeBuilder({ page }).analyze()
+        const results = await realPageAxe(page).analyze()
         expect(results.violations).toEqual([])
       })
     }
@@ -345,7 +349,7 @@ test.describe('project board', () => {
       await page.getByRole('button', { name: / · 2 notes$/ }).click()
       await expect(page.getByRole('region', { name: /^Initech, \w{3}, \w{3} \d+ – \w{3}, \w{3} \d+$/ })).toBeVisible()
       await expect(page.getByRole('region', { name: 'Initech', exact: true })).toBeVisible()
-      const results = await new AxeBuilder({ page }).analyze()
+      const results = await realPageAxe(page).analyze()
       expect(results.violations).toEqual([])
     })
   }
@@ -364,7 +368,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await project.focus()
       await page.keyboard.press('ArrowDown')
       await expect(page.getByRole('dialog').getByRole('listbox')).toBeVisible()
-      const results = await new AxeBuilder({ page }).analyze()
+      const results = await realPageAxe(page).analyze()
       expect(results.violations).toEqual([])
     } finally {
       await big.stop().catch(() => {})
@@ -387,7 +391,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       const toast = page.getByRole('alert').filter({ hasText: 'Claude needs answers in 3 tasks' })
       await expect(toast).toBeVisible({ timeout: 15_000 })
       await expect(toast.getByRole('button', { name: 'Respond' })).toBeVisible()
-      const results = await new AxeBuilder({ page }).analyze()
+      const results = await realPageAxe(page).analyze()
       expect(results.violations).toEqual([])
     } finally {
       await run.stop().catch(() => {})
@@ -404,10 +408,10 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await readyForAxe(page, colorScheme, () => page.goto(`${run.url}/`))
       await expect(page.getByRole('region', { name: 'Claude is working on' }).getByRole('link')).toHaveCount(1, { timeout: 30_000 })
       await expect(page.getByRole('region', { name: 'Waiting for you' }).getByRole('listitem')).toHaveCount(2)
-      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+      expect((await realPageAxe(page).analyze()).violations).toEqual([])
       await page.getByRole('button', { name: 'Show all' }).click()
       await expect(page.getByRole('button', { name: 'Show less' })).toBeVisible()
-      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+      expect((await realPageAxe(page).analyze()).violations).toEqual([])
     } finally {
       await run.stop().catch(() => {})
     }
@@ -449,7 +453,7 @@ test.describe('command bar', () => {
             await page.keyboard.press('Enter')
           }
           await expect(bar).toContainText(shown)
-          const results = await new AxeBuilder({ page }).analyze()
+          const results = await realPageAxe(page).analyze()
           expect(results.violations).toEqual([])
         })
       }
@@ -465,15 +469,15 @@ for (const colorScheme of ['light', 'dark'] as const) {
     try {
       await readyForAxe(page, colorScheme, () => page.goto(`${run.url}/`))
       await expect(page.getByRole('status').filter({ hasText: 'Command Center added its hooks to Claude Code.' })).toBeVisible()
-      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+      expect((await realPageAxe(page).analyze()).violations).toEqual([])
       await page.goto(`${run.url}/settings#claude`)
       await expect(page.getByTestId('hooks-state')).toContainText('Installed in')
-      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+      expect((await realPageAxe(page).analyze()).violations).toEqual([])
       await page.getByRole('button', { name: 'Remove hooks' }).click()
       await expect(page.getByRole('dialog', { name: "Remove Command Center's hooks?" })).toBeVisible()
       // The dialog fades in even with reduced motion; axe reads its colours once that is done.
       await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)))
-      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+      expect((await realPageAxe(page).analyze()).violations).toEqual([])
     } finally {
       await run.stop().catch(() => {})
     }
@@ -490,9 +494,213 @@ for (const colorScheme of ['light', 'dark'] as const) {
       copyFileSync(path.resolve(import.meta.dirname, '../fixtures/claude-calls.jsonl'), path.join(logs, 'claude-calls.jsonl'))
       await readyForAxe(page, colorScheme, () => page.goto(`${run.url}/settings`))
       await expect(page.getByText(/^Last 7 days:/)).toBeVisible()
-      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+      expect((await realPageAxe(page).analyze()).violations).toEqual([])
     } finally {
       await run.stop().catch(() => {})
     }
   })
 }
+
+// T13.02: the sweep. Every real route and overlay state on one fixture server, at 360 px, by keyboard and with reduced motion.
+test.describe('T13.02 sweep', () => {
+  let run: Awaited<ReturnType<typeof startFixtureServer>>
+  test.beforeAll(async () => {
+    test.setTimeout(120_000)
+    run = await startFixtureServer('default')
+  })
+  test.afterAll(async () => {
+    await run.stop()
+  })
+
+  const routes = ['/', '/projects/p-playground', '/projects/p-playground/context', '/projects/p-oldsite', '/projects/p-oldsite/context', '/general', '/due', '/notebooks/weekly-sync', '/settings', '/nope', '/projects/p-playground?task=t-login-copy']
+
+  // AC 1 and AC 3: no page scrolls sideways at 360 px (only a board's lanes do, and they are not the document), and axe holds there too.
+  for (const colorScheme of ['light', 'dark'] as const) {
+    for (const route of routes) {
+      test(`T13.02 ${route} at 360 px in ${colorScheme} has no sideways scroll and no axe violations`, async ({ page }) => {
+        await page.setViewportSize({ width: 360, height: 800 })
+        await readyForAxe(page, colorScheme, () => page.goto(`${run.url}${route}`))
+        await page.getByRole('main').or(page.getByRole('dialog')).first().waitFor()
+        const sizes = await page.evaluate(() => ({ page: [document.documentElement.scrollWidth, document.documentElement.clientWidth], body: [document.body.scrollWidth, document.body.clientWidth] }))
+        expect(sizes.page[0]).toBeLessThanOrEqual(sizes.page[1]!)
+        expect(sizes.body[0]).toBeLessThanOrEqual(sizes.body[1]!)
+        expect((await realPageAxe(page).analyze()).violations).toEqual([])
+      })
+    }
+  }
+
+  // The sidebar overlay at 360 px, in both themes.
+  for (const colorScheme of ['light', 'dark'] as const) {
+    test(`T13.02 the sidebar overlay at 360 px in ${colorScheme} has no sideways scroll and no axe violations`, async ({ page }) => {
+      await page.setViewportSize({ width: 360, height: 800 })
+      await readyForAxe(page, colorScheme, () => page.goto(`${run.url}/`))
+      await page.getByRole('button', { name: 'Menu' }).click()
+      await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /^Playground/ })).toBeVisible()
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
+      expect((await realPageAxe(page).analyze()).violations).toEqual([])
+    })
+  }
+
+  // The Discard dialog from a dirty CLAUDE.md editor (T05.05); no other overlay state was missing from the per-ticket axe tests.
+  for (const colorScheme of ['light', 'dark'] as const) {
+    test(`T13.02 a11y the Discard changes dialog in ${colorScheme} has no axe violations`, async ({ page }) => {
+      await readyForAxe(page, colorScheme, () => page.goto(`${run.url}/projects/p-dashboards/context`))
+      await page.getByRole('textbox', { name: 'CLAUDE.md' }).fill('# Edited, not saved')
+      await page.getByRole('navigation', { name: 'Project sections' }).getByRole('link', { name: /^Board/ }).click()
+      await expect(page.getByRole('alertdialog', { name: 'Discard changes to CLAUDE.md?' })).toBeVisible()
+      await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)))
+      expect((await realPageAxe(page).analyze()).violations).toEqual([])
+    })
+  }
+
+  // AC 4: under reduced motion no LiveDot pulses, no skeleton shimmers and the drawer does not slide; without it they do (so the check can fail).
+  const animationOf = (page: Page, selector: string) =>
+    page.locator(selector).first().evaluate((el) => ({ name: getComputedStyle(el).animationName, running: el.getAnimations().length }))
+
+  for (const reduced of [true, false]) {
+    test(`T13.02 ${reduced ? 'reduced motion: no LiveDot, skeleton or drawer animates' : 'control: LiveDot, skeleton and drawer animate without it'}`, async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: reduced ? 'reduce' : 'no-preference' })
+      await page.route('**/api/**', (r) => r.abort())
+      await page.goto('/__ds')
+      await page.getByTestId('ds-livedot-pulse').scrollIntoViewIfNeeded()
+      const pulse = await animationOf(page, '[data-testid="ds-livedot-pulse"] .cc-live')
+      expect(pulse.name === 'none').toBe(reduced)
+      expect(pulse.running === 0).toBe(reduced)
+
+      // A skeleton on Home while /api/state is on its way (held until the check is done), then a drawer on a board.
+      let release = () => {}
+      const held = new Promise<void>((resolve) => (release = resolve))
+      await page.unroute('**/api/**')
+      await page.route('**/api/state', async (route) => {
+        await held
+        await route.continue()
+      })
+      await page.goto(`${run.url}/`)
+      const skeleton = await animationOf(page, '.cc-skel__bar')
+      expect(skeleton.name === 'none').toBe(reduced)
+      expect(skeleton.running === 0).toBe(reduced)
+      release()
+      await expect(page.locator('.cc-stat__value')).toHaveCount(5)
+      await page.unroute('**/api/state')
+
+      await page.goto(`${run.url}/projects/p-playground?task=t-login-copy`)
+      await expect(page.getByRole('dialog', { name: 'Fix login copy' })).toBeVisible()
+      expect((await animationOf(page, '.cc-drawer')).name === 'none').toBe(reduced)
+    })
+  }
+
+  // AC 2: Tab follows each handoff screen's keyboard path. `path` lists the stops in order; other stops may sit between them (a banner, a disclosure).
+  const stopOf = (page: Page) =>
+    page.evaluate(() => {
+      const el = document.activeElement as HTMLElement | null
+      if (!el || el === document.body) return 'BODY'
+      const label = el.getAttribute('aria-label') || el.innerText?.trim().replace(/\s+/g, ' ') || el.getAttribute('title') || ''
+      return `${el.getAttribute('role') ?? el.tagName.toLowerCase()}:${label}`
+    })
+
+  /** Tabs until every pattern of `path` has matched in order, or fails with the stops seen. */
+  const tabThrough = async (page: Page, path: RegExp[]) => {
+    const seen: string[] = []
+    let next = 0
+    for (let step = 0; step < 90 && next < path.length; step++) {
+      await page.keyboard.press('Tab')
+      const stop = await stopOf(page)
+      seen.push(stop)
+      if (path[next]!.test(stop)) next++
+    }
+    expect(next, `Tab reached ${next} of ${path.length} stops, the next being ${path[next]}. Stops seen:\n${seen.join('\n')}`).toBe(path.length)
+  }
+
+  const keyboardPaths: Array<{ screen: string; route: string; prepare?: (page: Page) => Promise<void>; path: RegExp[] }> = [
+    { screen: 'Home', route: '/', path: [/^a:Skip to content/, /^button:Add task/, /^button:Tell Claude what to do/, /^button:Respond to /, /^button:Refresh calendar/, /^a:Join /, /^a:Wire calendar refresh/, /^a:Dashboards /] },
+    { screen: 'Project board', route: '/projects/p-playground', path: [/^a:Home/, /^button:Add task/, /^button:Archive project/, /^a:Create CLAUDE\.md/, /^a:Board /, /^a:Context/, /^button:Write onboarding checklist/, /^button:Move Write onboarding checklist/, /^button:Start in Claude: Write onboarding checklist/, /^button:Fix login copy/, /^button:Add task to Playground/, /^button:Show older/] },
+    { screen: 'Project context with a file', route: '/projects/p-dashboards/context', prepare: (page) => page.getByRole('textbox', { name: 'CLAUDE.md' }).fill('# Edited'), path: [/^a:Home/, /^a:Board /, /^a:Context/, /^textarea:/, /^button:Save/, /^button:Discard/, /^button:Open folder/, /^button:Copy path/, /^button:Change folder/, /^input:/, /^radio:/, /^radio:/, /^button:Archive project/, /^button:Delete project/] },
+    { screen: 'Archived project', route: '/projects/p-oldsite', path: [/^a:Old Site/, /^button:Unarchive project/, /^a:Board /, /^a:Context/, /^button:Redirect the old contact page/] },
+    { screen: 'General tasks', route: '/general', path: [/^button:Add task/, /^button:Give Kevin feedback/, /^button:Move Give Kevin feedback/, /^button:Add task to General tasks/, /^button:Help Steven/, /^button:Open conversation: Help Steven/] },
+    { screen: 'Due dates', route: '/due', path: [/^select:/, /^button:Add task/, /^button:9 Nov/, /^button:10 Nov/, /^button:No due date/] },
+    { screen: 'Weekly sync notes', route: '/notebooks/weekly-sync', path: [/^button:Copy this week/, /^button:Notebook settings and clients/, /^button:Edit note: /, /^button:Previous weeks/, /^textarea:/] },
+    { screen: 'Settings', route: '/settings', path: [/^button:Check again/, /^radio:Claude desktop app/, /^select:Windows Terminal/, /^button:Remove hooks/, /^select:Opus/, /^radio:System/] },
+  ]
+
+  for (const { screen, route, prepare, path } of keyboardPaths) {
+    test(`T13.02 keyboard path: ${screen} follows its handoff screen`, async ({ page }) => {
+      await page.goto(`${run.url}${route}`)
+      await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /^Playground/ }).waitFor()
+      await page.waitForLoadState('networkidle')
+      await prepare?.(page)
+      await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+      await tabThrough(page, path)
+    })
+  }
+
+  test('T13.02 keyboard path: the task drawer follows its handoff screen and Escape returns focus to the card', async ({ page }) => {
+    await page.goto(`${run.url}/projects/p-playground`)
+    const card = page.getByRole('button', { name: /^Fix login copy, Pending/ })
+    await card.click()
+    const drawer = page.getByRole('dialog', { name: 'Fix login copy' })
+    await expect(page.getByRole('heading', { name: 'Fix login copy', level: 2 })).toBeFocused()
+    await tabThrough(page, [/^button:Edit title/, /^button:Close/, /^textarea:/, /^select:/, /^button:Start in Claude/, /^button:More options/, /^button:Delete task/])
+    await page.keyboard.press('Escape')
+    await expect(drawer).toBeHidden()
+    await expect(card).toBeFocused()
+  })
+})
+
+// AC 6: one shared builder for every real page, no rule excluded, and the /__ds blocks the only place landmark-unique is disabled.
+test.describe('T13.02 the axe run on real pages switches no rule off', () => {
+  const testsDir = path.resolve(import.meta.dirname, '..')
+  const sources = (dir: string): string[] =>
+    readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? sources(path.join(dir, e.name)) : e.name.endsWith('.ts') || e.name.endsWith('.mjs') ? [path.join(dir, e.name)] : []))
+  const linesOf = (file: string) => readFileSync(file, 'utf8').split('\n').map((text, i) => ({ text, at: `${path.relative(testsDir, file).replaceAll('\\', '/')}:${i + 1}` }))
+  const switches = /\.disableRules\(|\.exclude\(|\.withRules\(|\.withTags\(|enabled:\s*false/
+
+  test('T13.02 no spec outside the /__ds blocks disables, excludes or selects axe rules (AC 6)', () => {
+    const found = sources(testsDir).flatMap(linesOf).filter((l) => switches.test(l.text))
+    const outside = found.filter((l) => !/^e2e\/ds-[\w-]+\.spec\.ts:/.test(l.at) && !l.text.includes("'/__ds'"))
+    expect(outside, 'Only ds-*.spec.ts and the /__ds line of a11y.spec.ts may switch a rule off').toEqual([])
+    expect(found.filter((l) => /disableRules/.test(l.text) && !/landmark-unique/.test(l.text))).toEqual([])
+    expect(readFileSync(path.join(import.meta.dirname, 'axe.ts'), 'utf8')).not.toMatch(/disableRules|exclude|withRules|withTags|enabled:\s*false/)
+  })
+
+  test('T13.02 the shared builder runs every non-deprecated, non-experimental wcag2a, wcag2aa and wcag22aa rule (AC 6)', async ({ page }) => {
+    await page.route('**/api/**', (r) => r.abort())
+    await page.goto('/settings')
+    const results = await realPageAxe(page).analyze()
+    const ran = new Set([...results.passes, ...results.violations, ...results.incomplete, ...results.inapplicable].map((r) => r.id))
+    const expected = axe.getRules(['wcag2a', 'wcag2aa', 'wcag22aa']).filter((r) => !r.tags.includes('deprecated') && !r.tags.includes('experimental'))
+    expect(expected.length).toBeGreaterThan(50)
+    expect(expected.filter((r) => !ran.has(r.ruleId)).map((r) => r.ruleId)).toEqual([])
+    expect(ran.has('target-size')).toBe(true)
+  })
+})
+
+// T13.02 exploration: a route change that is not a sidebar link or a tab (Back, Forward, a toast's View) must not leave focus on the body.
+test('T13.02 focus lands on main, never the body, after a toast View, Back and Forward', async ({ page }) => {
+  test.setTimeout(90_000)
+  const run = await startFixtureServer('default')
+  try {
+    await page.goto(`${run.url}/`)
+    await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /^Playground/ }).waitFor()
+    await page.keyboard.press('Control+k')
+    const task = JSON.stringify({ action: 'add_task', title: 'Sweep task', projectId: 'p-playground' })
+    await page.getByLabel('Tell Claude what to do').fill(`add a task #reply:${task}`)
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('dialog', { name: 'Command bar' })).toContainText('Claude understood')
+    await page.keyboard.press('Enter')
+    const view = page.getByRole('button', { name: 'View' })
+    await expect(view).toBeVisible()
+    for (let step = 0; step < 60 && !(await view.evaluate((el) => el === document.activeElement)); step++) await page.keyboard.press('Tab')
+    await expect(view).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(page).toHaveURL(/\/projects\/p-playground$/)
+    await expect(page.locator('main#cc-main')).toBeFocused()
+    await page.goBack()
+    await expect(page).toHaveURL(`${run.url}/`)
+    await expect(page.locator('main#cc-main')).toBeFocused()
+    await page.goForward()
+    await expect(page).toHaveURL(/\/projects\/p-playground$/)
+    await expect(page.locator('main#cc-main')).toBeFocused()
+  } finally {
+    await run.stop().catch(() => {})
+  }
+})

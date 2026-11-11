@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process'
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import AxeBuilder from '@axe-core/playwright'
+import { realPageAxe } from './axe.ts'
 import { expect, test } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
 import type { Task } from '../../shared/model.ts'
@@ -359,7 +359,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await dragTo(page, card(lane(page, /^Pending/), 'Fix login copy'), card(lane(page, /^In review/), 'Tidy the README'), 'top', false)
     await expect(page.locator('.cc-task--dragging')).toHaveCount(1)
     await page.screenshot({ path: `test-results/shots/T06.02-lifted-${colorScheme}.png` })
-    const results = await new AxeBuilder({ page }).analyze()
+    const results = await realPageAxe(page).analyze()
     expect(results.violations).toEqual([])
     await page.mouse.up()
   })

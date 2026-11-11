@@ -1,4 +1,4 @@
-import AxeBuilder from '@axe-core/playwright'
+import { realPageAxe } from './axe.ts'
 import { expect, test } from '@playwright/test'
 import { startFixtureServer } from '../fixture-server.ts'
 
@@ -124,7 +124,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await expect(nav.getByRole('link', { name: /^Claude CLI/ })).toBeVisible()
     await nav.getByRole('button', { name: /Archived projects/ }).click()
     await expect(nav.getByRole('link', { name: 'Old Site' })).toBeVisible()
-    const results = await new AxeBuilder({ page }).analyze()
+    const results = await realPageAxe(page).analyze()
     expect(results.violations).toEqual([])
   })
 }

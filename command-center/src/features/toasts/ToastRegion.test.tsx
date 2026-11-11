@@ -100,6 +100,28 @@ describe('T04.02 ToastRegion', () => {
     expect(run).toHaveBeenCalledOnce()
   })
 
+  it('T13.02 AC 5: a toast with any action sets no timer and stays until closed or used, hovered or not (WCAG 2.2.1)', async () => {
+    render(<ToastRegion />)
+    act(() => toast({ tone: 'success', text: 'Task added', action: { label: 'View', run: vi.fn() } }))
+    expect(vi.getTimerCount()).toBe(0)
+    const shown = screen.getByRole('status')
+    fireEvent.mouseEnter(shown.parentElement!)
+    fireEvent.mouseLeave(shown.parentElement!)
+    await tick(60 * 60_000)
+    expect(screen.getByRole('status')).toHaveTextContent('Task added')
+    expect(vi.getTimerCount()).toBe(0)
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    expect(screen.queryByRole('status')).toBeNull()
+  })
+
+  it('T13.02 AC 5 (negative): the same toast without an action does set the 5 s timer', async () => {
+    render(<ToastRegion />)
+    act(() => toast({ tone: 'success', text: 'Copied path' }))
+    expect(vi.getTimerCount()).toBe(1)
+    await tick(5_000)
+    expect(screen.queryByRole('status')).toBeNull()
+  })
+
   it('AC 3: Ctrl+Z inside a TextArea is left to the browser and the Undo toast stays', () => {
     const run = vi.fn()
     render(

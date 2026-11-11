@@ -1,4 +1,4 @@
-import AxeBuilder from '@axe-core/playwright'
+import { realPageAxe } from './axe.ts'
 import { expect, test } from '@playwright/test'
 import { statusCounts } from '../../shared/counts.ts'
 import { STATUSES, STATUS_LABEL } from '../../shared/status.ts'
@@ -138,7 +138,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
   test(`T09.01 a11y / with data in ${colorScheme} has no axe violations`, async ({ page }) => {
     await readyForAxe(page, colorScheme, () => page.goto(`${full.url}/`))
     await expect(page.getByRole('main').getByRole('link', { name: /^Playground/ })).toBeVisible()
-    const results = await new AxeBuilder({ page }).analyze()
+    const results = await realPageAxe(page).analyze()
     expect(results.violations).toEqual([])
   })
 }

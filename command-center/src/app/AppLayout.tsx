@@ -12,6 +12,7 @@ import { ToastRegion } from '../features/toasts/ToastRegion.tsx'
 import { ConnectionBanner } from './ConnectionBanner.tsx'
 import { Providers } from './providers.tsx'
 import { useInAppLinks } from './inAppLinks.ts'
+import { useRouteFocus } from './useRouteFocus.ts'
 import { SidebarContainer } from './SidebarContainer.tsx'
 
 /** The frame of every app page: providers, the shell with the live sidebar, the page in `main`, and the toast region. */
@@ -23,6 +24,7 @@ export function AppLayout() {
     document.getElementById('cc-main')?.focus()
   }
   const onPageClick = useInAppLinks()
+  useRouteFocus()
   useRepliedToasts()
   useSessionEvents()
   const drawerOpen = useSearchParams()[0].has(TASK_PARAM)

@@ -1,4 +1,4 @@
-import AxeBuilder from '@axe-core/playwright'
+import { realPageAxe } from './axe.ts'
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 import { startFixtureServer } from '../fixture-server.ts'
@@ -190,7 +190,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await readyForAxe(page, colorScheme, () => open(page))
     await notesOf(page, 'Globex').first().getByRole('button', { name: /^Edit note/ }).click()
     await page.screenshot({ path: `test-results/shots/T10.04-note-editor-${colorScheme}.png` })
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    expect((await realPageAxe(page).analyze()).violations).toEqual([])
     await page.keyboard.press('Escape')
 
     for (const [item, dialogName] of [['Clients', 'Clients'], ['Assistant instructions', 'Assistant instructions']] as const) {
@@ -199,7 +199,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       const dialog = page.getByRole('dialog', { name: dialogName })
       await expect(dialog).toBeVisible()
       await page.screenshot({ animations: 'disabled', path: `test-results/shots/T10.04-${item === 'Clients' ? 'clients' : 'instructions'}-${colorScheme}.png` })
-      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+      expect((await realPageAxe(page).analyze()).violations).toEqual([])
       await page.keyboard.press('Escape')
       await expect(dialog).toHaveCount(0)
     }

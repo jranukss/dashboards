@@ -1,4 +1,4 @@
-import AxeBuilder from '@axe-core/playwright'
+import { realPageAxe } from './axe.ts'
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 import { startFixtureServer } from '../fixture-server.ts'
@@ -116,7 +116,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await composer(page).fill('Globex called #scenario:error')
     await composer(page).press('Enter')
     await expect(page.getByText(/Not sent/)).toBeVisible()
-    const results = await new AxeBuilder({ page }).analyze()
+    const results = await realPageAxe(page).analyze()
     expect(results.violations).toEqual([])
   })
 }
