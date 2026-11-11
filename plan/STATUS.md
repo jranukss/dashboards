@@ -9,7 +9,7 @@ Rebuilt 2026-11-09 from the ticket files (the tables had stale rows, for example
 ## Next up (dependencies all done)
 **Up to three agents at a time** (Juan, 2026-11-09; was one): one ticket moves through the pipeline at once, in this order. `parallel: true` no longer means "start alongside"; it only says the ticket shares no files.
 
-Agent-ready now: none (T13.02 in progress).
+Agent-ready now: none (T13.02 in code review).
 
 Then, in order: T13.02 → T13.05 (with Juan, last).
 
