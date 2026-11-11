@@ -42,8 +42,9 @@ test('T07.04 saving controls are disabled with the reason while the server is un
   )
   for (const name of ['Start in Claude', 'Try again']) {
     const button = screen.getByRole('button', { name })
-    expect(button).toBeDisabled()
+    expect(button).toHaveAttribute('aria-disabled', 'true')
     expect(button).toHaveAttribute('title', CANNOT_SAVE_REASON)
+    expect(button).toHaveAccessibleDescription(CANNOT_SAVE_REASON)
     fireEvent.click(button)
   }
   expect(api.startInClaude).not.toHaveBeenCalled()
@@ -141,8 +142,10 @@ test('T07.07 saving controls are disabled with the reason while the server is un
   const { rerender } = render(<LiveBanner task={working('background')} readOnly={false} />)
   for (const name of ['Stop', 'Open a copy in Claude']) {
     const button = screen.getByRole('button', { name })
-    expect(button).toBeDisabled()
+    expect(button).toHaveAttribute('aria-disabled', 'true')
     expect(button).toHaveAttribute('title', CANNOT_SAVE_REASON)
+    // Open a copy in Claude keeps its caption in the description too.
+    expect(button).toHaveAccessibleDescription(expect.stringContaining(CANNOT_SAVE_REASON))
     fireEvent.click(button)
   }
   expect(api.stopRun).not.toHaveBeenCalled()

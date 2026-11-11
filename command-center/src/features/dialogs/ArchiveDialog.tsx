@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import type { Project } from '../../../shared/model.ts'
 import { useToday } from '../../app/today.ts'
-import { CANNOT_SAVE_REASON, useCanSave } from '../../data/useCanSave.ts'
+import { CANNOT_SAVE_REASON } from '../../data/useCanSave.ts'
+import { useSaveGate } from '../../data/useSaveGate.ts'
 import { Button } from '../../ds/atoms/Button'
 import { Dialog } from '../../ds/organisms/Dialog'
 import { archiveFacts, archiveLines } from '../archive/archiveFacts.ts'
@@ -17,7 +18,7 @@ const WAIT_REASON = 'Waiting for the background runs to stop.'
  */
 export function ArchiveDialog({ project, onClose }: { project: Project; onClose: () => void }) {
   const navigate = useNavigate()
-  const canSave = useCanSave()
+  const gate = useSaveGate()
   const today = new Date(`${useToday()}T00:00:00`)
   const lines = archiveLines(archiveFacts(useProjectTasks(project.id), today))
   const [busy, setBusy] = useState(false)
@@ -44,7 +45,7 @@ export function ArchiveDialog({ project, onClose }: { project: Project; onClose:
       footer={
         <>
           <Button variant="ghost" disabledReason={busy ? WAIT_REASON : undefined} onClick={onClose}>Cancel</Button>
-          <Button variant="primary" icon="archive" loading={busy} disabled={!canSave} title={canSave ? undefined : CANNOT_SAVE_REASON} onClick={() => void confirm()}>Archive project</Button>
+          <Button variant="primary" icon="archive" loading={busy} {...gate} onClick={() => void confirm()}>Archive project</Button>
         </>
       }
     >

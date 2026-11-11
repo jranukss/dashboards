@@ -317,7 +317,7 @@ describe('T04.02 focus after a toast leaves (QA04.02-01)', () => {
     expect(document.body).toHaveFocus()
   })
 
-  it('focus on Undo goes back to the opener when Undo becomes disabled, not to the page', async () => {
+  it('focus stays on Undo when it becomes unavailable, which keeps its place and describes why', async () => {
     const u = user()
     const { rerender } = render(<><button>Opener</button><ToastRegion /></>)
     screen.getByRole('button', { name: 'Opener' }).focus()
@@ -327,7 +327,8 @@ describe('T04.02 focus after a toast leaves (QA04.02-01)', () => {
     canSave = false
     rerender(<><button>Opener</button><ToastRegion /></>)
     await act(async () => {})
-    expect(screen.getByRole('button', { name: 'Opener' })).toHaveFocus()
+    expect(screen.getByRole('button', { name: 'Undo' })).toHaveFocus()
+    expect(screen.getByRole('button', { name: 'Undo' })).toHaveAccessibleDescription(CANNOT_SAVE_REASON)
   })
 
   it('an action that focuses another element keeps that focus', async () => {
@@ -370,8 +371,9 @@ describe('T04.05 saving actions wait for the server', () => {
     const { rerender } = render(<ToastRegion />)
     undoToast(run)
     const undo = screen.getByRole('button', { name: 'Undo' })
-    expect(undo).toBeDisabled()
+    expect(undo).toHaveAttribute('aria-disabled', 'true')
     expect(undo).toHaveAttribute('title', CANNOT_SAVE_REASON)
+    expect(undo).toHaveAccessibleDescription(CANNOT_SAVE_REASON)
     canSave = true
     rerender(<ToastRegion drawerOpen />)
     expect(screen.getByRole('button', { name: 'Undo' })).toBeEnabled()

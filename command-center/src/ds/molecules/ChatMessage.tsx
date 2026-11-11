@@ -92,7 +92,7 @@ export function ChatMessage({ from = 'assistant', time, children, filed, undo, u
         </div>
       ) : null}
       {filed && !undone && undo !== false ? (
-        <Button size="sm" variant="ghost" icon="undo" className="cc-msg__undo" onClick={onUndo} disabled={undoDisabled} title={undoDisabled ? undoTitle : undefined} aria-label={`Undo: ${filed.text}`}>
+        <Button size="sm" variant="ghost" icon="undo" className="cc-msg__undo" onClick={onUndo} disabled={undoDisabled && !undoTitle} disabledReason={undoDisabled ? undoTitle : undefined} aria-label={`Undo: ${filed.text}`}>
           Undo
         </Button>
       ) : null}

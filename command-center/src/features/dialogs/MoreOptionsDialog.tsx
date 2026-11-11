@@ -1,7 +1,8 @@
 import { useId, useState } from 'react'
 import type { Project, Task } from '../../../shared/model.ts'
 import { PROMPT_LIMIT, taskPrompt } from '../../../shared/prompt.ts'
-import { CANNOT_SAVE_REASON, useCanSave } from '../../data/useCanSave.ts'
+import { useCanSave } from '../../data/useCanSave.ts'
+import { useSaveGate } from '../../data/useSaveGate.ts'
 import { Button } from '../../ds/atoms/Button'
 import { Icon } from '../../ds/atoms/Icon'
 import { TextArea } from '../../ds/atoms/TextArea'
@@ -29,6 +30,7 @@ export function MoreOptionsDialog({ task, project, onStarting, onClose }: { task
   const promptId = `${base}-prompt`
   const noteId = `${base}-cut`
   const canSave = useCanSave()
+  const gate = useSaveGate()
   const starting = useStartState().starting.has(task.id)
   const failure = useStartState().errors.get(task.id)
   const failed = failure?.surface === 'dialog' ? failure.reason : undefined
@@ -58,7 +60,7 @@ export function MoreOptionsDialog({ task, project, onStarting, onClose }: { task
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>Cancel</Button>
-          <Button variant="primary" icon="play" loading={starting} disabled={!canSave || !prompt.trim()} title={canSave ? undefined : CANNOT_SAVE_REASON} onClick={() => void start()}>
+          <Button variant="primary" icon="play" loading={starting} disabled={canSave && !prompt.trim()} {...gate} onClick={() => void start()}>
             Start in Claude
           </Button>
         </>

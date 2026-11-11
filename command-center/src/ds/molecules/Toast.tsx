@@ -38,7 +38,7 @@ export function Toast({ tone = 'success', children, action, onAction, actionDisa
       </span>
       <span className="cc-toast__text small">{children}</span>
       {action ? (
-        <Button size="sm" variant={tone === 'warning' ? 'primary' : 'ghost'} onClick={onAction} disabled={actionDisabled} title={actionTitle} aria-keyshortcuts={shortcut?.replace('Ctrl', 'Control').replace(' ', '+')}>
+        <Button size="sm" variant={tone === 'warning' ? 'primary' : 'ghost'} onClick={onAction} disabled={actionDisabled && !actionTitle} disabledReason={actionDisabled ? actionTitle : undefined} title={actionDisabled ? undefined : actionTitle} aria-keyshortcuts={shortcut?.replace('Ctrl', 'Control').replace(' ', '+')}>
           {action}
         </Button>
       ) : null}

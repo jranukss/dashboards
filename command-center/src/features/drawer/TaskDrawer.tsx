@@ -11,6 +11,7 @@ import { cache, useLoaded, useProject, useProjects, useTask } from '../../data/c
 import { send } from '../../data/commands.ts'
 import type { CommandReply } from '../../data/api.ts'
 import { CANNOT_SAVE_REASON, useCanSave } from '../../data/useCanSave.ts'
+import { useSaveGate } from '../../data/useSaveGate.ts'
 import { Button } from '../../ds/atoms/Button'
 import { ColorDot } from '../../ds/atoms/ColorDot'
 import { DateInput } from '../../ds/atoms/DateInput'
@@ -80,6 +81,7 @@ function OpenTaskDrawer({ id }: { id: string }) {
   const task = useTask(id)
   const project = useProject(task?.projectId)
   const canSave = useCanSave()
+  const gate = useSaveGate()
   const atConversation = useOpenedAtConversation()
   const atReply = useOpenedAtReply()
   const base = useId()
@@ -132,13 +134,6 @@ function OpenTaskDrawer({ id }: { id: string }) {
     })
   }
 
-  // The pen is an IconButton, whose title is always its label: while saving is off the title says why instead.
-  const penTitle = lock.title ?? 'Edit title'
-  useEffect(() => {
-    const pen = document.getElementById(penId)
-    if (pen) pen.title = penTitle
-  }, [penId, penTitle, editing, task])
-
   if (loaded && !task) return null
 
   const startEditing = () => {
@@ -182,7 +177,7 @@ function OpenTaskDrawer({ id }: { id: string }) {
       onBlur={() => finish(true, false)}
     />
   ) : (
-    <IconButton id={penId} icon="pen" label="Edit title" variant="ghost" disabled={lock.disabled} onClick={startEditing} />
+    <IconButton id={penId} icon="pen" label="Edit title" variant="ghost" disabled={readOnly} {...(readOnly ? {} : gate)} onClick={startEditing} />
   )
 
   return (
@@ -201,7 +196,7 @@ function OpenTaskDrawer({ id }: { id: string }) {
             {/* The live banner has this button itself while Claude is working. */}
             {hasSession(task) && !task.session!.launch && !isWorking(task, false) && <OpenInClaude task={task} />}
             <span className="flex-1" />
-            <Button variant="danger" icon="trash" disabled={lock.disabled} title={lock.title} onClick={() => void remove()}>
+            <Button variant="danger" icon="trash" {...gate} onClick={() => void remove()}>
               Delete task
             </Button>
           </>

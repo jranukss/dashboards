@@ -63,8 +63,9 @@ describe('T05.03 NewProjectDialog', () => {
     checks['C:\\work\\app'] = { ok: true, path: 'C:\\work\\app', claudeMd: false }
     const { user } = open()
     await user.type(folderField(), 'C:\\work\\app')
-    expect(create()).toBeDisabled()
+    expect(create()).toHaveAttribute('aria-disabled', 'true')
     expect(create()).toHaveAttribute('title', CANNOT_SAVE_REASON)
+    expect(create()).toHaveAccessibleDescription(CANNOT_SAVE_REASON)
     await user.click(create())
     await user.type(folderField(), '{Enter}')
     expect(writes()).toEqual([])

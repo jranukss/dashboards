@@ -2,7 +2,8 @@ import { useId, useState } from 'react'
 import { DEFAULT_SYNC_INSTRUCTIONS, INSTRUCTIONS_MAX } from '../../../shared/notebook.ts'
 import type { Notebook } from '../../../shared/model.ts'
 import { send } from '../../data/commands.ts'
-import { CANNOT_SAVE_REASON, useCanSave } from '../../data/useCanSave.ts'
+import { CANNOT_SAVE_REASON } from '../../data/useCanSave.ts'
+import { useSaveGate } from '../../data/useSaveGate.ts'
 import { Button } from '../../ds/atoms/Button'
 import { TextArea } from '../../ds/atoms/TextArea'
 import { Field } from '../../ds/molecules/Field'
@@ -16,7 +17,7 @@ export const INSTRUCTIONS_SAVED = 'Instructions saved. They apply from your next
  * Reset to default puts the default text in the box; Save keeps it, and saving the default text (or nothing) stores "use the default".
  */
 export function InstructionsDialog({ notebook, onClose }: { notebook: Notebook | undefined; onClose: () => void }) {
-  const canSave = useCanSave()
+  const gate = useSaveGate()
   const id = useId()
   const saved = notebook?.instructions ?? ''
   const [text, setText] = useState(saved.trim() ? saved : DEFAULT_SYNC_INSTRUCTIONS)
@@ -52,7 +53,7 @@ export function InstructionsDialog({ notebook, onClose }: { notebook: Notebook |
         <>
           <Button variant="ghost" className="mr-auto" disabled={busy} onClick={() => setText(DEFAULT_SYNC_INSTRUCTIONS)}>Reset to default</Button>
           <Button variant="ghost" onClick={onClose}>Cancel</Button>
-          <Button variant="primary" loading={busy} disabled={!canSave} title={canSave ? undefined : CANNOT_SAVE_REASON} onClick={() => void save()}>Save</Button>
+          <Button variant="primary" loading={busy} {...gate} onClick={() => void save()}>Save</Button>
         </>
       }
     >

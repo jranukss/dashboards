@@ -141,8 +141,9 @@ describe('T05.05 ClaudeMdCard', () => {
     await user.type(box, 'x')
     canSave = false
     rerender(<ClaudeMdCard projectId="p-1" onWritten={() => {}} onDirtyChange={() => {}} />)
-    expect(save()).toBeDisabled()
+    expect(save()).toHaveAttribute('aria-disabled', 'true')
     expect(save()).toHaveAttribute('title', CANNOT_SAVE_REASON)
+    expect(save()).toHaveAccessibleDescription(CANNOT_SAVE_REASON)
     await user.click(save())
     await user.click(box)
     await user.keyboard('{Control>}s{/Control}')
@@ -163,8 +164,9 @@ describe('T05.05 ClaudeMdCard', () => {
     expect(create).toBeEnabled()
     await user.click(create)
     await editor()
-    expect(save()).toBeDisabled()
+    expect(save()).toHaveAttribute('aria-disabled', 'true')
     expect(save()).toHaveAttribute('title', CANNOT_SAVE_REASON)
+    expect(save()).toHaveAccessibleDescription(CANNOT_SAVE_REASON)
     expect(puts).toEqual([])
   })
 
@@ -224,8 +226,9 @@ describe('T05.05 ClaudeMdCard', () => {
     const overwrite = await screen.findByRole('button', { name: 'Overwrite' })
     canSave = false
     rerender(<ClaudeMdCard projectId="p-1" onWritten={() => {}} onDirtyChange={() => {}} />)
-    expect(overwrite).toBeDisabled()
+    expect(overwrite).toHaveAttribute('aria-disabled', 'true')
     expect(overwrite).toHaveAttribute('title', CANNOT_SAVE_REASON)
+    expect(overwrite).toHaveAccessibleDescription(CANNOT_SAVE_REASON)
     await user.click(overwrite)
     expect(puts).toHaveLength(1)
   })

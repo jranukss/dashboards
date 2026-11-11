@@ -94,8 +94,9 @@ describe('T06.05 TaskDrawer Delete task', () => {
     canSave = false
     const { user, rerender } = await open(withTask())
     const remove = screen.getByRole('button', { name: 'Delete task' })
-    expect(remove).toBeDisabled()
+    expect(remove).toHaveAttribute('aria-disabled', 'true')
     expect(remove).toHaveAttribute('title', CANNOT_SAVE_REASON)
+    expect(remove).toHaveAccessibleDescription(CANNOT_SAVE_REASON)
     await user.click(remove)
     expect(commands).toEqual([])
 
@@ -181,10 +182,10 @@ describe('T06.04 TaskDrawer', () => {
       screen.getByRole('combobox', { name: 'Project' }),
       screen.getByLabelText('Due', { exact: true }),
     ]
-    for (const control of controls) {
-      expect(control).toBeDisabled()
-      expect(control).toHaveAttribute('title', CANNOT_SAVE_REASON)
-    }
+    for (const control of controls) expect(control).toHaveAttribute('title', CANNOT_SAVE_REASON)
+    expect(controls[0]).toHaveAttribute('aria-disabled', 'true')
+    expect(controls[0]).toHaveAccessibleDescription(CANNOT_SAVE_REASON)
+    for (const field of controls.slice(1)) expect(field).toBeDisabled()
     const high = screen.getByRole('radio', { name: 'High' })
     expect(high).toBeDisabled()
     expect(high.closest('[title]')).toHaveAttribute('title', CANNOT_SAVE_REASON)

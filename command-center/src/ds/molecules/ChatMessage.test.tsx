@@ -121,8 +121,9 @@ test('T10.08 undoDisabled and undoTitle reach the Undo button; without them it r
   const filed = { client: 'Acme', text: 'Ask about the invoice' }
   const { rerender, container } = render(<ChatMessage filed={filed} onUndo={onUndo} undoDisabled undoTitle="Why not">Filed.</ChatMessage>)
   const undo = screen.getByRole('button', { name: 'Undo: Ask about the invoice' })
-  expect(undo).toBeDisabled()
+  expect(undo).toHaveAttribute('aria-disabled', 'true')
   expect(undo).toHaveAttribute('title', 'Why not')
+  expect(undo).toHaveAccessibleDescription('Why not')
   await userEvent.click(undo)
   expect(onUndo).not.toHaveBeenCalled()
   expect(await axe(container)).toHaveNoViolations()

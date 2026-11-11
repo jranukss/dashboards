@@ -2,7 +2,8 @@ import { useEffect, useId, useState } from 'react'
 import type { KeyboardEvent } from 'react'
 import { createClaudeMd, fetchClaudeMd, overwriteClaudeMd } from '../../data/api.ts'
 import { FOLDER_REASON_TEXT } from '../../data/folderReasons.ts'
-import { CANNOT_SAVE_REASON, useCanSave } from '../../data/useCanSave.ts'
+import { useCanSave } from '../../data/useCanSave.ts'
+import { useSaveGate } from '../../data/useSaveGate.ts'
 import { Button } from '../../ds/atoms/Button'
 import { Icon } from '../../ds/atoms/Icon'
 import { Kbd } from '../../ds/atoms/Kbd'
@@ -36,6 +37,7 @@ export interface ClaudeMdCardProps {
 export function ClaudeMdCard({ projectId, onWritten, onDirtyChange, readOnly }: ClaudeMdCardProps) {
   const heading = useId()
   const canSave = useCanSave()
+  const gate = useSaveGate()
   const editorId = `${heading}-editor`
   const [view, setView] = useState<View>({ kind: 'reading' })
   const [draft, setDraft] = useState('')
@@ -140,7 +142,6 @@ export function ClaudeMdCard({ projectId, onWritten, onDirtyChange, readOnly }: 
     if (canSave && unsaved) void write()
   }
 
-  const reason = canSave ? undefined : CANNOT_SAVE_REASON
   return (
     <section id="claude-md" className="cc-card cc-panel" aria-labelledby={heading}>
       <div className="cc-panel__head flex-wrap items-baseline">
@@ -187,7 +188,7 @@ export function ClaudeMdCard({ projectId, onWritten, onDirtyChange, readOnly }: 
             style={{ fontFamily: 'var(--font-mono)', fontSize: 'var(--font-size-small)' }}
           />
           <div className="flex flex-wrap items-center gap-2">
-            <Button variant="primary" icon="check" loading={busy} disabled={!canSave || !unsaved} title={reason} onClick={() => void write()}>Save</Button>
+            <Button variant="primary" icon="check" loading={busy} disabled={canSave && !unsaved} {...gate} onClick={() => void write()}>Save</Button>
             <Button variant="ghost" disabled={busy || !unsaved} onClick={discard}>Discard</Button>
             <span className="caption inline-flex items-center gap-1.5 text-muted"><Kbd>Ctrl S</Kbd> saves</span>
             {unsaved && <span className="caption ml-auto text-ink-2">Unsaved changes</span>}
@@ -206,7 +207,7 @@ export function ClaudeMdCard({ projectId, onWritten, onDirtyChange, readOnly }: 
           <>
             <Button variant="ghost" onClick={() => setConflict(undefined)}>Cancel</Button>
             <Button onClick={loadDisk}>Load the disk version</Button>
-            <Button variant="danger" loading={busy} disabled={!canSave} title={reason} onClick={() => void write(conflict?.mtime)}>Overwrite</Button>
+            <Button variant="danger" loading={busy} {...gate} onClick={() => void write(conflict?.mtime)}>Overwrite</Button>
           </>
         }
       />

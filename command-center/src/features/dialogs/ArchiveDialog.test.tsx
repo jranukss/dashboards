@@ -59,13 +59,11 @@ describe('T05.07 saving controls', () => {
     for (const name of ['Archive project', 'Unarchive project']) {
       const button = screen.getByRole('button', { name })
       expect(button).toHaveAttribute('title', CANNOT_SAVE_REASON)
-      if (name === 'Archive project') {
-        expect(button).toHaveAttribute('aria-disabled', 'true')
-        expect(button).toHaveAccessibleDescription(CANNOT_SAVE_REASON)
-        button.focus()
-        expect(button).toHaveFocus()
-        await user.keyboard('{Enter}')
-      } else expect(button).toBeDisabled()
+      expect(button).toHaveAttribute('aria-disabled', 'true')
+      expect(button).toHaveAccessibleDescription(CANNOT_SAVE_REASON)
+      button.focus()
+      expect(button).toHaveFocus()
+      await user.keyboard('{Enter}')
       await user.click(button)
     }
     expect(screen.queryByRole('dialog')).toBeNull()
@@ -87,8 +85,9 @@ describe('T05.07 saving controls', () => {
       </MemoryRouter>,
     )
     const confirm = screen.getByRole('button', { name: 'Archive project' })
-    expect(confirm).toBeDisabled()
+    expect(confirm).toHaveAttribute('aria-disabled', 'true')
     expect(confirm).toHaveAttribute('title', CANNOT_SAVE_REASON)
+    expect(confirm).toHaveAccessibleDescription(CANNOT_SAVE_REASON)
     await user.click(confirm)
     expect(sent).toEqual([])
   })

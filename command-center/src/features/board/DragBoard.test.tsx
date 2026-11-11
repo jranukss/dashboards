@@ -25,7 +25,7 @@ test('T06.02 the grip shows CANNOT_SAVE_REASON and has no keyboard handle while 
   render(<DragBoard scope={{ projectId: 'p' }} columns={columns} />)
   const grip = screen.getByRole('button', { name: 'Move Write' })
   expect(grip).toHaveAttribute('title', CANNOT_SAVE_REASON)
-  expect(grip).not.toHaveAttribute('aria-describedby')
+  expect(grip).toHaveAccessibleDescription(CANNOT_SAVE_REASON)
 })
 
 test('T06.02 the grip keeps its own title and handle while the server is reachable', () => {
@@ -77,12 +77,14 @@ test('T07.04 saving controls are disabled with the reason while the server is un
   canSave.value = false
   const { rerender } = render(<DragBoard scope={{ projectId: 'p' }} columns={tasks('start')} onTaskAction={act} />)
   const start = screen.getByRole('button', { name: 'Start in Claude: Write' })
-  expect(start).toBeDisabled()
+  expect(start).toHaveAttribute('aria-disabled', 'true')
   expect(start).toHaveAttribute('title', CANNOT_SAVE_REASON)
+  expect(start).toHaveAccessibleDescription(CANNOT_SAVE_REASON)
   await userEvent.click(start)
   rerender(<DragBoard scope={{ projectId: 'p' }} columns={tasks('retry')} onTaskAction={act} />)
-  expect(screen.getByRole('button', { name: 'Try again: Write' })).toBeDisabled()
+  expect(screen.getByRole('button', { name: 'Try again: Write' })).toHaveAttribute('aria-disabled', 'true')
   expect(screen.getByRole('button', { name: 'Try again: Write' })).toHaveAttribute('title', CANNOT_SAVE_REASON)
+  expect(screen.getByRole('button', { name: 'Try again: Write' })).toHaveAccessibleDescription(CANNOT_SAVE_REASON)
   expect(act).not.toHaveBeenCalled()
 
   // Open conversation saves nothing, so it stays on; the server is back and Try again works without a reload.

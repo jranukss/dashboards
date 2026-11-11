@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router'
 import type { Project } from '../../../shared/model.ts'
 import { liveRuns } from '../../../shared/runs.ts'
-import { CANNOT_SAVE_REASON, useCanSave } from '../../data/useCanSave.ts'
+import { useSaveGate } from '../../data/useSaveGate.ts'
 import { Button } from '../../ds/atoms/Button'
 import { Banner } from '../../ds/organisms/Banner'
 import { archivedOn } from './archivedOn.ts'
@@ -15,13 +15,13 @@ import { useProjectTasks } from './useProjectTasks.ts'
  */
 export function ArchivedBanner({ project }: { project: Project }) {
   const navigate = useNavigate()
-  const canSave = useCanSave()
+  const gate = useSaveGate()
   const tasks = useProjectTasks(project.id)
   return (
     <Banner
       title={`Archived ${archivedOn(project.closedAt ?? 0)}.`}
       action={
-        <Button variant="primary" icon="undo" disabled={!canSave} title={canSave ? undefined : CANNOT_SAVE_REASON} onClick={() => void unarchiveProject(project, navigate)}>
+        <Button variant="primary" icon="undo" {...gate} onClick={() => void unarchiveProject(project, navigate)}>
           Unarchive project
         </Button>
       }

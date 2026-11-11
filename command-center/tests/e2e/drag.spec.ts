@@ -330,6 +330,28 @@ test('T06.02 @drag no drag while the server is unreachable, drag again once it i
   expect(requests.length).toBe(1)
 })
 
+
+test('T13.07 @drag grip starts no drag while unreachable and is described by the reason', async ({ page }) => {
+  await open(page)
+  const pending = lane(page, /^Pending/)
+  const before = await titles(pending)
+  const requests: string[] = []
+  page.on('request', (r) => r.method() !== 'GET' && r.url().includes('/api/') && requests.push(r.url()))
+  await run.stop()
+  await expect(page.getByRole('alert')).toContainText("Can't reach Command Center's server.", { timeout: 20_000 })
+  await expect(grip(page, 'Fix login copy')).toHaveAccessibleDescription(CANNOT_SAVE)
+  await dragTo(page, card(pending, 'Fix login copy'), card(pending, 'Write onboarding checklist'), 'top', false)
+  await expect(page.locator('.cc-task--dragging')).toHaveCount(0)
+  await page.mouse.up()
+  await grip(page, 'Fix login copy').focus()
+  await page.keyboard.press('Space')
+  await page.keyboard.press('ArrowRight')
+  await expect(page.locator('.cc-task--dragging')).toHaveCount(0)
+  await page.keyboard.press('Space')
+  expect(await titles(pending)).toEqual(before)
+  expect(requests).toEqual([])
+})
+
 for (const colorScheme of ['light', 'dark'] as const) {
   test(`T06.02 @drag axe with a card lifted in ${colorScheme}`, async ({ page }) => {
     await page.emulateMedia({ colorScheme })

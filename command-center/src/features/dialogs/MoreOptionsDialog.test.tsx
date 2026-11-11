@@ -87,8 +87,9 @@ test('T07.05 saving controls are disabled with the reason while the server is un
   const { rerender } = render(both())
   for (const name of ['Start in Claude', 'Stop']) {
     const button = screen.getByRole('button', { name })
-    expect(button).toBeDisabled()
+    expect(button).toHaveAttribute('aria-disabled', 'true')
     expect(button).toHaveAttribute('title', CANNOT_SAVE_REASON)
+    expect(button).toHaveAccessibleDescription(CANNOT_SAVE_REASON)
     await userEvent.click(button)
   }
   expect(api.startInClaude).not.toHaveBeenCalled()
