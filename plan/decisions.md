@@ -388,3 +388,11 @@ Juan asked the main thread to run tickets non-stop. When code review and QA both
 - **Why no Juan question:** TQ-005 = A is about buttons ("a disabled button stays reachable by Tab and reads its reason"). Fields have no action to press, and WCAG does not require disabled controls to be focusable. A focusable disabled radio or menu item would change arrow-key order, which the ticket forbids. No follow-up ticket: the remaining gap (a field's title is mouse-only) is covered by the banner.
 - Files: T13.07 (Scope, AC 1, 3, 6, test plan, exploration, status), T13.02 (AC 7, log), STATUS.md.
 - Expertise: frontend accessibility (ARIA composite widgets, native disabled semantics, WCAG 2.2 AA).
+
+## 2026-11-11 · T13.02 done; CR13.02-03 docs only; verify flakes before release (tech lead)
+- **Source:** T13.02 code review rounds 2 and 3 and QA round 1; merge 205e0d1 under Juan's standing approval; design/review/findings.md F-108.
+- **CR13.02-03:** resolved by the ux-designer as docs only. Intended Home Tab order = visual order; handoff/screens/home.md lists it. No code change. A strict-order test goes into T13.05 (AC 4), the next agent-buildable work before release; it moves to a stability ticket if Juan approves one.
+- **Flakes seen:** server/claude/runs.test.ts `adopt` (3 tests fail at the 5 s vitest timeout on v1 in the reviewer's run; passed in QA's run; earlier single timeouts in T06.12 and T09.02 Evidence). Cause from the code: these tests use the real `processStartTime`, which spawns PowerShell `Get-Process` per pid on Windows, slow under load. Playwright load flakes: T06.02 @drag "no drag while the server is unreachable" (drag.spec.ts:299) and T07.05 "Stop on a slow run" (more-options.spec.ts:151), both pass alone.
+- **Proposal, not created (flagged to the main thread):** one small agent ticket T13.09 before T13.05, because T13.05 AC 1 needs a green `npm run verify` and a red verify on v1 hides real failures. Not created without Juan.
+- Files: T13.02 (status, log), T13.05 (Scope, AC 4, test, log), STATUS.md.
+- Expertise: quality (test stability, timeouts under load), Windows process APIs.
