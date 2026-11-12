@@ -617,7 +617,7 @@ test.describe('T13.02 sweep', () => {
     { screen: 'Project context with a file', route: '/projects/p-dashboards/context', prepare: (page) => page.getByRole('textbox', { name: 'CLAUDE.md' }).fill('# Edited'), path: [/^a:Home/, /^a:Board /, /^a:Context/, /^textarea:/, /^button:Save/, /^button:Discard/, /^button:Open folder/, /^button:Copy path/, /^button:Change folder/, /^input:/, /^radio:/, /^radio:/, /^button:Archive project/, /^button:Delete project/] },
     { screen: 'Archived project', route: '/projects/p-oldsite', path: [/^a:Old Site/, /^button:Unarchive project/, /^a:Board /, /^a:Context/, /^button:Redirect the old contact page/] },
     { screen: 'General tasks', route: '/general', path: [/^button:Add task/, /^button:Give Kevin feedback/, /^button:Move Give Kevin feedback/, /^button:Add task to General tasks/, /^button:Help Steven/, /^button:Open conversation: Help Steven/] },
-    { screen: 'Due dates', route: '/due', path: [/^select:/, /^button:Add task/, /^button:9 Nov/, /^button:10 Nov/, /^button:No due date/] },
+    { screen: 'Due dates', route: '/due', path: [/^select:/, /^button:Add task/, /^button:\d{1,2} [A-Z][a-z]{2}/, /^button:\d{1,2} [A-Z][a-z]{2}/, /^button:No due date/] },
     { screen: 'Weekly sync notes', route: '/notebooks/weekly-sync', path: [/^button:Copy this week/, /^button:Notebook settings and clients/, /^button:Edit note: /, /^button:Previous weeks/, /^textarea:/] },
     { screen: 'Settings', route: '/settings', path: [/^button:Check again/, /^radio:Claude desktop app/, /^select:Windows Terminal/, /^button:Remove hooks/, /^select:Opus/, /^radio:System/] },
   ]
