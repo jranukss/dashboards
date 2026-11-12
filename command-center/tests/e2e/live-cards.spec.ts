@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import AxeBuilder from '@axe-core/playwright'
+import { realPageAxe } from './axe.ts'
 import { expect, test } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
 import { startFixtureServer } from '../fixture-server.ts'
@@ -156,6 +156,6 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await readyForAxe(page, colorScheme, () => open(page))
     await expect(page.locator('.cc-task__live')).toHaveCount(3)
     await page.screenshot({ path: `test-results/shots/T07.08-board-live-${colorScheme}.png`, fullPage: true })
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    expect((await realPageAxe(page).analyze()).violations).toEqual([])
   })
 }

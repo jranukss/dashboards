@@ -1,4 +1,4 @@
-import AxeBuilder from '@axe-core/playwright'
+import { realPageAxe } from './axe.ts'
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 import { startFixtureServer } from '../fixture-server.ts'
@@ -146,7 +146,7 @@ test('T13.08 an open No due date with nothing in it shows the empty line, and ha
     const none = page.getByRole('button', { name: /^No due date/ })
     await none.click()
     await expect(page.getByText('No open tasks without a due date.')).toBeVisible()
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    expect((await realPageAxe(page).analyze()).violations).toEqual([])
     await page.screenshot({ path: `test-results/shots/T13.08-due-empty-${colorScheme}.png` })
   }
   await page.getByLabel('Show').selectOption({ label: 'General tasks' })

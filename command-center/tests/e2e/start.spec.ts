@@ -1,6 +1,6 @@
 import { mkdirSync, readFileSync, utimesSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
-import AxeBuilder from '@axe-core/playwright'
+import { realPageAxe } from './axe.ts'
 import { expect, test } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
 import type { Task } from '../../shared/model.ts'
@@ -286,16 +286,16 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await readyForAxe(page, colorScheme, () => open(page))
     await startButton(page).click()
     await expect(card(lane(page, /^In progress/), TITLE)).toContainText(PENDING_LINE)
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    expect((await realPageAxe(page).analyze()).violations).toEqual([])
     await page.screenshot({ path: `test-results/shots/T07.04-card-pending-${colorScheme}.png` })
     await page.clock.fastForward('03:00')
     await expect(card(lane(page, /^In progress/), TITLE)).toContainText(STALLED_LINE)
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    expect((await realPageAxe(page).analyze()).violations).toEqual([])
     await page.screenshot({ path: `test-results/shots/T07.04-card-try-again-${colorScheme}.png` })
 
     await page.goto(`${run.url}/projects/p-playground?task=t-onboarding`)
     await expect(page.getByRole('dialog', { name: TITLE }).getByRole('button', { name: 'Try again' })).toBeVisible()
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    expect((await realPageAxe(page).analyze()).violations).toEqual([])
     await page.screenshot({ path: `test-results/shots/T07.04-drawer-try-again-${colorScheme}.png` })
 
     await open(page, '/projects/p-acme')
@@ -304,7 +304,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     )
     await startButton(page, 'Add a report').click()
     await expect(page.getByText(/^Couldn't start Claude: /)).toBeVisible()
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    expect((await realPageAxe(page).analyze()).violations).toEqual([])
     await page.screenshot({ path: `test-results/shots/T07.04-card-error-${colorScheme}.png` })
   })
 }

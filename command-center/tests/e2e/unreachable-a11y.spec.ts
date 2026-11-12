@@ -1,4 +1,4 @@
-import AxeBuilder from '@axe-core/playwright'
+import { realPageAxe } from './axe.ts'
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 import { startFixtureServer } from '../fixture-server.ts'
@@ -79,9 +79,9 @@ for (const { name, route, min, open } of pages) {
       for (let i = 0; i < found; i++) await buttons.nth(i).click({ force: true })
       expect(sent).toEqual([])
 
-      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+      expect((await realPageAxe(page).analyze()).violations).toEqual([])
       await readyForAxe(page, 'dark', async () => {})
-      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+      expect((await realPageAxe(page).analyze()).violations).toEqual([])
     } finally {
       await run.stop().catch(() => {})
     }

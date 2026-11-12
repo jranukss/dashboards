@@ -1,4 +1,4 @@
-import AxeBuilder from '@axe-core/playwright'
+import { realPageAxe } from './axe.ts'
 import { expect, test } from '@playwright/test'
 
 // The toast queue playground in the /__ds gallery fires every kind of toast into the real region.
@@ -78,13 +78,13 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme })
     await fire(page, 'Deleted task, Undo')
     await expect(region(page).getByRole('status')).toBeVisible()
-    const results = await new AxeBuilder({ page }).include('.cc-toast-region').analyze()
+    const results = await realPageAxe(page).include('.cc-toast-region').analyze()
     expect(results.violations).toEqual([])
     await fire(page, 'One question')
     await region(page).getByRole('button', { name: 'Close' }).click()
     await fire(page, 'Warning')
     await expect(region(page).getByRole('alert')).toBeVisible()
-    expect((await new AxeBuilder({ page }).include('.cc-toast-region').analyze()).violations).toEqual([])
+    expect((await realPageAxe(page).include('.cc-toast-region').analyze()).violations).toEqual([])
   })
 }
 

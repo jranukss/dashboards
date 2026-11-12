@@ -1,4 +1,4 @@
-import AxeBuilder from '@axe-core/playwright'
+import { realPageAxe } from './axe.ts'
 import { expect, test } from '@playwright/test'
 import { startFixtureServer } from '../fixture-server.ts'
 import { readyForAxe } from './ready-for-axe.ts'
@@ -100,7 +100,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await page.goto(`${ok.url}/`)
     })
     await expect(agenda(page).locator('.cc-meet--next')).toBeVisible()
-    const results = await new AxeBuilder({ page }).analyze()
+    const results = await realPageAxe(page).analyze()
     expect(results.violations).toEqual([])
   })
 }

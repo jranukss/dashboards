@@ -1,4 +1,4 @@
-import AxeBuilder from '@axe-core/playwright'
+import { realPageAxe } from './axe.ts'
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 import { startFixtureServer } from '../fixture-server.ts'
@@ -212,7 +212,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await expect(page.getByRole('textbox')).toHaveCount(0)
     await expect(page.getByText('Read-only while the project is archived. Unarchive it to edit.')).toBeVisible()
     await page.screenshot({ path: `test-results/shots/T05.07-archived-claude-md-${colorScheme}.png` })
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    expect((await realPageAxe(page).analyze()).violations).toEqual([])
   })
 }
 
@@ -299,7 +299,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.getByRole('button', { name: 'Archive project' }).click()
     const dialog = page.getByRole('dialog')
     await expect(dialog).toBeVisible()
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    expect((await realPageAxe(page).analyze()).violations).toEqual([])
 
     await dialog.getByRole('button', { name: 'Archive project' }).click()
     const close = dialog.getByRole('button', { name: 'Close' })
@@ -308,7 +308,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await expect(close).toBeFocused()
     await expect(close).toHaveAccessibleDescription('Waiting for the background runs to stop.')
     await page.screenshot({ path: `test-results/shots/T13.08-archive-busy-${colorScheme}.png` })
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    expect((await realPageAxe(page).analyze()).violations).toEqual([])
     await close.click({ force: true })
     await page.keyboard.press('Enter')
     await page.keyboard.press('Space')
