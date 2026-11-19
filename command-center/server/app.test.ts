@@ -67,14 +67,14 @@ describe('AppConfig', () => {
     }
   })
 
-  it('GET /api/state returns the empty schema-4 store on first start (T02.02 AC 1)', async () => {
+  it('GET /api/state returns the empty schema-5 store on first start (T02.02 AC 1)', async () => {
     const dataDir = path.join(appRoot, 'state-data')
     const server = await start({ appRoot, dataDir, port: 0 })
     try {
       const res = await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/api/state`)
       expect(res.status).toBe(200)
       const { store, rev } = (await res.json()) as { store: Record<string, unknown>; rev: number }
-      expect(store).toMatchObject({ schemaVersion: 4, projects: [], tasks: [], notebooks: [], deletedFolders: [], pendingDeletes: [] })
+      expect(store).toMatchObject({ schemaVersion: 5, projects: [], tasks: [], sessions: [], notebooks: [], deletedFolders: [], pendingDeletes: [] })
       expect(rev).toBe(0)
       expect(existsSync(path.join(dataDir, 'cc-store.json'))).toBe(true)
     } finally {

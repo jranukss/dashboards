@@ -253,7 +253,7 @@ describe('conflicts (AC 2)', () => {
     })
     expect(screen.getByTestId('title-a')).toHaveTextContent('Typed in tab B (rev 1)')
 
-    const saved: CommandResult = { rev: 2, changed: [{ ...stale, title: 'Typed in tab B', rev: 2 }], projects: [], fields: {} }
+    const saved: CommandResult = { rev: 2, changed: [{ ...stale, title: 'Typed in tab B', rev: 2 }], projects: [], sessions: [], fields: {} }
     await act(async () => {
       release(new Response(JSON.stringify(saved), { status: 200 }))
       await done

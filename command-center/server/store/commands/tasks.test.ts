@@ -1,7 +1,8 @@
+import path from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { TITLE_REQUIRED } from '../../../shared/commands.ts'
 import type { CommandConflict, CommandResult } from '../../../shared/commands.ts'
-import type { Project, Store as StoreData, Task } from '../../../shared/model.ts'
+import type { ClaudeSession, Project, Store as StoreData, Task } from '../../../shared/model.ts'
 import type { StoreBackend } from '../backend.ts'
 import { emptyStore, openStore } from '../store.ts'
 import type { Store } from '../store.ts'
@@ -432,5 +433,45 @@ describe('runCommand', () => {
     const { run, store } = await setup()
     expect(ok(run('task.create', { title: 'One' })).rev).toBe(store.rev())
     expect(store.rev()).toBe(1)
+  })
+})
+
+describe('T15.01 sessions follow their task', () => {
+  const claude = (id: string, owner: ClaudeSession['owner']): ClaudeSession => ({
+    id,
+    claudeSessionId: `c-${id}`,
+    owner,
+    cwd: path.resolve('work'),
+    title: id,
+    view: 'chat',
+    permissionMode: 'acceptEdits',
+    state: 'idle',
+    createdAt: 1,
+    updatedAt: 1,
+    rev: 1,
+  })
+
+  it('final delete removes the task sessions and keeps the others; undo restores them', async () => {
+    const { store, run } = await setup([task('a'), task('b')])
+    store.apply((d) => void d.sessions.push(claude('s-a', { kind: 'task', taskId: 'a' }), claude('s-b', { kind: 'task', taskId: 'b' }), claude('s-p', { kind: 'project', projectId: 'p-play' })))
+    const [a] = store.get().tasks
+    const { pendingDeleteId } = ok(run('task.delete', { id: 'a' }, { rev: a.rev }))
+    expect(store.get().sessions.map((s) => s.id)).toEqual(['s-b', 's-p'])
+    expect(store.get().pendingDeletes[0].sessions?.map((s) => s.id)).toEqual(['s-a'])
+
+    const undone = ok(run('task.undoDelete', { id: pendingDeleteId }))
+    expect(store.get().sessions.map((s) => [s.id, s.rev])).toEqual([['s-b', 1], ['s-p', 1], ['s-a', 2]])
+    expect(undone.sessions.map((s) => s.id)).toEqual(['s-a'])
+
+    const again = ok(run('task.delete', { id: 'a' }, { rev: store.get().tasks.find((t) => t.id === 'a')!.rev }))
+    ok(run('pendingDelete.finalize', { id: again.pendingDeleteId }))
+    expect(store.get().sessions.map((s) => s.id)).toEqual(['s-b', 's-p'])
+    expect(store.get().pendingDeletes).toEqual([])
+  })
+
+  it('a task without sessions leaves the pending delete without a sessions list', async () => {
+    const { store, run } = await setup([task('a')])
+    ok(run('task.delete', { id: 'a' }, { rev: 1 }))
+    expect(store.get().pendingDeletes[0]).not.toHaveProperty('sessions')
   })
 })

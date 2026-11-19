@@ -8,6 +8,7 @@ import { send } from '../http/router.ts'
 import { pageOf, readLines } from '../claude/messages.ts'
 import { findTranscript } from '../claude/transcript.ts'
 import type { Store } from '../store/store.ts'
+import { sessionForTask } from '../../shared/sessions.ts'
 
 export function transcriptRoutes(store: Promise<Store>, home: () => string): Route[] {
   return [
@@ -15,11 +16,13 @@ export function transcriptRoutes(store: Promise<Store>, home: () => string): Rou
       method: 'GET',
       path: '/api/tasks/:id/transcript',
       handler: async ({ res, params, url }) => {
-        const task = (await store).get().tasks.find((t) => t.id === params.id)
+        const data = (await store).get()
+        const task = data.tasks.find((t) => t.id === params.id)
         if (!task) return send(res, 404, { error: 'That task is not here any more.' })
         const cursor = url.searchParams.get('before')
         if (cursor !== null && !/^\d{1,9}$/.test(cursor)) return send(res, 400, { error: 'before must be a whole number.' })
-        const id = task.session?.cliSessionId
+        // A task the app runs keeps its Claude session id on the record (schema 5).
+        const id = task.session?.cliSessionId ?? (task.session?.kind === 'app' ? sessionForTask(data, task)?.claudeSessionId : undefined)
         if (!id) return send(res, 200, { lines: [], missing: false })
         const file = await findTranscript(id, home())
         if (!file) return send(res, 200, { lines: [], missing: true })

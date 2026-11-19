@@ -132,6 +132,8 @@ export const unarchiveProject: Handler = (draft, payload, expect) => {
 export const deleteProject: Handler = (draft, payload, expect, now) => {
   const project = activeProject(draft, payload)
   expectRev(expect, project)
+  const taskIds = new Set(draft.tasks.filter((t) => t.projectId === project.id).map((t) => t.id))
+  const sessions = draft.sessions.filter((s) => (s.owner.kind === 'project' && s.owner.projectId === project.id) || (s.owner.kind === 'task' && taskIds.has(s.owner.taskId)))
   const pending: PendingDelete = {
     id: randomUUID(),
     kind: 'project',
@@ -139,9 +141,11 @@ export const deleteProject: Handler = (draft, payload, expect, now) => {
     at: now,
     project,
     tasks: draft.tasks.filter((t) => t.projectId === project.id),
+    ...(sessions.length && { sessions }),
   }
   draft.projects = draft.projects.filter((p) => p !== project)
   draft.tasks = draft.tasks.filter((t) => t.projectId !== project.id)
+  draft.sessions = draft.sessions.filter((s) => !sessions.includes(s))
   draft.pendingDeletes.push(pending)
   return { pendingDeleteId: pending.id, project: { event: 'delete', id: project.id } }
 }
@@ -151,12 +155,13 @@ export const undoDeleteProject: Handler = (draft, payload) => {
   const id = idOf(payload)
   const pending = draft.pendingDeletes.find((d) => d.id === id && d.kind === 'project' && d.project)
   if (!pending?.project) throw new Conflict([], { projects: [] })
-  const { project, tasks = [] } = pending
+  const { project, tasks = [], sessions = [] } = pending
   if (draft.projects.some((p) => sameFolder(p.folder, project.folder))) throw new Refused('Another project uses this folder now.')
   draft.pendingDeletes = draft.pendingDeletes.filter((d) => d !== pending)
   draft.projects.push({ ...project, rev: project.rev + 1 })
   forgetFolder(draft, project.folder)
   draft.tasks.push(...tasks.map((t) => ({ ...t, rev: t.rev + 1 })))
+  draft.sessions.push(...sessions.map((s) => ({ ...s, rev: s.rev + 1 })))
 }
 
 /** The Undo toast closed: the delete is final, and a deleted project's folder is never re-imported (R-PROJ-3). */
