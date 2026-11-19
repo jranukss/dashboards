@@ -7,13 +7,13 @@ import { migrate, StoreFormatError } from './migrate.ts'
 const fixture = () => JSON.parse(readFileSync(path.join(import.meta.dirname, '../../tests/fixtures/poc-store.json'), 'utf8')) as Record<string, any>
 const NOW = 1_790_000_000_000
 
-describe('POC fixture to schema 4 (T02.03 AC 1, 5)', () => {
+describe('POC fixture to schema 5 (T02.03 AC 1, 5)', () => {
   const poc = fixture()
   const store = migrate(poc, NOW)
   const task = (id: string) => store.tasks.find((t) => t.id === id)!
 
   it('keeps every project and task, with revs', () => {
-    expect(store.schemaVersion).toBe(4)
+    expect(store.schemaVersion).toBe(5)
     expect(store.projects.map((p) => p.id)).toEqual(poc.projects.map((p: { id: string }) => p.id))
     expect(store.tasks.map((t) => t.id)).toEqual(poc.tasks.map((t: { id: string }) => t.id))
     expect([...store.projects, ...store.tasks].every((r) => r.rev === 1)).toBe(true)
@@ -34,23 +34,23 @@ describe('POC fixture to schema 4 (T02.03 AC 1, 5)', () => {
   })
 
   it('drops owner, git, pr, branch, worktree and simulator fields (negative)', () => {
-    const text = JSON.stringify(store)
+    const text = JSON.stringify({ ...store, sessions: [] })
     for (const key of ['owner', 'git', 'pr', 'branch', 'worktree', 'openPr', 'activity', 'turnEndsAt', 'transcriptKb', 'asked', 'description', 'ignoredFolders', 'claudeMd'])
       expect(text, key).not.toContain(`"${key}":`)
     expect(text).not.toContain('in_progress')
     expect(store.tasks.some((t) => 'owner' in t)).toBe(false)
   })
 
-  it('turns a real session into a TaskSession and drops a simulated one', () => {
+  it('turns a real session into a Claude session record and drops a simulated one', () => {
     expect(task('poc-t2').session).toEqual({
-      kind: 'background',
+      kind: 'app',
+      appSessionId: 's-poc-t2',
       folder: 'C:\\fixtures\\playground',
       prompt: 'Wire the calendar refresh to the Refresh button on Home.',
       startedAt: 1760800100000,
-      cliSessionId: 'fx-working',
-      model: 'sonnet',
-      lastActivityAt: 1760800200000,
     })
+    expect(store.sessions.map((s) => s.id)).toEqual(['s-poc-t2'])
+    expect(store.sessions[0]).toMatchObject({ claudeSessionId: 'fx-working', owner: { kind: 'task', taskId: 'poc-t2' }, model: 'sonnet', lastActivityAt: 1760800200000 })
     expect(task('poc-t3').session).toBeUndefined()
   })
 
@@ -114,7 +114,7 @@ describe('refusals (negative)', () => {
   })
 
   it('refuses a newer version without calling it corrupt', () => {
-    const run = () => migrate({ schemaVersion: 5 })
+    const run = () => migrate({ schemaVersion: 6 })
     expect(run).toThrow(/newer Command Center/)
     expect(run).not.toThrow(StoreFormatError)
   })
@@ -149,5 +149,94 @@ describe('orders renumbered per lane, sequence kept (T02.03 AC 6)', () => {
 
   it('leaves no order above 1e9 (negative)', () => {
     expect(out.tasks.every((t) => t.order < 1e9)).toBe(true)
+  })
+})
+
+describe('v4 to v5 (T15.01 AC 1, 2)', () => {
+  const v4 = () => JSON.parse(readFileSync(path.join(import.meta.dirname, '../../tests/fixtures/migrations/store-v4.json'), 'utf8')) as Record<string, any>
+  const FOLDER = v4().projects[0].folder
+  const alive = (pid: number) => pid === 4242
+  const migrated = () => migrate(v4(), NOW, alive)
+  const task = (store: ReturnType<typeof migrated>, id: string) => store.tasks.find((t) => t.id === id)!
+
+  it('v4 → v5 turns background sessions into records and keeps desktop sessions', () => {
+    const store = migrated()
+    expect(store.schemaVersion).toBe(5)
+    expect(store.sessions.map((s) => s.id)).toEqual(['s-t-bg-working', 's-t-bg-waiting', 's-t-bg-review'])
+    expect(store.sessions[0]).toEqual({
+      id: 's-t-bg-working',
+      claudeSessionId: 'cli-working',
+      owner: { kind: 'task', taskId: 't-bg-working' },
+      cwd: FOLDER,
+      title: 'Task t-bg-working',
+      view: 'chat',
+      permissionMode: 'auto',
+      model: 'sonnet',
+      state: 'working',
+      pid: 4242,
+      createdAt: 5000,
+      updatedAt: 6000,
+      lastActivityAt: 6000,
+      rev: 1,
+    })
+    expect(task(store, 't-bg-working').session).toEqual({ kind: 'app', appSessionId: 's-t-bg-working', folder: FOLDER, prompt: 'Do it', startedAt: 5000, manualMoveAt: 5500 })
+    expect(task(store, 't-desktop').session).toEqual(v4().tasks[4].session)
+  })
+
+  it('maps the state from the task status, and the process only counts while it is alive', () => {
+    const store = migrated()
+    const state = (id: string) => store.sessions.find((s) => s.id === id)!.state
+    expect([state('s-t-bg-working'), state('s-t-bg-waiting'), state('s-t-bg-review')]).toEqual(['working', 'waiting', 'idle'])
+    const raw = v4()
+    raw.tasks[0].session.pid = 99
+    expect(migrate(raw, NOW, alive).sessions[0]).toMatchObject({ state: 'idle', pid: 99 })
+    expect(migrate(v4(), NOW, () => false).sessions[0].state).toBe('idle')
+  })
+
+  it('copies the question, the final text and the failure, and leaves the task its own copies', () => {
+    const store = migrated()
+    expect(store.sessions[1]).toMatchObject({ question: 'Which one?', error: 'Usage limit reached', permissionMode: 'acceptEdits' })
+    expect(store.sessions[2].finalText).toBe('All done.')
+    expect(task(store, 't-bg-waiting').session).toEqual({
+      kind: 'app',
+      appSessionId: 's-t-bg-waiting',
+      folder: FOLDER,
+      prompt: 'Ask me',
+      startedAt: 5000,
+      question: 'Which one?',
+      askedAt: 6100,
+      stopped: { by: 'archive', at: 7000 },
+    })
+    expect(task(store, 't-bg-review').session).toMatchObject({ kind: 'app', finalText: 'All done.' })
+  })
+
+  it('leaves a background run that was never linked, a task without a session and a general chat as they were (negative)', () => {
+    const store = migrated()
+    const raw = v4()
+    for (const id of ['t-bg-unlinked', 't-plain', 't-general']) expect(task(store, id)).toEqual(raw.tasks.find((t: { id: string }) => t.id === id))
+  })
+
+  it('keeps every task, its status, history, order and rev', () => {
+    const raw = v4()
+    const store = migrated()
+    expect(store.tasks.map((t) => [t.id, t.status, t.order, t.rev, t.history])).toEqual(raw.tasks.map((t: any) => [t.id, t.status, t.order, t.rev, t.history]))
+    expect(store).toMatchObject({ projects: raw.projects, settings: raw.settings, meta: raw.meta, deletedFolders: [], pendingDeletes: [] })
+  })
+
+  it('adds an empty list when no session is linked', () => {
+    const raw = v4()
+    raw.tasks = raw.tasks.filter((t: any) => t.session?.kind !== 'background' || !t.session.cliSessionId)
+    expect(migrate(raw, NOW, alive).sessions).toEqual([])
+  })
+
+  it('v5 loads unchanged', () => {
+    const once = migrated()
+    expect(migrate(structuredClone(once), NOW + 1, () => true)).toEqual(once)
+  })
+
+  it('does not change the file it was given', () => {
+    const raw = v4()
+    migrate(raw, NOW, alive)
+    expect(raw).toEqual(v4())
   })
 })

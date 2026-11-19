@@ -1,5 +1,5 @@
 {
- "schemaVersion": 4,
+ "schemaVersion": 5,
  "projects": [
   {
    "id": "p-big-01",
@@ -12009,6 +12009,7 @@
    "rev": 1
   }
  ],
+ "sessions": [],
  "notebooks": [
   {
    "id": "weekly-sync",

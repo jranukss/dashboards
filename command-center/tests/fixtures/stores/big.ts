@@ -60,9 +60,10 @@ export function bigStore(): Store {
     return task
   })
   return {
-    schemaVersion: 4,
+    schemaVersion: 5,
     projects,
     tasks,
+    sessions: [],
     notebooks: [{ id: 'weekly-sync', name: 'Weekly sync notes', dueWeekday: 2, clients: [], instructions: '', entries: [] }],
     deletedFolders: [],
     pendingDeletes: [],

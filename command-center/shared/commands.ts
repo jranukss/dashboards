@@ -4,7 +4,7 @@
  * `{status, order}` (moves) or the record's `rev` (lifecycle). When the expectation no longer holds the
  * server answers 409 with the current records, so a stale tab never overwrites newer data (R-DATA-3).
  */
-import type { Priority, ProjectColor, Project, Settings, Status, Store, Task } from './model.ts'
+import type { ClaudeSession, Priority, ProjectColor, Project, Settings, Status, Store, Task } from './model.ts'
 
 /** The fields `task.patch` can change. `due: null` and `projectId: null` clear them. */
 export interface TaskFields {
@@ -73,18 +73,36 @@ export type SettingsCommand =
 /** Finalizes a pending delete of any kind: the Undo toast closed. */
 export type PendingDeleteCommand = { type: 'pendingDelete.finalize'; payload: { id: string } }
 
-export type Command = TaskCommand | ProjectCommand | NotebookCommand | SettingsCommand | PendingDeleteCommand
+/** The fields `session.patch` can change. */
+export interface SessionFields {
+  title: string
+  view: ClaudeSession['view']
+  permissionMode: ClaudeSession['permissionMode']
+  model: string | null
+}
+
+export type SessionCommand =
+  /** `id` is an unused id the caller made; the server makes one when it is missing. `claudeSessionId` is chosen here, by us, and defaults to a new UUID. */
+  | {
+      type: 'session.create'
+      payload: { id?: string; owner: ClaudeSession['owner']; cwd: string; title: string; claudeSessionId?: string; view?: ClaudeSession['view']; permissionMode?: ClaudeSession['permissionMode']; model?: string; readOnly?: boolean }
+    }
+  | { type: 'session.patch'; payload: { id: string; set: Partial<SessionFields> }; expect: Partial<SessionFields> }
+  | { type: 'session.delete'; payload: { id: string }; expect: { rev: number } }
+
+export type Command = TaskCommand | ProjectCommand | NotebookCommand | SettingsCommand | PendingDeleteCommand | SessionCommand
 
 export type CommandType = Command['type']
 
-/** Every top-level field of the store except the two record lists, as `StoreChange` carries them. */
-export type StoreFields = Partial<Omit<Store, 'projects' | 'tasks'>>
+/** Every top-level field of the store except the three record lists, as `StoreChange` carries them. */
+export type StoreFields = Partial<Omit<Store, 'projects' | 'tasks' | 'sessions'>>
 
 /** 200: the records the command added or changed, at their new revs. */
 export interface CommandResult {
   rev: number
   changed: Task[]
   projects: Project[]
+  sessions: ClaudeSession[]
   /** Notebooks, settings, meta, deletedFolders and pendingDeletes, when the command changed them. */
   fields: StoreFields
   /** The pending delete a delete made, for its Undo toast and `finalize`. */
@@ -97,6 +115,7 @@ export interface CommandResult {
 export interface CommandConflict {
   current: Task[]
   projects?: Project[]
+  sessions?: ClaudeSession[]
   fields?: StoreFields
 }
 

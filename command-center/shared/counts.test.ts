@@ -10,7 +10,7 @@ import {
   statusCounts,
   waitingCount,
 } from './counts.ts'
-import type { Priority, Status, Task } from './model.ts'
+import type { Priority, Status, Store, Task } from './model.ts'
 import { STATUSES } from './status.ts'
 import { DAY, NOW, project, store, task, TODAY } from '../tests/store-builders.ts'
 
@@ -213,5 +213,25 @@ describe('projectsAlphabetical (Q-027)', () => {
     const projects = [project('b'), project('a')]
     projectsAlphabetical(store(projects, []))
     expect(projects.map((p) => p.id)).toEqual(['b', 'a'])
+  })
+})
+
+describe('Claude sessions never change counts or lanes (T15.01 AC 6, negative)', () => {
+  test('the same tasks count and lay out the same with sessions in the store', () => {
+    const projects = [project('playground')]
+    const tasks = [task({ projectId: 'playground', status: 'progress' }), task({ projectId: 'playground', status: 'waiting' }), task({ status: 'pending' })]
+    const plain = store(projects, tasks)
+    const withSessions: Store = {
+      ...plain,
+      sessions: [
+        { id: 's-1', claudeSessionId: 'c-1', owner: { kind: 'project', projectId: 'playground' }, cwd: '/x', title: 'A', view: 'chat', permissionMode: 'default', state: 'working', createdAt: NOW, updatedAt: NOW, rev: 1 },
+        { id: 's-2', claudeSessionId: 'c-2', owner: { kind: 'general' }, cwd: '/x', title: 'B', view: 'chat', permissionMode: 'default', state: 'waiting', createdAt: NOW, updatedAt: NOW, rev: 1 },
+        { id: 's-3', claudeSessionId: 'c-3', owner: { kind: 'task', taskId: tasks[0].id }, cwd: '/x', title: 'C', view: 'chat', permissionMode: 'default', state: 'waiting', createdAt: NOW, updatedAt: NOW, rev: 1 },
+      ],
+    }
+    for (const scope of ['all', 'general', { projectId: 'playground' }] as const) expect(statusCounts(withSessions, scope)).toEqual(statusCounts(plain, scope))
+    expect(openCount(withSessions, 'playground')).toBe(openCount(plain, 'playground'))
+    expect(waitingCount(withSessions)).toBe(waitingCount(plain))
+    expect(laneTasks(withSessions, { projectId: 'playground' }, 'waiting').map((t) => t.id)).toEqual(laneTasks(plain, { projectId: 'playground' }, 'waiting').map((t) => t.id))
   })
 })

@@ -5,7 +5,7 @@
  * holds; 400 `{error}` gives the reason.
  */
 import type { CommandConflict, CommandResult, CommandType, StoreFields } from '../../../shared/commands.ts'
-import type { Project, Task } from '../../../shared/model.ts'
+import type { ClaudeSession, Project, Task } from '../../../shared/model.ts'
 import { notProjectKind, resolveFolder } from '../../host/folders.ts'
 import type { FolderReason } from '../../host/folders.ts'
 import type { Store } from '../store.ts'
@@ -14,6 +14,7 @@ import { isInput } from './input.ts'
 import type { Handler } from './input.ts'
 import { addClient, deleteEntry, patchEntry, removeClient, renameClient, setInstructions, undoDeleteEntry, undoRemoveClient } from './notebook.ts'
 import { archiveProject, changeProjectFolder, createProject, deleteProject, finalizePendingDelete, patchProject, undoDeleteProject, unarchiveProject } from './projects.ts'
+import { createSession, deleteSession, patchSession } from './sessions.ts'
 import { closeHooksNotice, patchSettings, setLastProject } from './settings.ts'
 import { createTask, deleteTask, moveTask, patchTask, placeTask, undoDeleteTask } from './tasks.ts'
 
@@ -44,6 +45,9 @@ const HANDLERS: Record<CommandType, Handler> = {
   'meta.closeHooksNotice': closeHooksNotice,
   'meta.setLastProject': setLastProject,
   'pendingDelete.finalize': finalizePendingDelete,
+  'session.create': createSession,
+  'session.patch': patchSession,
+  'session.delete': deleteSession,
 }
 
 /** What happens beyond the data when a project is archived or deleted. Stopping runs fills these in (T07.09). */
@@ -94,11 +98,13 @@ export function runCommand(store: Store, body: unknown, now = Date.now(), hooks:
   const handler = HANDLERS[body.type as CommandType]
   let changed: Task[] = []
   let projects: Project[] = []
+  let sessions: ClaudeSession[] = []
   let fields: StoreFields = {}
   const unsubscribe = store.subscribe((change) => {
     if (change.type !== 'changes') return
     changed = change.tasks
     projects = change.projects
+    sessions = change.sessions
     fields = change.fields
   })
   try {
@@ -110,9 +116,9 @@ export function runCommand(store: Store, body: unknown, now = Date.now(), hooks:
       }) ?? {}
     // After the change is kept, so a hook never sees a command that was then refused.
     const stops = project?.event === 'archive' ? hooks.onArchive(project.id) : project?.event === 'delete' ? hooks.onDelete(project.id) : undefined
-    return { status: 200, body: { rev: store.rev(), changed, projects, fields, ...applied }, ...(stops && { stops }) }
+    return { status: 200, body: { rev: store.rev(), changed, projects, sessions, fields, ...applied }, ...(stops && { stops }) }
   } catch (e) {
-    if (e instanceof Conflict) return { status: 409, body: { current: e.current, ...(e.projects && { projects: e.projects }), ...(e.fields && { fields: e.fields }) } }
+    if (e instanceof Conflict) return { status: 409, body: { current: e.current, ...(e.projects && { projects: e.projects }), ...(e.sessions && { sessions: e.sessions }), ...(e.fields && { fields: e.fields }) } }
     if (e instanceof Refused) return refuse(e.message)
     throw e
   } finally {

@@ -1,0 +1,263 @@
+{
+ "schemaVersion": 4,
+ "projects": [
+  {
+   "id": "p-1",
+   "name": "P1",
+   "color": "cobalt",
+   "folder": "C:\\fixtures\\p-1",
+   "createdAt": 1,
+   "rev": 2
+  }
+ ],
+ "tasks": [
+  {
+   "id": "t-bg-working",
+   "title": "Task t-bg-working",
+   "details": "",
+   "status": "progress",
+   "priority": "none",
+   "order": 1024,
+   "createdAt": 1000,
+   "updatedAt": 2000,
+   "history": [
+    {
+     "at": 1000,
+     "status": "pending",
+     "text": "Created"
+    },
+    {
+     "at": 1000,
+     "status": "progress",
+     "text": "Moved"
+    }
+   ],
+   "rev": 3,
+   "projectId": "p-1",
+   "session": {
+    "kind": "background",
+    "folder": "C:\\fixtures\\p-1",
+    "prompt": "Do it",
+    "startedAt": 5000,
+    "cliSessionId": "cli-working",
+    "permissionMode": "auto",
+    "model": "sonnet",
+    "pid": 4242,
+    "runStartedAt": 5100,
+    "lastActivityAt": 6000,
+    "manualMoveAt": 5500
+   }
+  },
+  {
+   "id": "t-bg-waiting",
+   "title": "Task t-bg-waiting",
+   "details": "",
+   "status": "waiting",
+   "priority": "none",
+   "order": 1024,
+   "createdAt": 1000,
+   "updatedAt": 2000,
+   "history": [
+    {
+     "at": 1000,
+     "status": "pending",
+     "text": "Created"
+    },
+    {
+     "at": 1000,
+     "status": "waiting",
+     "text": "Moved"
+    }
+   ],
+   "rev": 3,
+   "projectId": "p-1",
+   "session": {
+    "kind": "background",
+    "folder": "C:\\fixtures\\p-1",
+    "prompt": "Ask me",
+    "startedAt": 5000,
+    "cliSessionId": "cli-waiting",
+    "question": "Which one?",
+    "askedAt": 6100,
+    "lastActivityAt": 6100,
+    "stopped": {
+     "by": "archive",
+     "at": 7000
+    },
+    "failed": {
+     "at": 6200,
+     "reason": "Usage limit reached",
+     "exitCode": 1
+    }
+   }
+  },
+  {
+   "id": "t-bg-review",
+   "title": "Task t-bg-review",
+   "details": "",
+   "status": "review",
+   "priority": "none",
+   "order": 1024,
+   "createdAt": 1000,
+   "updatedAt": 2000,
+   "history": [
+    {
+     "at": 1000,
+     "status": "pending",
+     "text": "Created"
+    },
+    {
+     "at": 1000,
+     "status": "review",
+     "text": "Moved"
+    }
+   ],
+   "rev": 3,
+   "projectId": "p-1",
+   "session": {
+    "kind": "background",
+    "folder": "C:\\fixtures\\p-1",
+    "prompt": "Finish",
+    "startedAt": 5000,
+    "cliSessionId": "cli-review",
+    "finalText": "All done.",
+    "lastActivityAt": 6300
+   }
+  },
+  {
+   "id": "t-bg-unlinked",
+   "title": "Task t-bg-unlinked",
+   "details": "",
+   "status": "progress",
+   "priority": "none",
+   "order": 2048,
+   "createdAt": 1000,
+   "updatedAt": 2000,
+   "history": [
+    {
+     "at": 1000,
+     "status": "pending",
+     "text": "Created"
+    },
+    {
+     "at": 1000,
+     "status": "progress",
+     "text": "Moved"
+    }
+   ],
+   "rev": 3,
+   "projectId": "p-1",
+   "session": {
+    "kind": "background",
+    "folder": "C:\\fixtures\\p-1",
+    "prompt": "Never linked",
+    "startedAt": 5000,
+    "pid": 4243
+   }
+  },
+  {
+   "id": "t-desktop",
+   "title": "Task t-desktop",
+   "details": "",
+   "status": "waiting",
+   "priority": "none",
+   "order": 2048,
+   "createdAt": 1000,
+   "updatedAt": 2000,
+   "history": [
+    {
+     "at": 1000,
+     "status": "pending",
+     "text": "Created"
+    },
+    {
+     "at": 1000,
+     "status": "waiting",
+     "text": "Moved"
+    }
+   ],
+   "rev": 3,
+   "projectId": "p-1",
+   "session": {
+    "kind": "desktop",
+    "folder": "C:\\fixtures\\p-1",
+    "prompt": "Desktop",
+    "startedAt": 5000,
+    "cliSessionId": "cli-desktop",
+    "desktopSessionId": "local_x",
+    "question": "Sure?",
+    "askedAt": 6000
+   }
+  },
+  {
+   "id": "t-plain",
+   "title": "Task t-plain",
+   "details": "",
+   "status": "pending",
+   "priority": "none",
+   "order": 1024,
+   "createdAt": 1000,
+   "updatedAt": 2000,
+   "history": [
+    {
+     "at": 1000,
+     "status": "pending",
+     "text": "Created"
+    }
+   ],
+   "rev": 3,
+   "projectId": "p-1"
+  },
+  {
+   "id": "t-general",
+   "title": "Task t-general",
+   "details": "",
+   "status": "progress",
+   "priority": "none",
+   "order": 1024,
+   "createdAt": 1000,
+   "updatedAt": 2000,
+   "history": [
+    {
+     "at": 1000,
+     "status": "pending",
+     "text": "Created"
+    },
+    {
+     "at": 1000,
+     "status": "progress",
+     "text": "Moved"
+    }
+   ],
+   "rev": 3,
+   "chat": {
+    "sessionId": "chat-1",
+    "startedAt": 5000,
+    "messages": [
+     {
+      "from": "you",
+      "text": "Hi",
+      "at": 5000
+     },
+     {
+      "from": "claude",
+      "text": "Hello",
+      "at": 5100
+     }
+    ]
+   }
+  }
+ ],
+ "notebooks": [],
+ "deletedFolders": [],
+ "pendingDeletes": [],
+ "settings": {
+  "openIn": "desktop",
+  "terminal": "wt",
+  "assistantModel": "opus",
+  "theme": "system"
+ },
+ "meta": {
+  "lastProjectId": "p-1"
+ }
+}

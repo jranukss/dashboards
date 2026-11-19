@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { CommandConflict, CommandResult } from '../../../shared/commands.ts'
-import type { Project, Store as StoreData, Task } from '../../../shared/model.ts'
+import type { ClaudeSession, Project, Store as StoreData, Task } from '../../../shared/model.ts'
 import type { StoreBackend } from '../backend.ts'
 import { emptyStore, openStore } from '../store.ts'
 import type { Store } from '../store.ts'
@@ -310,5 +310,39 @@ describe('project.delete, undoDelete and finalize (AC 1, 2)', () => {
     const { pendingDeleteId } = ok(run('project.delete', { id: 'p-play' }, { rev: 1 }))
     ok(run('pendingDelete.finalize', { id: pendingDeleteId }))
     expect(store.get().deletedFolders).toEqual(['C:\\work\\p-play'])
+  })
+})
+
+describe('T15.01 project delete takes the sessions of the project and of its tasks', () => {
+  const claude = (id: string, owner: ClaudeSession['owner']): ClaudeSession => ({
+    id,
+    claudeSessionId: `c-${id}`,
+    owner,
+    cwd: path.resolve('work'),
+    title: id,
+    view: 'chat',
+    permissionMode: 'acceptEdits',
+    state: 'idle',
+    createdAt: 1,
+    updatedAt: 1,
+    rev: 1,
+  })
+
+  it('removes them with the project and Undo restores them; the others stay', async () => {
+    const sessions = [claude('s-proj', { kind: 'project', projectId: 'p-play' }), claude('s-task', { kind: 'task', taskId: 't1' }), claude('s-other', { kind: 'project', projectId: 'p-other' }), claude('s-general', { kind: 'general' })]
+    const { store, run } = await setup(undefined, [task('t1')], { sessions })
+    const { pendingDeleteId } = ok(run('project.delete', { id: 'p-play' }, { rev: 1 }))
+    expect(store.get().sessions.map((s) => s.id)).toEqual(['s-other', 's-general'])
+
+    const restored = ok(run('project.undoDelete', { id: pendingDeleteId }))
+    expect(store.get().sessions.map((s) => [s.id, s.rev])).toEqual([['s-other', 1], ['s-general', 1], ['s-proj', 2], ['s-task', 2]])
+    expect(restored.sessions.map((s) => s.id)).toEqual(['s-proj', 's-task'])
+  })
+
+  it('a final delete leaves the removed sessions removed', async () => {
+    const { store, run } = await setup(undefined, [], { sessions: [claude('s-proj', { kind: 'project', projectId: 'p-play' })] })
+    const { pendingDeleteId } = ok(run('project.delete', { id: 'p-play' }, { rev: 1 }))
+    ok(run('pendingDelete.finalize', { id: pendingDeleteId }))
+    expect(store.get().sessions).toEqual([])
   })
 })

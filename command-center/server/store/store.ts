@@ -3,7 +3,7 @@
  * through `apply`, which bumps the `rev` of each record it changed, schedules a debounced save and
  * tells subscribers. A hand edit of the file replaces the memory copy and is announced as `reload`.
  */
-import type { Project, Store as StoreData, Task } from '../../shared/model.ts'
+import type { ClaudeSession, Project, Store as StoreData, Task } from '../../shared/model.ts'
 import type { StoreBackend } from './backend.ts'
 import { createSaveQueue } from './persist.ts'
 
@@ -11,12 +11,13 @@ export type StoreChange =
   | {
       type: 'changes'
       rev: number
-      /** Projects and tasks added or changed, with their new revs. */
+      /** Projects, tasks and Claude sessions added or changed, with their new revs. */
       projects: Project[]
       tasks: Task[]
-      deleted: { projects: string[]; tasks: string[] }
+      sessions: ClaudeSession[]
+      deleted: { projects: string[]; tasks: string[]; sessions: string[] }
       /** Every other top-level field that changed, with its new value. */
-      fields: Partial<Omit<StoreData, 'projects' | 'tasks'>>
+      fields: Partial<Omit<StoreData, 'projects' | 'tasks' | 'sessions'>>
     }
   | { type: 'reload'; rev: number }
 
@@ -40,9 +41,10 @@ export interface Store {
 /** A first-start store: no records and no sample data (R-DATA-8); settings at their defaults. */
 export function emptyStore(): StoreData {
   return {
-    schemaVersion: 4,
+    schemaVersion: 5,
     projects: [],
     tasks: [],
+    sessions: [],
     notebooks: [],
     deletedFolders: [],
     pendingDeletes: [],
@@ -51,7 +53,7 @@ export function emptyStore(): StoreData {
   }
 }
 
-type Rec = Project | Task
+type Rec = Project | Task | ClaudeSession
 
 const sameRecord = (a: Rec, b: Rec) => JSON.stringify({ ...a, rev: 0 }) === JSON.stringify({ ...b, rev: 0 })
 
@@ -100,6 +102,7 @@ export async function openStore(backend: StoreBackend, { onSaveError = (e) => co
     if (queue.saving()) queue.schedule()
     bumpAll(state.projects, next.projects)
     bumpAll(state.tasks, next.tasks)
+    bumpAll(state.sessions, next.sessions)
     state = next
     emit({ type: 'reload', rev: ++rev })
   })
@@ -112,11 +115,12 @@ export async function openStore(backend: StoreBackend, { onSaveError = (e) => co
       const result = mutator(draft)
       const projects = diffRecords(state.projects, draft.projects)
       const tasks = diffRecords(state.tasks, draft.tasks)
+      const sessions = diffRecords(state.sessions, draft.sessions)
       const fields: Partial<Record<keyof StoreData, unknown>> = {}
       for (const key of Object.keys({ ...state, ...draft }) as (keyof StoreData)[]) {
-        if (key !== 'projects' && key !== 'tasks' && JSON.stringify(state[key]) !== JSON.stringify(draft[key])) fields[key] = draft[key]
+        if (key !== 'projects' && key !== 'tasks' && key !== 'sessions' && JSON.stringify(state[key]) !== JSON.stringify(draft[key])) fields[key] = draft[key]
       }
-      const touched = projects.changed.length + projects.deleted.length + tasks.changed.length + tasks.deleted.length + Object.keys(fields).length
+      const touched = projects.changed.length + projects.deleted.length + tasks.changed.length + tasks.deleted.length + sessions.changed.length + sessions.deleted.length + Object.keys(fields).length
       if (!touched) return result
       state = draft
       queue.schedule()
@@ -125,8 +129,9 @@ export async function openStore(backend: StoreBackend, { onSaveError = (e) => co
         rev: ++rev,
         projects: projects.changed,
         tasks: tasks.changed,
-        deleted: { projects: projects.deleted, tasks: tasks.deleted },
-        fields: fields as Partial<Omit<StoreData, 'projects' | 'tasks'>>,
+        sessions: sessions.changed,
+        deleted: { projects: projects.deleted, tasks: tasks.deleted, sessions: sessions.deleted },
+        fields: fields as Partial<Omit<StoreData, 'projects' | 'tasks' | 'sessions'>>,
       })
       return result
     },

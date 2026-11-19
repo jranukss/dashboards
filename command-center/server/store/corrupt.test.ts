@@ -53,7 +53,7 @@ describe('a corrupt cc-store.json (T02.03 AC 4)', () => {
   })
 
   it('does not treat a file from a newer version as corrupt (negative)', async () => {
-    const newer = JSON.stringify({ schemaVersion: 5 })
+    const newer = JSON.stringify({ schemaVersion: 6 })
     const dir = setup([withTask('old')], newer)
     await expect(openStore(fileBackend(dir, { log: () => undefined }))).rejects.toThrow(/newer Command Center/)
     expect(readFileSync(path.join(dir, STORE_FILE), 'utf8')).toBe(newer)

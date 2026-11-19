@@ -215,8 +215,10 @@ export const deleteTask: Handler = (draft, payload, expect, now) => {
   assertEditable(draft, task)
   if (typeof expect.rev !== 'number') throw new Refused("The delete didn't say which version it expected.")
   if (expect.rev !== task.rev) throw new Conflict([task])
-  const pending: PendingDelete = { id: randomUUID(), kind: 'task', recordId: task.id, at: now, record: task }
+  const sessions = draft.sessions.filter((s) => s.owner.kind === 'task' && s.owner.taskId === task.id)
+  const pending: PendingDelete = { id: randomUUID(), kind: 'task', recordId: task.id, at: now, record: task, ...(sessions.length && { sessions }) }
   draft.tasks = draft.tasks.filter((t) => t !== task)
+  draft.sessions = draft.sessions.filter((s) => !sessions.includes(s))
   draft.pendingDeletes.push(pending)
   return { pendingDeleteId: pending.id }
 }
@@ -236,4 +238,5 @@ export const undoDeleteTask: Handler = (draft, payload) => {
   if (record.projectId !== undefined && !draft.projects.some((p) => p.id === record.projectId)) throw new Refused('That project no longer exists.')
   draft.pendingDeletes = draft.pendingDeletes.filter((d) => d !== pending)
   draft.tasks.push({ ...record, rev: record.rev + 1 })
+  draft.sessions.push(...(pending.sessions ?? []).map((s) => ({ ...s, rev: s.rev + 1 })))
 }

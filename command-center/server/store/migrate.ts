@@ -1,13 +1,14 @@
 /**
  * Opening older files (R-DATA-6, ADR-002, architecture §3). `migrate` takes whatever was read from
- * disk and returns a schema-4 store. Each step is a pure `vN → vN+1` function keyed by the version it
+ * disk and returns a schema-5 store. Each step is a pure `vN → vN+1` function keyed by the version it
  * starts from; the POC's `store.json` has no `schemaVersion` and enters at step 3. Seed data never
  * comes along (R-DATA-8), and nothing here touches the disk.
  */
-import type { HistoryEntry, Notebook, NotebookChat, NotebookEntry, Priority, Project, ProjectColor, Status, Store, Task, TaskChat, TaskSession } from '../../shared/model.ts'
+import type { ClaudeSession, HistoryEntry, Notebook, NotebookChat, NotebookEntry, Priority, Project, ProjectColor, Status, Store, Task, TaskChat, TaskSession } from '../../shared/model.ts'
 import { renumber } from '../../shared/order.ts'
+import { isAlive } from '../host/processes.ts'
 
-export const CURRENT_VERSION = 4
+export const CURRENT_VERSION = 5
 
 /** The file is not a store Command Center can open. Its message never quotes the file's content. */
 export class StoreFormatError extends Error {}
@@ -139,8 +140,8 @@ function notebook(nb: Obj, now: number): Notebook {
   return out
 }
 
-/** POC (no `schemaVersion`) → 4. `now` dates what the POC didn't (a removed client). */
-function fromPoc(raw: Obj, now: number): Store {
+/** POC (no `schemaVersion`) → 4 (a store-shaped object without `sessions`; the next step adds them). `now` dates what the POC didn't (a removed client). */
+function fromPoc(raw: Obj, now: number): Obj {
   const projects = list(raw.projects).map(project)
   return {
     schemaVersion: 4,
@@ -154,9 +155,56 @@ function fromPoc(raw: Obj, now: number): Store {
   }
 }
 
+/** The task session fields that stay on the task once a record holds the run (v2 architecture §4). */
+const KEPT_ON_TASK = ['question', 'askedAt', 'finalText', 'stopped', 'manualMoveAt'] as const
+
+/** The record for a linked background session. Progress counts as working only while its process is still there. */
+function sessionRecord(task: Obj, s: Obj, alive: (pid: number) => boolean): ClaudeSession {
+  const taskStatus = status(task.status)
+  const pid = num(s.pid)
+  const startedAt = num(s.startedAt) ?? 0
+  const rec: ClaudeSession = {
+    id: `s-${str(task.id)}`,
+    claudeSessionId: str(s.cliSessionId),
+    owner: { kind: 'task', taskId: str(task.id) },
+    cwd: str(s.folder),
+    title: str(task.title),
+    view: 'chat',
+    permissionMode: s.permissionMode === 'auto' ? 'auto' : 'acceptEdits',
+    state: taskStatus === 'waiting' ? 'waiting' : taskStatus === 'progress' && pid !== undefined && alive(pid) ? 'working' : 'idle',
+    createdAt: startedAt,
+    updatedAt: num(s.lastActivityAt) ?? startedAt,
+    rev: 1,
+  }
+  if (str(s.model)) rec.model = str(s.model)
+  if (str(s.question)) rec.question = str(s.question)
+  if (str(s.finalText)) rec.finalText = str(s.finalText)
+  if (typeof s.failed === 'object' && s.failed !== null && str((s.failed as Obj).reason)) rec.error = str((s.failed as Obj).reason)
+  if (pid !== undefined) rec.pid = pid
+  if (num(s.lastActivityAt) !== undefined) rec.lastActivityAt = num(s.lastActivityAt)
+  return rec
+}
+
+/** 4 → 5: linked background sessions become `ClaudeSession` records and their tasks point at them. Everything else is carried over as it is. */
+function v4ToV5(raw: Obj, alive: (pid: number) => boolean): Obj {
+  const sessions: ClaudeSession[] = []
+  const tasks = (Array.isArray(raw.tasks) ? raw.tasks : []).map((t: unknown) => {
+    const task = t as Obj
+    const s = task.session as Obj | undefined
+    if (typeof s !== 'object' || s === null || s.kind !== 'background' || !str(s.cliSessionId)) return t
+    const rec = sessionRecord(task, s, alive)
+    sessions.push(rec)
+    const linked: Obj = { kind: 'app', appSessionId: rec.id, folder: s.folder, prompt: s.prompt, startedAt: s.startedAt }
+    for (const key of KEPT_ON_TASK) if (s[key] !== undefined) linked[key] = s[key]
+    return { ...task, session: linked }
+  })
+  return { ...raw, schemaVersion: 5, tasks, sessions }
+}
+
 /** Steps keyed by the version they start from. 3 stands for the POC's file, which has no version. */
-const STEPS: Record<number, (raw: Obj, now: number) => Obj> = {
-  3: (raw, now) => fromPoc(raw, now) as unknown as Obj,
+const STEPS: Record<number, (raw: Obj, now: number, alive: (pid: number) => boolean) => Obj> = {
+  3: (raw, now) => fromPoc(raw, now),
+  4: (raw, _now, alive) => v4ToV5(raw, alive),
 }
 
 /** Whether `raw` is the POC's `data/store.json`: projects and tasks, no `schemaVersion`. */
@@ -167,7 +215,7 @@ export const isPocStore = (raw: unknown): boolean =>
  * Brings a parsed file up to the current schema. A current store comes back as it is, so migrating
  * twice changes nothing. Throws `StoreFormatError` for anything else, and refuses (plain `Error`) a newer version rather than guess.
  */
-export function migrate(raw: unknown, now = Date.now()): Store {
+export function migrate(raw: unknown, now = Date.now(), alive: (pid: number) => boolean = isAlive): Store {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) throw new StoreFormatError('cc-store.json is not a store')
   const poc = isPocStore(raw)
   let version = poc ? 3 : (raw as Obj).schemaVersion
@@ -176,7 +224,7 @@ export function migrate(raw: unknown, now = Date.now()): Store {
     throw new StoreFormatError(`cc-store.json is not a schema-4 store (schemaVersion ${JSON.stringify(version)})`)
   let current = raw as Obj
   while (version < CURRENT_VERSION) {
-    current = STEPS[version](current, now)
+    current = STEPS[version](current, now, alive)
     version++
   }
   return current as unknown as Store

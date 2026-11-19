@@ -1,5 +1,5 @@
 /**
- * The stored model, shared by client and server (architecture §3, schemaVersion 4).
+ * The stored model, shared by client and server (architecture §3, schemaVersion 5).
  * Ids and text are strings; timestamps are epoch milliseconds; dates are local YYYY-MM-DD.
  */
 
@@ -8,9 +8,11 @@ export type Priority = 'none' | 'low' | 'medium' | 'high'
 export type ProjectColor = 'cobalt' | 'violet' | 'green' | 'amber' | 'rose' | 'teal'
 
 export interface Store {
-  schemaVersion: 4
+  schemaVersion: 5
   projects: Project[]
   tasks: Task[]
+  /** Claude sessions run by the app: a task's, a project's or a general conversation's (ADR-016). */
+  sessions: ClaudeSession[]
   notebooks: Notebook[]
   /** Canonical folder paths, compared per R-OS-12 (R-PROJ-3). */
   deletedFolders: string[]
@@ -61,10 +63,12 @@ export interface Task {
 }
 
 export interface TaskSession {
-  kind: 'desktop' | 'background'
+  kind: 'desktop' | 'background' | 'app'
   folder: string
   prompt: string
   startedAt: number
+  /** `kind: 'app'`: the `ClaudeSession` that runs this task's work. */
+  appSessionId?: string
   /** Desktop launch still pending (R-CL-4, R-CL-5). */
   launch?: { at: number }
   /** R-CL-12 */
@@ -87,6 +91,32 @@ export interface TaskSession {
   finalText?: string
   /** A background run that ended with an error on its own (T07.07). Starting again, or a reply, clears it; an older save has none. */
   failed?: { at: number; reason: string; exitCode: number | null }
+}
+
+/** A Claude Code session the app runs (v2 architecture §4). `claudeSessionId` is Claude Code's own id. */
+export interface ClaudeSession {
+  id: string
+  claudeSessionId: string
+  owner: { kind: 'task'; taskId: string } | { kind: 'project'; projectId: string } | { kind: 'general' }
+  cwd: string
+  title: string
+  /** The view it last ran in. */
+  view: 'chat' | 'terminal'
+  permissionMode: 'default' | 'acceptEdits' | 'auto' | 'plan'
+  model?: string
+  /** General conversations: only the read-only tools (R-CL-41). */
+  readOnly?: boolean
+  /** Coarse, and kept across a restart. */
+  state: 'idle' | 'working' | 'waiting' | 'stopped' | 'failed'
+  question?: string
+  finalText?: string
+  error?: string
+  pid?: number
+  pidStartedAt?: number
+  createdAt: number
+  updatedAt: number
+  lastActivityAt?: number
+  rev: number
 }
 
 export interface TaskChat {
@@ -147,6 +177,8 @@ export interface PendingDelete {
   /** A deleted project and the tasks it took with it. */
   project?: Project
   tasks?: Task[]
+  /** The Claude sessions that went with the deleted task or project. */
+  sessions?: ClaudeSession[]
   /** A deleted weekly sync note. */
   entry?: NotebookEntry
 }

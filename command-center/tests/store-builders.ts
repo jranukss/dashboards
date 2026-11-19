@@ -36,9 +36,10 @@ export const project = (id: string, over: Partial<Project> = {}): Project => ({
 })
 
 export const store = (projects: Project[], tasks: Task[]): Store => ({
-  schemaVersion: 4,
+  schemaVersion: 5,
   projects,
   tasks,
+  sessions: [],
   notebooks: [],
   deletedFolders: [],
   pendingDeletes: [],

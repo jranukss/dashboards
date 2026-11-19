@@ -211,7 +211,7 @@ function createCache() {
     }
     swap(confirmedTasks, store.tasks, taskIds)
     swap(confirmedProjects, store.projects, projectIds)
-    const { projects: _projects, tasks: _tasks, ...rest } = store
+    const { projects: _projects, tasks: _tasks, sessions: _sessions, ...rest } = store
     fields = rest
     touch(taskIds, projectIds, true)
   }
