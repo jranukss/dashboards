@@ -33,6 +33,7 @@ Then, in order:
 ## Waiting for Juan
 - T14.02 passed QA (branch ticket/T14.02, unmerged; the main thread merges after approval).
 - T16.01 passed QA (branch ticket/T16.01, unmerged; the main thread merges after approval).
+- T16.08 passed QA (branch ticket/T16.08, unmerged; the main thread merges after approval).
 - Open (non-blocking, planned with the recommendation): TQ-019 (tell Juan when Claude needs him while the app is closed? planned A), TQ-020 (designer's Menu change in v1 too? planned A: v2 only), TQ-021 (chat view as the terminal's screen-reader alternative? planned A).
 - Assumed by the main thread, pending Juan: product Q-055 C, Q-056 A, Q-057 A, Q-058 A, Q-059 A, Q-060 A, Q-061 A, Q-062 B, Q-063 B, Q-064 A, Q-065 A, Q-066 C (`product/open-questions.md`); design DQ-006 (v2) to DQ-009 (v2) A (`design/open-questions.md`; the designer reused v1's DQ numbers).
 - The design system and canvas working copies are not yet republished to claude.ai (permission prompt in the designer's run); the port uses the working copy.
@@ -70,7 +71,7 @@ Then, in order:
 ## E15 · Claude sessions in the background helper
 | Ticket | Title | Status | Depends on | Updated |
 | --- | --- | --- | --- | --- |
-| T15.01 | Claude sessions as store records (schema v5) | in-progress | T14.02 | 2026-11-19 |
+| T15.01 | Claude sessions as store records (schema v5) | in-qa | T14.02 | 2026-11-19 |
 | T15.02 | Our own Claude process spawner, environment and version check | todo | T14.01 | 2026-11-19 |
 | T15.03 | A scripted fake SDK for tests and fixtures | todo | T14.01 | 2026-11-19 |
 | T15.04 | Chat session manager: start, resume, stream, interrupt, close | todo | T15.01, T15.02, T15.03 | 2026-11-18 |
@@ -89,7 +90,7 @@ Then, in order:
 | T16.05 | The project's Claude sessions tab and New session | todo | T16.02 | 2026-11-19 |
 | T16.06 | Permission-mode and model pills in the composer | todo | T16.02 | 2026-11-19 |
 | T16.07 | Port ActivityGroup, SessionNote, SessionRow and the ChatMessage plain variant | todo | T16.01 | 2026-11-19 |
-| T16.08 | Port PermissionCard (with the plan card) and QuestionCard | in-code-review | T16.01 | 2026-11-19 |
+| T16.08 | Port PermissionCard (with the plan card) and QuestionCard | done | T16.01 | 2026-11-19 |
 | T16.09 | Port Composer, SessionHeader and SessionLog | todo | T16.01, T16.10 | 2026-11-19 |
 | T16.10 | Menu: radio items, second lines, open upwards, and the v2 focus pattern (re-check the Move menu) | todo | none | 2026-11-19 |
 | T16.11 | Port TerminalPane, StartupNotice and the AttentionPanel request tags | todo | T16.01 | 2026-11-19 |
