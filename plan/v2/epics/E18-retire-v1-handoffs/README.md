@@ -1,6 +1,6 @@
 # E18 · Retire the v1 hand-off paths
 
-Status: todo (Juan answered TQ-009 = A, TQ-013 = A, TQ-014 = A on 2026-11-18; tickets wait on E16 and E17; T18.02 is blocked on TR-035 through T16.05)
+Status: todo (Juan answered TQ-009 = A, TQ-013 = A, TQ-014 = A on 2026-11-18; TR-035 and TR-036 answered 2026-11-19; tickets wait on E16 and E17)
 
 ## Goal
 Every Claude path in the app goes through in-app sessions. The desktop deep links, desktop-record reader, `claude -p` background runs, the old general-task conversations and the external terminal are gone, or kept only as Juan decides. Existing linked tasks keep their history and continue in the app.
@@ -14,6 +14,7 @@ Every Claude path in the app goes through in-app sessions. The desktop deep link
 | Ticket | Title | Depends on | Mode | Size | Parallel |
 | --- | --- | --- | --- | --- | --- |
 | [T18.01](T18.01-background-runs-become-sessions.md) | Background runs become app sessions | T16.04 | agent | M | no |
-| [T18.02](T18.02-general-conversations-in-chat.md) | General-task conversations move to chat sessions | T16.05 | agent | M | yes |
+| [T18.02](T18.02-general-conversations-in-chat.md) | General-task conversations move to chat sessions | T16.12 | agent | M | yes |
 | [T18.03](T18.03-retire-desktop-handoff.md) | Retire the Claude desktop hand-off | T16.04, T17.04 | agent | M | no |
 | [T18.04](T18.04-retire-external-terminal.md) | Retire the external terminal | T17.04 | agent | S | yes |
+| [T18.05](T18.05-settings-wording-v2.md) | Settings and project Context wording for v2 | T18.03, T18.04 | agent | S | no |

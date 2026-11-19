@@ -1,0 +1,12 @@
+<!-- @dsCard group="Molecules" height=300 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>SessionRow — preview</title></head>
+<body style="margin:0">
+<div id="root" class="cc-root" style="padding:16px;background:var(--bg);min-height:100vh"></div>
+<script>
+  var C = window.CC, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h('ul',{className:'cc-srow-list',style:{maxWidth:520}},[{title:'Make average() safe for empty lists',state:'waiting',owner:{label:'Playground',color:'cobalt'},line:'Wants to run npm test -- --run calc',time:'4 min'},{title:'Weekly report ideas',state:'working',owner:{label:'General conversation'},line:'Searching the web',time:'now'},{title:'Fix the date parser',state:'stopped',view:'terminal',owner:{label:'Dashboards',color:'violet'},line:'Stopped when the background helper was stopped.',time:'Nov 17'}].map(function(s,i){return h('li',{key:i},h(C.SessionRow,Object.assign({href:'#'},s)));})));
+</script>
+</body>
+</html>

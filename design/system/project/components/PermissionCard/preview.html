@@ -1,0 +1,12 @@
+<!-- @dsCard group="Organisms" height=720 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>PermissionCard — preview</title></head>
+<body style="margin:0">
+<div id="root" class="cc-root" style="padding:16px;background:var(--bg);min-height:100vh"></div>
+<script>
+  var C = window.CC, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{display:'grid',gap:12,maxWidth:520}},h(C.PermissionCard,{title:'Claude wants to run a command',kind:'command',tool:'Bash',code:'npm test -- --run calc',summary:'In C:\\Users\\Juan Ramirez\\Documents\\playground',rule:'npm test',ruleScope:'this folder\u2019s local Claude settings'}),h(C.PermissionCard,{title:'Claude wants to edit a file',kind:'edit',tool:'Edit',path:'calc.py',diff:{file:'calc.py',added:2,removed:1,lines:[{t:'ctx',n:3,text:'def average(xs):'},{t:'del',n:4,text:'    return sum(xs) / len(xs)'},{t:'add',n:4,text:'    if not xs:'},{t:'add',n:5,text:'        return 0'}]}}),h(C.PermissionCard,{title:'Claude has a plan',kind:'plan',children:h(C.Prose,null,h('ol',null,h('li',null,'Guard the empty list in average()'),h('li',null,'Add one test')))}),h(C.PermissionCard,{state:'allowed',what:'Run npm test?',time:'14:31'}),h(C.PermissionCard,{state:'denied',what:'Edit calc.py?',note:'Use pnpm instead'}),h(C.PermissionCard,{state:'lost',what:'Run npm test?'})));
+</script>
+</body>
+</html>

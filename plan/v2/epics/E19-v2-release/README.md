@@ -14,7 +14,7 @@ Juan installs Command Center v2 on Windows with his real data, builds and opens 
 
 | Ticket | Title | Depends on | Mode | Size | Parallel |
 | --- | --- | --- | --- | --- | --- |
-| [T19.01](T19.01-windows-installer-with-juan.md) | Windows installer and the move from v1, with Juan | T14.04, T14.05, T14.06, T14.07, T18.01, T18.02, T18.03, T18.04, T20.03, T20.04 | with Juan | M | no |
+| [T19.01](T19.01-windows-installer-with-juan.md) | Windows installer and the move from v1, with Juan | T14.04, T14.05, T14.06, T14.07, T15.08, T16.06, T16.13, T16.14, T18.01 to T18.05, T20.03 to T20.07 | with Juan | M | no |
 | [T19.02](T19.02-macos-dmg-with-juan.md) | macOS .dmg built and checked on Juan's Mac | T14.08, T19.01 | with Juan | M | no |
 | [T19.03](T19.03-real-claude-acceptance-with-juan.md) | Real Claude acceptance with Juan | T19.01 | with Juan | M | no |
 | [T19.04](T19.04-v2-cleanup-and-docs.md) | v2 cleanup, notices and README | T19.02, T19.03 | agent | S | no |

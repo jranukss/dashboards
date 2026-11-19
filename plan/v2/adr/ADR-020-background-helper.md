@@ -32,3 +32,4 @@ Status: accepted (behaviour: Juan, TQ-012 = B, 2026-11-18; design: tech lead) ·
 - The terminal moves from Electron IPC to a WebSocket on the helper (ADR-015); the folder dialog stays in main behind `window.cc.pickFolder()`.
 - R-OS-42 changes: quitting keeps processes; stopping the helper stops them.
 - A helper can run unseen. Mitigated by the idle exit, the Machine row and the log.
+- Amended 2026-11-19 (product owner, TR-035 answer): only sessions that were working or waiting get a stopped reason and count in the helper number; Stop background helper restarts a fresh helper at once (no stopped state), so the Mac replacement path is Quit and stop Claude (T20.06, Q-063 B assumed); a busy old-version helper is replaced silently once idle. The whole-window failure pages are served by Electron (architecture §2.3, T20.05).

@@ -250,4 +250,4 @@ Questions and requests:
 | [T13.08](epics/E13-quality-release/T13.08-polish-small-bugs-and-review-notes.md) | Polish - small bugs and review notes before release | done | 0 | — | 2026-11-09 |
 | [T13.09](epics/E13-quality-release/T13.09-test-stability.md) | Test stability - npm run verify reliably green on v1 | done | 0 | T13.02, T13.08 | 2026-11-18 |
 | [T13.10](epics/E13-quality-release/T13.10-no-bounce-after-drawer-reply.md) | A drawer reply never bounces the card back to Waiting for the old question (BUG-078) | done | 0 | T13.09 | 2026-11-19 |
-| [T13.11](epics/E13-quality-release/T13.11-e2e-flake-hunt.md) | e2e flake hunt - npm run verify green three runs in a row | todo | 0 | T13.09 | 2026-11-19 |
+| [T13.11](epics/E13-quality-release/T13.11-e2e-flake-hunt.md) | e2e flake hunt - npm run verify green three runs in a row | in-progress | 0 | T13.09 | 2026-11-19 |

@@ -1,0 +1,12 @@
+<!-- @dsCard group="Atoms" height=330 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Choice — preview</title></head>
+<body style="margin:0">
+<div id="root" class="cc-root" style="padding:16px;background:var(--bg);min-height:100vh"></div>
+<script>
+  var C = window.CC, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{display:'grid',gap:10,maxWidth:460}},h(C.Choice,{name:'a',label:'Only calc.py',description:'Smallest change; the tests stay as they are.',defaultChecked:true}),h(C.Choice,{name:'a',label:'Every file in src',description:'Also updates the tests.'}),h(C.Choice,{name:'b',type:'checkbox',label:'Unit tests',defaultChecked:true}),h(C.Choice,{name:'b',type:'checkbox',label:'Lint',disabled:true,description:'Not available in this folder.'})));
+</script>
+</body>
+</html>

@@ -4,6 +4,10 @@ import { render } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import type * as DS from '../../../design/system/project/components/index'
 import { Button, type ButtonProps } from './atoms/Button'
+import { Choice, type ChoiceProps } from './atoms/Choice'
+import { Prose, type ProseProps } from './atoms/Prose'
+import { SessionBadge, type SessionBadgeProps } from './atoms/SessionBadge'
+import { CodeBlock, type CodeBlockProps } from './molecules/CodeBlock'
 import { ColorDot, type ColorDotProps } from './atoms/ColorDot'
 import { DateInput, type DateInputProps } from './atoms/DateInput'
 import { Icon, type IconProps } from './atoms/Icon'
@@ -81,8 +85,10 @@ same<Same<SegmentedProps, DS.SegmentedProps>>()
 same<Same<Omit<SwatchGroupProps, 'disabledTitle'>, DS.SwatchGroupProps>>()
 same<Same<ComboboxOption, DS.ComboboxOption>>()
 same<Same<ComboboxProps, DS.ComboboxProps>>()
-same<Same<MenuItem, DS.MenuItem>>()
-same<Same<MenuProps, DS.MenuProps>>()
+// T16.10 ports the v2 Menu radio items and pill props; until then the two types differ by exactly those props. Drop the Omits there.
+type OmitEach<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never
+same<Same<MenuItem, OmitEach<DS.MenuItem, 'desc' | 'checked'>>>()
+same<Same<MenuProps, Omit<DS.MenuProps, 'showLabel' | 'placement' | 'disabled' | 'triggerLabel'>>>()
 same<Same<TabsProps, DS.TabsProps>>()
 same<Same<NavItemProps, DS.NavItemProps>>()
 same<Same<StatTileProps, DS.StatTileProps>>()
@@ -93,7 +99,8 @@ same<Same<EmptyStateProps, DS.EmptyStateProps>>()
 same<Same<CommandTriggerProps, DS.CommandTriggerProps>>()
 same<Same<TaskCardProps, DS.TaskCardProps>>()
 // TR-022: ChatMessage gained undoDisabled and undoTitle (T10.08) before design/system index.d.ts has them; drop the Omit once it does.
-same<Same<Omit<ChatMessageProps, 'undoDisabled' | 'undoTitle'>, DS.ChatMessageProps>>()
+// T16.07 ports the v2 ChatMessage `variant` and `streaming`; drop the Omit there.
+same<Same<Omit<ChatMessageProps, 'undoDisabled' | 'undoTitle'>, Omit<DS.ChatMessageProps, 'variant' | 'streaming'>>>()
 // TR-015: Toast gained actionDisabled and actionTitle (T04.05) before design/system index.d.ts has them; drop the Omit once it does.
 same<Same<Omit<ToastProps, 'actionDisabled' | 'actionTitle'>, DS.ToastProps>>()
 same<Same<SidebarProject, DS.SidebarProject>>()
@@ -104,14 +111,20 @@ same<Same<BannerProps, DS.BannerProps>>()
 same<Same<BoardColumnProps, DS.BoardColumnProps>>()
 same<Same<BoardProps, DS.BoardProps>>()
 same<Same<AgendaPanelProps, DS.AgendaPanelProps>>()
-same<Same<AttentionItem, DS.AttentionItem>>()
-same<Same<AttentionPanelProps, DS.AttentionPanelProps>>()
+// T16.11 ports the v2 AttentionItem `kind` and AttentionPanel `countLabel`; drop the Omits there.
+same<Same<AttentionItem, Omit<DS.AttentionItem, 'kind'>>>()
+same<Same<AttentionPanelProps, Omit<DS.AttentionPanelProps, 'countLabel'>>>()
 same<Same<ClaudeWorkingItem, DS.ClaudeWorkingItem>>()
 same<Same<ClaudeWorkingPanelProps, DS.ClaudeWorkingPanelProps>>()
 // T10.03: ChatPanel gained sendDisabled and sendTitle (CANNOT_SAVE_REASON), and T08.02 typeWhileBusy (the text stays editable while Claude replies), before design/system index.d.ts has them (TR-021 for sendDisabled and sendTitle, TR-026 for typeWhileBusy; both not sent yet), and T07.07 prepended (earlier messages loaded above are not a new message; TR-032, not sent); drop the Omit once index.d.ts has them.
 same<Same<Omit<ChatPanelProps, 'sendDisabled' | 'sendTitle' | 'typeWhileBusy' | 'prepended'>, DS.ChatPanelProps>>()
 // TR-017: ClientNotes gained `label` (T10.01) before design/system index.d.ts has it; drop the Omit once it does.
 same<Same<Omit<ClientNotesProps, 'label'>, DS.ClientNotesProps>>()
+// T16.01: the v2 session atoms.
+same<Same<ChoiceProps, DS.ChoiceProps>>()
+same<Same<SessionBadgeProps, DS.SessionBadgeProps>>()
+same<Same<ProseProps, DS.ProseProps>>()
+same<Same<CodeBlockProps, DS.CodeBlockProps>>()
 
 const samples = {
   icon: { name: 'alert', size: 12, strokeWidth: 1.5, label: 'Overdue', className: 'x' } satisfies DS.IconProps,
@@ -320,9 +333,22 @@ test('T03.09 the sample props from index.d.ts render through the ported panels',
   }
 })
 
-test('T03.02 the icon set is the 32 names of CC.icons', () => {
-  expect(icons).toHaveLength(32)
-  expect(icons).toEqual(expect.arrayContaining(['settings', 'stop', 'alert', 'chevronDown', 'spark']))
+test('T03.02 and T16.01 the icon set is the 36 names of CC.icons', () => {
+  expect(icons).toHaveLength(36)
+  expect(icons).toEqual(expect.arrayContaining(['settings', 'stop', 'alert', 'chevronDown', 'spark', 'lock', 'file', 'arrowDown', 'question']))
+})
+
+test('T16.01 the sample props from index.d.ts render through Choice, SessionBadge, Prose and CodeBlock', () => {
+  const choice = { label: 'Keep', description: 'Stay here', type: 'checkbox', name: 'g', value: 'a', defaultChecked: true, disabled: false, onChange: () => {}, children: 'Below', id: 'c', className: 'x' } satisfies DS.ChoiceProps
+  const badge = { state: 'waiting', children: 'Waiting', pulse: true, className: 'x' } satisfies DS.SessionBadgeProps
+  const prose = { children: 'Text', className: 'x' } satisfies DS.ProseProps
+  const code = { code: 'a', language: 'ts', onCopy: () => {}, className: 'x' } satisfies DS.CodeBlockProps
+  const html = renderToStaticMarkup(
+    createElement('div', null, createElement(Choice, choice), createElement(SessionBadge, badge), createElement(Prose, prose), createElement(CodeBlock, code)),
+  )
+  for (const cls of ['cc-choice__mark--box', 'aria-describedby="c-d"', 'cc-badge--s-waiting', 'cc-live--pulse', 'cc-prose', 'cc-code__pre', 'Code: ts; use arrow keys to scroll']) {
+    expect(html).toContain(cls)
+  }
 })
 
 // TR-033: Dialog gained closeReason (T13.08) before design/system index.d.ts has it (not sent); drop the Omit once it does.

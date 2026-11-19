@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Session, chat view, Claude has questions</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/cc/tokens.css">
+<link rel="stylesheet" href="ds/cc/components/bundle.css">
+<script src="ds/cc/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&amp;family=Geist:wght@400..700&amp;family=Geist+Mono:wght@400..600&amp;display=swap">
+<style>
+body{margin:0}
+a{color:var(--accent)}a:hover{color:var(--accent-hover)}
+</style>
+</helmet>
+<div class="cc-root cc-shell" data-theme="{{theme}}">
+  <a href="#cc-main" class="cc-skip cc-focus">Skip to content</a>
+  <div class="cc-shell__top">
+    <x-import component-from-global-scope="CC.IconButton" icon="menu" label="Menu" variant="ghost"></x-import>
+    <span class="cc-side__name">Command Center</span>
+  </div>
+  <div class="cc-shell__side">
+    <x-import component-from-global-scope="CC.Sidebar" active="playground" nav="{{nav}}" notebooks="{{notebooks}}" projects="{{projects}}" archived="{{archived}}" status="{{conn}}" settings-href="v2-Settings.dc.html" style="width: 100%"></x-import>
+  </div>
+  <main id="cc-main" class="cc-shell__main">
+    <div class="cc-session" style="height: 904px">
+      <x-import component-from-global-scope="CC.SessionHeader" title="Wire Google Calendar through the connector" crumbs="{{crumbs}}" state="waiting" activity="Which calendar should the agenda read? (+1 more) · 6 min" folder="Documents\dashboards" full-folder="C:\Users\Juan Ramirez\Documents\dashboards" view="chat" menu="{{menu}}"></x-import>
+      <div class="cc-session__body">
+        <x-import component-from-global-scope="CC.SessionLog" waiting="Waiting for you" status="Claude has 2 questions for you">
+          <x-import component-from-global-scope="CC.ChatMessage" from="you" time="13:52">Wire Google Calendar through the connector</x-import>
+          <x-import component-from-global-scope="CC.ChatMessage" from="claude" variant="plain" time="13:53">
+            <p>The connector lists two calendars, and the personal one has about 40 recurring events a week. Before I wire it up I need two decisions.</p>
+          </x-import>
+        </x-import>
+        <div class="cc-session__col">
+          <div class="cc-session__dock">
+            <x-import component-from-global-scope="CC.QuestionCard" questions="{{questions}}" answers="{{answers}}" docked="{{yes}}"></x-import>
+          </div>
+          <x-import component-from-global-scope="CC.Composer" value="" waiting="{{yes}}" mode="acceptEdits" models="{{models}}" model="sonnet"></x-import>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      yes: true,
+      theme: this.props.theme ?? 'light',
+      nav: [
+        { id: 'home', label: 'Home', icon: 'home', href: 'v2-Home.dc.html' },
+        { id: 'due', label: 'Due dates', icon: 'calendar', meta: 0, href: 'v2-Due.dc.html' },
+        { id: 'general', label: 'General tasks', icon: 'list', meta: 2, href: 'v2-General.dc.html' },
+        { id: 'conversations', label: 'General conversations', icon: 'chat', href: 'app-General.dc.html' }
+      ],
+      notebooks: [{ id: 'sync', label: 'Weekly sync notes', meta: 'due Tue', href: 'v2-Weekly.dc.html' }],
+      projects: [
+        { id: 'countit', name: 'countit', color: 'teal', count: 0, href: 'v2-Board.dc.html' },
+        { id: 'dashboards', name: 'Dashboards', color: 'cobalt', count: 2, href: 'v2-Board.dc.html' },
+        { id: 'playground', name: 'Playground', color: 'green', count: 5, href: 'v2-Board.dc.html' }
+      ],
+      archived: [{ id: 'command-center', name: 'command-center', color: 'cobalt', href: 'v2-Archived.dc.html' }],
+      conn: [
+        { label: 'Claude Code 2.1.34 found', href: 'v2-Settings.dc.html' },
+        { label: 'Background helper: 3 working', href: 'app-Helper.dc.html' }
+      ],
+      crumbs: [
+        { label: 'Dashboards', color: 'cobalt', href: 'v2-Board.dc.html' },
+        { label: 'Task', href: 'v2-Task-drawer.dc.html' },
+        { label: 'Wire Google Calendar through the connector' }
+      ],
+      menu: [
+        { label: 'Open folder', icon: 'folder' },
+        { label: 'Close', icon: 'close' }
+      ],
+      questions: [
+        {
+          id: 'cal', header: 'Calendar', question: 'Which calendar should the agenda read?',
+          options: [
+            { label: 'Work calendar', description: 'Meetings only, about 12 events a week.' },
+            { label: 'Personal calendar', description: 'Includes 40 recurring events a week.' }
+          ]
+        },
+        {
+          id: 'range', header: 'Range', question: 'How much should the agenda show?', multi: true,
+          options: [
+            { label: 'Rest of today' },
+            { label: 'Tomorrow' },
+            { label: 'Next 7 days', description: 'Adds a day picker to the panel.' }
+          ]
+        }
+      ],
+      answers: {
+        cal: { values: ['Work calendar'], other: null },
+        range: { values: [], other: '' }
+      },
+      models: [
+        { value: 'opus', label: 'Opus', desc: 'Most accurate, slower' },
+        { value: 'sonnet', label: 'Sonnet', desc: 'Good for most tasks' },
+        { value: 'haiku', label: 'Haiku', desc: 'Fastest, simplest tasks' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

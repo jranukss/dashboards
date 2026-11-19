@@ -1,0 +1,12 @@
+<!-- @dsCard group="Organisms" height=520 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>SessionLog — preview</title></head>
+<body style="margin:0">
+<div id="root" class="cc-root" style="padding:16px;background:var(--bg);min-height:100vh"></div>
+<script>
+  var C = window.CC, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{maxWidth:640,height:440,display:'flex',flexDirection:'column'}},h(C.SessionLog,{working:{activity:'Editing calc.py',elapsed:'2 min'},jump:true,status:'Claude is working'},h(C.ChatMessage,{from:'you',time:'14:28'},'Make average() safe for empty lists'),h(C.ChatMessage,{from:'claude',variant:'plain',time:'14:29'},h(C.Prose,null,h('p',null,'I will read the function and its tests first.'))),h(C.ActivityGroup,{items:[{kind:'read',label:'Reading calc.py'},{kind:'edit',label:'Editing calc.py',state:'running'}]}))));
+</script>
+</body>
+</html>

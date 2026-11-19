@@ -21,3 +21,4 @@ The app can run Claude Code sessions itself through the Agent SDK on Juan's inst
 | [T15.05](T15.05-permission-and-question-prompts.md) | Permission and question prompts held until Juan answers | T15.04 | agent | M | no |
 | [T15.06](T15.06-session-drives-task-status.md) | An app session drives its task's status, toasts and notifications | T15.05 | agent | M | no |
 | [T15.07](T15.07-sessions-api-and-events.md) | Sessions API, chat events and history | T15.06 | agent | M | no |
+| [T15.08](T15.08-archive-and-delete-stop-sessions.md) | Archiving or deleting stops the Claude sessions it owns | T15.07 | agent | S | yes |

@@ -9,6 +9,7 @@ import { MoleculesGallery } from './MoleculesGallery'
 import { OrganismsGallery } from './OrganismsGallery'
 import { OverlaysGallery } from './OverlaysGallery'
 import { PanelsGallery } from './PanelsGallery'
+import { SessionAtomsGallery } from './SessionAtomsGallery'
 import { ShellSection } from './ShellGallery'
 import { ToastQueueGallery } from './ToastQueueGallery'
 import './gallery.css'
@@ -145,6 +146,7 @@ export default function Gallery() {
         <OverlaysGallery />
         <ToastQueueGallery />
         <ShellSection />
+        <SessionAtomsGallery />
       </main>
     </div>
   )

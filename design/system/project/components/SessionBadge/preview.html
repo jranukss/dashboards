@@ -1,0 +1,12 @@
+<!-- @dsCard group="Atoms" height=150 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>SessionBadge — preview</title></head>
+<body style="margin:0">
+<div id="root" class="cc-root" style="padding:16px;background:var(--bg);min-height:100vh"></div>
+<script>
+  var C = window.CC, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{display:'flex',gap:10,flexWrap:'wrap'}},['working','waiting','idle','stopped'].map(function(s){return h(C.SessionBadge,{key:s,state:s});})));
+</script>
+</body>
+</html>

@@ -4,7 +4,7 @@ A one-of-few choice shown as joined buttons.
 
 **Level:** Molecule
 
-**Use:** Priority (None · Low · Medium · High, Q-012), Runs in, Open in Claude uses, Theme. Up to four options.
+**Use:** The session header's View (Chat · Terminal), Priority (None · Low · Medium · High, Q-012), Runs in, Open in Claude uses, Theme. Up to four options.
 
 **Avoid:** More than four options: use `Select`.
 

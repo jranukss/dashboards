@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>General conversations</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/cc/tokens.css">
+<link rel="stylesheet" href="ds/cc/components/bundle.css">
+<script src="ds/cc/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&amp;family=Geist:wght@400..700&amp;family=Geist+Mono:wght@400..600&amp;display=swap">
+<style>
+body{margin:0}
+a{color:var(--accent)}a:hover{color:var(--accent-hover)}
+</style>
+</helmet>
+<div class="cc-root cc-shell" data-theme="{{theme}}">
+  <a href="#cc-main" class="cc-skip cc-focus">Skip to content</a>
+  <div class="cc-shell__top">
+    <x-import component-from-global-scope="CC.IconButton" icon="menu" label="Menu" variant="ghost"></x-import>
+    <span class="cc-side__name">Command Center</span>
+  </div>
+  <div class="cc-shell__side">
+    <x-import component-from-global-scope="CC.Sidebar" active="conversations" nav="{{nav}}" notebooks="{{notebooks}}" projects="{{projects}}" archived="{{archived}}" status="{{conn}}" settings-href="v2-Settings.dc.html" style="width: 100%"></x-import>
+  </div>
+  <main id="cc-main" class="cc-shell__main">
+    <div style="width: 100%; max-width: 960px; display: flex; flex-direction: column; gap: 24px">
+      <header class="cc-head">
+        <h1 class="cc-head__title display">General conversations</h1>
+        <div class="cc-head__actions">
+          <x-import component-from-global-scope="CC.Button" variant="primary" icon="plus">New conversation</x-import>
+        </div>
+        <div class="cc-head__meta small">
+          <span>Claude can read files and search the web here. It can’t change anything.</span>
+        </div>
+      </header>
+      <section class="cc-card cc-panel" aria-labelledby="gc-h">
+        <div class="cc-panel__head">
+          <h2 id="gc-h" class="cc-panel__title heading">Conversations</h2>
+          <span class="cc-panel__aside caption">Conversations of general tasks are on their cards</span>
+        </div>
+        <ul class="cc-srow-list">
+          <sc-for list="{{rows}}" as="s" hint-placeholder-count="3">
+            <li><x-import component-from-global-scope="CC.SessionRow" title="{{s.title}}" state="{{s.state}}" owner="{{s.owner}}" line="{{s.line}}" time="{{s.time}}" view="{{s.view}}" href="app-Session-chat.dc.html"></x-import></li>
+          </sc-for>
+        </ul>
+        <button type="button" class="cc-link small cc-focus">Show older (2)</button>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const g = { label: 'General' };
+    return {
+      theme: this.props.theme ?? 'light',
+      nav: [
+        { id: 'home', label: 'Home', icon: 'home', href: 'v2-Home.dc.html' },
+        { id: 'due', label: 'Due dates', icon: 'calendar', meta: 0, href: 'v2-Due.dc.html' },
+        { id: 'general', label: 'General tasks', icon: 'list', meta: 2, href: 'v2-General.dc.html' },
+        { id: 'conversations', label: 'General conversations', icon: 'chat', href: 'app-General.dc.html' }
+      ],
+      notebooks: [{ id: 'sync', label: 'Weekly sync notes', meta: 'due Tue', href: 'v2-Weekly.dc.html' }],
+      projects: [
+        { id: 'countit', name: 'countit', color: 'teal', count: 0, href: 'v2-Board.dc.html' },
+        { id: 'dashboards', name: 'Dashboards', color: 'cobalt', count: 2, href: 'v2-Board.dc.html' },
+        { id: 'playground', name: 'Playground', color: 'green', count: 5, href: 'v2-Board.dc.html' }
+      ],
+      archived: [{ id: 'command-center', name: 'command-center', color: 'cobalt', href: 'v2-Archived.dc.html' }],
+      conn: [
+        { label: 'Claude Code 2.1.34 found', href: 'v2-Settings.dc.html' },
+        { label: 'Background helper: 3 working', href: 'app-Helper.dc.html' }
+      ],
+      rows: [
+        { title: 'Weekly report ideas', state: 'working', view: 'chat', owner: g, line: 'Searching the web', time: 'now' },
+        { title: 'How do hooks report a stop?', state: 'idle', view: 'chat', owner: g, line: 'The Stop hook posts the session id to the helper.', time: '2 h' },
+        { title: 'Compare two date libraries', state: 'stopped', view: 'chat', owner: g, line: 'Stopped when the background helper was stopped. Send a message to continue.', time: 'Nov 17' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

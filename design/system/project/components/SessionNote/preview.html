@@ -1,0 +1,12 @@
+<!-- @dsCard group="Molecules" height=420 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>SessionNote — preview</title></head>
+<body style="margin:0">
+<div id="root" class="cc-root" style="padding:16px;background:var(--bg);min-height:100vh"></div>
+<script>
+  var C = window.CC, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{display:'grid',gap:12,maxWidth:460}},h(C.SessionNote,{kind:'divider'},'Earlier in this conversation'),h(C.SessionNote,{kind:'result'},'Worked for ',h('span',{className:'cc-mono'},'2 min 14 s')),h(C.SessionNote,{kind:'stopped'},'Stopped when the background helper was stopped. Send a message to continue.'),h(C.SessionNote,{kind:'error',action:h(C.Button,{size:'sm',variant:'secondary',icon:'refresh'},'Try again')},'Couldn\u2019t send: the connection to Claude failed.'),h(C.SessionNote,{kind:'info'},'Switched to the terminal.')));
+</script>
+</body>
+</html>

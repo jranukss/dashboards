@@ -161,3 +161,38 @@ Settled by Juan for v2 and not asked again here: Electron app with Claude Code i
 | TR-035 item 5, accepted with changes | No dialog on quit (TQ-012 B). Machine row, Stop confirm, stopped reasons, failure states, update banner written. Changes: the helper count and confirm count only sessions working or waiting; only those get a stopped reason (idle ones keep their status); closing a view never stops Claude. One-time notice: Q-062 (written with it). Quit and stop Claude: Q-063 (written with it; Stop alone restarts the helper, so the Mac update needs it). TQ-019 left to Juan; notification copy ready if B. | v2/flows/background-helper.md, v2/copy.md, v2/sessions.md rules 12 to 17 |
 | Product owner's call (not Juan's): v1 "Allow commands" renamed "Start Claude in Auto mode" | Same thing, same name: TQ-016 calls the mode Auto. Meaning and warning unchanged (Q-041, Q-045). | v2/changes-to-v1.md, v2/copy.md C-SET-6 |
 | Product owner's call: v2 area | v2 requirements live in `product/v2/`; v1 files stay as the v1 record until v2 starts, then v2/changes-to-v1.md is applied in one commit. README.md gains a v2 pointer. | README.md, v2/* |
+
+## 2026-11-19 · Assumed answers, pending Juan (main thread, unattended run)
+
+Juan was asleep; the main thread assumed these to keep v2 moving and will ask him to confirm in the morning. **Not Juan's decisions yet**: if he answers otherwise, every file below changes back. Each one equals the recommendation already in `open-questions.md`.
+
+| Question | Assumed | What it settles for now | Changed |
+| --- | --- | --- | --- |
+| Q-055 | C | Project page gets a third tab, Claude sessions, with a count of sessions waiting for Juan. | v2/flows/project-and-general-sessions.md, v2/sessions.md, v2/changes-to-v1.md, v2/copy.md C-SES-13, C-SES-14 |
+| Q-056 | A | General conversations both on general tasks (v1) and free-standing under the sidebar item General conversations. | v2/flows/project-and-general-sessions.md, v2/sessions.md, v2/copy.md C-SES-12, C-SES-15 to C-SES-18 |
+| Q-057 | A | Sessions without a task show on Home's Waiting for you and Claude is working on, count in the header and panel, raise toasts and notifications. | v2/sessions.md rule 3, v2/flows/answer-claude.md, v2/changes-to-v1.md, v2/copy.md C-HOME-* |
+| Q-058 | A | New sessions use Claude Code's own default model. | none (already written so) |
+| Q-059 | A | Archiving stops every working or waiting session; conversations kept. | v2/copy.md C-PERM-15 |
+| Q-060 | A | No "make it a task" in v2. | none |
+| Q-061 | A | Delete session with Undo; transcript untouched. | none |
+| Q-062 | B | One-time closable notice when the first session starts. | none |
+| Q-063 | B | Quit and stop Claude, with the Stop confirm ("Stop and quit"). | none |
+| Q-064 | A | Result line is duration only. | none |
+| DQ-006 (designer's) | A | A session is a full page, `/sessions/:id`. | v2/screens/session-view.md (status, exits) |
+| DQ-007 (designer's) | A | Pending cards and queued messages dock above the composer. | v2/screens/session-view.md, v2/flows/answer-claude.md |
+| DQ-008 (designer's) | A | Ctrl+Shift+M moves focus out of the terminal. | v2/copy.md C-TERM-1, v2/screens/session-view.md |
+| DQ-009 (designer's) | A | The terminal follows the light and dark theme. | v2/screens/session-view.md |
+
+## 2026-11-19 · Change requests from the ux-designer (v2, TR-036)
+
+Relayed by the main thread (the designer's SendMessage failed; `design/review/po-requests.md`). Not Juan's decisions.
+
+| CR | Outcome and what changed | Files |
+| --- | --- | --- |
+| CR-V2-01 from ux-designer, accepted with changes | All strings added with IDs: Queue message (C-CHAT-14), composer hints C-CHAT-19, C-CHAT-20 (plural added), log lines C-CHAT-21, C-CHAT-22, "New messages" C-CHAT-23, question card heading C-Q-0, note toggles C-PERM-11, C-PLAN-5 (disclosure buttons, not links), cancelled receipts C-PERM-12 plus C-PERM-13 to C-PERM-15 for the other ways Command Center cancels a request (restart, switch, archive), Copy path in C-HLP-3, sidebar "General conversations" C-SES-12, tab "Claude sessions" C-SES-13, General empty state and page lines C-SES-15 to C-SES-18. Deny now sends at once; the note is optional behind the toggle. | v2/copy.md, v2/flows/answer-claude.md, v2/screens/session-view.md |
+| CR-V2-02 from ux-designer, accepted (DQ-007 A, assumed) | Pending cards dock above the composer, oldest first, max 60% of the window, scrolling inside; no "1 request waiting" jump control. Queued messages sit above the input box tagged Queued with Remove. Answered cards leave a receipt in the conversation. AC 2 and 3 rewritten, AC 11 and 12 added. | v2/screens/session-view.md, v2/flows/answer-claude.md |
+| CR-V2-03 from ux-designer, accepted with changes | Header "Claude is waiting for you in ‹n› sessions" (C-HOME-1), panel "‹n› waiting" (C-HOME-2), row tags Permission (plan included) and Question, plus **Stopped** for stopped or error rows the CR did not cover (C-HOME-3), owner line for sessions without a task (C-HOME-4). Count rule: header = panel, one per session. The CR's "header = panel = tile" conflicts with v1's "tile = sum of project cards": opened Q-065, written with the tile counting tasks only. | v2/copy.md, v2/sessions.md, v2/changes-to-v1.md, open-questions.md |
+| CR-V2-04 from ux-designer, accepted | Third tab Claude sessions with the waiting count; line "‹n› waiting for you · ‹n› working" and New session above the list; sidebar General conversations (no count); New session and New conversation open at once with no dialog; header links per owner; drawer row for a general task's conversation. | v2/flows/project-and-general-sessions.md, v2/changes-to-v1.md, v2/copy.md |
+| CR-V2-05 from ux-designer, accepted with changes | Restart now opens the Stop confirm when sessions work or wait, but with its own title and button (C-HLP-19 "Restart the background helper?", **Restart helper**: buttons say what happens); with none it restarts at once. Stop restarts at once; no "stopped" page. The full-window pages' path to Electron main is passed to the tech lead (plan/v2/requests.md). | v2/flows/background-helper.md, v2/copy.md |
+| Product owner's call (not Juan's): Respond focus | Respond now lands on the oldest docked card's heading, not on Allow once, so a repeated Enter never approves anything (matches handoff/v2/screens/session-page.md keyboard path). | v2/flows/answer-claude.md step 4, AC 3 |
+| Product owner's call: sidebar helper line | The design's "Background helper: ‹n› working" in the sidebar conflicts with "invisible in daily use": opened Q-066, written as shown only while n > 0 (C-HLP-20). | v2/flows/background-helper.md, v2/copy.md, open-questions.md |

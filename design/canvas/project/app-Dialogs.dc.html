@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Session dialogs</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/cc/tokens.css">
+<link rel="stylesheet" href="ds/cc/components/bundle.css">
+<script src="ds/cc/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&amp;family=Geist:wght@400..700&amp;family=Geist+Mono:wght@400..600&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="cc-root" data-theme="{{theme}}" style="width: 1440px; box-sizing: border-box; padding: 48px; display: flex; flex-direction: column; gap: 32px; background: var(--bg)">
+  <header style="display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap">
+    <h1 class="display" style="margin: 0">Session dialogs</h1>
+    <span class="small" style="color: var(--muted)">More options replaces the v1 run dialog. New session and New conversation open an empty session at once, with no dialog. Switch confirms only show while Claude works or waits.</span>
+  </header>
+
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px 32px; align-items: start">
+
+    <div style="display: flex; flex-direction: column; gap: 10px">
+      <h2 class="overline" style="margin: 0; color: var(--muted)">1 · More options (from the task drawer)</h2>
+      <div class="cc-dialog" role="dialog" aria-modal="true" aria-labelledby="mo-t" aria-describedby="mo-d" style="max-width: 560px">
+        <div class="cc-dialog__head">
+          <div style="flex: 1; min-width: 0">
+            <h2 id="mo-t" class="cc-dialog__title title">Start Make average() safe for empty lists in Claude</h2>
+            <p id="mo-d" class="cc-dialog__desc small">Claude works in this folder and reads its CLAUDE.md first.</p>
+          </div>
+          <x-import component-from-global-scope="CC.IconButton" icon="close" label="Close" variant="ghost"></x-import>
+        </div>
+        <div class="cc-dialog__body">
+          <p class="mono" style="margin: 0; color: var(--ink-2); word-break: break-all">C:\Users\Juan Ramirez\Documents\command-center-playground</p>
+          <x-import component-from-global-scope="CC.Field" label="Prompt" hint="Claude gets this as your first message." html-for="mo-prompt">
+            <x-import component-from-global-scope="CC.TextArea" id="mo-prompt" rows="{{five}}" default-value="{{prompt}}"></x-import>
+          </x-import>
+          <div style="display: flex; flex-direction: column; gap: 8px">
+            <span class="small" style="font-weight: 600">Permissions</span>
+            <x-import component-from-global-scope="CC.Segmented" label="Permissions" default-value="acceptEdits" options="{{modes}}"></x-import>
+            <span id="mo-modecap" class="caption" style="color: var(--muted)">Claude edits files in this folder without asking. It asks before anything else.</span>
+          </div>
+          <x-import component-from-global-scope="CC.Field" label="Model" html-for="mo-model">
+            <x-import component-from-global-scope="CC.Select" id="mo-model" options="{{models}}" style="max-width: 320px"></x-import>
+          </x-import>
+          <div style="display: flex; flex-direction: column; gap: 8px">
+            <span class="small" style="font-weight: 600">Opens in</span>
+            <x-import component-from-global-scope="CC.Segmented" label="Opens in" default-value="chat" options="{{opens}}"></x-import>
+            <span class="caption" style="color: var(--muted)">Opens the conversation here, in Command Center.</span>
+          </div>
+        </div>
+        <div class="cc-dialog__foot">
+          <x-import component-from-global-scope="CC.Button" variant="ghost">Cancel</x-import>
+          <x-import component-from-global-scope="CC.Button" variant="primary" icon="play">Start in Claude</x-import>
+        </div>
+      </div>
+      <p class="caption" style="margin: 0; color: var(--muted)">Each option’s caption (C-START-8 to C-START-16) shows under its group for the chosen option. Start is disabled with “Write a prompt to start.” when the prompt is empty.</p>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 10px">
+      <h2 class="overline" style="margin: 0; color: var(--muted)">2 · Switch to Terminal, a turn is running</h2>
+      <div class="cc-dialog" role="alertdialog" aria-modal="true" aria-labelledby="sw-t" aria-describedby="sw-d" style="max-width: 480px">
+        <div class="cc-dialog__head">
+          <div style="flex: 1; min-width: 0">
+            <h2 id="sw-t" class="cc-dialog__title title">Stop Claude and switch to the terminal?</h2>
+            <p id="sw-d" class="cc-dialog__desc small">Claude is in the middle of a step. Switching stops it now. The conversation is kept, and you can ask Claude to continue.</p>
+          </div>
+          <x-import component-from-global-scope="CC.IconButton" icon="close" label="Close" variant="ghost"></x-import>
+        </div>
+        <div class="cc-dialog__foot">
+          <x-import component-from-global-scope="CC.Button" variant="ghost">Cancel</x-import>
+          <x-import component-from-global-scope="CC.Button" variant="primary">Stop and switch</x-import>
+        </div>
+      </div>
+      <p class="caption" style="margin: 0; color: var(--muted)">Focus starts on Cancel. When nothing runs and nothing waits, switching happens at once with no dialog. “Stop and switch” does not record “Stopped by you”.</p>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 10px">
+      <h2 class="overline" style="margin: 0; color: var(--muted)">3 · Switch to Chat, a request is waiting</h2>
+      <div class="cc-dialog" role="alertdialog" aria-modal="true" aria-labelledby="sw2-t" aria-describedby="sw2-d" style="max-width: 480px">
+        <div class="cc-dialog__head">
+          <div style="flex: 1; min-width: 0">
+            <h2 id="sw2-t" class="cc-dialog__title title">Stop Claude and switch to the chat?</h2>
+            <p id="sw2-d" class="cc-dialog__desc small">Claude is waiting for your answer. Switching cancels the request; Claude asks again when it continues.</p>
+          </div>
+          <x-import component-from-global-scope="CC.IconButton" icon="close" label="Close" variant="ghost"></x-import>
+        </div>
+        <div class="cc-dialog__foot">
+          <x-import component-from-global-scope="CC.Button" variant="ghost">Cancel</x-import>
+          <x-import component-from-global-scope="CC.Button" variant="primary">Stop and switch</x-import>
+        </div>
+      </div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 10px">
+      <h2 class="overline" style="margin: 0; color: var(--muted)">4 · Quit and stop Claude (File menu; Q-063 = B, assumed)</h2>
+      <div class="cc-dialog" role="alertdialog" aria-modal="true" aria-labelledby="qs-t" aria-describedby="qs-d" style="max-width: 480px">
+        <div class="cc-dialog__head">
+          <div style="flex: 1; min-width: 0">
+            <h2 id="qs-t" class="cc-dialog__title title">Stop the background helper?</h2>
+            <p id="qs-d" class="cc-dialog__desc small">3 Claude sessions stop now. Their conversations are kept, and each one continues when you send it a message. 1 request waiting for your answer is cancelled; Claude asks again when it continues.</p>
+          </div>
+          <x-import component-from-global-scope="CC.IconButton" icon="close" label="Close" variant="ghost"></x-import>
+        </div>
+        <div class="cc-dialog__foot">
+          <x-import component-from-global-scope="CC.Button" variant="ghost">Cancel</x-import>
+          <x-import component-from-global-scope="CC.Button" variant="danger">Stop and quit</x-import>
+        </div>
+      </div>
+      <p class="caption" style="margin: 0; color: var(--muted)">Plain Quit asks nothing and leaves Claude running. This command is the only way to quit with Claude stopped.</p>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":1180}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      theme: this.props.theme ?? 'light',
+      three: 3,
+      five: 5,
+      prompt: 'Make average() safe for empty lists\n\nIt raises ZeroDivisionError. Return 0 for no input and don’t change the signature.',
+      modes: [{ value: 'default', label: 'Ask' }, { value: 'acceptEdits', label: 'Accept edits' }, { value: 'auto', label: 'Auto' }, { value: 'plan', label: 'Plan' }],
+      opens: [{ value: 'chat', label: 'Chat' }, { value: 'terminal', label: 'Terminal' }, { value: 'none', label: 'Don’t open' }],
+      models: ['Claude Code’s default', 'Sonnet', 'Opus', 'Haiku'],
+    };
+  }
+}
+</script>
+</body>
+</html>

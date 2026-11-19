@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Session components</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/cc/tokens.css">
+<link rel="stylesheet" href="ds/cc/components/bundle.css">
+<script src="ds/cc/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&amp;family=Geist:wght@400..700&amp;family=Geist+Mono:wght@400..600&amp;display=swap">
+<style>
+body{margin:0}
+.p-col{display:flex;flex-direction:column;gap:14px;min-width:0}
+.p-h{margin:0;color:var(--muted)}
+</style>
+</helmet>
+<div class="cc-root" data-theme="{{theme}}" style="width: 1440px; box-sizing: border-box; padding: 48px; display: flex; flex-direction: column; gap: 28px; background: var(--bg)">
+  <header style="display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap">
+    <h1 class="display" style="margin: 0">Session components</h1>
+    <span class="small" style="color: var(--muted)">Choice, SessionBadge, ActivityGroup, SessionNote, CodeBlock, PermissionCard, QuestionCard, Composer, SessionHeader, SessionRow. Terminal states are on their own artboard.</span>
+  </header>
+
+  <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; align-items: start">
+
+    <div class="p-col">
+      <h2 class="overline p-h">SessionBadge</h2>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px">
+        <x-import component-from-global-scope="CC.SessionBadge" state="working"></x-import>
+        <x-import component-from-global-scope="CC.SessionBadge" state="waiting"></x-import>
+        <x-import component-from-global-scope="CC.SessionBadge" state="idle"></x-import>
+        <x-import component-from-global-scope="CC.SessionBadge" state="stopped"></x-import>
+      </div>
+
+      <h2 class="overline p-h">Choice</h2>
+      <x-import component-from-global-scope="CC.Choice" name="c1" label="Only calc.py" description="Smallest change." default-checked="{{yes}}"></x-import>
+      <x-import component-from-global-scope="CC.Choice" name="c1" label="Every file in src" description="Also updates the tests."></x-import>
+      <x-import component-from-global-scope="CC.Choice" name="c2" type="checkbox" label="Unit tests" default-checked="{{yes}}"></x-import>
+      <x-import component-from-global-scope="CC.Choice" name="c3" label="Disabled" description="Not available here." disabled="{{yes}}"></x-import>
+
+      <h2 class="overline p-h">ActivityGroup</h2>
+      <x-import component-from-global-scope="CC.ActivityGroup" items="{{stepsOpen}}" default-open="{{yes}}"></x-import>
+      <x-import component-from-global-scope="CC.ActivityGroup" items="{{stepsRunning}}"></x-import>
+      <x-import component-from-global-scope="CC.ActivityGroup" items="{{stepsThink}}"></x-import>
+
+      <h2 class="overline p-h">SessionNote</h2>
+      <x-import component-from-global-scope="CC.SessionNote" kind="divider">Earlier in this conversation</x-import>
+      <x-import component-from-global-scope="CC.SessionNote" kind="result">Worked for <span class="cc-mono">2 min 14 s</span></x-import>
+      <x-import component-from-global-scope="CC.SessionNote" kind="stopped">Stopped by you. Send a message to continue.</x-import>
+      <x-import component-from-global-scope="CC.SessionNote" kind="error" action="{{retry}}">Couldn’t send: the connection to Claude failed.</x-import>
+
+      <h2 class="overline p-h">CodeBlock</h2>
+      <x-import component-from-global-scope="CC.CodeBlock" language="python" code="{{code}}"></x-import>
+    </div>
+
+    <div class="p-col">
+      <h2 class="overline p-h">PermissionCard, pending (command)</h2>
+      <x-import component-from-global-scope="CC.PermissionCard" kind="command" title="Claude wants to run a command" tool="Bash" code="npm test -- --run calc" rule="npm test" rule-scope="this folder’s local Claude settings"></x-import>
+      <h2 class="overline p-h">Note open, busy</h2>
+      <x-import component-from-global-scope="CC.PermissionCard" kind="web" title="Claude wants to open a web page" tool="WebFetch" path="docs.python.org" note-open="{{yes}}" note="Use the local docs instead." busy="{{yes}}"></x-import>
+      <h2 class="overline p-h">Plan</h2>
+      <x-import component-from-global-scope="CC.PermissionCard" kind="plan" title="Claude has a plan" tool="Plan">
+        <x-import component-from-global-scope="CC.Prose"><ol><li>Guard the empty list in average().</li><li>Add one test for it.</li><li>Run the suite.</li></ol></x-import>
+      </x-import>
+      <h2 class="overline p-h">Receipts</h2>
+      <x-import component-from-global-scope="CC.PermissionCard" state="allowed" what="Run npm test?" time="14:31"></x-import>
+      <x-import component-from-global-scope="CC.PermissionCard" state="always" what="Edit calc.py?" rule="Edit calc.py"></x-import>
+      <x-import component-from-global-scope="CC.PermissionCard" state="denied" what="Open docs.python.org?" note="Use the local docs"></x-import>
+      <x-import component-from-global-scope="CC.PermissionCard" state="cancelled" what="Run npm test?"></x-import>
+      <x-import component-from-global-scope="CC.PermissionCard" state="lost" what="Run npm test?"></x-import>
+      <x-import component-from-global-scope="CC.PermissionCard" state="unreadable" what="Use a tool?"></x-import>
+      <x-import component-from-global-scope="CC.PermissionCard" state="allowed" kind="plan" what="Approve Claude’s plan?"></x-import>
+    </div>
+
+    <div class="p-col">
+      <h2 class="overline p-h">QuestionCard, nothing answered</h2>
+      <x-import component-from-global-scope="CC.QuestionCard" questions="{{questions}}" answers="{{noAnswers}}"></x-import>
+      <h2 class="overline p-h">Answered (receipt) · cancelled</h2>
+      <x-import component-from-global-scope="CC.QuestionCard" state="answered" questions="{{questions}}" answers="{{answers}}" time="14:33"></x-import>
+      <x-import component-from-global-scope="CC.QuestionCard" state="cancelled" questions="{{questions}}"></x-import>
+
+      <h2 class="overline p-h">Composer pill menu (open)</h2>
+      <div style="height: 270px; display: flex; align-items: flex-end">
+        <x-import component-from-global-scope="CC.Menu" label="Accept edits" icon="lock" show-label="{{yes}}" trigger-label="Accept edits, permission mode" variant="secondary" size="sm" placement="up" default-open="{{yes}}" items="{{modeItems}}"></x-import>
+      </div>
+      <h2 class="overline p-h">Composer, idle · working with queue</h2>
+      <x-import component-from-global-scope="CC.Composer" value="" mode="acceptEdits" models="{{models}}" model="default"></x-import>
+      <x-import component-from-global-scope="CC.Composer" value="Also update the README" working="{{yes}}" mode="acceptEdits" models="{{models}}" model="default" queued="{{queued}}"></x-import>
+      <h2 class="overline p-h">Composer, disabled with a reason</h2>
+      <x-import component-from-global-scope="CC.Composer" value="" disabled-reason="Can’t send right now: Command Center is reconnecting to its background helper." models="{{models}}" model="default"></x-import>
+      <x-import component-from-global-scope="CC.Composer" value="" disabled-reason="This project is archived. Unarchive it to continue." read-only="{{yes}}" models="{{models}}" model="default"></x-import>
+      <x-import component-from-global-scope="CC.Composer" value="" locked-mode="{{locked}}" models="{{models}}" model="default"></x-import>
+    </div>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; align-items: start">
+    <div class="p-col">
+      <h2 class="overline p-h">SessionHeader, editing the title</h2>
+      <x-import component-from-global-scope="CC.SessionHeader" title="Make average() safe for empty lists" crumbs="{{crumbs}}" state="waiting" activity="Run npm test? · 4 min" folder="Documents\playground" view="chat" menu="{{menu}}" editing="{{yes}}" draft="Make average() safe for empty lists"></x-import>
+      <h2 class="overline p-h">Read-only (archived project)</h2>
+      <x-import component-from-global-scope="CC.SessionHeader" title="Port the board to Electron" crumbs="{{crumbs}}" state="stopped" activity="Stopped when the project was archived." folder="Documents\command-center" view="chat" view-disabled="{{yes}}" read-only="{{yes}}" menu="{{menuRo}}"></x-import>
+    </div>
+    <div class="p-col">
+      <h2 class="overline p-h">SessionRow</h2>
+      <ul class="cc-srow-list">
+        <sc-for list="{{rows}}" as="s" hint-placeholder-count="4">
+          <li><x-import component-from-global-scope="CC.SessionRow" title="{{s.title}}" state="{{s.state}}" owner="{{s.owner}}" line="{{s.line}}" time="{{s.time}}" view="{{s.view}}" href="#"></x-import></li>
+        </sc-for>
+      </ul>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":2600}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const h = window.React.createElement;
+    const C = window.CC;
+    const pg = { label: 'Playground', color: 'green' };
+    const q = [
+      { id: 'a', header: 'Scope', question: 'Which files should I change?', options: [{ label: 'Only calc.py', description: 'Smallest change.' }, { label: 'Every file in src', description: 'Also updates the tests.' }] },
+      { id: 'b', header: 'Checks', question: 'Which checks should I run?', multi: true, options: [{ label: 'Unit tests' }, { label: 'Lint' }] }
+    ];
+    return {
+      yes: true,
+      theme: this.props.theme ?? 'light',
+      retry: h(C.Button, { size: 'sm', variant: 'secondary', icon: 'refresh' }, 'Try again'),
+      code: 'def average(xs):\n    if not xs:\n        return 0\n    return sum(xs) / len(xs)',
+      stepsOpen: [
+        { kind: 'read', label: 'Read calc.py' },
+        { kind: 'edit', label: 'Edited calc.py' },
+        { kind: 'run', label: 'Ran pytest -q', state: 'failed', detail: '..F\n1 failed, 2 passed in 0.04s' }
+      ],
+      stepsRunning: [{ kind: 'read', label: 'Read calc.py' }, { kind: 'edit', label: 'Editing calc.py', state: 'running' }],
+      stepsThink: [{ kind: 'think', label: 'Thought for 8 s', detail: 'The empty list case divides by zero. Return 0, as the tests expect.' }, { kind: 'search', label: 'Searched for average' }],
+      questions: q,
+      noAnswers: {},
+      answers: { a: { values: ['Only calc.py'], other: null }, b: { values: ['Unit tests'], other: 'Format' } },
+      modeItems: [
+        { heading: 'Permissions' },
+        { label: 'Ask', desc: 'Claude asks before it edits a file or runs a command.', checked: false },
+        { label: 'Accept edits', desc: 'Claude edits files in this folder without asking. It asks before anything else.', checked: true },
+        { label: 'Auto', desc: 'Claude edits and runs commands without asking, and checks each step for risk first.', checked: false },
+        { label: 'Plan', desc: 'Claude only reads and plans. It shows you the plan before it changes anything.', checked: false }
+      ],
+      models: [{ value: 'default', label: 'Claude Code’s default' }, { value: 'sonnet', label: 'Sonnet' }, { value: 'opus', label: 'Opus' }],
+      queued: [{ id: 'q1', text: 'After that, run the linter and fix what it finds' }],
+      locked: { label: 'Read-only', description: 'Claude can read files and search the web. It can’t change anything.' },
+      crumbs: [{ label: 'Playground', color: 'green', href: '#' }, { label: 'Claude sessions', href: '#' }, { label: 'Make average() safe for empty lists' }],
+      menu: [{ label: 'Open folder', icon: 'folder' }, { label: 'Close', icon: 'close' }],
+      menuRo: [{ label: 'Open folder', icon: 'folder' }, { label: 'Close', icon: 'close' }],
+      rows: [
+        { title: 'Which tests cover average()?', state: 'waiting', view: 'chat', owner: pg, line: 'Run `pytest --collect-only`?', time: '4 min' },
+        { title: 'Explore the test layout', state: 'working', view: 'terminal', owner: pg, line: 'Searching for conftest', time: 'now' },
+        { title: 'What does this folder do?', state: 'idle', view: 'chat', owner: pg, line: 'A small calculator with tests.', time: '1 h' },
+        { title: 'Explain the date helpers', state: 'stopped', view: 'chat', owner: { label: 'General' }, line: 'Stopped by you. Send a message to continue.', time: 'Nov 17' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,58 @@
+# Design spec: v2 additions
+
+v1's `../design-spec.md` still holds. Below is only what v2 adds.
+
+## Tokens
+- **Source:** `design/system/project/tokens.json` (compiled to `tokens.css`). New:
+  - `chat-width` 800px: reading width of a session page.
+  - 21 `term-*` colours in both themes: `term-bg`, `term-fg`, `term-cursor`, `term-selection`, `term-selection-fg`, and the 16 ANSI colours `term-black` … `term-bright-white`.
+- **xterm theme map** (read the CSS variables at runtime so a theme switch re-themes it: `getComputedStyle(root).getPropertyValue('--term-bg')`, and set `term.options.theme` on every `data-theme` change):
+
+| xterm option | token |
+| --- | --- |
+| `background`, `cursorAccent` | `term-bg` |
+| `foreground` | `term-fg` |
+| `cursor` | `term-cursor` |
+| `selectionBackground` | `term-selection` |
+| `selectionForeground` | `term-selection-fg` |
+| `black` … `white`, `brightBlack` … `brightWhite` | `term-black` … `term-bright-white` (ANSI 0 to 15 in order) |
+
+- **Contrast (calculated 2026-11-19):** every ANSI colour is 4.5:1 or better on `term-bg` in both themes (lowest: light red 5.6, dark black 6.7); default text 18.6 light and 16.4 dark; cursor 6.4 and 7.3; selection text 10.3 and 7.0. Selection fill against the background is 1.8:1 light and 2.8:1 dark, so selected cells also switch to `term-selection-fg`. Set `minimumContrastRatio: 4.5` for colours Claude Code picks itself.
+- **Terminal type:** Geist Mono (`--font-mono`, with `ui-monospace, Consolas` after it) 13px, `lineHeight: 1.2`, ligatures off. Call `document.fonts.load('13px "Geist Mono"')` and wait before `term.open()`, or xterm measures the fallback font. Use the canvas or WebGL renderer so fallback glyphs stay on the cell grid. Self-host the fonts.
+- **Icons:** 4 new (36 in all): `lock` (permission requests, the permission pill), `file`, `arrowDown`, `question`.
+- Raw values still to map while porting (v1 list) include the new CSS: 8px radii on menu items and pills, 9px on prompt icons, 12px sizes on code.
+
+## Layout
+- **Session page** (1440): AppShell (sidebar 264) plus main. `.cc-session` fills the window height: `SessionHeader`, then `.cc-session__body`: `SessionLog` (the only scrolling part, `flex: 1`), then `.cc-session__col` (max `chat-width`, centred) holding `.cc-session__dock` (pending cards) and the `Composer`. The log's inner column is also `chat-width`, so text, cards and box share one edge. Terminal view: `.cc-session__term` takes the body at full width.
+- **Height:** `calc(100vh - 72px)` desktop, `calc(100vh - 56px - 52px)` under 768px (the top bar and page padding), minimum 520px. The artboards pin it with inline height.
+- **Docked cards:** at most `min(60vh, 520px)` high; they scroll inside themselves and keep their buttons in their own footer.
+- **Breakpoints:** as v1. Below 640px the header's View switch and menu drop under the title and View fills the width; below 480px composer buttons fill the row and session rows stack (badge under the text). 360px works with no sideways scrolling except inside code blocks, diffs, tables and the terminal.
+- **Project page:** three tabs (Board, Context, Claude sessions) as the existing link-tabs `Tabs`; the third shows a count only for sessions waiting for you.
+
+## Motion
+| Thing | Duration | Reduced motion |
+| --- | --- | --- |
+| "Claude is working" dot, a waiting dot | three 1.6s pulses only when the state starts while the page is open, then steady (Q-048, Q-051) | steady |
+| Running step mark | steady `LiveDot`, no animation | same |
+| Streaming text | appears in place; no caret, no typing effect | same |
+| Elapsed time next to the working line | text update every 10 s, never announced | same |
+| Button and terminal-status spinner | 0.8s linear (essential activity indicator) | 2.4s |
+| Menu, cards | no transition | same |
+Nothing moves for more than 5 seconds except the spinner of a button that is loading (WCAG 2.2.2).
+
+## Focus and keyboard
+- **Page open:** focus goes to the session `h1` (tabIndex -1); opened through Respond it goes to the heading of the oldest pending card (first button next); a new session opens with focus in the composer.
+- **Tab order:** location links, title, edit pen, View switch (one stop, arrows), menu, the log (focusable scroller), docked cards (heading, content, buttons), composer (box, permission pill, model pill, Stop, Send). Matches the visual order top to bottom.
+- **Log:** focusable (`tabIndex 0`, named "Session messages"); arrows, Page Up and Page Down scroll. Never `aria-live` while streaming; announcements come from the status region (one short sentence per event: turn started, turn finished, a request arrived, stopped).
+- **Cards:** never take focus on arrival if the composer or another field has focus; the status region announces them. Arrival while nothing is focused in the page moves nothing either.
+- **Composer:** Enter sends (or queues), Shift+Enter new line, IME-safe. After sending, focus stays in the box.
+- **Menus** (header, pills): Enter, Space or Arrow Down on the button opens and focuses the checked or first item; arrows, Home, End move; Escape or choosing returns focus to the button; Tab closes.
+- **Terminal:** Tab, Shift+Tab, Escape and every Ctrl key go to Claude Code. **Ctrl Shift M** moves focus to the View switch (DQ-008). The key is shown in the pane's bar and in the screen's accessible name. Copy: Ctrl Shift C, paste Ctrl Shift V; on a Mac the Edit menu's Cmd C and Cmd V. A Copy selection button covers pointer use. The Chat view is the screen-reader alternative.
+- **Switch confirm** (when a turn runs or a request waits): alertdialog, focus on Cancel; Escape cancels.
+- **Pointer alternatives (2.5.7):** nothing in this set needs a drag.
+
+## Copy
+- Every string comes from `product/v2/copy.md` (IDs in the screen files). The extra strings the design needs are in CR-V2-01 and are marked "proposed" where used.
+- Terms: Claude's work is a **session** in the interface (header, lists, tab "Claude sessions"); the exchange is the **conversation** ("Open conversation", "Earlier in this conversation", "Stopped by you. Send a message to continue."). State words: Working, Waiting for you, Idle, Stopped. A task keeps its five statuses.
+- Reasons that disable a control are written beside it (composer reasons C-CHAT-15, -16, C-SES-11; Start in More options "Write a prompt to start.").
+- Tool wording on the board and in receipts is the C-ASK question line ("Run `npm test`?", "Edit calc.py?"), not "Allow Bash?".
