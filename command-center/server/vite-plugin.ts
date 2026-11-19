@@ -3,6 +3,7 @@ import type { Plugin } from 'vite'
 import { createApp, listeningPort } from './app.ts'
 import type { AppConfig } from './app.ts'
 import { loadConfig, requireNode } from './config.ts'
+import { setCsp } from './http/csp.ts'
 
 export function commandCenterApi(appRoot: string, makeApp = createApp, options: Pick<AppConfig, 'hooks' | 'calendar'> = {}): Plugin {
   return {
@@ -12,6 +13,10 @@ export function commandCenterApi(appRoot: string, makeApp = createApp, options: 
       const { dataDir } = loadConfig(appRoot)
       const app = makeApp({ dataDir, port: () => listeningPort(server.httpServer), ...options })
       server.httpServer?.once('close', () => void app.close())
+      server.middlewares.use((req, res, next) => {
+        if (req.method === 'GET' && req.headers.accept?.includes('text/html')) setCsp(res, true)
+        next()
+      })
       server.middlewares.use(app)
     },
   }

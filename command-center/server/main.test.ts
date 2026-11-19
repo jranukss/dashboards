@@ -4,6 +4,7 @@ import type { AddressInfo } from 'node:net'
 import os from 'node:os'
 import path from 'node:path'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { CSP } from './http/csp.ts'
 import { start } from './main.ts'
 
 // Lets a test make a file disappear between the existence check and the read.
@@ -63,6 +64,12 @@ describe('main', () => {
       expect(res.headers.get('content-type')).toBe('text/html; charset=utf-8')
       expect(await res.text()).toContain('<title>Command Center</title>')
     }
+  })
+
+  it('sends the Content-Security-Policy on HTML only', async () => {
+    const page = await fetch(`${base}/projects/anything`)
+    expect(page.headers.get('content-security-policy')).toBe(CSP)
+    expect((await fetch(`${base}/assets/app.js`)).headers.get('content-security-policy')).toBeNull()
   })
 
   it('answers 404 for a missing file instead of the page', async () => {

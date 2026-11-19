@@ -1,5 +1,6 @@
 import type { IncomingMessage } from 'node:http'
 import { describe, expect, it } from 'vitest'
+import { CSP, DEV_CSP, setCsp } from './csp.ts'
 import { allowTokenWithoutOrigin, checkRequest } from './guard.ts'
 
 const PORT = 5291
@@ -120,5 +121,29 @@ describe('checkRequest: allowTokenWithoutOrigin (AC 3)', () => {
 
   it('routes without the option ignore the token', () => {
     expect(checkRequest(req('POST', { 'x-cc-hook-token': TOKEN }), PORT)).toBeDefined()
+  })
+})
+
+describe('CSP header on HTML (T14.02, AC 5)', () => {
+  const headers = (dev?: boolean) => {
+    const set = new Map<string, string>()
+    setCsp({ setHeader: (name, value) => set.set(name, String(value)) as never }, dev)
+    return set
+  }
+
+  it('allows only the own origin, data: images and the dev socket', () => {
+    expect(headers().get('content-security-policy')).toBe(CSP)
+    expect(CSP).toBe("default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; connect-src 'self' ws://127.0.0.1:*")
+  })
+
+  it('adds inline scripts only for pages served by Vite', () => {
+    expect(headers(true).get('content-security-policy')).toBe(DEV_CSP)
+    expect(CSP).not.toContain('script-src')
+  })
+
+  it('does not loosen the guard: a foreign Host or Origin is still refused', () => {
+    expect(checkRequest(req('GET', { host: 'evil.example' }), PORT)).toBeDefined()
+    expect(checkRequest(req('GET', { origin: 'https://evil.example' }), PORT)).toBeDefined()
+    expect(checkRequest(req('GET', { origin: OWN }), PORT)).toBeUndefined()
   })
 })
