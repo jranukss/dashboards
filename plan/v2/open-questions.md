@@ -10,7 +10,7 @@ Numbering continues from v1's `plan/open-questions.md` (TQ-001 to TQ-008); numbe
   B. Keep one secondary action, "Open in Claude desktop" (`claude://resume`), on sessions, with no desktop starts and no record linking. Small upkeep; the link is undocumented and may break.
   C. Keep everything as a second run mode. The most code and tests, and linking depends on hooks alone now.
 - Recommendation: A, because the in-app chat and terminal cover what the desktop did, and the desktop path is the least reliable part of v1.
-- Status: open
+- Status: answered 2026-11-18 by Juan: **A** (remove the desktop hand-off; linked tasks keep history and continue in the app). Applied: ADR-018 accepted, T18.03 unblocked, T16.04.
 
 ### TQ-011 · Where does v2 keep its data, and how does v1's data get there? [blocking: T14.04]
 - Affects: T14.04, T19.01, architecture §3, R-DATA-1
@@ -20,7 +20,7 @@ Numbering continues from v1's `plan/open-questions.md` (TQ-001 to TQ-008); numbe
   B. Keep using the repo's `command-center/data/` from the installed app (a path setting). No copy, but the app depends on the repo checkout, and v1 and v2 would share one live file.
   C. Ask on first start (copy, point at a folder, or start empty). Most flexible, one more screen to design.
 - Recommendation: A, because it is how desktop apps behave, it protects v1's data, and the `CC_DATA` override still exists.
-- Status: open
+- Status: answered 2026-11-18 by Juan: **A** (app user-data folder, one-time copy of v1 data, v1 untouched). Applied: T14.04 unblocked.
 
 ### TQ-012 · What happens to running Claude sessions when Juan quits the app? [blocking: T14.05, T15.02]
 - Affects: ADR-015, T14.05, T15.02, T17.01, architecture §5.3
@@ -30,7 +30,7 @@ Numbering continues from v1's `plan/open-questions.md` (TQ-001 to TQ-008); numbe
   B. Keep them running in a background helper that survives quitting (Orca's daemon). Work continues; much more code, and a hidden process.
   C. Like A, but if a turn is running, ask first: "Claude is working in 2 sessions. Quit anyway?" Small extra (copy and a dialog).
 - Recommendation: C, because it is A's simplicity plus protection against quitting by accident; A if Juan wants no dialog.
-- Status: open
+- Status: answered 2026-11-18 by Juan: **B** (keep sessions running after quit in a background helper, like Orca's daemon; not the recommendation). Applied: re-planned as ADR-020 and epic E20 (T20.01 to T20.04); ADR-013 and ADR-015 amended; T14.01, T14.02, T14.03, T14.05, T14.06, T14.07, T14.08, T15.02, T17.01, T17.02, T19.01, T19.02, T19.03 updated. New question TQ-019.
 
 ### TQ-013 · Does "In the background" stay a separate one-shot run, or become an in-app session Juan is not looking at? [blocking: T16.04, T18.01]
 - Affects: T16.04, T18.01, REQUIREMENTS R-CL-3, R-CL-23, R-CL-30, R-CL-34, R-CL-40
@@ -39,7 +39,7 @@ Numbering continues from v1's `plan/open-questions.md` (TQ-001 to TQ-008); numbe
   A. Fold it in: "Don't open" starts a normal in-app session without opening its chat; permission and question cards bring it to Waiting for you. v1 runs still alive are followed until they end.
   B. Keep both: in-app sessions plus v1's `claude -p` background mode. Two paths to test and explain.
 - Recommendation: A, because one path is simpler and the cards replace the question guessing.
-- Status: open
+- Status: answered 2026-11-18 by Juan: **A** (background becomes an unopened in-app session). Applied: T18.01 unblocked, T16.04.
 
 ### TQ-010 · Does the browser version stay? [non-blocking]
 - Affects: ADR-018, T19.04, REQUIREMENTS R-RUN-1
@@ -48,7 +48,7 @@ Numbering continues from v1's `plan/open-questions.md` (TQ-001 to TQ-008); numbe
   A. Keep the browser build only as the development and test harness (`npm run dev`); daily use is the app. Remove `npm start`.
   B. Keep `npm start` as a supported way to use Command Center in a browser (no terminal view).
 - Recommendation: A, because two supported shells double the checks for little value.
-- Status: open (assumed A)
+- Status: answered 2026-11-18 by Juan: **A** (browser only as the test harness). Applied: ADR-018, T19.04.
 
 ### TQ-014 · Does "open in an external terminal" (Windows Terminal, cmd) stay? [non-blocking]
 - Affects: ADR-018, T18.04, REQUIREMENTS R-OS-30 to R-OS-34, R-OS-41
@@ -57,7 +57,7 @@ Numbering continues from v1's `plan/open-questions.md` (TQ-001 to TQ-008); numbe
   A. Remove it; "Continue in terminal" opens the in-app terminal.
   B. Keep it as a secondary "Open in Windows Terminal" action (Windows only).
 - Recommendation: A, because the in-app terminal is the same CLI with status following.
-- Status: open (assumed A)
+- Status: answered 2026-11-18 by Juan: **A** (remove the external terminal). Applied: ADR-018, T18.04 unblocked.
 
 ### TQ-015 · Which Mac is the `.dmg` for? [non-blocking]
 - Affects: ADR-017, T19.02
@@ -67,7 +67,7 @@ Numbering continues from v1's `plan/open-questions.md` (TQ-001 to TQ-008); numbe
   B. Intel only (x64).
   C. Universal.
 - Recommendation: A if the Mac has an M-series chip (any Mac from late 2020 on), because it is the smallest and fastest build.
-- Status: open (assumed A)
+- Status: answered 2026-11-18 by Juan: **A** (Apple Silicon, arm64 `.dmg`). Applied: ADR-017, T19.02.
 
 ### TQ-016 · Which permission modes can a session use? [non-blocking]
 - Affects: T15.05, T16.06, R-CL-40
@@ -76,7 +76,7 @@ Numbering continues from v1's `plan/open-questions.md` (TQ-001 to TQ-008); numbe
   A. Ask, Accept edits, Auto and Plan; no "skip all permissions".
   B. A, plus "skip all permissions" behind a confirm.
 - Recommendation: A, because Auto already covers unattended work with Claude's own safety checks.
-- Status: open (assumed A)
+- Status: answered 2026-11-18 by Juan: **A** (Ask, Accept edits, Auto, Plan; no bypass). Applied: T15.05, T16.06.
 
 ### TQ-017 · Should the app always make Claude use Juan's login, even if an API key is set in his environment? [non-blocking]
 - Affects: ADR-014, T15.02
@@ -85,7 +85,7 @@ Numbering continues from v1's `plan/open-questions.md` (TQ-001 to TQ-008); numbe
   A. Remove API-key variables from Claude's environment in the app, so it always uses the login.
   B. Pass the environment through unchanged.
 - Recommendation: A, because Juan's decision is "uses their own login", and it avoids surprise API charges.
-- Status: open (assumed A)
+- Status: decided 2026-11-18: **A**, applied by the main thread with the recommendation (not asked; non-blocking). Juan can override. Applied: ADR-014, T15.02.
 
 ### TQ-018 · Which branch does v2 go on? [non-blocking]
 - Affects: `plan/v2/README.md`, every v2 ticket's worktree command
@@ -94,4 +94,14 @@ Numbering continues from v1's `plan/open-questions.md` (TQ-001 to TQ-008); numbe
   A. After T13.05, create `v2` from `v1`; the main checkout switches to `v2`; plan and status live there; tickets branch from `v2`. `v1` stays as the v1 release.
   B. Keep working on `v1`.
 - Recommendation: A, because it keeps a clean v1 to go back to while v2 is half done.
-- Status: open (assumed A)
+- Status: decided 2026-11-18: **A**, applied by the main thread with the recommendation (not asked; non-blocking). Juan can override. Applied: README.md.
+
+### TQ-019 · Should anything tell Juan that Claude needs him while the app is closed? [non-blocking]
+- Affects: ADR-020, E20 (T20.04), R-CL-25
+- Why it matters: with TQ-012 = B, sessions keep running after the app quits. A session can stop on a permission or question card and wait for hours, and today nothing shows it until Juan opens the app. The helper runs without Electron, so it cannot use the app's notifications.
+- Options:
+  A. Nothing while closed. On opening the app, the board, Home's Waiting list and the session show what happened. No extra code.
+  B. The helper shows an OS notification itself when a session starts waiting or finishes (Windows toast through PowerShell with the app's id; macOS `osascript`). Clicking it opens the app on the task. About one small ticket; adds a PowerShell or osascript call per event.
+  C. A tray or menu-bar icon with a count and "Open" / "Stop all". Needs Electron running all the time (a hidden app process besides the helper); the most code.
+- Recommendation: A for v2, because it is the leanest and the cards wait safely; B as a follow-up ticket if Juan misses the alerts in daily use.
+- Status: open (planned with A; no ticket needed for A)

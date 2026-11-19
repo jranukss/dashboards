@@ -1,6 +1,6 @@
 # E16 · Chat view
 
-Status: todo (blocked on design: TR-036 to the ux-designer, TR-035 to the product owner, both not sent; and TQ-009, TQ-013 for T16.04)
+Status: todo (blocked on design: TR-036 to the ux-designer and TR-035 to the product owner, both being relayed by the main thread after 2026-11-18; Juan's TQ-009, TQ-013 and TQ-016 answers are in)
 
 ## Goal
 Juan opens a Claude session from a task, a project or a general conversation and talks to Claude right there in our design: streaming replies, tool activity, permission and question cards, stop, and mode and model controls.
@@ -20,6 +20,6 @@ New UI must use our design system, and the product rules for where sessions live
 | [T16.01](T16.01-chat-design-system-port.md) | Port the chat design-system components | TR-036 | agent | M | yes |
 | [T16.02](T16.02-chat-view.md) | The chat view: history, streaming, send, stop | T16.01, T15.07 | agent | M | no |
 | [T16.03](T16.03-permission-and-question-cards.md) | Permission and question cards, and Respond opens them | T16.02 | agent | M | no |
-| [T16.04](T16.04-start-in-claude-in-app.md) | Start in Claude opens an in-app session | T16.02, TQ-009, TQ-013, TR-035 | agent | M | no |
+| [T16.04](T16.04-start-in-claude-in-app.md) | Start in Claude opens an in-app session | T16.02, TR-035 | agent | M | no |
 | [T16.05](T16.05-project-and-general-sessions.md) | Sessions from a project and general conversations | T16.02, TR-035 | agent | M | no |
 | [T16.06](T16.06-mode-and-model-controls.md) | Permission-mode and model controls in the composer | T16.02 | agent | S | yes |

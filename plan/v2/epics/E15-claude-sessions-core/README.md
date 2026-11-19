@@ -1,4 +1,4 @@
-# E15 · Claude sessions in the main process
+# E15 · Claude sessions in the background helper
 
 Status: todo
 
@@ -7,7 +7,8 @@ The app can run Claude Code sessions itself through the Agent SDK on Juan's inst
 
 ## What Juan can verify when it is done
 - With the fake SDK, `curl` can start a session on a fixture task, see streamed `chat` events, answer a permission prompt, and watch the task move In progress → Waiting for you → In review on the board.
-- Quitting the app leaves no `claude` process behind.
+- Every `claude` process is owned and stoppable: stopping the background helper (E20) leaves none behind. Quitting the app keeps sessions running (TQ-012 = B).
+- All of it runs in the background helper (ADR-020); the browser harness runs the same code in the Vite process.
 
 ## Tickets, in order
 

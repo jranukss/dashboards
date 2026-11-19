@@ -26,3 +26,30 @@ Juan's decisions and the tech lead's technical calls for v2. v1's log stays in `
 
 ## 2026-11-18 · Requests not sent
 TR-035 (product owner) and TR-036 (ux-designer): both agents unreachable from this run; the text is in `requests.md`. The main thread can relay them.
+
+## 2026-11-18 · Juan's answers to TQ-009 to TQ-016 (passed on by the main thread)
+| Question | Answer | Applied in |
+| --- | --- | --- |
+| TQ-009 desktop hand-off | **A** remove; linked tasks keep history and continue in the app | ADR-018 accepted; T18.03 unblocked; T15.01, T16.04 notes |
+| TQ-010 browser version | **A** test harness only | ADR-018; T19.04 removes `npm start` |
+| TQ-011 data folder | **A** app user-data folder, one-time copy of v1 data, v1 untouched | T14.04 unblocked (helper gets the folder from main) |
+| TQ-012 quitting with sessions running | **B** keep them running in a background helper, like Orca's daemon (not the recommendation) | re-plan below |
+| TQ-013 background runs | **A** an unopened in-app session | T18.01 unblocked; T16.04 |
+| TQ-014 external terminal | **A** remove | ADR-018; T18.04 unblocked |
+| TQ-015 which Mac | **A** Apple Silicon, arm64 `.dmg` | ADR-017; T19.02 |
+| TQ-016 permission modes | **A** Ask, Accept edits, Auto, Plan; no bypass | T15.05, T16.06 |
+| TQ-017 strip API-key variables | **A**, applied by the main thread with the recommendation (not asked; Juan can override) | ADR-014; T15.02 |
+| TQ-018 v2 branch | **A**, applied by the main thread with the recommendation (not asked; Juan can override) | README.md |
+
+## 2026-11-18 · Re-plan for TQ-012 = B (tech lead's calls)
+| Call | Why | Where |
+| --- | --- | --- |
+| One background helper per user is the whole v1 server (store, follower, hooks endpoint, lean calls) plus chat sessions, terminals and the prompt registry | whoever runs the sessions must write their status and hold their prompts while the app is closed; one process keeps v1's single store writer | ADR-020; architecture §2 |
+| The helper is the app's own executable run as Node (`ELECTRON_RUN_AS_NODE=1`), started detached by main | no separate Node install; native modules built for Electron load in it (Orca does the same) | ADR-020; T14.01, T20.01 |
+| Singleton and control through a per-user named pipe or socket (`hello`, `stop`); start-ups serialised by Electron's single-instance lock; "can't tell" never counts as dead | lean replacement for Orca's endpoint-ownership protocol, keeping its main lesson | ADR-020; T20.01 |
+| Terminal over a guarded WebSocket on the helper (`ws`), not Electron IPC | the PTY lives in the helper; avoids a renderer → main → helper relay | ADR-015 amended; T17.01, T17.02 |
+| Preload keeps only `version` and `pickFolder` | the folder dialog needs Electron; everything else is in the helper | ADR-013 amended; T14.05 |
+| Helper idle exit after 10 minutes with no window and no Claude process; crash restart while the app is open (3 in 60 s); orphan sweep at helper start | no forever process; no orphans; bounded restarts | ADR-020; T20.01, T20.02 |
+| Stop from Settings → Machine and from installers (`--stop-helper`); version change restarts an idle helper, a busy one gets a banner | Windows cannot replace a running executable; updates must not silently mix versions | ADR-020; T20.03 |
+| No tray, no launch at login; notifications while closed asked as TQ-019 (planned with A: none) | leanest; Juan decides if he misses alerts | ADR-020; open-questions.md |
+| New epic E20 (4 tickets); E14 tickets resized (T14.05 M → S) | | STATUS.md |

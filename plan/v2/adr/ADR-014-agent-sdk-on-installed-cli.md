@@ -7,7 +7,7 @@ Status: accepted (approach: Juan, 2026-11-18; details: tech lead) · 2026-11-18 
 - Anthropic's legal page allows an end user to sign in to the unmodified Claude Code binary with their own subscription. Apps must not handle Claude credentials (architecture §9).
 
 ## Decision
-- One `query()` per session in streaming-input mode, with the base options in architecture §5.1. `spawnClaudeCodeProcess` returns a child we own: argument arrays, no shell, tree kill, quit cleanup, orphan sweep.
+- One `query()` per session in streaming-input mode, with the base options in architecture §5.1. `spawnClaudeCodeProcess` returns a child we own: argument arrays, no shell, tree kill, stop with the helper, orphan sweep. All of it runs in the background helper (ADR-020, amended 2026-11-18 after TQ-012 = B).
 - `canUseTool` feeds a per-session prompt registry; `AskUserQuestion` is a question prompt. `onUserDialog` answers `cancelled` with no kinds declared (as Orca does), and is revisited if a needed kind appears.
 - The child environment strips v1's parent markers (R-CL-42) and the API-key variables, so the CLI uses Juan's login (pending TQ-017).
 - The SDK is pinned to an exact version at or below Juan's installed CLI. Machine warns when the CLI is older. The SDK's bundled binaries are left out of the package.
@@ -22,4 +22,5 @@ Status: accepted (approach: Juan, 2026-11-18; details: tech lead) · 2026-11-18 
 
 ## Consequences
 - A CLI update can change behaviour. The version warning and T19.03's real check cover it.
-- Pending prompts are lost if the app quits; Claude asks again on resume.
+- Pending prompts live in the helper: they survive the app quitting, and are lost only if the helper stops or crashes (Claude asks again on resume).
+- TQ-017 = A (2026-11-18, main thread's call with the recommendation): API-key variables are stripped.

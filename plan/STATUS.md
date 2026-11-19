@@ -14,7 +14,7 @@ Agent-ready now:
 
 Then, in order: T13.09 (in progress) → T13.10 (agent, BUG-078; TQ-007 = A) → T13.05 (with Juan, last).
 
-v2 (Electron, Claude Code inside the app) is planned in [v2/STATUS.md](v2/STATUS.md): 33 tickets in E14 to E19, none starts before T13.05 is done; blocking questions TQ-009, TQ-011, TQ-012, TQ-013 (2026-11-18).
+v2 (Electron, Claude Code inside the app, sessions kept running by a background helper) is planned in [v2/STATUS.md](v2/STATUS.md): 37 tickets in E14 to E20, none starts before T13.05 is done; Juan answered TQ-009 to TQ-016 (2026-11-18), TQ-019 open and non-blocking.
 
 Needs Juan:
 - [T13.05](epics/E13-quality-release/T13.05-release-and-cleanup.md) Release and cleanup · last, after T13.09 and T13.10 (T13.01, T13.02, T13.04, T06.12, T13.08 done); the strict Home Tab-order test moved to T13.09 (2026-11-18)
