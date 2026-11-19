@@ -7,8 +7,8 @@ import type { ServerResponse } from 'node:http'
 
 export const CSP = "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; connect-src 'self' ws://127.0.0.1:*"
 
-/** Vite's dev server puts an inline script (the React refresh preamble) in index.html. */
-export const DEV_CSP = `${CSP}; script-src 'self' 'unsafe-inline'`
+/** Vite's dev server puts an inline script (the React refresh preamble) in index.html, and its reconnect ping runs in a blob worker. */
+export const DEV_CSP = `${CSP}; script-src 'self' 'unsafe-inline'; worker-src 'self' blob:`
 
 /** Sets the policy on an HTML response; `dev` is for pages served by Vite. */
 export function setCsp(res: Pick<ServerResponse, 'setHeader'>, dev = false) {
