@@ -138,11 +138,14 @@
    "rev": 1,
    "projectId": "p-playground",
    "session": {
-    "kind": "app",
-    "appSessionId": "s-t-working",
+    "startedAt": "{{NOW-2h}}",
+    "kind": "background",
     "folder": "{{SANDBOX}}/Fixture Playground Project",
     "prompt": "Wire calendar refresh",
-    "startedAt": "{{NOW-2h}}"
+    "cliSessionId": "fx-working",
+    "permissionMode": "acceptEdits",
+    "model": "sonnet",
+    "lastActivityAt": "{{NOW-1m}}"
    }
   },
   {
@@ -204,11 +207,14 @@
    "rev": 1,
    "projectId": "p-playground",
    "session": {
-    "kind": "app",
-    "appSessionId": "s-t-needs-input",
+    "startedAt": "{{NOW-2h}}",
+    "kind": "background",
     "folder": "{{SANDBOX}}/Fixture Playground Project",
     "prompt": "Choose a retry policy",
-    "startedAt": "{{NOW-2h}}",
+    "cliSessionId": "fx-needs-input",
+    "permissionMode": "acceptEdits",
+    "model": "sonnet",
+    "lastActivityAt": "{{NOW-20m}}",
     "question": "Should failed requests retry three times with exponential backoff, or fail fast?",
     "askedAt": "{{NOW-20m}}"
    }
@@ -413,15 +419,16 @@
    "rev": 1,
    "projectId": "p-oldsite",
    "session": {
-    "kind": "app",
-    "appSessionId": "s-t-old-stopped",
+    "startedAt": "{{NOW-2h}}",
+    "kind": "background",
     "folder": "{{SANDBOX}}/Fixture Old Site",
     "prompt": "Migrate the old gallery",
-    "startedAt": "{{NOW-2h}}",
+    "cliSessionId": "fx-old-stopped",
     "stopped": {
      "by": "archive",
      "at": 1791633600000
-    }
+    },
+    "lastActivityAt": "{{NOW-16d}}"
    }
   },
   {
@@ -526,60 +533,6 @@
   }
  ],
  "sessions": [
-  {
-   "id": "s-t-working",
-   "claudeSessionId": "fx-working",
-   "owner": {
-    "kind": "task",
-    "taskId": "t-working"
-   },
-   "cwd": "{{SANDBOX}}/Fixture Playground Project",
-   "title": "Wire calendar refresh",
-   "view": "chat",
-   "permissionMode": "acceptEdits",
-   "state": "idle",
-   "model": "sonnet",
-   "createdAt": "{{NOW-2h}}",
-   "updatedAt": "{{NOW-1m}}",
-   "lastActivityAt": "{{NOW-1m}}",
-   "rev": 1
-  },
-  {
-   "id": "s-t-needs-input",
-   "claudeSessionId": "fx-needs-input",
-   "owner": {
-    "kind": "task",
-    "taskId": "t-needs-input"
-   },
-   "cwd": "{{SANDBOX}}/Fixture Playground Project",
-   "title": "Choose a retry policy",
-   "view": "chat",
-   "permissionMode": "acceptEdits",
-   "state": "waiting",
-   "model": "sonnet",
-   "question": "Should failed requests retry three times with exponential backoff, or fail fast?",
-   "createdAt": "{{NOW-2h}}",
-   "updatedAt": "{{NOW-20m}}",
-   "lastActivityAt": "{{NOW-20m}}",
-   "rev": 1
-  },
-  {
-   "id": "s-t-old-stopped",
-   "claudeSessionId": "fx-old-stopped",
-   "owner": {
-    "kind": "task",
-    "taskId": "t-old-stopped"
-   },
-   "cwd": "{{SANDBOX}}/Fixture Old Site",
-   "title": "Migrate the old gallery",
-   "view": "chat",
-   "permissionMode": "acceptEdits",
-   "state": "waiting",
-   "createdAt": "{{NOW-2h}}",
-   "updatedAt": "{{NOW-16d}}",
-   "lastActivityAt": "{{NOW-16d}}",
-   "rev": 1
-  },
   {
    "id": "s-play-1",
    "claudeSessionId": "7b1d2f64-3c0a-4e8b-9a51-2d6f0c4e8a11",
