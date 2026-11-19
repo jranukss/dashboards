@@ -41,9 +41,11 @@ All five were answered by Juan on 2026-10-19 (see decisions.md). DQ-001 to DQ-00
 - Status: closed
 
 ## v2 (TR-036, 2026-11-19)
+
+Renumbered 2026-11-19: these were first written as DQ-006 to DQ-009, numbers v1 had already used. Mapping: DQ-006 → DQ-010, DQ-007 → DQ-011, DQ-008 → DQ-012, DQ-009 → DQ-013. `plan/` and `product/v2/` may still say "DQ-006 (v2)" to "DQ-009 (v2)".
 Assumed for tonight with the recommendation; Juan can change any of them. The product owner's Q-055 (= C, a third project tab), Q-056 (= A), Q-057 (= A), Q-062 (= B) and Q-063 (= B) are drawn as assumed.
 
-### DQ-006 · Where does a Claude session live? [non-blocking, assumed A]
+### DQ-010 · Where does a Claude session live? [non-blocking, assumed A]
 - Affects: handoff/v2/screens/session-page.md, the task drawer, Home rows, WCAG 1.4.10
 - Why it matters: a session needs width for chat, cards and the terminal, and it must survive Juan moving around the app.
 - Options:
@@ -54,7 +56,7 @@ Assumed for tonight with the recommendation; Juan can change any of them. The pr
 - Mockup: canvas "App · Session · Chat, Claude working" (A).
 - Status: open (assumed A)
 
-### DQ-007 · Where do pending cards and queued messages sit? [non-blocking, assumed A]
+### DQ-011 · Where do pending cards and queued messages sit? [non-blocking, assumed A]
 - Affects: PermissionCard, QuestionCard, Composer, SessionLog, product/v2/screens/session-view.md (CR-V2-02)
 - Why it matters: Juan must not miss a request, and a card must never hide the text he is reading.
 - Options:
@@ -64,7 +66,7 @@ Assumed for tonight with the recommendation; Juan can change any of them. The pr
 - Mockup: "App · Session · Chat, waiting for a permission" and "Chat, Claude has questions" (A).
 - Status: open (assumed A)
 
-### DQ-008 · Which key leaves the terminal? [non-blocking, assumed A]
+### DQ-012 · Which key leaves the terminal? [answered]
 - Affects: TerminalPane, WCAG 2.1.2, handoff/v2/design-spec.md
 - Why it matters: Claude Code uses Tab, Shift+Tab, Escape and many Ctrl keys, so the terminal keeps all of them; one documented key must move focus out.
 - Options:
@@ -72,10 +74,11 @@ Assumed for tonight with the recommendation; Juan can change any of them. The pr
   B. F6. One key; some laptops need Fn, and a future Claude Code could use it.
   C. Press Escape twice. No chord; Claude Code already uses double Escape to rewind.
 - Recommendation: A.
-- Mockup: "App · Session · Terminal" (the bar and the screen's name show the key).
-- Status: open (assumed A)
+- Answer: **Ctrl+] (next area) and Ctrl+[ (previous area), Cmd on a Mac, like Orca** (Juan, 2026-11-19, relayed by the main thread; TR-037). Replaces Ctrl Shift M. They also move between the areas of the session page (DQ-016).
+- Mockup: "App · Terminal pane states and colours" section 7, and the bar on "App · Session · Terminal".
+- Status: closed
 
-### DQ-009 · Does the terminal follow the light and dark theme? [non-blocking, assumed A]
+### DQ-013 · Does the terminal follow the light and dark theme? [non-blocking, assumed A]
 - Affects: tokens `term-*`, TerminalPane
 - Why it matters: Claude Code picks some colours for itself; on a light terminal a colour meant for dark can be hard to read.
 - Options:
@@ -83,4 +86,49 @@ Assumed for tonight with the recommendation; Juan can change any of them. The pr
   B. Always dark, even in the light theme. Safest for Claude Code's own colours; a dark block in a light page.
 - Recommendation: A; the tech lead checks Claude Code's own theme setting in the terminal spike.
 - Mockup: "App · Terminal pane states and colours" (both).
+- Status: open (assumed A)
+
+## TR-037 (2026-11-19): tray, quit and terminal areas
+Assumed with the recommendation; Juan can change any of them. Orca's way is option A where Orca has one.
+
+### DQ-014 · Does the tray menu start with a status line? [non-blocking, assumed B]
+- Affects: tray menu (handoff/v2/screens/tray-and-quit.md), C-HLP-24, WCAG 1.4.1
+- Why it matters: the attention dot is the only change in the icon; macOS shows no tooltip until hover and Windows hides the icon in the overflow. A line in words says what the dot means before Juan decides to open the app.
+- Options:
+  A. Orca's way: no status line. Open, Quit and stop Claude, Quit only. Shortest; the meaning of the dot lives in the tooltip alone.
+  B. A disabled first line only when it has something to say: "2 waiting for you", "Claude finished" or "3 Claude sessions working". One more string set; the words are there for keyboard and screen-reader users too.
+- Recommendation: B, because colour or a dot must not be the only signal and the menu is where Juan decides whether to quit.
+- Mockup: "App · Tray and quit" section 2 (B shown; A is the same menu without the first row).
+- Status: open (assumed B)
+
+### DQ-015 · Does Quit and stop Claude ask when nothing is running? [non-blocking, assumed A]
+- Affects: the confirm (tray, app menu, Settings → Machine), C-HLP-18, flows/background-helper.md
+- Why it matters: with no session working or waiting there is nothing to lose, so a dialog is a needless stop; but Orca always asks.
+- Options:
+  A. Ask only when a session is working or waiting; otherwise quit at once. Same rule as Stop background helper.
+  B. Always ask, as Orca does. Body for none: "No Claude sessions are working. Command Center quits and stops the background helper."
+- Recommendation: A, for one rule across both stop commands.
+- Mockup: "App · Tray and quit" section 4 (third dialog is B).
+- Status: open (assumed A)
+
+### DQ-016 · Which areas do Ctrl+] and Ctrl+[ move between? [non-blocking, assumed A]
+- Affects: session page keyboard model (Chat and Terminal views), TerminalPane, WCAG 2.1.2, 2.4.3
+- Why it matters: Juan chose the keys, not their reach. Orca's keys cycle panes; here the session page has a header, a log, requests, a composer and a terminal.
+- Options:
+  A. Chat view: Header (View switch), Messages, Requests (only while a card waits), Message box. Terminal view: Header, Terminal. Both keys wrap, and work anywhere on the page.
+  B. Terminal view only: Header and Terminal. The chat view keeps Tab alone.
+  C. Like A, plus the sidebar as the first area. One more stop in the cycle; leaves the page.
+- Recommendation: A, because the composer and the log are the places Juan jumps between most, and the keys behave the same in both views.
+- Mockup: "App · Terminal pane states and colours" section 7.
+- Status: open (assumed A)
+
+### DQ-017 · What picture is the tray icon? [non-blocking, assumed A]
+- Affects: the 8 tray images (handoff/v2/tray), later the app icon
+- Why it matters: Command Center has no logo ("the product name is set in type"), and Orca simply shrinks its app icon. A tray icon needs a mark that reads at 16 px.
+- Options:
+  A. A rounded tile with a prompt chevron and cursor bar (">_"). Reads at 16 px on both taskbars; it can grow into the app icon.
+  B. The "CC" monogram from the sidebar. Matches the sidebar, but two letters blur at 16 px.
+  C. Orca's way: reuse an app icon. None exists yet, so one must be designed first.
+- Recommendation: A.
+- Mockup: "App · Tray and quit" section 1, and design/tray/preview.png.
 - Status: open (assumed A)

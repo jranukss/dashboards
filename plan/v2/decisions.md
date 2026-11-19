@@ -89,3 +89,47 @@ Sources: product owner (`product/v2/`, commits 2d58ac9, ed30386), ux-designer (`
 | New tickets for rules with no home: archive and delete stop sessions (T15.08), Settings wording (T18.05), helper pages (T20.05), Quit and stop Claude (T20.06), sidebar line and one-time notice (T20.07), General conversations (T16.12), rename and delete (T16.13), Home rows (T16.14) | every product rule maps to a ticket (coverage) | traceability.md |
 | The designer's v2 DQ-006 to DQ-009 repeat v1's DQ numbers; the plan writes "DQ-006 (v2)" | `design/` is the designer's to renumber; flagged for the morning list | architecture §5.6, traceability.md |
 | New questions TQ-020 (Menu in v1?) and TQ-021 (terminal screen-reader alternative), both non-blocking, planned with A | | open-questions.md |
+
+## 2026-11-19 · Juan's answers to the v2 questions (passed on by the main thread)
+| Question | Answer | Applied in |
+| --- | --- | --- |
+| Q-055 project sessions | **C** confirmed (third project tab "Claude sessions") | T16.05 (no change) |
+| Q-056, Q-057, Q-058, Q-059, Q-060, Q-061, Q-064, Q-065 | **A** confirmed | T16.12, T15.06, T16.04, T15.08, traceability, T16.13, T16.14 (no change) |
+| Q-066 sidebar helper line | **C** confirmed | T20.07 |
+| Q-062 one-time "Claude keeps working" notice | **A, no notice** (changed from the assumed B; like Orca, the tray makes it visible) | T20.07 notice removed; traceability; TR-037 |
+| Q-063 Quit and stop Claude | **B** confirmed, with a confirm (like Orca's "Quit Completely") | T20.06 |
+| DQ-006 (v2), DQ-007 (v2), DQ-009 (v2) | **A** confirmed (full page `/sessions/:id`, cards docked above the composer, terminal follows the theme) | architecture §5.6 |
+| DQ-008 (v2) terminal leave key | **Ctrl+] / Ctrl+[ like Orca** (next / previous area; Orca's `terminal.focusNextPane` / `focusPreviousPane` = Mod+BracketRight / Mod+BracketLeft), not Ctrl+Shift+M | architecture §5.6; T17.02, T17.04, T16.11, T19.02; TR-037 |
+| TQ-019 telling Juan while the app is closed | **C, a tray icon like Orca's** (changed from the planned A) | ADR-021; ADR-020 and architecture amended; new T20.08 to T20.10; T20.02, T20.04, T20.06, T19.01, T19.02 |
+| TQ-020 Menu change in v1 | **A** confirmed (v2 only) | T16.10 (no change) |
+| TQ-021 terminal screen-reader alternative | **A** confirmed (chat view) | T17.02 |
+
+## 2026-11-19 · Re-plan for the tray and the new keys (tech lead's calls; Juan can override)
+| Call | Why | Where |
+| --- | --- | --- |
+| Electron main owns the tray and stays resident with no window; closing the window destroys it (renderer memory freed); Quit ends the app process, the helper keeps sessions | the helper runs as Node and has no `Tray` or `Notification`; a separate tray process would itself be a full Electron main (same memory) plus a third process type and its own single-instance rules; this is Orca's shape (Local runtime, Electron) | ADR-021; T20.08 |
+| Closing the window keeps the app in the tray on Windows too (Orca quits on close by default on Windows) | the attention icon is useless if closing quits; assumed pending TQ-022 | T20.08 |
+| Attention comes from the helper over the control pipe (`subscribe` → `attention`, `notify`, `exiting`; protocol 2), not an SSE connection from main | the pipe is the trusted per-user channel already; no change to the HTTP guard; the subscription does not keep the helper alive | ADR-021; T20.09 |
+| Attention rule: waiting on Juan > 0, or a turn finished while no window was visible, until the window is shown | Orca sets attention on finish while hidden and clears it on show; a waiting prompt is state, so it stays until answered; product owner confirms (TR-037) | T20.09 |
+| Static tray images from the designer instead of Orca's run-time bitmap compositing | less code; the pixels stay with the designer | ADR-021; T20.08, T20.09; TR-037 |
+| OS notifications: main posts them only while no window exists; the renderer keeps v1's while one exists | closing destroys the window, so the two never overlap and nothing shows twice | T20.10 |
+| macOS Dock badge = waiting count; no Windows taskbar badge | Orca mirrors its unread count on the Dock; a Windows overlay icon needs a window | T20.09 |
+| Quit and stop Claude from the tray or menu opens the window and shows the same in-app confirm (`onCommand`); with nothing working it quits at once | one confirm, drawn by the design system and accessible, for every entry point | T20.06, T20.08; architecture §2.3 |
+| The crash watcher restarts the helper whenever the app process runs, window or not | orphans are swept promptly | T20.02; ADR-020 |
+| Still no launch at login | after a reboot the helper and sessions are gone, so a tray at login has nothing to show; not asked | ADR-021 |
+| Terminal area keys match the physical key (`event.code` BracketRight / BracketLeft, Ctrl on Windows, Cmd on macOS, no Shift or Alt), labels from `navigator.keyboard.getLayoutMap()` | Orca does the same; works on non-US layouts, where `]` may need AltGr | architecture §5.6; T17.02 |
+| Taking Ctrl+[ in the terminal is acceptable | it is the Escape byte (0x1B); Claude Code lists it only as Escape in vim mode; the Escape key still reaches Claude Code. Ctrl+] (0x1D) has no Claude Code binding (keyboard reference read 2026-11-19); T17.02 re-checks the installed CLI | T17.02 |
+| Session-page areas in terminal view = View switch and terminal (both keys toggle between them) | smallest set that replaces the leave key; the designer may add areas (data in one module) | T17.02; TR-037 |
+| New TQ-022 (close-to-tray on Windows), non-blocking, planned A | | open-questions.md |
+| TR-037 written for the product owner and the ux-designer (tray copy and icons, attention rule, no banner, new keys in copy and handoff); not sent from this run, the main thread relays it | | requests.md |
+
+## 2026-11-19 · TQ-022 and a T15.01 QA finding (passed on by the main thread)
+| Decision or call | Why | Where |
+| --- | --- | --- |
+| Juan: **TQ-022 = B**, Orca's default. Windows: closing the window quits the app (helper keeps sessions; no alerts until reopened). macOS: closing the window keeps the app running in the menu bar and the Dock | Juan's choice (not the recommendation) | ADR-021 rewritten |
+| The tray and attention icon exist only while the app process runs; on Windows attention is useful while the window is minimised or behind others | follows from B | T20.08, T20.09 |
+| T20.10 becomes macOS only (notifications while the app runs windowless); nothing is added for Windows | on Windows there is never a windowless app process | T20.10 |
+| `window-all-closed` quits on win32, not on darwin (Orca's `shouldQuitWhenAllWindowsClosed`); Orca's Windows hide-to-tray setting not taken | | T20.08 |
+| Quit and stop Claude kept as is (T20.06); its windowless case is macOS only | | T20.06 |
+| T14.04 keeps the copied, untouched v4 store as `backups/cc-store-v4-before-v2-import.json` before `migrate()`, hash in `meta.importedV1.sha256`, never rotated | T15.01 QA: v1's rotating backups never hold the pre-migration v4 file (the file stays v4 until the first save, and the backup taken then is already v5) (Data: R-DATA-7) | T14.04 AC 7, AC 8 |
+| TR-037 item 2 updated to match; still not sent from this run | | requests.md |

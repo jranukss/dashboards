@@ -1,6 +1,6 @@
 # Session view: chat and terminal (v2)
 
-Status: written 2026-11-18; updated 2026-11-19 for CR-V2-01 and CR-V2-02 and the designer's TR-036 answer (`handoff/v2/screens/session-page.md`). Product rules only; layout and components come from the designer. The session is a full page at `/sessions/:id` *(DQ-006 A, assumed)*. Requirements: R-CL-50 to R-CL-57; tickets T16.01 to T16.06, T17.02. Copy: `../copy.md`.
+Status: written 2026-11-18; updated 2026-11-19 for CR-V2-01 and CR-V2-02 and the designer's TR-036 answer (`handoff/v2/screens/session-page.md`); keys updated for TR-037 and CR-V2-08 (DQ-012, Juan: Ctrl+] / Ctrl+[). Product rules only; layout and components come from the designer. The session is a full page at `/sessions/:id` *(DQ-010 A, assumed)*. Requirements: R-CL-50 to R-CL-57; tickets T16.01 to T16.06, T17.02. Copy: `../copy.md`.
 
 ## Job
 Talk to one Claude session, see what it is doing, answer what it asks, and stop it, in Command Center.
@@ -12,7 +12,7 @@ Start in Claude (Chat or Terminal); Open conversation and Respond on a card, the
 Whether Claude needs him (a pending card), then whether it is working, then the latest text.
 
 ## Parts, in order of importance
-1. **Pending cards** (permission, question, plan; flows/answer-claude.md), **docked above the composer**, outside the scrolling conversation, oldest first, one card per request *(CR-V2-02; DQ-007 A, assumed)*. Always on screen and never under a sticky element (WCAG 2.4.11), so no jump control is needed. The dock takes at most 60% of the window height and scrolls inside when taller. When a card is answered it leaves the dock and its one-line receipt appears in the conversation where the request was made. The conversation's last line reads C-CHAT-21 while a request waits.
+1. **Pending cards** (permission, question, plan; flows/answer-claude.md), **docked above the composer**, outside the scrolling conversation, oldest first, one card per request *(CR-V2-02; DQ-011 A, assumed)*. Always on screen and never under a sticky element (WCAG 2.4.11), so no jump control is needed. The dock takes at most 60% of the window height and scrolls inside when taller. When a card is answered it leaves the dock and its one-line receipt appears in the conversation where the request was made. The conversation's last line reads C-CHAT-21 while a request waits.
 2. **Session header**: title (editable, sessions.md rule 29); what it belongs to (task: status badge and a link to the task's drawer; project: project dot and name linking to the board; general: "General"); state; the Chat | Terminal switch (flows/switch-view.md); the menu C-SES-3 (Stop only while working; Open folder opens the folder in Explorer or Finder, R-OS-23; Close closes the view and never stops Claude, sessions.md rule 12).
 3. **Conversation** (chat view):
    - Juan's messages; Claude's text streaming in as it arrives (markdown, code blocks with a Copy button, long words wrap, TR-023).
@@ -28,7 +28,15 @@ Whether Claude needs him (a pending card), then whether it is working, then the 
    - Mode and model changes apply at once, without interrupting the turn (T16.06).
    - Disabled with a visible reason (TR-024): C-CHAT-15 (helper unreachable), C-CHAT-16 (folder missing, with Change folder), C-SES-11 (archived), C-CHAT-17 (switching). An empty message cannot be sent; Send is disabled with no reason text needed (v1 reply box rule).
    - The typed text survives closing and reopening the view during the same app run.
-5. **Terminal view** (instead of 1, 3 and 4): Claude Code's own screen. Colours follow the light or dark theme *(DQ-009 A, assumed)*. **Ctrl+Shift+M** moves focus out of the terminal to the View switch (C-TERM-1; WCAG 2.1.2; *DQ-008 A, assumed*). Escape and every other key go to Claude Code. A request waiting in the terminal is answered in the terminal; no card shows there. Copy and paste work with the platform's keys. States: Claude exited (C-TERM-2, Start again continues the conversation), reconnecting (C-TERM-3).
+5. **Terminal view** (instead of 1, 3 and 4): Claude Code's own screen. Colours follow the light or dark theme *(DQ-013 A, assumed)*. **Ctrl+]** and **Ctrl+[** (Cmd on macOS) move focus out of the terminal to the next or previous area (section "Moving between areas"; hint C-TERM-1 in the pane's bar; accessible name C-TERM-4, description C-TERM-5; WCAG 2.1.2; DQ-012, Juan). Escape and every other key go to Claude Code. Ctrl+[ no longer reaches Claude Code as Escape (it sends the same byte); the Escape key itself is unaffected. A request waiting in the terminal is answered in the terminal; no card shows there. Copy and paste work with the platform's keys. States: Claude exited (C-TERM-2, Start again continues the conversation), reconnecting (C-TERM-3).
+
+## Moving between areas (DQ-012, Juan; areas *DQ-016 A, assumed*; CR-V2-08)
+- **Ctrl+]** moves focus to the next area, **Ctrl+[** to the previous one (Cmd+] and Cmd+[ on macOS). Matched by the physical key, so they work on layouts where a bracket needs AltGr; the labels shown follow the layout. Both wrap (last to first, first to last).
+- They work anywhere on the session page, inside the terminal and inside the message box included, except while a dialog is open (the dialog keeps its own focus trap).
+- **Chat view areas, in order:** Header (lands on the View switch), Messages (the conversation log), Requests (only while a card waits; lands on the oldest card's heading, as Respond does), Message box (the input).
+- **Terminal view areas, in order:** Header (the View switch), Terminal.
+- An area with nothing focusable is skipped: on an archived project's session (no switch, composer disabled) the Header lands on its first link and the Message box is skipped.
+- Tab and Shift+Tab are unchanged everywhere outside the terminal; inside the terminal they go to Claude Code.
 
 ## States of the whole view
 | State | What shows |
@@ -58,7 +66,8 @@ Close (back to the page Juan came from, focus returns to the element that opened
 - The composer has a visible label or an accessible name "Message Claude"; Send and Stop have text names.
 - Focus order: header (links, title, switch, menu), conversation, docked cards, composer (queued rows, box, pills, Stop, Queue message or Send). Respond lands on the oldest docked card's heading (flows/answer-claude.md).
 - A new request is announced once with the card's heading (C-PERM-1 to C-PERM-4, C-Q-0, C-PLAN-1), not while Juan is typing.
-- The terminal's leave key is shown in the pane and in its accessible description.
+- The terminal's keys are shown in the pane (C-TERM-1) and in its accessible description (C-TERM-5); its accessible name is C-TERM-4.
+- Ctrl+] / Ctrl+[ give keyboard users a two-key path between the conversation, a waiting card and the message box; the screen reader announces the newly focused element.
 - 44 px targets; WCAG 2.2 AA contrast in both themes, including terminal colours on its background.
 
 ## Acceptance criteria
@@ -69,14 +78,18 @@ Close (back to the page Juan came from, focus returns to the element that opened
 5. Given the helper is unreachable, then Send and every card button are disabled and show "Can't send right now: Command Center is reconnecting to its background helper."
 6. Given an archived project's session, then the composer is disabled with "This project is archived. Unarchive it to continue." and no switch or Stop shows (negative).
 7. Given Close while Claude works, then the view closes, focus returns to what opened it, and Claude keeps working (negative: no stop).
-8. Given the terminal has focus, when Juan presses the documented leave key, then focus moves to the next control outside the terminal.
+8. Given the terminal has focus on Windows, when Juan presses Ctrl+], then focus moves to the View switch (wrapping), and Ctrl+[ does the same; Claude Code receives neither key (negative). On macOS the same holds for Cmd+] and Cmd+[.
 9. Given 360 px width, then the page does not scroll sideways (negative).
 10. Given reduced motion, then the working indicator does not animate continuously.
 11. Given a request waits, then the composer hint reads "Answer the request above first, or your message waits in the queue." and the conversation's last line reads "Waiting for you".
 12. Given a question card with 4 questions on a 700 px tall window, then the dock is at most 420 px tall and scrolls inside; the conversation stays visible above it.
+13. Given the chat view with a permission card waiting and focus in the message box, when Juan presses Ctrl+], then focus goes to the View switch; Ctrl+] again goes to the conversation, again to the card's heading, again to the message box. Given no card waits, then the cycle is Header, Messages, Message box (negative: no empty Requests stop).
+14. Given the terminal has focus, when Juan presses the Escape key, then Claude Code receives Escape and focus stays in the terminal (negative).
+15. Given a dialog is open on the session page, when Juan presses Ctrl+], then focus stays in the dialog (negative).
+16. Given the terminal pane, then its bar reads "Ctrl+] or Ctrl+[ moves focus out of the terminal" on Windows and "Cmd+] or Cmd+[ moves focus out of the terminal" on macOS, and a screen reader reads its name "Terminal input and output" and the description C-TERM-5.
 
 ## Priority
 Must.
 
 ## Open questions
-Q-064 (result line, A assumed). DQ-006, DQ-007, DQ-008, DQ-009 (designer's, A assumed).
+Q-064 (result line, A assumed). Designer's: DQ-010 (full page), DQ-011 (docked cards), DQ-013 (terminal theme), DQ-016 (areas), all A assumed; DQ-012 answered by Juan (Ctrl+] / Ctrl+[). These were numbered DQ-006 to DQ-009 before 2026-11-19.

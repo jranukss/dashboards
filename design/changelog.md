@@ -62,3 +62,10 @@
 - Copy follows product/v2/copy.md. Files: design/system/project/{tokens.json, tokens.css, README.md, components/bundle.js, bundle.css, index.d.ts}, 14 new component folders, the Menu, ChatMessage, AttentionPanel, Banner and Segmented READMEs.
 - Canvas (working copy): 14 artboards "App · …" and 2 sheets "Session components" (light and dark); ds/cc refreshed.
 - Checked: the bundle parses; 58 of 58 previews and 55 prop scenarios server-render under Node with React 18; every artboard's tags balance and its renderVals runs; 64 new colour pairs pass in both themes. axe and a real browser were not run.
+
+
+## 2026-11-19 · TR-037 (tray, no notice, terminal keys)
+- Findings F-109 to F-116 (design/review/findings.md). Juan's answers recorded in decisions.md; v2 design questions renumbered DQ-006..009 → DQ-010..013; new DQ-014 to DQ-017.
+- Design system (working copy): TerminalPane `leaveKey` now two combinations ("Ctrl+] or Ctrl+["), default and spoken name changed; README, index.d.ts, Banner README (no helper notice), Dialog README (Quit and stop Claude), system README (tray images). bundle.js parses; 58 of 58 components render under Node with React 18.
+- Canvas (working copy): new artboard "App · Tray and quit"; "App · Background helper" loses the notice and gains the Quit and stop Claude button; "App · Session dialogs" #4 uses the new title and body; "App · Terminal pane states and colours" gains section 7 (areas) and a new caption; ds/cc/components/bundle.js refreshed. Not published (blocked in this environment).
+- New files: design/tray/make-tray-icons.py, preview.png, contrast.txt; 8 images in handoff/v2/tray/; handoff/v2/screens/tray-and-quit.md. Handoff v2 README, design-spec, components, session-page, background-helper, entry-points, open-items, traceability updated.

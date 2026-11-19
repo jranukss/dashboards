@@ -2,7 +2,7 @@
 
 Every Juan-facing string that TR-035 asked for, plus the ones the rules in this folder need. One string, one ID, so engineers, the designer and testers quote the same text. `‹…›` is a value; *(n=1)* gives the singular. Times are 24-hour ("09:14"); a date is added when it is not today ("Nov 17 · 21:40"), as in v1. Voice: plain sentences, sentence case, buttons say what happens (design system README, CR-016).
 
-Status: written 2026-11-18 for TR-035; strings added 2026-11-19 for the ux-designer's CR-V2-01 to CR-V2-05 (marked "CR-V2-nn"). Strings marked *assumed, pending Q-###* or *DQ-###* change if Juan answers otherwise.
+Status: written 2026-11-18 for TR-035; strings added 2026-11-19 for the ux-designer's CR-V2-01 to CR-V2-05 (marked "CR-V2-nn"); tray, quit and terminal-key strings added 2026-11-19 for CR-V2-06 to CR-V2-08 (TR-037; Juan's TQ-019 = C, TQ-022 = B, Q-062 = A, Q-063 = B, DQ-012). An ID is never reused: a removed string keeps its row marked "Removed". Strings marked *assumed, pending Q-###* or *DQ-###* change if Juan answers otherwise.
 
 ## Start in Claude and More options (TR-035 item 1)
 | ID | Where | Text |
@@ -139,7 +139,7 @@ v1 already has one toast for "Claude needs you" (Q-046, Q-050) and permission re
 | C-NOTE-1 | OS notification title (v1 CR-012) | Claude needs an answer |
 | C-NOTE-2 | OS notification body | ‹task or session title› · ‹project or "General"› — ‹question line from C-ASK-*› |
 | C-NOTE-3 | OS notification, finished (v1) | Claude finished · ‹task title› · ‹project› |
-| C-NOTE-4 | While the app is closed (TQ-019) | none (planned A). If Juan answers B: C-NOTE-1 and C-NOTE-2 unchanged, shown by the helper. |
+| C-NOTE-4 | When the window is closed (TQ-019 = C, TQ-022 = B) | **macOS** (the app keeps running with no window): C-NOTE-1 to C-NOTE-3 unchanged, by the same rules as with a window (Notifications setting, once per request); clicking one opens the window on that session, on its oldest card when one waits. **Windows** (closing the window quits the app): none until the app is opened again. |
 
 ## Switching chat and terminal (TR-035 item 4)
 | ID | Where | Text |
@@ -153,7 +153,9 @@ v1 already has one toast for "Claude needs you" (Q-046, Q-050) and permission re
 ## Terminal pane (TR-036 item 7 rows that carry words)
 | ID | Where | Text |
 | --- | --- | --- |
-| C-TERM-1 | Leaving the terminal hint *(DQ-008 A, assumed)* | Ctrl+Shift+M moves focus out of the terminal (the same Control key on the Mac) |
+| C-TERM-1 | Leaving the terminal hint, shown in the pane's bar (DQ-012, Juan; CR-V2-08) | Windows: Ctrl+] or Ctrl+[ moves focus out of the terminal · macOS: Cmd+] or Cmd+[ moves focus out of the terminal. The bracket labels follow the keyboard layout (the keys are matched by position, architecture §5.6). |
+| C-TERM-4 | Terminal accessible name (CR-V2-08) | Terminal input and output |
+| C-TERM-5 | Terminal accessible description (CR-V2-08) | Windows: Press Control plus right bracket or Control plus left bracket to leave. · macOS: Press Command plus right bracket or Command plus left bracket to leave. |
 | C-TERM-2 | Claude exited | Claude Code exited. Start again continues this conversation. [Start again] |
 | C-TERM-3 | Reconnecting | Reconnecting to Claude… |
 
@@ -166,7 +168,7 @@ v1 already has one toast for "Claude needs you" (Q-046, Q-050) and permission re
 | C-SET-4 | Machine, data folder row, copy failed (T14.04 AC 6) | Couldn't copy the v1 data from ‹path›: ‹reason›. Command Center started empty; the v1 folder was not changed. |
 | C-SET-5 | Claude section, permissions row | New sessions start in Accept edits. Projects set to Auto: ‹list›. / No project starts in Auto. |
 | C-SET-6 | Context tab toggle (replaces "Allow commands") | Start Claude in Auto mode · Claude edits and runs commands without asking, checking each step for risk. Use it only for folders you trust. |
-| C-SET-7 | Notifications row label · caption | Notifications · Shown while Command Center is open. After you quit it, nothing is shown; you see what happened when you open it again. |
+| C-SET-7 | Notifications row label · caption | Notifications · Shown while Command Center is running (on a Mac, also with its window closed). After you quit it, nothing is shown; you see what happened when you open it again. |
 | C-HIST-1 | Task history, cancelled desktop launch (T18.03) | Claude desktop launch cancelled: Claude now runs inside Command Center |
 | C-HIST-2 | Task history, desktop session moved in (T18.03) | Conversation moved from Claude desktop. It continues here. |
 
@@ -189,7 +191,16 @@ v1 already has one toast for "Claude needs you" (Q-046, Q-050) and permission re
 | C-HLP-14 | Full window, can't tell · body · buttons | Command Center can't reach its background helper · ‹reason›. Command Center didn't start a second one, so nothing runs twice. Details are in ‹log path›. · Try again · Copy log path |
 | C-HLP-15 | Banner while reconnecting (replaces v1 "Can't reach Command Center's server…") | Reconnecting to the background helper… Showing the last data loaded at ‹14:02›. |
 | C-HLP-16 | Update banner (no Close) · button | Command Center was updated. Restart the background helper to finish; Claude is still working in ‹n› sessions on the old version. · Restart now |
-| C-HLP-17 | One-time notice, first session started *(assumed, pending Q-062)* | Claude keeps working after you close Command Center. You can stop it in Settings → Machine. [Open Settings] [Close] |
-| C-HLP-18 | Quit and stop *(assumed, pending Q-063)* | Quit and stop Claude · confirm as C-HLP-6 to C-HLP-8 with the button "Stop and quit" |
+| C-HLP-17 | **Removed** (Q-062 = A, Juan 2026-11-19): no one-time notice. ID not reused. | none |
+| C-HLP-18 | Quit and stop Claude confirm (Q-063 = B, Juan; CR-V2-07) · title · body · buttons (focus on Cancel) | Quit and stop Claude? · ‹n› Claude sessions stop now, then Command Center quits. Their conversations are kept, and each one continues when you send it a message. *(n=1: "1 Claude session stops now, then Command Center quits. Its conversation is kept, and it continues when you send it a message.")* Extra line when requests wait: C-HLP-7's line. · Cancel · Stop and quit |
 | C-HLP-19 | Restart now confirm title · buttons (CR-V2-05; body C-HLP-7) | Restart the background helper? · Cancel · Restart helper |
 | C-HLP-20 | Sidebar status line *(assumed, pending Q-066)* | Background helper: ‹n› working (shown only while n > 0; n = sessions working or waiting, as C-HLP-2) |
+| C-HLP-21 | Tray tooltip, rest (CR-V2-06) | Command Center |
+| C-HLP-22 | Tray tooltip, something waits | Command Center · ‹n› waiting for you *(n = Home's header count, C-HOME-1)* |
+| C-HLP-23 | Tray tooltip, a turn finished while the window was not seen | Command Center · Claude finished |
+| C-HLP-24 | Tray menu status row, disabled, first row, only when it has text; the first that applies wins *(DQ-014 B, assumed)* | ‹n› waiting for you · Claude finished · ‹n› Claude sessions working *(n=1: "1 Claude session working"; n as C-HLP-2)* |
+| C-HLP-25 | Tray menu item | Open Command Center |
+| C-HLP-26 | Quit and stop Claude: tray menu and app menu item · Settings → Machine button | Quit and stop Claude… · Quit and stop Claude |
+| C-HLP-27 | Tray menu and app menu item | Quit (the macOS app menu shows the system's "Quit Command Center") |
+| C-HLP-28 | macOS tooltip on the tray menu's Quit and stop Claude… | Also stops every Claude session. Quit alone leaves them working. |
+| C-HLP-29 | Quit and stop Claude confirm, a Claude process would not stop (inline error; button back) | Couldn't stop everything. Try again. |

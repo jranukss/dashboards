@@ -635,7 +635,7 @@ Requirements for these live in `v2/`. TQ-009 to TQ-018 are Juan's settled v2 ans
   B. A one-time closable banner the first time a session starts: "Claude keeps working after you close Command Center. You can stop it in Settings → Machine." [Open Settings] [Close]. Said once, at the moment it matters.
   C. A short line in every session header while Claude works ("Keeps working if you close Command Center"). Always visible; repeats forever.
 - Recommendation: B, because it tells him once and then stays quiet.
-- Status: assumed B (main thread, unattended run, 2026-11-19; Juan to confirm). Requirements written with B; see decisions.md 2026-11-19.
+- Status: **answered A** (Juan, 2026-11-19, with TR-037): no notice. C-HLP-17 removed; see decisions.md "Juan's answers on the tray, closing and keys".
 
 ### Q-063 · Should there be one command that quits Command Center and stops Claude? [non-blocking]
 - Affects: v2/flows/background-helper.md, screens/settings.md; conflicts with T20.03 (see the TR-035 answer)
@@ -644,7 +644,7 @@ Requirements for these live in `v2/`. TQ-009 to TQ-018 are Juan's settled v2 ans
   A. No. Stop background helper plus the 10-minute idle exit; the Mac update uses `--stop-helper` from Terminal.
   B. "Quit and stop Claude" in the app menu and in Settings → Machine, with the Stop confirm ("Stop and quit"). One clear way to end everything.
 - Recommendation: B, because it makes the Mac update and end-of-day possible without a command line, for one small command.
-- Status: assumed B (main thread, unattended run, 2026-11-19; Juan to confirm). Requirements written with B; see decisions.md 2026-11-19.
+- Status: **answered B** (Juan, 2026-11-19): also in the tray menu (TQ-019 = C). Confirm C-HLP-18; see v2/flows/background-helper.md section 4a.
 
 ### Q-064 · What does the line after each Claude turn show? [non-blocking]
 - Affects: v2/screens/session-view.md, v2/copy.md C-CHAT-3 (TR-036 item 2)
@@ -673,4 +673,5 @@ Requirements for these live in `v2/`. TQ-009 to TQ-018 are Juan's settled v2 ans
   B. Always shown, "Background helper: 0 working" included. Always there to check; a line that is usually noise.
   C. Shown only while one or more sessions work or wait, linking to Settings → Machine. Visible exactly when closing the app leaves something running; quiet otherwise.
 - Recommendation: C, because it tells Juan only when it matters and adds no noise on a quiet day.
+- Note 2026-11-19: Q-062 is answered A (no one-time notice), so option A now means only Settings → Machine plus the tray menu's working row (DQ-014, assumed). Recommendation unchanged.
 - Status: open (requirements written with C, assumed, pending Q-066)

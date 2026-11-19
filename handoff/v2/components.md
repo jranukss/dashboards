@@ -77,9 +77,9 @@ Props are in `design/system/project/components/index.d.ts`; each component's REA
 - A11y: `role="log"` with `aria-live="off"`, focusable, named "Session messages"; a separate `role="status"` region carries the announcements. "New messages" appears only when Juan scrolled up.
 
 ### TerminalPane
-- Props: `state` (connecting, live, exited, reconnecting, failed), `children` (xterm host), `leaveKey`, `exitCode`, `reason`, `onRestart`, `onRetry`, `onCopy`, `copyDisabled`, `pasteHint`, `label`.
-- Strings: C-TERM-1 (bar), C-TERM-2 (exited, Start again), C-TERM-3 (reconnecting); connecting "Starting Claude…" (C-START-24).
-- A11y: `section` "Claude terminal"; the screen is a `group` named with the leave key; status lines `role="status"` (`alert` for failed); Copy selection disabled until text is selected, with a hidden reason. xterm `screenReaderMode` off; the Chat view is the alternative.
+- Props: `state` (connecting, live, exited, reconnecting, failed), `children` (xterm host), `leaveKey` (default "Ctrl+] or Ctrl+[", two combinations joined by " or "; pass "Cmd+] or Cmd+[" on a Mac), `exitCode`, `reason`, `onRestart`, `onRetry`, `onCopy`, `copyDisabled`, `pasteHint`, `label`.
+- Strings: C-TERM-1 (bar: "Ctrl+] or Ctrl+[ moves focus out of the terminal"), C-TERM-2 (exited, Start again), C-TERM-3 (reconnecting); connecting "Starting Claude…" (C-START-24).
+- A11y: `section` "Claude terminal"; the screen is a `group` named "Terminal input and output. Press Control plus right bracket or Control plus left bracket to leave." (Command on a Mac); the app handles the keys in xterm's custom key handler by physical key, so Claude never receives them (DQ-012); status lines `role="status"` (`alert` for failed); Copy selection disabled until text is selected, with a hidden reason. xterm `screenReaderMode` off; the Chat view is the alternative.
 
 ### StartupNotice
 - Props: `title`, `children`, `reason`, `logPath`, `onCopyPath`, `actions`, `icon`.

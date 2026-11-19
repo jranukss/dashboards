@@ -1,6 +1,6 @@
 # Session page (chat and terminal)
 
-- **Route:** `/sessions/:id` (assumed, DQ-006). The URL names the session; a link reopens it in its saved view.
+- **Route:** `/sessions/:id` (assumed, DQ-010). The URL names the session; a link reopens it in its saved view.
 - **Artboards (canvas page Redesign):** "App · Session · Chat, Claude working"; "Chat, waiting for a permission" and its dark twin; "Chat, Claude has questions"; "Session · Terminal"; "Terminal pane states and colours"; "Session · Chat · 360px"; "Session · Terminal · 360px". Component states: page "UI parts", "Session components" (light and dark).
 - **Requirements:** `product/v2/screens/session-view.md` (AC 1 to 8), `flows/answer-claude.md`, `flows/switch-view.md`, `sessions.md`, TR-036 items 1 to 7; copy IDs C-CHAT, C-PERM, C-Q, C-PLAN, C-ASK, C-SW, C-TERM, C-SES.
 
@@ -54,7 +54,7 @@ Terminal view replaces 3 to 5 with **TerminalPane** at full width (`.cc-session_
 - 360px: no page-level sideways scroll; code, diffs, tables and the terminal scroll inside their own boxes.
 
 ## Keyboard path
-Skip link, sidebar, header links, title, pen, View, menu, log, docked card (heading, command or diff, Allow once, Always allow, Deny, note link), composer (box, mode pill, model pill, Stop, Send). Respond from Home lands on the oldest pending card's heading. In the terminal, Ctrl Shift M returns to View. Escape never leaves or stops anything.
+Skip link, sidebar, header links, title, pen, View, menu, log, docked card (heading, command or diff, Allow once, Always allow, Deny, note link), composer (box, mode pill, model pill, Stop, Send). Respond from Home lands on the oldest pending card's heading. Ctrl+] and Ctrl+[ (Cmd on a Mac) move between the areas Header (View switch), Messages, Requests (only while a card waits) and Message box in the chat view, and Header and Terminal in the terminal view; both wrap, and they work from the terminal too (DQ-012, area list assumed in DQ-016; `design-spec.md` "Focus and keyboard"). Escape never leaves or stops anything.
 
 ## Announcements
 One sentence per event into the log's status region: turn started ("Claude is working"), turn finished, a request ("Run npm test?" or "Claude has 2 questions for you"), stopped (the stopped row's text). Streaming text is not announced word by word; a finished Claude message is announced once.

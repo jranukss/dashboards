@@ -1,6 +1,6 @@
 # Answer Claude in the app (v2)
 
-Status: written 2026-11-18 for TR-035 items 3 and 4; updated 2026-11-19 for CR-V2-01 to CR-V2-03 (cards docked above the composer, DQ-007 A assumed; Home rows, Q-057 A assumed). Replaces `../../flows/answer-claude.md` when v2 starts. Requirements: R-CL-22 to R-CL-25, R-CL-30, R-CL-51; tickets T15.05, T15.06, T16.03, T18.01. Copy: `../copy.md` (C-PERM-*, C-Q-*, C-PLAN-*, C-ASK-*, C-TOAST-*, C-NOTE-*).
+Status: written 2026-11-18 for TR-035 items 3 and 4; updated 2026-11-19 for CR-V2-01 to CR-V2-03 (cards docked above the composer, DQ-011 A assumed, numbered DQ-007 before 2026-11-19; Home rows, Q-057 A assumed). Replaces `../../flows/answer-claude.md` when v2 starts. Requirements: R-CL-22 to R-CL-25, R-CL-30, R-CL-51; tickets T15.05, T15.06, T16.03, T18.01. Copy: `../copy.md` (C-PERM-*, C-Q-*, C-PLAN-*, C-ASK-*, C-TOAST-*, C-NOTE-*).
 
 ## Trigger
 Claude, in any session the app runs, does one of:

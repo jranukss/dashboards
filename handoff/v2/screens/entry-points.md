@@ -27,5 +27,5 @@
 ## Dialogs
 - **More options** (C-START-3 to C-START-17): title, description, folder (mono), Prompt (with caption), Permissions (Segmented: Ask, Accept edits, Auto, Plan; the chosen option's caption under it; preselected = the project's mode), Model (Select; first option "Claude Code's default"), Opens in (Segmented: Chat, Terminal, Don't open; caption), Cancel and **Start in Claude** (disabled with "Write a prompt to start." when empty). Every field starts from its default each time.
 - **Switch confirm** (C-SW-1 to C-SW-4): alertdialog, Cancel focused, **Stop and switch** (primary, not danger). Two variants: a turn runs, a request waits. No dialog when nothing runs or waits. It does not record "Stopped by you".
-- **Quit and stop Claude** (Q-063 = B, assumed): File menu command, confirm as the helper stop (C-HLP-6 to C-HLP-8) with the button **Stop and quit**.
+- **Quit and stop Claude** (Q-063 = B, assumed): tray menu, app menu and a button in Settings → Machine; confirm "Quit and stop Claude?" with the helper-stop body (C-HLP-7) and the button **Stop and quit**; see `tray-and-quit.md`.
 - New session and New conversation: no dialog.

@@ -20,7 +20,7 @@ As Juan, I want to ask Claude about a project's folder without making a task fir
 - Shows: title, last line (current activity, the request line C-ASK-*, or the last text), state word (C-SES-1) with the matching LiveDot, last activity (C-SES-2), and the view it last used (Chat or Terminal) as an icon with a text label.
 - Order: sessions waiting for Juan first, then working, then the rest by last activity, newest first.
 - Shows the newest 20, then C-SES-9 "Show older (‹N›)" (same pattern as the Done lane, Q-005).
-- Click or Enter on a row opens the session page (`/sessions/:id`, DQ-006 A assumed) in its saved view; a waiting session opens on its oldest card (flows/answer-claude.md step 4).
+- Click or Enter on a row opens the session page (`/sessions/:id`, DQ-010 A assumed) in its saved view; a waiting session opens on its oldest card (flows/answer-claude.md step 4).
 - Loading: three skeleton rows.
 - Empty: C-SES-8 with New session.
 - Archived project: the list is read-only, no New session; rows still open read-only (sessions.md rule 22).

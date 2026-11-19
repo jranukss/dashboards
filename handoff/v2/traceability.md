@@ -4,7 +4,7 @@ Artboard names are on the canvas page "Redesign" ("App · …") unless marked UI
 
 | Requirement | Screen / artboard | Component | Status |
 | --- | --- | --- | --- |
-| TR-036 1 where a session lives | Session page; Session dialogs | AppShell page, `.cc-session` | Drawn: full page (DQ-006 assumed) |
+| TR-036 1 where a session lives | Session page; Session dialogs | AppShell page, `.cc-session` | Drawn: full page (DQ-010, was DQ-006, assumed) |
 | 1 same for project and general sessions | Session lists | SessionHeader crumbs | Drawn |
 | TR-036 2 Juan's message | Chat, working | ChatMessage you | Drawn |
 | 2 Claude's text, markdown, code, long words (TR-023) | Chat, working | ChatMessage plain, Prose, CodeBlock | Drawn |
@@ -14,7 +14,7 @@ Artboard names are on the canvas page "Redesign" ("App · …") unless marked UI
 | 2 error row with Try again | Session components | SessionNote error | Drawn |
 | 2 working indicator, reduced motion | Chat, working | SessionLog `working` | Drawn, no endless animation |
 | 2 divider before history | Chat, working | SessionNote divider | Drawn |
-| 2 queued messages | Chat, working | Composer `queued` | Drawn above the box (CR-V2-02, DQ-007) |
+| 2 queued messages | Chat, working | Composer `queued` | Drawn above the box (CR-V2-02, DQ-011, was DQ-007) |
 | 2 stopped state with hint | Session components; Drawer | SessionNote stopped | Drawn (C-CHAT-8 to -11) |
 | TR-036 3 permission card (command, path, diff, Allow once, Always allow, Deny with note, answered, cancelled) | Chat, waiting; Session components | PermissionCard | Drawn |
 | 3 plan approval (not in TR-036; product owner asked) | Session components | PermissionCard kind plan | Drawn |
@@ -24,7 +24,7 @@ Artboard names are on the canvas page "Redesign" ("App · …") unless marked UI
 | TR-036 6 header: editable title, owner, status, switch, menu | Chat; Session components | SessionHeader | Drawn |
 | R-CL-34 closing does not stop (sessions.md 12) | Header menu "Close" | SessionHeader menu | Drawn; traceability line R-CL-34 in `plan/v2/traceability.md` should change (PO) |
 | TR-036 7 terminal frame, colours, font | Session · Terminal; Terminal pane states | TerminalPane, `term-*` tokens | Drawn, both themes |
-| 7 leaving the terminal (WCAG 2.1.2) | Session · Terminal | TerminalPane bar | Drawn, Ctrl Shift M (DQ-008 assumed) |
+| 7 leaving the terminal (WCAG 2.1.2) | Session · Terminal; Terminal pane states (areas) | TerminalPane bar | Drawn, Ctrl+] and Ctrl+[ (DQ-012 answered by Juan); areas DQ-016 assumed |
 | 7 copy and paste hint | Terminal pane states | TerminalPane | Drawn; paste needs no clipboard-read permission (keyboard paste event) |
 | 7 exited, reconnecting | Terminal pane states | TerminalPane | Drawn (C-TERM-2, -3) |
 | TR-036 8 project session list | Project · Claude sessions tab | Tabs, SessionRow | Drawn (Q-055 = C assumed); product owner asked for the preferred option |
@@ -37,8 +37,12 @@ Artboard names are on the canvas page "Redesign" ("App · …") unless marked UI
 | product/v2 switch-view | Session dialogs | Dialog | Drawn (C-SW) |
 | sessions.md 22 archived read-only | Task drawer #6; Session components | SessionHeader `readOnly`, Composer | Drawn |
 | sessions.md 18, 19 toasts, no toast for the open session | Where sessions show up | Toast | Toasts drawn; the "focused window" rule is behaviour |
-| Q-062 one-time tip | Background helper | Banner neutral | Drawn (assumed B) |
-| Q-063 Quit and stop Claude | Session dialogs #4 | Dialog | Drawn (assumed B) |
+| Q-062 no one-time notice (Juan: A) | Background helper | none | Removed from the design, 2026-11-19 |
+| Q-063 Quit and stop Claude (Juan: B) | Tray and quit; Session dialogs #4; Background helper | Dialog, Button | Drawn |
+| TQ-019 = C tray icon and attention (ADR-021) | Tray and quit | native; 8 images in `tray/` | Drawn (menu wording proposed, CR-V2-06) |
+| TQ-022 = B close behaviour per platform | Tray and quit, section 5 | none | Specified; no UI on Windows |
+| macOS Dock badge | Tray and quit | native | Specified |
+| TR-037 item 8: Ctrl+[ is Escape | Terminal pane states | TerminalPane | Documented |
 | Q-061 Delete session | none | Menu item | GAP: menu item named in the spec; no Undo toast mockup (reuses the v1 Undo toast) |
 | Q-060 session to task | none | none | Not in v2 |
 | Free-standing empty state wording | none | EmptyState | GAP: PO (CR-V2-01) |

@@ -14,8 +14,8 @@ Status: accepted (behaviour: Juan, TQ-012 = B, 2026-11-18; design: tech lead) ·
   - The app quitting stops nothing.
   - The helper exits by itself after 10 minutes with no window connected and no live Claude process.
   - Stop from Settings → Machine or from the installer.
-  - No tray icon and no launch at login (TQ-019 asks about telling Juan when Claude needs him while the window is closed).
-- **Crashes:** while the app is open, main restarts the helper (at most 3 in 60 s, then an error with the log path). At start, the helper sweeps pids recorded on session records (pid plus start time) and stops live orphans, whose stdio owner is gone. Their sessions become `stopped` and resume on the next message.
+  - No launch at login. The tray icon (TQ-019 = C, 2026-11-19) is ADR-021: the app process stays in the tray when its window closes.
+- **Crashes:** while the app process runs (window open or in the tray, ADR-021), main restarts the helper (at most 3 in 60 s, then an error with the log path). At start, the helper sweeps pids recorded on session records (pid plus start time) and stops live orphans, whose stdio owner is gone. Their sessions become `stopped` and resume on the next message.
 - **Versions:**
   - A different `hello.version` restarts an idle helper. A busy one is kept, and a banner offers the restart.
   - The Windows installer and uninstaller run `"Command Center.exe" --stop-helper` before touching files.
@@ -33,3 +33,4 @@ Status: accepted (behaviour: Juan, TQ-012 = B, 2026-11-18; design: tech lead) ·
 - R-OS-42 changes: quitting keeps processes; stopping the helper stops them.
 - A helper can run unseen. Mitigated by the idle exit, the Machine row and the log.
 - Amended 2026-11-19 (product owner, TR-035 answer): only sessions that were working or waiting get a stopped reason and count in the helper number; Stop background helper restarts a fresh helper at once (no stopped state), so the Mac replacement path is Quit and stop Claude (T20.06, Q-063 B assumed); a busy old-version helper is replaced silently once idle. The whole-window failure pages are served by Electron (architecture §2.3, T20.05).
+- Amended 2026-11-19 (Juan, TQ-019 = C): a tray icon like Orca's; the Electron app process stays resident in the tray when its window closes, learns attention from the helper over the control pipe and posts OS notifications while the window is closed. See ADR-021. Option D below stays rejected: quitting still keeps the sessions.

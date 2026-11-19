@@ -79,3 +79,11 @@ Totals: 88 findings. By severity: 23 major, 45 minor, 19 cosmetic, 1 not a probl
 | F-087 | Home narrow order | WCAG 1.3.2 | 2 | Page order matches the narrow order | fixed |
 | F-088 | Prompt-cut note | R-OS-24 | 1 | Drawn | fixed |
 | F-108 | Home Tab order (CR13.02-03): banner buttons before Add task; Show all between title and Respond | WCAG 2.4.3, 1.3.2; Nielsen 4 | 2 | Both match the visual order, so the design is kept; the handoff now lists them | fixed (docs only) |
+| F-109 | Design contradicted Juan: one-time "Claude keeps working" Banner (app-Helper, Banner README, handoff) | Q-062 = A; H8 | 2 | Removed everywhere in the design | fixed |
+| F-110 | Terminal bar, accessible name and handoff said Ctrl Shift M | DQ-012 answered; WCAG 2.1.2 | 3 | TerminalPane `leaveKey` "Ctrl+] or Ctrl+[", spoken "Control plus right bracket or Control plus left bracket"; docs and canvas updated | fixed |
+| F-111 | v2 design questions reused DQ-006..009 (v1 numbers) | H4 (consistency of records) | 2 | Renumbered DQ-010..013 with a mapping | fixed; plan/ and product/v2 still hold the old numbers (PO and tech lead) |
+| F-112 | No tray, attention or Dock design (TQ-019 = C) | H1 | 3 | 8 images, menu, tooltip, state table, Dock badge; canvas "App · Tray and quit" | fixed; copy waits on PO (CR-V2-06) |
+| F-113 | Attention could be colour only | WCAG 1.4.1, 1.4.11 | 3 | Dot appears (shape), plus tooltip and menu first row in words; dot ringed so every pair is 3:1 or better | fixed |
+| F-114 | Settings → Machine had no Quit and stop Claude control, though C-HLP-18 puts it there | H7, requirement gap | 2 | Button added between Stop background helper and Copy path | fixed |
+| F-115 | Quit and stop Claude confirm reused the helper-stop title ("Stop the background helper?"), which does not say the app quits | H2, H9 | 2 | "Quit and stop Claude?", body says "then Command Center quits", button "Stop and quit" | fixed; waits on PO (CR-V2-07) |
+| F-116 | Windows: closing the window quits and Claude may wait unseen; no notice by Juan's choice | H1 | 3 | Settled by Juan (TQ-022 = B, Q-062 = A); recorded as a handoff risk, not reopened | won't fix (Juan's decision) |

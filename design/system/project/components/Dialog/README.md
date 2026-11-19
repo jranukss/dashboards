@@ -4,7 +4,7 @@ A modal for a decision or a short form: title, optional description, body and fo
 
 **Level:** Organism
 
-**Use:** Add task, New project, More options (from the drawer only), Archive, Delete project, CLAUDE.md changed on disk, Discard changes, Remove hooks, Assistant instructions, Clients, Copy fallback, and the command bar (`bare`). Sizes: `confirm` 480, `form` 560, `command` 760.
+**Use:** Add task, New project, More options (from the drawer only), Archive, Delete project, CLAUDE.md changed on disk, Discard changes, Remove hooks, Quit and stop Claude (alertdialog, danger button "Stop and quit", also opened from the tray), Assistant instructions, Clients, Copy fallback, and the command bar (`bare`). Sizes: `confirm` 480, `form` 560, `command` 760.
 
 **Avoid:** Never stack dialogs. Use `inline` only in docs and mockups. Danger primary only for destructive confirmations.
 

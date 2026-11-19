@@ -85,6 +85,11 @@ Rules for growing it:
 - The `spark` glyph stands for Claude: on the Claude tag, the command trigger and the assistant heading. No logo is drawn; the product name is set in type.
 - Never use emoji as icons.
 
+## Tray and app images (outside the page)
+
+- The tray picture is a rounded tile with a prompt chevron and cursor bar (`>_`): the one mark Command Center has outside the page. It is drawn from one geometry by `design/tray/make-tray-icons.py` and shipped as static files in `handoff/v2/tray/` (Windows `.ico` at 16, 20, 24 and 32 px; macOS template and attention PNGs with `@2x`). These files hold literal colours (they are pictures, not CSS): tile blue `#4a6df0`, white glyph, attention amber `#f59e0b` with a dark `#1b1b1f` ring (Windows) or a gap (macOS, with `#b45309` on light and `#fbbf24` on dark menu bars). Every meaningful pair is 3:1 or better (`design/tray/contrast.txt`).
+- Attention is the dot's presence at the top right plus the tooltip and the menu's first line in words; colour is never the only signal.
+
 ## Consuming this system
 
 - Namespace: `CC` (global `window.CC`). React 18 must be on the page first.

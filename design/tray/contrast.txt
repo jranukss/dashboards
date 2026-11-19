@@ -1,0 +1,11 @@
+Windows tile (blue) on light taskbar                     4.00:1  pass
+Windows tile (blue) on dark taskbar                      3.68:1  pass
+Windows glyph (white) on tile                            4.43:1  pass
+Windows amber dot on its dark ring                       7.99:1  pass
+Windows dark ring on light taskbar                      15.47:1  pass
+Windows amber dot on dark taskbar (ring invisible)       7.59:1  pass
+Windows dark ring on the blue tile                       3.87:1  pass
+macOS black tile on light menu bar                      17.14:1  pass
+macOS white tile on dark menu bar                       14.16:1  pass
+macOS dark amber dot on light menu bar                   4.10:1  pass
+macOS light amber dot on dark menu bar                   8.48:1  pass
