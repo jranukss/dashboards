@@ -28,7 +28,7 @@ At risk:
 - Design-system requests waiting on the ux-designer (not sent): TR-014 to TR-026, TR-032, TR-033. When answered, one E03 design-system sync ticket drops the `ds.types.test.ts` Omits.
 
 ## In progress (senior-engineer)
-- None.
+- [T13.03](epics/E13-quality-release/T13.03-terminal-window-focus.md) Terminal window focus (SHOULD) · ticket/T13.03
 
 ## In code review (code-reviewer)
 - None.
