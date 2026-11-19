@@ -31,37 +31,45 @@ async function start(page: Page, viaBoard = false) {
 
 const dueOf = async () => (await run.state()).tasks.find((t: Task) => t.id === 't-onboarding')!.due
 
+// The fixture's Due is relative to the start time (tomorrow), so a fixed date can equal it on some days: pick one a week later.
+const laterThan = (due: string) => {
+  const d = new Date(`${due}T00:00:00Z`)
+  d.setUTCDate(d.getUTCDate() + 7)
+  return { iso: d.toISOString().slice(0, 10), label: d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }) }
+}
+
 test('T06.10 Due changed in the same tick as Back is saved (AC 1)', async ({ page }) => {
   await start(page, true)
-  const before = await dueOf()
-  await page.getByLabel('Due', { exact: true }).evaluate((input: HTMLInputElement) => {
+  const before = (await dueOf())!
+  const next = laterThan(before)
+  await page.getByLabel('Due', { exact: true }).evaluate((input: HTMLInputElement, value: string) => {
     const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
-    set.call(input, '2026-11-20')
+    set.call(input, value)
     input.dispatchEvent(new Event('input', { bubbles: true }))
     history.back()
-  })
+  }, next.iso)
   await expect(page.getByRole('dialog')).toBeHidden()
-  await expect.poll(dueOf).toBe('2026-11-20')
-  expect(before).not.toBe('2026-11-20')
-  await expect(page.locator('.cc-task', { hasText: 'Write onboarding checklist' })).toContainText('Nov 20')
+  await expect.poll(dueOf).toBe(next.iso)
+  await expect(page.locator('.cc-task', { hasText: 'Write onboarding checklist' })).toContainText(next.label)
   await page.reload()
-  await expect(page.locator('.cc-task', { hasText: 'Write onboarding checklist' })).toContainText('Nov 20')
+  await expect(page.locator('.cc-task', { hasText: 'Write onboarding checklist' })).toContainText(next.label)
   expect(commands).toHaveLength(1)
 })
 
 test('T06.10 Due changed just before a reload is saved (AC 2)', async ({ page }) => {
   await start(page)
-  await page.getByLabel('Due', { exact: true }).fill('2026-11-20')
+  const next = laterThan((await dueOf())!).iso
+  await page.getByLabel('Due', { exact: true }).fill(next)
   await page.reload()
-  await expect.poll(dueOf).toBe('2026-11-20')
-  await expect(page.getByLabel('Due', { exact: true })).toHaveValue('2026-11-20')
+  await expect.poll(dueOf).toBe(next)
+  await expect(page.getByLabel('Due', { exact: true })).toHaveValue(next)
 })
 
 test('T06.10 Escape reverts a Due change and Back then sends nothing (AC 3)', async ({ page }) => {
   await start(page, true)
   const before = await dueOf()
   const due = page.getByLabel('Due', { exact: true })
-  await due.fill('2026-11-20')
+  await due.fill(laterThan(before!).iso)
   await page.keyboard.press('Escape')
   await expect(due).toHaveValue(before!)
   await page.goBack()
@@ -75,7 +83,7 @@ test('T06.10 Due put back to the saved date sends nothing on Back (AC 4)', async
   await start(page, true)
   const before = (await dueOf())!
   const due = page.getByLabel('Due', { exact: true })
-  await due.fill('2026-11-20')
+  await due.fill(laterThan(before).iso)
   await due.fill(before)
   await page.goBack()
   await expect(page.getByRole('dialog')).toBeHidden()
