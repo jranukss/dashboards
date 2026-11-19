@@ -324,9 +324,9 @@ test('T03.09 the sample props from index.d.ts render through the ported panels',
   }
 })
 
-test('T03.02 the icon set is the 32 names of CC.icons', () => {
-  expect(icons).toHaveLength(32)
-  expect(icons).toEqual(expect.arrayContaining(['settings', 'stop', 'alert', 'chevronDown', 'spark']))
+test('T03.02 and T16.01 the icon set is the 36 names of CC.icons', () => {
+  expect(icons).toHaveLength(36)
+  expect(icons).toEqual(expect.arrayContaining(['settings', 'stop', 'alert', 'chevronDown', 'spark', 'lock', 'file', 'arrowDown', 'question']))
 })
 
 // TR-033: Dialog gained closeReason (T13.08) before design/system index.d.ts has it (not sent); drop the Omit once it does.
