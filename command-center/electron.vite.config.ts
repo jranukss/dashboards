@@ -34,9 +34,12 @@ export default defineConfig({
   },
   renderer: {
     root,
-    // Absolute asset URLs, so a deep link such as /projects/x finds /assets/… (as in vite.config.ts).
-    base: '/',
-    plugins: [react(), tailwindcss()],
+    plugins: [
+      react(),
+      tailwindcss(),
+      // Absolute asset URLs, so a deep link such as /projects/x finds /assets/… (as in vite.config.ts). electron-vite forces './' in production builds, for file:// pages; ours come from the helper's http origin.
+      { name: 'cc-absolute-base', config: () => ({ base: '/' }) },
+    ],
     server: { host: '127.0.0.1', watch: { ignored: ['**/data/**'] } },
     build: { rolldownOptions: { input: path.join(root, 'index.html') } },
   },
