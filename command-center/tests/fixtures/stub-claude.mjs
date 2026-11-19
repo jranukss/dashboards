@@ -30,7 +30,8 @@
  * With `CC_CLAUDE_ARGS_LOG=<file>`, each call appends `{args, cwd}` as one JSON line to that file; a call
  * with `--system-prompt-file <path>` also logs `systemPromptFile` (the path) and `systemPrompt` (the file read
  * as UTF-8). A missing file gives the real CLI's error. `CC_STUB_REJECT_PROMPT_FILE=1` makes the stub reject
- * the flag like a Claude Code that predates it.
+ * the flag like a Claude Code that predates it. `CC_STUB_RESUME_DELAY_MS=<n>` makes a `--resume` call wait n ms before it
+ * appends the new user line, like a real resumed process that has not written anything yet (default 0).
  */
 import { randomUUID } from 'node:crypto'
 import { spawn } from 'node:child_process'
@@ -121,6 +122,8 @@ if (resumeId) {
 }
 
 const w = transcriptWriter({ sessionId, cwd, entrypoint: 'sdk-cli', parentUuid })
+const resumeDelay = resumeId ? Number(process.env.CC_STUB_RESUME_DELAY_MS ?? 0) : 0
+if (resumeDelay > 0) await new Promise((resolve) => setTimeout(resolve, resumeDelay))
 appendLines(file, [w.user(prompt)])
 
 // A prompt with #reply or #scenario (the spike's tests) is answered as any other call, unless CC_STUB_CALENDAR is set.

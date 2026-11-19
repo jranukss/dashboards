@@ -365,6 +365,7 @@ export function createRuns({ store, host = hostEnv(), env = process.env, now = D
       delete current.session.question
       delete current.session.askedAt
       delete current.session.finalText
+      current.session.repliedAt = at
       if (running) {
         current.session.pid = pid
         current.session.runStartedAt = at

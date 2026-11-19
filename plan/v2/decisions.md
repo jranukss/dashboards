@@ -53,3 +53,16 @@ TR-035 (product owner) and TR-036 (ux-designer): both agents unreachable from th
 | Stop from Settings → Machine and from installers (`--stop-helper`); version change restarts an idle helper, a busy one gets a banner | Windows cannot replace a running executable; updates must not silently mix versions | ADR-020; T20.03 |
 | No tray, no launch at login; notifications while closed asked as TQ-019 (planned with A: none) | leanest; Juan decides if he misses alerts | ADR-020; open-questions.md |
 | New epic E20 (4 tickets); E14 tickets resized (T14.05 M → S) | | STATUS.md |
+
+## 2026-11-19 · T14.01 spike findings applied (tech lead, overnight run; Juan can override)
+| Call | Why | Where |
+| --- | --- | --- |
+| Exact pins: electron 45.2.3, electron-vite 6.0.0, electron-builder 26.18.1, node-pty 1.1.0 (prebuilt), @xterm/xterm 6.0.0, @anthropic-ai/claude-agent-sdk 0.3.318, ws 8.22.1 | proven together on Juan's machine (T14.01 Evidence, dates re-read in code review); all stable and at least 14 days old | architecture.md §2.2; T14.02, T14.07, T15.02, T17.01, T17.02 |
+| Electron `postinstall: node node_modules/electron/install.js`; no variable named `require` in main | Electron 45 does not download its binary on install; electron-vite injects a `require` shim | T14.02 (AC 9) |
+| electron-builder `files` excludes `@anthropic-ai/claude-agent-sdk-*`; `npmRebuild: false` | the SDK's 327 MB platform binary is never used (we pass `pathToClaudeCodeExecutable`); node-pty is an N-API prebuild | T14.07, ADR-017 |
+| CLI minimum constant = 2.1.318 | SDK 0.3.N tracks CLI 2.1.N; Juan has 2.1.328 | T15.02 |
+| `spawn` never throws; a real-CLI spawn is proven in T15.02 with the SDK init step only (no tokens) | `query()` calls the spawner synchronously; the spike proved only the arguments (CR14.01-02) | T15.02 (AC 7, AC 8) |
+| Terminal output in app tests is read from the PTY log (`CC_PTY_LOG`) or scrollback | ConPTY clears the screen when a command starts (CR14.01-03) | T14.03 (AC 7), architecture.md §2.2 |
+| Helper WebSocket upgrades: own Origin only; no Origin needs a per-start random token from `hello` (memory only, never logged) | cross-site WebSocket risk seen in the spike (CR14.01-01). Assumption: the review's "reject a non-empty Origin" is read as "reject any Origin but the helper's own", since the window page is served by the helper and always sends its own Origin | T20.01 (AC 9, AC 10), architecture.md §8 |
+| Idle exit stays required in T20.01 | the spike helper had none and lingered until killed by pid | T20.01 |
+| Next up: T14.02, with T15.02 and T15.03 in parallel (they need only T14.01) | Juan approved starting v2 before T13.05; plan files stay on `v1` until T13.05 | STATUS.md, README.md |

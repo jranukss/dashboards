@@ -466,3 +466,69 @@ describe('follower: hook events (T12.04, R-CL-27)', () => {
     })
   })
 })
+
+describe('follower: a reply saved before the transcript moves (BUG-078)', () => {
+  /** A task Juan just answered: In progress, the reply saved at `repliedAt`, the transcript still ending with the old question. */
+  async function replied(repliedAt: number) {
+    h = await createHarness()
+    h.linked('a', { status: 'waiting' })
+    h.say('cli-a', 'ask', T0)
+    await h.poll()
+    h.events.length = 0
+    h.store.apply((draft) => {
+      const t = draft.tasks.find((x) => x.id === 'a')!
+      t.status = 'progress'
+      delete t.session!.question
+      delete t.session!.askedAt
+      t.session!.repliedAt = repliedAt
+      return true
+    })
+  }
+
+  it('a reply saved before the transcript moves keeps the task In progress and raises no question', async () => {
+    await replied(T0 + 5000)
+    for (let i = 0; i < 3; i++) await h.poll()
+    expect(h.task('a').status).toBe('progress')
+    expect(h.events).toEqual([])
+    expect(h.task('a').history.map((e) => e.text)).not.toContain('Moved to Waiting for you by Claude')
+    expect(h.task('a').session?.repliedAt).toBe(T0 + 5000)
+  })
+
+  it('activity after the reply is followed again: a final message moves to In review and clears repliedAt', async () => {
+    await replied(T0 + 5000)
+    h.say('cli-a', 'user', T0 + 6000)
+    h.say('cli-a', 'finish', T0 + 7000)
+    await h.poll()
+    expect(h.task('a').status).toBe('review')
+    expect(h.task('a').session).not.toHaveProperty('repliedAt')
+    expect(h.events.map((e) => e.kind)).toEqual(['finished'])
+  })
+
+  it('a new question after the reply moves to Waiting with one question event', async () => {
+    await replied(T0 + 5000)
+    h.say('cli-a', 'user', T0 + 6000)
+    h.say('cli-a', 'ask', T0 + 7000, { text: 'And which colour should the toggle be?' })
+    await h.poll()
+    await h.poll()
+    expect(h.task('a')).toMatchObject({ status: 'waiting', session: { question: 'And which colour should the toggle be?' } })
+    expect(h.task('a').session).not.toHaveProperty('repliedAt')
+    expect(h.events.map((e) => e.kind)).toEqual(['question'])
+  })
+
+  it('a transcript whose last activity equals repliedAt moves nothing', async () => {
+    await replied(T0)
+    await h.poll()
+    expect(h.task('a').status).toBe('progress')
+    expect(h.events).toEqual([])
+  })
+
+  it('a manual move after a reply sticks until new activity', async () => {
+    await replied(T0 + 5000)
+    move('a', 'pending')
+    for (let i = 0; i < 3; i++) await h.poll()
+    expect(h.task('a').status).toBe('pending')
+    h.say('cli-a', 'finish', Date.now() + 5000)
+    await h.poll()
+    expect(h.task('a').status).toBe('review')
+  })
+})

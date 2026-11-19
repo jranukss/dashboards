@@ -228,3 +228,33 @@ test('T13.08 failure line after a manual move to In review (AC 1, AC 2)', async 
   // The failure record stays after a manual move (Q-004).
   expect((await taskOf('t-login-copy')).session!.failed).toMatchObject({ reason })
 })
+
+test('T13.10 a drawer reply goes In progress then In review with no Waiting in between (AC 1, AC 2)', async ({ page }) => {
+  await serve({ CC_STUB_RESUME_DELAY_MS: '7000' })
+  await page.goto(`${run.url}/projects/p-playground?task=t-login-copy`)
+  const dialog = drawer(page, 'Fix login copy')
+  await startInBackground(page, 'Fix login copy #scenario:needs-input')
+  await expect.poll(async () => (await taskOf('t-login-copy')).status, { timeout: 15_000 }).toBe('waiting')
+  // The question toast counts the tasks waiting (the default store has others): a bounce back to Waiting would raise the number.
+  const toast = page.getByText(/Claude needs (an answer|answers in \d+ tasks)/)
+  const asking = async () => (await toast.count()) === 0 ? 0 : Number(/(\d+) tasks/.exec((await toast.first().textContent()) ?? '')?.[1] ?? 1)
+  await expect.poll(asking).toBeGreaterThan(0)
+  const before = await asking()
+
+  await dialog.getByRole('textbox', { name: 'Your answer' }).fill('Use the first one')
+  await dialog.getByRole('button', { name: 'Send reply' }).click()
+  // The reply is saved a moment after Send, once the resumed run has shown it did not fail at once.
+  await expect.poll(async () => (await taskOf('t-login-copy')).status).toBe('progress')
+  const seen: string[] = []
+  for (let i = 0; i < 40 && seen.at(-1) !== 'review'; i++) {
+    seen.push((await taskOf('t-login-copy')).status)
+    await page.waitForTimeout(500)
+  }
+  expect(seen.at(-1)).toBe('review')
+  expect(seen).not.toContain('waiting')
+  const { history, session } = await taskOf('t-login-copy')
+  expect(history.filter((h: { text: string }) => h.text === 'Moved to Waiting for you by Claude')).toHaveLength(1)
+  expect(history.at(-1)).toMatchObject({ text: 'Moved to In review by Claude' })
+  expect(session).not.toHaveProperty('repliedAt')
+  expect(await asking()).toBeLessThan(before)
+})

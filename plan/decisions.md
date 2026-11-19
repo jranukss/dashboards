@@ -417,3 +417,11 @@ Juan asked the main thread to run tickets non-stop. When code review and QA both
 - **TQ-007 = A:** T13.10 (BUG-078) goes before the release; order T13.09 → T13.10 → T13.05. T13.05 depends_on gains T13.10.
 - **TQ-008 = A:** BUG-077 stays deferred to v2; Settings → Machine keeps "not installed" in v1; the REQUIREMENTS.md notes of the earlier entry stand. "Assumed, pending TQ-008" is now decided.
 - Files: open-questions.md, bugs.md (BUG-077, BUG-078 triage lines), T13.05 (depends_on, log), T13.10 (log), E13 README, REQUIREMENTS.md (R-OS-2 note), STATUS.md.
+
+## 2026-11-19 · T13.11 e2e flake hunt (tech lead, overnight run; Juan can override)
+- Source: the main thread's assumption that T13.09 merged without its AC 8 (T13.09 "QA — round 1": six verify runs, 2 green, each red run a different single e2e test; 6 workers did not help).
+- New ticket T13.11 (agent, M) before T13.05: T13.05 depends_on gains T13.11. Done when `npm run verify` is green three runs in a row; causes fixed, never retries, global timeouts or fewer workers. T12.04's token test first (2 of 6 runs; lead: a second writer or a non-atomic write of `data/hooks/config.json`).
+- Small app-code fixes (one module, about 20 lines) are allowed inside T13.11 only with a unit test that fails first; anything larger becomes a BUG and its own ticket. Reason: unlike T13.09, some of these causes may be app defects (the token 403), and a one-session ticket should be able to close them.
+- BUG-079 and BUG-080 merged into T13.11 (AC 3). Traceability: R-Q-2 and R-Q-6 add T13.11.
+- v2 plan files stay on v1 until T13.05 (Juan's approval to start v2 early); `plan/STATUS.md` v2 line updated.
+- Files: epics/E13-quality-release/T13.11-e2e-flake-hunt.md (new), T13.05 (depends_on, log), E13 README, bugs.md, traceability.md, STATUS.md.

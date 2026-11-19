@@ -611,8 +611,22 @@ test.describe('T13.02 sweep', () => {
     expect(next, `Tab reached ${next} of ${path.length} stops, the next being ${path[next]}. Stops seen:\n${seen.join('\n')}`).toBe(path.length)
   }
 
+  /**
+   * Tabs once per pattern of `path`, from the page start, and requires each stop to match its pattern: an extra, missing or reordered stop
+   * fails. One more Tab must then leave the list (the browser's own controls take focus, so the page shows none).
+   */
+  const tabExactly = async (page: Page, path: RegExp[]) => {
+    const seen: string[] = []
+    for (const pattern of path) {
+      await page.keyboard.press('Tab')
+      seen.push(await stopOf(page))
+      expect(seen.at(-1), `Stop ${seen.length} should match ${pattern}. Stops seen: ${seen.join(' | ')}`).toMatch(pattern)
+    }
+    await page.keyboard.press('Tab')
+    expect(await stopOf(page), `Tab after the last stop should leave the page. Stops seen: ${seen.join(' | ')}`).toBe('BODY')
+  }
+
   const keyboardPaths: Array<{ screen: string; route: string; prepare?: (page: Page) => Promise<void>; path: RegExp[] }> = [
-    { screen: 'Home', route: '/', path: [/^a:Skip to content/, /^button:Add task/, /^button:Tell Claude what to do/, /^button:Respond to /, /^button:Refresh calendar/, /^a:Join /, /^a:Wire calendar refresh/, /^a:Dashboards /] },
     { screen: 'Project board', route: '/projects/p-playground', path: [/^a:Home/, /^button:Add task/, /^button:Archive project/, /^a:Create CLAUDE\.md/, /^a:Board /, /^a:Context/, /^button:Write onboarding checklist/, /^button:Move Write onboarding checklist/, /^button:Start in Claude: Write onboarding checklist/, /^button:Fix login copy/, /^button:Add task to Playground/, /^button:Show older/] },
     { screen: 'Project context with a file', route: '/projects/p-dashboards/context', prepare: (page) => page.getByRole('textbox', { name: 'CLAUDE.md' }).fill('# Edited'), path: [/^a:Home/, /^a:Board /, /^a:Context/, /^textarea:/, /^button:Save/, /^button:Discard/, /^button:Open folder/, /^button:Copy path/, /^button:Change folder/, /^input:/, /^radio:/, /^radio:/, /^button:Archive project/, /^button:Delete project/] },
     { screen: 'Archived project', route: '/projects/p-oldsite', path: [/^a:Old Site/, /^button:Unarchive project/, /^a:Board /, /^a:Context/, /^button:Redirect the old contact page/] },
@@ -632,6 +646,57 @@ test.describe('T13.02 sweep', () => {
       await tabThrough(page, path)
     })
   }
+
+  // CR13.02-03 (F-108): Home's Tab order is the handoff's, stop for stop. A fresh server, so the hooks notice is showing; the default store has two
+  // Waiting items, one with a long question (Show all) and one without, and no more than the list shows (no Show N more).
+  test('T13.09 keyboard path: Home is exactly the handoff order', async ({ page }) => {
+    const home = await startFixtureServer('default')
+    try {
+      await page.goto(`${home.url}/`)
+      await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /^Playground/ }).waitFor()
+      await expect(page.getByRole('link', { name: 'Open Settings' })).toBeVisible()
+      await expect(page.getByRole('button', { name: 'Show all' })).toHaveCount(1)
+      await expect(page.getByRole('button', { name: /^Respond to / })).toHaveCount(2)
+      await page.waitForLoadState('networkidle')
+      await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+      await tabExactly(page, [
+        /^a:Skip to content$/,
+        // The sidebar: Home, Due dates, General tasks, the notebook, the projects, New project, Archived projects, Settings, then the two status links.
+        /^a:Home$/,
+        /^a:Due dates /,
+        /^a:General tasks /,
+        /^a:Weekly sync notes /,
+        /^a:Acme Portal /,
+        /^a:Dashboards /,
+        /^a:Playground /,
+        /^button:New project$/,
+        /^button:Archived projects /,
+        /^a:Settings$/,
+        /^a:Claude CLI /,
+        /^a:Google Calendar /,
+        // The hooks notice, above the header: Open Settings, then Close.
+        /^a:Open Settings$/,
+        /^button:Close$/,
+        /^button:Add task$/,
+        /^button:Tell Claude what to do/,
+        // Per Waiting item: the title, Show all when the question is long, then Respond.
+        /^button:Pick a date library$/,
+        /^button:Show all$/,
+        /^button:Respond to Pick a date library$/,
+        /^button:Choose a retry policy$/,
+        /^button:Respond to Choose a retry policy$/,
+        /^button:Refresh calendar$/,
+        /^a:Join Design review$/,
+        /^a:Join Client check-in$/,
+        /^a:Wire calendar refresh, /,
+        /^a:Acme Portal /,
+        /^a:Dashboards /,
+        /^a:Playground /,
+      ])
+    } finally {
+      await home.stop()
+    }
+  })
 
   test('T13.02 keyboard path: the task drawer follows its handoff screen and Escape returns focus to the card', async ({ page }) => {
     await page.goto(`${run.url}/projects/p-playground`)

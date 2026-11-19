@@ -6,7 +6,7 @@ Status: accepted (builds: Juan, 2026-11-18; tooling: tech lead) · 2026-11-18 ·
 - Orca uses electron-builder 26 with NSIS and dmg, plus signing and notarisation we do not need.
 
 ## Decision
-- electron-builder (version fixed by T14.01), with `build/electron-builder.config.cjs`, `npm run dist:win` and `npm run dist:mac`.
+- electron-builder 26.18.1 (fixed by T14.01; `npmRebuild: false`; `files` excludes `@anthropic-ai/claude-agent-sdk-*`, the SDK's 327 MB platform binary), with `build/electron-builder.config.cjs`, `npm run dist:win` and `npm run dist:mac`.
 - Windows: NSIS, per-user, unsigned, shortcuts. Uninstalling keeps the data folder.
 - macOS: dmg, arm64 only (TQ-015 = A, 2026-11-18), with an ad-hoc signature (`identity: '-'`) so Apple Silicon runs it; hardened runtime and notarisation off. Built and opened on Juan's Mac (T19.02).
 - The helper entry (`out/host/main.js`) ships in the app. The Windows installer and uninstaller stop the helper first (`--stop-helper`, ADR-020), since a running executable cannot be replaced.

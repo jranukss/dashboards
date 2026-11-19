@@ -5,7 +5,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vites
 import type { Project, Store as StoreData, Task } from '../../shared/model.ts'
 import { STUB_CLAUDE, tempFolder } from '../../tests/fixtures/sandbox.ts'
 import { hostEnv } from '../host/paths.ts'
-import { isAlive } from '../host/processes.ts'
+import { isAlive, processStartTime } from '../host/processes.ts'
 import type { StoreBackend } from '../store/backend.ts'
 import { runCommand } from '../store/commands/index.ts'
 import { emptyStore, openStore } from '../store/store.ts'
@@ -13,6 +13,12 @@ import type { Store } from '../store/store.ts'
 import { archiveFacts } from '../../src/features/archive/archiveFacts.ts'
 import { createRuns, NO_CLI, NOT_RUNNING, projectHooks, RUN_SYSTEM_PROMPT, WONT_END } from './runs.ts'
 import type { Runs } from './runs.ts'
+
+// The real lookup spawns PowerShell per pid on Windows, seconds under load: only processes.test.ts runs it.
+vi.mock('../host/processes.ts', async (importOriginal) => {
+  const real = await importOriginal<typeof import('../host/processes.ts')>()
+  return { ...real, processStartTime: vi.fn(real.processStartTime) }
+})
 
 const root = tempFolder('cc-runs-')
 afterAll(() => rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }))
@@ -33,6 +39,9 @@ const running = (id: string, pid: number, over: Partial<Task> = {}): Task =>
 const opened: Store[] = []
 const made: Runs[] = []
 const strays: number[] = []
+/** When each stray process was spawned: what the fake start-time lookup answers, as the real lookup would for a process just started. */
+const spawnedAt = new Map<number, number>()
+const fakeStartTime = async (pid: number) => spawnedAt.get(pid)
 afterEach(async () => {
   made.splice(0).forEach((r) => r.close())
   for (const pid of strays.splice(0)) {
@@ -51,7 +60,7 @@ async function setup(tasks: Task[], projects: Project[] = [project()], env: Reco
   opened.push(store)
   const log = vi.fn()
   const host = hostEnv({ CC_CLAUDE_BIN: STUB_CLAUDE, ...env })
-  const runs = createRuns({ store, host, env: { ...process.env, CC_CLAUDE_HOME: home, CC_CLAUDE_ARGS_LOG: argsLog, ...(extra.childPidFile && { CC_STUB_CHILD_PID_FILE: extra.childPidFile }) }, now: () => NOW, pollMs: 50, log, ...(extra.startTime && { startTime: extra.startTime }) })
+  const runs = createRuns({ store, host, env: { ...process.env, CC_CLAUDE_HOME: home, CC_CLAUDE_ARGS_LOG: argsLog, ...(extra.childPidFile && { CC_STUB_CHILD_PID_FILE: extra.childPidFile }) }, now: () => NOW, pollMs: 50, log, startTime: extra.startTime ?? fakeStartTime })
   made.push(runs)
   const get = (id: string) => store.get().tasks.find((t) => t.id === id)!
   const calls = () =>
@@ -199,11 +208,22 @@ describe('stop', () => {
 })
 
 describe('adopt', () => {
+  it("setup's default start-time lookup is the fake; the real processStartTime is never called", async () => {
+    const pid = stray()
+    const { runs } = await setup([recorded('t-a', pid)])
+    await runs.adopt()
+    await runs.stop('t-a')
+    expect(vi.mocked(processStartTime)).not.toHaveBeenCalled()
+    expect(await fakeStartTime(pid)).toBe(spawnedAt.get(pid))
+    expect(await fakeStartTime(2 ** 22 - 3)).toBeUndefined()
+  })
+
   /** A process that outlives the test's Runs, as the run of a server that restarted. */
   function stray(): number {
     const child = spawn(process.execPath, ['-e', 'setInterval(() => {}, 60000)'], { stdio: 'ignore', windowsHide: true })
     child.unref()
     strays.push(child.pid!)
+    spawnedAt.set(child.pid!, Date.now())
     return child.pid!
   }
   /** A run record whose process started just now, as one the previous server started would have. */
@@ -409,8 +429,8 @@ describe('archiving and deleting stop runs (AC 8)', () => {
 
 describe('T07.06 reply', () => {
   /** A task whose run finished once, so the stub has a transcript to resume: Waiting with a question, as the follower leaves it. */
-  async function answered(over: Partial<Task['session']> = {}, archived = false) {
-    const made = await setup([task('t-a')])
+  async function answered(over: Partial<Task['session']> = {}, archived = false, env: Record<string, string> = {}) {
+    const made = await setup([task('t-a')], [project()], env)
     await made.runs.start('t-a', 'First #scenario:ask')
     await until(() => made.get('t-a').session!.pid === undefined)
     made.store.apply((draft) => {
@@ -422,6 +442,24 @@ describe('T07.06 reply', () => {
     })
     return made
   }
+
+  it('BUG-078 reply sets repliedAt on the session', async () => {
+    const { runs, get } = await answered()
+    expect(await runs.reply('t-a', 'go on #scenario:slow')).toEqual({ ok: true })
+    expect(get('t-a').session!.repliedAt).toBe(NOW)
+    await runs.stop('t-a')
+  })
+
+  it('BUG-078 a run that fails after a reply still goes to Waiting with the reason (TQ-006 A)', async () => {
+    const { runs, get } = await answered({}, false, { CC_CLAUDE_HOME: home })
+    expect(await runs.reply('t-a', 'go on #scenario:slow')).toEqual({ ok: true })
+    await new Promise((r) => setTimeout(r, 300))
+    // The resumed run dies on its own after working: its failure does not look at repliedAt.
+    process.kill(get('t-a').session!.pid!)
+    await until(() => get('t-a').session!.failed !== undefined)
+    expect(get('t-a')).toMatchObject({ status: 'waiting', session: { failed: { exitCode: expect.anything() } } })
+    expect(get('t-a').session!.failed!.reason).toBeTruthy()
+  })
 
   it('AC 2: resumes the same session id in the same folder, moves the task to In progress and records the new process', async () => {
     const { runs, get, calls } = await answered()

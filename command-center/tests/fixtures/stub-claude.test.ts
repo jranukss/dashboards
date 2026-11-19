@@ -123,6 +123,18 @@ describe('stub claude', () => {
     expect(after[before.length]).toMatchObject({ type: 'user', parentUuid: before.at(-1).uuid, message: { content: 'The small one' } })
   })
 
+  it('CC_STUB_RESUME_DELAY_MS delays the appended user line on --resume', async () => {
+    await stub(['-p', '--output-format', 'json', '--session-id', id(9)], '#scenario:ask')
+    const before = lines(id(9)).length
+    const started = Date.now()
+    const run = stub(['-p', '--output-format', 'json', '--resume', id(9)], 'Go', { CC_CLAUDE_HOME: home, CC_STUB_RESUME_DELAY_MS: '600' })
+    await new Promise((resolve) => setTimeout(resolve, 200))
+    expect(lines(id(9))).toHaveLength(before)
+    expect((await run).code).toBe(0)
+    expect(Date.now() - started).toBeGreaterThanOrEqual(550)
+    expect(lines(id(9)).length).toBeGreaterThan(before)
+  })
+
   it('--resume of an unknown session fails like claude does', async () => {
     const run = await stub(['-p', '--output-format', 'json', '--resume', id(7)], 'Hello')
     expect(run.code).toBe(1)

@@ -737,6 +737,7 @@ Format:
 - Actual: `page.goto: net::ERR_NO_BUFFER_SPACE at http://127.0.0.1:<port>/__ds` (`tests/e2e/a11y.spec.ts:564`); the other 660 tests passed. The same test passed in the next two runs.
 - Cause: not found. ERR_NO_BUFFER_SPACE is Windows running out of socket buffers (many Chromium and dev-server connections at once); no test logic is involved.
 - Suggested severity: minor; seen once. Not fixed by T13.09 (not one of its three flakes).
+- Triage (tech lead, 2026-11-19): merged into T13.11 (e2e flake hunt, AC 3), before T13.05.
 
 ### BUG-080 · e2e: "T05.07 screenshots of the archived board ... in dark" failed once in a full run (Unarchive project not found within 10 s)
 - Found on: ticket T13.09, third of three `npm run verify` runs (2026-11-18), with another worktree's e2e running at the same time.
@@ -745,3 +746,4 @@ Format:
 - Actual: `tests/e2e/archive.spec.ts:224` timed out at 10 s with the element not found; the other 660 tests passed. The same test passed in the other two runs and in earlier ones.
 - Cause: not found. Each test starts its own dev server, so the first page load after start is the slowest step under load (cold module serving); not confirmed with a trace.
 - Suggested severity: minor; seen once. Not fixed by T13.09 (not one of its three flakes).
+- Triage (tech lead, 2026-11-19): merged into T13.11 (e2e flake hunt, AC 3), before T13.05.

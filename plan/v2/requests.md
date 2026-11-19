@@ -4,7 +4,7 @@ Numbering continues from v1's `plan/requests.md` (TR-001 to TR-034). An agent's 
 
 | TR | To | Title | Sent | Answer | Landed in |
 | --- | --- | --- | --- | --- | --- |
-| TR-035 | product owner | Product rules for in-app Claude sessions and the background helper (v2) | not sent by the tech lead (unreachable, 2026-11-18); text updated 2026-11-18 with Juan's TQ answers for the main thread to relay | | E16, E17 (T17.04), E18, E20 |
+| TR-035 | product owner | Product rules for in-app Claude sessions and the background helper (v2) | not sent by the tech lead (unreachable, 2026-11-18); text updated 2026-11-18 with Juan's TQ answers for the main thread to relay; relayed by the main thread 2026-11-18 | Answered 2026-11-18 by the product owner: items 1, 3, 4, 5 accepted with changes; item 2 partly Needs Juan (Q-055, Q-056, Q-057). See "TR-035 answer" below. | E16, E17 (T17.04), E18, E20 |
 | TR-036 | ux-designer | Design for the chat view, cards, composer, session header, terminal pane, session lists and the helper's Settings row (v2) | not sent by the tech lead (unreachable, 2026-11-18); text updated 2026-11-18 with Juan's TQ answers for the main thread to relay | | T16.01 to T16.06, T17.02, T17.04, T20.02, T20.03 |
 
 ## TR-035 · Product rules for in-app Claude sessions and the background helper
@@ -45,6 +45,47 @@ The tech lead needs the rules below before E16 to E18 and parts of E20 can be ag
    - Errors: "Couldn't start the background helper: ‹reason›. Details in ‹log path›." and "The background helper keeps stopping. Details in ‹log path›." with Try again.
    - The update banner: "Restart the background helper to finish updating" with Restart now.
    - Whether Juan should hear about waiting sessions while the app is closed is Juan's TQ-019 (planned: no). If he says yes, the notification text is needed too.
+
+### TR-035 answer (product owner, 2026-11-18)
+Requirements: `product/v2/` (start with `README.md`; every string with an ID in `copy.md`; what changes in v1 product files in `changes-to-v1.md`). Questions for Juan: Q-055 to Q-064 in `product/open-questions.md`. Not Juan's decisions: an agent's answer. The ux-designer was not reachable from this run (SendMessage refused); the coordination points are listed at the end for the main thread to relay with TR-036.
+
+1. **Start in Claude: Accepted, with changes.** `flows/start-in-claude.md`.
+   - One click opens the chat with the task as the first message; focus in the composer; card to the top of In progress with "Starting Claude…". No double start.
+   - The whole prompt is sent: R-OS-24's ~14,000-character cap was for desktop links only.
+   - More options: Prompt; Permissions (Ask, Accept edits, Auto, Plan; preselected = the project's mode: Accept edits, or Auto when the project turned it on); Model; Opens in (Chat, Terminal, Don't open). Every field starts from its default on each open (as v1). Don't open shows the toast "Claude started on “‹task›”." [Open]. Wording: `copy.md` C-START-1 to C-START-25.
+   - **Model default: Needs Juan, Q-058.** "The Settings model" would widen Juan's Q-052 (that model is for the Assistant, command bar and calendar). Build with "Claude Code's default" (no `model` passed) as the first option, assumed pending Q-058.
+2. **Entry points: Accepted in part; Needs Juan in part.** `sessions.md`, `flows/project-and-general-sessions.md`.
+   - One session per task, for the task's whole life: **Accepted** (v1 R-CL-10, R-CL-12; Q-031 keeps Link/Unlink LATER).
+   - Where project sessions are listed: **Needs Juan, Q-055 [blocking]**; it touches the settled "only Board and Context tabs" rule.
+   - General conversations: **Needs Juan, Q-056 [blocking]**; written with "both" (per general task as v1, plus free-standing).
+   - Whether sessions without a task show on Home and raise toasts: **Needs Juan, Q-057 [blocking]**.
+   - Session to task (R-CL-15): Q-060, written as not in v2. Delete a session: Q-061, written as Delete with Undo.
+   - Project session list rules (order, 20 then "Show older (N)", empty session discarded if nothing is sent, titles) are in the flow.
+3. **Status: Accepted as built.** Pending permission, question or plan card = Waiting for you. A finished turn with a `?` in its last 300 characters = Waiting for you (R-CL-23 unchanged). Change: the card and Home line is per tool (`copy.md` C-ASK-1 to C-ASK-7: "Run `npm test`?", "Edit src/app.ts?", "Approve Claude's plan?"), not "Allow Bash?" (T15.05, T15.06).
+4. **Copy: Accepted, all written** in `copy.md`.
+   - Toast: v1's one "Claude needs an answer in ‹project›" [Respond] for permissions, questions and plans, so Q-046 merging still works.
+   - OS notification: title "Claude needs an answer", body "‹title› · ‹project› — ‹request line›".
+   - Permission card: C-PERM-1 to C-PERM-10. Question card: C-Q-*. Plan approval card: C-PLAN-* (new; Plan mode needs it).
+   - Switch confirm: C-SW-1 to C-SW-5.
+   - Claude Code version: C-SET-2. Data folder: C-SET-3, C-SET-4. Desktop history lines: C-HIST-1, C-HIST-2.
+   - New rule: no toast and no OS notification for the session Juan is looking at in the focused window (v1 precedent: the general-conversation reply toast only when the drawer is closed).
+   - New rule: "Stop and switch" does not record "Stopped by you" and does not move the task to Waiting for you.
+5. **Background helper: Accepted, with changes.** `flows/background-helper.md`.
+   - No dialog on quit (TQ-012 B). One-time tip: **Q-062**, written with a one-time closable banner when the first session starts.
+   - Machine row, Stop confirm, stopped reasons, errors and update banner: C-HLP-1 to C-HLP-18. Full-window states for "couldn't start", "keeps stopping" and "can't tell", each with Try again and Copy log path.
+   - TQ-019 is left to Juan; if B, the notification copy is C-NOTE-1 and C-NOTE-2 unchanged.
+
+**Changes to the planned tickets (for the tech lead):**
+- **Only sessions that were working or waiting get a stopped reason** and move to Waiting for you when the helper stops or restarts. Idle sessions (finished turn, In review, Done) keep their status and show nothing; their next message resumes them. The Machine row count, the Stop confirm's ‹n› and "nothing to confirm" use the same set: sessions working or waiting. Affects T20.02 (sweep), T20.03 (stop: "when any process is live").
+- **Closing a view never stops Claude** (it becomes like Don't open). Affects the traceability line for R-CL-34 ("closing stops the process") and the session header's Close (TR-036 item 6). Stop stays "Stopped by you" → Waiting for you (T18.01 AC 4).
+- **Stop background helper restarts a helper at once (T20.03), so it cannot prepare a Mac app replacement** as the T20.03 README note says. Q-063 proposes "Quit and stop Claude" (written with it, assumed).
+- *Proposal:* when a busy old-version helper becomes idle while the update banner shows, replace it silently and remove the banner (same rule as at start).
+- The task follows the conversation in the terminal pane after `/clear` or `/resume` (Should; please confirm the hooks' `session_id` makes it feasible, else tell me and it becomes a known limit).
+- Deleting a task or project with a working or waiting session stops it; Undo restores the task with its session, shown as Stopped by you.
+- Archive with sessions running: written as "stop them all" (Q-059, assumed); the dialog line is "‹N› Claude sessions stop now; their conversations are kept."
+- v1's "Allow commands" toggle is renamed "Start Claude in Auto mode" (same `auto`, same warning). Settings loses "Opening things", the desktop and terminal Machine rows; "Windows notifications" becomes "Notifications" (On / Off). Full list: `changes-to-v1.md`.
+
+**For the ux-designer (TR-036), to relay:** the plan approval card is needed (not in TR-036 item 3); session list state words are Working, Waiting for you, Idle, Stopped; the header menu is Stop (only while working), Open folder, Close; the result line is duration only (Q-064, assumed); the project session list placement waits on Q-055 (please draw the preferred option, not a third tab as final); Respond lands on the oldest pending card with focus on its first button; strings come from `product/v2/copy.md`, and any layout that needs other wording comes back as a CR.
 
 ## TR-036 · Design for the v2 Claude views
 **Context:** as TR-035, including Juan's answers listed there. New UI must use our design system; the tech lead will not invent it.
