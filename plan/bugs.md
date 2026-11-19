@@ -764,3 +764,11 @@ Format:
 - Cause: found (follower `transition` has no way to know the run failed; the failed-run record `session.failed` is written only for runs that ended after the grace period).
 - Not fixed in T13.11: not a small change (runs.ts and follower.ts, a product rule on what a failed reply leaves behind). A real CLI that cannot resume writes nothing, so the visible case is a failure after the prompt was taken. T13.11 made the e2e stub write nothing for a failed resume, which is what the product comment ("a session that cannot be resumed fails within this") describes.
 - Suggested severity: minor.
+
+### BUG-083 · Prose lists show no bullets or numbers in the app
+- Found on: T16.01 (32f12fe), /__ds Session atoms, "Prose: headings, lists...".
+- Steps: open /__ds, scroll to Session atoms, look at the lists under "Heading three".
+- Expected: bullets and numbers (a list in Claude's chat text must read as a list).
+- Actual: no markers (list-style none from the app's CSS reset); `.cc-prose ul, ol` in bundle.css sets only margin and padding. The engineer and reviewer noted it.
+- Evidence: command-center/test-results/qa/T16.01/atoms-light.png in the T16.01 worktree.
+- Suggested severity: minor; fix in T16.02 (markdown rendering) with `list-style: disc` and `decimal` on `.cc-prose ul/ol`, after checking with the designer.
