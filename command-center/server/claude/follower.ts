@@ -165,6 +165,8 @@ export function createFollower({ store, home, desktopDir, publishLive, publishEv
     // Juan's move sticks until Claude shows activity after it; a Done task never moves without activity (Q-004, R-CL-26).
     const stickyUntil = session.manualMoveAt ?? (task.status === 'done' ? task.doneAt : undefined)
     if (stickyUntil !== undefined && info.lastActivityAt <= stickyUntil) return undefined
+    // A reply is saved before the resumed run writes its first line: the transcript still ends with the question Juan just answered (BUG-078).
+    if (session.repliedAt !== undefined && info.lastActivityAt <= session.repliedAt) return undefined
     // A move to clear (`manualMoveAt`) is a change too; so is a new question or a new final message in the same lane.
     const changes = derived.status !== task.status || session.manualMoveAt !== undefined || (derived.status === 'waiting' && derived.question !== session.question) || (derived.status === 'review' && derived.finalText !== session.finalText)
     return changes ? { taskId: task.id, cliSessionId: session.cliSessionId, from: task.status, manualMoveAt: session.manualMoveAt, derived, lastActivityAt: info.lastActivityAt } : undefined
@@ -191,6 +193,7 @@ export function createFollower({ store, home, desktopDir, publishLive, publishEv
         }
         task.updatedAt = at
         delete session.manualMoveAt
+        delete session.repliedAt
         session.lastActivityAt = tr.lastActivityAt
         if (derived.status === 'waiting') {
           session.question = derived.question
