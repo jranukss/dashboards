@@ -75,7 +75,22 @@ Renderer (sandboxed, contextIsolation): the v1 React app + chat and terminal vie
   - **Installers** stop the helper before replacing files: on Windows the NSIS script runs `"Command Center.exe" --stop-helper` before copying; on macOS T20.03 checks that replacing the app is safe.
 - **No tray, no launch at login** (lean; TQ-019 asks about telling Juan when Claude needs him while the window is closed). After a reboot or logout, sessions resume when the app is opened again.
 - **Logs:** the helper has no console, so it writes `data/logs/host.log` (rotated at 1 MB).
-- **Native modules:** the helper runs on the Electron binary, so node-pty built for Electron loads in it (Orca does the same; T14.01 confirms).
+- **Native modules:** the helper runs on the Electron binary, so node-pty built for Electron loads in it (Orca does the same; T14.01 confirmed it with no rebuild).
+
+### 2.2 Pinned versions (T14.01, 2026-11-19)
+Exact pins (no `^` or `~`), proven together on Juan's Windows 11 machine with system Node 22.12.0 and `claude` 2.1.328. Changing one is a ticket of its own.
+
+| Package | Version | Ticket that adds it | Notes from the spike |
+| --- | --- | --- | --- |
+| electron | 45.2.3 | T14.02 | Node 24.22.2 inside. `npm install` does not download the binary: add `"postinstall": "node node_modules/electron/install.js"`. |
+| electron-vite | 6.0.0 | T14.02 | Works with Vite 8. Injects a `require` shim into main: never declare a variable named `require` (use `nodeRequire = createRequire(...)`). Keep `node-pty` and `ws` external. |
+| electron-builder | 26.18.1 | T14.07 | `npmRebuild: false`; `asarUnpack` node-pty; exclude `!node_modules/@anthropic-ai/claude-agent-sdk-*/**` (327 MB platform binary, not needed). |
+| node-pty | 1.1.0 | T17.01 | N-API prebuild for win32-x64: no compile, no Build Tools, no electron-rebuild. Loads in Electron main, in Electron-as-Node (the helper) and in plain Node 22 (so terminal tests can also run in the browser harness). |
+| @xterm/xterm | 6.0.0 | T17.02 | Stable (6.1 is beta). ConPTY clears the screen when a command starts: tests read the PTY output log or the scrollback, never only the visible screen. |
+| @anthropic-ai/claude-agent-sdk | 0.3.318 | T15.04 (types used from T15.02) | Tracks CLI 2.1.318, at or below Juan's 2.1.328, so the CLI minimum constant is `2.1.318`. `query()` calls `spawnClaudeCodeProcess` synchronously in its constructor: a throwing spawner makes `query()` throw. A real spawn with the installed CLI is not yet proven (T15.02). |
+| ws | 8.22.1 | T17.01 (guard from T20.01) | Upgrade on the helper's HTTP server in `noServer` mode. |
+
+Measured: a hook command run as `ELECTRON_RUN_AS_NODE=1 electron.exe hook.mjs` starts in 42-43 ms median, 48 ms max (T14.06 can use the app's executable). A detached helper and its PTY child survive the app quitting, also from the packaged `--dir` build (ADR-020 holds).
 
 ## 3. How today's code maps into v2
 
@@ -215,6 +230,7 @@ The Weekly sync Assistant, the command bar and the calendar keep v1's lean `clau
 
 ## 8. Security
 - v1 §8 stands for the helper's HTTP server: 127.0.0.1 only, the guard, the hook token, argument arrays, `resolveFolder` on every path. The WebSocket upgrade goes through the same Host and Origin check.
+- WebSocket upgrades are stricter than the HTTP guard (CR14.01-01, T20.01): a browser always sends `Origin` on a WebSocket, so an upgrade with an `Origin` other than the helper's own is refused, and an upgrade with no `Origin` (a local client: main, tests) must carry the helper's per-start random token, which only `hello` on the per-user pipe hands out. The window's page is same-origin and needs no token.
 - The control pipe is per user (Windows named pipe with the default per-user ACL; macOS socket in the user-data folder, mode 0600). It accepts only `hello` and `stop`.
 - The renderer has no Node. The preload exposes only `version` and `pickFolder`.
 - Claude's own permission system decides what Claude may do; the app only shows the prompts. Skipping all permissions is not offered (TQ-016 = A).

@@ -1,6 +1,6 @@
 # E14 · Electron foundation
 
-Status: todo (starts after v1's T13.05 is done)
+Status: in progress (T14.01 done 2026-11-19; Juan approved starting before v1's T13.05). Pinned versions: `plan/v2/architecture.md` §2.2.
 
 ## Goal
 Command Center opens as a desktop app on Windows with all of v1 working inside it, served by the v1 server running in a helper process (made long-lived in E20). Its data lives in the app's own folder, hooks work from the app, a Windows package builds, and the host code is ready for macOS.
@@ -14,7 +14,7 @@ Command Center opens as a desktop app on Windows with all of v1 working inside i
 
 | Ticket | Title | Depends on | Mode | Size | Parallel |
 | --- | --- | --- | --- | --- | --- |
-| [T14.01](T14.01-spike-versions-native-modules.md) | Spike: versions, native modules and the detached helper on Windows | T13.05 | agent | S | no |
+| [T14.01](T14.01-spike-versions-native-modules.md) | Spike: versions, native modules and the detached helper on Windows | T13.05 (waived by Juan) | agent | S | no |
 | [T14.02](T14.02-electron-shell.md) | The app opens in an Electron window, served by the v1 server in a helper process | T14.01 | agent | M | no |
 | [T14.03](T14.03-electron-e2e-harness.md) | Playwright runs the Electron app on fixture data | T14.02 | agent | S | no |
 | [T14.04](T14.04-data-folder-and-v1-import.md) | Data in the app's folder, with a one-time copy of v1's store | T14.02 | agent | S | yes |

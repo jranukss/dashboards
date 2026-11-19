@@ -1,17 +1,20 @@
 # v2 status
 
-2026-11-18 · 37 tickets in 7 epics · todo 27 · blocked 9 · in-progress 0 · in-code-review 1 · in-qa 0 · in-review 0 · done 0 (counts from the ticket files)
+2026-11-19 · 37 tickets in 7 epics · todo 27 · blocked 9 · in-progress 0 · in-code-review 0 · in-qa 0 · in-review 0 · done 1 (counts from the ticket files)
 
-Pipeline and rules: `README.md` (same as v1's `plan/README.md`). No v2 ticket starts until v1's T13.05 is done.
+Pipeline and rules: `README.md` (same as v1's `plan/README.md`). Juan approved starting v2 before v1's T13.05 (2026-11-19). Ticket worktrees branch from `v2` (made from `v1` at 48d28af); plan files and this board stay on `v1` until T13.05 is done.
 
 Rebuilt 2026-11-18 after Juan's answers to TQ-009 to TQ-016 (TQ-017 and TQ-018 applied with the recommendation by the main thread). TQ-012 = B added E20 (the background helper, 4 tickets) and changed T14.01, T14.02, T14.03, T14.05, T14.06, T14.07, T14.08, T15.02, T17.01, T17.02, T19.01, T19.02, T19.03. T14.04, T18.01, T18.03 and T18.04 were unblocked.
 
+Updated 2026-11-19 with the T14.01 spike findings: exact pins in `architecture.md` §2.2; T14.02, T14.03, T14.07, T15.02 and T20.01 changed (`decisions.md`).
+
 ## Next up (dependencies all done)
-- None yet: everything waits on v1's T13.05.
+1. T14.02 (the shell; everything else in E14 waits on it).
+2. In parallel with T14.02 (need only T14.01; `parallel: true`): T15.02, T15.03.
 
 Then, in order:
-1. T14.01 → T14.02 → T14.03.
-2. In parallel: T14.04, T14.05, T14.06, T14.08, T15.01, T15.02, T15.03. T15.02 and T15.03 need only T14.01.
+1. T14.02 → T14.03.
+2. In parallel: T14.04, T14.05, T14.06, T14.08, T15.01.
 3. T20.01 (after T14.03) → T20.02 (also needs T15.02); T14.07 → T20.03.
 4. T15.04 → T15.05 → T15.06 → T15.07.
 5. T17.01 → T17.03; T20.04 (after T20.02, T15.07, T17.01).
@@ -20,7 +23,7 @@ Then, in order:
 - None.
 
 ## In code review (code-reviewer)
-- T14.01 (spike; Evidence in the ticket).
+- None.
 
 ## In QA (qa-engineer)
 - None.
@@ -48,18 +51,18 @@ Then, in order:
 | Ticket | Title | Status | Depends on | Updated |
 | --- | --- | --- | --- | --- |
 | T14.01 | Spike: versions, native modules and the detached helper on Windows | done | T13.05 (waived by Juan) | 2026-11-19 |
-| T14.02 | The app opens in an Electron window, served by the v1 server in a helper process | todo | T14.01 | 2026-11-18 |
-| T14.03 | Playwright runs the Electron app on fixture data | todo | T14.02 | 2026-11-18 |
+| T14.02 | The app opens in an Electron window, served by the v1 server in a helper process | todo | T14.01 | 2026-11-19 |
+| T14.03 | Playwright runs the Electron app on fixture data | todo | T14.02 | 2026-11-19 |
 | T14.04 | Data in the app's folder, with a one-time copy of v1's store | todo | T14.02 | 2026-11-18 |
 | T14.05 | Native folder dialog, opener and notification click | todo | T14.03 | 2026-11-18 |
 | T14.06 | Claude hooks run through the app's executable | todo | T14.03 | 2026-11-18 |
-| T14.07 | Windows package builds and the unpacked app starts | todo | T14.03 | 2026-11-18 |
+| T14.07 | Windows package builds and the unpacked app starts | todo | T14.03 | 2026-11-19 |
 | T14.08 | Host code ready for macOS | todo | T14.02 | 2026-11-18 |
 
 ## E20 · Background helper
 | Ticket | Title | Status | Depends on | Updated |
 | --- | --- | --- | --- | --- |
-| T20.01 | The helper runs detached, is adopted on app start and survives quitting | todo | T14.03 | 2026-11-18 |
+| T20.01 | The helper runs detached, is adopted on app start and survives quitting | todo | T14.03 | 2026-11-19 |
 | T20.02 | Helper crash recovery and orphan cleanup | todo | T20.01, T15.02 | 2026-11-18 |
 | T20.03 | Stop the helper, version changes and installers | todo | T20.01, T14.07 | 2026-11-18 |
 | T20.04 | Sessions keep running after quit and reconnect on reopen | todo | T20.02, T15.07, T17.01 | 2026-11-18 |
@@ -68,7 +71,7 @@ Then, in order:
 | Ticket | Title | Status | Depends on | Updated |
 | --- | --- | --- | --- | --- |
 | T15.01 | Claude sessions as store records (schema v5) | todo | T14.02 | 2026-11-18 |
-| T15.02 | Our own Claude process spawner, environment and version check | todo | T14.01 | 2026-11-18 |
+| T15.02 | Our own Claude process spawner, environment and version check | todo | T14.01 | 2026-11-19 |
 | T15.03 | A scripted fake SDK for tests and fixtures | todo | T14.01 | 2026-11-18 |
 | T15.04 | Chat session manager: start, resume, stream, interrupt, close | todo | T15.01, T15.02, T15.03 | 2026-11-18 |
 | T15.05 | Permission and question prompts held until Juan answers | todo | T15.04 | 2026-11-18 |

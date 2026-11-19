@@ -2,7 +2,7 @@
 
 v2 moves Command Center into an Electron desktop app (Orca's stack) and runs Claude Code inside it, in a chat view and a terminal view. A background helper keeps sessions running after the app quits (TQ-012 = B, ADR-020). The tech lead owns this folder. It is kept apart from v1's board so `plan/STATUS.md` stays about v1 until v1 ships.
 
-**No v2 ticket starts until v1's T13.05 is done** (Juan, 2026-11-18). T14.01 depends on T13.05.
+**v2 has started before v1's T13.05** (Juan approved the override for the overnight runs, 2026-11-19; his 2026-11-18 rule was to wait for T13.05). T14.01 is done. The `v2` branch exists (made from `v1` at 48d28af): ticket worktrees branch from `v2`, while these plan files and status stay on `v1` until T13.05 is done.
 
 ## Files
 - `STATUS.md`: where every v2 ticket stands. Read it first.
