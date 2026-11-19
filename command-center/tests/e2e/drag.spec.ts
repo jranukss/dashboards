@@ -304,6 +304,8 @@ test('T06.02 @drag no drag while the server is unreachable, drag again once it i
     if (r.url().includes('/api/commands')) requests.push(r.url())
   })
   const port = Number(new URL(run.url).port)
+  // A mark on this document: Vite's client reloads the page when the dev server it lost comes back, and the mark is gone then.
+  await page.evaluate(() => Object.assign(window, { beforeRestart: true }))
   await run.stop()
   await expect(page.getByRole('alert')).toContainText("Can't reach Command Center's server.", { timeout: 20_000 })
   await expect(grip(page, 'Fix login copy')).toHaveAttribute('title', CANNOT_SAVE)
@@ -323,7 +325,11 @@ test('T06.02 @drag no drag while the server is unreachable, drag again once it i
   expect(requests).toEqual([])
 
   run = await startFixtureServer('default', port)
-  await expect(page.getByRole('alert')).toHaveCount(0, { timeout: 30_000 })
+  // The page reloads once the server is back, and the board comes up again from a freshly started dev server: wait for both before the
+  // drag, or it starts on a document that is about to be replaced. Slow under load, so these two steps get more time.
+  await page.waitForFunction(() => !('beforeRestart' in window), undefined, { timeout: 45_000 })
+  await expect(card(pending, 'Fix login copy')).toBeVisible({ timeout: 45_000 })
+  await expect(page.getByRole('alert')).toHaveCount(0)
   await expect(grip(page, 'Fix login copy')).not.toHaveAttribute('title', CANNOT_SAVE)
   await dragTo(page, card(pending, 'Fix login copy'), card(pending, 'Write onboarding checklist'), 'top')
   await expect.poll(() => titles(pending)).toEqual(['Fix login copy', 'Write onboarding checklist', RECONCILE, 'Renew the staging certificate'])
