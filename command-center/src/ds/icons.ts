@@ -1,4 +1,4 @@
-/** The 32 CC stroke icons (24 grid, drawn in currentColor), from bundle.js PATHS (1792460871-f248). */
+/** The 36 CC stroke icons (32 from v1, lock, file, arrowDown and question from v2) (24 grid, drawn in currentColor), from bundle.js PATHS (1792460871-f248). */
 export const iconPaths = {
   home: 'M3 10.5 12 3l9 7.5V21H3z',
   notes: 'M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8zM14 3v5h5M9 13h6M9 17h6',
@@ -32,6 +32,10 @@ export const iconPaths = {
   settings: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1',
   stop: 'M7 7h10v10H7z',
   alert: 'M12 3 2 20h20zM12 10v4M12 17h.01',
+  lock: 'M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4',
+  file: 'M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8zM14 3v5h5',
+  arrowDown: 'M12 5v14M6 13l6 6 6-6',
+  question: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01',
 }
 
 export type IconName = keyof typeof iconPaths

@@ -535,3 +535,49 @@ a.cc-side__statusline:hover { color: var(--ink); text-decoration: underline; }
 .cc-dialog-scrim > .cc-dialog { animation: cc-dialog-in 150ms ease-out; }
 .cc-drawer-scrim > .cc-drawer { animation: cc-drawer-in 200ms ease-out; }
 @media (prefers-reduced-motion: reduce) { .cc-dialog-scrim > .cc-dialog { animation-name: cc-fade-in; } .cc-drawer-scrim > .cc-drawer { animation: none; } }
+
+/* v2 (T16.01): Choice, SessionBadge, Prose and CodeBlock, from design/system/project/components/bundle.css */
+.cc-choice-wrap { display: flex; flex-direction: column; gap: var(--space-2); }
+.cc-choice { position: relative; display: flex; align-items: flex-start; gap: var(--space-3); min-height: var(--control-md); padding: var(--space-2-5) var(--space-3); border: 1px solid var(--line-control); border-radius: var(--radius-md); background: var(--surface); color: var(--ink); cursor: pointer; }
+.cc-choice:hover { border-color: var(--ink-2); background: var(--surface-2); }
+.cc-choice__input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }
+.cc-choice__mark { flex: none; width: 18px; height: 18px; margin-top: var(--space-0-5); display: inline-grid; place-items: center; border: 2px solid var(--line-control); border-radius: var(--radius-full); background: var(--surface); color: var(--on-accent); }
+.cc-choice__mark--box { border-radius: var(--radius-xs); }
+.cc-choice__mark--box .cc-icon { opacity: 0; }
+.cc-choice__input:checked + .cc-choice__mark { border-color: var(--accent); background: var(--accent); }
+.cc-choice__input:checked + .cc-choice__mark:not(.cc-choice__mark--box) { box-shadow: inset 0 0 0 3px var(--surface); }
+.cc-choice__input:checked + .cc-choice__mark--box .cc-icon { opacity: 1; }
+.cc-choice:has(.cc-choice__input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+.cc-choice:has(.cc-choice__input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+.cc-choice--disabled { cursor: not-allowed; background: var(--surface-2); color: var(--muted); }
+.cc-choice__text { display: flex; flex-direction: column; gap: var(--space-0-5); min-width: 0; }
+.cc-choice__label { overflow-wrap: anywhere; }
+.cc-choice__desc { color: var(--ink-2); overflow-wrap: anywhere; }
+.cc-choice:has(.cc-choice__input:checked) .cc-choice__desc { color: var(--accent-ink); }
+.cc-badge--s-working { background: var(--status-progress-soft); color: var(--status-progress-ink); }
+.cc-badge--s-waiting { background: var(--status-waiting-soft); color: var(--status-waiting-ink); }
+.cc-badge--s-idle, .cc-badge--s-stopped { background: var(--status-pending-soft); color: var(--status-pending-ink); }
+.cc-prose { color: var(--ink); overflow-wrap: anywhere; }
+.cc-prose > :first-child { margin-top: 0; }
+.cc-prose > :last-child { margin-bottom: 0; }
+.cc-prose p { margin: 0 0 var(--space-3); }
+.cc-prose h1, .cc-prose h2, .cc-prose h3, .cc-prose h4 { margin: var(--space-4) 0 var(--space-2); font-family: var(--font-sans); font-size: var(--font-size-body); line-height: 21px; font-weight: 600; color: var(--ink); }
+.cc-prose h1, .cc-prose h2 { font-size: 16px; line-height: 22px; }
+.cc-prose ul, .cc-prose ol { margin: 0 0 var(--space-3); padding-left: var(--space-5); }
+.cc-prose li { margin: var(--space-0-5) 0; }
+.cc-prose a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+.cc-prose a:hover { color: var(--accent-hover); }
+.cc-prose code { font-family: var(--font-mono); font-size: 12px; padding: 1px 5px; border-radius: var(--radius-xs); background: var(--surface-2); border: 1px solid var(--line); }
+.cc-prose blockquote { margin: 0 0 var(--space-3); padding: var(--space-0-5) var(--space-3); border-left: 3px solid var(--line-control); color: var(--ink-2); }
+.cc-prose hr { border: 0; border-top: 1px solid var(--line); margin: var(--space-4) 0; }
+.cc-prose table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; margin: 0 0 var(--space-3); }
+.cc-prose th, .cc-prose td { padding: var(--space-1-5) var(--space-2-5); border: 1px solid var(--line); text-align: left; }
+.cc-prose th { background: var(--surface-2); font-weight: 600; }
+/* T16.01: a table in its focusable region (the app wraps an overflowing one): the region scrolls, so the arrow keys work. */
+.cc-prose [role="region"] { max-width: 100%; overflow-x: auto; margin: 0 0 var(--space-3); }
+.cc-prose [role="region"] > table { display: table; margin: 0; }
+.cc-code { margin: 0 0 var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface-2); overflow: hidden; }
+.cc-code__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding: var(--space-0-5) var(--space-1) var(--space-0-5) var(--space-3); border-bottom: 1px solid var(--line); }
+.cc-code__lang { color: var(--muted); }
+.cc-code__pre { margin: 0; padding: var(--space-3); overflow-x: auto; max-height: 360px; overflow-y: auto; color: var(--ink); background: none; border: 0; white-space: pre; }
+.cc-code__pre code { padding: 0; border: 0; background: none; font-size: inherit; }
