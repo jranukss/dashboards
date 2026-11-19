@@ -1,6 +1,6 @@
 # Command Center v2: architecture
 
-Owner: tech lead. Written 2026-11-18 while v1's tail (T13.09 → T13.10 → T13.05) finishes. No v2 ticket starts before T13.05 is done. Revised the same day after Juan's answers to TQ-009 to TQ-016: sessions keep running after the app quits, in a background helper (TQ-012 = B, ADR-020).
+Owner: tech lead. Written 2026-11-18 while v1's tail (T13.09 → T13.10 → T13.05) finishes. Revised the same day after Juan's answers to TQ-009 to TQ-016: sessions keep running after the app quits, in a background helper (TQ-012 = B, ADR-020). Revised 2026-11-19 with the product owner's TR-035 answer (`product/v2/`) and the ux-designer's TR-036 answer (`handoff/v2/`, design-system working copy `design/system/project/`): §2.1, §2.3, §5.6, §8, §9.
 
 Sources: Juan's v2 decisions and answers (2026-11-18, passed on by the main thread), v1's `plan/architecture.md` and ADR-001 to ADR-012, the code on `v1` at `0fb7aad`, the Orca reference source (stablyai/orca, MIT, commit 44cf9c33, v1.4.214; read only, nothing installed or run from it), and Anthropic's Agent SDK docs (checked 2026-11-18, cited in §9).
 
@@ -46,7 +46,8 @@ Electron main process (one per user: single-instance lock)
   ├─ starts or adopts the helper, restarts it if it crashes while the app is open (throttled)
   ├─ BrowserWindow → http://127.0.0.1:<helper port>/
   └─ Electron-only work: folder dialog, notifications focus, menu, shell PATH on macOS
-        ▲ preload (contextBridge): window.cc = { version, pickFolder() } and nothing else
+        ▲ preload (contextBridge): window.cc = { version, pickFolder(), helper: { restart(), quitAndStop() } };
+          on the local startup page only: window.cc.startup = { info(), retry(), copyLogPath() } (§2.3)
 Renderer (sandboxed, contextIsolation): the v1 React app + chat and terminal views
   talks to the helper only: HTTP + SSE (as v1) and one WebSocket per open terminal pane
 ```
@@ -55,7 +56,7 @@ Renderer (sandboxed, contextIsolation): the v1 React app + chat and terminal vie
 - **Why the server sits in the helper and not in main:** whoever owns the running sessions must also write their status into the store, or a session that asks a question while the app is closed has nowhere to record it. One process owning both keeps v1's single-writer rule (ADR-003). (Data.)
 - **The window loads the helper's origin**, so `fetch('/api/...')`, SSE and the v1 guard (Host, Origin, no-Origin refusal, JSON content type) work unchanged. Main never touches the store.
 - **The terminal uses a WebSocket on the helper**, not Electron IPC. The PTY lives in the helper, so the bytes would otherwise hop renderer → main → helper. The WebSocket upgrade passes the same Host and Origin guard. The `ws` package is the one new runtime dependency for it. (Frontend; security.)
-- **Preload keeps only what needs Electron:** the native folder dialog (`pickFolder`) and the app version. Links leave through the window-open handler. The browser `Notification` API shows OS notifications while the window is open.
+- **Preload keeps only what needs Electron:** the native folder dialog (`pickFolder`), the app version, and the few calls only main can make about the helper (§2.3). Links leave through the window-open handler. The browser `Notification` API shows OS notifications while the window is open.
 - **Dev and tests:** `npm run app:dev` runs electron-vite. Main starts the helper from the dev build; in dev only, the helper proxies non-`/api` GETs to `ELECTRON_RENDERER_URL`, and Vite's HMR socket connects to its own port. The guard is never loosened. `npm run dev` (browser harness, Vite plugin, server in the Vite process) stays for the e2e suite.
 - **Electron security defaults:** `contextIsolation: true`, `sandbox: true`, `nodeIntegration: false`. `will-navigate` is refused off the helper's origin. `setWindowOpenHandler` denies and sends `http(s)` links to `shell.openExternal`. Permission requests are denied except notifications. The helper sends a CSP header (`default-src 'self'; connect-src 'self' ws://127.0.0.1:<port>`).
 
@@ -66,15 +67,16 @@ Renderer (sandboxed, contextIsolation): the v1 React app + chat and terminal vie
   - **Singleton:** the helper listens on the pipe first. `EADDRINUSE` with a live answer means another helper runs, so it exits. On macOS a socket file that refuses connections is stale, and the helper replaces it. Only main, holding Electron's single-instance lock, ever starts a helper, so two start-ups never race. Following Orca's lesson, "can't tell" (timeout, `EPERM`) is never treated as dead: main shows the reason instead of starting a second helper.
 - **App quits:** main just exits. The helper keeps running sessions, prompts, hooks and the store.
 - **Idle exit:** the helper exits by itself after 10 minutes with no window connected (no SSE client) and no live Claude process. Nothing runs forever for nothing.
-- **Stop:** Settings → Machine → "Stop background helper" (and the installer) asks the helper to stop: every owned tree is stopped (sessions marked "Stopped: the background helper was stopped", resumable), then the helper exits.
+- **Stop:** Settings → Machine → "Stop background helper" asks the helper to stop: every owned tree is stopped, then the helper exits, and main starts a fresh helper at once because the window needs one (no "stopped" state, CR-V2-05). **Only sessions that were working or waiting** get a stopped reason and move to Waiting for you; idle ones keep their status and resume on the next message (product rule, `product/v2/sessions.md` rule 17). The same set is the helper's session count everywhere (Machine row, confirm, toast, sidebar line). **Quit and stop Claude** (Q-063 B, assumed; T20.06) stops the helper and quits without starting a new one; it is the Mac's way to replace the app. The installers use `--stop-helper`.
 - **Crash:** while the app is open, main sees the pipe close and SSE drop, and starts a new helper (at most 3 restarts in 60 s; then "The background helper keeps stopping" with the log path).
 - **Orphans:** at start, the helper sweeps owned pids recorded on session records. A live pid whose start time matches is stopped, because its stdio owner is gone and it cannot be re-attached. Its session becomes `stopped` and resumes on the next message.
 - **Version change:** `hello.version` differs from the app's.
   - **Helper idle** (no turn, no pending prompt): main asks it to stop and starts the new one.
-  - **Otherwise:** the app keeps using it and shows a banner "Restart the background helper to finish updating" with a button (copy pending TR-035).
-  - **Installers** stop the helper before replacing files: on Windows the NSIS script runs `"Command Center.exe" --stop-helper` before copying; on macOS T20.03 checks that replacing the app is safe.
+  - **Otherwise:** the app keeps using it and shows the update banner (C-HLP-16) with Restart now (confirm C-HLP-19 when sessions work or wait). Main re-checks every 30 s and replaces the old helper silently once it is idle, then removes the banner.
+  - **Installers** stop the helper before replacing files: on Windows the NSIS script runs `"Command Center.exe" --stop-helper` before copying; on macOS Juan uses Quit and stop Claude before replacing the app (T19.02 checks it).
 - **No tray, no launch at login** (lean; TQ-019 asks about telling Juan when Claude needs him while the window is closed). After a reboot or logout, sessions resume when the app is opened again.
 - **Logs:** the helper has no console, so it writes `data/logs/host.log` (rotated at 1 MB).
+- **When the helper is not there:** "couldn't start", "keeps stopping" and "can't tell" are whole-window pages served by Electron from the app's own files (the helper serves the normal page, so these cannot be React routes on it). See §2.3.
 - **Native modules:** the helper runs on the Electron binary, so node-pty built for Electron loads in it (Orca does the same; T14.01 confirmed it with no rebuild).
 
 ### 2.2 Pinned versions (T14.01, 2026-11-19)
@@ -89,8 +91,26 @@ Exact pins (no `^` or `~`), proven together on Juan's Windows 11 machine with sy
 | @xterm/xterm | 6.0.0 | T17.02 | Stable (6.1 is beta). ConPTY clears the screen when a command starts: tests read the PTY output log or the scrollback, never only the visible screen. |
 | @anthropic-ai/claude-agent-sdk | 0.3.318 | T15.04 (types used from T15.02) | Tracks CLI 2.1.318, at or below Juan's 2.1.328, so the CLI minimum constant is `2.1.318`. `query()` calls `spawnClaudeCodeProcess` synchronously in its constructor: a throwing spawner makes `query()` throw. A real spawn with the installed CLI is not yet proven (T15.02). |
 | ws | 8.22.1 | T17.01 (guard from T20.01) | Upgrade on the helper's HTTP server in `noServer` mode. |
+| react-markdown | 10.1.0 | T16.02 | Claude's text on the session page; no raw HTML (`rehype-raw` is never added). Chosen 2026-11-19; the engineer checks the exact version on npm and pins it. |
+| remark-gfm | 4.0.1 | T16.02 | Tables, task lists, strikethrough (Claude writes GFM). |
 
 Measured: a hook command run as `ELECTRON_RUN_AS_NODE=1 electron.exe hook.mjs` starts in 42-43 ms median, 48 ms max (T14.06 can use the app's executable). A detached helper and its PTY child survive the app quitting, also from the packaged `--dir` build (ADR-020 holds).
+
+### 2.3 Preload paths to main (TR-036 answer, 2026-11-19; T14.05, T20.03, T20.05, T20.06)
+The renderer has no Node and talks to the helper over HTTP. A few actions can only be done by main, because they concern the helper itself or the OS:
+
+| Call | Page | What main does | Ticket |
+| --- | --- | --- | --- |
+| `pickFolder()` | app (helper origin) | `dialog.showOpenDialog` | T14.05 |
+| `helper.restart()` | app | send `stop`, then `ensureHelper()`; resolves with the new `startedAt` | T20.03 |
+| `helper.quitAndStop()` | app | send `stop`, wait for the pipe to close (10 s, then kill the tree by pid and start time), quit without a new helper | T20.06 |
+| `startup.info()` | startup page | the state, reason and log path main already holds | T20.05 |
+| `startup.retry()` | startup page | `ensureHelper()` again (throttle reset once); on success load the helper's origin | T20.05 |
+| `startup.copyLogPath()` | startup page | `clipboard.writeText(logPath)` | T20.05 |
+
+- Every handler checks `event.senderFrame.url`: app calls only from the helper's origin, startup calls only from the startup page's `file://` URL. Anything else is refused.
+- **The startup page** is a second electron-vite renderer entry (`electron/startup/index.html`) that renders the design system's `StartupNotice` with `tokens.css`, `cc.css` and the self-hosted fonts bundled into the app's files. It loads no network resource (CSP `default-src 'self' file:`). Main opens it with `win.loadFile` and the state in the query; the reason and log path come through `startup.info()`, never the URL.
+- The browser harness has no preload: its code paths check `window.cc?.…` and fall back to the v1 HTTP routes or hide the action (Quit and stop Claude is app-only).
 
 ## 3. How today's code maps into v2
 
@@ -166,7 +186,7 @@ interface ClaudeSession {
 - **Status:**
   - working while a turn runs;
   - Waiting while a prompt is pending;
-  - at the end of a turn, In review, or Waiting when the final text asks a question (product rule pending TR-035);
+  - at the end of a turn, In review, or Waiting when the final text asks a question (v1 R-CL-23, confirmed for v2 by the product owner, `product/v2/sessions.md` rule 7);
   - failed → Waiting with the reason (TQ-006 A, as v1).
   - Task transitions reuse v1's write path: top of the lane, history line, the `question` and `finished` events, toasts, notifications, the manual-move rule (Q-004), and no events for archived projects (Q-039).
 - **Idle processes:** each `claude` process costs memory. A chat process is closed after 10 minutes with no turn running and no prompt pending; the next send resumes it. A session waiting on a prompt keeps its process, so the prompt can be answered later.
@@ -192,7 +212,7 @@ interface ClaudeSession {
 - **One owner per Claude session id:** `claude/sessions` holds a lock per `claudeSessionId`. Chat, terminal, adopted v1 runs and the switch all go through it, so two processes never write one transcript.
 
 ### 5.4 Switching chat ⇄ terminal (same session)
-1. Allowed when no turn is running and no prompt is pending. Otherwise the view asks first (copy from TR-035): Stop Claude and switch, or Cancel.
+1. Allowed when no turn is running and no prompt is pending. Otherwise the view asks first (C-SW-1 to C-SW-4): Stop and switch, or Cancel. Stop and switch records no "Stopped by you" and does not move the task to Waiting for you (`product/v2/flows/switch-view.md`); pending prompts are cancelled with C-PERM-14.
 2. Close the current process (interrupt if needed, then §5.3 stop) and wait for its exit.
 3. Start the other view with `resume = claudeSessionId` (no fork), same `cwd`, mode and model. Save `view` on the session.
 4. The chat view shows the earlier turns from the transcript (v1's transcript reader, already used for the drawer; R-CL-33), then streams live.
@@ -201,6 +221,20 @@ Orca opens a copy in a new tab instead; we keep one session, as Juan asked.
 
 ### 5.5 What stays on `claude -p`
 The Weekly sync Assistant, the command bar and the calendar keep v1's lean `claude -p` calls (`claude/cli.ts`) in the helper. They are one-shot, schema-bound and already measured. Moving them to the SDK buys nothing.
+
+### 5.6 The session page (frontend; TR-036 answer, 2026-11-19)
+Assumed pending Juan: design DQ-006 (v2) = A (a full page), DQ-007 (v2) = A (docked cards), DQ-008 (v2) = A (Ctrl+Shift+M leaves the terminal), DQ-009 (v2) = A (the terminal follows the theme). The designer's v2 DQ-006 to DQ-009 reuse numbers v1's `design/open-questions.md` already used; this plan writes them as "DQ-006 (v2)" and so on.
+- **Route:** `/sessions/:id` in the v1 router (ADR-012), inside the AppShell. The URL names the session, as v1's drawer URL names the task. The drawer keeps task details and one button into the session (Open conversation or Respond). Project sessions are listed on the project's third tab `/projects/:id/sessions`; free-standing general conversations on `/conversations` (sidebar item).
+- **Layout** (`handoff/v2/design-spec.md`): `SessionHeader`, then the body: `SessionLog` (the only scrolling part) and a centred `chat-width` column holding the **dock** (pending cards) and the `Composer`. The terminal view replaces the body with the `TerminalPane` at full width.
+- **Docked cards:** pending prompts come from `GET /live` and SSE, oldest first, and dock above the composer (at most `min(60vh, 520px)`, scrolling inside), so they are never under a sticky element (WCAG 2.4.11) and no jump control is needed. When a prompt is answered or cancelled, the card leaves the dock and a receipt item is inserted in the log at the request's position (the helper keeps the receipt as a `ChatItem` with the prompt id and time).
+- **Focus:** opening an existing session focuses the `h1`; a new one focuses the composer; Respond navigates with router state `{ focus: 'card' }` and focuses the **oldest card's heading** (never a button, so a stray Enter approves nothing). Cards never take focus on arrival; a polite status region announces them.
+- **Queue:** a message sent while Claude works or a request waits is pushed to the session's inbox (§5.1) and shown as a queued row above the box until Claude takes it.
+- **Noise:** the client suppresses toasts and OS notifications for the session whose page is on screen in the focused window; the board and Home still update.
+- **Close never stops Claude:** Close navigates away; only Stop (interrupt), stopping the helper, archive, delete, and Quit and stop Claude end a turn (R-CL-34 as changed).
+- **Drafts:** typed text is kept per session id in memory for the app run.
+- **Markdown:** react-markdown with remark-gfm into `Prose`; fenced code becomes `CodeBlock`; no raw HTML; links leave through the window-open handler.
+- **Terminal keys:** xterm's custom key handler takes Ctrl+Shift+M (focus to the View switch), Ctrl+Shift+C and Ctrl+Shift+V; every other key goes to Claude Code. In the terminal's legacy key encoding Ctrl+Shift+M is the same byte as Ctrl+M (Enter), so taking it costs Claude Code nothing; T17.02 confirms no Claude Code binding. `screenReaderMode` stays off; the chat view of the same session is the accessible alternative (TQ-021, assumed A). Fonts load before `term.open()`; colours come from the `term-*` tokens with `minimumContrastRatio: 4.5`.
+- **Following `/clear` and `/resume` in the terminal** (product rule 2, Should): the PTY gets `CC_APP_SESSION=<our id>` in its environment; the hook command forwards it; a `SessionStart` hook with a new `session_id` for that session updates `claudeSessionId` under the lock (T17.03).
 
 ## 6. Packaging (Infrastructure; ADR-017)
 - **electron-builder:**
@@ -232,7 +266,7 @@ The Weekly sync Assistant, the command bar and the calendar keep v1's lean `clau
 - v1 §8 stands for the helper's HTTP server: 127.0.0.1 only, the guard, the hook token, argument arrays, `resolveFolder` on every path. The WebSocket upgrade goes through the same Host and Origin check.
 - WebSocket upgrades are stricter than the HTTP guard (CR14.01-01, T20.01): a browser always sends `Origin` on a WebSocket, so an upgrade with an `Origin` other than the helper's own is refused, and an upgrade with no `Origin` (a local client: main, tests) must carry the helper's per-start random token, which only `hello` on the per-user pipe hands out. The window's page is same-origin and needs no token.
 - The control pipe is per user (Windows named pipe with the default per-user ACL; macOS socket in the user-data folder, mode 0600). It accepts only `hello` and `stop`.
-- The renderer has no Node. The preload exposes only `version` and `pickFolder`.
+- The renderer has no Node. The preload exposes only the calls in §2.3, each checked against its sender frame.
 - Claude's own permission system decides what Claude may do; the app only shows the prompts. Skipping all permissions is not offered (TQ-016 = A).
 - The app never reads, stores or forwards Claude credentials. The CLI signs in through Anthropic's own flow.
 
@@ -286,4 +320,4 @@ The Weekly sync Assistant, the command bar and the calendar keep v1's lean `clau
 5. E18 retire v1 hand-off paths.
 6. E19 release.
 
-E16, E17's UI and parts of E18 wait on the design and product answers (TR-035, TR-036); E14, E15, E20 and T17.01, T17.03 do not.
+TR-035 and TR-036 were answered on 2026-11-19. The design-system port (T16.01, T16.10, then T16.07, T16.08, T16.09, T16.11) touches only `src/ds` and can run beside E14 and E15; the session UI waits on E15's API (T15.07).

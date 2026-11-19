@@ -66,3 +66,26 @@ TR-035 (product owner) and TR-036 (ux-designer): both agents unreachable from th
 | Helper WebSocket upgrades: own Origin only; no Origin needs a per-start random token from `hello` (memory only, never logged) | cross-site WebSocket risk seen in the spike (CR14.01-01). Assumption: the review's "reject a non-empty Origin" is read as "reject any Origin but the helper's own", since the window page is served by the helper and always sends its own Origin | T20.01 (AC 9, AC 10), architecture.md §8 |
 | Idle exit stays required in T20.01 | the spike helper had none and lingered until killed by pid | T20.01 |
 | Next up: T14.02, with T15.02 and T15.03 in parallel (they need only T14.01) | Juan approved starting v2 before T13.05; plan files stay on `v1` until T13.05 | STATUS.md, README.md |
+
+## 2026-11-19 · TR-035 and TR-036 answers applied (tech lead, overnight run; Juan can override)
+Sources: product owner (`product/v2/`, commits 2d58ac9, ed30386), ux-designer (`handoff/v2/`, `design/system/project/`, commit 6952e48). Assumed answers recorded by the main thread, pending Juan: Q-055 C, Q-056 A, Q-057 A, Q-058 A, Q-059 A, Q-060 A, Q-061 A, Q-062 B, Q-063 B, Q-064 A, Q-065 A, Q-066 C, design DQ-006 (v2) to DQ-009 (v2) A.
+
+| Call | Why | Where |
+| --- | --- | --- |
+| Port the 14 new design-system components from the designer's working copy `design/system/project/`, not the published artifact | the artifact is not republished yet (permission prompt); the working copy is the same source the designer would publish; ADR-004 port rules unchanged | T16.01, T16.07 to T16.11 |
+| Split the port into T16.01 (tokens, icons, 4 atoms), T16.07 (3 molecules + ChatMessage), T16.08 (2 cards), T16.09 (3 organisms), T16.10 (Menu), T16.11 (2 organisms + AttentionPanel) | about 3 components per session (ticket rule: about 5 files of real logic); cards and terminal frame unblock different epics | E16 README |
+| T16.01 and T16.10 no longer wait on T14.02 | they touch only `src/ds` and the gallery on the `v2` line | T16.01, T16.10, STATUS.md |
+| Menu's focus change ships in v2 only | protects the v1 release; v1's Menu already behaves almost the same (assumed pending TQ-020) | T16.10 |
+| Session page at `/sessions/:id`; docked cards; Respond focuses the oldest card's heading via router state | design answer (DQ-006 (v2), DQ-007 (v2)) and product AC; a heading cannot be approved by a stray Enter | architecture §5.6; T16.02, T16.03 |
+| Markdown: react-markdown 10.1.0 + remark-gfm 4.0.1, no raw HTML | safe by default (no HTML injection), small, React-native; Claude writes GFM tables and lists | architecture §2.2, §5.6; T16.02 |
+| Whole-window helper pages are a second Electron renderer entry with the design system's StartupNotice bundled; preload gains `helper.restart()`, `helper.quitAndStop()` and startup-only `startup.*`, each checked against the sender frame | the helper serves the normal page, so it cannot serve its own failure page; main is the only process that can start a helper or quit | architecture §2.3; ADR-013 and ADR-020 amended; T20.05, T20.03, T20.06 |
+| Only working or waiting sessions get a stopped reason and count in the helper number | product owner's rule (sessions.md rule 17); product owns what Juan sees | T20.02, T20.03, T20.06, T20.07 |
+| Quit and stop Claude as its own ticket | Stop background helper restarts at once, so it cannot prepare a Mac app replacement (product owner's finding); assumed Q-063 B | T20.06; T19.02 AC 8 |
+| Accept the product owner's proposal: replace a busy old-version helper silently once idle | two versions never run longer than needed; a 30 s check is cheap | T20.03 AC 4a |
+| Closing a view never stops Claude; traceability R-CL-34 corrected | product rule 12; the old line made Close and Stop the same | traceability.md; T16.02 AC 6 |
+| Terminal follows `/clear` and `/resume` through `SessionStart` hooks plus a `CC_APP_SESSION` marker in the PTY's environment | hooks always carry `session_id`; the marker ties a hook to our pane without guessing | architecture §5.6; T17.03 AC 8 (Should) |
+| Ctrl+Shift+M as the terminal's leave key is safe | in legacy encoding it equals Ctrl+M (Enter); xterm's custom key handler takes it before Claude Code; T17.02 confirms | architecture §5.6; T17.02 |
+| No MachineRow component | Settings rows are markup in v1; one more component buys nothing | T20.02 |
+| New tickets for rules with no home: archive and delete stop sessions (T15.08), Settings wording (T18.05), helper pages (T20.05), Quit and stop Claude (T20.06), sidebar line and one-time notice (T20.07), General conversations (T16.12), rename and delete (T16.13), Home rows (T16.14) | every product rule maps to a ticket (coverage) | traceability.md |
+| The designer's v2 DQ-006 to DQ-009 repeat v1's DQ numbers; the plan writes "DQ-006 (v2)" | `design/` is the designer's to renumber; flagged for the morning list | architecture §5.6, traceability.md |
+| New questions TQ-020 (Menu in v1?) and TQ-021 (terminal screen-reader alternative), both non-blocking, planned with A | | open-questions.md |

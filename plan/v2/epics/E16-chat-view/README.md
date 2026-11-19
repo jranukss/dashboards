@@ -1,25 +1,43 @@
 # E16 · Chat view
 
-Status: todo (blocked on design: TR-036 to the ux-designer and TR-035 to the product owner, both being relayed by the main thread after 2026-11-18; Juan's TQ-009, TQ-013 and TQ-016 answers are in)
+Status: todo (unblocked 2026-11-19: TR-035 answered by the product owner, `product/v2/`; TR-036 answered by the ux-designer, `handoff/v2/` and the design-system working copy `design/system/project/`)
 
 ## Goal
-Juan opens a Claude session from a task, a project or a general conversation and talks to Claude right there in our design: streaming replies, tool activity, permission and question cards, stop, and mode and model controls.
+Juan opens a Claude session from a task, a project or a general conversation and talks to Claude right there in our design: a full session page at `/sessions/:id` with streaming replies, tool activity, docked permission, question and plan cards, stop, and mode and model controls.
 
 ## What Juan can verify when it is done
-- Start in Claude on a task opens the chat in the app; Claude's reply streams in; the card moves on the board.
-- A permission card and a question card can be answered in the chat, from Home's Waiting list, or from the toast.
-- A project can have sessions without tasks; general conversations run read-only.
+- Start in Claude on a task opens the session page; Claude's reply streams in; the card moves on the board.
+- A permission, question or plan card can be answered on the page; Respond from Home, the card, the toast or a notification lands on the oldest card.
+- A project has a Claude sessions tab with sessions not tied to a task; General conversations in the sidebar runs read-only conversations.
+- Home's Waiting for you shows sessions with Permission, Question or Stopped tags.
 
-## Why the tickets are blocked
-New UI must use our design system, and the product rules for where sessions live and what Start in Claude does are not written yet. The exact list of what is needed is in `plan/v2/requests.md` (TR-035, TR-036). When the answers land, the tech lead fills the layout, copy and accessible names into each ticket and sets them to `todo`. Behaviour, data and tests below do not depend on the answers.
+## Assumed answers this epic is built on (pending Juan)
+Design DQ-006 (v2) = A (full page), DQ-007 (v2) = A (cards docked above the composer); product Q-055 = C (third tab), Q-056 = A (both kinds of general conversation), Q-057 = A (sessions without a task on Home), Q-058 = A (Claude Code's default model), Q-061 = A (delete with Undo), Q-064 = A (result line shows duration), Q-065 = A (Waiting tile counts tasks only). If Juan picks differently, the layout tickets change, not the server work.
 
 ## Tickets, in order
 
+Design-system port (src/ds only; may start now, beside E14):
+
 | Ticket | Title | Depends on | Mode | Size | Parallel |
 | --- | --- | --- | --- | --- | --- |
-| [T16.01](T16.01-chat-design-system-port.md) | Port the chat design-system components | TR-036 | agent | M | yes |
-| [T16.02](T16.02-chat-view.md) | The chat view: history, streaming, send, stop | T16.01, T15.07 | agent | M | no |
-| [T16.03](T16.03-permission-and-question-cards.md) | Permission and question cards, and Respond opens them | T16.02 | agent | M | no |
-| [T16.04](T16.04-start-in-claude-in-app.md) | Start in Claude opens an in-app session | T16.02, TR-035 | agent | M | no |
-| [T16.05](T16.05-project-and-general-sessions.md) | Sessions from a project and general conversations | T16.02, TR-035 | agent | M | no |
-| [T16.06](T16.06-mode-and-model-controls.md) | Permission-mode and model controls in the composer | T16.02 | agent | S | yes |
+| [T16.01](T16.01-chat-design-system-port.md) | v2 tokens, icons and the session atoms (Choice, SessionBadge, Prose, CodeBlock) | none | agent | M | yes |
+| [T16.10](T16.10-menu-radio-and-focus.md) | Menu: radio items, second lines, open upwards, v2 focus pattern (re-check the Move menu) | none | agent | S | yes |
+| [T16.07](T16.07-session-molecules-port.md) | Port ActivityGroup, SessionNote, SessionRow and the ChatMessage plain variant | T16.01 | agent | M | yes |
+| [T16.08](T16.08-cards-port.md) | Port PermissionCard (with the plan card) and QuestionCard | T16.01 | agent | M | yes |
+| [T16.11](T16.11-terminal-startup-attention-port.md) | Port TerminalPane, StartupNotice and the AttentionPanel request tags | T16.01 | agent | M | yes |
+| [T16.09](T16.09-composer-header-log-port.md) | Port Composer, SessionHeader and SessionLog | T16.01, T16.10 | agent | M | yes |
+
+Parallel port tickets all add to `src/ds/ds.types.test.ts` and the gallery index: each adds its own block; the second to merge rebases.
+
+Session UI (needs E15's API):
+
+| Ticket | Title | Depends on | Mode | Size | Parallel |
+| --- | --- | --- | --- | --- | --- |
+| [T16.02](T16.02-chat-view.md) | The session page: history, streaming, send, queue, stop | T16.07, T16.09, T15.07 | agent | M | no |
+| [T16.03](T16.03-permission-and-question-cards.md) | Docked permission, question and plan cards, and Respond opens them | T16.02, T16.08 | agent | M | no |
+| [T16.04](T16.04-start-in-claude-in-app.md) | Start in Claude opens an in-app session | T16.02 | agent | M | no |
+| [T16.06](T16.06-mode-and-model-controls.md) | Permission-mode and model pills in the composer | T16.02 | agent | S | yes |
+| [T16.05](T16.05-project-and-general-sessions.md) | The project's Claude sessions tab and New session | T16.02 | agent | M | no |
+| [T16.12](T16.12-general-conversations.md) | General conversations page and New conversation | T16.05 | agent | M | no |
+| [T16.13](T16.13-rename-and-delete-session.md) | Rename a session and delete project or general sessions with Undo | T16.05 | agent | S | yes |
+| [T16.14](T16.14-sessions-on-home.md) | Sessions on Home: Waiting rows with tags, owner lines and counts | T16.03, T16.05, T16.11 | agent | S | no |

@@ -172,3 +172,11 @@ Relayed by the main thread. Detail: `design/review/po-requests.md`, `product/dec
 - Home: header and Waiting for you panel count waiting tasks plus waiting sessions without a task (one per session); the Waiting tile stays tasks only (Q-065, assumed). Affects the T16.05 counts and any Home e2e that asserts header = tile.
 - Sidebar helper line C-HLP-20 only while sessions work or wait (Q-066, assumed).
 - Ctrl+Shift+M leaves the terminal (DQ-008, assumed): please confirm in the terminal spike that Claude Code and Windows Terminal do not use it.
+
+### Landing of TR-035 and TR-036 in the plan (tech lead, 2026-11-19, overnight run)
+- E16 unblocked and split: T16.01 narrowed; new T16.07 to T16.14 (design-system port in five tickets plus Menu; General conversations, rename and delete, Home rows).
+- T17.02, T17.04, T18.02 unblocked; T15.03, T15.05, T15.06, T17.03, T18.01, T18.03, T18.04, T14.04, T19.01, T19.02, T20.01, T20.02, T20.03 updated; new T15.08, T18.05, T20.05, T20.06, T20.07.
+- Conflicts resolved with the product owner's rules (product owns what and why): only working or waiting sessions get a stopped reason and count (T20.02, T20.03); Quit and stop Claude is the Mac replacement path (T20.06, T19.02); closing a view never stops Claude (traceability R-CL-34 corrected); Respond lands on the oldest card's heading (T16.03, T18.01).
+- Technical answers to the designer's open items: helper pages are a second Electron renderer entry with preload calls checked by sender frame (item 7; architecture §2.3, T20.05); xterm screen-reader mode off, asked as TQ-021 (item 8); fonts are already self-hosted through @fontsource, xterm uses WebGL with canvas fallback (item 9); Menu change ships in v2 only, asked as TQ-020 (item 10); hooks can follow `/clear` and `/resume` through `SessionStart` and an environment marker (item 11; T17.03 AC 8); axe per state is in every T16 and T17 ticket (item 12); no MachineRow component (item 14).
+- The product owner's proposal (replace a busy old-version helper silently once it becomes idle) is accepted: T20.03 AC 4a.
+- Ctrl+Shift+M (DQ-008 (v2)): in the terminal's legacy key encoding it is the same byte as Ctrl+M (Enter), so taking it costs Claude Code nothing; T17.02 confirms there is no Claude Code binding. Windows Terminal is not involved (xterm.js runs in the app).
