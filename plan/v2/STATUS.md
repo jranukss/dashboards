@@ -80,7 +80,7 @@ Then, in order:
 ## E16 · Chat view
 | Ticket | Title | Status | Depends on | Updated |
 | --- | --- | --- | --- | --- |
-| T16.01 | v2 tokens, icons and the session atoms (Choice, SessionBadge, Prose, CodeBlock) | todo | none | 2026-11-19 |
+| T16.01 | v2 tokens, icons and the session atoms (Choice, SessionBadge, Prose, CodeBlock) | in-code-review | none | 2026-11-19 |
 | T16.02 | The session page: history, streaming, send, queue, stop | todo | T16.07, T16.09, T15.07 | 2026-11-19 |
 | T16.03 | Docked permission, question and plan cards, and Respond opens them | todo | T16.02, T16.08 | 2026-11-19 |
 | T16.04 | Start in Claude opens an in-app session | todo | T16.02 | 2026-11-19 |
