@@ -747,3 +747,11 @@ Format:
 - Cause: not found. Each test starts its own dev server, so the first page load after start is the slowest step under load (cold module serving); not confirmed with a trace.
 - Suggested severity: minor; seen once. Not fixed by T13.09 (not one of its three flakes).
 - Triage (tech lead, 2026-11-19): merged into T13.11 (e2e flake hunt, AC 3), before T13.05.
+
+### BUG-081 · v1 at 7f363e5: `npm run typecheck` fails in `src/ds/ds.types.test.ts` (17 errors) after the v2 design system landed
+- Found on: ticket T13.11 (2026-11-19, unattended run), first `npm run verify` in a worktree off v1 at 7f363e5.
+- Steps: `npm run typecheck` in `command-center/` at 7f363e5 (21783ac and the T13.11 branch on it are fine).
+- Expected: typecheck passes (R-Q-6).
+- Actual: `ds.types.test.ts` lines 85 to 108: `Type 'false' does not satisfy the constraint 'true'`. Commit 6952e48 (TR-036, v2 design) changed `design/system/project/components/index.d.ts`, `bundle.js` and tokens; the `Same<..., DS.XProps>` checks of the v1 components no longer match.
+- Cause: not investigated (design source changed under the v1 app; outside T13.11). Needs the tech lead: either sync the v1 `src/ds` types and tokens to the new design system, or pin the test to the v1 design files.
+- Suggested severity: major for T13.05: v1 `verify` is red at 7f363e5 regardless of e2e flakes. T13.11 ran its verify runs on its branch rebased onto 21783ac.
