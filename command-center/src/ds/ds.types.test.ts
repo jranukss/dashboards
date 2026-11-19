@@ -44,6 +44,8 @@ import { Toast, type ToastProps } from './molecules/Toast'
 import { Banner, type BannerProps } from './organisms/Banner'
 import { Board, type BoardProps } from './organisms/Board'
 import { BoardColumn, type BoardColumnProps } from './organisms/BoardColumn'
+import { PermissionCard, type PermissionCardProps } from './organisms/PermissionCard'
+import { QuestionCard, type QuestionCardProps } from './organisms/QuestionCard'
 import { PageHeader, type PageHeaderProps } from './organisms/PageHeader'
 import { ProjectCard, type ProjectCardProps } from './organisms/ProjectCard'
 import { Sidebar, type SidebarProject, type SidebarProps } from './organisms/Sidebar'
@@ -125,6 +127,8 @@ same<Same<ChoiceProps, DS.ChoiceProps>>()
 same<Same<SessionBadgeProps, DS.SessionBadgeProps>>()
 same<Same<ProseProps, DS.ProseProps>>()
 same<Same<CodeBlockProps, DS.CodeBlockProps>>()
+same<Same<PermissionCardProps, DS.PermissionCardProps>>()
+same<Same<QuestionCardProps, DS.QuestionCardProps>>()
 
 const samples = {
   icon: { name: 'alert', size: 12, strokeWidth: 1.5, label: 'Overdue', className: 'x' } satisfies DS.IconProps,
@@ -374,6 +378,24 @@ test('T03.10 the sample props from index.d.ts render through the ported Dialog, 
     ),
   )
   for (const cls of ['role="alertdialog"', 'cc-dialog__error', 'cc-drawer--inline', 'cc-shell--menu', 'data-theme="dark"', 'Skip to content']) {
+    expect(html).toContain(cls)
+  }
+})
+
+test('T16.08 the sample props from index.d.ts render through PermissionCard and QuestionCard', () => {
+  const perm = {
+    state: 'pending', kind: 'edit', title: 'Claude wants to edit a file', what: 'Edit calc.py?', tool: 'Edit', summary: 'Why', path: 'calc.py',
+    diff: { file: 'calc.py', added: 1, removed: 1, lines: [{ t: 'del', n: 1, text: 'a' }, { t: 'add', n: 1, text: 'b' }] },
+    rule: 'edits in calc.py', ruleScope: 'this folder', note: '', onNoteChange: () => {}, noteOpen: true, onNoteOpen: () => {},
+    onAllow: () => {}, onAlways: () => {}, onAllowAsk: () => {}, onDeny: () => {}, disabled: false, allowLabel: 'Allow', denyLabel: 'No', busy: false,
+    docked: true, time: '10:42', id: 'p', className: 'x',
+  } satisfies DS.PermissionCardProps
+  const question = {
+    questions: [{ id: 'q', header: 'H', question: 'Which?', multi: true, options: [{ label: 'A', description: 'a' }, { label: 'B' }] }],
+    answers: { q: { values: ['A'], other: '' } }, onChange: () => {}, onSubmit: () => {}, state: 'pending', busy: false, title: 'Asking', docked: true, time: '10:42', id: 'q', className: 'x',
+  } satisfies DS.QuestionCardProps
+  const html = renderToStaticMarkup(createElement('div', null, createElement(PermissionCard, perm), createElement(QuestionCard, question)))
+  for (const cls of ['cc-prompt--permission', 'cc-prompt--docked', 'cc-diff__line--add', 'cc-prompt__rule', 'cc-prompt--question', 'cc-q__legend', 'cc-q__opts', 'Choose all that apply']) {
     expect(html).toContain(cls)
   }
 })

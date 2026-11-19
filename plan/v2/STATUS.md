@@ -1,6 +1,6 @@
 # v2 status
 
-2026-11-19 · 50 tickets in 7 epics · todo 48 · blocked 0 · in-progress 1 · in-code-review 0 · in-qa 0 · in-review 0 · done 1 (counts from the ticket files)
+2026-11-19 · 50 tickets in 7 epics · todo 48 · blocked 0 · in-progress 0 · in-code-review 1 · in-qa 0 · in-review 0 · done 1 (counts from the ticket files)
 
 Pipeline and rules: `README.md` (same as v1's `plan/README.md`). Juan approved starting v2 before v1's T13.05 (2026-11-19). Ticket worktrees branch from `v2` (made from `v1` at 48d28af); plan files and this board stay on `v1` until T13.05 is done.
 
@@ -22,15 +22,17 @@ Then, in order:
 7. E18 (T18.01 to T18.05), then E19 with Juan.
 
 ## In progress (senior-engineer)
-- T14.02 (senior-engineer, branch ticket/T14.02).
+- None.
 
 ## In code review (code-reviewer)
-- None.
+- T14.02 (branch ticket/T14.02, worktree dashboards-wt/T14.02).
 
 ## In QA (qa-engineer)
 - None.
 
 ## Waiting for Juan
+- T14.02 passed QA (branch ticket/T14.02, unmerged; the main thread merges after approval).
+- T16.01 passed QA (branch ticket/T16.01, unmerged; the main thread merges after approval).
 - Open (non-blocking, planned with the recommendation): TQ-019 (tell Juan when Claude needs him while the app is closed? planned A), TQ-020 (designer's Menu change in v1 too? planned A: v2 only), TQ-021 (chat view as the terminal's screen-reader alternative? planned A).
 - Assumed by the main thread, pending Juan: product Q-055 C, Q-056 A, Q-057 A, Q-058 A, Q-059 A, Q-060 A, Q-061 A, Q-062 B, Q-063 B, Q-064 A, Q-065 A, Q-066 C (`product/open-questions.md`); design DQ-006 (v2) to DQ-009 (v2) A (`design/open-questions.md`; the designer reused v1's DQ numbers).
 - The design system and canvas working copies are not yet republished to claude.ai (permission prompt in the designer's run); the port uses the working copy.
@@ -46,7 +48,7 @@ Then, in order:
 | Ticket | Title | Status | Depends on | Updated |
 | --- | --- | --- | --- | --- |
 | T14.01 | Spike: versions, native modules and the detached helper on Windows | done | T13.05 | 2026-11-19 |
-| T14.02 | The app opens in an Electron window, served by the v1 server in a helper process | in-progress | T14.01 | 2026-11-19 |
+| T14.02 | The app opens in an Electron window, served by the v1 server in a helper process | done | T14.01 | 2026-11-19 |
 | T14.03 | Playwright runs the Electron app on fixture data | todo | T14.02 | 2026-11-19 |
 | T14.04 | Data in the app's folder, with a one-time copy of v1's store | todo | T14.02 | 2026-11-19 |
 | T14.05 | Native folder dialog, opener and notification click | todo | T14.03 | 2026-11-18 |
@@ -80,7 +82,7 @@ Then, in order:
 ## E16 · Chat view
 | Ticket | Title | Status | Depends on | Updated |
 | --- | --- | --- | --- | --- |
-| T16.01 | v2 tokens, icons and the session atoms (Choice, SessionBadge, Prose, CodeBlock) | todo | none | 2026-11-19 |
+| T16.01 | v2 tokens, icons and the session atoms (Choice, SessionBadge, Prose, CodeBlock) | done | none | 2026-11-19 |
 | T16.02 | The session page: history, streaming, send, queue, stop | todo | T16.07, T16.09, T15.07 | 2026-11-19 |
 | T16.03 | Docked permission, question and plan cards, and Respond opens them | todo | T16.02, T16.08 | 2026-11-19 |
 | T16.04 | Start in Claude opens an in-app session | todo | T16.02 | 2026-11-19 |

@@ -73,3 +73,4 @@
 .ds-gallery__stack { display: flex; flex-direction: column; gap: var(--space-2); width: 100%; max-width: var(--chat-width); }
 .ds-gallery__prose { width: 100%; max-width: var(--chat-width); min-width: 0; }
 .ds-gallery__grid--full { width: 100%; }
+.ds-gallery__specimen > .cc-prompt { width: 100%; max-width: var(--chat-width); }
