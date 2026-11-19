@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Task drawer with in-app sessions</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/cc/tokens.css">
+<link rel="stylesheet" href="ds/cc/components/bundle.css">
+<script src="ds/cc/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&amp;family=Geist:wght@400..700&amp;family=Geist+Mono:wght@400..600&amp;display=swap">
+<style>
+body{margin:0}
+a{color:var(--accent)}a:hover{color:var(--accent-hover)}
+</style>
+</helmet>
+<div class="cc-root" data-theme="{{theme}}" style="width: 1240px; box-sizing: border-box; padding: 48px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px 32px; align-items: start; background: var(--bg)">
+
+  <div style="display: flex; flex-direction: column; gap: 10px">
+    <h2 class="overline" style="margin: 0; color: var(--muted)">1 · In progress · Claude is working</h2>
+    <div class="cc-drawer cc-drawer--inline" role="dialog" aria-labelledby="d1-title">
+      <div class="cc-drawer__head">
+        <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+          <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+            <x-import component-from-global-scope="CC.StatusBadge" status="progress"></x-import>
+            <x-import component-from-global-scope="CC.Tag" tone="claude">Claude</x-import>
+            <a href="v2-Board.dc.html" class="caption" style="display: inline-flex; align-items: center; gap: 6px; color: var(--ink-2)"><x-import component-from-global-scope="CC.ColorDot" color="green" size="{{eight}}"></x-import>Playground</a>
+          </div>
+          <div class="cc-drawer__titlerow">
+            <h2 id="d1-title" class="cc-drawer__title title">Add a multiply function</h2>
+            <x-import component-from-global-scope="CC.IconButton" icon="pen" label="Edit title" variant="ghost" size="sm"></x-import>
+          </div>
+        </div>
+        <x-import component-from-global-scope="CC.IconButton" icon="close" label="Close" variant="ghost"></x-import>
+      </div>
+      <div class="cc-drawer__body">
+        <section aria-label="Claude is working" style="display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border-radius: 12px; background: var(--accent-soft); color: var(--accent-ink)">
+          <span class="small" style="display: flex; align-items: center; gap: 8px"><x-import component-from-global-scope="CC.LiveDot" tone="progress"></x-import><b>Claude is working.</b><span>Editing calc.py, started 4 min ago.</span></span>
+          <div style="display: flex; flex-wrap: wrap; gap: 8px">
+            <x-import component-from-global-scope="CC.Button" variant="primary" icon="chat" href="app-Session-chat.dc.html">Open conversation</x-import>
+            <x-import component-from-global-scope="CC.Button" icon="stop">Stop</x-import>
+          </div>
+        </section>
+        <p class="caption" style="margin: 0; color: var(--muted)">Details, fields, and history as in the main drawer. The conversation itself is in the session view, not here.</p>
+        <dl class="small" style="margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 16px">
+          <dt style="font-weight: 600">Folder</dt><dd class="mono" style="margin: 0; color: var(--ink-2)">C:\Users\Juan Ramirez\Documents\playground</dd>
+          <dt style="font-weight: 600">Permissions</dt><dd style="margin: 0; color: var(--ink-2)">Accept edits</dd>
+          <dt style="font-weight: 600">Model</dt><dd style="margin: 0; color: var(--ink-2)">Sonnet</dd>
+          <dt style="font-weight: 600">Started</dt><dd class="mono" style="margin: 0; color: var(--ink-2)">Oct 26, 14:28</dd>
+        </dl>
+      </div>
+      <div class="cc-drawer__foot"><span style="flex: 1"></span><x-import component-from-global-scope="CC.Button" variant="danger" icon="trash">Delete task</x-import></div>
+    </div>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 10px">
+    <h2 class="overline" style="margin: 0; color: var(--muted)">2 · Waiting · a permission request (a question or plan reads the same)</h2>
+    <div class="cc-drawer cc-drawer--inline" role="dialog" aria-labelledby="d2-title">
+      <div class="cc-drawer__head">
+        <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+          <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+            <x-import component-from-global-scope="CC.StatusBadge" status="waiting"></x-import>
+            <x-import component-from-global-scope="CC.Tag" tone="claude">Claude</x-import>
+            <a href="v2-Board.dc.html" class="caption" style="display: inline-flex; align-items: center; gap: 6px; color: var(--ink-2)"><x-import component-from-global-scope="CC.ColorDot" color="green" size="{{eight}}"></x-import>Playground</a>
+          </div>
+          <div class="cc-drawer__titlerow">
+            <h2 id="d2-title" class="cc-drawer__title title">Make average() safe for empty lists</h2>
+            <x-import component-from-global-scope="CC.IconButton" icon="pen" label="Edit title" variant="ghost" size="sm"></x-import>
+          </div>
+        </div>
+        <x-import component-from-global-scope="CC.IconButton" icon="close" label="Close" variant="ghost"></x-import>
+      </div>
+      <div class="cc-drawer__body">
+        <section aria-label="Claude is asking" style="display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border-radius: 12px; background: var(--status-waiting-soft); color: var(--status-waiting-ink)">
+          <span class="small" style="display: flex; align-items: center; gap: 8px"><x-import component-from-global-scope="CC.LiveDot" tone="waiting"></x-import><b>Claude is asking</b><span>· 4 min ago</span></span>
+          <p class="small" style="margin: 0; color: var(--ink)">Run <code class="mono-sm">npm test -- --run calc</code>?</p>
+          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
+            <x-import component-from-global-scope="CC.Button" variant="primary" icon="chat" href="app-Session-waiting.dc.html">Respond</x-import>
+            <span class="caption" style="color: var(--ink-2)">Opens the session at the request.</span>
+          </div>
+        </section>
+        <p class="caption" style="margin: 0; color: var(--muted)">No Allow button here: a request is answered where Juan can see the command or the change.</p>
+      </div>
+      <div class="cc-drawer__foot"><span style="flex: 1"></span><x-import component-from-global-scope="CC.Button" variant="danger" icon="trash">Delete task</x-import></div>
+    </div>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 10px">
+    <h2 class="overline" style="margin: 0; color: var(--muted)">3 · Stopped (only a session that was working or waiting shows this)</h2>
+    <div class="cc-drawer cc-drawer--inline" role="dialog" aria-labelledby="d3-title">
+      <div class="cc-drawer__head">
+        <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+          <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+            <x-import component-from-global-scope="CC.StatusBadge" status="waiting"></x-import>
+            <x-import component-from-global-scope="CC.Tag" tone="claude">Claude</x-import>
+            <a href="v2-Board.dc.html" class="caption" style="display: inline-flex; align-items: center; gap: 6px; color: var(--ink-2)"><x-import component-from-global-scope="CC.ColorDot" color="cobalt" size="{{eight}}"></x-import>Dashboards</a>
+          </div>
+          <div class="cc-drawer__titlerow">
+            <h2 id="d3-title" class="cc-drawer__title title">Fix the date parser</h2>
+            <x-import component-from-global-scope="CC.IconButton" icon="pen" label="Edit title" variant="ghost" size="sm"></x-import>
+          </div>
+        </div>
+        <x-import component-from-global-scope="CC.IconButton" icon="close" label="Close" variant="ghost"></x-import>
+      </div>
+      <div class="cc-drawer__body">
+        <x-import component-from-global-scope="CC.SessionNote" kind="stopped">Stopped when the background helper was stopped. Respond to continue.</x-import>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px">
+          <x-import component-from-global-scope="CC.Button" variant="primary" icon="chat" href="app-Session-chat.dc.html">Respond</x-import>
+        </div>
+      </div>
+      <div class="cc-drawer__foot"><span style="flex: 1"></span><x-import component-from-global-scope="CC.Button" variant="danger" icon="trash">Delete task</x-import></div>
+    </div>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 10px">
+    <h2 class="overline" style="margin: 0; color: var(--muted)">4 · Pending · no conversation yet</h2>
+    <div class="cc-drawer cc-drawer--inline" role="dialog" aria-labelledby="d4-title">
+      <div class="cc-drawer__head">
+        <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+          <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+            <x-import component-from-global-scope="CC.StatusBadge" status="pending"></x-import>
+            <a href="v2-Board.dc.html" class="caption" style="display: inline-flex; align-items: center; gap: 6px; color: var(--ink-2)"><x-import component-from-global-scope="CC.ColorDot" color="cobalt" size="{{eight}}"></x-import>Dashboards</a>
+          </div>
+          <div class="cc-drawer__titlerow">
+            <h2 id="d4-title" class="cc-drawer__title title">1:1 with Kevin</h2>
+            <x-import component-from-global-scope="CC.IconButton" icon="pen" label="Edit title" variant="ghost" size="sm"></x-import>
+          </div>
+        </div>
+        <x-import component-from-global-scope="CC.IconButton" icon="close" label="Close" variant="ghost"></x-import>
+      </div>
+      <div class="cc-drawer__body">
+        <section style="display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 12px; border: 1px dashed var(--line-control)">
+          <p class="small" style="margin: 0; color: var(--ink-2)">No Claude conversation yet. Start one and Claude gets this task’s title and details; this card then follows it.</p>
+          <div style="display: flex; flex-wrap: wrap; gap: 8px">
+            <x-import component-from-global-scope="CC.Button" variant="primary" icon="play">Start in Claude</x-import>
+            <x-import component-from-global-scope="CC.Button" variant="ghost">More options</x-import>
+          </div>
+        </section>
+      </div>
+      <div class="cc-drawer__foot"><span style="flex: 1"></span><x-import component-from-global-scope="CC.Button" variant="danger" icon="trash">Delete task</x-import></div>
+    </div>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 10px">
+    <h2 class="overline" style="margin: 0; color: var(--muted)">5 · General task with a conversation</h2>
+    <div class="cc-drawer cc-drawer--inline" role="dialog" aria-labelledby="d5-title">
+      <div class="cc-drawer__head">
+        <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+          <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+            <x-import component-from-global-scope="CC.StatusBadge" status="progress"></x-import>
+            <x-import component-from-global-scope="CC.Tag" tone="claude">Claude</x-import>
+            <span class="caption" style="color: var(--ink-2)">General task</span>
+          </div>
+          <div class="cc-drawer__titlerow">
+            <h2 id="d5-title" class="cc-drawer__title title">Weekly report ideas</h2>
+            <x-import component-from-global-scope="CC.IconButton" icon="pen" label="Edit title" variant="ghost" size="sm"></x-import>
+          </div>
+        </div>
+        <x-import component-from-global-scope="CC.IconButton" icon="close" label="Close" variant="ghost"></x-import>
+      </div>
+      <div class="cc-drawer__body">
+        <section aria-labelledby="d5-ses" style="display: flex; flex-direction: column; gap: 10px">
+          <h3 id="d5-ses" class="heading" style="margin: 0">Conversation</h3>
+          <x-import component-from-global-scope="CC.SessionRow" title="Weekly report ideas" state="working" owner="{{general}}" line="Searching the web" time="now" href="app-Session-chat.dc.html"></x-import>
+          <p class="caption" style="margin: 0; color: var(--muted)">Claude can read files and search the web. It can’t change anything.</p>
+        </section>
+      </div>
+      <div class="cc-drawer__foot"><span style="flex: 1"></span><x-import component-from-global-scope="CC.Button" variant="danger" icon="trash">Delete task</x-import></div>
+    </div>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 10px">
+    <h2 class="overline" style="margin: 0; color: var(--muted)">6 · Read-only (the project is archived)</h2>
+    <div class="cc-drawer cc-drawer--inline" role="dialog" aria-labelledby="d6-title">
+      <div class="cc-drawer__head">
+        <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+          <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+            <x-import component-from-global-scope="CC.StatusBadge" status="review"></x-import>
+            <x-import component-from-global-scope="CC.Tag" tone="claude">Claude</x-import>
+            <a href="v2-Archived.dc.html" class="caption" style="display: inline-flex; align-items: center; gap: 6px; color: var(--ink-2)"><x-import component-from-global-scope="CC.ColorDot" color="cobalt" faded="{{yes}}" size="{{eight}}"></x-import>command-center</a>
+          </div>
+          <h2 id="d6-title" class="cc-drawer__title title">Port the board to Electron</h2>
+        </div>
+        <x-import component-from-global-scope="CC.IconButton" icon="close" label="Close" variant="ghost"></x-import>
+      </div>
+      <div class="cc-drawer__body">
+        <section aria-labelledby="d6-ses" style="display: flex; flex-direction: column; gap: 10px">
+          <h3 id="d6-ses" class="heading" style="margin: 0">Conversation</h3>
+          <x-import component-from-global-scope="CC.SessionRow" title="Port the board to Electron" state="stopped" owner="{{cc}}" line="Stopped when the project was archived. Send a message to continue." time="Oct 17" href="app-Session-chat.dc.html"></x-import>
+        </section>
+      </div>
+      <div class="cc-drawer__foot"><span class="caption" style="color: var(--muted)">This project is archived. Unarchive it to continue.</span></div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1240,"height":2200}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      eight: 8,
+      yes: true,
+      theme: this.props.theme ?? 'light',
+      general: { label: 'General conversation' },
+      cc: { label: 'command-center', color: 'cobalt' }
+    };
+  }
+}
+</script>
+</body>
+</html>

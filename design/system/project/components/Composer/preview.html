@@ -1,0 +1,12 @@
+<!-- @dsCard group="Organisms" height=560 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Composer — preview</title></head>
+<body style="margin:0">
+<div id="root" class="cc-root" style="padding:16px;background:var(--bg);min-height:100vh"></div>
+<script>
+  var C = window.CC, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{display:'grid',gap:14,maxWidth:640}},h(C.Composer,{value:'',mode:'default',models:[{value:'s',label:'Sonnet',desc:'Fast, good for most tasks'},{value:'o',label:'Opus',desc:'Slower, for hard problems'}],model:'s'}),h(C.Composer,{value:'Also update the README',working:true,mode:'acceptEdits',models:[{value:'s',label:'Sonnet'}],model:'s',queued:[{id:'1',text:'After that, run the linter and fix what it finds'}]}),h(C.Composer,{value:'',disabledReason:'Can\u2019t send right now: Command Center is reconnecting to its background helper.',models:[{value:'s',label:'Sonnet'}],model:'s'}),h(C.Composer,{value:'',lockedMode:{label:'Read-only',description:'Claude can read files and search the web. It can\u2019t change anything.'}})));
+</script>
+</body>
+</html>

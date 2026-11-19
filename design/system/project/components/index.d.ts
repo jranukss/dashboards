@@ -2,7 +2,7 @@ import type * as React from 'react';
 
 export type Status = 'pending' | 'progress' | 'waiting' | 'review' | 'done';
 export type ProjectColor = 'cobalt' | 'violet' | 'green' | 'amber' | 'rose' | 'teal';
-export type IconName = 'home' | 'notes' | 'plus' | 'pen' | 'play' | 'spark' | 'close' | 'calendar' | 'refresh' | 'folder' | 'search' | 'external' | 'check' | 'trash' | 'menu' | 'video' | 'terminal' | 'chat' | 'dots' | 'book' | 'copy' | 'list' | 'send' | 'grip' | 'chevron' | 'chevronDown' | 'clock' | 'archive' | 'undo' | 'settings' | 'stop' | 'alert';
+export type IconName = 'home' | 'notes' | 'plus' | 'pen' | 'play' | 'spark' | 'close' | 'calendar' | 'refresh' | 'folder' | 'search' | 'external' | 'check' | 'trash' | 'menu' | 'video' | 'terminal' | 'chat' | 'dots' | 'book' | 'copy' | 'list' | 'send' | 'grip' | 'chevron' | 'chevronDown' | 'clock' | 'archive' | 'undo' | 'settings' | 'stop' | 'alert' | 'lock' | 'file' | 'arrowDown' | 'question';
 export interface ProjectRef { name: string; color?: ProjectColor | string }
 export type Priority = 'none' | 'low' | 'medium' | 'high';
 
@@ -46,8 +46,8 @@ export declare function SwatchGroup(props: SwatchGroupProps): React.ReactElement
 export interface ComboboxOption { value: string; label: string; color?: ProjectColor | string }
 export interface ComboboxProps { options: Array<string | ComboboxOption>; value?: string; defaultValue?: string; onChange?: (value: string) => void; placeholder?: string; emptyText?: string; id?: string; disabled?: boolean; defaultOpen?: boolean; openOnFocus?: boolean; invalid?: boolean; 'aria-invalid'?: boolean | 'true' | 'false'; 'aria-describedby'?: string; className?: string }
 export declare function Combobox(props: ComboboxProps): React.ReactElement;
-export type MenuItem = { label: string; icon?: IconName; hint?: string; onSelect?: () => void; danger?: boolean; disabled?: boolean } | { separator: true } | { heading: string };
-export interface MenuProps { label: string; icon?: IconName; children?: React.ReactNode; items: MenuItem[]; align?: 'start' | 'end'; variant?: 'secondary' | 'ghost'; size?: 'sm' | 'md'; defaultOpen?: boolean; triggerTitle?: string; triggerRole?: string; triggerClassName?: string; onTriggerKeyDown?: React.KeyboardEventHandler; id?: string; className?: string }
+export type MenuItem = { label: string; icon?: IconName; hint?: string; /** Second line under the label (v2: permission and model pills). */ desc?: string; /** Defined: a radio menu item (role menuitemradio) with a check on the chosen one. */ checked?: boolean; onSelect?: () => void; danger?: boolean; disabled?: boolean } | { separator: true } | { heading: string };
+export interface MenuProps { label: string; icon?: IconName; children?: React.ReactNode; items: MenuItem[]; align?: 'start' | 'end'; /** With an icon, show the label text beside it (the permission pill) instead of an icon-only button. */ showLabel?: boolean; /** Open above the button (the composer pills). */ placement?: 'down' | 'up'; disabled?: boolean; /** Accessible name when the visible text alone is not enough; starts with the visible text (WCAG 2.5.3). */ triggerLabel?: string; variant?: 'secondary' | 'ghost'; size?: 'sm' | 'md'; defaultOpen?: boolean; triggerTitle?: string; triggerRole?: string; triggerClassName?: string; onTriggerKeyDown?: React.KeyboardEventHandler; id?: string; className?: string }
 export declare function Menu(props: MenuProps): React.ReactElement;
 export interface TabsProps { tabs: Array<{ id: string; label: string; count?: number; countLabel?: string; href?: string }>; active?: string; onChange?: (id: string) => void; label?: string; className?: string }
 export declare function Tabs(props: TabsProps): React.ReactElement;
@@ -72,7 +72,7 @@ export interface MeetingRowProps { time: string; end?: string; title: string; me
 export declare function MeetingRow(props: MeetingRowProps): React.ReactElement;
 export interface DueRowProps { day?: string; month?: string; title: string; project?: ProjectRef; status: Status; relative?: string; late?: boolean; fullDate?: string; label?: string; onClick?: () => void; className?: string }
 export declare function DueRow(props: DueRowProps): React.ReactElement;
-export interface ChatMessageProps { from?: 'you' | 'assistant' | 'claude' | 'tool'; time?: string; children?: React.ReactNode; filed?: { client: string; text: string }; undo?: boolean; undone?: boolean; onUndo?: () => void; failed?: boolean; onRetry?: () => void; final?: boolean; /** Force the bubble to be a focusable scroll region; set automatically when the content holds a <pre>. */ scrollable?: boolean; className?: string }
+export interface ChatMessageProps { from?: 'you' | 'assistant' | 'claude' | 'tool'; time?: string; children?: React.ReactNode; filed?: { client: string; text: string }; undo?: boolean; undone?: boolean; onUndo?: () => void; failed?: boolean; onRetry?: () => void; final?: boolean; /** 'plain' (Claude only): no bubble, full width, markdown styling (session pages). */ variant?: 'bubble' | 'plain'; /** Text is still arriving: aria-busy. */ streaming?: boolean; /** Force the bubble to be a focusable scroll region; set automatically when the content holds a <pre>. */ scrollable?: boolean; className?: string }
 export declare function ChatMessage(props: ChatMessageProps): React.ReactElement;
 export interface ToastProps { tone?: 'success' | 'info' | 'warning'; children?: React.ReactNode; action?: string; onAction?: () => void; /** Shown as a Kbd beside the action, e.g. 'Ctrl Z' for Undo (Q-047). */ shortcut?: string; /** null hides the Close button. */ onClose?: (() => void) | null; icon?: IconName; className?: string }
 export declare function Toast(props: ToastProps): React.ReactElement;
@@ -95,8 +95,8 @@ export interface ProjectCardProps { name: string; color?: ProjectColor | string;
 export declare function ProjectCard(props: ProjectCardProps): React.ReactElement;
 export interface AgendaPanelProps { meetings: MeetingRowProps[]; title?: string; source?: string; state?: 'ok' | 'stale' | 'unavailable' | 'disconnected'; refreshing?: boolean; onRefresh?: () => void; loading?: boolean; className?: string }
 export declare function AgendaPanel(props: AgendaPanelProps): React.ReactElement;
-export interface AttentionItem { id?: string; title: string; project?: ProjectRef; question?: string; asked?: string; long?: boolean; expanded?: boolean; onToggle?: () => void; onOpen?: () => void; onRespond?: () => void }
-export interface AttentionPanelProps { items: AttentionItem[]; pulse?: boolean; limit?: number; showAll?: boolean; onShowAll?: () => void; loading?: boolean; className?: string }
+export interface AttentionItem { id?: string; title: string; /** v2: tags the row Permission or Question. */ kind?: 'permission' | 'question'; project?: ProjectRef; question?: string; asked?: string; long?: boolean; expanded?: boolean; onToggle?: () => void; onOpen?: () => void; onRespond?: () => void }
+export interface AttentionPanelProps { items: AttentionItem[]; /** Replaces "N questions" (v2: "N waiting", pending CR-V2-04). */ countLabel?: string; pulse?: boolean; limit?: number; showAll?: boolean; onShowAll?: () => void; loading?: boolean; className?: string }
 export declare function AttentionPanel(props: AttentionPanelProps): React.ReactElement;
 export interface ClaudeWorkingItem { id?: string; title: string; project?: string; color?: ProjectColor | string; running?: string; activity?: string; href?: string; onOpen?: () => void }
 export interface ClaudeWorkingPanelProps { items: ClaudeWorkingItem[]; pulse?: boolean; title?: string; limit?: number; showAll?: boolean; onShowAll?: () => void; loading?: boolean; className?: string }
@@ -116,6 +116,59 @@ export declare function Banner(props: BannerProps): React.ReactElement;
 export interface AppShellProps { sidebar?: React.ReactNode; children?: React.ReactNode; banner?: React.ReactNode; theme?: 'light' | 'dark'; title?: string; menuOpen?: boolean; onMenuToggle?: (open: boolean) => void; className?: string }
 export declare function AppShell(props: AppShellProps): React.ReactElement;
 
+/* v2: Claude sessions inside the app (TR-036) */
+export type SessionState = 'working' | 'waiting' | 'idle' | 'stopped';
+export type PermissionMode = 'default' | 'acceptEdits' | 'auto' | 'plan';
+export interface ChoiceProps { label: string; description?: string; type?: 'radio' | 'checkbox'; name?: string; value?: string; checked?: boolean; defaultChecked?: boolean; disabled?: boolean; onChange?: React.ChangeEventHandler<HTMLInputElement>; /** Extra content under the row, e.g. the "Other" text input. */ children?: React.ReactNode; id?: string; className?: string }
+export declare function Choice(props: ChoiceProps): React.ReactElement;
+export interface SessionBadgeProps { state: SessionState; children?: React.ReactNode; /** Pulse the dot 3 times; only for a change seen while the page is open (Q-048). */ pulse?: boolean; className?: string }
+export declare function SessionBadge(props: SessionBadgeProps): React.ReactElement;
+export interface ProseProps { children?: React.ReactNode; className?: string }
+export declare function Prose(props: ProseProps): React.ReactElement;
+export interface CodeBlockProps { code: string; language?: string; onCopy?: () => void; className?: string }
+export declare function CodeBlock(props: CodeBlockProps): React.ReactElement;
+export interface ActivityItem { id?: string; kind?: 'run' | 'edit' | 'read' | 'search' | 'web' | 'think' | 'other'; /** v1's describeTool wording: "Editing calc.py", "Running npm test". */ label: string; state?: 'running' | 'done' | 'failed'; /** Output or thinking text; makes the row expandable. */ detail?: React.ReactNode; open?: boolean }
+export interface ActivityGroupProps { items: ActivityItem[]; summary?: string; time?: string; open?: boolean; defaultOpen?: boolean; onToggle?: (open: boolean) => void; id?: string; className?: string }
+export declare function ActivityGroup(props: ActivityGroupProps): React.ReactElement;
+export interface SessionNoteProps { kind?: 'result' | 'divider' | 'stopped' | 'error' | 'info'; title?: string; hint?: string; icon?: IconName; action?: React.ReactNode; children?: React.ReactNode; className?: string }
+export declare function SessionNote(props: SessionNoteProps): React.ReactElement;
+export interface PermissionCardProps {
+  state?: 'pending' | 'allowed' | 'always' | 'denied' | 'cancelled' | 'lost' | 'unreadable';
+  kind?: 'command' | 'edit' | 'read' | 'web' | 'plan' | 'other';
+  /** Heading, e.g. "Run a command?". */ title: string; /** The question line shown in the receipt (C-ASK), e.g. Run `npm test`?. Default: title. */ what?: string;
+  /** The tool's name, shown as a small tag ("Bash"). */ tool?: string;
+  summary?: React.ReactNode; code?: string; path?: string;
+  diff?: { file: string; added?: number; removed?: number; lines: Array<{ t?: 'add' | 'del' | 'ctx'; n?: number; text: string }> };
+  /** Claude's offered rule in words ("npm test in this project"). No rule: no Always allow button. */ rule?: string; /** Where Always allow saves it (C-PERM-6). */ ruleScope?: string;
+  note?: string; onNoteChange?: React.ChangeEventHandler<HTMLTextAreaElement>; noteOpen?: boolean; onNoteOpen?: () => void;
+  onAllow?: () => void; onAlways?: () => void; /** Plan cards: Start and ask before edits. */ onAllowAsk?: () => void; onDeny?: () => void; disabled?: boolean; allowLabel?: string; denyLabel?: string; busy?: boolean;
+  docked?: boolean; time?: string; children?: React.ReactNode; id?: string; className?: string
+}
+export declare function PermissionCard(props: PermissionCardProps): React.ReactElement;
+export interface QuestionAnswer { values: string[]; /** null = Other not chosen; a string (even empty) = Other chosen. */ other: string | null }
+export interface QuestionItem { id: string; header?: string; question: string; multi?: boolean; options: Array<{ label: string; description?: string }> }
+export interface QuestionCardProps { questions: QuestionItem[]; answers?: Record<string, QuestionAnswer>; onChange?: (questionId: string, answer: QuestionAnswer) => void; onSubmit?: () => void; state?: 'pending' | 'answered' | 'cancelled' | 'lost'; busy?: boolean; title?: string; docked?: boolean; time?: string; id?: string; className?: string }
+export declare function QuestionCard(props: QuestionCardProps): React.ReactElement;
+export interface SessionRowProps { title: string; state: SessionState; /** The view it last used, shown as an icon and a word. */ view?: 'chat' | 'terminal'; owner?: { label: string; color?: ProjectColor | string }; /** Activity, the question, or the last text. */ line?: string; time?: string; href?: string; onOpen?: () => void; className?: string }
+export declare function SessionRow(props: SessionRowProps): React.ReactElement;
+export interface ComposerProps {
+  value?: string; onChange?: React.ChangeEventHandler<HTMLTextAreaElement>; onSend?: () => void; onStop?: () => void; onKeyDown?: React.KeyboardEventHandler<HTMLTextAreaElement>;
+  working?: boolean; waiting?: boolean; readOnly?: boolean; /** Why typing is off; shown above the box and linked to it (TR-024). */ disabledReason?: React.ReactNode; disabledAction?: React.ReactNode;
+  mode?: PermissionMode; onModeChange?: (mode: PermissionMode) => void;
+  models?: Array<{ value: string; label: string; desc?: string }>; model?: string; onModelChange?: (model: string) => void;
+  queued?: Array<{ id: string; text: string }>; onRemoveQueued?: (id: string) => void;
+  /** General conversations: replaces the permission pill with a fixed Read-only tag (C-SES-10). */ lockedMode?: { label: string; description: string }; placeholder?: string; hint?: string | null; sendLabel?: string; inputId?: string; inputLabel?: string; className?: string
+}
+export declare function Composer(props: ComposerProps): React.ReactElement;
+export interface SessionHeaderProps { title: string; crumbs?: Array<{ label: string; href?: string; color?: ProjectColor | string }>; state?: SessionState; pulse?: boolean; activity?: string; folder?: string; fullFolder?: string; view?: 'chat' | 'terminal'; onViewChange?: (view: 'chat' | 'terminal') => void; viewDisabled?: boolean; menu?: MenuItem[]; editing?: boolean; draft?: string; onDraftChange?: React.ChangeEventHandler<HTMLInputElement>; onCommit?: () => void; onRename?: () => void; readOnly?: boolean; id?: string; className?: string }
+export declare function SessionHeader(props: SessionHeaderProps): React.ReactElement;
+export interface SessionLogProps { children?: React.ReactNode; working?: { activity?: string; elapsed?: string; pulse?: boolean }; /** Shown at the end of the log while a request waits, e.g. "Waiting for your answer". */ waiting?: string; jump?: boolean; jumpLabel?: string; onJump?: () => void; /** The one announcement region: short sentences the app writes. */ status?: string; label?: string; className?: string }
+export declare function SessionLog(props: SessionLogProps): React.ReactElement;
+export interface TerminalPaneProps { state?: 'connecting' | 'live' | 'exited' | 'reconnecting' | 'failed'; /** xterm.js mounts here. */ children?: React.ReactNode; leaveKey?: string; exitCode?: number; reason?: string; onRestart?: () => void; onRetry?: () => void; onCopy?: () => void; copyDisabled?: boolean; pasteHint?: string; label?: string; id?: string; className?: string }
+export declare function TerminalPane(props: TerminalPaneProps): React.ReactElement;
+export interface StartupNoticeProps { title: string; children?: React.ReactNode; reason?: string; logPath?: string; onCopyPath?: () => void; actions?: React.ReactNode; icon?: IconName; className?: string }
+export declare function StartupNotice(props: StartupNoticeProps): React.ReactElement;
+
 declare global {
   interface Window {
     CC: {
@@ -126,6 +179,9 @@ declare global {
       Sidebar: typeof Sidebar; PageHeader: typeof PageHeader; BoardColumn: typeof BoardColumn; Board: typeof Board; ProjectCard: typeof ProjectCard; AgendaPanel: typeof AgendaPanel;
       AttentionPanel: typeof AttentionPanel; ClaudeWorkingPanel: typeof ClaudeWorkingPanel; ChatPanel: typeof ChatPanel; ClientNotes: typeof ClientNotes; Dialog: typeof Dialog; Drawer: typeof Drawer; Banner: typeof Banner;
       AppShell: typeof AppShell;
+      Choice: typeof Choice; SessionBadge: typeof SessionBadge; Prose: typeof Prose; CodeBlock: typeof CodeBlock; ActivityGroup: typeof ActivityGroup; SessionNote: typeof SessionNote; PermissionCard: typeof PermissionCard; QuestionCard: typeof QuestionCard; SessionRow: typeof SessionRow;
+      Composer: typeof Composer; SessionHeader: typeof SessionHeader; SessionLog: typeof SessionLog; TerminalPane: typeof TerminalPane; StartupNotice: typeof StartupNotice;
+      sessionStates: SessionState[]; permissionModes: PermissionMode[];
       icons: IconName[]; statuses: Status[]; projectColors: ProjectColor[];
     };
   }

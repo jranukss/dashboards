@@ -105,3 +105,21 @@ Numbering continues from v1's `plan/open-questions.md` (TQ-001 to TQ-008); numbe
   C. A tray or menu-bar icon with a count and "Open" / "Stop all". Needs Electron running all the time (a hidden app process besides the helper); the most code.
 - Recommendation: A for v2, because it is the leanest and the cards wait safely; B as a follow-up ticket if Juan misses the alerts in daily use.
 - Status: open (planned with A; no ticket needed for A)
+
+### TQ-020 · Does the designer's Menu focus change ship in v1 too, or only in v2? [non-blocking]
+- Affects: T16.10, the v1 Move menu, v1 release (T13.05)
+- Why it matters: the ux-designer changed Menu for the composer pills (radio items, opening on the checked item). Every Menu uses it, including v1's Move menu on the card grip, which sits next to drag. v1 is about to be released.
+- Options:
+  A. v2 only: T16.10 lands on the `v2` line; v1 ships with today's Menu. No risk to the v1 release; the Move menu changes only when Juan moves to v2.
+  B. Back-port to v1 now as a v1 ticket. One Menu behaviour everywhere sooner; re-opens drag and Move menu checks just before the v1 release.
+- Recommendation: A, because v1's Menu already focuses the first item, opens with Enter, Space and Arrow Down and closes on Tab, so v1 users lose nothing, and the release stays untouched.
+- Status: open (planned with A, assumed in T16.10)
+
+### TQ-021 · Is the chat view an acceptable screen-reader alternative to the terminal view? [non-blocking]
+- Affects: T17.02, R-Q-5 (WCAG 2.2 AA)
+- Why it matters: xterm.js has a screen-reader mode, but it slows rendering and reads Claude Code's redrawn screen poorly. The designer turned it off and named the chat view of the same session as the accessible equivalent (handoff/v2 risk 2).
+- Options:
+  A. Off; the chat view is the alternative; the terminal's name and bar say how to leave it (Ctrl+Shift+M).
+  B. A toggle in Settings to turn screen-reader mode on for the terminal. A small extra and a slower terminal when on.
+- Recommendation: A, because Command Center has one sighted user today and every terminal session can be switched to chat.
+- Status: open (planned with A, assumed in T17.02)

@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Session, chat view, 360px</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/cc/tokens.css">
+<link rel="stylesheet" href="ds/cc/components/bundle.css">
+<script src="ds/cc/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&amp;family=Geist:wght@400..700&amp;family=Geist+Mono:wght@400..600&amp;display=swap">
+<style>
+body{margin:0}
+a{color:var(--accent)}a:hover{color:var(--accent-hover)}
+</style>
+</helmet>
+<div class="cc-root cc-shell" data-theme="{{theme}}">
+  <header class="cc-shell__top">
+    <x-import component-from-global-scope="CC.IconButton" icon="menu" label="Menu" variant="ghost"></x-import>
+    <span class="cc-side__name">Command Center</span>
+  </header>
+  <main id="cc-main" class="cc-shell__main">
+    <div class="cc-session" style="height: 1240px">
+      <x-import component-from-global-scope="CC.SessionHeader" title="Make average() safe for empty lists" crumbs="{{crumbs}}" state="waiting" activity="Run npm test? · 4 min" folder="Documents\playground" view="chat" menu="{{menu}}"></x-import>
+      <div class="cc-session__body">
+        <x-import component-from-global-scope="CC.SessionLog" waiting="Waiting for you" status="Run npm test?">
+          <x-import component-from-global-scope="CC.ChatMessage" from="you" time="14:28">Make average() safe for empty lists. Don’t change its signature.</x-import>
+          <x-import component-from-global-scope="CC.ChatMessage" from="claude" variant="plain" time="14:30">
+            <p>The guard is in. I’d like to run the tests to check it.</p>
+          </x-import>
+          <x-import component-from-global-scope="CC.ActivityGroup" items="{{steps}}"></x-import>
+        </x-import>
+        <div class="cc-session__col">
+          <div class="cc-session__dock">
+            <x-import component-from-global-scope="CC.PermissionCard" kind="command" title="Claude wants to run a command" tool="Bash" code="npm test -- --run calc" rule="npm test" rule-scope="this folder’s local Claude settings" docked="{{yes}}"></x-import>
+          </div>
+          <x-import component-from-global-scope="CC.Composer" value="" waiting="{{yes}}" mode="acceptEdits" models="{{models}}" model="default"></x-import>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":360,"height":1380}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      yes: true,
+      theme: this.props.theme ?? 'light',
+      crumbs: [
+        { label: 'Playground', color: 'green', href: 'v2-Board.dc.html' },
+        { label: 'Task', href: 'v2-Task-drawer.dc.html' },
+        { label: 'Make average() safe for empty lists' }
+      ],
+      menu: [{ label: 'Open folder', icon: 'folder' }, { label: 'Close', icon: 'close' }],
+      steps: [
+        { kind: 'read', label: 'Read calc.py' },
+        { kind: 'edit', label: 'Edited calc.py' }
+      ],
+      models: [{ value: 'default', label: 'Claude Code’s default' }, { value: 'sonnet', label: 'Sonnet' }]
+    };
+  }
+}
+</script>
+</body>
+</html>

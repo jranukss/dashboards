@@ -747,3 +747,20 @@ Format:
 - Cause: not found. Each test starts its own dev server, so the first page load after start is the slowest step under load (cold module serving); not confirmed with a trace.
 - Suggested severity: minor; seen once. Not fixed by T13.09 (not one of its three flakes).
 - Triage (tech lead, 2026-11-19): merged into T13.11 (e2e flake hunt, AC 3), before T13.05.
+
+### BUG-081 · v1 at 7f363e5: `npm run typecheck` fails in `src/ds/ds.types.test.ts` (17 errors) after the v2 design system landed
+- Found on: ticket T13.11 (2026-11-19, unattended run), first `npm run verify` in a worktree off v1 at 7f363e5.
+- Steps: `npm run typecheck` in `command-center/` at 7f363e5 (21783ac and the T13.11 branch on it are fine).
+- Expected: typecheck passes (R-Q-6).
+- Actual: `ds.types.test.ts` lines 85 to 108: `Type 'false' does not satisfy the constraint 'true'`. Commit 6952e48 (TR-036, v2 design) changed `design/system/project/components/index.d.ts`, `bundle.js` and tokens; the `Same<..., DS.XProps>` checks of the v1 components no longer match.
+- Cause: not investigated (design source changed under the v1 app; outside T13.11). Needs the tech lead: either sync the v1 `src/ds` types and tokens to the new design system, or pin the test to the v1 design files.
+- Suggested severity: major for T13.05: v1 `verify` is red at 7f363e5 regardless of e2e flakes. T13.11 ran its verify runs on its branch rebased onto 21783ac.
+
+### BUG-082 · A reply that fails after Claude took the prompt still moves the card to In progress a few seconds later
+- Found on: ticket T13.11 (2026-11-19), while finding why "T07.06 a reply that fails keeps the text and shows the reason" failed 12 of 30 under load.
+- Steps: reply to a background task whose resumed `claude` writes the new user line to the transcript and then exits with an error (the stub's `#scenario:error` did this until T13.11 changed it for resumes).
+- Expected: the reply is refused (422), the text stays, the card stays in Waiting for you.
+- Actual: the 422 is shown, then the follower's next poll (3 s) reads the transcript ending with a user line as "Claude is working" and moves the card to In progress; the reply box unmounts and the error goes with it. Nothing is running. `unsent` in `server/claude/runs.ts` does not set `repliedAt` or otherwise tell the follower.
+- Cause: found (follower `transition` has no way to know the run failed; the failed-run record `session.failed` is written only for runs that ended after the grace period).
+- Not fixed in T13.11: not a small change (runs.ts and follower.ts, a product rule on what a failed reply leaves behind). A real CLI that cannot resume writes nothing, so the visible case is a failure after the prompt was taken. T13.11 made the e2e stub write nothing for a failed resume, which is what the product comment ("a session that cannot be resumed fails within this") describes.
+- Suggested severity: minor.

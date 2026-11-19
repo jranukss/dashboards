@@ -1,14 +1,14 @@
 # v2 rules: Claude sessions in the app
 
-Status: written 2026-11-18 for TR-035 items 2 and 3. Blocked in part by Q-055, Q-056, Q-057 (marked where). Copy IDs (C-…) are in `copy.md`.
+Status: written 2026-11-18 for TR-035 items 2 and 3; unblocked 2026-11-19 with the main thread's assumed answers to Q-055 to Q-064 (pending Juan, `../decisions.md`). Copy IDs (C-…) are in `copy.md`.
 
 Sources: Juan's v2 decisions and TQ-009 to TQ-018 (`plan/v2/decisions.md`), v1 product decisions (`decisions.md`), `plan/v2/architecture.md` §4 and §5, `REQUIREMENTS.md` R-CL-*, planned changes in `plan/v2/traceability.md`.
 
 ## What a session is
 A Claude session is one Claude Code conversation that Command Center runs, in the background helper, in one folder. Juan sees it as a chat or as Claude Code's own terminal screen; both are the same conversation (R-CL-53). It belongs to exactly one of:
 - **a project task**: started by Start in Claude, More options, Add task's checkbox or the command bar;
-- **a project**, with no task: started with **New session** where the project lists its sessions (place: Q-055);
-- **nothing** (a general conversation): read-only tools plus web search, in Command Center's conversations folder (R-CL-41). Whether these hang off general tasks, stand alone, or both: Q-056.
+- **a project**, with no task: started with **New session** on the project's Claude sessions tab (*Q-055 C, assumed*);
+- **nothing** (a general conversation): read-only tools plus web search, in Command Center's conversations folder (R-CL-41). Both: a general task's conversation, and free-standing conversations under General conversations (*Q-056 A, assumed*).
 
 As Juan, I want Claude to work inside Command Center, so that starting, watching and answering Claude happens in one window and keeps going when I close it.
 
@@ -16,7 +16,7 @@ As Juan, I want Claude to work inside Command Center, so that starting, watching
 ### Ownership and counts
 1. **One session per task, for the task's whole life** (v1 R-CL-10, R-CL-12; TR-035 item 2 accepted). After a task has a session, Start in Claude is never shown again for it; Open conversation or Respond is (v1 card rule). There is no "new session for this task" and no Link or Unlink (Q-031: R-CL-13 to R-CL-15 stay LATER).
 2. **The task follows what Juan sees.** If Juan runs `/clear` or `/resume` inside the terminal view and Claude Code moves to another conversation, the task follows the conversation now in that pane. (Product rule; the tech lead confirms it can be read from the hooks' `session_id`.)
-3. Project sessions and general conversations never change a task, a board, a sidebar count, a project card or Due dates (T16.05 AC 5). Whether they appear on Home: Q-057.
+3. Project sessions and general conversations never change a task, a board, a sidebar count, a project card, Due dates or Home's stat tiles (T16.05 AC 5; tiles *assumed, pending Q-065*). They do appear in Home's Waiting for you and Claude is working on, count in Home's header line and panel count, and raise toasts and notifications (*Q-057 A, assumed*; copy C-HOME-1 to C-HOME-4). Home's header count = Waiting for you panel count = waiting tasks + waiting sessions without a task, each session once (rule 11).
 4. A general task's conversation keeps its v1 rules: read-only tools, no status change from the conversation (Q-022), and it moves with the task into a project (TQ-004).
 
 ### Status of a task with a session (TR-035 item 3)
@@ -82,7 +82,7 @@ As Juan, I want Claude to work inside Command Center, so that starting, watching
 14. Given Juan renames a task's session in the session header, then the task's title on the card, the drawer and Due dates shows the new name.
 
 ## Priority
-Must: rule 1, rules 3 to 20, rules 22 to 29. Should: rule 2 (follow `/clear` in the terminal). Rule 21 follows Q-059.
+Must: rule 1, rules 3 to 29 (rule 21 with Q-059 A, assumed). Should: rule 2 (follow `/clear` in the terminal).
 
 ## Open questions
-Q-055, Q-056, Q-057 (blocking); Q-058, Q-059, Q-060, Q-061 (non-blocking).
+Q-055 to Q-061 (assumed by the main thread on 2026-11-19, pending Juan); Q-065 (Home's Waiting tile).

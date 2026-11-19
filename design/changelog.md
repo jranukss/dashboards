@@ -55,3 +55,10 @@
 ## 2026-11-11 · CR13.02-03 (F-108)
 - Home Tab order documented: banner buttons, Add task, command trigger, waiting items (title, Show all, Respond), Show N more, agenda, working rows, cards. Visual order unchanged.
 - Files: handoff/screens/home.md, handoff/components.md, handoff/design-spec.md, design/system AttentionPanel and Banner READMEs. Not republished to claude.ai artifacts.
+
+## 2026-11-19 · TR-036 (v2: Claude in the app)
+- Design system (working copy). New: Choice, SessionBadge, Prose, CodeBlock, ActivityGroup, SessionNote, SessionRow, PermissionCard, QuestionCard, Composer, SessionHeader, SessionLog, TerminalPane, StartupNotice (58 components in all); icons lock, file, arrowDown, question; tokens term-* (21 colours, both themes, every ANSI colour 4.5:1 on term-bg) and chat-width.
+- Changed, backward compatible: Menu (checked items, desc, placement up, showLabel, triggerLabel, disabled, focus management, Home and End, closes on blur), ChatMessage (variant plain, streaming), AttentionPanel (kind, countLabel), Banner and Segmented READMEs, DS README (layers, voice, terminal colours, motion, icons).
+- Copy follows product/v2/copy.md. Files: design/system/project/{tokens.json, tokens.css, README.md, components/bundle.js, bundle.css, index.d.ts}, 14 new component folders, the Menu, ChatMessage, AttentionPanel, Banner and Segmented READMEs.
+- Canvas (working copy): 14 artboards "App · …" and 2 sheets "Session components" (light and dark); ds/cc refreshed.
+- Checked: the bundle parses; 58 of 58 previews and 55 prop scenarios server-render under Node with React 18; every artboard's tags balance and its renderVals runs; 64 new colour pairs pass in both themes. axe and a real browser were not run.

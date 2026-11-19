@@ -22,13 +22,13 @@ Written 2026-11-18 as the answer to the tech lead's TR-035 (`plan/v2/requests.md
 ## Files
 | File | What it covers | Status |
 | --- | --- | --- |
-| `sessions.md` | What a session is, ownership, status rules, closing and stopping, noise, archive and delete, defaults, states | reviewed; blocked in part by Q-055 to Q-057 |
+| `sessions.md` | What a session is, ownership, status rules, closing and stopping, noise, archive and delete, defaults, states | reviewed; Q-055 to Q-061 assumed (main thread, 2026-11-19), pending Juan |
 | `flows/start-in-claude.md` | Start in Claude, More options, Don't open, other triggers | reviewed (Q-058 assumed) |
 | `flows/answer-claude.md` | Permission, question and plan cards; Respond; toasts and notifications | reviewed (Q-057 affects step 2) |
-| `flows/project-and-general-sessions.md` | Project sessions, their list, general conversations | blocked by Q-055, Q-056, Q-057 |
+| `flows/project-and-general-sessions.md` | Project sessions, their tab, general conversations | reviewed (Q-055 C, Q-056 A, Q-057 A assumed; CR-V2-04) |
 | `flows/switch-view.md` | Chat ⇄ terminal and its confirm | reviewed |
 | `flows/background-helper.md` | Quit and reopen, Settings → Machine row, Stop, failures, updates | reviewed (Q-062, Q-063 assumed) |
-| `screens/session-view.md` | Product rules for the chat view, composer, header and terminal pane | reviewed (Q-064 assumed); layout from TR-036 |
+| `screens/session-view.md` | Product rules for the session page: chat, docked cards, composer, header, terminal pane | reviewed (Q-064, DQ-006 to DQ-009 assumed; CR-V2-02) |
 | `copy.md` | Every string, with IDs | reviewed |
 | `changes-to-v1.md` | Which v1 product files change, and how | reviewed |
 
@@ -41,15 +41,16 @@ Written 2026-11-18 as the answer to the tech lead's TR-035 (`plan/v2/requests.md
 | Answer a permission request | flow | flows/answer-claude.md | reviewed |
 | Answer a question card | flow | flows/answer-claude.md | reviewed |
 | Approve a plan | flow | flows/answer-claude.md | reviewed (not in TR-036; sent to the designer) |
-| Project session and its list | flow, screen part | flows/project-and-general-sessions.md | blocked by Q-055 |
-| General conversation | flow | flows/project-and-general-sessions.md | blocked by Q-056 |
-| Sessions without a task on Home | rule | sessions.md, flows/answer-claude.md | blocked by Q-057 |
+| Project session and its Claude sessions tab | flow, screen part | flows/project-and-general-sessions.md | reviewed (Q-055 C assumed) |
+| General conversation and General conversations page | flow, screen | flows/project-and-general-sessions.md | reviewed (Q-056 A assumed) |
+| Sessions without a task on Home (rows, tags, counts) | rule | sessions.md rule 3, flows/answer-claude.md, copy.md C-HOME-* | reviewed (Q-057 A assumed); Waiting tile assumed, pending Q-065 |
+| Sidebar helper status line | screen part | flows/background-helper.md | assumed, pending Q-066 |
 | Switch chat ⇄ terminal and its confirm | flow, dialog | flows/switch-view.md | reviewed |
-| Session view (chat, composer, header, terminal) | screen | screens/session-view.md | reviewed; result line pending Q-064 |
+| Session page (chat, docked cards, composer, header, terminal) | screen | screens/session-view.md | reviewed; Q-064 and DQ-006 to DQ-009 assumed |
 | Quit and reopen | flow | flows/background-helper.md | reviewed |
 | Settings → Machine helper row and Stop confirm | screen part, dialog | flows/background-helper.md | reviewed |
 | Helper failure states (full window, reconnecting banner) | screen states | flows/background-helper.md | reviewed |
-| Update banner | banner | flows/background-helper.md | reviewed |
+| Update banner and Restart now confirm | banner, dialog | flows/background-helper.md | reviewed (CR-V2-05) |
 | One-time "keeps working" notice | banner | flows/background-helper.md | assumed, pending Q-062 |
 | Quit and stop Claude | command | flows/background-helper.md | assumed, pending Q-063 |
 | Archive with sessions running | rule | sessions.md rule 21 | assumed, pending Q-059 |
@@ -63,3 +64,5 @@ Written 2026-11-18 as the answer to the tech lead's TR-035 (`plan/v2/requests.md
 - The helper's session count (Machine row, Stop confirm, update banner) counts sessions working or waiting on Juan, and only those.
 - Closing a view never stops Claude; only Stop, stopping the helper, archiving (pending Q-059) and deleting do.
 - Counts on boards, the sidebar, project cards and Due dates count tasks only; sessions without a task never change them.
+- Home's header line and Waiting for you panel count waiting sessions (tasks and sessions without a task, one each); the Waiting tile counts tasks only, like the project cards (Q-065, assumed).
+- Names as drawn: tab **Claude sessions**, sidebar **General conversations**, composer **Queue message** while Claude works.

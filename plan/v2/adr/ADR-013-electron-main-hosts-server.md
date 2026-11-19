@@ -10,7 +10,7 @@ Status: accepted (stack: Juan, 2026-11-18; transport: tech lead) · amended 2026
 - electron-vite builds four entries: `electron/main.ts`, `electron/preload.ts`, `host/main.ts` (the helper) and the renderer (`src/`, same entry).
 - The helper runs `createApp` on `127.0.0.1:0`. The BrowserWindow loads that origin, so the client, SSE and the guard work unchanged. Main never touches the store.
 - Chat traffic uses HTTP + SSE (new `/api/sessions/*` routes, `chat` events). Terminal I/O uses a WebSocket on the helper (`/api/terminal/:sessionId`), guarded on upgrade.
-- The preload exposes only `version` and `pickFolder()` (the native dialog lives in main).
+- The preload exposes only `version` and `pickFolder()` (the native dialog lives in main). Amended 2026-11-19 (TR-036 answer): also `helper.restart()`, `helper.quitAndStop()`, and on the local startup page `startup.info/retry/copyLogPath`, each checked against its sender frame (architecture §2.3). Electron serves a second renderer entry, `electron/startup/`, for the whole-window helper pages.
 - Dev: the helper proxies non-API GETs to the electron-vite renderer server; the guard is never loosened. `npm run dev` (browser harness) stays for tests.
 - One app instance per user (`requestSingleInstanceLock`), one helper per user (ADR-020). Electron defaults: sandbox, contextIsolation, no nodeIntegration, navigation locked, CSP.
 
