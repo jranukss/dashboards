@@ -28,11 +28,11 @@ At risk:
 - Design-system requests waiting on the ux-designer (not sent): TR-014 to TR-026, TR-032, TR-033. When answered, one E03 design-system sync ticket drops the `ds.types.test.ts` Omits.
 
 ## In progress (senior-engineer)
-- [T13.03](epics/E13-quality-release/T13.03-terminal-window-focus.md) Terminal window focus (SHOULD) · ticket/T13.03
+- None.
 - [T13.09](epics/E13-quality-release/T13.09-test-stability.md) Test stability · ticket/T13.09
 
 ## In code review (code-reviewer)
-- None.
+- [T13.03](epics/E13-quality-release/T13.03-terminal-window-focus.md) Terminal window focus (SHOULD) · ticket/T13.03 (8550139)
 
 ## In QA (qa-engineer)
 - None.
@@ -239,7 +239,7 @@ Questions and requests:
 | --- | --- | --- | --- | --- | --- |
 | [T13.01](epics/E13-quality-release/T13.01-performance-500.md) | Performance with 500 tasks and 50 projects | done | 0 | T06.06, T06.07, T09.02, T01.10 | 2026-11-09 |
 | [T13.02](epics/E13-quality-release/T13.02-accessibility-sweep.md) | Accessibility sweep of every page | done | 2 | T09.05, T10.05, T11.02, T12.05, T05.08, T07.09, T05.10, T13.07 | 2026-11-11 |
-| [T13.03](epics/E13-quality-release/T13.03-terminal-window-focus.md) | Bring a running terminal session to the front (SHOULD) | in-progress | 0 | T07.06 | 2026-11-18 |
+| [T13.03](epics/E13-quality-release/T13.03-terminal-window-focus.md) | Bring a running terminal session to the front (SHOULD) | in-code-review | 0 | T07.06 | 2026-11-18 |
 | [T13.04](epics/E13-quality-release/T13.04-end-to-end-real-claude.md) | End-to-end check with the real Claude desktop app | todo | 0 | T07.10, T12.05, T09.02 | 2026-11-09 |
 | [T13.05](epics/E13-quality-release/T13.05-release-and-cleanup.md) | Release: daily use, README and POC cleanup | todo | 0 | T13.01, T13.02, T13.04, T06.12, T13.08, T13.09 | 2026-11-18 |
 | [T13.06](epics/E13-quality-release/T13.06-disabled-reason-button.md) | A disabled button's reason reaches keyboard and screen-reader users (Button, IconButton, Archive project) | done | 0 | T05.08 | 2026-11-08 |
