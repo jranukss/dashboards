@@ -24,7 +24,7 @@ const COLORS = ['cobalt', 'violet', 'green', 'amber', 'rose', 'teal']
 /** The shape of shared/model.ts, checked by hand: the types only exist at compile time. */
 function expectValidStore(store: Store) {
   const ids = (list: { id: string }[]) => list.map((x) => x.id)
-  for (const list of [store.projects, store.tasks]) expect(new Set(ids(list)).size, 'unique ids').toBe(list.length)
+  for (const list of [store.projects, store.tasks, store.sessions]) expect(new Set(ids(list)).size, 'unique ids').toBe(list.length)
   for (const p of store.projects) {
     expect(COLORS, p.id).toContain(p.color)
     expect([typeof p.name, typeof p.folder, typeof p.createdAt, typeof p.rev], p.id).toEqual(['string', 'string', 'number', 'number'])
@@ -39,7 +39,8 @@ function expectValidStore(store: Store) {
     expect(t.doneAt !== undefined, `${t.id} doneAt only when done`).toBe(t.status === 'done')
     for (const h of t.history) expect([typeof h.at, STATUSES.includes(h.status), typeof h.text], t.id).toEqual(['number', true, 'string'])
     if (t.session) {
-      expect(['desktop', 'background'], t.id).toContain(t.session.kind)
+      expect(['desktop', 'background', 'app'], t.id).toContain(t.session.kind)
+      if (t.session.kind === 'app') expect(ids(store.sessions), t.id).toContain(t.session.appSessionId)
       expect([typeof t.session.folder, typeof t.session.prompt, typeof t.session.startedAt], t.id).toEqual(['string', 'string', 'number'])
     }
   }
@@ -54,9 +55,9 @@ function expectValidStore(store: Store) {
 }
 
 describe('named fixture stores (T02.08)', () => {
-  it('has exactly the stores default, empty and big, each a schema-4 file', () => {
+  it('has exactly the stores default, empty and big, each a schema-5 file', () => {
     expect(readdirSync(STORES_DIR).filter((f) => f.endsWith('.json')).sort()).toEqual(STORE_NAMES.map((n) => `${n}.json`).sort())
-    for (const name of STORE_NAMES) expect(readFixtureStore(name), name).toMatchObject({ schemaVersion: 4 })
+    for (const name of STORE_NAMES) expect(readFixtureStore(name), name).toMatchObject({ schemaVersion: 5 })
   })
 
   it.each(STORE_NAMES)('%s loads through migrate with no change and validates against the model (AC 1)', (name) => {
@@ -105,12 +106,14 @@ describe('named fixture stores (T02.08)', () => {
     expect(task('t-long-title').title).toHaveLength(180)
     expect(task('t-waiting').session).toMatchObject({ kind: 'desktop', cliSessionId: 'fx-asked' })
     expect(task('t-waiting').session!.question).toHaveLength(2000)
-    expect(task('t-working')).toMatchObject({ status: 'progress', session: { kind: 'background', cliSessionId: 'fx-working' } })
-    expect(task('t-needs-input')).toMatchObject({ status: 'waiting', session: { kind: 'background', cliSessionId: 'fx-needs-input' } })
+    expect(task('t-working')).toMatchObject({ status: 'progress', session: { kind: 'app', appSessionId: 's-t-working' } })
+    expect(store.sessions.find((s) => s.id === 's-t-working')).toMatchObject({ claudeSessionId: 'fx-working', owner: { kind: 'task', taskId: 't-working' }, state: 'idle' })
+    expect(task('t-needs-input')).toMatchObject({ status: 'waiting', session: { kind: 'app', appSessionId: 's-t-needs-input' } })
     expect(task('t-review-1')).toMatchObject({ status: 'review', session: { kind: 'desktop', cliSessionId: 'fx-finished' } })
     expect(task('t-review-2').session).toBeUndefined()
     expect(task('t-review-3').session).toBeUndefined()
-    expect(task('t-old-stopped')).toMatchObject({ projectId: 'p-oldsite', status: 'waiting', session: { kind: 'background', stopped: { by: 'archive' } } })
+    expect(task('t-old-stopped')).toMatchObject({ projectId: 'p-oldsite', status: 'waiting', session: { kind: 'app', stopped: { by: 'archive' } } })
+    expect(store.sessions.map((s) => [s.id, s.owner.kind])).toEqual(expect.arrayContaining([['s-play-1', 'project'], ['s-general-1', 'general']]))
     expect(task('t-kevin')).toMatchObject({ title: 'Give Kevin feedback about undocumented Jira tickets', status: 'pending' })
     expect(task('t-kevin').projectId).toBeUndefined()
     expect(task('t-steven')).toMatchObject({ status: 'progress', chat: { sessionId: 'fx-chat' } })

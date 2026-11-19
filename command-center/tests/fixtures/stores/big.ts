@@ -8,7 +8,7 @@
 import { writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
-import type { Priority, Project, ProjectColor, Status, Store, Task } from '../../../shared/model.ts'
+import type { ClaudeSession, Priority, Project, ProjectColor, Status, Store, Task } from '../../../shared/model.ts'
 
 const PROJECTS = 50
 const TASKS = 500
@@ -29,6 +29,7 @@ export function bigStore(): Store {
     return { id: `p-big-${n}`, name: `Big Project ${n}`, color: COLORS[i % COLORS.length], folder: `{{SANDBOX}}/big/Fixture Big Project ${n}`, createdAt: placeholder('{{NOW-40d}}'), rev: 1 }
   })
   let sessions = 0
+  const records: ClaudeSession[] = []
   const tasks: Task[] = Array.from({ length: TASKS }, (_, i) => {
     const project = projects[i % PROJECTS]
     const status = STATUSES[(i * 7 + Math.floor(i / PROJECTS)) % STATUSES.length]
@@ -53,16 +54,25 @@ export function bigStore(): Store {
     if (status === 'done') task.doneAt = moved
     if (sessions < SESSIONS && (status === 'progress' || status === 'waiting' || status === 'review')) {
       sessions++
-      task.session = { kind: sessions % 3 === 0 ? 'desktop' : 'background', folder: project.folder, prompt: task.title, startedAt: moved, cliSessionId: `fx-big-${String(sessions).padStart(2, '0')}`, lastActivityAt: moved }
+      const cliSessionId = `fx-big-${String(sessions).padStart(2, '0')}`
+      if (sessions % 3 === 0) {
+        task.session = { kind: 'desktop', folder: project.folder, prompt: task.title, startedAt: moved, cliSessionId, lastActivityAt: moved }
+      } else {
+        // As the schema-5 migration leaves a linked background run: a record the task points at.
+        const id = `s-${task.id}`
+        records.push({ id, claudeSessionId: cliSessionId, owner: { kind: 'task', taskId: task.id }, cwd: project.folder, title: task.title, view: 'chat', permissionMode: 'acceptEdits', state: status === 'waiting' ? 'waiting' : 'idle', createdAt: moved, updatedAt: moved, lastActivityAt: moved, rev: 1 })
+        task.session = { kind: 'app', appSessionId: id, folder: project.folder, prompt: task.title, startedAt: moved }
+      }
       if (status === 'waiting') Object.assign(task.session, { question: `Which approach for ${task.title.toLowerCase()}?`, askedAt: moved })
       if (status === 'review') task.session.finalText = 'Done. The change is ready to look at.'
     }
     return task
   })
   return {
-    schemaVersion: 4,
+    schemaVersion: 5,
     projects,
     tasks,
+    sessions: records,
     notebooks: [{ id: 'weekly-sync', name: 'Weekly sync notes', dueWeekday: 2, clients: [], instructions: '', entries: [] }],
     deletedFolders: [],
     pendingDeletes: [],

@@ -1,5 +1,5 @@
 {
- "schemaVersion": 4,
+ "schemaVersion": 5,
  "projects": [
   {
    "id": "p-playground",
@@ -138,14 +138,11 @@
    "rev": 1,
    "projectId": "p-playground",
    "session": {
-    "startedAt": "{{NOW-2h}}",
-    "kind": "background",
+    "kind": "app",
+    "appSessionId": "s-t-working",
     "folder": "{{SANDBOX}}/Fixture Playground Project",
     "prompt": "Wire calendar refresh",
-    "cliSessionId": "fx-working",
-    "permissionMode": "acceptEdits",
-    "model": "sonnet",
-    "lastActivityAt": "{{NOW-1m}}"
+    "startedAt": "{{NOW-2h}}"
    }
   },
   {
@@ -207,14 +204,11 @@
    "rev": 1,
    "projectId": "p-playground",
    "session": {
-    "startedAt": "{{NOW-2h}}",
-    "kind": "background",
+    "kind": "app",
+    "appSessionId": "s-t-needs-input",
     "folder": "{{SANDBOX}}/Fixture Playground Project",
     "prompt": "Choose a retry policy",
-    "cliSessionId": "fx-needs-input",
-    "permissionMode": "acceptEdits",
-    "model": "sonnet",
-    "lastActivityAt": "{{NOW-20m}}",
+    "startedAt": "{{NOW-2h}}",
     "question": "Should failed requests retry three times with exponential backoff, or fail fast?",
     "askedAt": "{{NOW-20m}}"
    }
@@ -419,16 +413,15 @@
    "rev": 1,
    "projectId": "p-oldsite",
    "session": {
-    "startedAt": "{{NOW-2h}}",
-    "kind": "background",
+    "kind": "app",
+    "appSessionId": "s-t-old-stopped",
     "folder": "{{SANDBOX}}/Fixture Old Site",
     "prompt": "Migrate the old gallery",
-    "cliSessionId": "fx-old-stopped",
+    "startedAt": "{{NOW-2h}}",
     "stopped": {
      "by": "archive",
      "at": 1791633600000
-    },
-    "lastActivityAt": "{{NOW-16d}}"
+    }
    }
   },
   {
@@ -530,6 +523,97 @@
    ],
    "rev": 1,
    "doneAt": "{{NOW-2d}}"
+  }
+ ],
+ "sessions": [
+  {
+   "id": "s-t-working",
+   "claudeSessionId": "fx-working",
+   "owner": {
+    "kind": "task",
+    "taskId": "t-working"
+   },
+   "cwd": "{{SANDBOX}}/Fixture Playground Project",
+   "title": "Wire calendar refresh",
+   "view": "chat",
+   "permissionMode": "acceptEdits",
+   "state": "idle",
+   "model": "sonnet",
+   "createdAt": "{{NOW-2h}}",
+   "updatedAt": "{{NOW-1m}}",
+   "lastActivityAt": "{{NOW-1m}}",
+   "rev": 1
+  },
+  {
+   "id": "s-t-needs-input",
+   "claudeSessionId": "fx-needs-input",
+   "owner": {
+    "kind": "task",
+    "taskId": "t-needs-input"
+   },
+   "cwd": "{{SANDBOX}}/Fixture Playground Project",
+   "title": "Choose a retry policy",
+   "view": "chat",
+   "permissionMode": "acceptEdits",
+   "state": "waiting",
+   "model": "sonnet",
+   "question": "Should failed requests retry three times with exponential backoff, or fail fast?",
+   "createdAt": "{{NOW-2h}}",
+   "updatedAt": "{{NOW-20m}}",
+   "lastActivityAt": "{{NOW-20m}}",
+   "rev": 1
+  },
+  {
+   "id": "s-t-old-stopped",
+   "claudeSessionId": "fx-old-stopped",
+   "owner": {
+    "kind": "task",
+    "taskId": "t-old-stopped"
+   },
+   "cwd": "{{SANDBOX}}/Fixture Old Site",
+   "title": "Migrate the old gallery",
+   "view": "chat",
+   "permissionMode": "acceptEdits",
+   "state": "waiting",
+   "createdAt": "{{NOW-2h}}",
+   "updatedAt": "{{NOW-16d}}",
+   "lastActivityAt": "{{NOW-16d}}",
+   "rev": 1
+  },
+  {
+   "id": "s-play-1",
+   "claudeSessionId": "7b1d2f64-3c0a-4e8b-9a51-2d6f0c4e8a11",
+   "owner": {
+    "kind": "project",
+    "projectId": "p-playground"
+   },
+   "cwd": "{{SANDBOX}}/Fixture Playground Project",
+   "title": "Explore the calendar module",
+   "view": "chat",
+   "permissionMode": "acceptEdits",
+   "model": "sonnet",
+   "state": "idle",
+   "createdAt": "{{NOW-3h}}",
+   "updatedAt": "{{NOW-2h}}",
+   "lastActivityAt": "{{NOW-2h}}",
+   "rev": 1
+  },
+  {
+   "id": "s-general-1",
+   "claudeSessionId": "c4a9e0d2-61f7-4b3c-8d25-9e1a7b5f3c60",
+   "owner": {
+    "kind": "general"
+   },
+   "cwd": "{{SANDBOX}}/conversations",
+   "title": "Plan the week",
+   "view": "chat",
+   "permissionMode": "default",
+   "readOnly": true,
+   "state": "idle",
+   "createdAt": "{{NOW-1d}}",
+   "updatedAt": "{{NOW-1d}}",
+   "lastActivityAt": "{{NOW-1d}}",
+   "rev": 1
   }
  ],
  "notebooks": [

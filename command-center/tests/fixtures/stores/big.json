@@ -1,5 +1,5 @@
 {
- "schemaVersion": 4,
+ "schemaVersion": 5,
  "projects": [
   {
    "id": "p-big-01",
@@ -466,12 +466,11 @@
    ],
    "rev": 1,
    "session": {
-    "kind": "background",
+    "kind": "app",
+    "appSessionId": "s-t-big-003",
     "folder": "{{SANDBOX}}/big/Fixture Big Project 03",
     "prompt": "Fix the audit log (3)",
-    "startedAt": "{{NOW-3h}}",
-    "cliSessionId": "fx-big-01",
-    "lastActivityAt": "{{NOW-3h}}"
+    "startedAt": "{{NOW-3h}}"
    }
   },
   {
@@ -498,12 +497,11 @@
    ],
    "rev": 1,
    "session": {
-    "kind": "background",
+    "kind": "app",
+    "appSessionId": "s-t-big-004",
     "folder": "{{SANDBOX}}/big/Fixture Big Project 04",
     "prompt": "Update the release notes (4)",
     "startedAt": "{{NOW-4h}}",
-    "cliSessionId": "fx-big-02",
-    "lastActivityAt": "{{NOW-4h}}",
     "question": "Which approach for update the release notes (4)?",
     "askedAt": "{{NOW-4h}}"
    }
@@ -630,12 +628,11 @@
    "rev": 1,
    "due": "{{TODAY+1}}",
    "session": {
-    "kind": "background",
+    "kind": "app",
+    "appSessionId": "s-t-big-009",
     "folder": "{{SANDBOX}}/big/Fixture Big Project 09",
     "prompt": "Test the search filters (9)",
-    "startedAt": "{{NOW-9h}}",
-    "cliSessionId": "fx-big-04",
-    "lastActivityAt": "{{NOW-9h}}"
+    "startedAt": "{{NOW-9h}}"
    }
   },
   {
@@ -662,12 +659,11 @@
    ],
    "rev": 1,
    "session": {
-    "kind": "background",
+    "kind": "app",
+    "appSessionId": "s-t-big-010",
     "folder": "{{SANDBOX}}/big/Fixture Big Project 10",
     "prompt": "Document the billing page (10)",
     "startedAt": "{{NOW-10h}}",
-    "cliSessionId": "fx-big-05",
-    "lastActivityAt": "{{NOW-10h}}",
     "question": "Which approach for document the billing page (10)?",
     "askedAt": "{{NOW-10h}}"
    }
@@ -793,12 +789,11 @@
    ],
    "rev": 1,
    "session": {
-    "kind": "background",
+    "kind": "app",
+    "appSessionId": "s-t-big-015",
     "folder": "{{SANDBOX}}/big/Fixture Big Project 15",
     "prompt": "Plan the export job (15)",
-    "startedAt": "{{NOW-15h}}",
-    "cliSessionId": "fx-big-07",
-    "lastActivityAt": "{{NOW-15h}}"
+    "startedAt": "{{NOW-15h}}"
    }
   },
   {
@@ -825,12 +820,11 @@
    ],
    "rev": 1,
    "session": {
-    "kind": "background",
+    "kind": "app",
+    "appSessionId": "s-t-big-016",
     "folder": "{{SANDBOX}}/big/Fixture Big Project 16",
     "prompt": "Check the onboarding emails (16)",
     "startedAt": "{{NOW-16h}}",
-    "cliSessionId": "fx-big-08",
-    "lastActivityAt": "{{NOW-16h}}",
     "question": "Which approach for check the onboarding emails (16)?",
     "askedAt": "{{NOW-16h}}"
    }
@@ -957,12 +951,11 @@
    "rev": 1,
    "due": "{{TODAY+13}}",
    "session": {
-    "kind": "background",
+    "kind": "app",
+    "appSessionId": "s-t-big-021",
     "folder": "{{SANDBOX}}/big/Fixture Big Project 21",
     "prompt": "Draft the signup flow (21)",
-    "startedAt": "{{NOW-21h}}",
-    "cliSessionId": "fx-big-10",
-    "lastActivityAt": "{{NOW-21h}}"
+    "startedAt": "{{NOW-21h}}"
    }
   },
   {
@@ -989,12 +982,11 @@
    ],
    "rev": 1,
    "session": {
-    "kind": "background",
+    "kind": "app",
+    "appSessionId": "s-t-big-022",
     "folder": "{{SANDBOX}}/big/Fixture Big Project 22",
     "prompt": "Review the weekly report (22)",
     "startedAt": "{{NOW-22h}}",
-    "cliSessionId": "fx-big-11",
-    "lastActivityAt": "{{NOW-22h}}",
     "question": "Which approach for review the weekly report (22)?",
     "askedAt": "{{NOW-22h}}"
    }
@@ -1120,12 +1112,11 @@
    ],
    "rev": 1,
    "session": {
-    "kind": "background",
+    "kind": "app",
+    "appSessionId": "s-t-big-027",
     "folder": "{{SANDBOX}}/big/Fixture Big Project 27",
     "prompt": "Write the help centre (27)",
-    "startedAt": "{{NOW-27h}}",
-    "cliSessionId": "fx-big-13",
-    "lastActivityAt": "{{NOW-27h}}"
+    "startedAt": "{{NOW-27h}}"
    }
   },
   {
@@ -1152,12 +1143,11 @@
    ],
    "rev": 1,
    "session": {
-    "kind": "background",
+    "kind": "app",
+    "appSessionId": "s-t-big-028",
     "folder": "{{SANDBOX}}/big/Fixture Big Project 28",
     "prompt": "Tidy the pricing page (28)",
     "startedAt": "{{NOW-28h}}",
-    "cliSessionId": "fx-big-14",
-    "lastActivityAt": "{{NOW-28h}}",
     "question": "Which approach for tidy the pricing page (28)?",
     "askedAt": "{{NOW-28h}}"
    }
@@ -1284,12 +1274,11 @@
    "rev": 1,
    "due": "{{TODAY+4}}",
    "session": {
-    "kind": "background",
+    "kind": "app",
+    "appSessionId": "s-t-big-033",
     "folder": "{{SANDBOX}}/big/Fixture Big Project 33",
     "prompt": "Fix the audit log (33)",
-    "startedAt": "{{NOW-33h}}",
-    "cliSessionId": "fx-big-16",
-    "lastActivityAt": "{{NOW-33h}}"
+    "startedAt": "{{NOW-33h}}"
    }
   },
   {
@@ -1316,12 +1305,11 @@
    ],
    "rev": 1,
    "session": {
-    "kind": "background",
+    "kind": "app",
+    "appSessionId": "s-t-big-034",
     "folder": "{{SANDBOX}}/big/Fixture Big Project 34",
     "prompt": "Update the release notes (34)",
     "startedAt": "{{NOW-34h}}",
-    "cliSessionId": "fx-big-17",
-    "lastActivityAt": "{{NOW-34h}}",
     "question": "Which approach for update the release notes (34)?",
     "askedAt": "{{NOW-34h}}"
    }
@@ -1447,12 +1435,11 @@
    ],
    "rev": 1,
    "session": {
-    "kind": "background",
+    "kind": "app",
+    "appSessionId": "s-t-big-039",
     "folder": "{{SANDBOX}}/big/Fixture Big Project 39",
     "prompt": "Test the search filters (39)",
-    "startedAt": "{{NOW-39h}}",
-    "cliSessionId": "fx-big-19",
-    "lastActivityAt": "{{NOW-39h}}"
+    "startedAt": "{{NOW-39h}}"
    }
   },
   {
@@ -1479,12 +1466,11 @@
    ],
    "rev": 1,
    "session": {
-    "kind": "background",
+    "kind": "app",
+    "appSessionId": "s-t-big-040",
     "folder": "{{SANDBOX}}/big/Fixture Big Project 40",
     "prompt": "Document the billing page (40)",
     "startedAt": "{{NOW-40h}}",
-    "cliSessionId": "fx-big-20",
-    "lastActivityAt": "{{NOW-40h}}",
     "question": "Which approach for document the billing page (40)?",
     "askedAt": "{{NOW-40h}}"
    }
@@ -1611,12 +1597,11 @@
    "rev": 1,
    "due": "{{TODAY-5}}",
    "session": {
-    "kind": "background",
+    "kind": "app",
+    "appSessionId": "s-t-big-045",
     "folder": "{{SANDBOX}}/big/Fixture Big Project 45",
     "prompt": "Plan the export job (45)",
-    "startedAt": "{{NOW-45h}}",
-    "cliSessionId": "fx-big-22",
-    "lastActivityAt": "{{NOW-45h}}"
+    "startedAt": "{{NOW-45h}}"
    }
   },
   {
@@ -1643,12 +1628,11 @@
    ],
    "rev": 1,
    "session": {
-    "kind": "background",
+    "kind": "app",
+    "appSessionId": "s-t-big-046",
     "folder": "{{SANDBOX}}/big/Fixture Big Project 46",
     "prompt": "Check the onboarding emails (46)",
     "startedAt": "{{NOW-46h}}",
-    "cliSessionId": "fx-big-23",
-    "lastActivityAt": "{{NOW-46h}}",
     "question": "Which approach for check the onboarding emails (46)?",
     "askedAt": "{{NOW-46h}}"
    }
@@ -1774,12 +1758,11 @@
    ],
    "rev": 1,
    "session": {
-    "kind": "background",
+    "kind": "app",
+    "appSessionId": "s-t-big-051",
     "folder": "{{SANDBOX}}/big/Fixture Big Project 01",
     "prompt": "Draft the signup flow (51)",
     "startedAt": "{{NOW-3h}}",
-    "cliSessionId": "fx-big-25",
-    "lastActivityAt": "{{NOW-3h}}",
     "question": "Which approach for draft the signup flow (51)?",
     "askedAt": "{{NOW-3h}}"
    }
@@ -1808,12 +1791,11 @@
    ],
    "rev": 1,
    "session": {
-    "kind": "background",
+    "kind": "app",
+    "appSessionId": "s-t-big-052",
     "folder": "{{SANDBOX}}/big/Fixture Big Project 02",
     "prompt": "Review the weekly report (52)",
     "startedAt": "{{NOW-4h}}",
-    "cliSessionId": "fx-big-26",
-    "lastActivityAt": "{{NOW-4h}}",
     "finalText": "Done. The change is ready to look at."
    }
   },
@@ -1937,12 +1919,11 @@
    "rev": 1,
    "due": "{{TODAY+7}}",
    "session": {
-    "kind": "background",
+    "kind": "app",
+    "appSessionId": "s-t-big-057",
     "folder": "{{SANDBOX}}/big/Fixture Big Project 07",
     "prompt": "Write the help centre (57)",
     "startedAt": "{{NOW-9h}}",
-    "cliSessionId": "fx-big-28",
-    "lastActivityAt": "{{NOW-9h}}",
     "question": "Which approach for write the help centre (57)?",
     "askedAt": "{{NOW-9h}}"
    }
@@ -1971,12 +1952,11 @@
    ],
    "rev": 1,
    "session": {
-    "kind": "background",
+    "kind": "app",
+    "appSessionId": "s-t-big-058",
     "folder": "{{SANDBOX}}/big/Fixture Big Project 08",
     "prompt": "Tidy the pricing page (58)",
     "startedAt": "{{NOW-10h}}",
-    "cliSessionId": "fx-big-29",
-    "lastActivityAt": "{{NOW-10h}}",
     "finalText": "Done. The change is ready to look at."
    }
   },
@@ -12006,6 +11986,348 @@
      "text": "Moved to In review"
     }
    ],
+   "rev": 1
+  }
+ ],
+ "sessions": [
+  {
+   "id": "s-t-big-003",
+   "claudeSessionId": "fx-big-01",
+   "owner": {
+    "kind": "task",
+    "taskId": "t-big-003"
+   },
+   "cwd": "{{SANDBOX}}/big/Fixture Big Project 03",
+   "title": "Fix the audit log (3)",
+   "view": "chat",
+   "permissionMode": "acceptEdits",
+   "state": "idle",
+   "createdAt": "{{NOW-3h}}",
+   "updatedAt": "{{NOW-3h}}",
+   "lastActivityAt": "{{NOW-3h}}",
+   "rev": 1
+  },
+  {
+   "id": "s-t-big-004",
+   "claudeSessionId": "fx-big-02",
+   "owner": {
+    "kind": "task",
+    "taskId": "t-big-004"
+   },
+   "cwd": "{{SANDBOX}}/big/Fixture Big Project 04",
+   "title": "Update the release notes (4)",
+   "view": "chat",
+   "permissionMode": "acceptEdits",
+   "state": "waiting",
+   "createdAt": "{{NOW-4h}}",
+   "updatedAt": "{{NOW-4h}}",
+   "lastActivityAt": "{{NOW-4h}}",
+   "rev": 1
+  },
+  {
+   "id": "s-t-big-009",
+   "claudeSessionId": "fx-big-04",
+   "owner": {
+    "kind": "task",
+    "taskId": "t-big-009"
+   },
+   "cwd": "{{SANDBOX}}/big/Fixture Big Project 09",
+   "title": "Test the search filters (9)",
+   "view": "chat",
+   "permissionMode": "acceptEdits",
+   "state": "idle",
+   "createdAt": "{{NOW-9h}}",
+   "updatedAt": "{{NOW-9h}}",
+   "lastActivityAt": "{{NOW-9h}}",
+   "rev": 1
+  },
+  {
+   "id": "s-t-big-010",
+   "claudeSessionId": "fx-big-05",
+   "owner": {
+    "kind": "task",
+    "taskId": "t-big-010"
+   },
+   "cwd": "{{SANDBOX}}/big/Fixture Big Project 10",
+   "title": "Document the billing page (10)",
+   "view": "chat",
+   "permissionMode": "acceptEdits",
+   "state": "waiting",
+   "createdAt": "{{NOW-10h}}",
+   "updatedAt": "{{NOW-10h}}",
+   "lastActivityAt": "{{NOW-10h}}",
+   "rev": 1
+  },
+  {
+   "id": "s-t-big-015",
+   "claudeSessionId": "fx-big-07",
+   "owner": {
+    "kind": "task",
+    "taskId": "t-big-015"
+   },
+   "cwd": "{{SANDBOX}}/big/Fixture Big Project 15",
+   "title": "Plan the export job (15)",
+   "view": "chat",
+   "permissionMode": "acceptEdits",
+   "state": "idle",
+   "createdAt": "{{NOW-15h}}",
+   "updatedAt": "{{NOW-15h}}",
+   "lastActivityAt": "{{NOW-15h}}",
+   "rev": 1
+  },
+  {
+   "id": "s-t-big-016",
+   "claudeSessionId": "fx-big-08",
+   "owner": {
+    "kind": "task",
+    "taskId": "t-big-016"
+   },
+   "cwd": "{{SANDBOX}}/big/Fixture Big Project 16",
+   "title": "Check the onboarding emails (16)",
+   "view": "chat",
+   "permissionMode": "acceptEdits",
+   "state": "waiting",
+   "createdAt": "{{NOW-16h}}",
+   "updatedAt": "{{NOW-16h}}",
+   "lastActivityAt": "{{NOW-16h}}",
+   "rev": 1
+  },
+  {
+   "id": "s-t-big-021",
+   "claudeSessionId": "fx-big-10",
+   "owner": {
+    "kind": "task",
+    "taskId": "t-big-021"
+   },
+   "cwd": "{{SANDBOX}}/big/Fixture Big Project 21",
+   "title": "Draft the signup flow (21)",
+   "view": "chat",
+   "permissionMode": "acceptEdits",
+   "state": "idle",
+   "createdAt": "{{NOW-21h}}",
+   "updatedAt": "{{NOW-21h}}",
+   "lastActivityAt": "{{NOW-21h}}",
+   "rev": 1
+  },
+  {
+   "id": "s-t-big-022",
+   "claudeSessionId": "fx-big-11",
+   "owner": {
+    "kind": "task",
+    "taskId": "t-big-022"
+   },
+   "cwd": "{{SANDBOX}}/big/Fixture Big Project 22",
+   "title": "Review the weekly report (22)",
+   "view": "chat",
+   "permissionMode": "acceptEdits",
+   "state": "waiting",
+   "createdAt": "{{NOW-22h}}",
+   "updatedAt": "{{NOW-22h}}",
+   "lastActivityAt": "{{NOW-22h}}",
+   "rev": 1
+  },
+  {
+   "id": "s-t-big-027",
+   "claudeSessionId": "fx-big-13",
+   "owner": {
+    "kind": "task",
+    "taskId": "t-big-027"
+   },
+   "cwd": "{{SANDBOX}}/big/Fixture Big Project 27",
+   "title": "Write the help centre (27)",
+   "view": "chat",
+   "permissionMode": "acceptEdits",
+   "state": "idle",
+   "createdAt": "{{NOW-27h}}",
+   "updatedAt": "{{NOW-27h}}",
+   "lastActivityAt": "{{NOW-27h}}",
+   "rev": 1
+  },
+  {
+   "id": "s-t-big-028",
+   "claudeSessionId": "fx-big-14",
+   "owner": {
+    "kind": "task",
+    "taskId": "t-big-028"
+   },
+   "cwd": "{{SANDBOX}}/big/Fixture Big Project 28",
+   "title": "Tidy the pricing page (28)",
+   "view": "chat",
+   "permissionMode": "acceptEdits",
+   "state": "waiting",
+   "createdAt": "{{NOW-28h}}",
+   "updatedAt": "{{NOW-28h}}",
+   "lastActivityAt": "{{NOW-28h}}",
+   "rev": 1
+  },
+  {
+   "id": "s-t-big-033",
+   "claudeSessionId": "fx-big-16",
+   "owner": {
+    "kind": "task",
+    "taskId": "t-big-033"
+   },
+   "cwd": "{{SANDBOX}}/big/Fixture Big Project 33",
+   "title": "Fix the audit log (33)",
+   "view": "chat",
+   "permissionMode": "acceptEdits",
+   "state": "idle",
+   "createdAt": "{{NOW-33h}}",
+   "updatedAt": "{{NOW-33h}}",
+   "lastActivityAt": "{{NOW-33h}}",
+   "rev": 1
+  },
+  {
+   "id": "s-t-big-034",
+   "claudeSessionId": "fx-big-17",
+   "owner": {
+    "kind": "task",
+    "taskId": "t-big-034"
+   },
+   "cwd": "{{SANDBOX}}/big/Fixture Big Project 34",
+   "title": "Update the release notes (34)",
+   "view": "chat",
+   "permissionMode": "acceptEdits",
+   "state": "waiting",
+   "createdAt": "{{NOW-34h}}",
+   "updatedAt": "{{NOW-34h}}",
+   "lastActivityAt": "{{NOW-34h}}",
+   "rev": 1
+  },
+  {
+   "id": "s-t-big-039",
+   "claudeSessionId": "fx-big-19",
+   "owner": {
+    "kind": "task",
+    "taskId": "t-big-039"
+   },
+   "cwd": "{{SANDBOX}}/big/Fixture Big Project 39",
+   "title": "Test the search filters (39)",
+   "view": "chat",
+   "permissionMode": "acceptEdits",
+   "state": "idle",
+   "createdAt": "{{NOW-39h}}",
+   "updatedAt": "{{NOW-39h}}",
+   "lastActivityAt": "{{NOW-39h}}",
+   "rev": 1
+  },
+  {
+   "id": "s-t-big-040",
+   "claudeSessionId": "fx-big-20",
+   "owner": {
+    "kind": "task",
+    "taskId": "t-big-040"
+   },
+   "cwd": "{{SANDBOX}}/big/Fixture Big Project 40",
+   "title": "Document the billing page (40)",
+   "view": "chat",
+   "permissionMode": "acceptEdits",
+   "state": "waiting",
+   "createdAt": "{{NOW-40h}}",
+   "updatedAt": "{{NOW-40h}}",
+   "lastActivityAt": "{{NOW-40h}}",
+   "rev": 1
+  },
+  {
+   "id": "s-t-big-045",
+   "claudeSessionId": "fx-big-22",
+   "owner": {
+    "kind": "task",
+    "taskId": "t-big-045"
+   },
+   "cwd": "{{SANDBOX}}/big/Fixture Big Project 45",
+   "title": "Plan the export job (45)",
+   "view": "chat",
+   "permissionMode": "acceptEdits",
+   "state": "idle",
+   "createdAt": "{{NOW-45h}}",
+   "updatedAt": "{{NOW-45h}}",
+   "lastActivityAt": "{{NOW-45h}}",
+   "rev": 1
+  },
+  {
+   "id": "s-t-big-046",
+   "claudeSessionId": "fx-big-23",
+   "owner": {
+    "kind": "task",
+    "taskId": "t-big-046"
+   },
+   "cwd": "{{SANDBOX}}/big/Fixture Big Project 46",
+   "title": "Check the onboarding emails (46)",
+   "view": "chat",
+   "permissionMode": "acceptEdits",
+   "state": "waiting",
+   "createdAt": "{{NOW-46h}}",
+   "updatedAt": "{{NOW-46h}}",
+   "lastActivityAt": "{{NOW-46h}}",
+   "rev": 1
+  },
+  {
+   "id": "s-t-big-051",
+   "claudeSessionId": "fx-big-25",
+   "owner": {
+    "kind": "task",
+    "taskId": "t-big-051"
+   },
+   "cwd": "{{SANDBOX}}/big/Fixture Big Project 01",
+   "title": "Draft the signup flow (51)",
+   "view": "chat",
+   "permissionMode": "acceptEdits",
+   "state": "waiting",
+   "createdAt": "{{NOW-3h}}",
+   "updatedAt": "{{NOW-3h}}",
+   "lastActivityAt": "{{NOW-3h}}",
+   "rev": 1
+  },
+  {
+   "id": "s-t-big-052",
+   "claudeSessionId": "fx-big-26",
+   "owner": {
+    "kind": "task",
+    "taskId": "t-big-052"
+   },
+   "cwd": "{{SANDBOX}}/big/Fixture Big Project 02",
+   "title": "Review the weekly report (52)",
+   "view": "chat",
+   "permissionMode": "acceptEdits",
+   "state": "idle",
+   "createdAt": "{{NOW-4h}}",
+   "updatedAt": "{{NOW-4h}}",
+   "lastActivityAt": "{{NOW-4h}}",
+   "rev": 1
+  },
+  {
+   "id": "s-t-big-057",
+   "claudeSessionId": "fx-big-28",
+   "owner": {
+    "kind": "task",
+    "taskId": "t-big-057"
+   },
+   "cwd": "{{SANDBOX}}/big/Fixture Big Project 07",
+   "title": "Write the help centre (57)",
+   "view": "chat",
+   "permissionMode": "acceptEdits",
+   "state": "waiting",
+   "createdAt": "{{NOW-9h}}",
+   "updatedAt": "{{NOW-9h}}",
+   "lastActivityAt": "{{NOW-9h}}",
+   "rev": 1
+  },
+  {
+   "id": "s-t-big-058",
+   "claudeSessionId": "fx-big-29",
+   "owner": {
+    "kind": "task",
+    "taskId": "t-big-058"
+   },
+   "cwd": "{{SANDBOX}}/big/Fixture Big Project 08",
+   "title": "Tidy the pricing page (58)",
+   "view": "chat",
+   "permissionMode": "acceptEdits",
+   "state": "idle",
+   "createdAt": "{{NOW-10h}}",
+   "updatedAt": "{{NOW-10h}}",
+   "lastActivityAt": "{{NOW-10h}}",
    "rev": 1
   }
  ],
