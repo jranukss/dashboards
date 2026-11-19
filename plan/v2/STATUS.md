@@ -1,6 +1,6 @@
 # v2 status
 
-2026-11-19 · 53 tickets in 7 epics · todo 48 · blocked 0 · in-progress 0 · in-code-review 0 · in-qa 1 · in-review 0 · done 4 (counts from the ticket files)
+2026-11-19 · 53 tickets in 7 epics · todo 48 · blocked 0 · in-progress 0 · in-code-review 0 · in-qa 0 · in-review 1 · done 4 (counts from the ticket files)
 
 Pipeline and rules: `README.md` (same as v1's `plan/README.md`). Juan approved starting v2 before v1's T13.05 (2026-11-19). Ticket worktrees branch from `v2` (made from `v1` at 48d28af); plan files and this board stay on `v1` until T13.05 is done.
 
@@ -27,10 +27,10 @@ Then, in order:
 - None.
 
 ## In QA (qa-engineer)
-- T15.01 (branch ticket/T15.01).
+- None.
 
 ## Waiting for Juan
-- No ticket in `in-review`. T14.02, T16.01 and T16.08 are done.
+- T15.01 (QA passed 2026-11-19, branch ticket/T15.01, unmerged; BUG-085 minor). T14.02, T16.01 and T16.08 are done.
 - Open (non-blocking, planned with the recommendation): **TQ-022** (on Windows, does closing the window keep the app in the tray? planned A: yes).
 - TR-037 not sent from this run: the main thread relays it to the product owner and the ux-designer.
 - The design system and canvas working copies are not yet republished to claude.ai (permission prompt in the designer's run); the port uses the working copy.
@@ -71,7 +71,7 @@ Then, in order:
 ## E15 · Claude sessions in the background helper
 | Ticket | Title | Status | Depends on | Updated |
 | --- | --- | --- | --- | --- |
-| T15.01 | Claude sessions as store records (schema v5) | in-qa | T14.02 | 2026-11-19 |
+| T15.01 | Claude sessions as store records (schema v5) | in-review | T14.02 | 2026-11-19 |
 | T15.02 | Our own Claude process spawner, environment and version check | todo | T14.01 | 2026-11-19 |
 | T15.03 | A scripted fake SDK for tests and fixtures | todo | T14.01 | 2026-11-19 |
 | T15.04 | Chat session manager: start, resume, stream, interrupt, close | todo | T15.01, T15.02, T15.03 | 2026-11-18 |

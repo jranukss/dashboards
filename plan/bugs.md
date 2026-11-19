@@ -781,3 +781,11 @@ Format:
 - Actual: height 28px at 1440 and at 360 (Allow once, Always allow, Deny are 44px). It is a link-style button; the bundle CSS also has it small, so it may be the designer's intent.
 - Evidence: command-center/test-results/qa/T16.08/claude-cards-dark-360.png (T16.08 worktree and main checkout).
 - Suggested severity: minor; ask the designer, then add min-height or padding.
+
+### BUG-085 · Migrated background tasks lose the model, transcript and open-a-copy in the v1 drawer
+- Found on: T15.01 (round 1 QA), commit 8b9be37. Related: CR15.01-01 and CR15.01-02.
+- Steps: start the app on a v4 store holding a linked background task (e.g. Juan's t_play1, session.model "Opus 5.5", cliSessionId set); open /projects/p_play?task=t_play1.
+- Expected: the drawer looks as before (Model "Opus 5.5", conversation transcript, open a copy working).
+- Actual: after the v4 to v5 migration the task session is kind app and no longer holds model or cliSessionId (they live on the record), so the v1 drawer shows Model "Not known yet" and the cliSessionId-based transcript section (TaskDrawer.tsx:218), transcript route and open-session code no longer see these tasks. The spec says to keep only appSessionId, folder, prompt, startedAt, question, askedAt, finalText, stopped, manualMoveAt.
+- Evidence: command-center/test-results/qa/T15.01/drawer-light.png in the T15.01 worktree.
+- Suggested severity: minor while v2 is not used daily; it must be resolved by T15.06/T15.07 (read from the record) before Juan runs v2 on his real store.
