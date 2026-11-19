@@ -8,6 +8,7 @@ import path from 'node:path'
 import type { MachineReport, MachineRow } from '../../shared/machine.ts'
 import type { HooksRecord } from '../../shared/model.ts'
 import { REASON } from '../claude/hooks/install.ts'
+import type { CliVersion } from '../claude/version.ts'
 import { claudeBin, findExecutable, isExecutableFile, pathDirs } from './locate.ts'
 import { claudeHome, dataFolder, desktopData, envVar, hostEnv, probeDesktop, probeFolder } from './paths.ts'
 import type { DesktopData, HostEnv, Located } from './paths.ts'
@@ -20,7 +21,7 @@ export interface Machine {
 }
 
 /** Resolves the locations now, from `host`'s environment, which is not read again afterwards. */
-export function createMachine(dataDir: string, host: HostEnv = hostEnv(), hooks: () => HooksRecord | undefined = () => undefined, calendar: () => MachineRow | undefined = () => undefined): Machine {
+export function createMachine(dataDir: string, host: HostEnv = hostEnv(), hooks: () => HooksRecord | undefined = () => undefined, calendar: () => MachineRow | undefined = () => undefined, version: () => CliVersion | undefined = () => undefined): Machine {
   const env = Object.freeze({ ...host.env })
   const frozen: HostEnv = { ...host, env }
   const home = claudeHome(frozen)
@@ -35,8 +36,11 @@ export function createMachine(dataDir: string, host: HostEnv = hostEnv(), hooks:
   const current = (): MachineReport => {
     const record = hooks()
     const refreshed = calendar()
-    if (!record && !refreshed) return report
-    const rows = report.rows.map((row) => (row.id === 'hooks' && record ? hooksRow(row, record) : row.id === 'calendar' && refreshed ? refreshed : row))
+    const installed = version()
+    const withVersion = installed && report.rows[0]?.state === 'found'
+    if (!record && !refreshed && !withVersion) return report
+    const base = withVersion ? [report.rows[0]!, versionRow(installed), ...report.rows.slice(1)] : report.rows
+    const rows = base.map((row) => (row.id === 'hooks' && record ? hooksRow(row, record) : row.id === 'calendar' && refreshed ? refreshed : row))
     return { ...report, rows }
   }
   return {
@@ -51,6 +55,14 @@ function cliRow(host: HostEnv): MachineRow {
   if (bin.setBy) return { ...row, state: bin.found ? 'found' : 'not-found', reason: bin.found ? `Set by ${bin.setBy}` : `No file at ${bin.path}` }
   if (!bin.found) return { ...row, state: 'not-found', reason: 'Not on PATH or in ~/.local/bin or ~/.claude/local' }
   return { ...row, state: 'found', reason: onPath(bin.path, host) ? 'On PATH' : `In ${(host.platform === 'win32' ? path.win32 : path.posix).dirname(bin.path)}` }
+}
+
+/** The `claude --version` line (T15.02); the copy waits for TR-035's wording. */
+function versionRow(version: CliVersion): MachineRow {
+  const row = { id: 'claude-version', label: 'Claude Code version', path: '' } as const
+  if (version.state === 'unreadable') return { ...row, state: 'cant-read', reason: "Couldn't read the Claude Code version." }
+  if (version.state === 'old') return { ...row, state: 'cant-read', reason: `Claude Code ${version.version} is older than this app needs (${version.minimum}). Update Claude Code.` }
+  return { ...row, state: 'found', reason: `Claude Code ${version.version}` }
 }
 
 function onPath(file: string, host: HostEnv): boolean {

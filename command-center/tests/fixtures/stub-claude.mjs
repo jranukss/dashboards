@@ -14,6 +14,7 @@
  * - `dup-usage`: ends the turn with one message that the transcript carries three times (same `message.id`
  *   and `usage`), the way the real CLI streams it; the result's usage counts it once.
  *
+ * `--version` prints `CC_STUB_VERSION` (default 2.1.328) like the real CLI does (T15.02).
  * A calendar call (the `calendar` preset: `--allowedTools` names the Google Calendar `list_events` tool, T09.04) never needs
  * `#reply`: `CC_STUB_CALENDAR` picks what happens, `ok` when it is unset. A calendar call whose prompt has `#reply` or `#scenario`,
  * with `CC_STUB_CALENDAR` unset, is answered like any other call (the calendar spike's tests).
@@ -70,6 +71,12 @@ async function readStdin() {
 function fail(message, code = 2) {
   process.stderr.write(`stub-claude: ${message}\n`)
   process.exit(code)
+}
+
+if (process.argv[2] === '--version') {
+  process.stdout.write(`${process.env.CC_STUB_VERSION ?? '2.1.328'} (Claude Code)
+`)
+  process.exit(0)
 }
 
 const { flags, prompt: argPrompt } = parseArgs(process.argv.slice(2))

@@ -104,7 +104,7 @@ Numbering continues from v1's `plan/open-questions.md` (TQ-001 to TQ-008); numbe
   B. The helper shows an OS notification itself when a session starts waiting or finishes (Windows toast through PowerShell with the app's id; macOS `osascript`). Clicking it opens the app on the task. About one small ticket; adds a PowerShell or osascript call per event.
   C. A tray or menu-bar icon with a count and "Open" / "Stop all". Needs Electron running all the time (a hidden app process besides the helper); the most code.
 - Recommendation: A for v2, because it is the leanest and the cards wait safely; B as a follow-up ticket if Juan misses the alerts in daily use.
-- Status: open (planned with A; no ticket needed for A)
+- Status: answered 2026-11-19 by Juan: **C, a tray icon like Orca's** (not the recommendation), with an attention image when Claude needs him and the menu Open, Quit, Quit and stop Claude. Applied: ADR-021 (Electron main stays resident in the tray when the window closes; attention over the control pipe; OS notifications from main while no window exists; no launch at login), ADR-020 and architecture §2, §2.1 amended; new T20.08, T20.09, T20.10; T20.02, T20.04, T20.06, T19.01, T19.02 updated. New question TQ-022.
 
 ### TQ-020 · Does the designer's Menu focus change ship in v1 too, or only in v2? [non-blocking]
 - Affects: T16.10, the v1 Move menu, v1 release (T13.05)
@@ -113,13 +113,23 @@ Numbering continues from v1's `plan/open-questions.md` (TQ-001 to TQ-008); numbe
   A. v2 only: T16.10 lands on the `v2` line; v1 ships with today's Menu. No risk to the v1 release; the Move menu changes only when Juan moves to v2.
   B. Back-port to v1 now as a v1 ticket. One Menu behaviour everywhere sooner; re-opens drag and Move menu checks just before the v1 release.
 - Recommendation: A, because v1's Menu already focuses the first item, opens with Enter, Space and Arrow Down and closes on Tab, so v1 users lose nothing, and the release stays untouched.
-- Status: open (planned with A, assumed in T16.10)
+- Status: answered 2026-11-19 by Juan: **A** (v2 only). T16.10 unchanged.
 
 ### TQ-021 · Is the chat view an acceptable screen-reader alternative to the terminal view? [non-blocking]
 - Affects: T17.02, R-Q-5 (WCAG 2.2 AA)
 - Why it matters: xterm.js has a screen-reader mode, but it slows rendering and reads Claude Code's redrawn screen poorly. The designer turned it off and named the chat view of the same session as the accessible equivalent (handoff/v2 risk 2).
 - Options:
-  A. Off; the chat view is the alternative; the terminal's name and bar say how to leave it (Ctrl+Shift+M).
+  A. Off; the chat view is the alternative; the terminal's name and bar say how to leave it (Ctrl+Shift+M at the time; now Ctrl+] / Ctrl+[, DQ-008 (v2)).
   B. A toggle in Settings to turn screen-reader mode on for the terminal. A small extra and a slower terminal when on.
 - Recommendation: A, because Command Center has one sighted user today and every terminal session can be switched to chat.
-- Status: open (planned with A, assumed in T17.02)
+- Status: answered 2026-11-19 by Juan: **A**. T17.02 unchanged apart from the new keys.
+
+### TQ-022 · On Windows, does closing the window keep the app in the tray, or quit it? [non-blocking]
+- Affects: ADR-021, T20.08, T20.09, T20.10
+- Why it matters: Orca's Windows default is that closing the window quits the app (the tray stays only with the "minimize to tray on close" setting on); on macOS closing never quits. The attention icon and the notifications only work while the app process runs, so if closing quits, Juan sees them only while the window is open, which defeats TQ-019 = C.
+- Options:
+  A. Closing the window keeps the app in the tray on both platforms; Quit (tray or app menu) and Quit and stop Claude are the ways out. The tray works whenever Juan has not quit. Costs one resident app process (no renderer) while the window is closed.
+  B. Orca's default: closing quits on Windows (helper keeps the sessions; no tray, no notifications until reopened); macOS keeps the app. No extra resident process, but no attention while the window is closed on Windows.
+  C. A plus a setting "Closing the window: keep in the tray / quit". Most flexible; one more Settings row, copy and test.
+- Recommendation: A, because the point of Juan's choice is to be told while the window is closed, and Orca users get the same by turning its setting on.
+- Status: open (planned with A in T20.08)
