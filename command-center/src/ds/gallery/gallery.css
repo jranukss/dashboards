@@ -70,3 +70,6 @@
 .ds-gallery__board--menu { min-height: calc(var(--control-md) * 9); }
 .ds-gallery__board-narrow { width: calc(var(--space-14) * 6); max-width: 100%; }
 @media (max-width: 767px) { .ds-gallery { padding: var(--space-4); } }
+.ds-gallery__stack { display: flex; flex-direction: column; gap: var(--space-2); width: 100%; max-width: var(--chat-width); }
+.ds-gallery__prose { width: 100%; max-width: var(--chat-width); min-width: 0; }
+.ds-gallery__grid--full { width: 100%; }
