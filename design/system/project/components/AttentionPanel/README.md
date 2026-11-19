@@ -12,4 +12,4 @@ Waiting for you: every Claude session that stopped to ask a question, each with 
 
 **States:** Empty, one, many ("Show N more"), long question ("Show all"), loading (skeleton only, no text on the right of the heading until the answer is known), live, light and dark.
 
-**Accessibility:** `section` labelled "Waiting for you"; items are a list, each title a heading with a button; Respond is named "Respond to ‹title›"; new items are not announced here (the notification does that).
+**Accessibility:** `section` labelled "Waiting for you"; items are a list, each title a heading with a button; Respond is named "Respond to ‹title›"; new items are not announced here (the notification does that). Tab order per item: title, Show all / Show less (only when the question is long), Respond; Show N more follows the list. It matches the visual order (F-108).

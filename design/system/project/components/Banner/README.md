@@ -6,6 +6,8 @@ A page-level notice with an icon and at most one action.
 
 **Use:** Archived project (neutral, Unarchive project), folder missing (warning, Change folder), server unreachable (warning, no action), Claude CLI not found on Settings (warning), the one-time hooks notice on Home (neutral or warning, Open Settings, Close; CR-004).
 
+**Order:** A banner sits above the page header, so its action and Close are the first Tab stops in main, before the header's actions (F-108).
+
 **Avoid:** Not for confirmations (use `Toast`) or decisions (use `Dialog`). Never says "paused" (Q-008). Only one-time notices get Close.
 
 **You provide:** `title`, `children`, `tone` (`neutral` · `warning` · `accent`), `icon`, `action` (node), `urgent`, `onClose`, `closeLabel`.

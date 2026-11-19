@@ -51,3 +51,7 @@
 - TR-012: BoardColumn shows no lane count while `loading`, and its section is named "‹status›, loading" (was "0 tasks").
 - TR-013: PageHeader DOM order is crumb, eyebrow, title, actions, meta (was meta before actions); CSS grid keeps the layout, actions drop below the meta under 640px. `.cc-head__main` removed from the component, kept in CSS for static artboards.
 - Files: design/system bundle.js, bundle.css, BoardColumn and PageHeader READMEs; canvas ds/cc copy refreshed (also picks up TR-011's Drawer and AppShell tags); handoff/components.md. Parses and server-renders; not republished to the claude.ai artifacts, axe not run.
+
+## 2026-11-11 · CR13.02-03 (F-108)
+- Home Tab order documented: banner buttons, Add task, command trigger, waiting items (title, Show all, Respond), Show N more, agenda, working rows, cards. Visual order unchanged.
+- Files: handoff/screens/home.md, handoff/components.md, handoff/design-spec.md, design/system AttentionPanel and Banner READMEs. Not republished to claude.ai artifacts.

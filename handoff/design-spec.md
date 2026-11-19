@@ -83,6 +83,7 @@ Rules:
 - **Skip link** "Skip to content" is the first Tab stop and goes to `main#cc-main`.
 - **Global:** Ctrl+K opens the command bar anywhere (also from inside text fields). Escape closes the top layer: menu, then dialog or drawer, then the sidebar overlay.
 - **Tab order:** sidebar, then the page in reading order. Each TaskCard is three stops: title (opens the drawer), grip (click or Enter opens the Move menu; Space starts a keyboard drag; Q-049 D), action button.
+- **Tab order follows visual order (WCAG 2.4.3).** Banners come before the header's actions; an expander ("Show all") comes before the action under it ("Respond"). Do not fix order with `tabindex` above 0 or CSS `order`. Home's full path is in screens/home.md.
 - **Composite widgets have one Tab stop each, and arrow keys move inside:** Segmented, SwatchGroup, the Tabs tablist variant, Menu, Combobox (arrows, Enter picks, Escape closes).
 - **Dialogs and the drawer:**
   - They trap focus and return it to the opener on close.

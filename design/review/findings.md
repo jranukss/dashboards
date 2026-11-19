@@ -78,3 +78,4 @@ Totals: 88 findings. By severity: 23 major, 45 minor, 19 cosmetic, 1 not a probl
 | F-086 | "Show" label | WCAG 3.3.2 | 1 | Visible label | fixed |
 | F-087 | Home narrow order | WCAG 1.3.2 | 2 | Page order matches the narrow order | fixed |
 | F-088 | Prompt-cut note | R-OS-24 | 1 | Drawn | fixed |
+| F-108 | Home Tab order (CR13.02-03): banner buttons before Add task; Show all between title and Respond | WCAG 2.4.3, 1.3.2; Nielsen 4 | 2 | Both match the visual order, so the design is kept; the handoff now lists them | fixed (docs only) |

@@ -50,12 +50,16 @@
 
 ## Keyboard path
 Skip link → main.
-1. Add task.
-2. Command trigger (Ctrl+K anywhere).
-3. Waiting items: title, then Respond for each item; then Show N more.
-4. Agenda: Refresh, then Join links.
-5. Claude is working on: rows.
-6. Project cards.
+Tab order equals visual order, top to bottom, then the right column (CR13.02-03, F-108). Nothing is reordered with CSS or `tabindex`.
+1. Banner buttons, only when a banner shows with an action: Open Settings, then Close. The banner sits above the header, so it comes first. It is one-time (Close is remembered), so it does not cost Juan a stop for long. A banner with no action (server unreachable) adds no stop.
+2. Add task.
+3. Command trigger (Ctrl+K anywhere).
+4. Waiting items, one at a time. Per item: title (opens the drawer), then Show all / Show less when the question is long, then Respond. Show all comes before Respond because it sits under the question it expands and Juan reads the question before he answers. Then Show N more at the end of the list.
+5. Agenda: Refresh, then Join links.
+6. Claude is working on: rows.
+7. Project cards.
+
+Not changed on purpose: the visual order stays as drawn. Moving Add task above the banner or Respond above Show all would put the Tab order out of step with what the eye sees (WCAG 2.4.3, 1.3.2).
 
 ## Behaviour
 - Respond: a desktop session opens the desktop app at the conversation; a background run opens the drawer with the reply box focused.
