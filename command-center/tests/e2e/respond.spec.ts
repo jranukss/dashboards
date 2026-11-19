@@ -108,7 +108,8 @@ test('T07.06 a background reply resumes the same session in the same folder and 
 })
 
 test('T07.06 a reply that fails keeps the text and shows the reason', async ({ page }) => {
-  await serve()
+  // The stub's start-up can take longer than the product's 1.5 s wait for an early failure on a loaded machine: give it 30 s here.
+  await serve({ CC_REPLY_GRACE_MS: '30000' })
   await openBoard(page)
   await card(page, BACKGROUND).getByRole('button', { name: /^Respond/ }).click()
   const box = drawer(page).getByRole('textbox', { name: 'Your answer' })

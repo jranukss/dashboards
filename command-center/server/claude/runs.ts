@@ -71,6 +71,8 @@ export interface RunsOptions {
   env?: NodeJS.ProcessEnv
   now?: () => number
   pollMs?: number
+  /** How long a reply waits to see whether Claude ends at once (`REPLY_GRACE_MS` by default); only the e2e fixtures change it, for a slow machine. */
+  replyGraceMs?: number
   /** When a process started, asked before a recorded pid is adopted or killed; tests replace it. */
   startTime?: (pid: number) => Promise<number | undefined>
   /** Problems worth a line in the server log. Never given a prompt or a transcript. */
@@ -155,7 +157,7 @@ export function projectHooks(store: Store, stop: Runs['stop'], log: (message: st
   return { onArchive: (projectId) => stopAll(projectId, 'archive'), onDelete: (projectId) => stopAll(projectId, 'delete') }
 }
 
-export function createRuns({ store, host = hostEnv(), env = process.env, now = Date.now, pollMs = ADOPTED_POLL_MS, startTime = (pid) => processStartTime(pid, host), log = console.warn }: RunsOptions): Runs {
+export function createRuns({ store, host = hostEnv(), env = process.env, now = Date.now, pollMs = ADOPTED_POLL_MS, replyGraceMs = REPLY_GRACE_MS, startTime = (pid) => processStartTime(pid, host), log = console.warn }: RunsOptions): Runs {
   const live = new Map<string, Live>()
   /** Tasks being started now: a second press while the process is starting must not start a second one. */
   const starting = new Set<string>()
@@ -345,7 +347,7 @@ export function createRuns({ store, host = hostEnv(), env = process.env, now = D
     if (!run.ok) return unsent(`Claude didn't start (${run.code})`)
     const { pid, child } = run
     // A session that cannot be resumed fails within moments; one that is working is still running when the wait is over.
-    const early = await Promise.race([run.finished, new Promise<undefined>((resolve) => setTimeout(resolve, REPLY_GRACE_MS, undefined).unref())])
+    const early = await Promise.race([run.finished, new Promise<undefined>((resolve) => setTimeout(resolve, replyGraceMs, undefined).unref())])
     if (early?.code) return unsent(failureReason(early))
 
     const at = now()
