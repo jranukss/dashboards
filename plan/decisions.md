@@ -404,3 +404,11 @@ Juan asked the main thread to run tickets non-stop. When code review and QA both
 - **Recorded:** the F-108 doc edits by the ux-designer are on v1 as f98d263 (Juan approved). DQ-006 stays as is (assumed A), per Juan.
 - Files: T13.09 (new), T13.05 (depends_on, Scope, AC, test plan, log), E13 README, STATUS.md, traceability.md.
 - Expertise: quality (test isolation from slow OS calls, waiting on state rather than time), Windows process APIs.
+
+## 2026-11-18 · T13.04 findings triaged: BUG-077 deferred, BUG-078 → T13.10; REQUIREMENTS notes (tech lead)
+- **Source:** T13.04 Evidence (live run with Juan, 2026-11-18); code check of `server/claude/runs.ts` (`reply`) and `server/claude/follower.ts` (`transition`, `write`, `pendingLinks`); Juan's v2 decision (Electron, Claude sessions in the app, 2026-11-18, project memory).
+- **BUG-077 (desktop records gone):** deferred to v2, no v1 code (assumed, pending TQ-008). The loop works through hooks (and the transcript-scan fallback); Respond's `claude://resume?session=<cli id>` fallback opened the same conversation. REQUIREMENTS.md: dated notes on R-OS-2 (records may be absent; "not installed" is then wrong), R-CL-11 (links through the hook or transcript scan with the CLI id only), R-CL-12 (the desktop id may never exist), R-CL-30 (Respond falls back to the resume link). Rules and IDs unchanged; no product rule changed, so no TR.
+- **BUG-078 (bounce after a drawer reply):** ticket T13.10 (agent, S, depends on T13.09 because both touch `runs.test.ts`). Fix: `session.repliedAt` set by the reply; the follower ignores a transcript whose last activity is not newer. `manualMoveAt` not reused, because `failed` treats it as Juan's move (TQ-006 A). Before T13.05 only if Juan answers TQ-007 A.
+- **At risk, accepted by Juan (2026-11-18):** not run with the real CLI: unregistered `claude:` handler → terminal fallback, BUG-073, CR07.07-02 (T13.04); real terminal-window focus (T13.03).
+- Files: plan/bugs.md, T13.10 (new), T13.04 (log), E13 README, traceability.md, open-questions.md (TQ-007, TQ-008), REQUIREMENTS.md, STATUS.md.
+- Expertise: AI engineering (Claude desktop and CLI session files, hooks, resume links), backend (follower polling race against a starting child process).

@@ -23,3 +23,4 @@ Command Center v1 meets its performance and accessibility bars, the core Claude 
 | [T13.07](T13.07-disabled-reason-everywhere.md) | Every control disabled with a reason uses the focusable pattern | T13.06, T08.02, T07.04, T07.09, T09.05, T10.08, T11.02, T12.05, T05.10 | agent | M | no |
 | [T13.08](T13.08-polish-small-bugs-and-review-notes.md) | Polish: small bugs and review notes before release (BUG-060, -071, -072, -075, -076) | — | agent | M | yes |
 | [T13.09](T13.09-test-stability.md) | Test stability: `npm run verify` reliably green on v1, strict Home Tab order | T13.02, T13.08 | agent | S | yes |
+| [T13.10](T13.10-no-bounce-after-drawer-reply.md) | A drawer reply never bounces the card back to Waiting for the old question (BUG-078) | T13.09 | agent | S | no |

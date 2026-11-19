@@ -1,10 +1,10 @@
 # Status
 
-2026-11-18 · 122 tickets in 13 epics · todo 4 · in-progress 0 · in-code-review 0 · in-qa 0 · in-review 0 · blocked 0 · done 118 · open bugs 0 (counts from the ticket files; T13.03 is being worked with Juan, its own lines are the senior-engineer's)
+2026-11-18 · 123 tickets in 13 epics · todo 2 · in-progress 1 · in-code-review 0 · in-qa 0 · in-review 0 · blocked 0 · done 120 · open bugs 0 (counts from the ticket files; T13.09 is being worked by a senior-engineer, its own lines are theirs)
 
 Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done. Rules in `README.md`. The ticket files are the source of truth; rebuild this file from their `status:` lines when they disagree. **Only the tech lead edits the header, Next up and Bugs; other roles change only their own ticket's lines** (README, "STATUS.md has one writer for counts").
 
-Rebuilt 2026-11-09 from the ticket files (the tables had stale rows, for example T07.09 shown in-code-review). Lane A (drawer and runs), E08, E10, E11, E12, T13.01, T13.02 and T13.08 are done. T13.02 merged into v1 as 205e0d1 (2026-11-11, Juan's standing approval). 2026-11-18: T13.09 test stability created (Juan approved) and agent-ready; the F-108 ux-designer doc edits (Home Tab order, CR13.02-03) committed on v1 as f98d263 (Juan approved); DQ-006 stays as is (assumed A). T09.07 done 2026-11-09 by Juan's decision (dry run on three test events, Haiku only; limits in its Evidence).
+Rebuilt 2026-11-09 from the ticket files (the tables had stale rows, for example T07.09 shown in-code-review). Lane A (drawer and runs), E08, E10, E11, E12, T13.01, T13.02 and T13.08 are done. T13.02 merged into v1 as 205e0d1 (2026-11-11, Juan's standing approval). 2026-11-18: T13.09 test stability created (Juan approved) and agent-ready; the F-108 ux-designer doc edits (Home Tab order, CR13.02-03) committed on v1 as f98d263 (Juan approved); DQ-006 stays as is (assumed A). 2026-11-18: T13.03 done and merged (732d224; manual focus checks not run, accepted by Juan); T13.04 done with Juan (9925333; steps 1 to 10 passed live; findings BUG-077 and BUG-078 triaged, T13.10 created). T09.07 done 2026-11-09 by Juan's decision (dry run on three test events, Haiku only; limits in its Evidence).
 
 ## Next up (dependencies all done)
 **Up to three agents at a time** (Juan, 2026-11-09; was one): one ticket moves through the pipeline at once, in this order. `parallel: true` no longer means "start alongside"; it only says the ticket shares no files.
@@ -12,30 +12,30 @@ Rebuilt 2026-11-09 from the ticket files (the tables had stale rows, for example
 Agent-ready now:
 - None.
 
-Then, in order: T13.03 (being worked now, with Juan) and T13.04 (with Juan) → T13.05 (with Juan, last; after T13.09).
+Then, in order: T13.09 (in progress) → T13.10 (agent, BUG-078; before T13.05 only if Juan answers TQ-007 A) → T13.05 (with Juan, last).
 
 Needs Juan:
-- [T13.03](epics/E13-quality-release/T13.03-terminal-window-focus.md) Terminal window focus (SHOULD) · ready now (T07.06 done)
-- [T13.04](epics/E13-quality-release/T13.04-end-to-end-real-claude.md) End to end with real Claude · ready now (T07.10, T12.05, T09.02 done); now also checks BUG-073 and CR07.07-02 with the real CLI
-- [T13.05](epics/E13-quality-release/T13.05-release-and-cleanup.md) Release and cleanup · last, after T13.04 and T13.09 (T13.01, T13.02, T06.12, T13.08 done); the strict Home Tab-order test moved to T13.09 (2026-11-18)
-- Deferred, optional (only if Juan wants): the Sonnet/Opus calendar comparison and the repeat-call cost check T09.07 did not do, in T13.04 or later.
+- TQ-007 [blocking for the release order]: T13.10 (BUG-078) before T13.05? Recommended A (yes).
+- TQ-008 [non-blocking]: BUG-077 (desktop app writes no session records; Machine says "not installed") left for v2? Recommended A (yes).
+- [T13.05](epics/E13-quality-release/T13.05-release-and-cleanup.md) Release and cleanup · last, after T13.09 (T13.01, T13.02, T13.04, T06.12, T13.08 done), and after T13.10 if TQ-007 is A; the strict Home Tab-order test moved to T13.09 (2026-11-18)
+- Deferred, optional (only if Juan wants): the Sonnet/Opus calendar comparison and the repeat-call cost check T09.07 did not do, after the release (T13.04 is done).
 - Three test events `[Test] Command Center calendar check A/B/C` (2026-11-10) remain on Juan's calendar; delete them only when Juan says so.
 
 At risk:
 - `npm run verify` is not reliably green on v1: 3 server/claude/runs.test.ts `adopt` tests hit the 5 s timeout under load (real PowerShell `Get-Process` per pid; passed in T13.02 QA), plus Playwright load flakes T06.02 @drag "no drag while the server is unreachable" and T07.05 "Stop on a slow run" (both pass alone). T13.05 AC 1 needs a green verify. Ticketed as T13.09 (Juan approved 2026-11-18; agent, S; done when three `npm run verify` runs in a row pass, @drag green), before T13.05.
+- Unverified with the real Claude CLI and desktop app, accepted by Juan (2026-11-18, "assume all are ok"): the terminal fallback when the `claude:` handler is unregistered (T13.04), BUG-073 (a failed reply keeps Waiting for you and the text; T13.04), CR07.07-02 (no gap in the drawer log during a busy tool-heavy run; T13.04), and T13.03's real terminal-window focus (QA manual checks not run). Fixture and unit tests cover each; a failure in daily use becomes a bug.
+- Claude desktop writes no session records (BUG-077, Windows Store app, 2026-11-18): linking depends on the hooks (or the transcript-scan fallback, unverified with the real app); keep hooks installed. Settings → Machine wrongly says the desktop app is "not installed".
 - Calendar accepted on a dry run (Juan, 2026-11-09): Haiku only, three test events, no real busy day, no cross-time-zone or started-but-not-ended case, cache saving unknown (about $0.85 to $0.90 a day at 60 Haiku calls with no saving). T09.04 tests cover offsets and the no-tool-call case with the stub.
 - Copy waiting on the product owner (unreachable, not sent): TR-028, TR-029, TR-030 (amended 2026-11-09), TR-031, TR-034. Tickets build the suggested copy; a later answer is a one-string change.
 - Design-system requests waiting on the ux-designer (not sent): TR-014 to TR-026, TR-032, TR-033. When answered, one E03 design-system sync ticket drops the `ds.types.test.ts` Omits.
 
 ## In progress (senior-engineer)
-- None.
 - [T13.09](epics/E13-quality-release/T13.09-test-stability.md) Test stability · ticket/T13.09
 
 ## In code review (code-reviewer)
 - None.
 
 ## In QA (qa-engineer)
-- [T13.03](epics/E13-quality-release/T13.03-terminal-window-focus.md) Terminal window focus (SHOULD) · ticket/T13.03 (8550139)
 - None.
 
 
@@ -43,18 +43,19 @@ At risk:
 In review (approve, then the main thread merges `ticket/<id>` into `v1`):
 
 Questions and requests:
-- Open questions: TQ-006 (non-blocking: where a task goes when its background run ends with an error; built with A). TQ-001 to TQ-005 answered.
+- Open questions: TQ-007 (blocking for the release order: T13.10 before T13.05), TQ-008 (non-blocking: BUG-077 left for v2; planned with A), TQ-006 (non-blocking: where a task goes when its background run ends with an error; built with A). TQ-001 to TQ-005 answered.
 - TR-027: accepted (option A) by the product owner (product/decisions.md).
 - Not sent (product owner unreachable): TR-028, TR-029, TR-030, TR-031, TR-034 (text in `requests.md`).
 - TR-011, TR-012, TR-013: accepted 2026-10-26; ported by T03.17. TR-008, TR-009, TR-010: accepted 2026-10-26; ported by T03.16 and T03.15.
 - Not sent (ux-designer unreachable; text in `requests.md`): TR-014 to TR-026, TR-032 (ChatPanel `prepended`), TR-033 (Dialog `closeReason`).
-- Tickets that need Juan present (mode `with Juan`): ready now T13.03, T13.04; later T13.05.
+- Tickets that need Juan present (mode `with Juan`): T13.05 (last). T13.03 and T13.04 done 2026-11-18.
 
 ## Blocked
 - None.
 
 ## Bugs
 - Open: 0.
+- Triaged 2026-11-18 (from T13.04): BUG-077 (desktop app writes no session records) deferred to v2, REQUIREMENTS notes only (assumed, pending TQ-008); BUG-078 (bounce to Waiting after a drawer reply) → T13.10 (TQ-007).
 - Triaged 2026-11-09: BUG-060, BUG-071, BUG-072, BUG-075, BUG-076 → T13.08; BUG-073 → deferred check in T13.04; BUG-063 closed (fixed in T08.02); BUG-074 closed (fixed in T07.07).
 - Fixed earlier on their own tickets: BUG-064 (T07.04), BUG-067 (test race), BUG-069 and BUG-070 (ticket BUG-069). Ticketed: BUG-065 (T06.12, done), BUG-066 (T12.05), BUG-068 (T07.07).
 - Ticketed earlier: BUG-062 (T06.11, done), BUG-061 (T09.06), BUG-057 (T10.09), BUG-058 (T10.09), BUG-059 (T13.06, T13.07; T13.02 AC 7), BUG-055 (T10.07), BUG-050 (T06.10), BUG-049 (T10.06), BUG-052 (T10.06), BUG-047 (T05.12), BUG-043 (T05.11), BUG-044 (T05.11), BUG-042 (T06.08), BUG-002 (T01.11), BUG-004 (T01.11), BUG-005 (T01.12), BUG-006 (T01.12), BUG-007 (T04.01), BUG-008 (T07.11), BUG-009 (T01.11), BUG-011 (T01.11), BUG-012 (T02.10), BUG-013 (T02.10), BUG-015 (T07.11), BUG-016 (T07.11), BUG-017 (T03.15), BUG-020 (T02.11), BUG-021 (T02.11), BUG-022 (T05.09), BUG-024 (T07.11), BUG-026 (T03.15), BUG-027 (T03.16), BUG-028 (T03.16), BUG-032 (T02.12), BUG-035 (T04.04), BUG-036 (T04.04), BUG-037 (T04.04).
@@ -247,3 +248,4 @@ Questions and requests:
 | [T13.07](epics/E13-quality-release/T13.07-disabled-reason-everywhere.md) | Every control disabled with a reason uses the focusable pattern | done | 0 | T13.06, T08.02, T07.04, T07.09, T09.05, T10.08, T11.02, T12.05, T05.10 | 2026-11-10 |
 | [T13.08](epics/E13-quality-release/T13.08-polish-small-bugs-and-review-notes.md) | Polish - small bugs and review notes before release | done | 0 | — | 2026-11-09 |
 | [T13.09](epics/E13-quality-release/T13.09-test-stability.md) | Test stability - npm run verify reliably green on v1 | in-progress | 0 | T13.02, T13.08 | 2026-11-18 |
+| [T13.10](epics/E13-quality-release/T13.10-no-bounce-after-drawer-reply.md) | A drawer reply never bounces the card back to Waiting for the old question (BUG-078) | todo | 0 | T13.09 | 2026-11-18 |

@@ -1,6 +1,6 @@
 # Open questions for Juan (tech lead)
 
-TQ-001 to TQ-005 are answered. Open: TQ-006 (non-blocking). Numbered TQ-###, never reused. A question marked **[blocking]** stops work until Juan answers it. A **[non-blocking]** question is planned with the recommendation and marked "assumed, pending TQ-###" where it applies.
+TQ-001 to TQ-005 are answered. Open: TQ-006 (non-blocking), TQ-007 (blocking for the release order), TQ-008 (non-blocking). Numbered TQ-###, never reused. A question marked **[blocking]** stops work until Juan answers it. A **[non-blocking]** question is planned with the recommendation and marked "assumed, pending TQ-###" where it applies.
 
 ## Blocking
 
@@ -15,6 +15,16 @@ TQ-001 to TQ-005 are answered. Open: TQ-006 (non-blocking). Numbered TQ-###, nev
   C. Build on `main` (it holds the UI prototype tag `prototype-v1`). It loses the POC's server work, which v1 reuses.
 - Recommendation: A. It keeps a working tool while v1 is built, and costs one `git switch -c v1`.
 - Status: answered 2026-10-19: **A** (see decisions.md). T01.01 is unblocked.
+
+### TQ-007 · Fix the bounce after a drawer reply (BUG-078, T13.10) before the v1 release? [blocking]
+- Affects: T13.10, T13.05 (depends_on), STATUS.md Next up
+- Why it matters: every drawer reply to a background run sends the card back to Waiting for you for a few seconds and, by the code, raises a second "Claude needs an answer" toast (and a Windows notification when they are on) for the question Juan just answered. v1 is the daily tool until v2 ships, and T13.05 is the release.
+- Options:
+  A. T13.10 before T13.05 (order T13.09 → T13.10 → T13.05). Agent ticket, S, server-only with unit tests and one e2e; about one more pipeline pass before release.
+  B. Release first, T13.10 right after T13.05 as a v1 patch. Release sooner; the spurious alert stays in daily use meanwhile.
+  C. Won't fix in v1; v2 (sessions in the app) replaces this path. No work; the bounce and alert stay in v1.
+- Recommendation: A, because the fix is small and contained (one session field and one guard) and a false "Claude needs an answer" alert on every reply undermines trust in the alerts Juan relies on daily.
+- Status: open (T13.10 is written and agent-ready after T13.09; T13.05's depends_on is unchanged until Juan answers).
 
 ## Non-blocking
 
@@ -75,3 +85,12 @@ TQ-001 to TQ-005 are answered. Open: TQ-006 (non-blocking). Numbered TQ-###, nev
   D. Leave the card where it is and show only the line; Juan moves it. Least code, but Home keeps counting it as working.
 - Recommendation: A. It matches the flow for a start that never got going and keeps a half-done session resumable; Home's counts stay true.
 - Status: open; T07.07 is planned with A (assumed, pending TQ-006).
+
+### TQ-008 · Claude desktop no longer writes session records (BUG-077): fix the Machine page in v1, or leave it for v2? [non-blocking]
+- Affects: BUG-077, REQUIREMENTS.md R-OS-2 / R-CL-11 / R-CL-12 / R-CL-30, Settings → Machine
+- Why it matters: Settings → Machine says the desktop app is "not installed" while it works. Linking still works (hooks, plus the transcript scan) and Respond's `claude://resume` fallback opened the same conversation in T13.04; only the Machine line and the unused record code are wrong. v2 removes the desktop hand-off.
+- Options:
+  A. Leave the code for v2; REQUIREMENTS.md notes the observed behaviour (done). No work; the Machine line stays misleading in v1.
+  B. One small agent ticket: detect the desktop app by its data folder or its registered `claude:` handler, and say "installed, no session records (links through hooks)" on Machine. About half a day plus the pipeline; a small change to Settings copy (product owner, not reachable, so a TR "not sent").
+- Recommendation: A, because nothing Juan does daily breaks, he now knows the line is wrong, and code for the desktop app's changing files would be thrown away in v2.
+- Status: open; planned with A (assumed, pending TQ-008).

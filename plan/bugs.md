@@ -711,3 +711,21 @@ Format:
 - Evidence: scratch script output in the QA run (no screenshot); `test-results/qa/T12.01/03-cli-missing-light.png` shows the first landing.
 - Suggested severity: minor.
 - Triage (tech lead, 2026-11-09): fix now in T13.08 (scope 2): the Settings hash effect also keys on the location key, so following the same link again refocuses Machine.
+
+### BUG-077 · Claude desktop writes no session records any more: Machine says "not installed", record linking is dead, `desktopSessionId` is never filled
+- Found on: T13.04 (live check with Juan, 2026-11-18), Evidence steps 1 and 4.
+- Steps: with the current Claude desktop app (Windows, Microsoft Store install) and hooks installed, Start in Claude on a task and press send; open Settings → Machine; look for `claude-code-sessions/**/local_*.json` under `%APPDATA%\Claude` and `%LOCALAPPDATA%\Packages\Claude_*\LocalCache\Roaming\Claude`.
+- Expected: the desktop app writes a session record (R-OS-2, R-CL-11), the task stores both ids (R-CL-12), Machine reports the desktop app found, and Respond opens `claude://claude.ai/epitaxy/<local_id>` (R-CL-30).
+- Actual: no record is written in either folder. Machine reports the desktop app "not installed" while it works. The task links through the `SessionStart` hook with `cliSessionId` only; `desktopSessionId` stays empty, so Respond falls back to `claude://resume?session=<cli id>`, which did open the same conversation (T13.04 step 4). The record match and the desktop-id back-fill (CR07.02-02) never run.
+- Evidence: T13.04 Evidence (task history in `cc-store.json`, hook log in `data/logs/server.log`); Juan's screenshots 215849 and 220048.
+- Suggested severity: minor (the core loop works through hooks; the Machine line is wrong).
+- Triage (tech lead, 2026-11-18): deferred to v2, no v1 code change (assumed, pending TQ-008). Reasons: the loop works (hooks link at once; the follower also keeps the transcript-scan fallback, `listDesktopTranscripts`, for a launch without hooks, unverified with the real app); Respond's resume fallback opens the same conversation; v2 (Electron, sessions in the app, Juan 2026-11-18) drops the desktop hand-off, so new record-format or detection code would be thrown away. REQUIREMENTS.md R-OS-2, R-CL-11, R-CL-12 and R-CL-30 get a dated note recording the observed behaviour. Known v1 gap: Settings → Machine reads "not installed" for a working desktop app. If Juan wants it fixed in v1 (TQ-008 B), a small ticket detects the app by its data folder or its `claude:` handler instead of by records.
+
+### BUG-078 · After a drawer reply to a background run, the card bounces back to Waiting for you for a few seconds
+- Found on: T13.04 (live check with Juan, 2026-11-18), Evidence step 5.
+- Steps: start a task In the background (More options) with a prompt that makes Claude ask; when the card is in Waiting for you, open the drawer and send a reply.
+- Expected: In progress → In review (or Waiting again only for a new question).
+- Actual: In progress → Waiting for you (21:45:48, about 6 to 8 s while the new `claude -p --resume` process started) → In progress → In review (21:45:59). Cause from the code: the reply (`server/claude/runs.ts`) moves the task to In progress and clears `session.question`, but the transcript's tail is still the old question until the resumed process writes the new user line, so the next follower poll (`server/claude/follower.ts` `transition`) derives Waiting again. That move also raises a `question` event, so by the code a "Claude asked" toast (and a Windows notification when they are on) fires for the old question; not recorded in the evidence.
+- Evidence: T13.04 Evidence step 5 (task history in `cc-store.json`).
+- Suggested severity: minor (self-corrects in seconds, but a spurious question alert on every drawer reply).
+- Triage (tech lead, 2026-11-18): ticket T13.10 (agent, S): the reply records when it was sent and the follower ignores a transcript whose last activity is not newer than that. Whether it goes before T13.05 is TQ-007 (recommended: yes). Not merged into T13.09 (in progress, test-only scope).

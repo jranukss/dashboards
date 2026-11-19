@@ -75,15 +75,15 @@ Every requirement ID, screen, flow and component maps to at least one ticket, or
 | R-CL-13 | LATER | Won't for v1: LATER: Q-031 |
 | R-CL-14 | LATER | Won't for v1: LATER: Q-031 |
 | R-CL-15 | LATER | Won't for v1: LATER: Q-031 |
-| R-CL-20 | MUST | T07.03 |
+| R-CL-20 | MUST | T07.03, T13.10 |
 | R-CL-21 | MUST | T07.01 |
-| R-CL-22 | MUST | T07.01, T07.03, T07.08 |
+| R-CL-22 | MUST | T07.01, T07.03, T07.08, T13.10 |
 | R-CL-23 | MUST | T07.01, T07.11 |
 | R-CL-24 | MUST | T07.01, T07.07, T13.08 |
-| R-CL-25 | MUST | T07.10 |
+| R-CL-25 | MUST | T07.10, T13.10 |
 | R-CL-26 | MUST | T07.03 |
 | R-CL-27 | MUST | T12.02, T12.03, T12.04, T13.04 |
-| R-CL-30 | MUST | T07.06, T13.04 |
+| R-CL-30 | MUST | T07.06, T13.04, T13.10 |
 | R-CL-31 | MUST | T07.06, T13.04 |
 | R-CL-32 | MUST NOT | T07.06 |
 | R-CL-33 | MUST | T07.07 |
@@ -135,7 +135,7 @@ Dialogs inside screens/dialogs.md: Add task T06.01 (+ checkbox T07.04), New proj
 | --- | --- |
 | add-project | T05.01, T05.09, T05.03 |
 | add-task | T06.01 |
-| answer-claude | T07.06, T07.10, T09.02 |
+| answer-claude | T07.06, T07.10, T09.02, T13.10 |
 | archive-and-unarchive | T05.07, T07.09 |
 | command-bar | T11.01, T11.03, T11.02 |
 | copy-the-week | T10.05 |
