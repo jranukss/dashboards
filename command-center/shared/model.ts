@@ -82,6 +82,8 @@ export interface TaskSession {
   lastActivityAt?: number
   question?: string
   askedAt?: number
+  /** When a background reply was saved (BUG-078): until the transcript shows activity after it, its old question is not read again. */
+  repliedAt?: number
   finalText?: string
   /** A background run that ended with an error on its own (T07.07). Starting again, or a reply, clears it; an older save has none. */
   failed?: { at: number; reason: string; exitCode: number | null }

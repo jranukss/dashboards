@@ -429,8 +429,8 @@ describe('archiving and deleting stop runs (AC 8)', () => {
 
 describe('T07.06 reply', () => {
   /** A task whose run finished once, so the stub has a transcript to resume: Waiting with a question, as the follower leaves it. */
-  async function answered(over: Partial<Task['session']> = {}, archived = false) {
-    const made = await setup([task('t-a')])
+  async function answered(over: Partial<Task['session']> = {}, archived = false, env: Record<string, string> = {}) {
+    const made = await setup([task('t-a')], [project()], env)
     await made.runs.start('t-a', 'First #scenario:ask')
     await until(() => made.get('t-a').session!.pid === undefined)
     made.store.apply((draft) => {
@@ -442,6 +442,24 @@ describe('T07.06 reply', () => {
     })
     return made
   }
+
+  it('BUG-078 reply sets repliedAt on the session', async () => {
+    const { runs, get } = await answered()
+    expect(await runs.reply('t-a', 'go on #scenario:slow')).toEqual({ ok: true })
+    expect(get('t-a').session!.repliedAt).toBe(NOW)
+    await runs.stop('t-a')
+  })
+
+  it('BUG-078 a run that fails after a reply still goes to Waiting with the reason (TQ-006 A)', async () => {
+    const { runs, get } = await answered({}, false, { CC_CLAUDE_HOME: home })
+    expect(await runs.reply('t-a', 'go on #scenario:slow')).toEqual({ ok: true })
+    await new Promise((r) => setTimeout(r, 300))
+    // The resumed run dies on its own after working: its failure does not look at repliedAt.
+    process.kill(get('t-a').session!.pid!)
+    await until(() => get('t-a').session!.failed !== undefined)
+    expect(get('t-a')).toMatchObject({ status: 'waiting', session: { failed: { exitCode: expect.anything() } } })
+    expect(get('t-a').session!.failed!.reason).toBeTruthy()
+  })
 
   it('AC 2: resumes the same session id in the same folder, moves the task to In progress and records the new process', async () => {
     const { runs, get, calls } = await answered()
