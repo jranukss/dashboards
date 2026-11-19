@@ -1,0 +1,83 @@
+import { describe, expect, it, vi } from 'vitest'
+import { allowOnlyNotifications, errorPage, focusWindow, keepOnOrigin, windowOptions } from './window.ts'
+
+const ORIGIN = 'http://127.0.0.1:5555'
+
+function fakeContents() {
+  const handlers = new Map<string, (event: { preventDefault(): void }, url: string) => void>()
+  let openHandler: ((details: { url: string }) => { action: string }) | undefined
+  const contents = {
+    on: (name: string, handler: (event: { preventDefault(): void }, url: string) => void) => handlers.set(name, handler),
+    setWindowOpenHandler: (handler: typeof openHandler) => (openHandler = handler),
+  }
+  const navigate = (name: string, url: string) => {
+    const event = { preventDefault: vi.fn() }
+    handlers.get(name)?.(event, url)
+    return event.preventDefault
+  }
+  return { contents: contents as never, navigate, open: (url: string) => openHandler?.({ url }) }
+}
+
+describe('keepOnOrigin', () => {
+  it('navigation off our origin is refused and http links go to openExternal', () => {
+    const openExternal = vi.fn()
+    const { contents, navigate, open } = fakeContents()
+    keepOnOrigin(contents, ORIGIN, openExternal)
+
+    expect(navigate('will-navigate', 'https://example.com/page')).toHaveBeenCalled()
+    expect(openExternal).toHaveBeenCalledWith('https://example.com/page')
+
+    expect(navigate('will-navigate', `${ORIGIN}/projects/p-1`)).not.toHaveBeenCalled()
+    expect(openExternal).toHaveBeenCalledTimes(1)
+
+    expect(open('http://example.com/')).toEqual({ action: 'deny' })
+    expect(openExternal).toHaveBeenLastCalledWith('http://example.com/')
+  })
+
+  it('refuses other schemes and other origins, and opens only http(s) links', () => {
+    const openExternal = vi.fn()
+    const { contents, navigate, open } = fakeContents()
+    keepOnOrigin(contents, ORIGIN, openExternal)
+    for (const url of ['file:///C:/Windows/win.ini', 'javascript:alert(1)', 'http://127.0.0.1:5556/', 'http://localhost:5555/', 'not a url']) {
+      expect(navigate('will-navigate', url)).toHaveBeenCalled()
+      expect(open(url)).toEqual({ action: 'deny' })
+    }
+    expect(navigate('will-redirect', 'https://evil.example/')).toHaveBeenCalled()
+    expect(openExternal.mock.calls.map(([url]) => url)).toEqual(['http://127.0.0.1:5556/', 'http://127.0.0.1:5556/', 'http://localhost:5555/', 'http://localhost:5555/', 'https://evil.example/'])
+  })
+})
+
+describe('window options and permissions', () => {
+  it('has no Node in the page and a minimum width of 360', () => {
+    const options = windowOptions('C:/out/preload/preload.cjs', '1.0.0')
+    expect(options).toMatchObject({ width: 1440, height: 900, minWidth: 360, title: 'Command Center' })
+    expect(options.webPreferences).toMatchObject({ contextIsolation: true, sandbox: true, nodeIntegration: false, preload: 'C:/out/preload/preload.cjs' })
+  })
+
+  it('allows only notifications', () => {
+    let handler: ((contents: unknown, permission: string, callback: (ok: boolean) => void) => void) | undefined
+    allowOnlyNotifications({ setPermissionRequestHandler: (h: typeof handler) => (handler = h) } as never)
+    const answer = (permission: string) => {
+      const callback = vi.fn()
+      handler?.({}, permission, callback)
+      return callback.mock.calls[0][0]
+    }
+    expect(answer('notifications')).toBe(true)
+    for (const permission of ['media', 'geolocation', 'clipboard-read', 'openExternal']) expect(answer(permission)).toBe(false)
+  })
+})
+
+describe('focusWindow and errorPage', () => {
+  it('restores a minimised window before showing it', () => {
+    const win = { isMinimized: () => true, restore: vi.fn(), show: vi.fn(), focus: vi.fn() }
+    focusWindow(win)
+    expect(win.restore).toHaveBeenCalled()
+    expect(win.focus).toHaveBeenCalled()
+  })
+
+  it('shows the reason, escaped', () => {
+    const html = decodeURIComponent(errorPage('it said <b>no</b> & left').split(',').slice(1).join(','))
+    expect(html).toContain('Couldn’t start the background helper: it said &lt;b&gt;no&lt;/b&gt; &amp; left')
+    expect(html).not.toContain('<b>')
+  })
+})

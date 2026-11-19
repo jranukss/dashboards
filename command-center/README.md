@@ -13,6 +13,9 @@ npm run dev          # http://127.0.0.1:5280 (CC_PORT, or npm run dev -- --port 
 npm run build        # app in dist/, server in dist-server/
 npm start            # daily use: http://127.0.0.1:5280 (builds first if dist-server/ is missing)
 npx vite build --mode single --outDir dist-single   # one self-contained HTML file
+npm run app          # the Electron window (builds out/ first when it is missing or older than the code); a second run focuses the first window
+npm run app:dev      # the same with HMR; the window is served by the helper process, which proxies the renderer in development
+npm run app:build    # out/ only
 ```
 
 ## Checks
