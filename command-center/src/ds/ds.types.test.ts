@@ -81,8 +81,10 @@ same<Same<SegmentedProps, DS.SegmentedProps>>()
 same<Same<Omit<SwatchGroupProps, 'disabledTitle'>, DS.SwatchGroupProps>>()
 same<Same<ComboboxOption, DS.ComboboxOption>>()
 same<Same<ComboboxProps, DS.ComboboxProps>>()
-same<Same<MenuItem, DS.MenuItem>>()
-same<Same<MenuProps, DS.MenuProps>>()
+// T16.10 ports the v2 Menu radio items and pill props; until then the two types differ by exactly those props. Drop the Omits there.
+type OmitEach<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never
+same<Same<MenuItem, OmitEach<DS.MenuItem, 'desc' | 'checked'>>>()
+same<Same<MenuProps, Omit<DS.MenuProps, 'showLabel' | 'placement' | 'disabled' | 'triggerLabel'>>>()
 same<Same<TabsProps, DS.TabsProps>>()
 same<Same<NavItemProps, DS.NavItemProps>>()
 same<Same<StatTileProps, DS.StatTileProps>>()
@@ -93,7 +95,8 @@ same<Same<EmptyStateProps, DS.EmptyStateProps>>()
 same<Same<CommandTriggerProps, DS.CommandTriggerProps>>()
 same<Same<TaskCardProps, DS.TaskCardProps>>()
 // TR-022: ChatMessage gained undoDisabled and undoTitle (T10.08) before design/system index.d.ts has them; drop the Omit once it does.
-same<Same<Omit<ChatMessageProps, 'undoDisabled' | 'undoTitle'>, DS.ChatMessageProps>>()
+// T16.07 ports the v2 ChatMessage `variant` and `streaming`; drop the Omit there.
+same<Same<Omit<ChatMessageProps, 'undoDisabled' | 'undoTitle'>, Omit<DS.ChatMessageProps, 'variant' | 'streaming'>>>()
 // TR-015: Toast gained actionDisabled and actionTitle (T04.05) before design/system index.d.ts has them; drop the Omit once it does.
 same<Same<Omit<ToastProps, 'actionDisabled' | 'actionTitle'>, DS.ToastProps>>()
 same<Same<SidebarProject, DS.SidebarProject>>()
@@ -104,8 +107,9 @@ same<Same<BannerProps, DS.BannerProps>>()
 same<Same<BoardColumnProps, DS.BoardColumnProps>>()
 same<Same<BoardProps, DS.BoardProps>>()
 same<Same<AgendaPanelProps, DS.AgendaPanelProps>>()
-same<Same<AttentionItem, DS.AttentionItem>>()
-same<Same<AttentionPanelProps, DS.AttentionPanelProps>>()
+// T16.11 ports the v2 AttentionItem `kind` and AttentionPanel `countLabel`; drop the Omits there.
+same<Same<AttentionItem, Omit<DS.AttentionItem, 'kind'>>>()
+same<Same<AttentionPanelProps, Omit<DS.AttentionPanelProps, 'countLabel'>>>()
 same<Same<ClaudeWorkingItem, DS.ClaudeWorkingItem>>()
 same<Same<ClaudeWorkingPanelProps, DS.ClaudeWorkingPanelProps>>()
 // T10.03: ChatPanel gained sendDisabled and sendTitle (CANNOT_SAVE_REASON), and T08.02 typeWhileBusy (the text stays editable while Claude replies), before design/system index.d.ts has them (TR-021 for sendDisabled and sendTitle, TR-026 for typeWhileBusy; both not sent yet), and T07.07 prepended (earlier messages loaded above are not a new message; TR-032, not sent); drop the Omit once index.d.ts has them.
