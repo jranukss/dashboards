@@ -11,7 +11,7 @@ import { runCommand } from '../store/commands/index.ts'
 import { emptyStore, openStore } from '../store/store.ts'
 import type { Store } from '../store/store.ts'
 import { archiveFacts } from '../../src/features/archive/archiveFacts.ts'
-import { createRuns, NO_CLI, NOT_RUNNING, projectHooks, RUN_SYSTEM_PROMPT, WONT_END } from './runs.ts'
+import { createRuns, NO_CLI, NOT_RUNNING, projectHooks, REPLY_GRACE_MS, RUN_SYSTEM_PROMPT, WONT_END } from './runs.ts'
 import type { Runs } from './runs.ts'
 
 // The real lookup spawns PowerShell per pid on Windows, seconds under load: only processes.test.ts runs it.
@@ -55,12 +55,12 @@ afterEach(async () => {
 })
 beforeEach(() => writeFileSync(argsLog, ''))
 
-async function setup(tasks: Task[], projects: Project[] = [project()], env: Record<string, string> = {}, extra: { startTime?: (pid: number) => Promise<number | undefined>; childPidFile?: string } = {}) {
+async function setup(tasks: Task[], projects: Project[] = [project()], env: Record<string, string> = {}, extra: { startTime?: (pid: number) => Promise<number | undefined>; childPidFile?: string; replyGraceMs?: number } = {}) {
   const store = await openStore(memory({ ...emptyStore(), projects, tasks }))
   opened.push(store)
   const log = vi.fn()
   const host = hostEnv({ CC_CLAUDE_BIN: STUB_CLAUDE, ...env })
-  const runs = createRuns({ store, host, env: { ...process.env, CC_CLAUDE_HOME: home, CC_CLAUDE_ARGS_LOG: argsLog, ...(extra.childPidFile && { CC_STUB_CHILD_PID_FILE: extra.childPidFile }) }, now: () => NOW, pollMs: 50, log, startTime: extra.startTime ?? fakeStartTime })
+  const runs = createRuns({ store, host, env: { ...process.env, CC_CLAUDE_HOME: home, CC_CLAUDE_ARGS_LOG: argsLog, ...(extra.childPidFile && { CC_STUB_CHILD_PID_FILE: extra.childPidFile }) }, now: () => NOW, pollMs: 50, log, replyGraceMs: extra.replyGraceMs, startTime: extra.startTime ?? fakeStartTime })
   made.push(runs)
   const get = (id: string) => store.get().tasks.find((t) => t.id === id)!
   const calls = () =>
@@ -429,8 +429,8 @@ describe('archiving and deleting stop runs (AC 8)', () => {
 
 describe('T07.06 reply', () => {
   /** A task whose run finished once, so the stub has a transcript to resume: Waiting with a question, as the follower leaves it. */
-  async function answered(over: Partial<Task['session']> = {}, archived = false, env: Record<string, string> = {}) {
-    const made = await setup([task('t-a')], [project()], env)
+  async function answered(over: Partial<Task['session']> = {}, archived = false, env: Record<string, string> = {}, extra: { replyGraceMs?: number } = {}) {
+    const made = await setup([task('t-a')], [project()], env, extra)
     await made.runs.start('t-a', 'First #scenario:ask')
     await until(() => made.get('t-a').session!.pid === undefined)
     made.store.apply((draft) => {
@@ -484,6 +484,18 @@ describe('T07.06 reply', () => {
     expect(get('t-a').session!.stopped).toBeUndefined()
     expect(get('t-a').session!.pid).toBeDefined()
     await runs.stop('t-a')
+  })
+
+  it('T13.11 a resume that fails after the usual wait is still refused when the wait is longer (test mode, CC_REPLY_GRACE_MS)', async () => {
+    vi.stubEnv('CC_STUB_RESUME_DELAY_MS', String(REPLY_GRACE_MS + 700))
+    try {
+      const { runs, get } = await answered({}, false, {}, { replyGraceMs: REPLY_GRACE_MS + 4000 })
+      const before = structuredClone(get('t-a'))
+      expect(await runs.reply('t-a', 'hello #scenario:error')).toMatchObject({ ok: false, status: 422, reason: 'The stub was asked to fail (#scenario:error)' })
+      expect(get('t-a')).toEqual(before)
+    } finally {
+      vi.unstubAllEnvs()
+    }
   })
 
   it('AC 6: a session that cannot be resumed fails, says why and changes nothing (negative)', async () => {

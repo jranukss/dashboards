@@ -45,9 +45,13 @@ function writeRecord(cliSessionId: string, cwd: string) {
   utimesSync(records, bumped, bumped)
 }
 
-/** Installs the script and its secret into the server's data folder, as the installer would. */
+/**
+ * Installs the script and its secret into the server's data folder, as the installer would. A first start installs the hooks itself
+ * (Q-042) and makes the secret if none is there: wait for that to finish, or it can replace the secret the test has just read.
+ */
 async function installScript() {
   const dataDir = where('Data folder \\(CC_DATA\\)')
+  await expect.poll(async () => (await run.state()).meta.hooks?.state).toBe('installed')
   await writeSupport(dataDir, port())
   return dataDir
 }
