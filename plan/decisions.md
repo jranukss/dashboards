@@ -396,3 +396,11 @@ Juan asked the main thread to run tickets non-stop. When code review and QA both
 - **Proposal, not created (flagged to the main thread):** one small agent ticket T13.09 before T13.05, because T13.05 AC 1 needs a green `npm run verify` and a red verify on v1 hides real failures. Not created without Juan.
 - Files: T13.02 (status, log), T13.05 (Scope, AC 4, test, log), STATUS.md.
 - Expertise: quality (test stability, timeouts under load), Windows process APIs.
+
+## 2026-11-18 · T13.09 test stability created (tech lead)
+- **Source:** Juan's approval (2026-11-18, through the main thread) of the stability ticket proposed 2026-11-11.
+- **Ticket:** T13.09 (agent, S, depends on T13.02 and T13.08, both done), before T13.05. Adopt tests in `server/claude/runs.test.ts` get a fake start-time lookup (the real `processStartTime` stays tested once in `server/host/processes.test.ts`); the T06.02 @drag unreachable test and T07.05 "Stop on a slow run" are fixed by waiting on observable state, with no retries, no global timeout change and no assertion removed; an app-code cause becomes a bug, not a widening. Done when three `npm run verify` runs in a row pass and @drag is green.
+- **Moved:** the strict Home Tab-order test (CR13.02-03, F-108) from T13.05 AC 4 to T13.09 AC 6, as planned on 2026-11-11. T13.05 now depends on T13.09.
+- **Recorded:** the F-108 doc edits by the ux-designer are on v1 as f98d263 (Juan approved). DQ-006 stays as is (assumed A), per Juan.
+- Files: T13.09 (new), T13.05 (depends_on, Scope, AC, test plan, log), E13 README, STATUS.md, traceability.md.
+- Expertise: quality (test isolation from slow OS calls, waiting on state rather than time), Windows process APIs.

@@ -1,27 +1,28 @@
 # Status
 
-2026-11-11 · 121 tickets in 13 epics · todo 3 · in-progress 0 · in-code-review 0 · in-qa 0 · in-review 0 · blocked 0 · done 118 · open bugs 0
+2026-11-18 · 122 tickets in 13 epics · todo 4 · in-progress 0 · in-code-review 0 · in-qa 0 · in-review 0 · blocked 0 · done 118 · open bugs 0 (counts from the ticket files; T13.03 is being worked with Juan, its own lines are the senior-engineer's)
 
 Pipeline: todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done. Rules in `README.md`. The ticket files are the source of truth; rebuild this file from their `status:` lines when they disagree. **Only the tech lead edits the header, Next up and Bugs; other roles change only their own ticket's lines** (README, "STATUS.md has one writer for counts").
 
-Rebuilt 2026-11-09 from the ticket files (the tables had stale rows, for example T07.09 shown in-code-review). Lane A (drawer and runs), E08, E10, E11, E12, T13.01, T13.02 and T13.08 are done. T13.02 merged into v1 as 205e0d1 (2026-11-11, Juan's standing approval). T09.07 done 2026-11-09 by Juan's decision (dry run on three test events, Haiku only; limits in its Evidence).
+Rebuilt 2026-11-09 from the ticket files (the tables had stale rows, for example T07.09 shown in-code-review). Lane A (drawer and runs), E08, E10, E11, E12, T13.01, T13.02 and T13.08 are done. T13.02 merged into v1 as 205e0d1 (2026-11-11, Juan's standing approval). 2026-11-18: T13.09 test stability created (Juan approved) and agent-ready; the F-108 ux-designer doc edits (Home Tab order, CR13.02-03) committed on v1 as f98d263 (Juan approved); DQ-006 stays as is (assumed A). T09.07 done 2026-11-09 by Juan's decision (dry run on three test events, Haiku only; limits in its Evidence).
 
 ## Next up (dependencies all done)
 **Up to three agents at a time** (Juan, 2026-11-09; was one): one ticket moves through the pipeline at once, in this order. `parallel: true` no longer means "start alongside"; it only says the ticket shares no files.
 
-Agent-ready now: none. Proposed, not created: T13.09 test stability (see At risk), which would run before T13.05 if Juan approves.
+Agent-ready now:
+- [T13.09](epics/E13-quality-release/T13.09-test-stability.md) Test stability: `npm run verify` reliably green on v1 (adopt tests on a fake start-time lookup, T06.02 @drag and T07.05 load flakes), strict Home Tab order · agent, S · deps done (T13.02, T13.08) · shares no files with T13.03, so it can run alongside it
 
-Then, in order: T13.03 and T13.04 (with Juan) → T13.05 (with Juan, last).
+Then, in order: T13.03 (being worked now, with Juan) and T13.04 (with Juan) → T13.05 (with Juan, last; after T13.09).
 
 Needs Juan:
 - [T13.03](epics/E13-quality-release/T13.03-terminal-window-focus.md) Terminal window focus (SHOULD) · ready now (T07.06 done)
 - [T13.04](epics/E13-quality-release/T13.04-end-to-end-real-claude.md) End to end with real Claude · ready now (T07.10, T12.05, T09.02 done); now also checks BUG-073 and CR07.07-02 with the real CLI
-- [T13.05](epics/E13-quality-release/T13.05-release-and-cleanup.md) Release and cleanup · last, after T13.04 (T13.01, T13.02, T06.12, T13.08 done); now also a strict Home Tab-order test (AC 4, CR13.02-03 / F-108)
+- [T13.05](epics/E13-quality-release/T13.05-release-and-cleanup.md) Release and cleanup · last, after T13.04 and T13.09 (T13.01, T13.02, T06.12, T13.08 done); the strict Home Tab-order test moved to T13.09 (2026-11-18)
 - Deferred, optional (only if Juan wants): the Sonnet/Opus calendar comparison and the repeat-call cost check T09.07 did not do, in T13.04 or later.
 - Three test events `[Test] Command Center calendar check A/B/C` (2026-11-10) remain on Juan's calendar; delete them only when Juan says so.
 
 At risk:
-- `npm run verify` is not reliably green on v1: 3 server/claude/runs.test.ts `adopt` tests hit the 5 s timeout under load (real PowerShell `Get-Process` per pid; passed in T13.02 QA), plus Playwright load flakes T06.02 @drag "no drag while the server is unreachable" and T07.05 "Stop on a slow run" (both pass alone). T13.05 AC 1 needs a green verify. Proposed T13.09 (agent, S) before T13.05; not created, waiting for the main thread.
+- `npm run verify` is not reliably green on v1: 3 server/claude/runs.test.ts `adopt` tests hit the 5 s timeout under load (real PowerShell `Get-Process` per pid; passed in T13.02 QA), plus Playwright load flakes T06.02 @drag "no drag while the server is unreachable" and T07.05 "Stop on a slow run" (both pass alone). T13.05 AC 1 needs a green verify. Ticketed as T13.09 (Juan approved 2026-11-18; agent, S; done when three `npm run verify` runs in a row pass, @drag green), before T13.05.
 - Calendar accepted on a dry run (Juan, 2026-11-09): Haiku only, three test events, no real busy day, no cross-time-zone or started-but-not-ended case, cache saving unknown (about $0.85 to $0.90 a day at 60 Haiku calls with no saving). T09.04 tests cover offsets and the no-tool-call case with the stub.
 - Copy waiting on the product owner (unreachable, not sent): TR-028, TR-029, TR-030 (amended 2026-11-09), TR-031, TR-034. Tickets build the suggested copy; a later answer is a one-string change.
 - Design-system requests waiting on the ux-designer (not sent): TR-014 to TR-026, TR-032, TR-033. When answered, one E03 design-system sync ticket drops the `ds.types.test.ts` Omits.
@@ -239,7 +240,8 @@ Questions and requests:
 | [T13.02](epics/E13-quality-release/T13.02-accessibility-sweep.md) | Accessibility sweep of every page | done | 2 | T09.05, T10.05, T11.02, T12.05, T05.08, T07.09, T05.10, T13.07 | 2026-11-11 |
 | [T13.03](epics/E13-quality-release/T13.03-terminal-window-focus.md) | Bring a running terminal session to the front (SHOULD) | todo | 0 | T07.06 | 2026-10-19 |
 | [T13.04](epics/E13-quality-release/T13.04-end-to-end-real-claude.md) | End-to-end check with the real Claude desktop app | todo | 0 | T07.10, T12.05, T09.02 | 2026-11-09 |
-| [T13.05](epics/E13-quality-release/T13.05-release-and-cleanup.md) | Release: daily use, README and POC cleanup | todo | 0 | T13.01, T13.02, T13.04, T06.12, T13.08 | 2026-11-11 |
+| [T13.05](epics/E13-quality-release/T13.05-release-and-cleanup.md) | Release: daily use, README and POC cleanup | todo | 0 | T13.01, T13.02, T13.04, T06.12, T13.08, T13.09 | 2026-11-18 |
 | [T13.06](epics/E13-quality-release/T13.06-disabled-reason-button.md) | A disabled button's reason reaches keyboard and screen-reader users (Button, IconButton, Archive project) | done | 0 | T05.08 | 2026-11-08 |
 | [T13.07](epics/E13-quality-release/T13.07-disabled-reason-everywhere.md) | Every control disabled with a reason uses the focusable pattern | done | 0 | T13.06, T08.02, T07.04, T07.09, T09.05, T10.08, T11.02, T12.05, T05.10 | 2026-11-10 |
 | [T13.08](epics/E13-quality-release/T13.08-polish-small-bugs-and-review-notes.md) | Polish - small bugs and review notes before release | done | 0 | — | 2026-11-09 |
+| [T13.09](epics/E13-quality-release/T13.09-test-stability.md) | Test stability - npm run verify reliably green on v1 | todo | 0 | T13.02, T13.08 | 2026-11-18 |

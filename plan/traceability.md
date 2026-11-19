@@ -104,11 +104,11 @@ Every requirement ID, screen, flow and component maps to at least one ticket, or
 | R-MEET-1 | MUST | T09.03, T09.06, T09.07, T09.04 |
 | R-CMD-1 | MUST | T11.01, T11.03, T11.02 |
 | R-Q-1 | MUST | T07.01 |
-| R-Q-2 | MUST | T06.02 |
+| R-Q-2 | MUST | T06.02, T13.09 |
 | R-Q-3 | MUST | T01.07, T02.08, T01.11, T01.14 |
 | R-Q-4 | MUST | T02.07, T07.03, T13.01, T01.10 |
-| R-Q-5 | MUST | T03.01, T06.03, T10.09, T13.02, T13.06, T13.07, T13.08 |
-| R-Q-6 | MUST | T01.01, T13.05, T01.10 |
+| R-Q-5 | MUST | T03.01, T06.03, T10.09, T13.02, T13.06, T13.07, T13.08, T13.09 |
+| R-Q-6 | MUST | T01.01, T13.05, T01.10, T13.09 |
 
 R-TASK-5(f) (pull request on drop into Done) is LATER (Q-002); parts (a) to (e) are in T06.02.
 
@@ -120,7 +120,7 @@ R-TASK-5(f) (pull request on drop into Done) is LATER (Q-002); parts (a) to (e) 
 | dialogs | T05.03, T05.08, T06.01, T07.05, T11.02, T13.08 |
 | due-dates | T06.07, T13.08 |
 | general-tasks | T06.06, T08.02 |
-| home | T09.01, T09.02, T09.05, T12.05 |
+| home | T09.01, T09.02, T09.05, T12.05, T13.09 |
 | project-board | T05.02 |
 | project-context | T05.05, T05.06 |
 | settings | T12.01, T12.05, T12.06, T13.08 |
