@@ -755,6 +755,7 @@ Format:
 - Actual: `ds.types.test.ts` lines 85 to 108: `Type 'false' does not satisfy the constraint 'true'`. Commit 6952e48 (TR-036, v2 design) changed `design/system/project/components/index.d.ts`, `bundle.js` and tokens; the `Same<..., DS.XProps>` checks of the v1 components no longer match.
 - Cause: not investigated (design source changed under the v1 app; outside T13.11). Needs the tech lead: either sync the v1 `src/ds` types and tokens to the new design system, or pin the test to the v1 design files.
 - Suggested severity: major for T13.05: v1 `verify` is red at 7f363e5 regardless of e2e flakes. T13.11 ran its verify runs on its branch rebased onto 21783ac.
+- Status: fixed on ticket/T13.11 (2026-11-19): came from the designer's 6952e48 (v2 design system). Ported T16.01's `Omit` lines in ds.types.test.ts and its 4 icons in `src/ds/icons.ts`; typecheck, lint and `vitest run src/ds` pass. Merges with v1 when T13.11 does.
 
 ### BUG-082 · A reply that fails after Claude took the prompt still moves the card to In progress a few seconds later
 - Found on: ticket T13.11 (2026-11-19), while finding why "T07.06 a reply that fails keeps the text and shows the reason" failed 12 of 30 under load.
