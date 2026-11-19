@@ -22,7 +22,7 @@ body{margin:0}
 <div class="cc-root" data-theme="{{theme}}" style="width: 1440px; box-sizing: border-box; padding: 48px; display: flex; flex-direction: column; gap: 32px; background: var(--bg)">
   <header style="display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap">
     <h1 class="display" style="margin: 0">Background helper</h1>
-    <span class="small" style="color: var(--muted)">Keeps Claude working after Command Center closes. Settings → Machine, banners, the stop confirm and three whole-window notices. Copy: product/v2/copy.md C-HLP-1 to C-HLP-18.</span>
+    <span class="small" style="color: var(--muted)">Keeps Claude working after Command Center closes. Settings → Machine, banners, the stop confirm and three whole-window notices. The tray icon and the Quit and stop Claude confirm are on “App · Tray and quit”. Copy: product/v2/copy.md C-HLP-1 to C-HLP-28.</span>
   </header>
 
   <div style="display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 32px; align-items: start">
@@ -65,6 +65,7 @@ body{margin:0}
               <span class="caption" style="color: var(--muted)">Keeps Claude working after you close Command Center. It stops by itself 10 minutes after the last Claude session finishes.</span>
               <div style="display: flex; flex-wrap: wrap; gap: 8px">
                 <x-import component-from-global-scope="CC.Button" size="sm" icon="stop">Stop background helper</x-import>
+                <x-import component-from-global-scope="CC.Button" size="sm" icon="close">Quit and stop Claude</x-import>
                 <x-import component-from-global-scope="CC.Button" size="sm" variant="ghost" icon="copy">Copy path</x-import>
               </div>
             </dd>
@@ -85,9 +86,8 @@ body{margin:0}
       <div style="display: flex; flex-direction: column; gap: 10px">
         <h2 class="overline" style="margin: 0; color: var(--muted)">2 · Banners (top of main, every screen)</h2>
         <x-import component-from-global-scope="CC.Banner" tone="accent" icon="refresh" action="{{restartBtn}}">Command Center was updated. Restart the background helper to finish; Claude is still working in 3 sessions on the old version.</x-import>
-        <x-import component-from-global-scope="CC.Banner" tone="neutral" icon="spark" action="{{tipBtn}}" on-close="{{noop}}" close-label="Close">Claude keeps working after you close Command Center. You can stop it in Settings → Machine.</x-import>
         <x-import component-from-global-scope="CC.Banner" tone="warning" icon="refresh">Reconnecting to the background helper… Showing the last data loaded at 14:02.</x-import>
-        <p class="caption" style="margin: 0; color: var(--muted)">Update: no Close; it stays until the helper restarts, and Restart now opens the confirm below. One-time tip: Close is remembered (Q-062 = B, assumed). Reconnecting: clears itself, and Send and the card buttons are disabled with C-CHAT-15.</p>
+        <p class="caption" style="margin: 0; color: var(--muted)">Update: no Close; it stays until the helper restarts, and Restart now opens the confirm below. There is no “Claude keeps working” notice (Q-062 = A, Juan 2026-11-19): the tray icon shows the helper is there. Reconnecting: clears itself, and Send and the card buttons are disabled with C-CHAT-15.</p>
       </div>
 
       <div style="display: flex; flex-direction: column; gap: 10px">
@@ -105,7 +105,7 @@ body{margin:0}
             <x-import component-from-global-scope="CC.Button" variant="danger">Stop helper</x-import>
           </div>
         </div>
-        <p class="caption" style="margin: 0; color: var(--muted)">Focus starts on Cancel. With no session working or waiting there is nothing to confirm: it restarts at once. The extra line shows only when requests wait.</p>
+        <p class="caption" style="margin: 0; color: var(--muted)">Focus starts on Cancel. With no session working or waiting there is nothing to confirm: it restarts at once. The extra line shows only when requests wait. Quit and stop Claude (the button above, the tray and the app menu) has its own confirm: see “App · Tray and quit”.</p>
         <x-import component-from-global-scope="CC.Toast" tone="info" icon="refresh">Background helper restarted. 3 Claude sessions were stopped.</x-import>
       </div>
     </div>
@@ -137,7 +137,6 @@ class Component extends DCLogic {
       twelve: 12,
       noop: function () {},
       restartBtn: h(C.Button, { variant: 'secondary', icon: 'refresh' }, 'Restart now'),
-      tipBtn: h(C.Button, { variant: 'secondary' }, 'Open Settings'),
       tryActions: h(window.React.Fragment, null, h(C.Button, { variant: 'primary', icon: 'refresh' }, 'Try again'), h(C.Button, { variant: 'secondary', icon: 'copy' }, 'Copy log path'))
     };
   }

@@ -19,7 +19,7 @@ body{margin:0}
 <div class="cc-root" data-theme="light" style="width: 1440px; box-sizing: border-box; padding: 48px; display: flex; flex-direction: column; gap: 32px; background: var(--bg)">
   <header style="display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap">
     <h1 class="display" style="margin: 0">Terminal pane</h1>
-    <span class="small" style="color: var(--muted)">xterm.js frame, states, and the colours that map onto xterm’s theme. Leave the terminal with Ctrl Shift M.</span>
+    <span class="small" style="color: var(--muted)">xterm.js frame, states, and the colours that map onto xterm’s theme. Leave the terminal with Ctrl+] or Ctrl+[ (Cmd on a Mac), the keys that move between the session page’s areas.</span>
   </header>
 
   <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 32px; align-items: start">
@@ -81,6 +81,14 @@ body{margin:0}
     </div>
   </div>
 
+  <section aria-labelledby="areas" style="display: flex; flex-direction: column; gap: 12px">
+    <h2 id="areas" class="overline" style="margin: 0; color: var(--muted)">7 · The areas Ctrl+] and Ctrl+[ move between (Cmd on a Mac; DQ-012, with the area list assumed in DQ-016)</h2>
+    <p class="small" style="margin: 0; max-width: 960px">Ctrl+] goes to the next area, Ctrl+[ to the previous one, and both wrap around. They work anywhere on the session page, not only in the terminal, and not while a dialog is open. The area that receives focus shows the standard 2px focus ring and is announced by its name. Tab keeps working as before outside the terminal.</p>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; align-items: start">
+      <div style="display: flex; flex-direction: column; gap: 8px"><h3 class="heading" style="margin: 0">Chat view (4 areas, 3 while no request waits)</h3><div style="display:flex;gap:10px;align-items:center;padding:10px 12px;border:2px solid var(--line-control);border-radius:10px;background:var(--surface);"><span class="mono-sm" style="flex:none;width:24px;height:24px;border-radius:999px;background:var(--accent);color:var(--on-accent);display:grid;place-items:center">1</span><span style="min-width:0"><span class="small" style="font-weight:600;display:block">Header</span><span class="caption" style="color:var(--muted)">Focus lands on the Chat | Terminal switch</span></span></div><div style="display:flex;gap:10px;align-items:center;padding:10px 12px;border:2px solid var(--line-control);border-radius:10px;background:var(--surface);"><span class="mono-sm" style="flex:none;width:24px;height:24px;border-radius:999px;background:var(--accent);color:var(--on-accent);display:grid;place-items:center">2</span><span style="min-width:0"><span class="small" style="font-weight:600;display:block">Messages</span><span class="caption" style="color:var(--muted)">The log, named “Session messages”; arrows scroll</span></span></div><div style="display:flex;gap:10px;align-items:center;padding:10px 12px;border:2px solid var(--line-control);border-radius:10px;background:var(--surface);border-style:dashed;"><span class="mono-sm" style="flex:none;width:24px;height:24px;border-radius:999px;background:var(--accent);color:var(--on-accent);display:grid;place-items:center">3</span><span style="min-width:0"><span class="small" style="font-weight:600;display:block">Requests</span><span class="caption" style="color:var(--muted)">The oldest docked card’s heading. Skipped when no card waits</span></span></div><div style="display:flex;gap:10px;align-items:center;padding:10px 12px;border:2px solid var(--line-control);border-radius:10px;background:var(--surface);"><span class="mono-sm" style="flex:none;width:24px;height:24px;border-radius:999px;background:var(--accent);color:var(--on-accent);display:grid;place-items:center">4</span><span style="min-width:0"><span class="small" style="font-weight:600;display:block">Message box</span><span class="caption" style="color:var(--muted)">The composer’s text box, “Message to Claude”</span></span></div></div>
+      <div style="display: flex; flex-direction: column; gap: 8px"><h3 class="heading" style="margin: 0">Terminal view (2 areas)</h3><div style="display:flex;gap:10px;align-items:center;padding:10px 12px;border:2px solid var(--line-control);border-radius:10px;background:var(--surface);"><span class="mono-sm" style="flex:none;width:24px;height:24px;border-radius:999px;background:var(--accent);color:var(--on-accent);display:grid;place-items:center">1</span><span style="min-width:0"><span class="small" style="font-weight:600;display:block">Header</span><span class="caption" style="color:var(--muted)">Focus lands on the Chat | Terminal switch</span></span></div><div style="display:flex;gap:10px;align-items:center;padding:10px 12px;border:2px solid var(--line-control);border-radius:10px;background:var(--surface);"><span class="mono-sm" style="flex:none;width:24px;height:24px;border-radius:999px;background:var(--accent);color:var(--on-accent);display:grid;place-items:center">2</span><span style="min-width:0"><span class="small" style="font-weight:600;display:block">Terminal</span><span class="caption" style="color:var(--muted)">The terminal screen; keys then go to Claude Code</span></span></div><p class="caption" style="margin: 0; color: var(--muted)">From the terminal either key lands on Header; from Header either key returns to the terminal. Escape never leaves the terminal. The keys are matched by physical key, so they work on layouts where [ and ] need AltGr; the bar shows the label for the platform.</p></div>
+    </div>
+  </section>
   <section aria-labelledby="pal" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px">
     <div class="cc-card" style="padding: 20px; display: flex; flex-direction: column; gap: 12px">
       <h2 id="pal" class="heading" style="margin: 0">ANSI palette, light (ratio on term-bg)</h2>
@@ -99,7 +107,7 @@ body{margin:0}
   </section>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2200}}'>
 class Component extends DCLogic {
   renderVals() {
     const names = ['black', 'red', 'green', 'yellow', 'blue', 'magenta', 'cyan', 'white', 'bright black', 'bright red', 'bright green', 'bright yellow', 'bright blue', 'bright magenta', 'bright cyan', 'bright white'];

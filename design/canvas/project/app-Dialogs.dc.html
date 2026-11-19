@@ -97,12 +97,12 @@ body{margin:0}
     </div>
 
     <div style="display: flex; flex-direction: column; gap: 10px">
-      <h2 class="overline" style="margin: 0; color: var(--muted)">4 · Quit and stop Claude (File menu; Q-063 = B, assumed)</h2>
+      <h2 class="overline" style="margin: 0; color: var(--muted)">4 · Quit and stop Claude (tray, app menu, Settings → Machine; Q-063 = B, Juan 2026-11-19)</h2>
       <div class="cc-dialog" role="alertdialog" aria-modal="true" aria-labelledby="qs-t" aria-describedby="qs-d" style="max-width: 480px">
         <div class="cc-dialog__head">
           <div style="flex: 1; min-width: 0">
-            <h2 id="qs-t" class="cc-dialog__title title">Stop the background helper?</h2>
-            <p id="qs-d" class="cc-dialog__desc small">3 Claude sessions stop now. Their conversations are kept, and each one continues when you send it a message. 1 request waiting for your answer is cancelled; Claude asks again when it continues.</p>
+            <h2 id="qs-t" class="cc-dialog__title title">Quit and stop Claude?</h2>
+            <p id="qs-d" class="cc-dialog__desc small">3 Claude sessions stop now, then Command Center quits. Their conversations are kept, and each one continues when you send it a message. 1 request waiting for your answer is cancelled; Claude asks again when it continues.</p>
           </div>
           <x-import component-from-global-scope="CC.IconButton" icon="close" label="Close" variant="ghost"></x-import>
         </div>
@@ -111,7 +111,7 @@ body{margin:0}
           <x-import component-from-global-scope="CC.Button" variant="danger">Stop and quit</x-import>
         </div>
       </div>
-      <p class="caption" style="margin: 0; color: var(--muted)">Plain Quit asks nothing and leaves Claude running. This command is the only way to quit with Claude stopped.</p>
+      <p class="caption" style="margin: 0; color: var(--muted)">Plain Quit, and closing the window on Windows, ask nothing and leave Claude running. This command is the only way to quit with Claude stopped. The tray menu, the images and the other variants are on “App · Tray and quit”.</p>
     </div>
   </div>
 </div>
