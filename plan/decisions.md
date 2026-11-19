@@ -412,3 +412,8 @@ Juan asked the main thread to run tickets non-stop. When code review and QA both
 - **At risk, accepted by Juan (2026-11-18):** not run with the real CLI: unregistered `claude:` handler → terminal fallback, BUG-073, CR07.07-02 (T13.04); real terminal-window focus (T13.03).
 - Files: plan/bugs.md, T13.10 (new), T13.04 (log), E13 README, traceability.md, open-questions.md (TQ-007, TQ-008), REQUIREMENTS.md, STATUS.md.
 - Expertise: AI engineering (Claude desktop and CLI session files, hooks, resume links), backend (follower polling race against a starting child process).
+
+## 2026-11-18 · TQ-007 and TQ-008 answered (Juan, through the main thread)
+- **TQ-007 = A:** T13.10 (BUG-078) goes before the release; order T13.09 → T13.10 → T13.05. T13.05 depends_on gains T13.10.
+- **TQ-008 = A:** BUG-077 stays deferred to v2; Settings → Machine keeps "not installed" in v1; the REQUIREMENTS.md notes of the earlier entry stand. "Assumed, pending TQ-008" is now decided.
+- Files: open-questions.md, bugs.md (BUG-077, BUG-078 triage lines), T13.05 (depends_on, log), T13.10 (log), E13 README, REQUIREMENTS.md (R-OS-2 note), STATUS.md.

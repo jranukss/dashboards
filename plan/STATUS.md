@@ -12,12 +12,10 @@ Rebuilt 2026-11-09 from the ticket files (the tables had stale rows, for example
 Agent-ready now:
 - None.
 
-Then, in order: T13.09 (in progress) → T13.10 (agent, BUG-078; before T13.05 only if Juan answers TQ-007 A) → T13.05 (with Juan, last).
+Then, in order: T13.09 (in progress) → T13.10 (agent, BUG-078; TQ-007 = A) → T13.05 (with Juan, last).
 
 Needs Juan:
-- TQ-007 [blocking for the release order]: T13.10 (BUG-078) before T13.05? Recommended A (yes).
-- TQ-008 [non-blocking]: BUG-077 (desktop app writes no session records; Machine says "not installed") left for v2? Recommended A (yes).
-- [T13.05](epics/E13-quality-release/T13.05-release-and-cleanup.md) Release and cleanup · last, after T13.09 (T13.01, T13.02, T13.04, T06.12, T13.08 done), and after T13.10 if TQ-007 is A; the strict Home Tab-order test moved to T13.09 (2026-11-18)
+- [T13.05](epics/E13-quality-release/T13.05-release-and-cleanup.md) Release and cleanup · last, after T13.09 and T13.10 (T13.01, T13.02, T13.04, T06.12, T13.08 done); the strict Home Tab-order test moved to T13.09 (2026-11-18)
 - Deferred, optional (only if Juan wants): the Sonnet/Opus calendar comparison and the repeat-call cost check T09.07 did not do, after the release (T13.04 is done).
 - Three test events `[Test] Command Center calendar check A/B/C` (2026-11-10) remain on Juan's calendar; delete them only when Juan says so.
 
@@ -43,7 +41,7 @@ At risk:
 In review (approve, then the main thread merges `ticket/<id>` into `v1`):
 
 Questions and requests:
-- Open questions: TQ-007 (blocking for the release order: T13.10 before T13.05), TQ-008 (non-blocking: BUG-077 left for v2; planned with A), TQ-006 (non-blocking: where a task goes when its background run ends with an error; built with A). TQ-001 to TQ-005 answered.
+- Open questions: TQ-006 (non-blocking: where a task goes when its background run ends with an error; built with A). TQ-001 to TQ-005 answered; TQ-007 = A (T13.10 before T13.05) and TQ-008 = A (BUG-077 left for v2) answered 2026-11-18.
 - TR-027: accepted (option A) by the product owner (product/decisions.md).
 - Not sent (product owner unreachable): TR-028, TR-029, TR-030, TR-031, TR-034 (text in `requests.md`).
 - TR-011, TR-012, TR-013: accepted 2026-10-26; ported by T03.17. TR-008, TR-009, TR-010: accepted 2026-10-26; ported by T03.16 and T03.15.
@@ -55,7 +53,7 @@ Questions and requests:
 
 ## Bugs
 - Open: 0.
-- Triaged 2026-11-18 (from T13.04): BUG-077 (desktop app writes no session records) deferred to v2, REQUIREMENTS notes only (assumed, pending TQ-008); BUG-078 (bounce to Waiting after a drawer reply) → T13.10 (TQ-007).
+- Triaged 2026-11-18 (from T13.04): BUG-077 (desktop app writes no session records) deferred to v2, REQUIREMENTS notes only (TQ-008 = A); BUG-078 (bounce to Waiting after a drawer reply) → T13.10, before T13.05 (TQ-007 = A).
 - Triaged 2026-11-09: BUG-060, BUG-071, BUG-072, BUG-075, BUG-076 → T13.08; BUG-073 → deferred check in T13.04; BUG-063 closed (fixed in T08.02); BUG-074 closed (fixed in T07.07).
 - Fixed earlier on their own tickets: BUG-064 (T07.04), BUG-067 (test race), BUG-069 and BUG-070 (ticket BUG-069). Ticketed: BUG-065 (T06.12, done), BUG-066 (T12.05), BUG-068 (T07.07).
 - Ticketed earlier: BUG-062 (T06.11, done), BUG-061 (T09.06), BUG-057 (T10.09), BUG-058 (T10.09), BUG-059 (T13.06, T13.07; T13.02 AC 7), BUG-055 (T10.07), BUG-050 (T06.10), BUG-049 (T10.06), BUG-052 (T10.06), BUG-047 (T05.12), BUG-043 (T05.11), BUG-044 (T05.11), BUG-042 (T06.08), BUG-002 (T01.11), BUG-004 (T01.11), BUG-005 (T01.12), BUG-006 (T01.12), BUG-007 (T04.01), BUG-008 (T07.11), BUG-009 (T01.11), BUG-011 (T01.11), BUG-012 (T02.10), BUG-013 (T02.10), BUG-015 (T07.11), BUG-016 (T07.11), BUG-017 (T03.15), BUG-020 (T02.11), BUG-021 (T02.11), BUG-022 (T05.09), BUG-024 (T07.11), BUG-026 (T03.15), BUG-027 (T03.16), BUG-028 (T03.16), BUG-032 (T02.12), BUG-035 (T04.04), BUG-036 (T04.04), BUG-037 (T04.04).
@@ -243,7 +241,7 @@ Questions and requests:
 | [T13.02](epics/E13-quality-release/T13.02-accessibility-sweep.md) | Accessibility sweep of every page | done | 2 | T09.05, T10.05, T11.02, T12.05, T05.08, T07.09, T05.10, T13.07 | 2026-11-11 |
 | [T13.03](epics/E13-quality-release/T13.03-terminal-window-focus.md) | Bring a running terminal session to the front (SHOULD) | done | 0 | T07.06 | 2026-11-18 |
 | [T13.04](epics/E13-quality-release/T13.04-end-to-end-real-claude.md) | End-to-end check with the real Claude desktop app | done | 0 | T07.10, T12.05, T09.02 | 2026-11-18 |
-| [T13.05](epics/E13-quality-release/T13.05-release-and-cleanup.md) | Release: daily use, README and POC cleanup | todo | 0 | T13.01, T13.02, T13.04, T06.12, T13.08, T13.09 | 2026-11-18 |
+| [T13.05](epics/E13-quality-release/T13.05-release-and-cleanup.md) | Release: daily use, README and POC cleanup | todo | 0 | T13.01, T13.02, T13.04, T06.12, T13.08, T13.09, T13.10 | 2026-11-18 |
 | [T13.06](epics/E13-quality-release/T13.06-disabled-reason-button.md) | A disabled button's reason reaches keyboard and screen-reader users (Button, IconButton, Archive project) | done | 0 | T05.08 | 2026-11-08 |
 | [T13.07](epics/E13-quality-release/T13.07-disabled-reason-everywhere.md) | Every control disabled with a reason uses the focusable pattern | done | 0 | T13.06, T08.02, T07.04, T07.09, T09.05, T10.08, T11.02, T12.05, T05.10 | 2026-11-10 |
 | [T13.08](epics/E13-quality-release/T13.08-polish-small-bugs-and-review-notes.md) | Polish - small bugs and review notes before release | done | 0 | — | 2026-11-09 |

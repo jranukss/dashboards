@@ -1,6 +1,6 @@
 # Open questions for Juan (tech lead)
 
-TQ-001 to TQ-005 are answered. Open: TQ-006 (non-blocking), TQ-007 (blocking for the release order), TQ-008 (non-blocking). Numbered TQ-###, never reused. A question marked **[blocking]** stops work until Juan answers it. A **[non-blocking]** question is planned with the recommendation and marked "assumed, pending TQ-###" where it applies.
+TQ-001 to TQ-005 are answered. Open: TQ-006 (non-blocking). TQ-007 and TQ-008 answered 2026-11-18. Numbered TQ-###, never reused. A question marked **[blocking]** stops work until Juan answers it. A **[non-blocking]** question is planned with the recommendation and marked "assumed, pending TQ-###" where it applies.
 
 ## Blocking
 
@@ -24,7 +24,7 @@ TQ-001 to TQ-005 are answered. Open: TQ-006 (non-blocking), TQ-007 (blocking for
   B. Release first, T13.10 right after T13.05 as a v1 patch. Release sooner; the spurious alert stays in daily use meanwhile.
   C. Won't fix in v1; v2 (sessions in the app) replaces this path. No work; the bounce and alert stay in v1.
 - Recommendation: A, because the fix is small and contained (one session field and one guard) and a false "Claude needs an answer" alert on every reply undermines trust in the alerts Juan relies on daily.
-- Status: open (T13.10 is written and agent-ready after T13.09; T13.05's depends_on is unchanged until Juan answers).
+- Status: answered 2026-11-18 by Juan: **A** (T13.10 before T13.05; order T13.09 → T13.10 → T13.05). T13.05 now depends on T13.10.
 
 ## Non-blocking
 
@@ -93,4 +93,4 @@ TQ-001 to TQ-005 are answered. Open: TQ-006 (non-blocking), TQ-007 (blocking for
   A. Leave the code for v2; REQUIREMENTS.md notes the observed behaviour (done). No work; the Machine line stays misleading in v1.
   B. One small agent ticket: detect the desktop app by its data folder or its registered `claude:` handler, and say "installed, no session records (links through hooks)" on Machine. About half a day plus the pipeline; a small change to Settings copy (product owner, not reachable, so a TR "not sent").
 - Recommendation: A, because nothing Juan does daily breaks, he now knows the line is wrong, and code for the desktop app's changing files would be thrown away in v2.
-- Status: open; planned with A (assumed, pending TQ-008).
+- Status: answered 2026-11-18 by Juan: **A** (BUG-077 and the Machine wording left for v2; REQUIREMENTS notes only).
