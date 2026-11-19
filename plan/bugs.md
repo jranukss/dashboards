@@ -773,3 +773,11 @@ Format:
 - Actual: no markers (list-style none from the app's CSS reset); `.cc-prose ul, ol` in bundle.css sets only margin and padding. The engineer and reviewer noted it.
 - Evidence: command-center/test-results/qa/T16.01/atoms-light.png in the T16.01 worktree.
 - Suggested severity: minor; fix in T16.02 (markdown rendering) with `list-style: disc` and `decimal` on `.cc-prose ul/ol`, after checking with the designer.
+
+### BUG-084 · Note toggle "Tell Claude what to do instead" is 28px tall, under the 44px target
+- Found on: T16.08 (QA round 1).
+- Steps: open http://127.0.0.1:5288/__ds (T16.08 branch), section "Claude cards", measure the button "Tell Claude what to do instead" in any pending card (also "Tell Claude what to change" in the plan card).
+- Expected: touch target at least 44px like the other card buttons (project rule), or an explicit design exception.
+- Actual: height 28px at 1440 and at 360 (Allow once, Always allow, Deny are 44px). It is a link-style button; the bundle CSS also has it small, so it may be the designer's intent.
+- Evidence: command-center/test-results/qa/T16.08/claude-cards-dark-360.png (T16.08 worktree and main checkout).
+- Suggested severity: minor; ask the designer, then add min-height or padding.
