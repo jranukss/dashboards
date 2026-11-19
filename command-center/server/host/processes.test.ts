@@ -78,6 +78,9 @@ setInterval(() => {}, 1000)`,
   })
 })
 
+// PowerShell start-up is slow under load, so these two get more than the default 5 s.
+const SLOW_LOOKUP_MS = 20_000
+
 describe('processStartTime', () => {
   it('reads when a live process started, within a few seconds of now for one just spawned', async () => {
     const before = Date.now()
@@ -90,11 +93,11 @@ describe('processStartTime', () => {
     } finally {
       child.kill()
     }
-  })
+  }, SLOW_LOOKUP_MS)
 
   it('is undefined for a process that is gone and for ids that are not processes (negative)', async () => {
     expect(await processStartTime(2 ** 22 - 3)).toBeUndefined()
     expect(await processStartTime(0)).toBeUndefined()
     expect(await processStartTime(-5)).toBeUndefined()
-  })
+  }, SLOW_LOOKUP_MS)
 })

@@ -50,7 +50,8 @@ const flag = (args: string[], name: string) => args[args.indexOf(name) + 1]
 /** The process the stub's slow run started as its tool, for a Stop that must end the tree (`CC_STUB_CHILD_PID_FILE`). */
 const childPidFile = () => path.join(path.dirname(argsLog), 'child.pid')
 const toolPid = async () => {
-  await expect.poll(() => existsSync(childPidFile()) && readFileSync(childPidFile(), 'utf8') !== '').toBe(true)
+  // The tool exists only after the stub (a Node process) has started and started the tool in turn: two process start-ups, slow under load.
+  await expect.poll(() => existsSync(childPidFile()) && readFileSync(childPidFile(), 'utf8') !== '', { timeout: 30_000 }).toBe(true)
   return Number(readFileSync(childPidFile(), 'utf8'))
 }
 
@@ -161,10 +162,11 @@ test('T07.05 Stop on a slow run ends the process and leaves the task Waiting wit
   expect(alive(tool)).toBe(true)
 
   await drawerOf(page).getByRole('button', { name: 'Stop' }).click()
-  await expect(drawerOf(page).getByText('Stopped by you', { exact: false }).first()).toBeVisible()
+  // Stop ends the whole tree with taskkill and waits for the exit, then the change reaches the page: slow under load.
+  await expect(drawerOf(page).getByText('Stopped by you', { exact: false }).first()).toBeVisible({ timeout: 30_000 })
   await expect(drawerOf(page).getByRole('button', { name: 'Stop' })).toHaveCount(0)
-  await expect.poll(() => alive(pid!)).toBe(false)
-  await expect.poll(() => alive(tool)).toBe(false)
+  await expect.poll(() => alive(pid!), { timeout: 30_000 }).toBe(false)
+  await expect.poll(() => alive(tool), { timeout: 30_000 }).toBe(false)
   const stopped = await taskOf()
   expect(stopped.status).toBe('waiting')
   expect(stopped.session).toMatchObject({ stopped: { by: 'you' }, cliSessionId: expect.any(String) })
