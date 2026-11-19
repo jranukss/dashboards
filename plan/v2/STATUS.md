@@ -24,13 +24,14 @@ Then, in order:
 - None.
 
 ## In code review (code-reviewer)
-- T15.02 (ticket/T15.02; full e2e owed: main thread queue)
+- None.
 
 ## In QA (qa-engineer)
 - None.
 
 ## Waiting for Juan
-- No ticket in `in-review`. T14.02, T15.01, T16.01 and T16.08 are done (BUG-085 minor, from T15.01 QA).
+- T15.02 (QA passed 2026-11-19; branch ticket/T15.02 unmerged; full e2e owed: main thread queue).
+- T14.02, T15.01, T16.01 and T16.08 are done (BUG-085 minor, from T15.01 QA).
 - TR-037 not sent from this run: the main thread relays it to the product owner and the ux-designer.
 - The design system and canvas working copies are not yet republished to claude.ai (permission prompt in the designer's run); the port uses the working copy.
 - Answered 2026-11-19: Q-055 C, Q-056 to Q-061 A, Q-062 A (changed), Q-063 B, Q-064 A, Q-065 A, Q-066 C; DQ-006, DQ-007, DQ-009 (v2) A; DQ-008 (v2) Ctrl+] / Ctrl+[ (changed); TQ-019 C (changed), TQ-020 A, TQ-021 A, TQ-022 B (changed: Windows quits on close, macOS keeps running; ADR-021 rewritten, T20.08 and T20.10 re-planned, T20.10 macOS only). T14.04 gained a pre-migration v4 backup (T15.01 QA finding). Answered 2026-11-18: TQ-009 to TQ-016; TQ-017, TQ-018 applied with the recommendation.
@@ -71,7 +72,7 @@ Then, in order:
 | Ticket | Title | Status | Depends on | Updated |
 | --- | --- | --- | --- | --- |
 | T15.01 | Claude sessions as store records (schema v5) | done | T14.02 | 2026-11-19 |
-| T15.02 | Our own Claude process spawner, environment and version check | in-qa | T14.01 | 2026-11-19 |
+| T15.02 | Our own Claude process spawner, environment and version check | in-review | T14.01 | 2026-11-19 |
 | T15.03 | A scripted fake SDK for tests and fixtures | todo | T14.01 | 2026-11-19 |
 | T15.04 | Chat session manager: start, resume, stream, interrupt, close | todo | T15.01, T15.02, T15.03 | 2026-11-18 |
 | T15.05 | Permission and question prompts held until Juan answers | todo | T15.04 | 2026-11-19 |
