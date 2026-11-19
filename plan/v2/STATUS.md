@@ -1,15 +1,15 @@
 # v2 status
 
-2026-11-19 · 53 tickets in 7 epics · todo 47 · blocked 0 · in-progress 0 · in-code-review 1 · in-qa 0 · in-review 0 · done 5 (counts from the ticket files)
+2026-11-19 · 53 tickets in 7 epics · todo 46 · blocked 0 · in-progress 0 · in-code-review 2 · in-qa 0 · in-review 0 · done 5 (counts from the ticket files)
 
 Pipeline and rules: `README.md` (same as v1's `plan/README.md`). Juan approved starting v2 before v1's T13.05 (2026-11-19). Ticket worktrees branch from `v2` (made from `v1` at 48d28af); plan files and this board stay on `v1` until T13.05 is done.
 
 Rebuilt 2026-11-18 after Juan's answers to TQ-009 to TQ-016 (TQ-017 and TQ-018 applied with the recommendation by the main thread). Updated 2026-11-19 with the T14.01 spike findings (`architecture.md` §2.2), then (overnight) with the answers to TR-035 and TR-036 (13 tickets added; details in `decisions.md`).
 
-Rebuilt 2026-11-19 from the ticket files after Juan's answers to the v2 questions: all assumed answers confirmed except **TQ-019 = C** (a tray icon like Orca's: ADR-021, new T20.08 to T20.10), **Q-062 = A** (no one-time notice: removed from T20.07) and **DQ-008 (v2) = Ctrl+] / Ctrl+[** (T17.02, T17.04, T16.11, T19.02). T20.02, T20.04, T20.06, T19.01 updated. TR-037 (tray copy and icons, attention rule, no notice, new keys) written for the product owner and ux-designer; tickets use placeholders until it is answered.
+Rebuilt 2026-11-19 from the ticket files after Juan's answers to the v2 questions: all assumed answers confirmed except **TQ-019 = C** (a tray icon like Orca's: ADR-021, new T20.08 to T20.10), **Q-062 = A** (no one-time notice: removed from T20.07) and **DQ-012 = Ctrl+] / Ctrl+[** (T17.02, T17.04, T16.11, T19.02). T20.02, T20.04, T20.06, T19.01 updated. TR-037 (tray copy and icons, attention rule, no notice, new keys) written for the product owner and ux-designer; tickets use placeholders until it is answered.
 
 ## Next up (dependencies all done)
-Ready now (separate worktrees; `parallel: true` ones may run together): T14.03, T14.04, T14.08, T15.03, T16.07, T16.10, T16.11.
+Ready now (separate worktrees; `parallel: true` ones may run together): T14.03, T14.04, T14.08, T15.03, T16.10, T16.11.
 
 Then, in order:
 1. T16.10 + T16.01 → T16.09; T15.04 once T15.02 and T15.03 are done (T15.01 is done).
@@ -34,7 +34,7 @@ Then, in order:
 - T14.02, T15.01, T16.01 and T16.08 are done (BUG-085 minor, from T15.01 QA).
 - TR-037 not sent from this run: the main thread relays it to the product owner and the ux-designer.
 - The design system and canvas working copies are not yet republished to claude.ai (permission prompt in the designer's run); the port uses the working copy.
-- Answered 2026-11-19: Q-055 C, Q-056 to Q-061 A, Q-062 A (changed), Q-063 B, Q-064 A, Q-065 A, Q-066 C; DQ-006, DQ-007, DQ-009 (v2) A; DQ-008 (v2) Ctrl+] / Ctrl+[ (changed); TQ-019 C (changed), TQ-020 A, TQ-021 A, TQ-022 B (changed: Windows quits on close, macOS keeps running; ADR-021 rewritten, T20.08 and T20.10 re-planned, T20.10 macOS only). T14.04 gained a pre-migration v4 backup (T15.01 QA finding). Answered 2026-11-18: TQ-009 to TQ-016; TQ-017, TQ-018 applied with the recommendation.
+- Answered 2026-11-19: Q-055 C, Q-056 to Q-061 A, Q-062 A (changed), Q-063 B, Q-064 A, Q-065 A, Q-066 C; DQ-006, DQ-007, DQ-013 A; DQ-012 Ctrl+] / Ctrl+[ (changed); TQ-019 C (changed), TQ-020 A, TQ-021 A, TQ-022 B (changed: Windows quits on close, macOS keeps running; ADR-021 rewritten, T20.08 and T20.10 re-planned, T20.10 macOS only). T14.04 gained a pre-migration v4 backup (T15.01 QA finding). Answered 2026-11-18: TQ-009 to TQ-016; TQ-017, TQ-018 applied with the recommendation.
 
 ## Blocked
 - None.
@@ -89,7 +89,7 @@ Then, in order:
 | T16.04 | Start in Claude opens an in-app session | todo | T16.02 | 2026-11-19 |
 | T16.05 | The project's Claude sessions tab and New session | todo | T16.02 | 2026-11-19 |
 | T16.06 | Permission-mode and model pills in the composer | todo | T16.02 | 2026-11-19 |
-| T16.07 | Port ActivityGroup, SessionNote, SessionRow and the ChatMessage plain variant | todo | T16.01 | 2026-11-19 |
+| T16.07 | Port ActivityGroup, SessionNote, SessionRow and the ChatMessage plain variant | in-code-review | T16.01 | 2026-11-19 |
 | T16.08 | Port PermissionCard (with the plan card) and QuestionCard | done | T16.01 | 2026-11-19 |
 | T16.09 | Port Composer, SessionHeader and SessionLog | todo | T16.01, T16.10 | 2026-11-19 |
 | T16.10 | Menu: radio items, second lines, open upwards, and the v2 focus pattern (re-check the Move menu) | todo | none | 2026-11-19 |
