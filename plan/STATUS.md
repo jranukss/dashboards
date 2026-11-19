@@ -12,7 +12,7 @@ Rebuilt 2026-11-09 from the ticket files (the tables had stale rows, for example
 Agent-ready now:
 - None.
 
-Then, in order: T13.09 (in progress) → T13.10 (in progress, BUG-078; TQ-007 = A) → T13.05 (with Juan, last).
+Then, in order: T13.09 (in progress) → T13.10 (in code review, BUG-078; TQ-007 = A) → T13.05 (with Juan, last).
 
 v2 (Electron, Claude Code inside the app, sessions kept running by a background helper) is planned in [v2/STATUS.md](v2/STATUS.md): 37 tickets in E14 to E20, none starts before T13.05 is done; Juan answered TQ-009 to TQ-016 (2026-11-18), TQ-019 open and non-blocking.
 
