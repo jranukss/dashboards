@@ -1,6 +1,6 @@
 # v2 status
 
-2026-11-19 · 53 tickets in 7 epics · todo 48 · blocked 0 · in-progress 0 · in-code-review 0 · in-qa 0 · in-review 0 · done 5 (counts from the ticket files)
+2026-11-19 · 53 tickets in 7 epics · todo 47 · blocked 0 · in-progress 0 · in-code-review 1 · in-qa 0 · in-review 0 · done 5 (counts from the ticket files)
 
 Pipeline and rules: `README.md` (same as v1's `plan/README.md`). Juan approved starting v2 before v1's T13.05 (2026-11-19). Ticket worktrees branch from `v2` (made from `v1` at 48d28af); plan files and this board stay on `v1` until T13.05 is done.
 
@@ -9,7 +9,7 @@ Rebuilt 2026-11-18 after Juan's answers to TQ-009 to TQ-016 (TQ-017 and TQ-018 a
 Rebuilt 2026-11-19 from the ticket files after Juan's answers to the v2 questions: all assumed answers confirmed except **TQ-019 = C** (a tray icon like Orca's: ADR-021, new T20.08 to T20.10), **Q-062 = A** (no one-time notice: removed from T20.07) and **DQ-008 (v2) = Ctrl+] / Ctrl+[** (T17.02, T17.04, T16.11, T19.02). T20.02, T20.04, T20.06, T19.01 updated. TR-037 (tray copy and icons, attention rule, no notice, new keys) written for the product owner and ux-designer; tickets use placeholders until it is answered.
 
 ## Next up (dependencies all done)
-Ready now (separate worktrees; `parallel: true` ones may run together): T14.03, T14.04, T14.08, T15.02, T15.03, T16.07, T16.10, T16.11.
+Ready now (separate worktrees; `parallel: true` ones may run together): T14.03, T14.04, T14.08, T15.03, T16.07, T16.10, T16.11.
 
 Then, in order:
 1. T16.10 + T16.01 → T16.09; T15.04 once T15.02 and T15.03 are done (T15.01 is done).
@@ -24,7 +24,7 @@ Then, in order:
 - None.
 
 ## In code review (code-reviewer)
-- None.
+- T15.02 (ticket/T15.02; full e2e owed: main thread queue)
 
 ## In QA (qa-engineer)
 - None.
@@ -71,7 +71,7 @@ Then, in order:
 | Ticket | Title | Status | Depends on | Updated |
 | --- | --- | --- | --- | --- |
 | T15.01 | Claude sessions as store records (schema v5) | done | T14.02 | 2026-11-19 |
-| T15.02 | Our own Claude process spawner, environment and version check | todo | T14.01 | 2026-11-19 |
+| T15.02 | Our own Claude process spawner, environment and version check | in-code-review | T14.01 | 2026-11-19 |
 | T15.03 | A scripted fake SDK for tests and fixtures | todo | T14.01 | 2026-11-19 |
 | T15.04 | Chat session manager: start, resume, stream, interrupt, close | todo | T15.01, T15.02, T15.03 | 2026-11-18 |
 | T15.05 | Permission and question prompts held until Juan answers | todo | T15.04 | 2026-11-19 |
