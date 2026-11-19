@@ -54,6 +54,28 @@ test('T12.01 with the CLI missing, the sidebar status line lands on Machine and 
   await expect(row).toContainText('No file at')
 })
 
+test('T15.02 Machine shows the CLI version line, and the update line when it is too old (AC 6)', async ({ page }) => {
+  run = await startFixtureServer('default', undefined, { CC_STUB_VERSION: '2.1.1' })
+  await page.goto(`${run.url}/settings#machine`)
+  const machine = page.getByRole('region', { name: 'Machine' })
+  await machine.getByRole('button', { name: 'Check again' }).click()
+  await expect(machine).toContainText('Claude Code 2.1.1 is older than this app needs (2.1.318). Update Claude Code.')
+  await run.stop()
+  run = await startFixtureServer('default', undefined, { CC_STUB_VERSION: '2.1.400' })
+  await page.goto(`${run.url}/settings#machine`)
+  await machine.getByRole('button', { name: 'Check again' }).click()
+  await expect(machine).toContainText('Claude Code 2.1.400')
+  await expect(machine).not.toContainText('older than this app needs')
+})
+
+test('T15.02 with the CLI missing Machine shows no version line, only the not found row (AC 6)', async ({ page }) => {
+  run = await startFixtureServer('default', undefined, { CC_FIXTURE_CLAUDE_BIN: 'C:/nope/nothing/claude.exe' })
+  await page.goto(`${run.url}/settings#machine`)
+  const machine = page.getByRole('region', { name: 'Machine' })
+  await expect(machine).toContainText('No file at')
+  await expect(machine).not.toContainText('Claude Code version')
+})
+
 test('T12.01 with CC_TERMINAL set, Terminal is disabled and says why (AC 3, negative)', async ({ page }) => {
   run = await startFixtureServer('default', undefined, { CC_TERMINAL: 'cmd' })
   await page.goto(`${run.url}/settings`)

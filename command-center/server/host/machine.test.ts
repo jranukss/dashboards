@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import os from 'node:os'
@@ -9,6 +9,7 @@ import type { HooksRecord } from '../../shared/model.ts'
 import { removeSandbox } from '../../tests/fixtures/sandbox.ts'
 import { rawRequest } from '../../tests/request.ts'
 import { createApp } from '../app.ts'
+import type { CliVersion } from '../claude/version.ts'
 import { createMachine } from './machine.ts'
 import { hostEnv } from './paths.ts'
 
@@ -68,6 +69,23 @@ describe('createMachine', () => {
     expect(row(machine.machineReport(), 'calendar')).toEqual(calendar)
     expect(row(machine.recheck(), 'calendar')).toEqual(calendar)
     expect(machine.machineReport().rows.map((r) => r.id)).toEqual(['claude-cli', 'claude-home', 'claude-desktop', 'terminal', 'data', 'calendar', 'hooks'])
+  })
+
+  it('T15.02 the version row follows the CLI check and is absent while the CLI is missing', () => {
+    const bin = file(path.join(root, 'bin'), 'claude.exe')
+    let version: CliVersion | undefined
+    const machine = createMachine(folder('data'), hostEnv(env, 'win32'), undefined, undefined, () => version)
+    expect(machine.machineReport().rows.some((r) => r.id === 'claude-version')).toBe(false)
+    version = { state: 'old', version: '2.1.1', minimum: '2.1.318' }
+    const rows = machine.machineReport().rows
+    expect(rows.map((r) => r.id).slice(0, 3)).toEqual(['claude-cli', 'claude-version', 'claude-home'])
+    expect(row(machine.machineReport(), 'claude-version')).toMatchObject({ state: 'cant-read', reason: 'Claude Code 2.1.1 is older than this app needs (2.1.318). Update Claude Code.' })
+    version = { state: 'ok', version: '2.1.328', minimum: '2.1.318' }
+    expect(row(machine.recheck(), 'claude-version')).toMatchObject({ state: 'found', reason: 'Claude Code 2.1.328' })
+    version = { state: 'unreadable', minimum: '2.1.318' }
+    expect(row(machine.machineReport(), 'claude-version').state).toBe('cant-read')
+    rmSync(bin)
+    expect(machine.recheck().rows.some((r) => r.id === 'claude-version')).toBe(false)
   })
 
   it('lists the rows in Settings order, calendar and hooks pending', () => {

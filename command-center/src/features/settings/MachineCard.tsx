@@ -19,6 +19,7 @@ const DOTS: Record<MachineRow['state'], string> = {
 function stateWord(row: MachineRow): string {
   if (row.id === 'hooks') return HOOK_WORDS[row.state] ?? WORDS[row.state]
   if (row.id === 'calendar' && row.state === 'found') return 'Connected'
+  if (row.id === 'claude-version') return ''
   return WORDS[row.state]
 }
 
@@ -26,7 +27,7 @@ function Row({ row }: { row: MachineRow }) {
   const word = stateWord(row)
   const setBy = row.setBy && !row.reason.includes(row.setBy) ? `Set by ${row.setBy}` : undefined
   // A reason that starts with the state word ("Can't install: …") continues it instead of repeating it.
-  const why = row.reason && row.reason !== word ? (row.reason.startsWith(word) ? row.reason.slice(word.length) : ` ${row.reason}`) : undefined
+  const why = row.reason && row.reason !== word ? (word && row.reason.startsWith(word) ? row.reason.slice(word.length) : word ? ` ${row.reason}` : row.reason) : undefined
   return (
     <div className="grid grid-cols-[minmax(0,12rem)_minmax(0,1fr)] gap-x-4 gap-y-1 max-sm:grid-cols-1">
       <dt className="small font-semibold">{row.label}</dt>
@@ -34,7 +35,7 @@ function Row({ row }: { row: MachineRow }) {
         <span className="small inline-flex items-center gap-2">
           <span className={`inline-block size-2 flex-none rounded-full ${DOTS[row.state]}`} aria-hidden="true" />
           <span>
-            <b>{word}</b>
+            {word && <b>{word}</b>}
             {why && <span className="text-ink-2">{why}</span>}
           </span>
         </span>

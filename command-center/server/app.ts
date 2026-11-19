@@ -51,6 +51,7 @@ import { createAssistant } from './notebook/assistant.ts'
 import type { Assistant } from './notebook/assistant.ts'
 import { sweepPromptFiles } from './claude/cli.ts'
 import { createConversations } from './claude/conversation.ts'
+import { createCliVersionCheck, readCliVersion } from './claude/version.ts'
 import type { Conversations } from './claude/conversation.ts'
 import { createFollower } from './claude/follower.ts'
 import { hookRoute, hookToken } from './claude/hooks/endpoint.ts'
@@ -637,7 +638,10 @@ export function createApp(config: AppConfig): App {
   running.catch(() => {}) // `opened` reported why; the routes answer 500 from it
   const runsOnly = running.then((r) => r.runs)
   runsOnly.catch(() => {})
-  const machine = createMachine(dataDir, host, () => current?.get().meta.hooks, () => agenda?.row())
+  const cliVersion = createCliVersionCheck((exe) => readCliVersion(exe, host.env))
+  const checkVersion = () => cliVersion.refresh(claudeBin(host).found ? claudeBin(host).path : undefined)
+  checkVersion().catch(() => {})
+  const machine = createMachine(dataDir, host, () => current?.get().meta.hooks, () => agenda?.row(), cliVersion.current)
   const hooksLog = (message: string) => void logServer(dataDir, 'hooks', message)
   if (config.hooks) {
     opened.then((store) => whenListening(config.port).then((port) => startHooks({ store, port, dataDir, claudeHome: claudeHome(host).path, log: hooksLog }))).catch(() => undefined)
@@ -650,7 +654,7 @@ export function createApp(config: AppConfig): App {
 
     { method: 'GET', path: '/api/machine', handler: ({ res }) => send(res, 200, machine.machineReport()) },
 
-    { method: 'POST', path: '/api/machine/check', handler: ({ res }) => send(res, 200, machine.recheck()) },
+    { method: 'POST', path: '/api/machine/check', handler: async ({ res }) => (await checkVersion().catch(() => {}), send(res, 200, machine.recheck())) },
 
     {
       method: 'GET',
