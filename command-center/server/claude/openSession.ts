@@ -2,18 +2,19 @@
  * Opening a task's Claude session outside the page (R-CL-30 to R-CL-32, R-CL-43, CR-001, CR-003). A desktop session opens in the
  * desktop app with its own link and is never resumed as a process; a background session opens as a copy in the app, or is
  * resumed with `claude --resume <id>` in a terminal in its folder, and falls back to that terminal when the app cannot be
- * opened. Only ids from the store reach a link or a command, never text from the page.
+ * opened; one already running in a terminal is brought to the front instead (R-OS-41). Only ids from the store reach a link or a command, never text from the page.
  */
 import type { Task } from '../../shared/model.ts'
 import { open } from '../host/opener.ts'
 import { claudeBin } from '../host/locate.ts'
-import { hostEnv } from '../host/paths.ts'
+import { claudeHome, hostEnv } from '../host/paths.ts'
 import type { HostEnv } from '../host/paths.ts'
 import { openTerminal } from '../host/terminal.ts'
 import type { Store } from '../store/store.ts'
 import { NO_CLI } from './runs.ts'
 import { handlerRegistered } from './deeplinks.ts'
 import { commandFor } from './conversationOpen.ts'
+import { focusLive } from './focusLive.ts'
 
 export type OpenTarget = 'conversation' | 'copy' | 'terminal'
 export type OpenOutcome = { ok: true; fellBack?: 'terminal' } | { ok: false; status: 404 | 409 | 422 | 500; error: string }
@@ -30,11 +31,15 @@ export interface OpenSessionOptions {
   host?: HostEnv
   /** Whether a `claude:` handler is registered; tests replace it. */
   handler?: (host: HostEnv) => Promise<boolean>
+  /** Claude CLI's home, where the live registry is. */
+  home?: string
+  /** Focuses the terminal window above a pid (R-OS-41); tests replace it. */
+  focus?: (pid: number) => Promise<boolean>
 }
 
 const refuse = (status: 409 | 422 | 500, error: string): OpenOutcome => ({ ok: false, status, error })
 
-export function createSessionOpener({ store, host = hostEnv(), handler = handlerRegistered }: OpenSessionOptions) {
+export function createSessionOpener({ store, host = hostEnv(), handler = handlerRegistered, home = claudeHome(host).path, focus }: OpenSessionOptions) {
   async function inDesktop(session: NonNullable<Task['session']>): Promise<OpenOutcome> {
     const id = session.desktopSessionId ?? session.cliSessionId
     if (!id || !SAFE_ID.test(id)) return refuse(409, NOT_STARTED)
@@ -62,6 +67,8 @@ export function createSessionOpener({ store, host = hostEnv(), handler = handler
     const id = session.cliSessionId
     if (!session.folder) return refuse(409, NO_FOLDER)
     if (!id || !SAFE_ID.test(id)) return refuse(409, NO_SESSION)
+    // Running in a terminal right now: bring that window to the front instead of a second copy (R-OS-41).
+    if (await focusLive(id, { home, host, focus })) return { ok: true }
     if (target !== 'terminal' && (await handler(host))) {
       const opened = await open(`claude://resume?session=${id}`, { host })
       if (opened.ok) return { ok: true }
