@@ -8,7 +8,7 @@ Claude sessions keep running when Juan quits the app (TQ-012 = B, 2026-11-18). O
 ## What Juan can verify when it is done
 - Start a long session, quit the app, wait, reopen: the session is still working (or waiting for him) and the chat or terminal picks up where it is.
 - Settings → Machine shows "Background helper: running since ‹time›, ‹n› Claude sessions" with Stop, which stops them all.
-- Closing the window leaves a Command Center icon in the notification area (menu bar on macOS); it changes when Claude waits for him or finishes, a notification says so, and its menu opens the app, quits it, or quits and stops Claude (TQ-019 = C, ADR-021).
+- While the app runs, a Command Center icon sits in the notification area (menu bar on macOS); it changes when Claude waits for him or finishes, and its menu opens the app, quits it, or quits and stops Claude (TQ-019 = C, ADR-021). On Windows closing the window quits the app (Claude keeps working; no alerts until reopened); on macOS closing the window keeps the app in the menu bar and the Dock, with notifications (TQ-022 = B).
 - Killing the helper in Task Manager while the app is open: it comes back within seconds, the killed sessions show as stopped and continue on the next message, and no `claude` process is left over.
 
 ## Design
@@ -25,10 +25,10 @@ ADR-020; `plan/v2/architecture.md` §2.1. Orca's `src/main/daemon/` was read as 
 | [T20.05](T20.05-helper-startup-pages.md) | Whole-window helper pages: couldn't start, keeps stopping, can't tell | T20.02, T16.11 | agent | M | yes |
 | [T20.06](T20.06-quit-and-stop-claude.md) | Quit and stop Claude | T20.03 | agent | S | yes |
 | [T20.07](T20.07-helper-sidebar-line-and-notice.md) | The sidebar's helper line | T20.02, T15.07 | agent | S | yes |
-| [T20.08](T20.08-tray-and-close-to-tray.md) | A tray icon, and closing the window keeps the app in the tray | T20.06, T20.02, T14.08 | agent | M | no |
+| [T20.08](T20.08-tray-and-close-to-tray.md) | A tray icon while the app runs, and Orca's close behaviour per platform | T20.06, T20.02, T14.08 | agent | M | no |
 | [T20.09](T20.09-tray-attention.md) | The tray shows when Claude needs Juan (attention icon, tooltip, Dock badge) | T20.08, T15.06 | agent | M | no |
-| [T20.10](T20.10-notifications-while-closed.md) | OS notifications while the window is closed | T20.09, T14.05 | agent | S | no |
+| [T20.10](T20.10-notifications-while-closed.md) | macOS notifications while the app runs with no window | T20.09, T14.05 | agent | S | no |
 
 Copy and design come from `product/v2/flows/background-helper.md`, `product/v2/copy.md` (C-HLP-*) and `handoff/v2/screens/background-helper.md` (answered 2026-11-19). Product rule (2026-11-18): only sessions that were working or waiting get a stopped reason and count in the helper's number.
 
-Juan, 2026-11-19: tray icon like Orca's (TQ-019 = C, ADR-021; T20.08 to T20.10), no one-time notice (Q-062 A; removed from T20.07), Quit and stop Claude confirmed (Q-063 B). Tray menu copy, the attention rule and the icons are assumed until TR-037 is answered.
+Juan, 2026-11-19: tray icon like Orca's (TQ-019 = C, ADR-021; T20.08 to T20.10), Orca's close behaviour (TQ-022 = B: Windows quits on close, macOS keeps running), no one-time notice (Q-062 A; removed from T20.07), Quit and stop Claude confirmed (Q-063 B). Tray menu copy, the attention rule and the icons are assumed until TR-037 is answered.

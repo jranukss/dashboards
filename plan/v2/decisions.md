@@ -122,3 +122,14 @@ Sources: product owner (`product/v2/`, commits 2d58ac9, ed30386), ux-designer (`
 | Session-page areas in terminal view = View switch and terminal (both keys toggle between them) | smallest set that replaces the leave key; the designer may add areas (data in one module) | T17.02; TR-037 |
 | New TQ-022 (close-to-tray on Windows), non-blocking, planned A | | open-questions.md |
 | TR-037 written for the product owner and the ux-designer (tray copy and icons, attention rule, no banner, new keys in copy and handoff); not sent from this run, the main thread relays it | | requests.md |
+
+## 2026-11-19 · TQ-022 and a T15.01 QA finding (passed on by the main thread)
+| Decision or call | Why | Where |
+| --- | --- | --- |
+| Juan: **TQ-022 = B**, Orca's default. Windows: closing the window quits the app (helper keeps sessions; no alerts until reopened). macOS: closing the window keeps the app running in the menu bar and the Dock | Juan's choice (not the recommendation) | ADR-021 rewritten |
+| The tray and attention icon exist only while the app process runs; on Windows attention is useful while the window is minimised or behind others | follows from B | T20.08, T20.09 |
+| T20.10 becomes macOS only (notifications while the app runs windowless); nothing is added for Windows | on Windows there is never a windowless app process | T20.10 |
+| `window-all-closed` quits on win32, not on darwin (Orca's `shouldQuitWhenAllWindowsClosed`); Orca's Windows hide-to-tray setting not taken | | T20.08 |
+| Quit and stop Claude kept as is (T20.06); its windowless case is macOS only | | T20.06 |
+| T14.04 keeps the copied, untouched v4 store as `backups/cc-store-v4-before-v2-import.json` before `migrate()`, hash in `meta.importedV1.sha256`, never rotated | T15.01 QA: v1's rotating backups never hold the pre-migration v4 file (the file stays v4 until the first save, and the backup taken then is already v5) (Data: R-DATA-7) | T14.04 AC 7, AC 8 |
+| TR-037 item 2 updated to match; still not sent from this run | | requests.md |

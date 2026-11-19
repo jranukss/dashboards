@@ -1,6 +1,6 @@
 # v2 status
 
-2026-11-19 · 53 tickets in 7 epics · todo 48 · blocked 0 · in-progress 0 · in-code-review 0 · in-qa 0 · in-review 1 · done 4 (counts from the ticket files)
+2026-11-19 · 53 tickets in 7 epics · todo 48 · blocked 0 · in-progress 0 · in-code-review 0 · in-qa 0 · in-review 0 · done 5 (counts from the ticket files)
 
 Pipeline and rules: `README.md` (same as v1's `plan/README.md`). Juan approved starting v2 before v1's T13.05 (2026-11-19). Ticket worktrees branch from `v2` (made from `v1` at 48d28af); plan files and this board stay on `v1` until T13.05 is done.
 
@@ -12,7 +12,7 @@ Rebuilt 2026-11-19 from the ticket files after Juan's answers to the v2 question
 Ready now (separate worktrees; `parallel: true` ones may run together): T14.03, T14.04, T14.08, T15.02, T15.03, T16.07, T16.10, T16.11.
 
 Then, in order:
-1. T16.10 + T16.01 → T16.09; T15.01 (in QA) → T15.04 once T15.02 and T15.03 are done.
+1. T16.10 + T16.01 → T16.09; T15.04 once T15.02 and T15.03 are done (T15.01 is done).
 2. T14.03 → T14.05, T14.06, T14.07, T20.01.
 3. T20.01 → T20.02 (also T15.02) → T20.05 (also T16.11); T14.07 → T20.03 → T20.06 → T20.08 (also T20.02, T14.08) → T20.09 (also T15.06) → T20.10 (also T14.05).
 4. T15.04 → T15.05 → T15.06 → T15.07 → T15.08, T20.07.
@@ -30,11 +30,10 @@ Then, in order:
 - None.
 
 ## Waiting for Juan
-- T15.01 (QA passed 2026-11-19, branch ticket/T15.01, unmerged; BUG-085 minor). T14.02, T16.01 and T16.08 are done.
-- Open (non-blocking, planned with the recommendation): **TQ-022** (on Windows, does closing the window keep the app in the tray? planned A: yes).
+- No ticket in `in-review`. T14.02, T15.01, T16.01 and T16.08 are done (BUG-085 minor, from T15.01 QA).
 - TR-037 not sent from this run: the main thread relays it to the product owner and the ux-designer.
 - The design system and canvas working copies are not yet republished to claude.ai (permission prompt in the designer's run); the port uses the working copy.
-- Answered 2026-11-19: Q-055 C, Q-056 to Q-061 A, Q-062 A (changed), Q-063 B, Q-064 A, Q-065 A, Q-066 C; DQ-006, DQ-007, DQ-009 (v2) A; DQ-008 (v2) Ctrl+] / Ctrl+[ (changed); TQ-019 C (changed), TQ-020 A, TQ-021 A. Answered 2026-11-18: TQ-009 to TQ-016; TQ-017, TQ-018 applied with the recommendation.
+- Answered 2026-11-19: Q-055 C, Q-056 to Q-061 A, Q-062 A (changed), Q-063 B, Q-064 A, Q-065 A, Q-066 C; DQ-006, DQ-007, DQ-009 (v2) A; DQ-008 (v2) Ctrl+] / Ctrl+[ (changed); TQ-019 C (changed), TQ-020 A, TQ-021 A, TQ-022 B (changed: Windows quits on close, macOS keeps running; ADR-021 rewritten, T20.08 and T20.10 re-planned, T20.10 macOS only). T14.04 gained a pre-migration v4 backup (T15.01 QA finding). Answered 2026-11-18: TQ-009 to TQ-016; TQ-017, TQ-018 applied with the recommendation.
 
 ## Blocked
 - None.
@@ -64,9 +63,9 @@ Then, in order:
 | T20.05 | Whole-window helper pages: couldn't start, keeps stopping, can't tell | todo | T20.02, T16.11 | 2026-11-19 |
 | T20.06 | Quit and stop Claude | todo | T20.03 | 2026-11-19 |
 | T20.07 | The sidebar's helper line | todo | T20.02, T15.07 | 2026-11-19 |
-| T20.08 | A tray icon, and closing the window keeps the app in the tray | todo | T20.06, T20.02, T14.08 | 2026-11-19 |
+| T20.08 | A tray icon while the app runs, and Orca's close behaviour per platform | todo | T20.06, T20.02, T14.08 | 2026-11-19 |
 | T20.09 | The tray shows when Claude needs Juan (attention icon, tooltip, Dock badge) | todo | T20.08, T15.06 | 2026-11-19 |
-| T20.10 | OS notifications while the window is closed | todo | T20.09, T14.05 | 2026-11-19 |
+| T20.10 | macOS notifications while the app runs with no window | todo | T20.09, T14.05 | 2026-11-19 |
 
 ## E15 · Claude sessions in the background helper
 | Ticket | Title | Status | Depends on | Updated |

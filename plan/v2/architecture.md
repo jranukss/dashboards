@@ -43,12 +43,12 @@ Command Center helper  (one per user; detached; survives the app quitting)
   ├─ claude/sessions/    one owner per Claude session id; chat ⇄ terminal hand-over
   └─ host/               v1 host module (paths, locate, processes, opener), owned-process registry
         ▲ control pipe (start, adopt, version, stop)
-Electron main process (one per user: single-instance lock; stays resident in the tray when the window closes, ADR-021)
+Electron main process (one per user: single-instance lock; Windows: quits when the window closes; macOS: keeps running windowless; ADR-021)
   ├─ starts or adopts the helper, restarts it if it crashes while the app process runs (throttled)
   ├─ subscribes on the control pipe: attention { waiting, working, unseenFinished, notify }, notify {…}, exiting {…}
   ├─ tray (Windows notification area, macOS menu bar): Open, Quit, Quit and stop Claude; attention image; Dock badge
-  ├─ OS notifications while no window exists (Electron Notification)
-  ├─ BrowserWindow → http://127.0.0.1:<helper port>/ (destroyed on close, recreated on Open)
+  ├─ macOS only: OS notifications while it runs with no window (Electron Notification)
+  ├─ BrowserWindow → http://127.0.0.1:<helper port>/ (Windows: closing quits; macOS: destroyed on close, recreated on Open)
   └─ Electron-only work: folder dialog, notifications focus, menu, shell PATH on macOS
         ▲ preload (contextBridge): window.cc = { version, pickFolder(), helper: { restart(), quitAndStop() }, onCommand(cb) };
           on the local startup page only: window.cc.startup = { info(), retry(), copyLogPath() } (§2.3)
@@ -69,17 +69,17 @@ Renderer (sandboxed, contextIsolation): the v1 React app + chat and terminal vie
   - **A helper answers** `hello`: main adopts it if `protocol` matches, and loads its port.
   - **No helper:** main spawns one: `spawn(process.execPath, [hostEntry, ...], { env: { ELECTRON_RUN_AS_NODE: '1', CC_DATA, PATH… }, detached: true, stdio: 'ignore', windowsHide: true })`, then `unref()`. Main waits up to 10 s for `hello` and shows the reason if it never comes.
   - **Singleton:** the helper listens on the pipe first. `EADDRINUSE` with a live answer means another helper runs, so it exits. On macOS a socket file that refuses connections is stale, and the helper replaces it. Only main, holding Electron's single-instance lock, ever starts a helper, so two start-ups never race. Following Orca's lesson, "can't tell" (timeout, `EPERM`) is never treated as dead: main shows the reason instead of starting a second helper.
-- **Window closes:** the window is destroyed and the app process stays in the tray (ADR-021; assumed pending TQ-022). Open recreates it.
-- **App quits** (Quit in the tray or app menu, Cmd+Q): main just exits, and the tray goes with it. The helper keeps running sessions, prompts, hooks and the store.
+- **Window closes** (TQ-022 = B, Juan 2026-11-19; Orca's default): on **Windows** the app quits; on **macOS** the window is destroyed and the app keeps running in the menu bar and the Dock (the platform norm); Open or a Dock click recreates it.
+- **App quits** (Windows: closing the window; Quit in the tray or app menu; Cmd+Q): main just exits, and the tray goes with it. The helper keeps running sessions, prompts, hooks and the store.
 - **Idle exit:** the helper exits by itself after 10 minutes with no window connected (no SSE client) and no live Claude process. Nothing runs forever for nothing.
 - **Stop:** Settings → Machine → "Stop background helper" asks the helper to stop: every owned tree is stopped, then the helper exits, and main starts a fresh helper at once because the window needs one (no "stopped" state, CR-V2-05). **Only sessions that were working or waiting** get a stopped reason and move to Waiting for you; idle ones keep their status and resume on the next message (product rule, `product/v2/sessions.md` rule 17). The same set is the helper's session count everywhere (Machine row, confirm, toast, sidebar line). **Quit and stop Claude** (Q-063 B, assumed; T20.06) stops the helper and quits without starting a new one; it is the Mac's way to replace the app. The installers use `--stop-helper`.
-- **Crash:** while the app process runs (window open or in the tray), main sees the pipe close without an `exiting` message, and starts a new helper (at most 3 restarts in 60 s; then "The background helper keeps stopping" with the log path).
+- **Crash:** while the app process runs (Windows: window open; macOS: also windowless), main sees the pipe close without an `exiting` message, and starts a new helper (at most 3 restarts in 60 s; then "The background helper keeps stopping" with the log path).
 - **Orphans:** at start, the helper sweeps owned pids recorded on session records. A live pid whose start time matches is stopped, because its stdio owner is gone and it cannot be re-attached. Its session becomes `stopped` and resumes on the next message.
 - **Version change:** `hello.version` differs from the app's.
   - **Helper idle** (no turn, no pending prompt): main asks it to stop and starts the new one.
   - **Otherwise:** the app keeps using it and shows the update banner (C-HLP-16) with Restart now (confirm C-HLP-19 when sessions work or wait). Main re-checks every 30 s and replaces the old helper silently once it is idle, then removes the banner.
   - **Installers** stop the helper before replacing files: on Windows the NSIS script runs `"Command Center.exe" --stop-helper` before copying; on macOS Juan uses Quit and stop Claude before replacing the app (T19.02 checks it).
-- **Tray and attention** (TQ-019 = C, Juan 2026-11-19; ADR-021): the app process owns a tray icon while it runs. Main subscribes on the control pipe; the helper pushes `attention` (the waiting-on-Juan count, working count, a finished-unseen flag and the notifications switch), `notify` (one per new waiting prompt or finished turn) and `exiting` (idle or stop). The icon swaps to its attention image while anything waits on Juan or a turn finished unseen, and goes back when the window is shown. While no window exists, main posts the OS notifications; while one exists, the renderer does (v1). macOS also shows the waiting count on the Dock icon. The subscription does not count as a window for the idle exit.
+- **Tray and attention** (TQ-019 = C, Juan 2026-11-19; ADR-021): the app process owns a tray icon while it runs. Main subscribes on the control pipe; the helper pushes `attention` (the waiting-on-Juan count, working count, a finished-unseen flag and the notifications switch), `notify` (one per new waiting prompt or finished turn) and `exiting` (idle or stop). The tray exists only while the app process runs. The icon swaps to its attention image while anything waits on Juan or a turn finished while the window was not visible, and goes back when the window is shown. The renderer posts OS notifications while a window exists (v1); on macOS only, main posts them while the app runs windowless. On Windows nothing alerts Juan after he closes the window until he reopens (Juan's choice). macOS also shows the waiting count on the Dock icon. The subscription does not count as a window for the idle exit.
 - **No launch at login:** after a reboot or logout the helper and its sessions are gone; sessions resume on the next message when the app is opened.
 - **Logs:** the helper has no console, so it writes `data/logs/host.log` (rotated at 1 MB).
 - **When the helper is not there:** "couldn't start", "keeps stopping" and "can't tell" are whole-window pages served by Electron from the app's own files (the helper serves the normal page, so these cannot be React routes on it). See §2.3.
@@ -135,7 +135,7 @@ The renderer has no Node and talks to the helper over HTTP. A few actions can on
 | `claude/follower.ts`, `transcript.ts`, `status.ts` | kept for sessions the helper does not own (adopted v1 runs); app sessions get status from the SDK stream or hooks |
 | `claude/hooks/*` | kept, in the helper; the hook command runs the app's own executable as Node (`ELECTRON_RUN_AS_NODE=1`) |
 | `claude/cli.ts` lean `claude -p` calls (Assistant, command bar, calendar) | unchanged, in the helper |
-| Browser `Notification` API | unchanged while the window is open; while it is closed main posts Electron notifications from the helper's `notify` pushes (ADR-021, T20.10) |
+| Browser `Notification` API | unchanged while the window is open; on macOS, while the app runs windowless, main posts Electron notifications from the helper's `notify` pushes (ADR-021, T20.10); on Windows closing the window quits, so nothing after that |
 | `src/` (React app, DS) | unchanged, plus chat view, terminal pane, session entry points |
 
 ## 4. Data model (schema v5; ADR-016)
@@ -293,7 +293,7 @@ Juan confirmed (2026-11-19): DQ-006 (v2) = A (a full page), DQ-007 (v2) = A (doc
    - **Runs unseen.** Mitigated by the 10-minute idle exit, the Machine row with Stop, and `host.log`.
    - **Updates stop sessions.** Installing a new build stops the helper (sessions resume), because Windows cannot replace a running executable.
    - **Quiet while closed.** A crash while the app is closed is noticed only at the next app start, where the sweep marks sessions stopped.
-   - **Unwatched sessions.** While the window is closed, the tray's attention icon and OS notifications tell Juan (ADR-021). After a real Quit nothing does until he opens the app, as in Orca.
+   - **Unwatched sessions.** While the app runs, the tray's attention icon (and on macOS windowless notifications) tell Juan (ADR-021). After the app quits (on Windows that includes closing the window, TQ-022 = B) nothing does until he opens it, as in Orca.
    - **Hidden tray icon.** Windows puts new tray icons in the overflow; Juan pins it once (T19.01).
 6. **Memory:** every live `claude` process costs memory, now also while the app is closed. Mitigated by the 10-minute idle close and one process per session.
 7. **macOS:** `PATH` and TCC (§6), and whether a detached helper survives the app quitting under Gatekeeper and App Nap, are checked only on Juan's Mac (T19.02).

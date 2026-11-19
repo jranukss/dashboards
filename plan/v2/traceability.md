@@ -104,9 +104,9 @@ Assumptions pending Juan are marked: product Q-055 to Q-066, design DQ-006 (v2) 
 | Reconnecting banner (C-HLP-15) | T20.02 |
 | Whole-window helper pages (C-HLP-12 to C-HLP-14) | T20.05 |
 | Sidebar helper line (Q-066 C) | T20.07 |
-| Tray icon and menu: Open, Quit and stop Claude, Quit; closing the window keeps the app in the tray (TQ-019 C, TQ-022 assumed A) | T20.08 |
+| Tray icon and menu: Open, Quit and stop Claude, Quit; closing the window quits on Windows, keeps running on macOS (TQ-019 C, TQ-022 B) | T20.08 |
 | Tray attention icon, tooltip count, macOS Dock badge | T20.09 |
-| OS notifications while the window is closed | T20.10 |
+| macOS notifications while the app runs windowless | T20.10 |
 | Archive and delete dialogs' sessions line (Q-059 A) | T15.08 |
 
 ### Flows (`product/v2/flows/`)
@@ -124,7 +124,7 @@ Assumptions pending Juan are marked: product Q-055 to Q-066, design DQ-006 (v2) 
 | Item | Decision |
 | --- | --- |
 | Session to task (R-CL-15 rest) | Won't for v2 (Q-060 A, assumed) |
-| Notifications after a real Quit (no app process) | none, as in Orca (ADR-021); while the window is closed but the app is in the tray: T20.10 |
+| Alerts after the app quits (on Windows that includes closing the window) | none, as in Orca (TQ-022 = B, ADR-021); macOS windowless: T20.10 |
 | One-time "Claude keeps working" notice | not built (Q-062 A, Juan 2026-11-19) |
 | Launch at login | not built (ADR-021: after a reboot the helper and sessions are gone) |
 | xterm screen-reader mode | off; the chat view is the accessible alternative (TQ-021 = A, Juan 2026-11-19) |
