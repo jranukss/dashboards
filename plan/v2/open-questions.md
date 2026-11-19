@@ -119,7 +119,7 @@ Numbering continues from v1's `plan/open-questions.md` (TQ-001 to TQ-008); numbe
 - Affects: T17.02, R-Q-5 (WCAG 2.2 AA)
 - Why it matters: xterm.js has a screen-reader mode, but it slows rendering and reads Claude Code's redrawn screen poorly. The designer turned it off and named the chat view of the same session as the accessible equivalent (handoff/v2 risk 2).
 - Options:
-  A. Off; the chat view is the alternative; the terminal's name and bar say how to leave it (Ctrl+Shift+M at the time; now Ctrl+] / Ctrl+[, DQ-008 (v2)).
+  A. Off; the chat view is the alternative; the terminal's name and bar say how to leave it (Ctrl+Shift+M at the time; now Ctrl+] / Ctrl+[, DQ-012).
   B. A toggle in Settings to turn screen-reader mode on for the terminal. A small extra and a slower terminal when on.
 - Recommendation: A, because Command Center has one sighted user today and every terminal session can be switched to chat.
 - Status: answered 2026-11-19 by Juan: **A**. T17.02 unchanged apart from the new keys.
@@ -133,3 +133,15 @@ Numbering continues from v1's `plan/open-questions.md` (TQ-001 to TQ-008); numbe
   C. A plus a setting "Closing the window: keep in the tray / quit". Most flexible; one more Settings row, copy and test.
 - Recommendation: A, because the point of Juan's choice is to be told while the window is closed, and Orca users get the same by turning its setting on.
 - Status: answered 2026-11-19 by Juan: **B, Orca's default** (not the recommendation). On Windows closing the window quits the app; sessions keep running in the helper and nothing alerts Juan until he reopens. On macOS closing the window leaves the app running in the menu bar and the Dock (platform norm, as Orca). The tray and attention icon exist only while the app process runs. Applied: ADR-021 rewritten; T20.08, T20.10 re-planned (T20.10 is macOS only); T20.02, T20.04, T20.06, T20.09, T19.01, T19.02, architecture §2, §2.1, §3, §9 updated; TR-037 item 2 updated.
+
+## Designer's questions assumed in the plan (pending Juan; owner: ux-designer, `design/open-questions.md`)
+Not tech-lead questions; listed so the plan's assumptions are visible in one place. Each is on Juan's morning list (`overnight-report.md`). If Juan answers otherwise, only the named tickets change.
+
+| Question | Assumed (designer's recommendation) | Orca's way | Tickets that change if Juan picks otherwise |
+| --- | --- | --- | --- |
+| DQ-014 tray menu status row | **B:** a disabled first row only when it has something to say (waiting, finished, working) | no status row | T20.09 (menu row only) |
+| DQ-015 Quit and stop Claude with nothing running | **A:** quits at once, no dialog | always asks | T20.06 (one branch, one test) |
+| DQ-016 areas for Ctrl+] / Ctrl+[ | **A:** chat Header, Messages, Requests (only while a card waits), Message box; terminal Header, Terminal; wrap | Orca moves between panes (no chat view) | T16.02, T16.03, T17.02 (data in `areas.ts`) |
+| DQ-017 tray picture | **A:** the `>_` tile | reuses the app icon | image files only (T14.07 copies them) |
+
+DQ-010, DQ-011, DQ-013 (A) and DQ-012 (Ctrl+] / Ctrl+[) are answered by Juan (2026-11-19; numbered DQ-006 to DQ-009 before the designer's renumbering).

@@ -23,12 +23,12 @@ ADR-020; `plan/v2/architecture.md` §2.1. Orca's `src/main/daemon/` was read as 
 | [T20.03](T20.03-stop-helper-and-updates.md) | Stop the helper, version changes and installers | T20.01, T14.07 | agent | M | yes |
 | [T20.04](T20.04-sessions-survive-quit.md) | Sessions keep running after quit and reconnect on reopen | T20.02, T15.07, T17.01 | agent | M | no |
 | [T20.05](T20.05-helper-startup-pages.md) | Whole-window helper pages: couldn't start, keeps stopping, can't tell | T20.02, T16.11 | agent | M | yes |
-| [T20.06](T20.06-quit-and-stop-claude.md) | Quit and stop Claude | T20.03 | agent | S | yes |
+| [T20.06](T20.06-quit-and-stop-claude.md) | Quit and stop Claude | T20.03, T20.02 | agent | M | yes |
 | [T20.07](T20.07-helper-sidebar-line-and-notice.md) | The sidebar's helper line | T20.02, T15.07 | agent | S | yes |
-| [T20.08](T20.08-tray-and-close-to-tray.md) | A tray icon while the app runs, and Orca's close behaviour per platform | T20.06, T20.02, T14.08 | agent | M | no |
-| [T20.09](T20.09-tray-attention.md) | The tray shows when Claude needs Juan (attention icon, tooltip, Dock badge) | T20.08, T15.06 | agent | M | no |
+| [T20.08](T20.08-tray-and-close-to-tray.md) | A tray icon while the app runs, and Orca's close behaviour per platform | T20.06, T20.02, T14.08, T14.07 | agent | M | no |
+| [T20.09](T20.09-tray-attention.md) | The tray shows when Claude needs Juan (attention icon, tooltip, Dock badge) | T20.08, T15.06, T16.14 | agent | M | no |
 | [T20.10](T20.10-notifications-while-closed.md) | macOS notifications while the app runs with no window | T20.09, T14.05 | agent | S | no |
 
 Copy and design come from `product/v2/flows/background-helper.md`, `product/v2/copy.md` (C-HLP-*) and `handoff/v2/screens/background-helper.md` (answered 2026-11-19). Product rule (2026-11-18): only sessions that were working or waiting get a stopped reason and count in the helper's number.
 
-Juan, 2026-11-19: tray icon like Orca's (TQ-019 = C, ADR-021; T20.08 to T20.10), Orca's close behaviour (TQ-022 = B: Windows quits on close, macOS keeps running), no one-time notice (Q-062 A; removed from T20.07), Quit and stop Claude confirmed (Q-063 B). Tray menu copy, the attention rule and the icons are assumed until TR-037 is answered.
+Juan, 2026-11-19: tray icon like Orca's (TQ-019 = C, ADR-021; T20.08 to T20.10), Orca's close behaviour (TQ-022 = B: Windows quits on close, macOS keeps running), no one-time notice (Q-062 A; removed from T20.07), Quit and stop Claude confirmed (Q-063 B). TR-037 answered the same day: tray copy C-HLP-21 to C-HLP-29, the designer's images in `handoff/v2/tray/` (shipped by T14.07), the attention rule (waiting = Home's header count; the finished dot clears on shown and focused), the Quit and stop Claude confirm with a Settings → Machine button and a failure path. Assumed pending Juan: DQ-014 B (status row), DQ-015 A (no confirm when nothing runs), DQ-017 A (the `>_` picture).
