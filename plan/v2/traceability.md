@@ -75,7 +75,8 @@ Assumptions pending Juan are marked: product Q-055 to Q-066, design DQ-006 (v2) 
 | Composer, SessionHeader, SessionLog | organisms | T16.09 |
 | Menu (changed: radio items, `desc`, `placement="up"`, focus pattern; v1 Move menu re-checked; v2 only, TQ-020) | molecule | T16.10 |
 | TerminalPane, StartupNotice; AttentionPanel `kind` and `countLabel` (changed) | organisms | T16.11 |
-| Banner (no API change; new uses: update banner, one-time notice, reconnecting text) | organism | T20.02, T20.03, T20.07 |
+| Banner (no API change; new uses: update banner, reconnecting text; no one-time notice, Q-062 A) | organism | T20.02, T20.03 |
+| Tray icon, attention icon (Windows `.ico`, macOS template and light/dark attention PNGs; not React components, TR-037) | assets | T20.08, T20.09 |
 | Segmented (View: Chat · Terminal; no API change) | molecule | T16.09, T17.04 |
 | TaskCard (no API change; C-ASK lines, stopped reasons) | molecule | T15.06, T16.03 |
 | MachineRow (designer's open item 14) | not built: Settings rows stay markup as in v1 | T20.02 |
@@ -87,7 +88,7 @@ Assumptions pending Juan are marked: product Q-055 to Q-066, design DQ-006 (v2) 
 | Docked cards and receipts (DQ-007 (v2) A) | T16.03 |
 | Composer pills | T16.06 |
 | Title editing, Delete session (Q-061 A) | T16.13 |
-| Terminal view (DQ-008 (v2) A, DQ-009 (v2) A, TQ-021 A) | T17.02 |
+| Terminal view (DQ-008 (v2) = Ctrl+] / Ctrl+[, DQ-009 (v2) A, TQ-021 A; Juan 2026-11-19) | T17.02, T17.04 |
 | Chat \| Terminal switch and its confirm | T17.04 |
 | Project tab "Claude sessions" (Q-055 C) | T16.05 |
 | General conversations page and sidebar item (Q-056 A) | T16.12 |
@@ -102,7 +103,10 @@ Assumptions pending Juan are marked: product Q-055 to Q-066, design DQ-006 (v2) 
 | Update banner and Restart now confirm | T20.03 |
 | Reconnecting banner (C-HLP-15) | T20.02 |
 | Whole-window helper pages (C-HLP-12 to C-HLP-14) | T20.05 |
-| Sidebar helper line (Q-066 C), one-time notice (Q-062 B) | T20.07 |
+| Sidebar helper line (Q-066 C) | T20.07 |
+| Tray icon and menu: Open, Quit and stop Claude, Quit; closing the window quits on Windows, keeps running on macOS (TQ-019 C, TQ-022 B) | T20.08 |
+| Tray attention icon, tooltip count, macOS Dock badge | T20.09 |
+| macOS notifications while the app runs windowless | T20.10 |
 | Archive and delete dialogs' sessions line (Q-059 A) | T15.08 |
 
 ### Flows (`product/v2/flows/`)
@@ -112,7 +116,7 @@ Assumptions pending Juan are marked: product Q-055 to Q-066, design DQ-006 (v2) 
 | answer-claude.md (permission, question, plan; Respond; toasts and notifications) | T15.05, T15.06, T16.03, T16.14 |
 | project-and-general-sessions.md (project tab, general conversations, rename, delete) | T16.05, T16.12, T16.13, T18.02 |
 | switch-view.md | T17.04 |
-| background-helper.md (quit and reopen, Machine row, Stop, failures, updates, Quit and stop Claude) | T20.01 to T20.07 |
+| background-helper.md (quit and reopen, Machine row, Stop, failures, updates, Quit and stop Claude, tray) | T20.01 to T20.10 |
 | sessions.md rules 21 to 23 (archive, delete) | T15.08 |
 | sessions.md rule 2 (follow `/clear` in the terminal, Should) | T17.03 AC 8 |
 
@@ -120,8 +124,10 @@ Assumptions pending Juan are marked: product Q-055 to Q-066, design DQ-006 (v2) 
 | Item | Decision |
 | --- | --- |
 | Session to task (R-CL-15 rest) | Won't for v2 (Q-060 A, assumed) |
-| Notifications while the app is closed | none (TQ-019, planned A) |
-| xterm screen-reader mode | off; the chat view is the accessible alternative (TQ-021, assumed A) |
+| Alerts after the app quits (on Windows that includes closing the window) | none, as in Orca (TQ-022 = B, ADR-021); macOS windowless: T20.10 |
+| One-time "Claude keeps working" notice | not built (Q-062 A, Juan 2026-11-19) |
+| Launch at login | not built (ADR-021: after a reboot the helper and sessions are gone) |
+| xterm screen-reader mode | off; the chat view is the accessible alternative (TQ-021 = A, Juan 2026-11-19) |
 | Skeleton states drawn for lists and log | specified, not drawn (designer's open item 15); built from v1 Skeleton |
 
 ## Unchanged v1 areas

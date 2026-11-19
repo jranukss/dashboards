@@ -755,6 +755,7 @@ Format:
 - Actual: `ds.types.test.ts` lines 85 to 108: `Type 'false' does not satisfy the constraint 'true'`. Commit 6952e48 (TR-036, v2 design) changed `design/system/project/components/index.d.ts`, `bundle.js` and tokens; the `Same<..., DS.XProps>` checks of the v1 components no longer match.
 - Cause: not investigated (design source changed under the v1 app; outside T13.11). Needs the tech lead: either sync the v1 `src/ds` types and tokens to the new design system, or pin the test to the v1 design files.
 - Suggested severity: major for T13.05: v1 `verify` is red at 7f363e5 regardless of e2e flakes. T13.11 ran its verify runs on its branch rebased onto 21783ac.
+- Status: fixed on ticket/T13.11 (2026-11-19): came from the designer's 6952e48 (v2 design system). Ported T16.01's `Omit` lines in ds.types.test.ts and its 4 icons in `src/ds/icons.ts`; typecheck, lint and `vitest run src/ds` pass. Merges with v1 when T13.11 does.
 
 ### BUG-082 · A reply that fails after Claude took the prompt still moves the card to In progress a few seconds later
 - Found on: ticket T13.11 (2026-11-19), while finding why "T07.06 a reply that fails keeps the text and shows the reason" failed 12 of 30 under load.
@@ -772,3 +773,19 @@ Format:
 - Actual: no markers (list-style none from the app's CSS reset); `.cc-prose ul, ol` in bundle.css sets only margin and padding. The engineer and reviewer noted it.
 - Evidence: command-center/test-results/qa/T16.01/atoms-light.png in the T16.01 worktree.
 - Suggested severity: minor; fix in T16.02 (markdown rendering) with `list-style: disc` and `decimal` on `.cc-prose ul/ol`, after checking with the designer.
+
+### BUG-084 · Note toggle "Tell Claude what to do instead" is 28px tall, under the 44px target
+- Found on: T16.08 (QA round 1).
+- Steps: open http://127.0.0.1:5288/__ds (T16.08 branch), section "Claude cards", measure the button "Tell Claude what to do instead" in any pending card (also "Tell Claude what to change" in the plan card).
+- Expected: touch target at least 44px like the other card buttons (project rule), or an explicit design exception.
+- Actual: height 28px at 1440 and at 360 (Allow once, Always allow, Deny are 44px). It is a link-style button; the bundle CSS also has it small, so it may be the designer's intent.
+- Evidence: command-center/test-results/qa/T16.08/claude-cards-dark-360.png (T16.08 worktree and main checkout).
+- Suggested severity: minor; ask the designer, then add min-height or padding.
+
+### BUG-085 · Migrated background tasks lose the model, transcript and open-a-copy in the v1 drawer
+- Found on: T15.01 (round 1 QA), commit 8b9be37. Related: CR15.01-01 and CR15.01-02.
+- Steps: start the app on a v4 store holding a linked background task (e.g. Juan's t_play1, session.model "Opus 5.5", cliSessionId set); open /projects/p_play?task=t_play1.
+- Expected: the drawer looks as before (Model "Opus 5.5", conversation transcript, open a copy working).
+- Actual: after the v4 to v5 migration the task session is kind app and no longer holds model or cliSessionId (they live on the record), so the v1 drawer shows Model "Not known yet" and the cliSessionId-based transcript section (TaskDrawer.tsx:218), transcript route and open-session code no longer see these tasks. The spec says to keep only appSessionId, folder, prompt, startedAt, question, askedAt, finalText, stopped, manualMoveAt.
+- Evidence: command-center/test-results/qa/T15.01/drawer-light.png in the T15.01 worktree.
+- Suggested severity: minor while v2 is not used daily; it must be resolved by T15.06/T15.07 (read from the record) before Juan runs v2 on his real store.
