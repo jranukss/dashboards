@@ -4,7 +4,7 @@ Every gray area found while writing the requirements. One decision per question.
 
 Answered questions stay here with their answer; the decision is also recorded in `decisions.md`.
 
-All questions (Q-001 to Q-045) were answered on 2026-10-17. Nothing is open.
+Q-001 to Q-053 are answered. Open: Q-054 (2026-11-08) and Q-055 to Q-064 (v2, raised from TR-035 on 2026-11-18).
 
 ---
 
@@ -553,3 +553,105 @@ All questions (Q-001 to Q-045) were answered on 2026-10-17. Nothing is open.
   C. As B, and add the same sentence to the first-run Banner. Juan learns it at the moment the hooks arrive; the Banner gets longer.
 - Recommendation: A, because Juan set up and watched the spike himself and the hooks change nothing in sessions that are not linked to a task; B is the cheap fallback if he wants it on screen.
 - Status: open (requirements written with A, assumed, pending Q-054)
+
+## Raised from the tech lead's TR-035 (v2, 2026-11-18)
+
+Requirements for these live in `v2/`. TQ-009 to TQ-018 are Juan's settled v2 answers and are not asked again; TQ-019 is Juan's own open question (planned A) and is not repeated here.
+
+### Q-055 · Where does a project list its Claude sessions that are not tied to a task? [blocking]
+- Affects: v2/flows/project-and-general-sessions.md, v2/sessions.md, screens/project-board.md, screens/project-context.md (T16.05)
+- Why it matters: Juan wants to open a session "from a project", so those sessions need a home. The settled rule says projects have only Board and Context tabs; a third tab would change that rule, and only Juan can.
+- Options:
+  A. A "Claude sessions" section on the Context tab, under CLAUDE.md. Keeps two tabs; one more click from the board, easy to forget.
+  B. A short strip on the Board tab above the lanes: New session, the 3 most recent sessions, "Show all (N)". Keeps two tabs and stays where Juan works; takes height from the lanes.
+  C. A third tab, "Claude sessions", with a count of the ones waiting. Clearest home; changes the two-tab rule (that rule was about removing Git details, not about sessions).
+  D. Under the project in the sidebar. Always visible; the sidebar gets long with several projects.
+- Recommendation: C, because sessions are a new kind of thing that deserves its own place, and the two-tab rule was made to remove the Code tab, not to limit Claude.
+- Status: open
+
+### Q-056 · What is a general conversation in v2? [blocking]
+- Affects: v2/flows/project-and-general-sessions.md, v2/sessions.md, screens/general-tasks.md, components/organisms/Sidebar.md (T16.05, T18.02)
+- Why it matters: v1 ties every general conversation to a general task. Juan's v2 words list "a general conversation" beside tasks and projects, which may mean a conversation with no task at all.
+- Options:
+  A. Both: general tasks keep their conversation (Talk to Claude about this), and a General entry in the sidebar lists free-standing conversations with New conversation. Quick questions don't become tasks; one more list.
+  B. Only per general task, as v1. Every conversation is a card on General tasks; the command bar's "talk to Claude about …" already makes one in one step. Nothing new to learn; quick questions clutter the board.
+  C. Only free-standing: general tasks lose their conversation; existing ones move to the list. One kind of conversation; breaks the v1 "conversation saved with the task" decision.
+- Recommendation: A, because it keeps every v1 conversation where it is and gives quick questions a place that is not the board.
+- Status: open (requirements written with A)
+
+### Q-057 · Do sessions without a task show on Home and raise toasts? [blocking]
+- Affects: v2/sessions.md rules 3 and 18, v2/flows/answer-claude.md, screens/home.md, components/organisms/AttentionPanel.md, components/organisms/ClaudeWorkingPanel.md, components/molecules/StatTile.md
+- Why it matters: a project session or general conversation can stop and wait for Juan's permission. If it shows nowhere but its own list, it can wait for hours unseen; if it shows on Home, Home's waiting count is no longer a count of tasks.
+- Options:
+  A. Yes: they appear in Home's Waiting for you and Claude is working on, raise the same toast and OS notification, and count in Home's waiting numbers (header, panel and tile agree). Board, sidebar and project counts stay tasks only. Nothing waits unseen.
+  B. Toast and OS notification only; not on Home. Juan hears about it once; after closing the toast it is visible only in its list.
+  C. Nothing outside their own list. Quietest; easy to miss a waiting session.
+- Recommendation: A, because the product's rule is that the few things that need Juan are the ones that light up, wherever they come from.
+- Status: open
+
+### Q-058 · Which model does a new Claude session use by default? [non-blocking]
+- Affects: v2/flows/start-in-claude.md, v2/sessions.md rule 27, screens/settings.md (T16.04, T16.06)
+- Why it matters: the tech lead proposed "the Settings model", but Juan decided (Q-052) that the Settings model drives the Assistant, the command bar and the calendar. Using it for sessions widens that decision: picking Haiku to save on notes would also make coding sessions Haiku.
+- Options:
+  A. Claude Code's own default (what Juan's terminal uses). The Settings model stays as Q-052 says. Sessions behave like Claude Code; one less thing to set.
+  B. The Settings "Claude model" for sessions too; its caption changes. One model everywhere; cheap Assistant settings make sessions weaker.
+  C. A separate "Model for Claude sessions" in Settings. Full control; one more setting.
+- Recommendation: A, because it keeps Q-052 as decided and makes in-app sessions match the terminal.
+- Status: open (requirements written with A, assumed, pending Q-058)
+
+### Q-059 · What happens to a project's running Claude sessions when it is archived? [non-blocking]
+- Affects: v2/sessions.md rule 21, flows/archive-and-unarchive.md, screens/dialogs.md
+- Why it matters: v1 (Q-008) stopped background runs on archive but left desktop conversations running, because the app could not stop them. In v2 every session runs in the app, including ones Juan is chatting in.
+- Options:
+  A. Archiving stops every working or waiting session of the project (tasks and project sessions); conversations are kept; after unarchiving they show "Stopped when the project was archived. Respond to continue." (Q-038). Same rule as v1's background runs; Juan may cut off a chat he was in.
+  B. Archiving is refused while Claude works: "Claude is working in ‹N› sessions. Stop them first." Nothing is cut off; one more step.
+  C. Sessions keep running read-only until they finish. Nothing is cut off; an archived project keeps changing, which breaks "archived is read-only".
+- Recommendation: A, because the archive dialog already lists what stops, and it keeps one rule for every session.
+- Status: open (requirements written with A, assumed, pending Q-059)
+
+### Q-060 · Can a project session be turned into a task? [non-blocking]
+- Affects: v2/flows/project-and-general-sessions.md (R-CL-15, LATER in v1)
+- Why it matters: Juan may start exploring in a project session and then want the board to track it.
+- Options:
+  A. Not in v2; R-CL-15 stays LATER. Juan makes a task and starts it separately. Less to build.
+  B. "Make it a task" in the session header: creates a task in that project (title = session title), moves the session to it, and the card follows it from then on. Small; the board can show work that began as a question.
+- Recommendation: A for v2, because one-click Start in Claude already covers tracked work; B as a follow-up if Juan misses it.
+- Status: open (requirements written with A, assumed, pending Q-060)
+
+### Q-061 · Can project sessions and general conversations be deleted? [non-blocking]
+- Affects: v2/flows/project-and-general-sessions.md, screens/dialogs.md (toasts)
+- Why it matters: without a way to remove them, the lists only grow; with one, Juan could lose a conversation he wanted.
+- Options:
+  A. Delete session in the session's menu, with an Undo toast; Claude's own conversation file stays on disk (R-DATA-2). Same pattern as Delete task.
+  B. No delete; lists show the newest 20 and "Show older (N)". Nothing is ever lost; old sessions pile up.
+- Recommendation: A, because it reuses the Delete task pattern and the transcript is never touched.
+- Status: open (requirements written with A, assumed, pending Q-061)
+
+### Q-062 · Should Command Center tell Juan once that Claude keeps working after he closes it? [non-blocking]
+- Affects: v2/flows/background-helper.md, components/organisms/Banner.md
+- Why it matters: with TQ-012 = B, closing the app no longer stops Claude, and there is no dialog on quit. Without a word, a session still running after close can surprise him (memory use, a request waiting).
+- Options:
+  A. No notice. The Settings → Machine row explains it for whoever looks.
+  B. A one-time closable banner the first time a session starts: "Claude keeps working after you close Command Center. You can stop it in Settings → Machine." [Open Settings] [Close]. Said once, at the moment it matters.
+  C. A short line in every session header while Claude works ("Keeps working if you close Command Center"). Always visible; repeats forever.
+- Recommendation: B, because it tells him once and then stays quiet.
+- Status: open (requirements written with B, assumed, pending Q-062)
+
+### Q-063 · Should there be one command that quits Command Center and stops Claude? [non-blocking]
+- Affects: v2/flows/background-helper.md, screens/settings.md; conflicts with T20.03 (see the TR-035 answer)
+- Why it matters: "Stop background helper" in Settings stops Claude, but the app starts a fresh helper at once because its window needs one. To replace the app on the Mac, or to end the day with nothing running, Juan would otherwise wait 10 minutes for the helper's idle exit or use a command line.
+- Options:
+  A. No. Stop background helper plus the 10-minute idle exit; the Mac update uses `--stop-helper` from Terminal.
+  B. "Quit and stop Claude" in the app menu and in Settings → Machine, with the Stop confirm ("Stop and quit"). One clear way to end everything.
+- Recommendation: B, because it makes the Mac update and end-of-day possible without a command line, for one small command.
+- Status: open (requirements written with B, assumed, pending Q-063; copy in v2/copy.md C-HLP-18)
+
+### Q-064 · What does the line after each Claude turn show? [non-blocking]
+- Affects: v2/screens/session-view.md, v2/copy.md C-CHAT-3 (TR-036 item 2)
+- Why it matters: Claude reports a duration and an estimated cost per turn. Juan's sessions draw from his plan, not per call, and Q-053 keeps his own sessions out of the Settings cost line; a dollar figure here could mislead.
+- Options:
+  A. Duration only: "Worked for 2 min 14 s".
+  B. Duration and estimated cost: "Worked for 2 min 14 s · about $0.42". Shows the weight of a turn; may read as a bill.
+  C. Nothing.
+- Recommendation: A, because it says how long Claude took without suggesting a charge.
+- Status: open (requirements written with A, assumed, pending Q-064)

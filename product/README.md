@@ -35,6 +35,8 @@ Decided in this folder (2026-10-17, details in `decisions.md`):
 - Second round (all remaining questions, Q-009 to Q-042): due dates groups, count and filter; date picker; priorities None, Low, Medium, High; fields save when left; delete task with Undo; last project preselected; archived tasks open read-only; archive warns about due tasks; folder change rules; least-used colour; "Claude is working on" becomes a component; no automatic moves for general tasks; "Mark viewed" dropped; command bar "Reading…" and full command set; Enter sends; "Respond" everywhere; desktop launches never time out (Try again after 2 minutes); one toast at a time; "Now" meetings; alphabetical projects; theme follows Windows with an override; 360px support; "No tasks yet" / "All done"; Link and Unlink sessions dropped for v1 (Q-031, confirmed: LATER); project changes only without a session; stopped runs return to Waiting for you after unarchive; archived projects followed quietly; permission default in Settings with per-project "Allow commands"; **Claude Code hooks installed automatically on first run** (Q-042, with written exceptions to R-DATA-2 and R-RUN-2).
 - Third round: moving a card out of In progress cancels a pending desktop launch (Q-043); removing the hooks sticks, and only "Install hooks" adds them back (Q-044); the permission default is always Accept edits, with "Allow commands" per project only and listed in Settings (Q-045).
 
+**v2 (desktop app, Claude inside it):** requirements for what v2 adds or changes are in `v2/` (start with `v2/README.md`), written 2026-11-18 for the tech lead's TR-035. The v1 files below stay as the v1 record until v2 starts; `v2/changes-to-v1.md` lists what v2 changes in them. Open v2 questions: Q-055 to Q-064.
+
 Technical requirements live in `../REQUIREMENTS.md` (R-RUN, R-OS, R-DATA, R-PROJ, R-TASK, R-CL, R-GIT, R-NB, R-MEET, R-CMD, R-Q); files here link to those IDs instead of restating them.
 
 ## How this folder is organised
@@ -44,7 +46,7 @@ Technical requirements live in `../REQUIREMENTS.md` (R-RUN, R-OS, R-DATA, R-PROJ
 - `open-questions.md`: every gray area as Q-###, blocking first, with options and a recommendation.
 - `decisions.md`: Juan's answers, dated, and what each changed.
 
-Every question (Q-001 to Q-045) has been answered; no requirement carries an "assumed" marker.
+Q-001 to Q-053 are answered. Open: Q-054 (v1, non-blocking) and Q-055 to Q-064 (v2); requirements written with a recommendation say "assumed, pending Q-###".
 
 ## Inventory
 
