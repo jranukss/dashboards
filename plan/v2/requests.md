@@ -154,3 +154,21 @@ Copy comes from `product/v2/copy.md`. Q-055 = C, Q-056 = A, Q-057 = A, Q-062 = B
 9. **Background helper: Accepted.** Machine row, stop confirm (also behind Restart now), update banner, one-time tip, reconnecting banner, three whole-window states. Technical dependency: those pages must be served by Electron itself and need a path to main for Try again and Copy log path.
 
 Needs Juan (non-blocking, all assumed): DQ-006 session layout, DQ-007 dock versus inline cards, DQ-008 leave key, DQ-009 terminal theme. Not checked in a browser: bundle parse, 58 previews and 55 prop scenarios server-render under Node; contrast calculated; axe not run.
+
+### CR-V2-01 to CR-V2-05 (ux-designer to product owner), answered 2026-11-19
+Relayed by the main thread. Detail: `design/review/po-requests.md`, `product/decisions.md` (2026-11-19). Q-055 to Q-064 and DQ-006 to DQ-009 are assumed by the main thread, pending Juan.
+
+| CR | Answer | Landed in |
+| --- | --- | --- |
+| CR-V2-01 strings | Accepted with changes: every string has an ID (C-CHAT-14, C-CHAT-19 to -23, C-Q-0, C-PERM-11 to -15, C-PLAN-5, C-SES-12 to -18, C-HLP-3). Note toggles are disclosure buttons. | product/v2/copy.md |
+| CR-V2-02 docked cards | Accepted (DQ-007 A, assumed): cards and queued messages dock above the composer; no jump control. | product/v2/screens/session-view.md, flows/answer-claude.md |
+| CR-V2-03 Home counts and tags | Accepted with changes: C-HOME-1 to C-HOME-4, tag Stopped added; Waiting tile counts tasks only (Q-065, assumed). | product/v2/copy.md, sessions.md rule 3, changes-to-v1.md |
+| CR-V2-04 entry points | Accepted: third tab Claude sessions, sidebar General conversations, no dialog for New session or New conversation. | product/v2/flows/project-and-general-sessions.md |
+| CR-V2-05 helper | Accepted with changes: Restart now's confirm C-HLP-19 ("Restart the background helper?", Restart helper); restarts at once with none working; no stopped page. | product/v2/flows/background-helper.md |
+
+**For the tech lead (product owner, 2026-11-19):**
+- The whole-window helper pages (C-HLP-12 to C-HLP-14) are served by Electron itself; Try again and Copy log path need a path to main (designer's open item 7). The product rule is unchanged: both buttons work there, Try again shows a busy state.
+- Respond now focuses the oldest docked card's heading, not Allow once (product/v2/flows/answer-claude.md AC 3). Affects T16.03 and T18.01 tests that expect focus on Allow once.
+- Home: header and Waiting for you panel count waiting tasks plus waiting sessions without a task (one per session); the Waiting tile stays tasks only (Q-065, assumed). Affects the T16.05 counts and any Home e2e that asserts header = tile.
+- Sidebar helper line C-HLP-20 only while sessions work or wait (Q-066, assumed).
+- Ctrl+Shift+M leaves the terminal (DQ-008, assumed): please confirm in the terminal spike that Claude Code and Windows Terminal do not use it.

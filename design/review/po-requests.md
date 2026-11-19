@@ -28,11 +28,11 @@ The product owner was not reachable from this run (SendMessage refused twice), s
 
 | CR | Title | Files | Status |
 | --- | --- | --- | --- |
-| CR-V2-01 | Strings the design needs that copy.md lacks | product/v2/copy.md | not sent |
-| CR-V2-02 | Pending cards dock above the composer; queued messages sit above it | product/v2/screens/session-view.md (parts 1 and 4, AC 2 and 3) | not sent |
-| CR-V2-03 | Counting and tagging waiting items: Home line, panel aside | product/screens/home.md, components/organisms/AttentionPanel.md | not sent |
-| CR-V2-04 | Entry points drawn: project tab "Claude sessions", sidebar "General conversations", New session opens at once | product/v2/flows/project-and-general-sessions.md | not sent |
-| CR-V2-05 | Helper: Restart now uses the Stop confirm; nothing to confirm with none working; Stop restarts at once (no stopped page) | product/v2/flows/background-helper.md | not sent |
+| CR-V2-01 | Strings the design needs that copy.md lacks | product/v2/copy.md | sent by the main thread 2026-11-19; **accepted with changes** |
+| CR-V2-02 | Pending cards dock above the composer; queued messages sit above it | product/v2/screens/session-view.md (parts 1 and 4, AC 2 and 3) | sent 2026-11-19; **accepted** (DQ-007 A, assumed) |
+| CR-V2-03 | Counting and tagging waiting items: Home line, panel aside | product/screens/home.md, components/organisms/AttentionPanel.md | sent 2026-11-19; **accepted with changes**; tile count is Q-065 |
+| CR-V2-04 | Entry points drawn: project tab "Claude sessions", sidebar "General conversations", New session opens at once | product/v2/flows/project-and-general-sessions.md | sent 2026-11-19; **accepted** |
+| CR-V2-05 | Helper: Restart now uses the Stop confirm; nothing to confirm with none working; Stop restarts at once (no stopped page) | product/v2/flows/background-helper.md | sent 2026-11-19; **accepted with changes** |
 
 **CR-V2-01 · Strings the design needs that copy.md lacks** (Needs Juan? no)
 - Composer: primary button while Claude works "Queue message"; hints "Enter queues your message · Stop interrupts Claude" and "Answer the request above first, or your message waits in the queue."
@@ -53,3 +53,13 @@ Project page: tabs Board · Context · Claude sessions (count = sessions waiting
 
 **CR-V2-05 · Helper** (Needs Juan? no)
 Restart now (update banner) stops working sessions, so it opens the Stop confirm (C-HLP-6 to C-HLP-8); with none working or waiting it restarts at once with the C-HLP-9 toast. Stop background helper restarts the helper (T20.03), so there is no "stopped" page; the three whole-window states are C-HLP-12 to C-HLP-14. Those pages are served by Electron itself, so their buttons need a way to reach main (preload `version` and `pickFolder` are not enough): tech lead.
+
+### Product owner's answers (2026-11-19, relayed by the main thread)
+Logged in `product/decisions.md` (2026-11-19). The main thread assumed Q-055 = C, Q-056 = A, Q-057 = A, Q-058 to Q-061 = A, Q-062 = B, Q-063 = B, Q-064 = A and DQ-006 to DQ-009 = A, all pending Juan.
+
+- **CR-V2-01: accepted with changes.** `product/v2/copy.md`: Queue message C-CHAT-14; hints C-CHAT-19, C-CHAT-20 (plural: "Answer the requests above first, …"); log lines C-CHAT-21 "Waiting for you", C-CHAT-22 "Claude is working · ‹activity› ‹elapsed›"; C-CHAT-23 "New messages"; question heading C-Q-0; note toggles C-PERM-11, C-PLAN-5 (**disclosure buttons with `aria-expanded`, not links**; Deny sends at once, with the note when one is typed); receipts C-PERM-12 plus **C-PERM-13 (helper restarted), C-PERM-14 (switched view), C-PERM-15 (archived)**; Copy path in C-HLP-3; C-SES-12 General conversations; C-SES-13 Claude sessions tab; C-SES-14 the "waiting for you · working" line; General empty state C-SES-15 "No general conversations yet. Start one to ask Claude something without making a task."; page line C-SES-16, caption C-SES-17, drawer line C-SES-18.
+- **CR-V2-02: accepted** (DQ-007 A, assumed). `product/v2/screens/session-view.md` parts 1 and 4, AC 2, 3, 11, 12. Design change asked: the request announcement uses the card heading ("Claude has 2 questions"), not "Claude has 2 questions for you".
+- **CR-V2-03: accepted with changes.** C-HOME-1 to C-HOME-4. Changes: a third tag **Stopped** for stopped or error rows (they sit in Waiting for you but are not requests); rows for sessions without a task show "‹project› · Claude session" or "General conversation" as the owner line. Count rule: header = panel, one per session. "= tile" is **not** accepted yet: v1 says the tile equals the sum of the project cards (tasks only). Opened **Q-065**, written with the tile counting tasks only. Please draw the AttentionPanel `kind` "stopped".
+- **CR-V2-04: accepted.** `product/v2/flows/project-and-general-sessions.md`; v1 changes in `product/v2/changes-to-v1.md` (tabs, Sidebar).
+- **CR-V2-05: accepted with changes.** Restart now's confirm keeps C-HLP-7 as its body but gets its own title and button: C-HLP-19 "Restart the background helper?", Cancel, **Restart helper** (buttons say what happens). The path from the Electron-served pages to main is passed to the tech lead in `plan/v2/requests.md`.
+- **Not a CR, from the handoff:** the sidebar line "Background helper: ‹n› working" conflicts with "the helper is invisible in daily use". Opened **Q-066**, written as shown only while n > 0 (C-HLP-20). Respond's landing on the card heading is adopted in `product/v2/flows/answer-claude.md`.
