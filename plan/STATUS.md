@@ -12,7 +12,7 @@ Rebuilt 2026-11-09 from the ticket files (the tables had stale rows, for example
 Agent-ready now:
 - None.
 
-Then, in order: T13.09 (in progress) → T13.10 (in QA, BUG-078; TQ-007 = A) → T13.05 (with Juan, last).
+Then, in order: T13.09 (in progress) → T13.10 (QA passed, waiting for Juan; BUG-078; TQ-007 = A) → T13.05 (with Juan, last).
 
 v2 (Electron, Claude Code inside the app, sessions kept running by a background helper) is planned in [v2/STATUS.md](v2/STATUS.md): 37 tickets in E14 to E20, none starts before T13.05 is done; Juan answered TQ-009 to TQ-016 (2026-11-18), TQ-019 open and non-blocking.
 
@@ -248,4 +248,4 @@ Questions and requests:
 | [T13.07](epics/E13-quality-release/T13.07-disabled-reason-everywhere.md) | Every control disabled with a reason uses the focusable pattern | done | 0 | T13.06, T08.02, T07.04, T07.09, T09.05, T10.08, T11.02, T12.05, T05.10 | 2026-11-10 |
 | [T13.08](epics/E13-quality-release/T13.08-polish-small-bugs-and-review-notes.md) | Polish - small bugs and review notes before release | done | 0 | — | 2026-11-09 |
 | [T13.09](epics/E13-quality-release/T13.09-test-stability.md) | Test stability - npm run verify reliably green on v1 | done | 0 | T13.02, T13.08 | 2026-11-18 |
-| [T13.10](epics/E13-quality-release/T13.10-no-bounce-after-drawer-reply.md) | A drawer reply never bounces the card back to Waiting for the old question (BUG-078) | in-qa | 0 | T13.09 | 2026-11-19 |
+| [T13.10](epics/E13-quality-release/T13.10-no-bounce-after-drawer-reply.md) | A drawer reply never bounces the card back to Waiting for the old question (BUG-078) | in-review | 0 | T13.09 | 2026-11-19 |
