@@ -133,3 +133,37 @@ test('T10.08 undoDisabled and undoTitle reach the Undo button; without them it r
   expect(plain).toBeEnabled()
   expect(plain).not.toHaveAttribute('title')
 })
+
+test('T16.07 ChatMessage with no variant renders exactly the v1 markup (no plain class, no aria-busy)', () => {
+  const { container } = render(<ChatMessage from="claude" time="14:02">Hello</ChatMessage>)
+  expect(container.innerHTML).toBe(
+    '<div class="cc-msg cc-msg--claude"><span class="cc-msg__who caption">Claude · 14:02<span class="cc-sr"> said:</span></span><div class="cc-msg__bubble small">Hello</div></div>',
+  )
+})
+
+test("T16.07 ChatMessage plain drops the bubble and styles the text as Prose; Juan's own message stays a bubble (negative)", async () => {
+  const { container } = render(
+    <>
+      <ChatMessage from="claude" variant="plain">
+        <p>One <code>x</code></p>
+        <ul><li>a</li></ul>
+      </ChatMessage>
+      <ChatMessage from="you" variant="plain">Mine</ChatMessage>
+    </>,
+  )
+  const [claude, you] = Array.from(container.children)
+  expect(claude).toHaveClass('cc-msg--plain')
+  expect(claude.querySelector('.cc-msg__bubble')).toHaveClass('cc-prose')
+  expect(you).not.toHaveClass('cc-msg--plain')
+  expect(you.querySelector('.cc-msg__bubble')).not.toHaveClass('cc-prose')
+  expect(await axe(container)).toHaveNoViolations()
+})
+
+test('T16.07 ChatMessage streaming sets aria-busy, adds no live region and no caret', () => {
+  const { container, rerender } = render(<ChatMessage from="claude" variant="plain" streaming>Typing so far</ChatMessage>)
+  expect(container.firstElementChild).toHaveAttribute('aria-busy', 'true')
+  expect(container.querySelector('[aria-live], [role="status"], [role="log"]')).toBeNull()
+  expect(container.firstElementChild!.textContent).toBe('Claude said:Typing so far')
+  rerender(<ChatMessage from="claude" variant="plain">Typing so far</ChatMessage>)
+  expect(container.firstElementChild).not.toHaveAttribute('aria-busy')
+})

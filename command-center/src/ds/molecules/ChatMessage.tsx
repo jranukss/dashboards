@@ -21,6 +21,10 @@ export interface ChatMessageProps {
   onRetry?: () => void
   /** Claude's final message. */
   final?: boolean
+  /** 'plain' (Claude only): no bubble, full width, markdown styling (session pages). */
+  variant?: 'bubble' | 'plain'
+  /** Text is still arriving: aria-busy. */
+  streaming?: boolean
   /** Force the bubble to be a focusable scroll region; set automatically when the content holds a <pre>. */
   scrollable?: boolean
   className?: string
@@ -39,7 +43,7 @@ function hasCode(node: ReactNode, depth = 0): boolean {
  * "Claude · 14:02 said: …" (TR-005: the visible words come first). A tool step is one quiet line. With no children, only the
  * receipt shows (a second note filed by the same reply).
  */
-export function ChatMessage({ from = 'assistant', time, children, filed, undo, undone, onUndo, undoDisabled, undoTitle, failed, onRetry, final, scrollable, className }: ChatMessageProps) {
+export function ChatMessage({ from = 'assistant', time, children, filed, undo, undone, onUndo, undoDisabled, undoTitle, failed, onRetry, final, variant, streaming, scrollable, className }: ChatMessageProps) {
   if (from === 'tool') {
     return (
       <div className={cx('cc-msg', 'cc-msg--tool', 'caption', className)}>
@@ -51,8 +55,9 @@ export function ChatMessage({ from = 'assistant', time, children, filed, undo, u
   }
   const who = from === 'you' ? 'You' : from === 'claude' ? 'Claude' : 'Assistant'
   const bare = children == null
+  const plain = variant === 'plain' && from === 'claude'
   return (
-    <div className={cx('cc-msg', `cc-msg--${from}`, final && 'cc-msg--final', className)}>
+    <div className={cx('cc-msg', `cc-msg--${from}`, plain && 'cc-msg--plain', final && 'cc-msg--final', className)} aria-busy={streaming ? 'true' : undefined}>
       {bare ? null : (
         <>
           <span className="cc-msg__who caption">
@@ -60,7 +65,7 @@ export function ChatMessage({ from = 'assistant', time, children, filed, undo, u
             {time ? ` · ${time}` : ''}
             <span className="cc-sr"> said:</span>
           </span>
-          <div className="cc-msg__bubble small" {...(hasCode(children) || scrollable ? { tabIndex: 0, role: 'region', 'aria-label': `${from === 'you' ? 'Your' : `${who}'s`} message with code; use arrow keys to scroll` } : {})}>
+          <div className={cx('cc-msg__bubble', 'small', plain && 'cc-prose')} {...(hasCode(children) || scrollable ? { tabIndex: 0, role: 'region', 'aria-label': `${from === 'you' ? 'Your' : `${who}'s`} message with code; use arrow keys to scroll` } : {})}>
             {children}
           </div>
         </>
