@@ -16,7 +16,7 @@ Written 2026-11-18 as the answer to the tech lead's TR-035 (`plan/v2/requests.md
 - Apple Silicon `.dmg` (TQ-015 A).
 - Permission modes Ask, Accept edits, Auto, Plan; never "skip all permissions" (TQ-016 A).
 - Always Juan's own Claude login (TQ-017 A). v2 branch from v1 after T13.05 (TQ-018 A).
-- TQ-019 (notify while closed) is Juan's question, planned A: nothing.
+- A tray icon like Orca's while the app runs, with an attention image when a session waits (TQ-019 = C, 2026-11-19). Windows: closing the window quits the app; macOS: the app stays in the menu bar and the Dock (TQ-022 = B). No one-time "Claude keeps working" notice (Q-062 = A). **Quit and stop Claude** with a confirm (Q-063 = B). Ctrl+] / Ctrl+[ (Cmd on macOS) move between the session page's areas and out of the terminal (DQ-012). Juan, 2026-11-19.
 - Every v1 settled decision still holds unless a line above replaces it (drag must never regress; one next action per card; five statuses; no owner; projects are folders).
 
 ## Files
@@ -27,8 +27,8 @@ Written 2026-11-18 as the answer to the tech lead's TR-035 (`plan/v2/requests.md
 | `flows/answer-claude.md` | Permission, question and plan cards; Respond; toasts and notifications | reviewed (Q-057 affects step 2) |
 | `flows/project-and-general-sessions.md` | Project sessions, their tab, general conversations | reviewed (Q-055 C, Q-056 A, Q-057 A assumed; CR-V2-04) |
 | `flows/switch-view.md` | Chat ⇄ terminal and its confirm | reviewed |
-| `flows/background-helper.md` | Quit and reopen, Settings → Machine row, Stop, failures, updates | reviewed (Q-062, Q-063 assumed) |
-| `screens/session-view.md` | Product rules for the session page: chat, docked cards, composer, header, terminal pane | reviewed (Q-064, DQ-006 to DQ-009 assumed; CR-V2-02) |
+| `flows/background-helper.md` | Close, quit and reopen per platform, Settings → Machine row, Stop, failures, updates, Quit and stop Claude, the tray icon | reviewed (TR-037, CR-V2-06, CR-V2-07; DQ-014, DQ-015, DQ-017 assumed) |
+| `screens/session-view.md` | Product rules for the session page: chat, docked cards, composer, header, terminal pane, area keys | reviewed (Q-064, DQ-010, DQ-011, DQ-013, DQ-016 assumed; DQ-012 answered; CR-V2-02, CR-V2-08) |
 | `copy.md` | Every string, with IDs | reviewed |
 | `changes-to-v1.md` | Which v1 product files change, and how | reviewed |
 
@@ -46,13 +46,15 @@ Written 2026-11-18 as the answer to the tech lead's TR-035 (`plan/v2/requests.md
 | Sessions without a task on Home (rows, tags, counts) | rule | sessions.md rule 3, flows/answer-claude.md, copy.md C-HOME-* | reviewed (Q-057 A assumed); Waiting tile assumed, pending Q-065 |
 | Sidebar helper status line | screen part | flows/background-helper.md | assumed, pending Q-066 |
 | Switch chat ⇄ terminal and its confirm | flow, dialog | flows/switch-view.md | reviewed |
-| Session page (chat, docked cards, composer, header, terminal) | screen | screens/session-view.md | reviewed; Q-064 and DQ-006 to DQ-009 assumed |
-| Quit and reopen | flow | flows/background-helper.md | reviewed |
+| Session page (chat, docked cards, composer, header, terminal) | screen | screens/session-view.md | reviewed; Q-064, DQ-010, DQ-011, DQ-013 assumed |
+| Moving between session-page areas (Ctrl+] / Ctrl+[) | keyboard | screens/session-view.md | reviewed; areas assumed, pending DQ-016 |
+| Close the window, Quit, reopen (per platform) | flow | flows/background-helper.md | reviewed (TQ-022 = B) |
+| Tray icon: picture, attention, tooltip, menu, Dock badge | native UI | flows/background-helper.md section 5, copy.md C-HLP-21 to C-HLP-28 | reviewed; status row pending DQ-014, picture pending DQ-017 |
 | Settings → Machine helper row and Stop confirm | screen part, dialog | flows/background-helper.md | reviewed |
 | Helper failure states (full window, reconnecting banner) | screen states | flows/background-helper.md | reviewed |
 | Update banner and Restart now confirm | banner, dialog | flows/background-helper.md | reviewed (CR-V2-05) |
-| One-time "keeps working" notice | banner | flows/background-helper.md | assumed, pending Q-062 |
-| Quit and stop Claude | command | flows/background-helper.md | assumed, pending Q-063 |
+| One-time "keeps working" notice | banner | none | removed (Q-062 = A, Juan 2026-11-19) |
+| Quit and stop Claude and its confirm | command, dialog | flows/background-helper.md section 4a, copy.md C-HLP-18, C-HLP-26, C-HLP-29 | reviewed (Q-063 = B); no confirm when nothing runs, pending DQ-015 |
 | Archive with sessions running | rule | sessions.md rule 21 | assumed, pending Q-059 |
 | Session to task | rule | flows/project-and-general-sessions.md | Won't for v2, assumed, pending Q-060 |
 | Delete a session | action | flows/project-and-general-sessions.md | assumed, pending Q-061 |
@@ -61,8 +63,10 @@ Written 2026-11-18 as the answer to the tech lead's TR-035 (`plan/v2/requests.md
 
 ## Consistency rules added for v2
 - One name per thing: **Auto** everywhere (the v1 "Allow commands" label is renamed); **Start in Claude**, **Open conversation**, **Respond** unchanged; **Don't open** (never "In the background" in the UI); **background helper** (never "daemon", "host" or "server" in the UI); **Claude session(s)** in counts; **Open folder** (v1 wording).
-- The helper's session count (Machine row, Stop confirm, update banner) counts sessions working or waiting on Juan, and only those.
-- Closing a view never stops Claude; only Stop, stopping the helper, archiving (pending Q-059) and deleting do.
+- The helper's session count (Machine row, Stop confirm, Quit and stop Claude confirm, update banner, tray "working" row) counts sessions working or waiting on Juan, and only those.
+- The tray's waiting number (tooltip, menu row, macOS Dock badge) is Home's header count (C-HOME-1), so the tray and Home never disagree.
+- One name per command: **Quit** (never "Exit"), **Quit and stop Claude** (with "…" in menus, where it may open a confirm), **Open Command Center**; "waiting for you" as on Home.
+- Closing a view, closing the window and Quit never stop Claude; only Stop, stopping the helper, Quit and stop Claude, archiving (pending Q-059) and deleting do.
 - Counts on boards, the sidebar, project cards and Due dates count tasks only; sessions without a task never change them.
 - Home's header line and Waiting for you panel count waiting sessions (tasks and sessions without a task, one each); the Waiting tile counts tasks only, like the project cards (Q-065, assumed).
 - Names as drawn: tab **Claude sessions**, sidebar **General conversations**, composer **Queue message** while Claude works.

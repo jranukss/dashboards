@@ -6,7 +6,7 @@ Numbering continues from v1's `plan/requests.md` (TR-001 to TR-034). An agent's 
 | --- | --- | --- | --- | --- | --- |
 | TR-035 | product owner | Product rules for in-app Claude sessions and the background helper (v2) | not sent by the tech lead (unreachable, 2026-11-18); text updated 2026-11-18 with Juan's TQ answers for the main thread to relay; relayed by the main thread 2026-11-18 | Answered 2026-11-18 by the product owner: items 1, 3, 4, 5 accepted with changes; item 2 partly Needs Juan (Q-055, Q-056, Q-057). See "TR-035 answer" below. | E16, E17 (T17.04), E18, E20 |
 | TR-036 | ux-designer | Design for the chat view, cards, composer, session header, terminal pane, session lists and the helper's Settings row (v2) | not sent by the tech lead (unreachable, 2026-11-18); text updated 2026-11-18 with Juan's TQ answers for the main thread to relay | Answered 2026-11-19 by the ux-designer: items 1 to 9 accepted as designed; four assumptions for Juan (DQ-006 to DQ-009); design system and canvas not yet published. See "TR-036 answer" below. | T16.01 to T16.06, T17.02, T17.04, T20.02, T20.03 |
-| TR-037 | product owner and ux-designer | Tray icon (menu copy, attention rule, icons), close behaviour per platform (TQ-022 = B), no one-time notice, the terminal's new keys Ctrl+] / Ctrl+[ (Juan's answers, 2026-11-19) | not sent (2026-11-19); the main thread relays it | | T20.06 to T20.10, T17.02, T17.04, T16.11 (built on placeholders) |
+| TR-037 | product owner and ux-designer | Tray icon (menu copy, attention rule, icons), close behaviour per platform (TQ-022 = B), no one-time notice, the terminal's new keys Ctrl+] / Ctrl+[ (Juan's answers, 2026-11-19) | not sent (2026-11-19); the main thread relays it | Answered 2026-11-19 by the ux-designer (items 5 to 8, CR-V2-06 to -08) and the product owner (items 1 to 4; CRs accepted with changes). See the answers below. | T20.06 to T20.10, T17.02, T17.04, T16.11 (built on placeholders) |
 
 ## TR-035 · Product rules for in-app Claude sessions and the background helper
 **Context:** Juan decided (2026-11-18) that v2 runs Claude Code inside the app, with a chat view and a terminal view on the same session, opened from a task, a project or a general conversation.
@@ -208,3 +208,21 @@ Product owner unreachable by SendMessage: the strings are "proposed" in `design/
 - **8 Noted** in design-spec and the TerminalPane README (Ctrl+[ was Escape; the Escape key is unaffected).
 - **Renumbering:** v2 design questions DQ-006..009 became DQ-010..013 (DQ-006 → 010, 007 → 011, 008 → 012, 009 → 013). plan/ and product/v2 still say "DQ-00x (v2)" and need the new numbers. New: DQ-014 status row, DQ-015 confirm with nothing running, DQ-016 areas, DQ-017 tray picture (all assumed, Orca's way offered where Orca has one).
 - **For ADR-021:** the macOS attention image is chosen from `nativeTheme.shouldUseDarkColors` and swapped on `updated`; the Windows ico needs no theme swap.
+
+### Answer to TR-037 items 1 to 4 and CR-V2-06 to CR-V2-08 (product owner, 2026-11-19)
+Relayed by the main thread. Detail: `product/decisions.md` (2026-11-19, three sections), `design/review/po-requests.md`.
+
+| Item | Answer | Landed in |
+| --- | --- | --- |
+| 1 Tray menu and tooltip copy (CR-V2-06) | Accepted with changes: C-HLP-21 to C-HLP-28; waiting number = Home's header count (C-HOME-1); status row assumed (DQ-014 B); macOS app menu keeps "Quit Command Center" | product/v2/copy.md, flows/background-helper.md §5 |
+| 2 Closing and the ways out | Written as three ways out per platform (TQ-022 = B); no wording on close or Quit (Q-062 A) | flows/background-helper.md §1, sessions.md rule 14 |
+| 3 Attention rule | Confirmed: waiting (same count as Home's header) or a turn finished while the window was not shown and focused, until shown and focused; finished turns are never counted; working alone never sets it | flows/background-helper.md §5 |
+| 4 Notice removed; C-NOTE; C-TERM-1 | C-HLP-17 removed (ID retired); C-NOTE-1 to C-NOTE-3 confirmed unchanged on macOS with no window, click opens the session on its card (C-NOTE-4); C-TERM-1 rewritten, C-TERM-4/-5 added | product/v2/copy.md, changes-to-v1.md |
+| CR-V2-07 Quit and stop Claude confirm | Accepted with changes: C-HLP-18; failure C-HLP-29; Settings → Machine button; no dialog when nothing runs (DQ-015 A, assumed) | flows/background-helper.md §4a |
+| CR-V2-08 Keys and areas | Accepted with changes: areas (DQ-016 A, assumed); accessible name C-TERM-4 + description C-TERM-5; empty areas skipped; nothing under a dialog | screens/session-view.md |
+
+**For the tech lead:**
+- The Quit and stop Claude failure needs a time limit for "a process will not stop" (C-HLP-29); the product rule is only that the dialog stays and the app does not quit.
+- Tray waiting count = Home's header count (waiting tasks + waiting sessions without a task, archived excluded). The helper's `attention` payload should carry that number, not the working-or-waiting count.
+- Finished-unseen attention also sets while the window is visible but unfocused (behind another app), and clears on show and focus (T20.09).
+- Settings → Machine button order: Stop background helper, Quit and stop Claude, Copy path (T20.06).
