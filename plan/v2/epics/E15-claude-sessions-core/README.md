@@ -1,0 +1,22 @@
+# E15 · Claude sessions in the main process
+
+Status: todo
+
+## Goal
+The app can run Claude Code sessions itself through the Agent SDK on Juan's installed `claude`: start or resume, stream messages, hold permission and question prompts until answered, drive task status, and stop every process it owns. No new screens yet; all of it is reachable through `/api/sessions` and SSE.
+
+## What Juan can verify when it is done
+- With the fake SDK, `curl` can start a session on a fixture task, see streamed `chat` events, answer a permission prompt, and watch the task move In progress → Waiting for you → In review on the board.
+- Quitting the app leaves no `claude` process behind.
+
+## Tickets, in order
+
+| Ticket | Title | Depends on | Mode | Size | Parallel |
+| --- | --- | --- | --- | --- | --- |
+| [T15.01](T15.01-session-records-schema-v5.md) | Claude sessions as store records (schema v5) | T14.02 | agent | M | yes |
+| [T15.02](T15.02-claude-process-spawner.md) | Our own Claude process spawner, environment and version check | T14.01 | agent | M | yes |
+| [T15.03](T15.03-fake-sdk.md) | A scripted fake SDK for tests and fixtures | T14.01 | agent | S | yes |
+| [T15.04](T15.04-chat-session-manager.md) | Chat session manager: start, resume, stream, interrupt, close | T15.01, T15.02, T15.03 | agent | M | no |
+| [T15.05](T15.05-permission-and-question-prompts.md) | Permission and question prompts held until Juan answers | T15.04 | agent | M | no |
+| [T15.06](T15.06-session-drives-task-status.md) | An app session drives its task's status, toasts and notifications | T15.05 | agent | M | no |
+| [T15.07](T15.07-sessions-api-and-events.md) | Sessions API, chat events and history | T15.06 | agent | M | no |

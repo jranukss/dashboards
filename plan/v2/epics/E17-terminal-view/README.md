@@ -1,0 +1,19 @@
+# E17 · Terminal view
+
+Status: todo (T17.02 and T17.04 blocked on TR-036; T17.01 and T17.03 need no design)
+
+## Goal
+Juan can run any session in the real `claude` CLI inside the app, with the card following its status through hooks, and switch the same session between chat and terminal.
+
+## What Juan can verify when it is done
+- A session opened in Terminal shows the real Claude Code interface, keeps its output when the pane is closed and reopened, and its task moves on the board as Claude works.
+- Chat → Terminal → Chat on one session keeps one conversation (same session id), with the terminal turns visible in the chat history.
+
+## Tickets, in order
+
+| Ticket | Title | Depends on | Mode | Size | Parallel |
+| --- | --- | --- | --- | --- | --- |
+| [T17.01](T17.01-pty-manager-and-bridge.md) | PTY manager in main and the terminal bridge | T15.02, T15.04, T14.07 | agent | M | no |
+| [T17.02](T17.02-terminal-pane.md) | The terminal pane (xterm.js in our design) | T17.01, T16.01 | agent | M | no |
+| [T17.03](T17.03-terminal-status-from-hooks.md) | Terminal sessions drive task status through hooks | T17.01, T14.06, T15.06 | agent | S | yes |
+| [T17.04](T17.04-switch-chat-terminal.md) | Switch a session between chat and terminal | T17.02, T17.03, T16.02 | agent | M | no |

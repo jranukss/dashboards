@@ -1,0 +1,20 @@
+# E19 · v2 release
+
+Status: todo
+
+## Goal
+Juan installs Command Center v2 on Windows with his real data, builds and opens it on his Mac, and has checked the real Claude flows himself.
+
+## What Juan can verify when it is done
+- The Windows installer installs per-user; first start shows his v1 projects and tasks; uninstall keeps his data.
+- The `.dmg` built on his Mac opens and finds `claude`.
+- Chat, permission and question cards, terminal, switching, and quitting all work with his real `claude` and login.
+
+## Tickets, in order
+
+| Ticket | Title | Depends on | Mode | Size | Parallel |
+| --- | --- | --- | --- | --- | --- |
+| [T19.01](T19.01-windows-installer-with-juan.md) | Windows installer and the move from v1, with Juan | T14.04, T14.05, T14.06, T14.07, T18.01, T18.02, T18.03, T18.04 | with Juan | M | no |
+| [T19.02](T19.02-macos-dmg-with-juan.md) | macOS .dmg built and checked on Juan's Mac | T14.08, T19.01 | with Juan | M | no |
+| [T19.03](T19.03-real-claude-acceptance-with-juan.md) | Real Claude acceptance with Juan | T19.01 | with Juan | M | no |
+| [T19.04](T19.04-v2-cleanup-and-docs.md) | v2 cleanup, notices and README | T19.02, T19.03 | agent | S | no |
