@@ -729,3 +729,19 @@ Format:
 - Evidence: T13.04 Evidence step 5 (task history in `cc-store.json`).
 - Suggested severity: minor (self-corrects in seconds, but a spurious question alert on every drawer reply).
 - Triage (tech lead, 2026-11-18): ticket T13.10 (agent, S): the reply records when it was sent and the follower ignores a transcript whose last activity is not newer than that. Goes before T13.05 (TQ-007 = A, Juan 2026-11-18). Not merged into T13.09 (in progress, test-only scope).
+
+### BUG-079 · e2e: "T13.02 reduced motion: no LiveDot, skeleton or drawer animates" failed once in a full run with net::ERR_NO_BUFFER_SPACE
+- Found on: ticket T13.09, first of three `npm run verify` runs (2026-11-18), with another worktree running its own e2e at the same time.
+- Steps: `npm run verify` at default workers (12) while a second full e2e runs on the machine.
+- Expected: `page.goto('/__ds')` loads.
+- Actual: `page.goto: net::ERR_NO_BUFFER_SPACE at http://127.0.0.1:<port>/__ds` (`tests/e2e/a11y.spec.ts:564`); the other 660 tests passed. The same test passed in the next two runs.
+- Cause: not found. ERR_NO_BUFFER_SPACE is Windows running out of socket buffers (many Chromium and dev-server connections at once); no test logic is involved.
+- Suggested severity: minor; seen once. Not fixed by T13.09 (not one of its three flakes).
+
+### BUG-080 · e2e: "T05.07 screenshots of the archived board ... in dark" failed once in a full run (Unarchive project not found within 10 s)
+- Found on: ticket T13.09, third of three `npm run verify` runs (2026-11-18), with another worktree's e2e running at the same time.
+- Steps: `npm run verify` at default workers.
+- Expected: after `page.goto(.../projects/p-oldsite)`, the "Unarchive project" button shows.
+- Actual: `tests/e2e/archive.spec.ts:224` timed out at 10 s with the element not found; the other 660 tests passed. The same test passed in the other two runs and in earlier ones.
+- Cause: not found. Each test starts its own dev server, so the first page load after start is the slowest step under load (cold module serving); not confirmed with a trace.
+- Suggested severity: minor; seen once. Not fixed by T13.09 (not one of its three flakes).
