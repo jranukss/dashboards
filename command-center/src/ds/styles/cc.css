@@ -581,3 +581,51 @@ a.cc-side__statusline:hover { color: var(--ink); text-decoration: underline; }
 .cc-code__lang { color: var(--muted); }
 .cc-code__pre { margin: 0; padding: var(--space-3); overflow-x: auto; max-height: 360px; overflow-y: auto; color: var(--ink); background: none; border: 0; white-space: pre; }
 .cc-code__pre code { padding: 0; border: 0; background: none; font-size: inherit; }
+
+/* v2 (T16.08): PermissionCard and QuestionCard, from design/system/project/components/bundle.css */
+/* Diff inside a permission card: the sign is text, so colour is never the only signal */
+.cc-diff { max-height: 220px; overflow: auto; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); }
+.cc-diff__line { display: grid; grid-template-columns: 32px 16px minmax(0, 1fr); white-space: pre; color: var(--ink); }
+.cc-diff__n { color: var(--muted); text-align: right; padding-right: 6px; }
+.cc-diff__sign { text-align: center; font-weight: 600; }
+.cc-diff__text { padding-right: var(--space-3); }
+.cc-diff__line--add { background: var(--status-done-soft); }
+.cc-diff__line--add .cc-diff__sign { color: var(--status-done-ink); }
+.cc-diff__line--del { background: var(--danger-soft); }
+.cc-diff__line--del .cc-diff__sign { color: var(--danger); }
+
+/* PermissionCard and QuestionCard */
+.cc-prompt { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); min-width: 0; align-self: stretch; }
+.cc-prompt--permission, .cc-prompt--question { border-top: 3px solid var(--status-waiting); }
+.cc-prompt__head { display: flex; align-items: center; gap: var(--space-3); }
+.cc-prompt__icon { width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; flex: none; background: var(--status-waiting-soft); color: var(--status-waiting-ink); }
+.cc-prompt__title { margin: 0; flex: 1; min-width: 0; color: var(--ink); overflow-wrap: anywhere; }
+.cc-prompt__title:focus { outline: none; }
+.cc-prompt__title:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--radius-xs); }
+.cc-prompt__body { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+.cc-prompt__summary { margin: 0; color: var(--ink-2); overflow-wrap: anywhere; }
+.cc-prompt__code { margin: 0; padding: var(--space-2) var(--space-3); max-height: 140px; overflow: auto; border-radius: var(--radius-sm); background: var(--surface-2); border: 1px solid var(--line); color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; }
+.cc-prompt__path { margin: 0; display: inline-flex; align-items: center; gap: 6px; color: var(--ink-2); overflow-wrap: anywhere; }
+.cc-prompt__note { display: flex; flex-direction: column; gap: 6px; }
+.cc-prompt__foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.cc-prompt__rule { margin: 0; color: var(--muted); overflow-wrap: anywhere; }
+.cc-prompt__rule b { color: var(--ink-2); }
+.cc-prompt__why { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-2); }
+.cc-prompt--docked { box-shadow: var(--shadow-raised); max-height: min(60vh, 520px); overflow-y: auto; }
+.cc-prompt--receipt { flex-direction: row; align-items: flex-start; gap: var(--space-2); padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); background: var(--surface-2); border: 1px solid var(--line); }
+.cc-prompt__ricon { display: inline-flex; margin-top: 3px; color: var(--ink-2); }
+.cc-prompt--allowed .cc-prompt__ricon, .cc-prompt--always .cc-prompt__ricon, .cc-prompt--answered .cc-prompt__ricon { color: var(--status-done-ink); }
+.cc-prompt__rbody { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.cc-prompt__rline { color: var(--ink); overflow-wrap: anywhere; }
+.cc-prompt__rcode { color: var(--ink-2); }
+.cc-prompt__rmsg { color: var(--muted); overflow-wrap: anywhere; }
+.cc-prompt__answers { margin: 4px 0 0; display: grid; grid-template-columns: minmax(0, max-content) minmax(0, 1fr); gap: 2px var(--space-3); }
+.cc-prompt__answers dt { color: var(--muted); }
+.cc-prompt__answers dd { margin: 0; color: var(--ink); overflow-wrap: anywhere; }
+.cc-prompt__qs { display: flex; flex-direction: column; gap: var(--space-5); }
+.cc-q { margin: 0; padding: 0; min-width: 0; border: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.cc-q__legend { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: 0; margin-bottom: 2px; color: var(--ink); }
+.cc-q__text { overflow-wrap: anywhere; }
+.cc-q__hint { color: var(--muted); }
+.cc-q__opts { display: flex; flex-direction: column; gap: var(--space-2); }
+@media (max-width: 479px) { .cc-prompt__foot > .cc-btn { flex: 1 1 100%; } }
