@@ -47,7 +47,7 @@ Then, in order:
 ## E14 · Electron foundation
 | Ticket | Title | Status | Depends on | Updated |
 | --- | --- | --- | --- | --- |
-| T14.01 | Spike: versions, native modules and the detached helper on Windows | in-qa | T13.05 (waived by Juan) | 2026-11-19 |
+| T14.01 | Spike: versions, native modules and the detached helper on Windows | done | T13.05 (waived by Juan) | 2026-11-19 |
 | T14.02 | The app opens in an Electron window, served by the v1 server in a helper process | todo | T14.01 | 2026-11-18 |
 | T14.03 | Playwright runs the Electron app on fixture data | todo | T14.02 | 2026-11-18 |
 | T14.04 | Data in the app's folder, with a one-time copy of v1's store | todo | T14.02 | 2026-11-18 |
