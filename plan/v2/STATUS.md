@@ -70,7 +70,7 @@ Then, in order:
 ## E15 · Claude sessions in the background helper
 | Ticket | Title | Status | Depends on | Updated |
 | --- | --- | --- | --- | --- |
-| T15.01 | Claude sessions as store records (schema v5) | todo | T14.02 | 2026-11-18 |
+| T15.01 | Claude sessions as store records (schema v5) | in-progress | T14.02 | 2026-11-19 |
 | T15.02 | Our own Claude process spawner, environment and version check | todo | T14.01 | 2026-11-19 |
 | T15.03 | A scripted fake SDK for tests and fixtures | todo | T14.01 | 2026-11-19 |
 | T15.04 | Chat session manager: start, resume, stream, interrupt, close | todo | T15.01, T15.02, T15.03 | 2026-11-18 |
