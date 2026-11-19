@@ -47,7 +47,7 @@ Then, in order:
 | Ticket | Title | Status | Depends on | Updated |
 | --- | --- | --- | --- | --- |
 | T14.01 | Spike: versions, native modules and the detached helper on Windows | done | T13.05 | 2026-11-19 |
-| T14.02 | The app opens in an Electron window, served by the v1 server in a helper process | in-review | T14.01 | 2026-11-19 |
+| T14.02 | The app opens in an Electron window, served by the v1 server in a helper process | done | T14.01 | 2026-11-19 |
 | T14.03 | Playwright runs the Electron app on fixture data | todo | T14.02 | 2026-11-19 |
 | T14.04 | Data in the app's folder, with a one-time copy of v1's store | todo | T14.02 | 2026-11-19 |
 | T14.05 | Native folder dialog, opener and notification click | todo | T14.03 | 2026-11-18 |
