@@ -1,0 +1,12 @@
+<!-- @dsCard group="Organisms" height=560 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>TerminalPane — preview</title></head>
+<body style="margin:0">
+<div id="root" class="cc-root" style="padding:16px;background:var(--bg);min-height:100vh"></div>
+<script>
+  var C = window.CC, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{maxWidth:640,display:'grid',gap:12}},h(C.TerminalPane,{state:'live',copyDisabled:true,children:h('pre',null,h('span',{className:'cc-ansi-4'},'\u256d\u2500 Claude Code \u2500\u256e'),'\n> make average() safe\n',h('span',{className:'cc-ansi-2'},'\u25cf'),' Reading calc.py\n',h('span',{className:'cc-ansi-3'},'\u25cf'),' Editing calc.py\n',h('span',{className:'cc-term__sel'},'  return 0'),'\n> ',h('span',{className:'cc-term__cursor'}))}),h(C.TerminalPane,{state:'exited',exitCode:1,children:h('pre',null,'> exit')})));
+</script>
+</body>
+</html>

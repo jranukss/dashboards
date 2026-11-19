@@ -1,0 +1,12 @@
+<!-- @dsCard group="Molecules" height=420 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>ActivityGroup — preview</title></head>
+<body style="margin:0">
+<div id="root" class="cc-root" style="padding:16px;background:var(--bg);min-height:100vh"></div>
+<script>
+  var C = window.CC, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{display:'grid',gap:14,maxWidth:460}},h(C.ActivityGroup,{items:[{kind:'read',label:'Reading calc.py'},{kind:'edit',label:'Editing calc.py'},{kind:'run',label:'Running pytest -q',detail:'..F\n1 failed, 2 passed',state:'failed'}],defaultOpen:true}),h(C.ActivityGroup,{items:[{kind:'read',label:'Reading calc.py'},{kind:'edit',label:'Editing calc.py',state:'running'}]}),h(C.ActivityGroup,{items:[{kind:'think',label:'Thought for 8 s',detail:'The empty list case divides by zero. Return 0, as the tests expect.'},{kind:'read',label:'Reading test_calc.py'}]})));
+</script>
+</body>
+</html>

@@ -22,3 +22,34 @@ All of these were sent on 2026-10-19 with SendMessage, and the product owner ans
 | CR-016 | "Turn on notifications" label (Settings, TR-002) | F-089 | accepted | settings.md |
 
 Nothing is marked "not sent".
+
+## v2 (TR-036, 2026-11-19)
+The product owner was not reachable from this run (SendMessage refused twice), so every CR below is **not sent**; the main thread can relay them. The design already follows `product/v2/copy.md`; each CR names the string or rule the design needs on top of it. IDs are CR-V2-nn so they never collide with the v1 CRs above.
+
+| CR | Title | Files | Status |
+| --- | --- | --- | --- |
+| CR-V2-01 | Strings the design needs that copy.md lacks | product/v2/copy.md | not sent |
+| CR-V2-02 | Pending cards dock above the composer; queued messages sit above it | product/v2/screens/session-view.md (parts 1 and 4, AC 2 and 3) | not sent |
+| CR-V2-03 | Counting and tagging waiting items: Home line, panel aside | product/screens/home.md, components/organisms/AttentionPanel.md | not sent |
+| CR-V2-04 | Entry points drawn: project tab "Claude sessions", sidebar "General conversations", New session opens at once | product/v2/flows/project-and-general-sessions.md | not sent |
+| CR-V2-05 | Helper: Restart now uses the Stop confirm; nothing to confirm with none working; Stop restarts at once (no stopped page) | product/v2/flows/background-helper.md | not sent |
+
+**CR-V2-01 · Strings the design needs that copy.md lacks** (Needs Juan? no)
+- Composer: primary button while Claude works "Queue message"; hints "Enter queues your message · Stop interrupts Claude" and "Answer the request above first, or your message waits in the queue."
+- Log line while a request waits: "Waiting for you".
+- Question card heading: "Claude has a question" / "Claude has ‹N› questions". Notes: link "Tell Claude what to do instead" (permission) and "Tell Claude what to change" (plan); C-PERM-7 and C-PLAN-3 name only the field.
+- Receipt for a request cancelled by a helper stop: "Cancelled when the background helper stopped. Claude asks again when it continues." (C-PERM-9 covers "no longer needs this" only.)
+- Machine row button "Copy path" (C-HLP-3 has the link without a label).
+- Sidebar item "General conversations" (you wrote "a General entry"; "General" alone sits next to "General tasks"). Project tab "Claude sessions" (Q-055 = C).
+
+**CR-V2-02 · Dock pending cards above the composer** (Needs Juan? yes, DQ-007)
+session-view.md puts pending cards at the end of the conversation with a "1 request waiting" jump control when Juan scrolled up, and queued messages at the end. The design docks pending cards above the composer, outside the scrolling log, so they are always on screen (AC 2 holds without a jump control) and never sit under a sticky element (WCAG 2.4.11). Queued messages sit in the same place, above the box, tagged "Queued" with Remove. The log's own control reads "New messages" (AC 1). If Juan prefers your layout (DQ-007 B), the design changes to cards inline at the end plus the jump control.
+
+**CR-V2-03 · Counting and tagging waiting items** (Needs Juan? no)
+With Q-057 = A, permissions, questions and plans all appear in Home's Waiting for you. The design tags each row "Permission" or "Question" (a plan counts as Permission) and reads "N waiting" instead of "N questions"; Home's header line reads "Claude is waiting for you in N sessions". Respond stays the only button and never approves anything. Please confirm or reword; this also sets the "header = panel = tile" count rule.
+
+**CR-V2-04 · Entry points** (Needs Juan? no, follows Q-055 = C and Q-056 = A)
+Project page: tabs Board · Context · Claude sessions (count = sessions waiting for you, named "waiting for you"); its list follows flows/project-and-general-sessions.md (order, 20 then Show older (N), empty C-SES-8, New session). Sidebar: "General conversations" item (chat icon) lists free-standing conversations with New conversation. New session and New conversation open an empty session at once (no dialog), as the flow says. A task session's header links to the project and to the task's drawer.
+
+**CR-V2-05 · Helper** (Needs Juan? no)
+Restart now (update banner) stops working sessions, so it opens the Stop confirm (C-HLP-6 to C-HLP-8); with none working or waiting it restarts at once with the C-HLP-9 toast. Stop background helper restarts the helper (T20.03), so there is no "stopped" page; the three whole-window states are C-HLP-12 to C-HLP-14. Those pages are served by Electron itself, so their buttons need a way to reach main (preload `version` and `pickFolder` are not enough): tech lead.

@@ -8,7 +8,9 @@ One message in a conversation with the Assistant or Claude; a filed note shows a
 
 **Avoid:** Do not render markdown beyond bold, code and quotes.
 
-**You provide:** `from` (`you` · `assistant` · `claude` · `tool`), `time`, `children`, `filed` `{client, text}`, `undone`, `onUndo`, `failed`, `onRetry`, `final`.
+**v2 (session pages):** `variant="plain"` (Claude only) drops the bubble: the text is full width and styled as `Prose`, so long answers read as a document. Juan's own messages stay right-aligned bubbles (wrapped, line breaks kept). `streaming` sets `aria-busy` while text is still arriving; the session log does not announce streaming text (see SessionLog). Fenced code inside Claude's text is a `CodeBlock`.
+
+**You provide:** `from` (`you` · `assistant` · `claude` · `tool`), `time`, `children`, `filed` `{client, text}`, `undone`, `onUndo`, `failed`, `onRetry`, `final`, `variant`, `streaming`.
 
 **Code and scrolling:** a bubble whose content holds a `<pre>` becomes a focusable region (`tabindex="0"`, `role="region"`, named "Your message with code; use arrow keys to scroll" for `you` and "‹sender›'s message with code; use arrow keys to scroll" otherwise, e.g. "Claude's message…"), so keyboard users can scroll it (axe `scrollable-region-focusable`). `scrollable` forces this for other content.
 

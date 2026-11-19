@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Session, terminal view</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/cc/tokens.css">
+<link rel="stylesheet" href="ds/cc/components/bundle.css">
+<script src="ds/cc/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&amp;family=Geist:wght@400..700&amp;family=Geist+Mono:wght@400..600&amp;display=swap">
+<style>
+body{margin:0}
+a{color:var(--accent)}a:hover{color:var(--accent-hover)}
+</style>
+</helmet>
+<div class="cc-root cc-shell" data-theme="{{theme}}">
+  <a href="#cc-main" class="cc-skip cc-focus">Skip to content</a>
+  <div class="cc-shell__top">
+    <x-import component-from-global-scope="CC.IconButton" icon="menu" label="Menu" variant="ghost"></x-import>
+    <span class="cc-side__name">Command Center</span>
+  </div>
+  <div class="cc-shell__side">
+    <x-import component-from-global-scope="CC.Sidebar" active="playground" nav="{{nav}}" notebooks="{{notebooks}}" projects="{{projects}}" archived="{{archived}}" status="{{conn}}" settings-href="v2-Settings.dc.html" style="width: 100%"></x-import>
+  </div>
+  <main id="cc-main" class="cc-shell__main">
+    <div class="cc-session" style="height: 904px">
+      <x-import component-from-global-scope="CC.SessionHeader" title="Make average() safe for empty lists" crumbs="{{crumbs}}" state="working" activity="Editing calc.py · 2 min" folder="Documents\playground" full-folder="C:\Users\Juan Ramirez\Documents\playground" view="terminal" menu="{{menu}}"></x-import>
+      <div class="cc-session__term">
+        <x-import component-from-global-scope="CC.TerminalPane" state="live" copy-disabled="{{yes}}">
+<pre><span class="cc-ansi-12">╭──────────────────────────────────────────────────╮</span>
+<span class="cc-ansi-12">│</span> <span class="cc-ansi-3">✻</span> Welcome to <b>Claude Code</b>                          <span class="cc-ansi-12">│</span>
+<span class="cc-ansi-12">│</span>   <span class="cc-ansi-8">cwd: C:\Users\Juan Ramirez\Documents\playground</span> <span class="cc-ansi-12">│</span>
+<span class="cc-ansi-12">╰──────────────────────────────────────────────────╯</span>
+
+&gt; Make average() safe for empty lists. Don’t change its signature.
+
+<span class="cc-ansi-2">●</span> I’ll read calc.py and its tests first.
+
+<span class="cc-ansi-2">●</span> <b>Read</b>(calc.py)
+  <span class="cc-ansi-8">⎿  Read 14 lines</span>
+
+<span class="cc-ansi-2">●</span> <b>Update</b>(calc.py)
+  <span class="cc-ansi-8">⎿  Updated calc.py with 2 additions and 1 removal</span>
+      3  def average(xs):
+      <span class="cc-ansi-1">4 -    return sum(xs) / len(xs)</span>
+      <span class="cc-ansi-2">4 +    if not xs:</span>
+      <span class="cc-ansi-2">5 +        return 0</span>
+      <span class="cc-ansi-2">6 +    return sum(xs) / len(xs)</span>
+
+<span class="cc-ansi-3">✻</span> <span class="cc-ansi-3">Editing…</span> <span class="cc-ansi-8">(esc to interrupt)</span>
+
+<span class="cc-ansi-8">╭──────────────────────────────────────────────────╮</span>
+<span class="cc-ansi-8">│</span> &gt; <span class="cc-term__cursor"></span>                                                <span class="cc-ansi-8">│</span>
+<span class="cc-ansi-8">╰──────────────────────────────────────────────────╯</span>
+  <span class="cc-ansi-8">? for shortcuts</span></pre>
+        </x-import>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      yes: true,
+      theme: this.props.theme ?? 'light',
+      nav: [
+        { id: 'home', label: 'Home', icon: 'home', href: 'v2-Home.dc.html' },
+        { id: 'due', label: 'Due dates', icon: 'calendar', meta: 0, href: 'v2-Due.dc.html' },
+        { id: 'general', label: 'General tasks', icon: 'list', meta: 2, href: 'v2-General.dc.html' },
+        { id: 'conversations', label: 'General conversations', icon: 'chat', href: 'app-General.dc.html' }
+      ],
+      notebooks: [{ id: 'sync', label: 'Weekly sync notes', meta: 'due Tue', href: 'v2-Weekly.dc.html' }],
+      projects: [
+        { id: 'countit', name: 'countit', color: 'teal', count: 0, href: 'v2-Board.dc.html' },
+        { id: 'dashboards', name: 'Dashboards', color: 'cobalt', count: 2, href: 'v2-Board.dc.html' },
+        { id: 'playground', name: 'Playground', color: 'green', count: 5, href: 'v2-Board.dc.html' }
+      ],
+      archived: [{ id: 'command-center', name: 'command-center', color: 'cobalt', href: 'v2-Archived.dc.html' }],
+      conn: [
+        { label: 'Claude Code 2.1.34 found', href: 'v2-Settings.dc.html' },
+        { label: 'Background helper: 3 working', href: 'app-Helper.dc.html' }
+      ],
+      crumbs: [
+        { label: 'Playground', color: 'green', href: 'v2-Board.dc.html' },
+        { label: 'Task', href: 'v2-Task-drawer.dc.html' },
+        { label: 'Make average() safe for empty lists' }
+      ],
+      menu: [
+        { label: 'Stop', icon: 'stop' },
+        { label: 'Open folder', icon: 'folder' },
+        { label: 'Close', icon: 'close' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

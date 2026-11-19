@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Session entry points: cards, Home panels, sidebar, toasts</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/cc/tokens.css">
+<link rel="stylesheet" href="ds/cc/components/bundle.css">
+<script src="ds/cc/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&amp;family=Geist:wght@400..700&amp;family=Geist+Mono:wght@400..600&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="cc-root" data-theme="{{theme}}" style="width: 1440px; box-sizing: border-box; padding: 48px; display: flex; flex-direction: column; gap: 32px; background: var(--bg)">
+  <header style="display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap">
+    <h1 class="display" style="margin: 0">Where sessions show up</h1>
+    <span class="small" style="color: var(--muted)">Task cards, Home panels, the sidebar, toasts. A project’s sessions are on its Claude sessions tab. There is no Open in Claude desktop and no Open in terminal any more.</span>
+  </header>
+
+  <div style="display: grid; grid-template-columns: 264px minmax(0, 1fr) minmax(0, 1fr); gap: 32px; align-items: start">
+
+    <div style="display: flex; flex-direction: column; gap: 10px">
+      <h2 class="overline" style="margin: 0; color: var(--muted)">Sidebar: General conversations, helper status</h2>
+      <div style="height: 760px; display: flex; border-radius: 14px; overflow: hidden; border: 1px solid var(--line)">
+        <x-import component-from-global-scope="CC.Sidebar" active="home" nav="{{nav}}" notebooks="{{notebooks}}" projects="{{projects}}" archived="{{archived}}" status="{{conn}}" settings-href="v2-Settings.dc.html" style="width: 100%"></x-import>
+      </div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 24px; min-width: 0">
+      <div style="display: flex; flex-direction: column; gap: 10px">
+        <h2 class="overline" style="margin: 0; color: var(--muted)">Task cards in a board lane</h2>
+        <div style="display: flex; flex-direction: column; gap: 12px; padding: 12px; border-radius: 14px; background: var(--lane)">
+          <x-import component-from-global-scope="CC.TaskCard" title="Make average() safe for empty lists" status="waiting" claude="{{yes}}" live="Waiting for you · 4 min" live-tone="waiting" question="Run `npm test -- --run calc`?" project="{{pg}}" action="respond"></x-import>
+          <x-import component-from-global-scope="CC.TaskCard" title="Wire Google Calendar through the connector" status="waiting" claude="{{yes}}" live="Waiting for you · 6 min" live-tone="waiting" question="Which calendar should the agenda read? (+1 more)" project="{{db}}" action="respond"></x-import>
+          <x-import component-from-global-scope="CC.TaskCard" title="Add a multiply function" status="progress" claude="{{yes}}" live="Editing calc.py" project="{{pg}}" action="open"></x-import>
+          <x-import component-from-global-scope="CC.TaskCard" title="Fix the date parser" status="waiting" claude="{{yes}}" live="Stopped when the background helper was stopped. Respond to continue." live-tone="idle" project="{{db}}" action="respond"></x-import>
+          <x-import component-from-global-scope="CC.TaskCard" title="1:1 with Kevin" status="pending" project="{{db}}" action="start"></x-import>
+        </div>
+        <p class="caption" style="margin: 0; color: var(--muted)">One button, as before (Open conversation, Respond). Respond opens the session at the oldest pending card; nothing is approved from a card.</p>
+      </div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 24px; min-width: 0">
+      <div style="display: flex; flex-direction: column; gap: 10px">
+        <h2 class="overline" style="margin: 0; color: var(--muted)">Home: header line and Waiting for you</h2>
+        <p class="small" style="margin: 0; display: flex; align-items: center; gap: 8px; color: var(--ink-2)"><x-import component-from-global-scope="CC.LiveDot" tone="waiting"></x-import>Claude is waiting for you in 2 sessions · Next meeting 14:30</p>
+        <x-import component-from-global-scope="CC.AttentionPanel" items="{{attn}}" count-label="2 waiting"></x-import>
+        <x-import component-from-global-scope="CC.ClaudeWorkingPanel" items="{{working}}"></x-import>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 10px">
+        <h2 class="overline" style="margin: 0; color: var(--muted)">Claude sessions tab, nothing yet</h2>
+        <x-import component-from-global-scope="CC.EmptyState" icon="spark" title="No Claude sessions in this project yet." action="New session" compact="{{yes}}">Start one to ask Claude about this folder without making a task.</x-import>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 10px">
+        <h2 class="overline" style="margin: 0; color: var(--muted)">Toasts (the app is open, Claude needs you)</h2>
+        <x-import component-from-global-scope="CC.Toast" tone="warning" action="Respond">Claude needs an answer in Playground</x-import>
+        <x-import component-from-global-scope="CC.Toast" tone="warning" action="Respond">Claude needs an answer in “Weekly report ideas”</x-import>
+        <x-import component-from-global-scope="CC.Toast" tone="warning" action="Respond">Claude needs answers in 3 places</x-import>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":1500}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const pg = { label: 'Playground', color: 'green' };
+    const db = { label: 'Dashboards', color: 'cobalt' };
+    return {
+      yes: true,
+      theme: this.props.theme ?? 'light',
+      pg: { name: 'Playground', color: 'green' },
+      db: { name: 'Dashboards', color: 'cobalt' },
+      nav: [
+        { id: 'home', label: 'Home', icon: 'home', href: 'v2-Home.dc.html' },
+        { id: 'due', label: 'Due dates', icon: 'calendar', meta: 0, href: 'v2-Due.dc.html' },
+        { id: 'general', label: 'General tasks', icon: 'list', meta: 2, href: 'v2-General.dc.html' },
+        { id: 'conversations', label: 'General conversations', icon: 'chat', href: 'app-General.dc.html' }
+      ],
+      notebooks: [{ id: 'sync', label: 'Weekly sync notes', meta: 'due Tue', href: 'v2-Weekly.dc.html' }],
+      projects: [
+        { id: 'countit', name: 'countit', color: 'teal', count: 0, href: 'v2-Board.dc.html' },
+        { id: 'dashboards', name: 'Dashboards', color: 'cobalt', count: 2, href: 'v2-Board.dc.html' },
+        { id: 'playground', name: 'Playground', color: 'green', count: 5, href: 'v2-Board.dc.html' }
+      ],
+      archived: [{ id: 'command-center', name: 'command-center', color: 'cobalt', href: 'v2-Archived.dc.html' }],
+      conn: [
+        { label: 'Claude Code 2.1.34 found', href: 'v2-Settings.dc.html' },
+        { label: 'Background helper: 3 working', href: 'app-Helper.dc.html' }
+      ],
+      ctx: [
+        { title: 'Make average() safe for empty lists', state: 'waiting', owner: { label: 'Task: Make average() safe…' }, line: 'Wants to edit calc.py', time: '4 min' },
+        { title: 'Add a multiply function', state: 'finished', owner: { label: 'Task: Add a multiply function' }, line: 'Added multiply(a, b) to calc.py with two tests.', time: '1 h' },
+        { title: 'How does calc.py handle floats?', state: 'finished', owner: { label: 'Not tied to a task' }, line: 'It uses Python floats; no rounding is applied.', time: 'Oct 23' }
+      ],
+      attn: [
+        { id: 'a', title: 'Make average() safe for empty lists', kind: 'permission', project: { name: 'Playground', color: 'green' }, question: 'Edit calc.py?', asked: '4 min ago' },
+        { id: 'b', title: 'Wire Google Calendar through the connector', kind: 'question', project: { name: 'Dashboards', color: 'cobalt' }, question: 'Which calendar should the agenda read? (+1 more)', asked: '6 min ago' }
+      ],
+      working: [
+        { id: 'w', title: 'Weekly report ideas', project: 'General conversation', activity: 'Searching the web' },
+        { id: 'x', title: 'Add a multiply function', project: 'Playground', color: 'green', activity: 'Editing calc.py' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

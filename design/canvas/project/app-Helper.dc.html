@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Background helper</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/cc/tokens.css">
+<link rel="stylesheet" href="ds/cc/components/bundle.css">
+<script src="ds/cc/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&amp;family=Geist:wght@400..700&amp;family=Geist+Mono:wght@400..600&amp;display=swap">
+<style>
+body{margin:0}
+.dl-row{display:grid;grid-template-columns:minmax(160px,220px) minmax(0,1fr);gap:4px 16px;padding:12px 0;border-top:1px solid var(--line)}
+@media (max-width: 639px){.dl-row{grid-template-columns:minmax(0,1fr)}}
+.app-notice{min-height:460px !important}
+</style>
+</helmet>
+<div class="cc-root" data-theme="{{theme}}" style="width: 1440px; box-sizing: border-box; padding: 48px; display: flex; flex-direction: column; gap: 32px; background: var(--bg)">
+  <header style="display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap">
+    <h1 class="display" style="margin: 0">Background helper</h1>
+    <span class="small" style="color: var(--muted)">Keeps Claude working after Command Center closes. Settings → Machine, banners, the stop confirm and three whole-window notices. Copy: product/v2/copy.md C-HLP-1 to C-HLP-18.</span>
+  </header>
+
+  <div style="display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 32px; align-items: start">
+
+    <div style="display: flex; flex-direction: column; gap: 10px; min-width: 0">
+      <h2 class="overline" style="margin: 0; color: var(--muted)">1 · Settings → Machine (the changed rows)</h2>
+      <section id="machine" class="cc-card cc-panel" aria-labelledby="st-machine">
+        <div class="cc-panel__head">
+          <h2 id="st-machine" class="cc-panel__title heading">Machine</h2>
+          <x-import component-from-global-scope="CC.Button" icon="refresh">Check again</x-import>
+        </div>
+        <dl style="margin: 0; display: flex; flex-direction: column">
+          <div class="dl-row">
+            <dt class="small" style="font-weight: 600">Claude Code</dt>
+            <dd style="margin: 0; display: flex; flex-direction: column; gap: 4px; min-width: 0">
+              <span class="caption" style="display: inline-flex; align-items: center; gap: 6px; color: var(--status-done-ink)"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 999px; background: var(--status-done)"></span>Claude Code 2.1.34</span>
+              <span class="mono" style="color: var(--ink-2); word-break: break-all">C:\Users\Juan Ramirez\.local\bin\claude.exe</span>
+            </dd>
+          </div>
+          <div class="dl-row">
+            <dt class="small" style="font-weight: 600">Claude Code (too old)</dt>
+            <dd style="margin: 0; display: flex; flex-direction: column; gap: 4px; min-width: 0">
+              <span class="caption" style="display: inline-flex; align-items: center; gap: 6px; color: var(--status-waiting-ink)"><x-import component-from-global-scope="CC.Icon" name="alert" size="{{twelve}}"></x-import>Claude Code 2.0.1 is older than this app needs (2.1.20 or newer). Update Claude Code, then press Check again.</span>
+              <span class="mono" style="color: var(--ink-2); word-break: break-all">C:\Users\Juan Ramirez\.local\bin\claude.exe</span>
+            </dd>
+          </div>
+          <div class="dl-row">
+            <dt class="small" style="font-weight: 600">Command Center data</dt>
+            <dd style="margin: 0; display: flex; flex-direction: column; gap: 4px; min-width: 0">
+              <span class="caption" style="display: inline-flex; align-items: center; gap: 6px; color: var(--status-done-ink)"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 999px; background: var(--status-done)"></span>Found</span>
+              <span class="mono" style="color: var(--ink-2); word-break: break-all">C:\Users\Juan Ramirez\AppData\Roaming\Command Center\data</span>
+              <span class="caption" style="color: var(--muted)">Copied from C:\Users\Juan Ramirez\Documents\dashboards\command-center\data on Nov 18, 2026. That folder was not changed.</span>
+            </dd>
+          </div>
+          <div class="dl-row">
+            <dt class="small" style="font-weight: 600">Background helper</dt>
+            <dd style="margin: 0; display: flex; flex-direction: column; gap: 6px; min-width: 0">
+              <span class="caption" style="display: inline-flex; align-items: center; gap: 6px; color: var(--status-done-ink)"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 999px; background: var(--status-done)"></span>Running since 14:02 · 3 Claude sessions working</span>
+              <span class="mono" style="color: var(--ink-2); word-break: break-all">Process 18420 · Log: C:\Users\Juan Ramirez\AppData\Roaming\Command Center\data\logs\host.log</span>
+              <span class="caption" style="color: var(--muted)">Keeps Claude working after you close Command Center. It stops by itself 10 minutes after the last Claude session finishes.</span>
+              <div style="display: flex; flex-wrap: wrap; gap: 8px">
+                <x-import component-from-global-scope="CC.Button" size="sm" icon="stop">Stop background helper</x-import>
+                <x-import component-from-global-scope="CC.Button" size="sm" variant="ghost" icon="copy">Copy path</x-import>
+              </div>
+            </dd>
+          </div>
+          <div class="dl-row">
+            <dt class="small" style="font-weight: 600">Background helper (idle)</dt>
+            <dd style="margin: 0; display: flex; flex-direction: column; gap: 6px; min-width: 0">
+              <span class="caption" style="display: inline-flex; align-items: center; gap: 6px; color: var(--status-done-ink)"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 999px; background: var(--status-done)"></span>Running since 14:02 · no Claude sessions working</span>
+              <div><x-import component-from-global-scope="CC.Button" size="sm" icon="stop">Stop background helper</x-import></div>
+            </dd>
+          </div>
+        </dl>
+        <p class="caption" style="margin: 0; color: var(--muted)">Removed in v2: Claude desktop app data, Terminal, and the Opening things card.</p>
+      </section>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 24px; min-width: 0">
+      <div style="display: flex; flex-direction: column; gap: 10px">
+        <h2 class="overline" style="margin: 0; color: var(--muted)">2 · Banners (top of main, every screen)</h2>
+        <x-import component-from-global-scope="CC.Banner" tone="accent" icon="refresh" action="{{restartBtn}}">Command Center was updated. Restart the background helper to finish; Claude is still working in 3 sessions on the old version.</x-import>
+        <x-import component-from-global-scope="CC.Banner" tone="neutral" icon="spark" action="{{tipBtn}}" on-close="{{noop}}" close-label="Close">Claude keeps working after you close Command Center. You can stop it in Settings → Machine.</x-import>
+        <x-import component-from-global-scope="CC.Banner" tone="warning" icon="refresh">Reconnecting to the background helper… Showing the last data loaded at 14:02.</x-import>
+        <p class="caption" style="margin: 0; color: var(--muted)">Update: no Close; it stays until the helper restarts, and Restart now opens the confirm below. One-time tip: Close is remembered (Q-062 = B, assumed). Reconnecting: clears itself, and Send and the card buttons are disabled with C-CHAT-15.</p>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 10px">
+        <h2 class="overline" style="margin: 0; color: var(--muted)">3 · Stop background helper (also behind Restart now)</h2>
+        <div class="cc-dialog" role="alertdialog" aria-modal="true" aria-labelledby="sh-t" aria-describedby="sh-d" style="max-width: 480px">
+          <div class="cc-dialog__head">
+            <div style="flex: 1; min-width: 0">
+              <h2 id="sh-t" class="cc-dialog__title title">Stop the background helper?</h2>
+              <p id="sh-d" class="cc-dialog__desc small">3 Claude sessions stop now. Their conversations are kept, and each one continues when you send it a message. 1 request waiting for your answer is cancelled; Claude asks again when it continues.</p>
+            </div>
+            <x-import component-from-global-scope="CC.IconButton" icon="close" label="Close" variant="ghost"></x-import>
+          </div>
+          <div class="cc-dialog__foot">
+            <x-import component-from-global-scope="CC.Button" variant="ghost">Cancel</x-import>
+            <x-import component-from-global-scope="CC.Button" variant="danger">Stop helper</x-import>
+          </div>
+        </div>
+        <p class="caption" style="margin: 0; color: var(--muted)">Focus starts on Cancel. With no session working or waiting there is nothing to confirm: it restarts at once. The extra line shows only when requests wait.</p>
+        <x-import component-from-global-scope="CC.Toast" tone="info" icon="refresh">Background helper restarted. 3 Claude sessions were stopped.</x-import>
+      </div>
+    </div>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 10px">
+    <h2 class="overline" style="margin: 0; color: var(--muted)">4 · Whole-window states (Electron serves these from its own files: the helper is the server, so they cannot depend on it)</h2>
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; align-items: start">
+      <div style="border-radius: 14px; overflow: hidden; border: 1px solid var(--line)">
+        <x-import component-from-global-scope="CC.StartupNotice" title="Command Center couldn’t start its background helper" actions="{{tryActions}}" class-name="app-notice">Port 49152 is already in use. Details are in C:\Users\Juan Ramirez\AppData\Roaming\Command Center\data\logs\host.log.</x-import>
+      </div>
+      <div style="border-radius: 14px; overflow: hidden; border: 1px solid var(--line)">
+        <x-import component-from-global-scope="CC.StartupNotice" title="The background helper keeps stopping" actions="{{tryActions}}" class-name="app-notice">It stopped 3 times in a minute, so Command Center stopped restarting it. Details are in C:\Users\Juan Ramirez\AppData\Roaming\Command Center\data\logs\host.log.</x-import>
+      </div>
+      <div style="border-radius: 14px; overflow: hidden; border: 1px solid var(--line)">
+        <x-import component-from-global-scope="CC.StartupNotice" title="Command Center can’t reach its background helper" actions="{{tryActions}}" class-name="app-notice">The control pipe didn’t answer. Command Center didn’t start a second one, so nothing runs twice. Details are in C:\Users\Juan Ramirez\AppData\Roaming\Command Center\data\logs\host.log.</x-import>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":1640}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const h = window.React.createElement;
+    const C = window.CC;
+    return {
+      theme: this.props.theme ?? 'light',
+      twelve: 12,
+      noop: function () {},
+      restartBtn: h(C.Button, { variant: 'secondary', icon: 'refresh' }, 'Restart now'),
+      tipBtn: h(C.Button, { variant: 'secondary' }, 'Open Settings'),
+      tryActions: h(window.React.Fragment, null, h(C.Button, { variant: 'primary', icon: 'refresh' }, 'Try again'), h(C.Button, { variant: 'secondary', icon: 'copy' }, 'Copy log path'))
+    };
+  }
+}
+</script>
+</body>
+</html>

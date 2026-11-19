@@ -265,6 +265,140 @@
       "title": "Project · Archived · Context",
       "expand": "fill",
       "page": "redesign"
+    },
+    "app-Session-chat.dc.html": {
+      "x": 0,
+      "y": 11300,
+      "w": 1440,
+      "h": 1000,
+      "title": "App · Session · Chat, Claude working",
+      "expand": "fill",
+      "page": "redesign"
+    },
+    "app-Session-waiting.dc.html": {
+      "x": 1520,
+      "y": 11300,
+      "w": 1440,
+      "h": 1000,
+      "title": "App · Session · Chat, waiting for a permission",
+      "expand": "fill",
+      "page": "redesign"
+    },
+    "app-Session-waiting-dark.dc.html": {
+      "x": 3040,
+      "y": 11300,
+      "w": 1440,
+      "h": 1000,
+      "title": "App · Session · waiting · dark",
+      "page": "redesign"
+    },
+    "app-Session-question.dc.html": {
+      "x": 0,
+      "y": 12420,
+      "w": 1440,
+      "h": 1000,
+      "title": "App · Session · Chat, Claude has questions",
+      "expand": "fill",
+      "page": "redesign"
+    },
+    "app-Session-terminal.dc.html": {
+      "x": 1520,
+      "y": 12420,
+      "w": 1440,
+      "h": 1000,
+      "title": "App · Session · Terminal",
+      "expand": "fill",
+      "page": "redesign"
+    },
+    "app-Terminal-states.dc.html": {
+      "x": 3040,
+      "y": 12420,
+      "w": 1440,
+      "h": 1900,
+      "title": "App · Terminal pane states and colours",
+      "page": "redesign"
+    },
+    "app-Project-sessions.dc.html": {
+      "x": 0,
+      "y": 14460,
+      "w": 1440,
+      "h": 1240,
+      "title": "App · Project · Claude sessions tab",
+      "expand": "fill",
+      "page": "redesign"
+    },
+    "app-General.dc.html": {
+      "x": 1520,
+      "y": 14460,
+      "w": 1440,
+      "h": 900,
+      "title": "App · General conversations",
+      "expand": "fill",
+      "page": "redesign"
+    },
+    "app-Cards.dc.html": {
+      "x": 3040,
+      "y": 14460,
+      "w": 1440,
+      "h": 1500,
+      "title": "App · Where sessions show up",
+      "page": "redesign"
+    },
+    "app-Drawer.dc.html": {
+      "x": 0,
+      "y": 16100,
+      "w": 1240,
+      "h": 2200,
+      "title": "App · Task drawer with sessions",
+      "page": "redesign"
+    },
+    "app-Dialogs.dc.html": {
+      "x": 1320,
+      "y": 16100,
+      "w": 1440,
+      "h": 1180,
+      "title": "App · Session dialogs",
+      "page": "redesign"
+    },
+    "app-Helper.dc.html": {
+      "x": 2840,
+      "y": 16100,
+      "w": 1440,
+      "h": 1640,
+      "title": "App · Background helper",
+      "page": "redesign"
+    },
+    "app-Session-narrow.dc.html": {
+      "x": 0,
+      "y": 18420,
+      "w": 360,
+      "h": 1380,
+      "title": "App · Session · Chat · 360px",
+      "page": "redesign"
+    },
+    "app-Terminal-narrow.dc.html": {
+      "x": 440,
+      "y": 18420,
+      "w": 360,
+      "h": 900,
+      "title": "App · Session · Terminal · 360px",
+      "page": "redesign"
+    },
+    "parts-Sessions.dc.html": {
+      "x": 0,
+      "y": 1100,
+      "w": 1440,
+      "h": 2600,
+      "title": "Session components",
+      "page": "parts"
+    },
+    "parts-Sessions-dark.dc.html": {
+      "x": 1520,
+      "y": 1800,
+      "w": 1440,
+      "h": 2600,
+      "title": "Session components · dark",
+      "page": "parts"
     }
   },
   "order": [
@@ -295,9 +429,34 @@
     "v2-Context-archived.dc.html",
     "parts-Atoms.dc.html",
     "parts-Molecules.dc.html",
-    "parts-Organisms.dc.html"
+    "parts-Organisms.dc.html",
+    "app-Session-chat.dc.html",
+    "app-Session-waiting.dc.html",
+    "app-Session-waiting-dark.dc.html",
+    "app-Session-question.dc.html",
+    "app-Session-terminal.dc.html",
+    "app-Terminal-states.dc.html",
+    "app-Project-sessions.dc.html",
+    "app-General.dc.html",
+    "app-Cards.dc.html",
+    "app-Drawer.dc.html",
+    "app-Dialogs.dc.html",
+    "app-Helper.dc.html",
+    "app-Session-narrow.dc.html",
+    "app-Terminal-narrow.dc.html",
+    "parts-Sessions.dc.html",
+    "parts-Sessions-dark.dc.html"
   ],
-  "notes": {},
+  "notes": {
+    "app-title": {
+      "x": 440,
+      "y": 11070,
+      "text": "Command Center v2: Claude in the app",
+      "kind": "title1",
+      "maxW": 4000,
+      "page": "redesign"
+    }
+  },
   "designSystems": [
     {
       "title": "Command Center",

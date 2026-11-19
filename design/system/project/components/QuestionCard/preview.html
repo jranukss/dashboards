@@ -1,0 +1,12 @@
+<!-- @dsCard group="Organisms" height=760 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>QuestionCard — preview</title></head>
+<body style="margin:0">
+<div id="root" class="cc-root" style="padding:16px;background:var(--bg);min-height:100vh"></div>
+<script>
+  var C = window.CC, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{maxWidth:520}},h(C.QuestionCard,{questions:[{id:'a',header:'Scope',question:'Which files should I change?',options:[{label:'Only calc.py',description:'Smallest change.'},{label:'Every file in src',description:'Also updates the tests.'}]},{id:'b',header:'Checks',question:'Which checks should I run?',multi:true,options:[{label:'Unit tests'},{label:'Lint'}]}],answers:{a:{values:['Only calc.py'],other:null},b:{values:[],other:null}}})));
+</script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+<!-- @dsCard group="Molecules" height=230 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>CodeBlock — preview</title></head>
+<body style="margin:0">
+<div id="root" class="cc-root" style="padding:16px;background:var(--bg);min-height:100vh"></div>
+<script>
+  var C = window.CC, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{maxWidth:460}},h(C.CodeBlock,{language:'python',code:'def average(xs):\n    if not xs:\n        return 0\n    return sum(xs) / len(xs)  # a long line that scrolls sideways instead of wrapping, so indentation stays readable'})));
+</script>
+</body>
+</html>
