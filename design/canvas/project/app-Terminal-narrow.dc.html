@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Session, terminal view, 360px</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/cc/tokens.css">
+<link rel="stylesheet" href="ds/cc/components/bundle.css">
+<script src="ds/cc/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&amp;family=Geist:wght@400..700&amp;family=Geist+Mono:wght@400..600&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="cc-root cc-shell" data-theme="{{theme}}">
+  <header class="cc-shell__top">
+    <x-import component-from-global-scope="CC.IconButton" icon="menu" label="Menu" variant="ghost"></x-import>
+    <span class="cc-side__name">Command Center</span>
+  </header>
+  <main id="cc-main" class="cc-shell__main">
+    <div class="cc-session" style="height: 760px">
+      <x-import component-from-global-scope="CC.SessionHeader" title="Make average() safe for empty lists" crumbs="{{crumbs}}" state="working" activity="Editing calc.py · 2 min" folder="Documents\playground" view="terminal" menu="{{menu}}"></x-import>
+      <div class="cc-session__term">
+        <x-import component-from-global-scope="CC.TerminalPane" state="live" copy-disabled="{{yes}}">
+<pre><span class="cc-ansi-2">●</span> <b>Update</b>(calc.py)
+  <span class="cc-ansi-8">⎿ Updated calc.py with 2
+     additions and 1 removal</span>
+    <span class="cc-ansi-1">4 -  return sum(xs) / len(xs)</span>
+    <span class="cc-ansi-2">4 +  if not xs:</span>
+    <span class="cc-ansi-2">5 +      return 0</span>
+
+<span class="cc-ansi-3">✻</span> Editing… <span class="cc-ansi-8">(esc to interrupt)</span>
+
+&gt; <span class="cc-term__cursor"></span></pre>
+        </x-import>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":360,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      yes: true,
+      theme: this.props.theme ?? 'light',
+      crumbs: [
+        { label: 'Playground', color: 'green', href: 'v2-Board.dc.html' },
+        { label: 'Task', href: 'v2-Task-drawer.dc.html' },
+        { label: 'Make average() safe for empty lists' }
+      ],
+      menu: [{ label: 'Stop', icon: 'stop' }, { label: 'Open folder', icon: 'folder' }, { label: 'Close', icon: 'close' }]
+    };
+  }
+}
+</script>
+</body>
+</html>

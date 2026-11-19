@@ -2,7 +2,7 @@
 
 Every Juan-facing string that TR-035 asked for, plus the ones the rules in this folder need. One string, one ID, so engineers, the designer and testers quote the same text. `‹…›` is a value; *(n=1)* gives the singular. Times are 24-hour ("09:14"); a date is added when it is not today ("Nov 17 · 21:40"), as in v1. Voice: plain sentences, sentence case, buttons say what happens (design system README, CR-016).
 
-Status: written 2026-11-18 for TR-035. Strings marked *assumed, pending Q-###* change if Juan answers otherwise.
+Status: written 2026-11-18 for TR-035; strings added 2026-11-19 for the ux-designer's CR-V2-01 to CR-V2-05 (marked "CR-V2-nn"). Strings marked *assumed, pending Q-###* or *DQ-###* change if Juan answers otherwise.
 
 ## Start in Claude and More options (TR-035 item 1)
 | ID | Where | Text |
@@ -47,6 +47,13 @@ Status: written 2026-11-18 for TR-035. Strings marked *assumed, pending Q-###* c
 | C-SES-9 | Older sessions | Show older (‹N›) |
 | C-SES-10 | Read-only mode pill (general conversations) | Read-only · Claude can read files and search the web. It can't change anything. |
 | C-SES-11 | Archived project, composer | This project is archived. Unarchive it to continue. |
+| C-SES-12 | Sidebar item, free-standing general conversations (CR-V2-01; Q-056 A, assumed) | General conversations |
+| C-SES-13 | Project tab (CR-V2-04; Q-055 C, assumed) · its count, accessible name | Claude sessions · ‹n› (shown only when n > 0) · Claude sessions, ‹n› waiting for you |
+| C-SES-14 | Line above a project's session list (CR-V2-04) | ‹n› waiting for you · ‹n› working (a part with 0 is left out; nothing when both are 0) |
+| C-SES-15 | General conversations, empty (CR-V2-01) | No general conversations yet. Start one to ask Claude something without making a task. [New conversation] |
+| C-SES-16 | General conversations page, line under the title (CR-V2-01) | Claude can read files and search the web here. It can't change anything. |
+| C-SES-17 | General conversations list caption (CR-V2-01) | Conversations of general tasks are on their cards. |
+| C-SES-18 | Drawer, general task conversation line (CR-V2-04) | Claude can read files and search the web. It can't change anything. |
 
 ## Chat view (TR-036 item 2 rows that carry words)
 | ID | Where | Text |
@@ -64,7 +71,12 @@ Status: written 2026-11-18 for TR-035. Strings marked *assumed, pending Q-###* c
 | C-CHAT-11 | Stopped, project archived (Q-038) | Stopped when the project was archived. Send a message to continue. |
 | C-CHAT-12 | Composer placeholder | Message Claude |
 | C-CHAT-13 | Composer hint (Q-029) | Enter sends · Shift+Enter for a new line |
-| C-CHAT-14 | Composer buttons | Send · Stop |
+| C-CHAT-14 | Composer buttons | Send (idle) · Stop and Queue message (while Claude works, CR-V2-01) |
+| C-CHAT-19 | Composer hint while Claude works (CR-V2-01) | Enter queues your message · Stop interrupts Claude |
+| C-CHAT-20 | Composer hint while a request waits (CR-V2-01) | Answer the request above first, or your message waits in the queue. *(n>1: "Answer the requests above first, or your message waits in the queue.")* |
+| C-CHAT-21 | Last log line while a request waits (CR-V2-01) | Waiting for you |
+| C-CHAT-22 | Last log line while Claude works (CR-V2-01) | Claude is working · ‹activity› ‹elapsed› |
+| C-CHAT-23 | Log control when Juan has scrolled up and new text arrives | New messages |
 | C-CHAT-15 | Composer disabled, helper unreachable | Can't send right now: Command Center is reconnecting to its background helper. |
 | C-CHAT-16 | Composer disabled, folder missing | Can't send: ‹project›'s folder isn't on this machine any more. |
 | C-CHAT-17 | Composer disabled, switching | Switching to the ‹terminal / chat›… |
@@ -83,6 +95,12 @@ Status: written 2026-11-18 for TR-035. Strings marked *assumed, pending Q-###* c
 | C-PERM-8 | Answered states | Allowed once · Always allowed: ‹rule› · Denied · Denied: “‹note›” |
 | C-PERM-9 | Cancelled state | Claude no longer needs this. |
 | C-PERM-10 | Request Command Center can't read | Command Center couldn't read this request, so it told Claude no. |
+| C-PERM-11 | Deny note toggle, a button that shows the note field (CR-V2-01) | Tell Claude what to do instead |
+| C-PERM-12 | Cancelled receipt, helper stopped (CR-V2-01) | Cancelled when the background helper stopped. Claude asks again when it continues. |
+| C-PERM-13 | Cancelled receipt, helper restarted | Cancelled because the background helper restarted. Claude asks again when it continues. |
+| C-PERM-14 | Cancelled receipt, switched view | Cancelled when you switched to the ‹terminal / chat›. Claude asks again when it continues. |
+| C-PERM-15 | Cancelled receipt, project archived (Q-059 A, assumed) | Cancelled when the project was archived. Claude asks again when it continues. |
+| C-Q-0 | Question card heading (CR-V2-01) | Claude has a question *(n>1: "Claude has ‹n› questions")* |
 | C-Q-1 | Question card submit · disabled reason | Send answers · Answer every question to send. |
 | C-Q-2 | Free-text option | Other · Type your answer |
 | C-Q-3 | Answered state | Answered |
@@ -90,6 +108,7 @@ Status: written 2026-11-18 for TR-035. Strings marked *assumed, pending Q-###* c
 | C-PLAN-2 | Plan card buttons | Start with Accept edits · Start and ask before edits · Keep planning |
 | C-PLAN-3 | Keep planning note | Tell Claude what to change (optional) |
 | C-PLAN-4 | Answered states | Plan approved · Kept planning |
+| C-PLAN-5 | Keep planning note toggle, a button that shows the note field (CR-V2-01) | Tell Claude what to change |
 | C-ASK-1 | Card, board and Home question line, Bash | Run `‹command, first line›`? |
 | C-ASK-2 | Same, Edit / Write | Edit ‹folder-relative path›? / Create ‹folder-relative path›? |
 | C-ASK-3 | Same, WebFetch / WebSearch | Open ‹domain›? / Search the web for “‹query›”? |
@@ -97,6 +116,14 @@ Status: written 2026-11-18 for TR-035. Strings marked *assumed, pending Q-###* c
 | C-ASK-5 | Same, plan | Approve Claude's plan? |
 | C-ASK-6 | Same, question card | ‹first question› (+‹N› more when more than one) |
 | C-ASK-7 | Same, more than one request pending | ‹oldest request's line› (+‹N› more) |
+
+## Home (CR-V2-03; Q-057 A, assumed)
+| ID | Where | Text |
+| --- | --- | --- |
+| C-HOME-1 | Header meta line, replaces v1 "Claude has N question(s) for you" | Claude is waiting for you in ‹n› sessions *(n=1: "1 session")*; 0: "Nothing needs you right now" (v1, unchanged) |
+| C-HOME-2 | Waiting for you panel count, replaces "N question(s)" | ‹n› waiting; 0: "Nothing needs you" (v1, unchanged) |
+| C-HOME-3 | Row tag | Permission (permission request or plan approval) · Question (question card, or a turn that ended with a question) · Stopped (stopped or error reason) |
+| C-HOME-4 | Row owner line for a session without a task | ‹project› · Claude session / General conversation |
 
 ## Toasts and notifications (TR-035 item 4)
 v1 already has one toast for "Claude needs you" (Q-046, Q-050) and permission requests used it in v1 ("Approve the step in Claude"). v2 keeps that one toast for permission requests, questions and plan approval, so merging still works.
@@ -126,7 +153,7 @@ v1 already has one toast for "Claude needs you" (Q-046, Q-050) and permission re
 ## Terminal pane (TR-036 item 7 rows that carry words)
 | ID | Where | Text |
 | --- | --- | --- |
-| C-TERM-1 | Leaving the terminal hint | ‹key› moves focus out of the terminal (key chosen by the designer, TR-036 item 7) |
+| C-TERM-1 | Leaving the terminal hint *(DQ-008 A, assumed)* | Ctrl+Shift+M moves focus out of the terminal (the same Control key on the Mac) |
 | C-TERM-2 | Claude exited | Claude Code exited. Start again continues this conversation. [Start again] |
 | C-TERM-3 | Reconnecting | Reconnecting to Claude… |
 
@@ -148,7 +175,7 @@ v1 already has one toast for "Claude needs you" (Q-046, Q-050) and permission re
 | --- | --- | --- |
 | C-HLP-1 | Machine row label | Background helper |
 | C-HLP-2 | Machine row state | Running since ‹09:14› · ‹n› Claude sessions working *(n=1: "1 Claude session working"; 0: "no Claude sessions working")* |
-| C-HLP-3 | Machine row details | Process ‹pid› · Log: ‹log path› [Copy path] |
+| C-HLP-3 | Machine row details · button · toast (CR-V2-01) | Process ‹pid› · Log: ‹log path› · button **Copy path** · toast "Copied path" (v1) |
 | C-HLP-4 | Machine row caption | Keeps Claude working after you close Command Center. It stops by itself 10 minutes after the last Claude session finishes. |
 | C-HLP-5 | Button | Stop background helper |
 | C-HLP-6 | Confirm title | Stop the background helper? |
@@ -164,3 +191,5 @@ v1 already has one toast for "Claude needs you" (Q-046, Q-050) and permission re
 | C-HLP-16 | Update banner (no Close) · button | Command Center was updated. Restart the background helper to finish; Claude is still working in ‹n› sessions on the old version. · Restart now |
 | C-HLP-17 | One-time notice, first session started *(assumed, pending Q-062)* | Claude keeps working after you close Command Center. You can stop it in Settings → Machine. [Open Settings] [Close] |
 | C-HLP-18 | Quit and stop *(assumed, pending Q-063)* | Quit and stop Claude · confirm as C-HLP-6 to C-HLP-8 with the button "Stop and quit" |
+| C-HLP-19 | Restart now confirm title · buttons (CR-V2-05; body C-HLP-7) | Restart the background helper? · Cancel · Restart helper |
+| C-HLP-20 | Sidebar status line *(assumed, pending Q-066)* | Background helper: ‹n› working (shown only while n > 0; n = sessions working or waiting, as C-HLP-2) |

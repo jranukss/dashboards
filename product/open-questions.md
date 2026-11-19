@@ -567,7 +567,7 @@ Requirements for these live in `v2/`. TQ-009 to TQ-018 are Juan's settled v2 ans
   C. A third tab, "Claude sessions", with a count of the ones waiting. Clearest home; changes the two-tab rule (that rule was about removing Git details, not about sessions).
   D. Under the project in the sidebar. Always visible; the sidebar gets long with several projects.
 - Recommendation: C, because sessions are a new kind of thing that deserves its own place, and the two-tab rule was made to remove the Code tab, not to limit Claude.
-- Status: open
+- Status: assumed C (main thread, unattended run, 2026-11-19; Juan to confirm). Requirements written with C; see decisions.md 2026-11-19.
 
 ### Q-056 · What is a general conversation in v2? [blocking]
 - Affects: v2/flows/project-and-general-sessions.md, v2/sessions.md, screens/general-tasks.md, components/organisms/Sidebar.md (T16.05, T18.02)
@@ -577,7 +577,7 @@ Requirements for these live in `v2/`. TQ-009 to TQ-018 are Juan's settled v2 ans
   B. Only per general task, as v1. Every conversation is a card on General tasks; the command bar's "talk to Claude about …" already makes one in one step. Nothing new to learn; quick questions clutter the board.
   C. Only free-standing: general tasks lose their conversation; existing ones move to the list. One kind of conversation; breaks the v1 "conversation saved with the task" decision.
 - Recommendation: A, because it keeps every v1 conversation where it is and gives quick questions a place that is not the board.
-- Status: open (requirements written with A)
+- Status: assumed A (main thread, unattended run, 2026-11-19; Juan to confirm). Requirements written with A; see decisions.md 2026-11-19.
 
 ### Q-057 · Do sessions without a task show on Home and raise toasts? [blocking]
 - Affects: v2/sessions.md rules 3 and 18, v2/flows/answer-claude.md, screens/home.md, components/organisms/AttentionPanel.md, components/organisms/ClaudeWorkingPanel.md, components/molecules/StatTile.md
@@ -587,7 +587,7 @@ Requirements for these live in `v2/`. TQ-009 to TQ-018 are Juan's settled v2 ans
   B. Toast and OS notification only; not on Home. Juan hears about it once; after closing the toast it is visible only in its list.
   C. Nothing outside their own list. Quietest; easy to miss a waiting session.
 - Recommendation: A, because the product's rule is that the few things that need Juan are the ones that light up, wherever they come from.
-- Status: open
+- Status: assumed A (main thread, unattended run, 2026-11-19; Juan to confirm). Requirements written with A; see decisions.md 2026-11-19.
 
 ### Q-058 · Which model does a new Claude session use by default? [non-blocking]
 - Affects: v2/flows/start-in-claude.md, v2/sessions.md rule 27, screens/settings.md (T16.04, T16.06)
@@ -597,7 +597,7 @@ Requirements for these live in `v2/`. TQ-009 to TQ-018 are Juan's settled v2 ans
   B. The Settings "Claude model" for sessions too; its caption changes. One model everywhere; cheap Assistant settings make sessions weaker.
   C. A separate "Model for Claude sessions" in Settings. Full control; one more setting.
 - Recommendation: A, because it keeps Q-052 as decided and makes in-app sessions match the terminal.
-- Status: open (requirements written with A, assumed, pending Q-058)
+- Status: assumed A (main thread, unattended run, 2026-11-19; Juan to confirm). Requirements written with A; see decisions.md 2026-11-19.
 
 ### Q-059 · What happens to a project's running Claude sessions when it is archived? [non-blocking]
 - Affects: v2/sessions.md rule 21, flows/archive-and-unarchive.md, screens/dialogs.md
@@ -607,7 +607,7 @@ Requirements for these live in `v2/`. TQ-009 to TQ-018 are Juan's settled v2 ans
   B. Archiving is refused while Claude works: "Claude is working in ‹N› sessions. Stop them first." Nothing is cut off; one more step.
   C. Sessions keep running read-only until they finish. Nothing is cut off; an archived project keeps changing, which breaks "archived is read-only".
 - Recommendation: A, because the archive dialog already lists what stops, and it keeps one rule for every session.
-- Status: open (requirements written with A, assumed, pending Q-059)
+- Status: assumed A (main thread, unattended run, 2026-11-19; Juan to confirm). Requirements written with A; see decisions.md 2026-11-19.
 
 ### Q-060 · Can a project session be turned into a task? [non-blocking]
 - Affects: v2/flows/project-and-general-sessions.md (R-CL-15, LATER in v1)
@@ -616,7 +616,7 @@ Requirements for these live in `v2/`. TQ-009 to TQ-018 are Juan's settled v2 ans
   A. Not in v2; R-CL-15 stays LATER. Juan makes a task and starts it separately. Less to build.
   B. "Make it a task" in the session header: creates a task in that project (title = session title), moves the session to it, and the card follows it from then on. Small; the board can show work that began as a question.
 - Recommendation: A for v2, because one-click Start in Claude already covers tracked work; B as a follow-up if Juan misses it.
-- Status: open (requirements written with A, assumed, pending Q-060)
+- Status: assumed A (main thread, unattended run, 2026-11-19; Juan to confirm). Requirements written with A; see decisions.md 2026-11-19.
 
 ### Q-061 · Can project sessions and general conversations be deleted? [non-blocking]
 - Affects: v2/flows/project-and-general-sessions.md, screens/dialogs.md (toasts)
@@ -625,7 +625,7 @@ Requirements for these live in `v2/`. TQ-009 to TQ-018 are Juan's settled v2 ans
   A. Delete session in the session's menu, with an Undo toast; Claude's own conversation file stays on disk (R-DATA-2). Same pattern as Delete task.
   B. No delete; lists show the newest 20 and "Show older (N)". Nothing is ever lost; old sessions pile up.
 - Recommendation: A, because it reuses the Delete task pattern and the transcript is never touched.
-- Status: open (requirements written with A, assumed, pending Q-061)
+- Status: assumed A (main thread, unattended run, 2026-11-19; Juan to confirm). Requirements written with A; see decisions.md 2026-11-19.
 
 ### Q-062 · Should Command Center tell Juan once that Claude keeps working after he closes it? [non-blocking]
 - Affects: v2/flows/background-helper.md, components/organisms/Banner.md
@@ -635,7 +635,7 @@ Requirements for these live in `v2/`. TQ-009 to TQ-018 are Juan's settled v2 ans
   B. A one-time closable banner the first time a session starts: "Claude keeps working after you close Command Center. You can stop it in Settings → Machine." [Open Settings] [Close]. Said once, at the moment it matters.
   C. A short line in every session header while Claude works ("Keeps working if you close Command Center"). Always visible; repeats forever.
 - Recommendation: B, because it tells him once and then stays quiet.
-- Status: open (requirements written with B, assumed, pending Q-062)
+- Status: assumed B (main thread, unattended run, 2026-11-19; Juan to confirm). Requirements written with B; see decisions.md 2026-11-19.
 
 ### Q-063 · Should there be one command that quits Command Center and stops Claude? [non-blocking]
 - Affects: v2/flows/background-helper.md, screens/settings.md; conflicts with T20.03 (see the TR-035 answer)
@@ -644,7 +644,7 @@ Requirements for these live in `v2/`. TQ-009 to TQ-018 are Juan's settled v2 ans
   A. No. Stop background helper plus the 10-minute idle exit; the Mac update uses `--stop-helper` from Terminal.
   B. "Quit and stop Claude" in the app menu and in Settings → Machine, with the Stop confirm ("Stop and quit"). One clear way to end everything.
 - Recommendation: B, because it makes the Mac update and end-of-day possible without a command line, for one small command.
-- Status: open (requirements written with B, assumed, pending Q-063; copy in v2/copy.md C-HLP-18)
+- Status: assumed B (main thread, unattended run, 2026-11-19; Juan to confirm). Requirements written with B; see decisions.md 2026-11-19.
 
 ### Q-064 · What does the line after each Claude turn show? [non-blocking]
 - Affects: v2/screens/session-view.md, v2/copy.md C-CHAT-3 (TR-036 item 2)
@@ -654,4 +654,23 @@ Requirements for these live in `v2/`. TQ-009 to TQ-018 are Juan's settled v2 ans
   B. Duration and estimated cost: "Worked for 2 min 14 s · about $0.42". Shows the weight of a turn; may read as a bill.
   C. Nothing.
 - Recommendation: A, because it says how long Claude took without suggesting a charge.
-- Status: open (requirements written with A, assumed, pending Q-064)
+- Status: assumed A (main thread, unattended run, 2026-11-19; Juan to confirm). Requirements written with A; see decisions.md 2026-11-19.
+
+### Q-065 · Does Home's Waiting tile count Claude sessions that have no task? [non-blocking]
+- Affects: v2/sessions.md rule 3, v2/copy.md C-HOME-1, screens/home.md (count rules), components/molecules/StatTile.md, components/organisms/AttentionPanel.md (raised by the ux-designer's CR-V2-03)
+- Why it matters: Q-057's option A (assumed) says Home's header, panel and tile agree. But v1 also says the tiles sit under "All tasks" and equal the sum of the project cards, and project cards count tasks only. Both cannot hold once a project session or general conversation waits.
+- Options:
+  A. The tile counts tasks only (equals the project cards); the header line and the Waiting for you panel count every waiting session. The tile can read lower than the header, and the tile stays a count of tasks as its caption says.
+  B. The tile counts sessions too (equals the header and panel). Home's three waiting numbers agree; the tile no longer equals the sum of the project cards, and "All tasks" counts things that are not tasks.
+- Recommendation: A, because the tiles are labelled as task counts, and the header line now names sessions ("Claude is waiting for you in 2 sessions"), so a different number reads as a different thing.
+- Status: open (requirements written with A, assumed, pending Q-065)
+
+### Q-066 · Does the sidebar show the background helper's status? [non-blocking]
+- Affects: v2/flows/background-helper.md, v2/copy.md C-HLP-20, components/organisms/Sidebar.md (drawn by the ux-designer in handoff/v2/screens/session-lists.md; not in a CR)
+- Why it matters: the product rule is that the helper is invisible in daily use; the design adds "Background helper: ‹n› working" to the sidebar so Juan sees that closing the app will not stop Claude.
+- Options:
+  A. No sidebar line. Settings → Machine and the one-time notice (Q-062) are enough; the sidebar stays as v1.
+  B. Always shown, "Background helper: 0 working" included. Always there to check; a line that is usually noise.
+  C. Shown only while one or more sessions work or wait, linking to Settings → Machine. Visible exactly when closing the app leaves something running; quiet otherwise.
+- Recommendation: C, because it tells Juan only when it matters and adds no noise on a quiet day.
+- Status: open (requirements written with C, assumed, pending Q-066)

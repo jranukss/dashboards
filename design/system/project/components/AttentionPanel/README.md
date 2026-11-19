@@ -8,6 +8,8 @@ Waiting for you: every Claude session that stopped to ask a question, each with 
 
 **Avoid:** Only questions from Claude belong here. No second "Open in Claude" button.
 
+**v2 (pending CR-V2-04):** an item may carry `kind` (`permission` or `question`), shown as a small outline tag with an icon, so a permission request is not read as a question; `countLabel` replaces "N questions" ("N waiting"). Respond is the only button for both kinds: a permission request is never approved from Home (it opens the session at the card).
+
 **You provide:** `items` `[{id, title, project, question, asked, long, expanded, onToggle, onOpen, onRespond}]`, `limit` (5), `showAll`, `onShowAll`, `loading`.
 
 **States:** Empty, one, many ("Show N more"), long question ("Show all"), loading (skeleton only, no text on the right of the heading until the answer is known), live, light and dark.

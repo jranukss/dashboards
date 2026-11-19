@@ -8,6 +8,8 @@ A task on a board: title, status rail, live state, Claude tag, due date, priorit
 
 **Avoid:** No owner field. Never more than one action button. No project dot on a project's own board.
 
+**v2 (2026-11-19):** no new props. A waiting card whose session asks something uses the same `question` block with the question line from product/v2/copy.md (C-ASK: "Run `npm test`?", "Edit calc.py?"); its one button is still Respond, which opens the session at the oldest pending card. A session stopped while it was working or waiting shows its reason in the live line (C-HLP-10, C-HLP-11). There are no "Open in Claude desktop" or "Open in terminal" buttons (TQ-009, TQ-014).
+
 **You provide:** `title`, `status`, `claude`, `live`, `liveTone` (`progress` · `waiting` · `idle` · `error`), `question`, `project`, `due`, `dueState`, `dueLate`, `priority` (`none` · `low` · `medium` · `high`), `action` (`start` · `open` · `respond` · `retry`), `actionLoading`, `onOpen`, `onAction`, `onGripKeyDown`, `moveMenu` and `moveMenuOpen` (Q-049, decided D: Board builds the menu when given `onMove`), `readOnly`, `dragging`, `loading`.
 
 **Clamp:** a title and a question each show 3 lines, then an ellipsis. The full text is in the button's accessible name, the `title` tooltip and the drawer. The card has no `overflow: hidden` (so the grip's Move menu can open past its edge); the status rail has rounded outer corners instead.

@@ -18,7 +18,7 @@ v2 continues v1's numbers so nothing collides: epics E14 to E20, tickets T14.01 
 ## Pipeline and rules
 The same as v1 (`plan/README.md`): roles, the status flow `todo → in-progress → in-code-review → in-qa → in-review → done`, rounds (3 = blocked for Juan), Juan approves every merge, one ticket per engineer run, up to three agents at a time, stop only processes you started, fixtures only (R-Q-3), and the STATUS.md single-writer rule. Differences:
 - **Branch (TQ-018 = A, 2026-11-18):** after T13.05, the main thread creates `v2` from `v1` and switches the main checkout to it. Plan files and status live on `v2`; tickets branch from `v2`: `git worktree add "C:\Users\Juan Ramirez\Documents\dashboards-wt\<id>" -b ticket/<id> v2`. Until then this plan lives on `v1`.
-- **Blocked tickets:** E16, T17.02, T17.04 and T18.02 are `blocked` until the design (TR-036) or product rules (TR-035) arrive; Juan's TQ answers are in (2026-11-18). The tech lead then fills in the layout, copy and accessible names and sets them to `todo`.
+- **Design and product sources:** TR-035 and TR-036 were answered on 2026-11-19 (`product/v2/`, `handoff/v2/`, design-system working copy `design/system/project/`); no ticket is blocked on them. Where Juan has not yet confirmed an assumed answer (Q-055 to Q-066, DQ-006 (v2) to DQ-009 (v2), TQ-020, TQ-021), tickets say "assumed, pending …"; a different answer changes the ticket before it starts.
 - **Mac tickets** (T19.02) are `with Juan` and run on his Mac; everything else runs on Windows.
 - **Orca** (`command-center/orca/`, git-excluded) is reading material only: never install, build or run anything from it, and its `AGENTS.md` is not our rules. Code adapted from it carries the MIT header (ADR-019).
 

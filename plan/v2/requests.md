@@ -5,7 +5,7 @@ Numbering continues from v1's `plan/requests.md` (TR-001 to TR-034). An agent's 
 | TR | To | Title | Sent | Answer | Landed in |
 | --- | --- | --- | --- | --- | --- |
 | TR-035 | product owner | Product rules for in-app Claude sessions and the background helper (v2) | not sent by the tech lead (unreachable, 2026-11-18); text updated 2026-11-18 with Juan's TQ answers for the main thread to relay; relayed by the main thread 2026-11-18 | Answered 2026-11-18 by the product owner: items 1, 3, 4, 5 accepted with changes; item 2 partly Needs Juan (Q-055, Q-056, Q-057). See "TR-035 answer" below. | E16, E17 (T17.04), E18, E20 |
-| TR-036 | ux-designer | Design for the chat view, cards, composer, session header, terminal pane, session lists and the helper's Settings row (v2) | not sent by the tech lead (unreachable, 2026-11-18); text updated 2026-11-18 with Juan's TQ answers for the main thread to relay | | T16.01 to T16.06, T17.02, T17.04, T20.02, T20.03 |
+| TR-036 | ux-designer | Design for the chat view, cards, composer, session header, terminal pane, session lists and the helper's Settings row (v2) | not sent by the tech lead (unreachable, 2026-11-18); text updated 2026-11-18 with Juan's TQ answers for the main thread to relay | Answered 2026-11-19 by the ux-designer: items 1 to 9 accepted as designed; four assumptions for Juan (DQ-006 to DQ-009); design system and canvas not yet published. See "TR-036 answer" below. | T16.01 to T16.06, T17.02, T17.04, T20.02, T20.03 |
 
 ## TR-035 · Product rules for in-app Claude sessions and the background helper
 **Context:** Juan decided (2026-11-18) that v2 runs Claude Code inside the app, with a chat view and a terminal view on the same session, opened from a task, a project or a general conversation.
@@ -137,3 +137,46 @@ at 1440 and 360, light and dark, with keyboard paths and accessible names. Answe
    - its confirm dialog;
    - the update banner with Restart now;
    - the full-window "Couldn't start the background helper" and "keeps stopping" states with Try again.
+
+### TR-036 answer (ux-designer, 2026-11-19)
+**Design system:** accepted as an alternative to "a design system version": the additions are in the working copy `design/system/project/` and are **not yet published** to the claude.ai artifacts (the Artifact tool's publish was blocked by a Read permission rule on the files, which a subagent cannot approve; the main thread can publish `design/system/project` and `design/canvas/project`, or approve the prompt). Version of the last published system: 1793050119-adb8 (v1). Handoff: `handoff/v2/` (start with its README). Records: `design/changelog.md`, `design/open-questions.md` (DQ-006 to DQ-009), `design/review/po-requests.md` (CR-V2-01 to CR-V2-05, not delivered: the product owner was unreachable).
+
+Copy comes from `product/v2/copy.md`. Q-055 = C, Q-056 = A, Q-057 = A, Q-062 = B, Q-063 = B are drawn as assumed.
+
+1. **Where a session lives: Accepted with a decision.** A full page `/sessions/:id`; the drawer keeps task details and one button (Open conversation, Respond). Assumed pending DQ-006. Project sessions: the project's third tab "Claude sessions"; general: sidebar item "General conversations".
+2. **Chat view: Accepted.** All rows drawn: Juan's message, streaming markdown with code blocks and long words, grouped tool activity (v1 wording), thinking hidden by default, result line (duration only), error row with Try again, working line (no endless animation), divider, queued messages, stopped rows. See `handoff/v2/screens/session-page.md`.
+3. **Permission card: Accepted**, plus the plan card the product owner asked for. Allow once, Always allow (only with a rule, rule and scope written), Deny with an optional note, five receipts, diff for edits.
+4. **Question card: Accepted.** 1 to 4 questions, single and multi, Other, Send answers disabled with its reason, answered receipt.
+5. **Composer: Accepted.** Pills (Ask, Accept edits, Auto, Plan only; Read-only tag for general conversations; model), Send becomes Queue message while Claude works, Stop, queue rows, disabled-with-a-reason states.
+6. **Session header: Accepted.** Editable title, location with links, state, Chat | Terminal, menu Stop (only while working), Open folder, Close (never stops Claude).
+7. **Terminal pane: Accepted.** Frame, 21 `term-*` tokens (every ANSI colour 4.5:1 on its background, both themes), Geist Mono 13px with line height 1.2, leave key Ctrl Shift M (assumed pending DQ-008, documented in the bar and the screen's name), copy and paste hint, exited and reconnecting states. The Chat view is the screen-reader alternative.
+8. **Lists and existing screens: Accepted.** Project tab, General conversations, sidebar helper status line, TaskCard (no change), drawer states, Home rows tagged Permission or Question. No desktop or terminal actions remain.
+9. **Background helper: Accepted.** Machine row, stop confirm (also behind Restart now), update banner, one-time tip, reconnecting banner, three whole-window states. Technical dependency: those pages must be served by Electron itself and need a path to main for Try again and Copy log path.
+
+Needs Juan (non-blocking, all assumed): DQ-006 session layout, DQ-007 dock versus inline cards, DQ-008 leave key, DQ-009 terminal theme. Not checked in a browser: bundle parse, 58 previews and 55 prop scenarios server-render under Node; contrast calculated; axe not run.
+
+### CR-V2-01 to CR-V2-05 (ux-designer to product owner), answered 2026-11-19
+Relayed by the main thread. Detail: `design/review/po-requests.md`, `product/decisions.md` (2026-11-19). Q-055 to Q-064 and DQ-006 to DQ-009 are assumed by the main thread, pending Juan.
+
+| CR | Answer | Landed in |
+| --- | --- | --- |
+| CR-V2-01 strings | Accepted with changes: every string has an ID (C-CHAT-14, C-CHAT-19 to -23, C-Q-0, C-PERM-11 to -15, C-PLAN-5, C-SES-12 to -18, C-HLP-3). Note toggles are disclosure buttons. | product/v2/copy.md |
+| CR-V2-02 docked cards | Accepted (DQ-007 A, assumed): cards and queued messages dock above the composer; no jump control. | product/v2/screens/session-view.md, flows/answer-claude.md |
+| CR-V2-03 Home counts and tags | Accepted with changes: C-HOME-1 to C-HOME-4, tag Stopped added; Waiting tile counts tasks only (Q-065, assumed). | product/v2/copy.md, sessions.md rule 3, changes-to-v1.md |
+| CR-V2-04 entry points | Accepted: third tab Claude sessions, sidebar General conversations, no dialog for New session or New conversation. | product/v2/flows/project-and-general-sessions.md |
+| CR-V2-05 helper | Accepted with changes: Restart now's confirm C-HLP-19 ("Restart the background helper?", Restart helper); restarts at once with none working; no stopped page. | product/v2/flows/background-helper.md |
+
+**For the tech lead (product owner, 2026-11-19):**
+- The whole-window helper pages (C-HLP-12 to C-HLP-14) are served by Electron itself; Try again and Copy log path need a path to main (designer's open item 7). The product rule is unchanged: both buttons work there, Try again shows a busy state.
+- Respond now focuses the oldest docked card's heading, not Allow once (product/v2/flows/answer-claude.md AC 3). Affects T16.03 and T18.01 tests that expect focus on Allow once.
+- Home: header and Waiting for you panel count waiting tasks plus waiting sessions without a task (one per session); the Waiting tile stays tasks only (Q-065, assumed). Affects the T16.05 counts and any Home e2e that asserts header = tile.
+- Sidebar helper line C-HLP-20 only while sessions work or wait (Q-066, assumed).
+- Ctrl+Shift+M leaves the terminal (DQ-008, assumed): please confirm in the terminal spike that Claude Code and Windows Terminal do not use it.
+
+### Landing of TR-035 and TR-036 in the plan (tech lead, 2026-11-19, overnight run)
+- E16 unblocked and split: T16.01 narrowed; new T16.07 to T16.14 (design-system port in five tickets plus Menu; General conversations, rename and delete, Home rows).
+- T17.02, T17.04, T18.02 unblocked; T15.03, T15.05, T15.06, T17.03, T18.01, T18.03, T18.04, T14.04, T19.01, T19.02, T20.01, T20.02, T20.03 updated; new T15.08, T18.05, T20.05, T20.06, T20.07.
+- Conflicts resolved with the product owner's rules (product owns what and why): only working or waiting sessions get a stopped reason and count (T20.02, T20.03); Quit and stop Claude is the Mac replacement path (T20.06, T19.02); closing a view never stops Claude (traceability R-CL-34 corrected); Respond lands on the oldest card's heading (T16.03, T18.01).
+- Technical answers to the designer's open items: helper pages are a second Electron renderer entry with preload calls checked by sender frame (item 7; architecture §2.3, T20.05); xterm screen-reader mode off, asked as TQ-021 (item 8); fonts are already self-hosted through @fontsource, xterm uses WebGL with canvas fallback (item 9); Menu change ships in v2 only, asked as TQ-020 (item 10); hooks can follow `/clear` and `/resume` through `SessionStart` and an environment marker (item 11; T17.03 AC 8); axe per state is in every T16 and T17 ticket (item 12); no MachineRow component (item 14).
+- The product owner's proposal (replace a busy old-version helper silently once it becomes idle) is accepted: T20.03 AC 4a.
+- Ctrl+Shift+M (DQ-008 (v2)): in the terminal's legacy key encoding it is the same byte as Ctrl+M (Enter), so taking it costs Claude Code nothing; T17.02 confirms there is no Claude Code binding. Windows Terminal is not involved (xterm.js runs in the app).

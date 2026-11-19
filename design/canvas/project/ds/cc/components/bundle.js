@@ -1,4 +1,4 @@
-/* @ds-bundle: {"format":4,"namespace":"CC","components":[{"name":"Icon"},{"name":"Button"},{"name":"IconButton"},{"name":"StatusBadge"},{"name":"Tag"},{"name":"ColorDot"},{"name":"LiveDot"},{"name":"Kbd"},{"name":"TextInput"},{"name":"TextArea"},{"name":"Select"},{"name":"Swatch"},{"name":"DateInput"},{"name":"Skeleton"},{"name":"Field"},{"name":"Segmented"},{"name":"SwatchGroup"},{"name":"Combobox"},{"name":"Menu"},{"name":"Tabs"},{"name":"NavItem"},{"name":"StatTile"},{"name":"StatusBar"},{"name":"TaskCard"},{"name":"MeetingRow"},{"name":"DueRow"},{"name":"ChatMessage"},{"name":"Toast"},{"name":"EmptyState"},{"name":"CommandTrigger"},{"name":"Sidebar"},{"name":"PageHeader"},{"name":"BoardColumn"},{"name":"Board"},{"name":"ProjectCard"},{"name":"AgendaPanel"},{"name":"AttentionPanel"},{"name":"ClaudeWorkingPanel"},{"name":"ChatPanel"},{"name":"ClientNotes"},{"name":"Dialog"},{"name":"Drawer"},{"name":"Banner"},{"name":"AppShell"}]} */
+/* @ds-bundle: {"format":4,"namespace":"CC","components":[{"name":"Icon"},{"name":"Button"},{"name":"IconButton"},{"name":"StatusBadge"},{"name":"Tag"},{"name":"ColorDot"},{"name":"LiveDot"},{"name":"Kbd"},{"name":"TextInput"},{"name":"TextArea"},{"name":"Select"},{"name":"Swatch"},{"name":"DateInput"},{"name":"Skeleton"},{"name":"Field"},{"name":"Segmented"},{"name":"SwatchGroup"},{"name":"Combobox"},{"name":"Menu"},{"name":"Tabs"},{"name":"NavItem"},{"name":"StatTile"},{"name":"StatusBar"},{"name":"TaskCard"},{"name":"MeetingRow"},{"name":"DueRow"},{"name":"ChatMessage"},{"name":"Toast"},{"name":"EmptyState"},{"name":"CommandTrigger"},{"name":"Sidebar"},{"name":"PageHeader"},{"name":"BoardColumn"},{"name":"Board"},{"name":"ProjectCard"},{"name":"AgendaPanel"},{"name":"AttentionPanel"},{"name":"ClaudeWorkingPanel"},{"name":"ChatPanel"},{"name":"ClientNotes"},{"name":"Dialog"},{"name":"Drawer"},{"name":"Banner"},{"name":"AppShell"},{"name":"Choice"},{"name":"SessionBadge"},{"name":"Prose"},{"name":"CodeBlock"},{"name":"ActivityGroup"},{"name":"SessionNote"},{"name":"PermissionCard"},{"name":"QuestionCard"},{"name":"SessionRow"},{"name":"Composer"},{"name":"SessionHeader"},{"name":"SessionLog"},{"name":"TerminalPane"},{"name":"StartupNotice"}]} */
 (function () {
   'use strict';
   var React = window.React;
@@ -59,7 +59,11 @@
     undo: 'M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3',
     settings: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1',
     stop: 'M7 7h10v10H7z',
-    alert: 'M12 3 2 20h20zM12 10v4M12 17h.01'
+    alert: 'M12 3 2 20h20zM12 10v4M12 17h.01',
+    lock: 'M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4',
+    file: 'M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8zM14 3v5h5',
+    arrowDown: 'M12 5v14M6 13l6 6 6-6',
+    question: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01'
   };
 
   var STATUS = {
@@ -307,30 +311,51 @@
         }) : h('li', { className: 'cc-combo__none caption', role: 'presentation' }, p.emptyText || 'No project matches')) : null);
   }
 
-  /* Menu button: a button that opens a short list of actions (WAI-ARIA menu button). Used for ⋯ and the card's Move menu. */
+  /* Menu button: a button that opens a short list of actions (WAI-ARIA menu button). Used for the ellipsis, the card's Move menu and (v2) the composer's permission and model pills.
+     Focus: opening moves focus to the checked item, else the first; Escape and choosing an item return it to the button; Tab or a click elsewhere closes the list. */
   function Menu(p) {
     var os = React.useState(!!p.defaultOpen);
     var open = os[0];
     var id = useId(p.id, 'cc-menu');
     var items = list(p.items);
-    function close() { os[1](false); }
+    var root = React.useRef(null);
+    var mounted = React.useRef(false);
+    React.useEffect(function () {
+      if (!mounted.current) { mounted.current = true; return; }
+      if (open && root.current) {
+        var first = root.current.querySelector('[aria-checked="true"]') || root.current.querySelector('[role^="menuitem"]:not(:disabled)');
+        if (first) first.focus();
+      }
+    }, [open]);
+    function toTrigger() { var b = typeof document !== 'undefined' ? document.getElementById(id + '-btn') : null; if (b) b.focus(); }
+    function close() { os[1](false); toTrigger(); }
     function onKey(e) {
-      var all = e.currentTarget.querySelectorAll('[role="menuitem"]');
+      var all = e.currentTarget.querySelectorAll('[role^="menuitem"]:not(:disabled)');
       var i = Array.prototype.indexOf.call(all, document.activeElement);
       if (e.key === 'ArrowDown') { e.preventDefault(); if (all.length) all[(i + 1) % all.length].focus(); }
       else if (e.key === 'ArrowUp') { e.preventDefault(); if (all.length) all[(i - 1 + all.length) % all.length].focus(); }
+      else if (e.key === 'Home') { e.preventDefault(); if (all.length) all[0].focus(); }
+      else if (e.key === 'End') { e.preventDefault(); if (all.length) all[all.length - 1].focus(); }
       else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); }
     }
-    var trigger = p.icon && !p.children
-      ? h('button', { type: 'button', id: id + '-btn', className: cx('cc-btn', 'cc-focus', 'cc-btn--icon', 'cc-btn--' + (p.variant || 'secondary'), p.size === 'sm' && 'cc-btn--sm', p.triggerClassName), 'aria-label': p.label, title: p.triggerTitle || p.label, 'aria-haspopup': 'menu', 'aria-expanded': open ? 'true' : 'false', 'aria-controls': id, 'aria-roledescription': p.triggerRole, onKeyDown: p.onTriggerKeyDown, onClick: function () { os[1](!open); } }, h(Icon, { name: p.icon, size: p.size === 'sm' ? 14 : 16 }))
-      : h(Button, { id: id + '-btn', variant: p.variant, size: p.size, icon: p.icon, iconAfter: 'chevronDown', 'aria-haspopup': 'menu', 'aria-expanded': open ? 'true' : 'false', 'aria-controls': id, onClick: function () { os[1](!open); } }, p.children || p.label);
-    return h('div', { className: cx('cc-menu', p.className) }, trigger,
-      open ? h('div', { id: id, role: 'menu', 'aria-labelledby': id + '-btn', className: cx('cc-menu__list', p.align === 'end' && 'cc-menu__list--end'), onKeyDown: onKey },
+    function onTriggerKey(e) {
+      if (p.onTriggerKeyDown) p.onTriggerKeyDown(e);
+      if (!e.defaultPrevented && !open && e.key === 'ArrowDown') { e.preventDefault(); os[1](true); }
+    }
+    var iconOnly = p.icon && !p.children && !p.showLabel;
+    var aria = p.triggerLabel || (iconOnly ? p.label : undefined);
+    var trigger = iconOnly
+      ? h('button', { type: 'button', id: id + '-btn', className: cx('cc-btn', 'cc-focus', 'cc-btn--icon', 'cc-btn--' + (p.variant || 'secondary'), p.size === 'sm' && 'cc-btn--sm', p.triggerClassName), 'aria-label': aria, title: p.triggerTitle || p.label, disabled: p.disabled, 'aria-haspopup': 'menu', 'aria-expanded': open ? 'true' : 'false', 'aria-controls': id, 'aria-roledescription': p.triggerRole, onKeyDown: onTriggerKey, onClick: function () { os[1](!open); } }, h(Icon, { name: p.icon, size: p.size === 'sm' ? 14 : 16 }))
+      : h(Button, { id: id + '-btn', variant: p.variant, size: p.size, icon: p.icon, iconAfter: 'chevronDown', className: p.triggerClassName, disabled: p.disabled, 'aria-label': p.triggerLabel, 'aria-haspopup': 'menu', 'aria-expanded': open ? 'true' : 'false', 'aria-controls': id, onKeyDown: onTriggerKey, onClick: function () { os[1](!open); } }, p.children || p.label);
+    return h('div', { ref: root, className: cx('cc-menu', p.className), onBlur: function (e) { if (open && !e.currentTarget.contains(e.relatedTarget)) os[1](false); } }, trigger,
+      open ? h('div', { id: id, role: 'menu', 'aria-labelledby': id + '-btn', className: cx('cc-menu__list', p.align === 'end' && 'cc-menu__list--end', p.placement === 'up' && 'cc-menu__list--up'), onKeyDown: onKey },
         items.map(function (it, i) {
           if (it.separator) return h('div', { key: i, role: 'separator', className: 'cc-menu__sep' });
           if (it.heading) return h('div', { key: i, role: 'presentation', className: 'cc-menu__heading overline' }, it.heading);
-          return h('button', { key: i, type: 'button', role: 'menuitem', tabIndex: -1, disabled: it.disabled, className: cx('cc-menu__item', it.danger && 'cc-menu__item--danger'), onClick: function () { close(); if (it.onSelect) it.onSelect(); } },
-            it.icon ? h(Icon, { name: it.icon, size: 16 }) : h('span', { className: 'cc-menu__noicon', 'aria-hidden': 'true' }), h('span', { className: 'cc-menu__label' }, it.label), it.hint ? h('span', { className: 'cc-menu__hint caption' }, it.hint) : null);
+          var radio = it.checked !== undefined;
+          var lead = radio ? h('span', { className: 'cc-menu__check', 'aria-hidden': 'true' }, it.checked ? h(Icon, { name: 'check', size: 14, strokeWidth: 2.5 }) : null) : it.icon ? h(Icon, { name: it.icon, size: 16 }) : h('span', { className: 'cc-menu__noicon', 'aria-hidden': 'true' });
+          return h('button', { key: i, type: 'button', role: radio ? 'menuitemradio' : 'menuitem', 'aria-checked': radio ? (it.checked ? 'true' : 'false') : undefined, tabIndex: -1, disabled: it.disabled, className: cx('cc-menu__item', it.danger && 'cc-menu__item--danger'), onClick: function () { close(); if (it.onSelect) it.onSelect(); } },
+            lead, it.desc ? h('span', { className: 'cc-menu__col' }, h('span', { className: 'cc-menu__label' }, it.label), h('span', { className: 'cc-menu__desc caption' }, it.desc)) : h('span', { className: 'cc-menu__label' }, it.label), it.hint ? h('span', { className: 'cc-menu__hint caption' }, it.hint) : null);
         })) : null);
   }
 
@@ -493,9 +518,10 @@
       return h('div', { className: cx('cc-msg', 'cc-msg--tool', 'caption', p.className) }, h(Icon, { name: 'terminal', size: 12 }), h('span', null, p.children), p.time ? h('span', { className: 'cc-msg__time mono-xs' }, p.time) : null);
     }
     var who = from === 'you' ? 'You' : from === 'claude' ? 'Claude' : 'Assistant';
-    return h('div', { className: cx('cc-msg', 'cc-msg--' + from, p.final && 'cc-msg--final', p.className) },
+    var plain = p.variant === 'plain' && from === 'claude';
+    return h('div', { className: cx('cc-msg', 'cc-msg--' + from, plain && 'cc-msg--plain', p.final && 'cc-msg--final', p.className), 'aria-busy': p.streaming ? 'true' : undefined },
       h('span', { className: 'cc-msg__who caption' }, p.final ? "Claude's final message" : who, p.time ? ' · ' + p.time : '', sr(' said:')),
-      h('div', Object.assign({ className: 'cc-msg__bubble small' }, hasCode(p.children) || p.scrollable ? { tabIndex: 0, role: 'region', 'aria-label': (from === 'you' ? 'Your' : who + "'s") + " message with code; use arrow keys to scroll" } : {}), p.children),
+      h('div', Object.assign({ className: cx('cc-msg__bubble', 'small', plain && 'cc-prose') }, hasCode(p.children) || p.scrollable ? { tabIndex: 0, role: 'region', 'aria-label': (from === 'you' ? 'Your' : who + "'s") + " message with code; use arrow keys to scroll" } : {}), p.children),
       p.failed ? h('span', { className: 'cc-msg__failed caption' }, h(Icon, { name: 'alert', size: 12 }), 'Not sent', p.onRetry ? h(Button, { size: 'sm', variant: 'ghost', icon: 'refresh', onClick: p.onRetry }, 'Try again') : null) : null,
       p.filed ? h('div', { className: cx('cc-msg__filed caption', p.undone && 'cc-msg__filed--undone') }, h(Icon, { name: p.undone ? 'undo' : 'check', size: 14 }), h('span', null, p.undone ? 'Undone. ' : h('b', null, 'Filed under ' + p.filed.client + ': '), p.undone ? null : p.filed.text)) : null,
       p.filed && !p.undone && p.undo !== false ? h(Button, { size: 'sm', variant: 'ghost', icon: 'undo', className: 'cc-msg__undo', onClick: p.onUndo, 'aria-label': 'Undo: ' + p.filed.text }, 'Undo') : null);
@@ -652,12 +678,13 @@
       h('div', { className: 'cc-panel__head' },
         items.length ? h(LiveDot, { tone: 'waiting', pulse: p.pulse }) : h('span', { className: 'cc-badge__dot', 'aria-hidden': 'true', style: { background: 'var(--status-waiting)', width: 8, height: 8 } }),
         h('h2', { id: 'cc-attn-h', className: 'cc-panel__title heading' }, 'Waiting for you'),
-        h('span', { className: 'cc-panel__aside caption' }, p.loading ? null : items.length ? items.length + (items.length === 1 ? ' question' : ' questions') : 'Nothing needs you')),
+        h('span', { className: 'cc-panel__aside caption' }, p.loading ? null : items.length ? (p.countLabel || items.length + (items.length === 1 ? ' question' : ' questions')) : 'Nothing needs you')),
       p.loading ? h(Skeleton, { lines: 2, height: 14 }) : items.length === 0 ? h('p', { className: 'cc-attn__empty small' }, 'When a Claude session stops to ask you something, it shows up here and you get a notification.') : null,
       items.length ? h('ul', { className: 'cc-attn__list' }, shown.map(function (it, i) {
         return h('li', { key: it.id || i, className: 'cc-attn__item' },
           h('div', { className: 'cc-attn__top' },
             h('h3', { className: 'cc-attn__title body-strong' }, h('button', { type: 'button', className: 'cc-attn__open cc-focus', onClick: it.onOpen }, it.title)),
+            it.kind ? h(Tag, { tone: 'outline', icon: it.kind === 'permission' ? 'lock' : 'question' }, it.kind === 'permission' ? 'Permission' : 'Question') : null,
             it.project ? h('span', { className: 'caption', style: { display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--muted)' } }, h(ColorDot, { color: it.project.color, size: 8 }), it.project.name) : null),
           it.question ? h('p', { className: cx('cc-attn__q small', !it.expanded && 'cc-attn__q--clamp') }, it.question) : null,
           it.question && it.long ? h('button', { type: 'button', className: 'cc-link caption cc-focus', 'aria-expanded': it.expanded ? 'true' : 'false', onClick: it.onToggle }, it.expanded ? 'Show less' : 'Show all') : null,
@@ -779,6 +806,374 @@
       h('main', { id: 'cc-main', tabIndex: -1, className: 'cc-shell__main' }, p.banner || null, p.children));
   }
 
+  /* ============================================================ v2: Claude sessions inside the app (TR-036, 2026-11-18)
+     Atoms: Choice. Molecules: SessionBadge, ActivityGroup, SessionNote, CodeBlock, Prose, PermissionCard, QuestionCard, SessionRow.
+     Organisms: Composer, SessionHeader, SessionLog, TerminalPane, StartupNotice. */
+
+  var SESSION_STATE = {
+    working: { label: 'Working' },
+    waiting: { label: 'Waiting for you' },
+    idle: { label: 'Idle' },
+    stopped: { label: 'Stopped' }
+  };
+
+  /* One answer choice with an optional description. A native radio or checkbox, so arrow keys, Space and grouping come from the browser. */
+  function Choice(p) {
+    var type = p.type === 'checkbox' ? 'checkbox' : 'radio';
+    var id = useId(p.id, 'cc-choice');
+    var input = {
+      id: id, type: type, className: 'cc-choice__input', name: p.name, value: p.value, disabled: p.disabled, onChange: p.onChange,
+      'aria-describedby': p.description ? id + '-d' : undefined
+    };
+    if (p.checked !== undefined) input.checked = p.checked; else if (p.defaultChecked) input.defaultChecked = true;
+    return h('div', { className: cx('cc-choice-wrap', p.className) },
+      h('label', { className: cx('cc-choice', p.disabled && 'cc-choice--disabled'), htmlFor: id },
+        h('input', input),
+        h('span', { className: cx('cc-choice__mark', type === 'checkbox' && 'cc-choice__mark--box'), 'aria-hidden': 'true' }, type === 'checkbox' ? h(Icon, { name: 'check', size: 12, strokeWidth: 3 }) : null),
+        h('span', { className: 'cc-choice__text' },
+          h('span', { className: 'cc-choice__label body-strong' }, p.label),
+          p.description ? h('span', { id: id + '-d', className: 'cc-choice__desc small' }, p.description) : null)),
+      p.children || null);
+  }
+
+  /* The state of a Claude session. Task statuses stay the five in StatusBadge; a session has its own words. */
+  function SessionBadge(p) {
+    var s = SESSION_STATE[p.state] ? p.state : 'idle';
+    var lead = s === 'working' ? h(LiveDot, { tone: 'progress', pulse: p.pulse })
+      : s === 'waiting' ? h(LiveDot, { tone: 'waiting', pulse: p.pulse })
+      : h(Icon, { name: s === 'stopped' ? 'stop' : 'clock', size: 12 });
+    return h('span', { className: cx('cc-badge', 'caption', 'cc-badge--s-' + s, p.className) }, lead, p.children || SESSION_STATE[s].label);
+  }
+
+  /* Rendered markdown from Claude: headings step down, long words and URLs wrap (TR-023), tables and code scroll in their own box. */
+  function Prose(p) { return h('div', { className: cx('cc-prose', 'small', p.className) }, p.children); }
+
+  function CodeBlock(p) {
+    var cs = React.useState(false);
+    function copy() {
+      var done = function () { cs[1](true); setTimeout(function () { cs[1](false); }, 2000); if (p.onCopy) p.onCopy(); };
+      if (typeof navigator !== 'undefined' && navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(p.code).then(done, function () {}); else done();
+    }
+    var copied = cs[0];
+    return h('div', { className: cx('cc-code', p.className) },
+      h('div', { className: 'cc-code__head' },
+        h('span', { className: 'cc-code__lang mono-sm' }, p.language || 'text'),
+        h(Button, { size: 'sm', variant: 'ghost', icon: copied ? 'check' : 'copy', onClick: copy, 'aria-label': copied ? 'Copied' : 'Copy code' }, copied ? 'Copied' : 'Copy'),
+        h('span', { className: 'cc-sr', role: 'status' }, copied ? 'Copied to clipboard' : '')),
+      h('pre', { className: 'cc-code__pre mono', tabIndex: 0, role: 'region', 'aria-label': 'Code' + (p.language ? ': ' + p.language : '') + '; use arrow keys to scroll' }, h('code', null, p.code)));
+  }
+
+  var TOOL_ICON = { run: 'terminal', edit: 'pen', read: 'file', search: 'search', web: 'external', think: 'spark', other: 'chat' };
+
+  function ActivityRow(p) {
+    var it = p.item;
+    var os = React.useState(!!it.open);
+    var open = os[0];
+    var hasDetail = it.detail != null;
+    var state = it.state || 'done';
+    var id = useId(it.id, 'cc-actrow');
+    var lead = h('span', { className: 'cc-act__icon', 'aria-hidden': 'true' }, h(Icon, { name: TOOL_ICON[it.kind] || 'chat', size: 12 }));
+    var tail = state === 'running' ? h('span', { className: 'cc-act__state caption' }, h(LiveDot, { tone: 'progress' }), 'Running')
+      : state === 'failed' ? h('span', { className: 'cc-act__state cc-act__state--failed caption' }, h(Icon, { name: 'alert', size: 12 }), 'Failed')
+      : h('span', { className: 'cc-act__state caption' }, h(Icon, { name: 'check', size: 12 }), sr('Done'));
+    var label = h('span', { className: 'cc-act__label' }, it.label);
+    return h('li', { className: cx('cc-act__row', 'cc-act__row--' + state) },
+      hasDetail
+        ? h('button', { type: 'button', className: 'cc-act__rowbtn cc-focus mono-sm', 'aria-expanded': open ? 'true' : 'false', 'aria-controls': id, onClick: function () { os[1](!open); } }, lead, label, tail, h(Icon, { name: open ? 'chevronDown' : 'chevron', size: 12 }))
+        : h('div', { className: 'cc-act__rowline mono-sm' }, lead, label, tail),
+      hasDetail && open ? h('pre', { id: id, className: 'cc-act__detail mono-xs', tabIndex: 0, role: 'region', 'aria-label': 'Details of ' + it.label + '; use arrow keys to scroll' }, it.detail) : null);
+  }
+
+  /* Claude's steps between two messages, grouped on one line: "Editing calc.py" while one runs, "4 steps" when done. Thinking is a row with kind "think". */
+  function ActivityGroup(p) {
+    var items = list(p.items);
+    var os = React.useState(!!p.defaultOpen);
+    var open = p.open !== undefined ? p.open : os[0];
+    var id = useId(p.id, 'cc-act');
+    var running = items.filter(function (i) { return i.state === 'running'; });
+    var failed = items.filter(function (i) { return i.state === 'failed'; }).length;
+    var summary = p.summary || (running.length ? running[running.length - 1].label : items.length + (items.length === 1 ? ' step' : ' steps') + (failed ? ', ' + failed + ' failed' : ''));
+    function toggle() { os[1](!open); if (p.onToggle) p.onToggle(!open); }
+    return h('div', { className: cx('cc-act', running.length && 'cc-act--running', failed && !running.length && 'cc-act--failed', p.className) },
+      h('button', { type: 'button', className: 'cc-act__head cc-focus caption', 'aria-expanded': open ? 'true' : 'false', 'aria-controls': id, onClick: toggle },
+        h(Icon, { name: open ? 'chevronDown' : 'chevron', size: 12 }),
+        running.length ? h(LiveDot, { tone: 'progress' }) : failed ? h(Icon, { name: 'alert', size: 12 }) : h(Icon, { name: 'check', size: 12 }),
+        sr('Steps: '), h('span', { className: 'cc-act__summary' }, summary),
+        p.time ? h('span', { className: 'cc-msg__time mono-xs' }, p.time) : null),
+      open ? h('ul', { id: id, className: 'cc-act__list' }, items.map(function (it, i) { return h(ActivityRow, { key: it.id || i, item: it }); })) : null);
+  }
+
+  /* One-line system rows in a session log: the result line, the divider before resumed history, Stopped, an error, a note. */
+  function SessionNote(p) {
+    var kind = p.kind || 'info';
+    if (kind === 'divider') {
+      return h('div', { className: cx('cc-note', 'cc-note--divider', 'caption', p.className) },
+        h('span', { className: 'cc-note__rule', 'aria-hidden': 'true' }), h('span', { className: 'cc-note__dtext' }, p.children), h('span', { className: 'cc-note__rule', 'aria-hidden': 'true' }));
+    }
+    var icon = { result: 'check', stopped: 'stop', error: 'alert', info: 'clock' }[kind] || 'clock';
+    var o = { className: cx('cc-note', 'cc-note--' + kind, p.className) };
+    if (kind === 'error') o.role = 'alert';
+    return h('div', o,
+      h('span', { className: 'cc-note__icon', 'aria-hidden': 'true' }, h(Icon, { name: p.icon || icon, size: kind === 'result' ? 12 : 14 })),
+      h('div', { className: 'cc-note__body' },
+        p.title ? h('span', { className: 'cc-note__title small' }, p.title) : null,
+        p.children ? h('span', { className: cx('cc-note__text', kind === 'result' ? 'caption' : 'small') }, p.children) : null,
+        p.hint ? h('span', { className: 'cc-note__hint caption' }, p.hint) : null),
+      p.action || null);
+  }
+
+  var PERM_ICON = { command: 'terminal', edit: 'pen', read: 'file', web: 'external', plan: 'list', other: 'lock' };
+
+  function DiffView(p) {
+    var d = p.diff;
+    return h('div', { className: 'cc-diff mono-xs', tabIndex: 0, role: 'region', 'aria-label': 'Changes to ' + d.file + '; use arrow keys to scroll' },
+      list(d.lines).map(function (l, i) {
+        var sign = l.t === 'add' ? '+' : l.t === 'del' ? '−' : ' ';
+        return h('div', { key: i, className: 'cc-diff__line cc-diff__line--' + (l.t || 'ctx') },
+          h('span', { className: 'cc-diff__n', 'aria-hidden': 'true' }, l.n != null ? l.n : ''), h('span', { className: 'cc-diff__sign' }, sign), h('span', { className: 'cc-diff__text' }, l.text));
+      }));
+  }
+
+  /* Claude asks to use a tool, or to approve its plan. Pending cards dock above the composer; answered ones stay in the log as one line.
+     Words come from product/v2/copy.md (C-PERM, C-PLAN, C-ASK). */
+  function PermissionCard(p) {
+    var state = p.state || 'pending';
+    var kind = PERM_ICON[p.kind] ? p.kind : 'other';
+    var id = useId(p.id, 'cc-perm');
+    var plan = kind === 'plan';
+    var what = p.what || String(p.title || '');
+    var ns = React.useState(!!p.noteOpen);
+    var noteOpen = ns[0];
+    if (state !== 'pending') {
+      var msg = state === 'allowed' ? (plan ? 'Plan approved' : 'Allowed once')
+        : state === 'always' ? 'Always allowed: ' + (p.rule || 'this')
+        : state === 'denied' ? (plan ? 'Kept planning' : 'Denied') + (p.note ? ': \u201c' + p.note + '\u201d' : '')
+        : state === 'lost' ? 'Cancelled when the background helper stopped. Claude asks again when it continues.'
+        : state === 'unreadable' ? "Command Center couldn't read this request, so it told Claude no."
+        : 'Claude no longer needs this.';
+      var ok = state === 'allowed' || state === 'always';
+      return h('div', { className: cx('cc-prompt', 'cc-prompt--receipt', 'cc-prompt--' + state, p.className), role: 'group', 'aria-label': what + ' ' + msg },
+        h('span', { className: 'cc-prompt__ricon', 'aria-hidden': 'true' }, h(Icon, { name: ok ? 'check' : state === 'denied' ? 'close' : state === 'cancelled' ? 'stop' : 'alert', size: 14 })),
+        h('div', { className: 'cc-prompt__rbody' },
+          h('span', { className: 'cc-prompt__rline small' }, h('b', null, what)),
+          h('span', { className: 'cc-prompt__rmsg caption' }, msg)),
+        p.time ? h('span', { className: 'cc-msg__time mono-xs' }, p.time) : null);
+    }
+    return h('section', { className: cx('cc-card', 'cc-prompt', 'cc-prompt--permission', p.docked && 'cc-prompt--docked', p.className), 'aria-labelledby': id + '-t', 'aria-describedby': id + '-s' },
+      h('div', { className: 'cc-prompt__head' },
+        h('span', { className: 'cc-prompt__icon', 'aria-hidden': 'true' }, h(Icon, { name: PERM_ICON[kind], size: 16 })),
+        h('h3', { id: id + '-t', className: 'cc-prompt__title heading', tabIndex: -1 }, p.title),
+        p.tool ? h(Tag, { tone: 'outline', mono: true }, p.tool) : null),
+      h('div', { id: id + '-s', className: 'cc-prompt__body' },
+        p.summary ? h('p', { className: 'cc-prompt__summary small' }, p.summary) : null,
+        p.code ? h('pre', { className: 'cc-prompt__code mono', tabIndex: 0, role: 'region', 'aria-label': 'Command; use arrow keys to scroll' }, p.code) : null,
+        p.path ? h('p', { className: 'cc-prompt__path mono-sm' }, h(Icon, { name: 'file', size: 12 }), p.path) : null,
+        p.diff ? h(Fragment, null, h('p', { className: 'cc-prompt__summary small' }, p.diff.file + ': ' + (p.diff.removed || 0) + ' removed, ' + (p.diff.added || 0) + ' added'), h(DiffView, { diff: p.diff })) : null,
+        p.children || null),
+      noteOpen ? h('div', { className: 'cc-prompt__note' },
+        h('label', { className: 'cc-prompt__notelabel small', htmlFor: id + '-note', style: { fontWeight: 600 } }, plan ? 'Tell Claude what to change' : 'Tell Claude what to do instead', h('span', { className: 'cc-field__hint caption' }, ' (optional)')),
+        h(TextArea, { id: id + '-note', rows: 2, value: p.note, onChange: p.onNoteChange })) : null,
+      h('div', { className: 'cc-prompt__foot' },
+        h(Button, { variant: 'primary', icon: 'check', loading: p.busy, disabled: p.disabled, onClick: p.onAllow }, p.allowLabel || (plan ? 'Start with Accept edits' : 'Allow once')),
+        plan ? h(Button, { variant: 'secondary', disabled: p.busy || p.disabled, onClick: p.onAllowAsk }, 'Start and ask before edits') : (p.rule ? h(Button, { variant: 'secondary', onClick: p.onAlways, disabled: p.busy || p.disabled, 'aria-describedby': id + '-rule' }, 'Always allow') : null),
+        h(Button, { variant: 'secondary', disabled: p.busy || p.disabled, onClick: p.onDeny }, p.denyLabel || (plan ? 'Keep planning' : 'Deny')),
+        noteOpen ? null : h('button', { type: 'button', className: 'cc-link caption cc-focus', onClick: function () { ns[1](true); if (p.onNoteOpen) p.onNoteOpen(); } }, plan ? 'Tell Claude what to change' : 'Tell Claude what to do instead')),
+      p.rule && !plan ? h('p', { id: id + '-rule', className: 'cc-prompt__rule caption' }, h('b', null, p.rule), p.ruleScope ? ' \u00b7 saved in ' + p.ruleScope : null) : null);
+  }
+
+  function answerCount(q, a) {
+    var n = list(a && a.values).length;
+    if (a && a.other !== undefined && a.other !== null && String(a.other).trim() !== '') n += 1;
+    return n;
+  }
+
+  /* Claude asks 1 to 4 questions with 2 to 4 options each, plus "Other". Send stays off, with the reason shown, until every question has an answer (TR-024 pattern). */
+  function QuestionCard(p) {
+    var qs = list(p.questions);
+    var state = p.state || 'pending';
+    var id = useId(p.id, 'cc-qcard');
+    var answers = p.answers || {};
+    var heading = p.title || (qs.length === 1 ? 'Claude has a question' : 'Claude has ' + qs.length + ' questions');
+    if (state !== 'pending') {
+      var msg = state === 'lost' ? 'Cancelled when the background helper stopped. Claude asks again when it continues.' : state === 'cancelled' ? 'Claude no longer needs this.' : null;
+      if (msg) {
+        return h('div', { className: cx('cc-prompt', 'cc-prompt--receipt', 'cc-prompt--' + state, p.className), role: 'group', 'aria-label': heading + ': ' + msg },
+          h('span', { className: 'cc-prompt__ricon', 'aria-hidden': 'true' }, h(Icon, { name: state === 'lost' ? 'alert' : 'stop', size: 14 })),
+          h('div', { className: 'cc-prompt__rbody' }, h('span', { className: 'cc-prompt__rline small' }, h('b', null, heading)), h('span', { className: 'cc-prompt__rmsg caption' }, msg)));
+      }
+      return h('div', { className: cx('cc-prompt', 'cc-prompt--receipt', 'cc-prompt--answered', p.className), role: 'group', 'aria-label': 'Answered: ' + heading },
+        h('span', { className: 'cc-prompt__ricon', 'aria-hidden': 'true' }, h(Icon, { name: 'check', size: 14 })),
+        h('div', { className: 'cc-prompt__rbody' },
+          h('span', { className: 'cc-prompt__rline small' }, h('b', null, 'Answered')),
+          h('dl', { className: 'cc-prompt__answers small' }, qs.map(function (q) {
+            var a = answers[q.id] || {};
+            var vals = list(a.values).concat(a.other ? [a.other] : []);
+            return h(Fragment, { key: q.id }, h('dt', null, q.header || q.question), h('dd', null, vals.join(', ')));
+          }))),
+        p.time ? h('span', { className: 'cc-msg__time mono-xs' }, p.time) : null);
+    }
+    var open = qs.filter(function (q) { return answerCount(q, answers[q.id]) === 0; });
+    var reason = open.length === 0 ? null : 'Answer every question to send.';
+    function set(q, next) { if (p.onChange) p.onChange(q.id, next); }
+    return h('section', { className: cx('cc-card', 'cc-prompt', 'cc-prompt--question', p.docked && 'cc-prompt--docked', p.className), 'aria-labelledby': id + '-t' },
+      h('div', { className: 'cc-prompt__head' },
+        h('span', { className: 'cc-prompt__icon', 'aria-hidden': 'true' }, h(Icon, { name: 'question', size: 16 })),
+        h('h3', { id: id + '-t', className: 'cc-prompt__title heading', tabIndex: -1 }, heading)),
+      h('div', { className: 'cc-prompt__qs' }, qs.map(function (q) {
+        var a = answers[q.id] || { values: [], other: null };
+        var vals = list(a.values);
+        var otherOn = a.other !== undefined && a.other !== null;
+        var name = id + '-' + q.id;
+        var multi = !!q.multi;
+        return h('fieldset', { key: q.id, className: 'cc-q' },
+          h('legend', { className: 'cc-q__legend body-strong' }, q.header ? h(Tag, { tone: 'outline' }, q.header) : null, h('span', { className: 'cc-q__text' }, q.question)),
+          multi ? h('span', { className: 'cc-q__hint caption' }, 'Choose all that apply') : null,
+          h('div', { className: 'cc-q__opts' },
+            list(q.options).map(function (o) {
+              var on = vals.indexOf(o.label) >= 0;
+              return h(Choice, { key: o.label, type: multi ? 'checkbox' : 'radio', name: name, value: o.label, label: o.label, description: o.description, checked: on, disabled: p.busy,
+                onChange: function () {
+                  if (multi) set(q, { values: on ? vals.filter(function (v) { return v !== o.label; }) : vals.concat([o.label]), other: a.other });
+                  else set(q, { values: [o.label], other: null });
+                } });
+            }),
+            h(Choice, { type: multi ? 'checkbox' : 'radio', name: name, value: '__other', label: 'Other', checked: otherOn, disabled: p.busy,
+              onChange: function () {
+                if (multi) set(q, { values: vals, other: otherOn ? null : '' });
+                else set(q, { values: [], other: '' });
+              } },
+              otherOn ? h(TextInput, { className: 'cc-q__other', 'aria-label': 'Your answer to: ' + q.question, value: a.other, placeholder: 'Type your answer', onChange: function (e) { set(q, { values: vals, other: e.target.value }); } }) : null)));
+      })),
+      h('div', { className: 'cc-prompt__foot' },
+        h(Button, { variant: 'primary', icon: 'send', disabled: open.length > 0, loading: p.busy, onClick: p.onSubmit, 'aria-describedby': reason ? id + '-why' : undefined }, 'Send answers'),
+        reason ? h('span', { id: id + '-why', className: 'cc-prompt__why caption' }, h(Icon, { name: 'alert', size: 12 }), reason) : null));
+  }
+
+  var MODES = [
+    { value: 'default', label: 'Ask', desc: 'Claude asks before it edits a file or runs a command.' },
+    { value: 'acceptEdits', label: 'Accept edits', desc: 'Claude edits files in this folder without asking. It asks before anything else.' },
+    { value: 'auto', label: 'Auto', desc: 'Claude edits and runs commands without asking, and checks each step for risk first.' },
+    { value: 'plan', label: 'Plan', desc: 'Claude only reads and plans. It shows you the plan before it changes anything.' }
+  ];
+
+  /* The session's message box: input, permission-mode pill, model pill, Send or Queue, Stop. Queued messages sit above it. */
+  function Composer(p) {
+    var id = useId(p.inputId, 'cc-composer');
+    var whyId = id + '-why', hintId = id + '-hint';
+    var disabled = !!p.disabledReason || !!p.readOnly;
+    var working = !!p.working;
+    var hint = p.hint !== undefined ? p.hint : p.lockedMode && !disabled ? p.lockedMode.description : disabled ? null : working ? 'Enter queues your message · Stop interrupts Claude' : p.waiting ? 'Answer the request above first, or your message waits in the queue.' : 'Enter sends · Shift+Enter for a new line';
+    var mode = MODES.filter(function (m) { return m.value === (p.mode || 'default'); })[0] || MODES[0];
+    var models = list(p.models);
+    var model = models.filter(function (m) { return m.value === p.model; })[0] || models[0];
+    var queued = list(p.queued);
+    return h('div', { className: cx('cc-composer', disabled && 'cc-composer--disabled', p.className) },
+      queued.length ? h('div', { className: 'cc-composer__queue', role: 'group', 'aria-label': 'Queued messages' },
+        h('span', { className: 'cc-composer__qhead caption' }, h(Icon, { name: 'clock', size: 12 }), 'Queued'),
+        h('ul', { className: 'cc-composer__qlist' }, queued.map(function (q) {
+          var first = String(q.text).split(' ').slice(0, 4).join(' ');
+          return h('li', { key: q.id, className: 'cc-composer__qitem small' },
+            h('span', { className: 'cc-composer__qtext' }, q.text),
+            h(IconButton, { icon: 'close', label: 'Remove queued message: ' + first + (String(q.text).split(' ').length > 4 ? '…' : ''), size: 'sm', variant: 'ghost', onClick: function () { if (p.onRemoveQueued) p.onRemoveQueued(q.id); } }));
+        }))) : null,
+      p.disabledReason ? h('div', { id: whyId, className: 'cc-composer__why small' }, h(Icon, { name: 'alert', size: 14 }), h('span', null, p.disabledReason), p.disabledAction || null) : null,
+      h('label', { className: 'cc-sr', htmlFor: id }, p.inputLabel || 'Message to Claude'),
+      h(TextArea, { id: id, rows: 2, className: 'cc-composer__input', placeholder: p.placeholder || (disabled ? '' : 'Message Claude'), disabled: disabled, value: p.value, onChange: p.onChange, onKeyDown: p.onKeyDown, 'aria-describedby': cx(p.disabledReason && whyId, hint && hintId) || undefined }),
+      h('div', { className: 'cc-composer__bar' },
+        h('div', { className: 'cc-composer__pills' },
+          p.lockedMode ? h(Tag, { tone: 'outline', icon: 'lock', title: p.lockedMode.description }, p.lockedMode.label) : h(Menu, { label: mode.label, icon: 'lock', showLabel: true, triggerLabel: mode.label + ', permission mode', variant: 'secondary', size: 'sm', placement: 'up', disabled: disabled, triggerClassName: 'cc-pill',
+            items: [{ heading: 'Permissions' }].concat(MODES.map(function (m) { return { label: m.label, desc: m.desc, checked: m.value === mode.value, onSelect: function () { if (p.onModeChange) p.onModeChange(m.value); } }; })) }),
+          model ? h(Menu, { label: model.label, triggerLabel: model.label + ', model', variant: 'secondary', size: 'sm', placement: 'up', disabled: disabled, triggerClassName: 'cc-pill',
+            items: [{ heading: 'Model' }].concat(models.map(function (m) { return { label: m.label, desc: m.desc, checked: m.value === model.value, onSelect: function () { if (p.onModelChange) p.onModelChange(m.value); } }; })) }) : null),
+        h('div', { className: 'cc-composer__send' },
+          working ? h(Button, { variant: 'secondary', icon: 'stop', onClick: p.onStop }, 'Stop') : null,
+          h(Button, { variant: 'primary', icon: 'send', onClick: p.onSend, disabled: disabled || p.value === '' }, working ? 'Queue message' : (p.sendLabel || 'Send')))),
+      hint ? h('p', { id: hintId, className: 'cc-composer__hint caption' }, hint) : null);
+  }
+
+  /* Title, where the session belongs, state, the Chat | Terminal switch and a menu. DOM order: location, title, actions, meta (as PageHeader, TR-013). */
+  function SessionHeader(p) {
+    var crumbs = list(p.crumbs);
+    var tid = useId(p.id, 'cc-shead');
+    var views = [{ value: 'chat', label: 'Chat' }, { value: 'terminal', label: 'Terminal' }];
+    return h('header', { className: cx('cc-shead', p.className) },
+      crumbs.length ? h('nav', { className: 'cc-head__crumb small', 'aria-label': 'Session location' }, h('ol', { className: 'cc-head__crumbs' }, crumbs.map(function (c, i) {
+        var last = i === crumbs.length - 1;
+        return h('li', { key: i }, i ? h(Icon, { name: 'chevron', size: 12 }) : null, c.color ? h(ColorDot, { color: c.color, size: 8 }) : null, c.href && !last ? h('a', { href: c.href }, c.label) : h('span', { 'aria-current': last ? 'page' : undefined }, c.label));
+      }))) : null,
+      h('div', { className: 'cc-shead__titlerow' },
+        p.editing
+          ? h(TextInput, { id: tid + '-edit', className: 'cc-shead__edit', 'aria-label': 'Session title', value: p.draft, onChange: p.onDraftChange, onBlur: p.onCommit })
+          : h('h1', { id: tid + '-title', className: 'cc-shead__title title', tabIndex: -1 }, p.title),
+        p.editing || p.readOnly ? null : h(IconButton, { icon: 'pen', label: 'Edit title', variant: 'ghost', onClick: p.onRename })),
+      h('div', { className: 'cc-shead__actions' },
+        h(Segmented, { label: 'View', options: views, value: p.view || 'chat', onChange: p.onViewChange, disabled: p.viewDisabled }),
+        list(p.menu).length ? h(Menu, { icon: 'dots', label: 'Session options', variant: 'ghost', align: 'end', items: p.menu }) : null),
+      h('div', { className: 'cc-shead__meta small' },
+        p.state ? h(SessionBadge, { state: p.state, pulse: p.pulse }) : null,
+        p.activity ? h('span', { className: 'cc-shead__act' }, p.activity) : null,
+        p.folder ? h('span', { className: 'cc-shead__folder mono-sm', title: p.fullFolder || p.folder }, h(Icon, { name: 'folder', size: 12 }), p.folder) : null));
+  }
+
+  /* The scrolling message list of a session, the live status line at its end and "Jump to latest". Streaming text is not announced word by word:
+     the app writes short sentences into `status` (turn started, turn finished, a request arrived) and that region is the announcement. */
+  function SessionLog(p) {
+    var w = p.working;
+    return h('div', { className: cx('cc-slog', p.className) },
+      h('div', { className: 'cc-slog__scroll', role: 'log', tabIndex: 0, 'aria-label': p.label || 'Session messages', 'aria-live': 'off' },
+        h('div', { className: 'cc-slog__inner' }, p.children,
+          w ? h('p', { className: 'cc-slog__work small' }, h(LiveDot, { tone: 'progress', pulse: w.pulse }), h('span', null, 'Claude is working'), w.activity ? h('span', { className: 'cc-slog__act' }, ' · ' + w.activity) : null, w.elapsed ? h('span', { className: 'cc-slog__time mono-sm' }, w.elapsed) : null) : null,
+          p.waiting ? h('p', { className: 'cc-slog__work cc-slog__work--waiting small' }, h(LiveDot, { tone: 'waiting' }), h('span', null, p.waiting)) : null)),
+      p.jump ? h(Button, { className: 'cc-slog__jump', size: 'sm', variant: 'secondary', icon: 'arrowDown', onClick: p.onJump }, p.jumpLabel || 'New messages') : null,
+      h('div', { className: 'cc-sr', role: 'status' }, p.status || ''));
+  }
+
+  /* The xterm.js pane: frame, a bar with the key that leaves it, the screen (the app mounts xterm into children), a status line and a hint. */
+  function TerminalPane(p) {
+    var state = p.state || 'live';
+    var key = p.leaveKey || 'Ctrl Shift M';
+    var id = useId(p.id, 'cc-term');
+    var status = null;
+    if (state === 'connecting') status = h('div', { className: 'cc-term__status small', role: 'status' }, h('span', { className: 'cc-spin', 'aria-hidden': 'true', style: { width: 14, height: 14 } }), 'Starting Claude…');
+    else if (state === 'reconnecting') status = h('div', { className: 'cc-term__status small', role: 'status' }, h('span', { className: 'cc-spin', 'aria-hidden': 'true', style: { width: 14, height: 14 } }), p.reason || 'Reconnecting to Claude\u2026');
+    else if (state === 'exited') status = h('div', { className: 'cc-term__status small', role: 'status' }, h(Icon, { name: 'stop', size: 14 }), h('span', null, 'Claude Code exited' + (p.exitCode != null ? ' (code ' + p.exitCode + ')' : '') + '. Start again continues this conversation.'), h(Button, { size: 'sm', variant: 'primary', icon: 'play', onClick: p.onRestart }, 'Start again'));
+    else if (state === 'failed') status = h('div', { className: 'cc-term__status cc-term__status--failed small', role: 'alert' }, h(Icon, { name: 'alert', size: 14 }), h('span', null, p.reason || "Couldn't connect to the terminal."), h(Button, { size: 'sm', variant: 'secondary', icon: 'refresh', onClick: p.onRetry }, 'Try again'));
+    return h('section', { className: cx('cc-term', 'cc-term--' + state, p.className), 'aria-label': p.label || 'Claude terminal' },
+      h('div', { className: 'cc-term__bar' },
+        h('span', { id: id + '-leave', className: 'cc-term__leave caption' }, key.split(' ').map(function (k, i) { return h(Fragment, { key: i }, i ? ' ' : null, h(Kbd, null, k)); }), ' moves focus out of the terminal'),
+        h(Button, { size: 'sm', variant: 'ghost', icon: 'copy', disabled: p.copyDisabled, onClick: p.onCopy, 'aria-describedby': p.copyDisabled ? id + '-copy' : undefined }, 'Copy selection'),
+        p.copyDisabled ? h('span', { id: id + '-copy', className: 'cc-sr' }, 'Select text in the terminal first') : null),
+      h('div', { className: 'cc-term__screen', role: 'group', 'aria-label': 'Terminal input and output. Press ' + key.split(' ').join(' plus ') + ' to leave.' }, p.children),
+      status,
+      h('p', { className: 'cc-term__hint caption' }, p.pasteHint || 'Copy: select text, then Ctrl Shift C · Paste: Ctrl Shift V'));
+  }
+
+  /* One session in a list: Sessions page, a project's Context card, a task's drawer. */
+  function SessionRow(p) {
+    var s = SESSION_STATE[p.state] ? p.state : 'idle';
+    var Row = p.href ? 'a' : 'button';
+    var viewLabel = p.view === 'terminal' ? 'Terminal' : p.view === 'chat' ? 'Chat' : null;
+    var name = [p.title, p.owner && p.owner.label, SESSION_STATE[s].label, p.line, p.time, viewLabel].filter(Boolean).join(', ');
+    return h(Row, { href: p.href, type: p.href ? undefined : 'button', onClick: p.onOpen, className: cx('cc-srow', 'cc-focus', p.className), 'aria-label': name },
+      h('span', { className: 'cc-srow__main' },
+        h('span', { className: 'cc-srow__title body-strong' }, p.title),
+        p.owner ? h('span', { className: 'cc-srow__owner caption' }, p.owner.color ? h(ColorDot, { color: p.owner.color, size: 8 }) : null, p.owner.label) : null,
+        p.line ? h('span', { className: 'cc-srow__line small' }, p.line) : null),
+      h('span', { className: 'cc-srow__side' }, h(SessionBadge, { state: s }), p.time ? h('span', { className: 'cc-srow__time mono-xs' }, p.time) : null, viewLabel ? h('span', { className: 'cc-srow__view caption' }, h(Icon, { name: p.view === 'terminal' ? 'terminal' : 'chat', size: 12 }), viewLabel) : null));
+  }
+
+  /* A whole-window notice that does not need the app to load (the helper is the server): "Couldn't start the background helper" and "keeps stopping". */
+  function StartupNotice(p) {
+    return h('main', { className: cx('cc-notice', p.className) },
+      h('div', { className: 'cc-card cc-notice__card' },
+        h('span', { className: 'cc-notice__icon', 'aria-hidden': 'true' }, h(Icon, { name: p.icon || 'alert', size: 20 })),
+        h('h1', { className: 'cc-notice__title title' }, p.title),
+        p.children ? h('p', { className: 'cc-notice__text small' }, p.children) : null,
+        p.reason ? h('pre', { className: 'cc-notice__reason mono-sm', tabIndex: 0, role: 'region', 'aria-label': 'Reason; use arrow keys to scroll' }, p.reason) : null,
+        p.logPath ? h('div', { className: 'cc-notice__log' }, h('span', { className: 'caption' }, 'Details in'), h('span', { className: 'cc-notice__path mono-sm' }, p.logPath), p.onCopyPath ? h(Button, { size: 'sm', variant: 'ghost', icon: 'copy', onClick: p.onCopyPath }, 'Copy path') : null) : null,
+        p.actions ? h('div', { className: 'cc-notice__actions' }, p.actions) : null));
+  }
+
   var api = {
     Icon: Icon, Button: Button, IconButton: IconButton, StatusBadge: StatusBadge, Tag: Tag, ColorDot: ColorDot, LiveDot: LiveDot, Kbd: Kbd,
     TextInput: TextInput, TextArea: TextArea, Select: Select, Swatch: Swatch, DateInput: DateInput, Skeleton: Skeleton,
@@ -787,6 +1182,9 @@
     Sidebar: Sidebar, PageHeader: PageHeader, BoardColumn: BoardColumn, Board: Board, ProjectCard: ProjectCard, AgendaPanel: AgendaPanel,
     AttentionPanel: AttentionPanel, ClaudeWorkingPanel: ClaudeWorkingPanel, ChatPanel: ChatPanel, ClientNotes: ClientNotes, Dialog: Dialog, Drawer: Drawer, Banner: Banner,
     AppShell: AppShell,
+    Choice: Choice, SessionBadge: SessionBadge, Prose: Prose, CodeBlock: CodeBlock, ActivityGroup: ActivityGroup, SessionNote: SessionNote, PermissionCard: PermissionCard, QuestionCard: QuestionCard, SessionRow: SessionRow,
+    Composer: Composer, SessionHeader: SessionHeader, SessionLog: SessionLog, TerminalPane: TerminalPane, StartupNotice: StartupNotice,
+    sessionStates: Object.keys(SESSION_STATE), permissionModes: MODES.map(function (m) { return m.value; }),
     icons: Object.keys(PATHS), statuses: STATUS_ORDER, projectColors: PROJECT
   };
   window.CC = window.CC || {};

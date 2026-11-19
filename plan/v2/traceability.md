@@ -24,16 +24,16 @@
 | R-CL-3 | desktop default, background from More options | in-app session; More options chooses Chat, Terminal or Don't open (TQ-009 = A, TQ-013 = A) | Juan; ADR-018 | T16.04, T18.01 |
 | R-CL-4, R-CL-5, R-CL-11 | desktop launch wording, no timeout, desktop linking | Removed (TQ-009 = A) | ADR-018 | T18.03 |
 | R-CL-10, R-CL-12 | link by chosen session id, stored on the task | sessions are records (schema v5); the task points at its session | ADR-016 | T15.01 |
-| R-CL-15 | sessions not linked to a task (LATER) | partly in v2: project sessions not tied to a task (pending TR-035 item 2) | Juan 2026-11-18 | T16.05 |
+| R-CL-15 | sessions not linked to a task (LATER) | partly in v2: project sessions on the project's Claude sessions tab and free-standing general conversations (Q-055 C, Q-056 A assumed); turning a session into a task stays out (Q-060 A assumed) | Juan 2026-11-18; product/v2 (TR-035) | T16.05, T16.12, T16.13 |
 | R-CL-20, R-CL-21, R-CL-22 | follow sessions from Claude's files every 3 s | in-app sessions follow the SDK stream (chat) or hooks (terminal); the file follower stays for sessions the app does not own | ADR-014, ADR-015 | T15.06, T17.03 |
-| R-CL-23 | `[NEEDS INPUT]` marker or `?` | pending permission or question card = Waiting; end-of-turn `?` rule kept (pending TR-035 item 3); the marker only for old runs | ADR-014 | T15.05, T15.06, T18.01 |
-| R-CL-25 | notify when waiting or finished | unchanged, plus permission requests | T15.06 | T15.06, T16.03 |
+| R-CL-23 | `[NEEDS INPUT]` marker or `?` | pending permission, question or plan card = Waiting, with the per-tool question line C-ASK-*; end-of-turn `?` rule kept (product owner, TR-035 item 3); the marker only for old runs | ADR-014; product/v2/sessions.md rules 6, 7 | T15.05, T15.06, T18.01 |
+| R-CL-25 | notify when waiting or finished | unchanged, plus permission and plan requests and sessions without a task (Q-057 A assumed); never for the session Juan is looking at in the focused window | product/v2/sessions.md rules 18, 19 | T15.06, T16.03 |
 | R-CL-27 | hooks | unchanged events; used for terminal status | ADR-015 | T14.06, T17.03 |
-| R-CL-30 | Open conversation / Respond | opens the in-app session (on the pending card) | Juan | T16.03 |
+| R-CL-30 | Open conversation / Respond | opens the session page `/sessions/:id`; Respond focuses the oldest docked card's heading | Juan; product/v2/flows/answer-claude.md | T16.03, T16.14 |
 | R-CL-31 | Open in Claude (desktop or terminal) | Removed (TQ-009 = A, TQ-014 = A); replaced by the chat and terminal views | ADR-018 | T18.03, T18.04 |
 | R-CL-33 | conversation from the transcript in the drawer | the chat view's history (same reader) | ADR-014 | T15.07, T16.02 |
-| R-CL-34 | stop a background run | Stop interrupts the turn; closing stops the process; quitting the app does not (TQ-012 = B) | ADR-014 | T15.04, T18.01 |
-| R-CL-40 | explicit permission mode for background runs | every session has an explicit mode (Ask, Accept edits, Auto, Plan; no bypass: TQ-016 = A) | ADR-014 | T15.04, T16.06 |
+| R-CL-34 | stop a background run | Stop interrupts the turn ("Stopped by you", Waiting for you); **closing a view never stops Claude**; quitting the app does not (TQ-012 = B); archive and delete stop working or waiting sessions; Stop and switch records no "Stopped by you". Corrected 2026-11-19: the earlier "closing stops the process" contradicted product rule 12 | ADR-014; product/v2/sessions.md rules 12, 13, 21, 23 | T15.04, T15.08, T16.02, T17.04, T18.01 |
+| R-CL-40 | explicit permission mode for background runs | every session has an explicit mode (Ask, Accept edits, Auto, Plan; no bypass: TQ-016 = A); default = the project's (Accept edits, or Auto when turned on, renamed "Start Claude in Auto mode") | ADR-014; product/v2/sessions.md rule 26 | T15.04, T16.04, T16.06, T18.05 |
 | R-CL-41 | general conversations read-only | unchanged rule, run as chat sessions | ADR-014 | T15.04, T18.02 |
 | R-CL-42 | strip parent markers | plus API-key variables (TQ-017 = A) | ADR-014 | T15.02 |
 | R-CL-43 | deep links are fragile, fall back | Removed (TQ-009 = A) | ADR-018 | T18.03 |
@@ -58,9 +58,71 @@
 | R-CL-55 | MUST | Settings → Machine shows the installed Claude Code version and warns when it is older than the app needs | T15.02 |
 | R-CL-56 | SHOULD | Idle chat processes close after 10 minutes and resume on the next message | T15.04 |
 | R-CL-57 | MUST | Messages sent while Claude works are queued and delivered in order; Stop interrupts a turn | T15.04, T16.02 |
+| R-APP-7 | MUST | When the helper cannot start, keeps stopping or cannot be told apart, the window shows a page served by the app itself with Try again and Copy log path | T20.01, T20.02, T20.05 |
+| R-APP-8 | SHOULD | Quit and stop Claude: one command that stops the helper and quits (assumed pending Q-063) | T20.06 |
 
-## Screens, flows and components
-New and changed screens, flows and components come from TR-035 and TR-036 (not answered). When they land, this file gets a table per `handoff/traceability.md` row, the same way as v1's `plan/traceability.md`. Expected: chat view, permission card, question card, composer, session header, terminal pane, project sessions list, general conversations entry (new); start-task-with-claude, answer-claude, general-task-conversation (changed flows); Settings → Machine and Claude (changed); task drawer and TaskCard actions (changed).
+## Screens, flows and components (from `product/v2/` and `handoff/v2/`, answered 2026-11-19)
+
+Assumptions pending Juan are marked: product Q-055 to Q-066, design DQ-006 (v2) to DQ-009 (v2) (the designer's v2 numbers repeat v1's DQ-006 to DQ-009; written with "(v2)" here), TQ-020, TQ-021.
+
+### Design-system components (`handoff/v2/components.md`)
+| Component | Level | Ticket |
+| --- | --- | --- |
+| tokens `chat-width`, 21 `term-*`; icons `lock`, `file`, `arrowDown`, `question` | tokens | T16.01 |
+| Choice, SessionBadge, Prose, CodeBlock | atoms, molecule | T16.01 |
+| ActivityGroup, SessionNote, SessionRow; ChatMessage `plain` and `streaming` (changed) | molecules | T16.07 |
+| PermissionCard (incl. plan), QuestionCard | organisms | T16.08 |
+| Composer, SessionHeader, SessionLog | organisms | T16.09 |
+| Menu (changed: radio items, `desc`, `placement="up"`, focus pattern; v1 Move menu re-checked; v2 only, TQ-020) | molecule | T16.10 |
+| TerminalPane, StartupNotice; AttentionPanel `kind` and `countLabel` (changed) | organisms | T16.11 |
+| Banner (no API change; new uses: update banner, one-time notice, reconnecting text) | organism | T20.02, T20.03, T20.07 |
+| Segmented (View: Chat · Terminal; no API change) | molecule | T16.09, T17.04 |
+| TaskCard (no API change; C-ASK lines, stopped reasons) | molecule | T15.06, T16.03 |
+| MachineRow (designer's open item 14) | not built: Settings rows stay markup as in v1 | T20.02 |
+
+### Screens (`handoff/v2/screens/`, `product/v2/screens/session-view.md`)
+| Screen or part | Ticket |
+| --- | --- |
+| Session page `/sessions/:id`: header, log, composer, states (DQ-006 (v2) A) | T16.02 |
+| Docked cards and receipts (DQ-007 (v2) A) | T16.03 |
+| Composer pills | T16.06 |
+| Title editing, Delete session (Q-061 A) | T16.13 |
+| Terminal view (DQ-008 (v2) A, DQ-009 (v2) A, TQ-021 A) | T17.02 |
+| Chat \| Terminal switch and its confirm | T17.04 |
+| Project tab "Claude sessions" (Q-055 C) | T16.05 |
+| General conversations page and sidebar item (Q-056 A) | T16.12 |
+| General task drawer: one session row (C-SES-18) | T18.02 |
+| Home: Waiting rows with tags, owner lines, header and panel counts (Q-057 A, Q-065 A) | T16.14 |
+| Task card and drawer: Open conversation / Respond into the session; no desktop or terminal actions | T16.04, T18.03, T18.04 |
+| More options (Prompt, Permissions, Model, Opens in; Q-058 A) | T16.04 |
+| Settings → Machine: Claude Code version | T15.02 |
+| Settings → Machine: data folder copy line | T14.04 |
+| Settings → Machine: helper row, Copy path, Stop background helper and confirm | T20.02, T20.03 |
+| Settings: no Opening things, Notifications On/Off, C-SET-5; Context: "Start Claude in Auto mode" | T18.05 |
+| Update banner and Restart now confirm | T20.03 |
+| Reconnecting banner (C-HLP-15) | T20.02 |
+| Whole-window helper pages (C-HLP-12 to C-HLP-14) | T20.05 |
+| Sidebar helper line (Q-066 C), one-time notice (Q-062 B) | T20.07 |
+| Archive and delete dialogs' sessions line (Q-059 A) | T15.08 |
+
+### Flows (`product/v2/flows/`)
+| Flow | Tickets |
+| --- | --- |
+| start-in-claude.md (one click, More options, Don't open, Add task, command bar) | T16.04, T18.01 |
+| answer-claude.md (permission, question, plan; Respond; toasts and notifications) | T15.05, T15.06, T16.03, T16.14 |
+| project-and-general-sessions.md (project tab, general conversations, rename, delete) | T16.05, T16.12, T16.13, T18.02 |
+| switch-view.md | T17.04 |
+| background-helper.md (quit and reopen, Machine row, Stop, failures, updates, Quit and stop Claude) | T20.01 to T20.07 |
+| sessions.md rules 21 to 23 (archive, delete) | T15.08 |
+| sessions.md rule 2 (follow `/clear` in the terminal, Should) | T17.03 AC 8 |
+
+### Not built in v2 (with the decision)
+| Item | Decision |
+| --- | --- |
+| Session to task (R-CL-15 rest) | Won't for v2 (Q-060 A, assumed) |
+| Notifications while the app is closed | none (TQ-019, planned A) |
+| xterm screen-reader mode | off; the chat view is the accessible alternative (TQ-021, assumed A) |
+| Skeleton states drawn for lists and log | specified, not drawn (designer's open item 15); built from v1 Skeleton |
 
 ## Unchanged v1 areas
 Projects (R-PROJ-*, except R-PROJ-4's dialog), tasks and boards (R-TASK-*, drag is a hard requirement and every v2 ticket re-checks it), Weekly sync (R-NB-*), calendar (R-MEET-1), command bar (R-CMD-1), accessibility (R-Q-5) and verify (R-Q-6) carry over unchanged; their v1 tests run in every v2 ticket's `npm run verify`.

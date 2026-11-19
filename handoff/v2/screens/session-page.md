@@ -1,0 +1,60 @@
+# Session page (chat and terminal)
+
+- **Route:** `/sessions/:id` (assumed, DQ-006). The URL names the session; a link reopens it in its saved view.
+- **Artboards (canvas page Redesign):** "App · Session · Chat, Claude working"; "Chat, waiting for a permission" and its dark twin; "Chat, Claude has questions"; "Session · Terminal"; "Terminal pane states and colours"; "Session · Chat · 360px"; "Session · Terminal · 360px". Component states: page "UI parts", "Session components" (light and dark).
+- **Requirements:** `product/v2/screens/session-view.md` (AC 1 to 8), `flows/answer-claude.md`, `flows/switch-view.md`, `sessions.md`, TR-036 items 1 to 7; copy IDs C-CHAT, C-PERM, C-Q, C-PLAN, C-ASK, C-SW, C-TERM, C-SES.
+
+## Components in order (chat view)
+1. **AppShell** + Sidebar. The active item is the owner: the project (task and project sessions) or "General conversations".
+2. **SessionHeader**: crumbs (project with colour dot, then Claude sessions tab for a project session, or Task link for a task session, or General), title (h1 with pen), View (Chat | Terminal), menu, then state badge, activity, folder (mono, ellipsis).
+3. **SessionLog**, oldest first, kept to the most recent part with older turns loaded on scroll:
+   - `SessionNote divider` (C-CHAT-4) above history read from a transcript;
+   - `ChatMessage you` (right bubble, wraps, keeps line breaks);
+   - `ChatMessage claude variant="plain"` with `Prose` and `CodeBlock`; `streaming` while text arrives;
+   - `ActivityGroup` between messages (thinking is a collapsed row inside it);
+   - `SessionNote result` after each turn (C-CHAT-3, duration only);
+   - answered cards as one-line receipts;
+   - `SessionNote error` and `stopped` rows;
+   - last line: "Claude is working · ‹activity› ‹elapsed›" or "Waiting for you".
+4. **Dock** (`.cc-session__dock`): pending PermissionCard or QuestionCard, oldest first, one card per request. Absent when nothing waits.
+5. **Composer**: queued rows, optional reason, box, pills, Stop and Send.
+
+Terminal view replaces 3 to 5 with **TerminalPane** at full width (`.cc-session__term`).
+
+## Data each part needs
+| Part | Data |
+| --- | --- |
+| Header | title, owner (task, project, general) with names and links, state, activity line, folder path (full path in `title`), view, whether Claude works, project archived |
+| Log | transcript items normalised to you / claude / activity / result / error; live stream; elapsed since the turn started; status sentences |
+| Cards | request id, tool name, label, C-ASK line, command or path or diff (up to 220px), the rule Claude offers and where it is saved, the questions with options |
+| Composer | draft text (kept per session during the app run), mode, model list and current model, queued messages, disabled reason |
+| Terminal | WebSocket output and input, exit code, helper connection state |
+
+## States and triggers
+| State | Trigger | What shows |
+| --- | --- | --- |
+| Loading | opening an existing session | header at once; log shows skeleton lines until history arrives |
+| New, empty | New session, New conversation | empty log, composer focused, title "New session" (C-SES-7) |
+| Starting | process starting (under 10 s) | working line "Claude is working" |
+| Working | a turn runs | streaming text, working line, Stop beside Queue message |
+| Waiting | pending request | docked card(s); log line "Waiting for you"; composer hint; typed message queues |
+| Idle | turn ended | result line; composer ready |
+| Stopped | Stop, helper stop, archive | stopped row with its reason; composer ready |
+| Error | send or stream failure | error row; Try again only if Claude never got the message |
+| Reconnecting | helper unreachable | Banner C-HLP-15; Send and card buttons disabled with C-CHAT-15; history stays |
+| Read-only | archived project | history only; composer disabled with C-SES-11; no Stop, switch or card buttons |
+| Transcript gone | no transcript | C-CHAT-18 |
+| Switching | Chat to Terminal or back | composer disabled with C-CHAT-17; confirm first when a turn runs or a request waits |
+| Terminal: connecting, live, exited, reconnecting, failed | process and helper state | see TerminalPane |
+
+## Responsive
+- 1100 and up: sidebar plus page; the chat column (800px) is centred in the page.
+- 768 to 1099: same, no centring room needed.
+- Under 768: top bar replaces the sidebar; header title wraps (ellipsis is not used on the title); View fills the width under 640; composer buttons fill the row under 480; docked card keeps 60% max height and scrolls inside.
+- 360px: no page-level sideways scroll; code, diffs, tables and the terminal scroll inside their own boxes.
+
+## Keyboard path
+Skip link, sidebar, header links, title, pen, View, menu, log, docked card (heading, command or diff, Allow once, Always allow, Deny, note link), composer (box, mode pill, model pill, Stop, Send). Respond from Home lands on the oldest pending card's heading. In the terminal, Ctrl Shift M returns to View. Escape never leaves or stops anything.
+
+## Announcements
+One sentence per event into the log's status region: turn started ("Claude is working"), turn finished, a request ("Run npm test?" or "Claude has 2 questions for you"), stopped (the stopped row's text). Streaming text is not announced word by word; a finished Claude message is announced once.
