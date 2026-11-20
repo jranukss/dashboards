@@ -99,6 +99,26 @@ describe('follower: following a linked session', () => {
     expect(h.store.get().tasks.map((t) => `${t.id}:${t.status}`)).toEqual(['plain:pending', 'gen:progress'])
   })
 
+  it('T15.06 skips app sessions owned by the manager', async () => {
+    h = await createHarness()
+    h.linked('a', {}, { kind: 'app', appSessionId: 's-a' })
+    h.say('cli-a', 'user', T0)
+    h.say('cli-a', 'finish', T0 + 1000)
+    const managed = new Set(['s-a'])
+    const events: unknown[] = []
+    const live: unknown[] = []
+    const follower = createFollower({ store: h.store, home: h.home, desktopDir: () => undefined, publishLive: (m) => live.push(m), publishEvent: (e) => events.push(e), managed: (id) => managed.has(id), log: () => undefined })
+    await follower.nudge()
+    expect(h.task('a').status).toBe('progress')
+    expect([live, events]).toEqual([[], []])
+    // Once the manager lets go of the session, its transcript is followed like any other.
+    managed.clear()
+    await follower.nudge()
+    await follower.nudge()
+    expect(h.task('a').status).toBe('review')
+    await follower.stop()
+  })
+
   it('AC 3: a new follower on the same store follows at once and raises nothing again', async () => {
     h = await createHarness()
     h.linked('a')

@@ -6,9 +6,7 @@
  * the store; live details go to the LiveMap.
  */
 import type { LiveEntry, LiveMessage, LiveState, SessionEvent } from '../../shared/live.ts'
-import type { Status, Store as StoreData, Task, TaskSession } from '../../shared/model.ts'
-import { topOf } from '../../shared/order.ts'
-import { STATUS_LABEL } from '../../shared/status.ts'
+import type { Task, TaskSession } from '../../shared/model.ts'
 import { sameFolder } from '../host/folders.ts'
 import type { Store } from '../store/store.ts'
 import { listDesktopRecords, listDesktopTranscripts } from './desktop.ts'
@@ -20,6 +18,8 @@ import { createLiveMap } from './live.ts'
 import type { LiveMap } from './live.ts'
 import { deriveStatus } from './status.ts'
 import type { DerivedStatus } from './status.ts'
+import { isArchived, writeTransitions } from './taskWrite.ts'
+import type { Transition } from './taskWrite.ts'
 import { findTranscript, firstUserMessage, readTranscriptTail } from './transcript.ts'
 import type { TranscriptInfo } from './transcript.ts'
 
@@ -42,6 +42,8 @@ export interface FollowerOptions {
   publishEvent: (event: SessionEvent) => void
   /** What the hook endpoint heard (T12.04); without it the follower works from the files alone. */
   hooks?: HookFeed
+  /** Whether the chat session manager runs this app session now (T15.06): it writes that task's status itself, so the follower leaves it alone. */
+  managed?: (appSessionId: string) => boolean
   /** Waits between the record reads after a hook event; tests replace it. */
   wait?: (ms: number) => Promise<void>
   now?: () => number
@@ -68,24 +70,12 @@ export interface Follower {
 /** A task with a linked session that is not stopped. */
 type Followed = Task & { session: TaskSession & { cliSessionId: string } }
 
-/** A change the poll found for one task; it is written only if the task is still as the poll saw it. */
-interface Transition {
-  taskId: string
-  cliSessionId: string
-  from: Status
-  manualMoveAt?: number
-  derived: DerivedStatus
-  lastActivityAt: number
-}
-
 const LIVE_STATE: Record<DerivedStatus['status'], LiveState> = { progress: 'working', waiting: 'waiting', review: 'finished' }
 
 /** A stopped run's Waiting state belongs to Stop (R-CL-34) and a failed run's to its failure (T07.07), so neither is followed. */
 const isFollowed = (task: Task): task is Followed => !!task.session?.cliSessionId && !task.session.stopped && !task.session.failed
 
-const isArchived = (data: Readonly<StoreData>, task: Task) => task.projectId !== undefined && data.projects.find((p) => p.id === task.projectId)?.closedAt !== undefined
-
-export function createFollower({ store, home, desktopDir, publishLive, publishEvent, hooks, wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms)), now = Date.now, intervalMs = POLL_MS, log = console.warn }: FollowerOptions): Follower {
+export function createFollower({ store, home, desktopDir, publishLive, publishEvent, hooks, managed, wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms)), now = Date.now, intervalMs = POLL_MS, log = console.warn }: FollowerOptions): Follower {
   const live = createLiveMap(publishLive)
   /** A session's first message never changes, so it is read once. */
   const firstMessages = new Map<string, string>()
@@ -169,48 +159,7 @@ export function createFollower({ store, home, desktopDir, publishLive, publishEv
     if (session.repliedAt !== undefined && info.lastActivityAt <= session.repliedAt) return undefined
     // A move to clear (`manualMoveAt`) is a change too; so is a new question or a new final message in the same lane.
     const changes = derived.status !== task.status || session.manualMoveAt !== undefined || (derived.status === 'waiting' && derived.question !== session.question) || (derived.status === 'review' && derived.finalText !== session.finalText)
-    return changes ? { taskId: task.id, cliSessionId: session.cliSessionId, from: task.status, manualMoveAt: session.manualMoveAt, derived, lastActivityAt: info.lastActivityAt } : undefined
-  }
-
-  /** Writes the transitions that still apply in one change, and returns the events they raise. */
-  function write(transitions: Transition[], at: number): SessionEvent[] {
-    const events: SessionEvent[] = []
-    store.apply((draft) => {
-      for (const tr of transitions) {
-        const task = draft.tasks.find((t) => t.id === tr.taskId)
-        const session = task?.session
-        // Juan moved it, stopped it or deleted it since the poll read the file: the next poll decides again.
-        if (!task || !session || session.cliSessionId !== tr.cliSessionId || session.stopped || session.failed || task.status !== tr.from || session.manualMoveAt !== tr.manualMoveAt) continue
-        const { derived } = tr
-        const moved = derived.status !== task.status
-        const asked = derived.status === 'waiting' && (moved || derived.question !== session.question)
-        const finished = derived.status === 'review' && (moved || derived.finalText !== session.finalText)
-        if (moved) {
-          task.order = topOf(draft.tasks.filter((t) => t.projectId === task.projectId && t.status === derived.status && t !== task).map((t) => t.order))
-          task.status = derived.status
-          task.history.push({ at, status: derived.status, text: `Moved to ${STATUS_LABEL[derived.status]} by Claude` })
-          delete task.doneAt
-        }
-        task.updatedAt = at
-        delete session.manualMoveAt
-        delete session.repliedAt
-        session.lastActivityAt = tr.lastActivityAt
-        if (derived.status === 'waiting') {
-          session.question = derived.question
-          if (asked) session.askedAt = at
-        } else {
-          delete session.question
-          delete session.askedAt
-        }
-        if (derived.status === 'review') session.finalText = derived.finalText
-        else delete session.finalText
-        // Archived projects are followed quietly (Q-039).
-        if (isArchived(draft, task)) continue
-        if (asked) events.push({ kind: 'question', taskId: task.id, askedAt: at })
-        if (finished) events.push({ kind: 'finished', taskId: task.id, at })
-      }
-    })
-    return events
+    return changes ? { taskId: task.id, cliSessionId: session.cliSessionId, appSessionId: session.appSessionId, from: task.status, manualMoveAt: session.manualMoveAt, derived, lastActivityAt: info.lastActivityAt } : undefined
   }
 
   async function observe(task: Followed, at: number) {
@@ -249,14 +198,16 @@ export function createFollower({ store, home, desktopDir, publishLive, publishEv
     })
   }
 
+  const isManaged = (task: Task) => task.session?.kind === 'app' && task.session.appSessionId !== undefined && !!managed?.(task.session.appSessionId)
+
   async function pollOnce() {
     const at = now()
     try {
       await link(at)
-      const seen = (await Promise.all(store.get().tasks.filter(isFollowed).map((t) => observe(t, at)))).filter((s) => s !== undefined)
+      const seen = (await Promise.all(store.get().tasks.filter((t): t is Followed => isFollowed(t) && !isManaged(t)).map((t) => observe(t, at)))).filter((s) => s !== undefined)
       noteSilence(seen, at)
       const transitions = seen.flatMap(({ task, info, derived }) => transition(task, info, derived) ?? [])
-      const events = transitions.length ? write(transitions, at) : []
+      const events = transitions.length ? writeTransitions(store, transitions, at) : []
 
       const data = store.get()
       const tracked = new Set<string>()

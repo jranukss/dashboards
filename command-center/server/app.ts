@@ -57,6 +57,7 @@ import { createFollower } from './claude/follower.ts'
 import { hookRoute, hookToken } from './claude/hooks/endpoint.ts'
 import { createHookFeed } from './claude/hooks/events.ts'
 import { startHooks } from './claude/hooks/start.ts'
+import { wireSessions } from './claude/sdk/wire.ts'
 import { createRuns, projectHooks } from './claude/runs.ts'
 import type { Runs } from './claude/runs.ts'
 import { createStarter } from './claude/start.ts'
@@ -593,6 +594,9 @@ export function createApp(config: AppConfig): App {
   }
   const sse = () => (hub ??= opened.then((store) => createSse(store, { live: () => Object.assign({}, ...liveMaps.map((map) => map.all())), onConnections })))
   const publish = (name: 'live' | 'event' | 'replied') => (data: object) => void sse().then((events) => events.publish(name, data))
+  // The chat sessions the app runs write their own tasks' status (T15.06), so the follower below leaves those tasks alone.
+  const sessions = wireSessions({ store: opened, env: config.env, publishLive: publish('live'), publishEvent: publish('event'), log: (message) => void logServer(dataDir, 'sessions', message) })
+  liveMaps.push(sessions.live)
   // Follows every linked Claude session from startup on, with or without a tab open (R-CL-20, ADR-005).
   const hookFeed = createHookFeed()
   const following: Promise<Follower | undefined> = opened.then(
@@ -607,6 +611,7 @@ export function createApp(config: AppConfig): App {
         publishLive: publish('live'),
         publishEvent: publish('event'),
         hooks: hookFeed,
+        managed: sessions.manages,
       })
       liveMaps.push(follower.live)
       follower.start()
@@ -710,6 +715,8 @@ export function createApp(config: AppConfig): App {
     },
 
     { method: 'GET', path: '/api/events', handler: async ({ req, res }) => (await sse()).connect(req, res) },
+
+    ...sessions.routes,
 
     ...folderRoutes(ready, config.env),
 

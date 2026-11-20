@@ -54,7 +54,7 @@ export function deriveStatus({ transcript, background, hook }: StatusInput, now:
 }
 
 /** Background runs ask only with the marker on a line of its own; other sessions ask with a `?` near the end. */
-function asksSomething(text: string, background: boolean): boolean {
+export function asksSomething(text: string, background: boolean): boolean {
   if (background) return text.split('\n').some((line) => line.trim() === NEEDS_INPUT)
   // Code and links are not prose: `a ? b : c` or `?page=2` is not a question.
   const prose = withoutFences(text)

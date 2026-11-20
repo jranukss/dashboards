@@ -4,8 +4,10 @@ import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Options, Query, SDKUserMessage } from '@anthropic-ai/claude-agent-sdk'
 import type { ChatItem } from '../../../shared/chat.ts'
+import type { SessionEvent } from '../../../shared/live.ts'
 import type { ClaudeSession, Project, Task } from '../../../shared/model.ts'
 import { fakeQuery } from '../../../tests/fixtures/fake-sdk.ts'
+import { task as taskOf } from '../../../tests/store-builders.ts'
 import { hostEnv } from '../../host/paths.ts'
 import type { StoreBackend } from '../../store/backend.ts'
 import { emptyStore, openStore } from '../../store/store.ts'
@@ -15,6 +17,7 @@ import { createOwned } from '../owned.ts'
 import { createSessionLock } from '../sessions/lock.ts'
 import { createChatManager, IDLE_CLOSE_MS, READ_ONLY_TOOLS } from './manager.ts'
 import type { ManagerDeps } from './manager.ts'
+import type { PromptReply } from './prompts.ts'
 import type { QueryImpl } from './query.ts'
 import type { ClaudeSpawner } from './spawn.ts'
 
@@ -437,5 +440,248 @@ describe('chat session manager', () => {
     expect(kinds(h.manager.items('a'))).toEqual(['you', 'claude', 'result'])
     await h.manager.close('a')
     expect(h.manager.items('a')).toEqual([])
+  })
+})
+
+/** The fake SDK, with a way to kill its process and to count how often each query was closed. */
+function killable() {
+  const made: Array<{ kill: (reason: string) => void; close: ReturnType<typeof vi.fn> }> = []
+  /** The texts the SDK pulled from the inbox, in order. */
+  const delivered: string[] = []
+  const queryImpl = async (): Promise<QueryImpl> =>
+    ((params: { prompt: AsyncIterable<SDKUserMessage>; options?: Options }) => {
+      async function* tap() {
+        for await (const message of params.prompt) {
+          delivered.push(message.message.content as string)
+          yield message
+        }
+      }
+      const inner = fakeQuery({ prompt: tap(), options: params.options })
+      let kill!: (error: Error) => void
+      const dead = new Promise<never>((_, reject) => (kill = reject))
+      dead.catch(() => {})
+      const close = vi.fn(() => inner.close())
+      async function* messages() {
+        const it = inner[Symbol.asyncIterator]()
+        for (;;) {
+          const next = await Promise.race([it.next(), dead])
+          if (next.done) return
+          yield next.value
+        }
+      }
+      made.push({ kill: (reason) => kill(new Error(reason)), close })
+      return Object.assign(messages(), { interrupt: () => inner.interrupt(), setPermissionMode: (m: never) => inner.setPermissionMode(m), setModel: (m?: string) => inner.setModel(m), close }) as unknown as Query
+    }) as unknown as QueryImpl
+  return { made, delivered, queryImpl }
+}
+
+describe('session status drives the task (T15.06)', () => {
+  const taskSession = { kind: 'app', folder: '/work', prompt: 'Go', startedAt: 1, appSessionId: 'a' } as const
+
+  async function taskHarness(over: { archived?: boolean; owner?: ClaudeSession['owner'] } = {}, extra: Partial<ManagerDeps> = {}) {
+    const events: SessionEvent[] = []
+    const h = await harness([session({ owner: over.owner ?? { kind: 'task', taskId: 't1' } })], { publishEvent: (e) => events.push(e), ...extra })
+    h.store.apply((draft) => {
+      draft.tasks[0] = taskOf({ id: 't1', projectId: 'p1', title: 'Fix it', status: 'pending', session: { ...taskSession } })
+      if (over.archived) draft.projects[0]!.closedAt = 5
+    })
+    const t = () => h.store.get().tasks[0]!
+    const answerFirst = (reply: PromptReply) => h.manager.answer('a', h.manager.prompts('a')[0]!.promptId, reply)
+    return { ...h, events, t, answerFirst }
+  }
+
+  it('AC 1 to AC 3: a turn moves the task to In progress, a permission request to Waiting, the answer and the end to In review', async () => {
+    const h = await taskHarness()
+    await h.manager.send('a', 'go #scenario:permission')
+    await vi.waitFor(() => expect(h.t().status).toBe('waiting'))
+    expect(h.t().session).toMatchObject({ question: 'Run `npm test`?' })
+    expect(h.t().history.map((e) => e.text)).toEqual(['Moved to In progress by Claude', 'Moved to Waiting for you by Claude'])
+    expect(h.events).toEqual([{ kind: 'question', taskId: 't1', askedAt: expect.any(Number) }])
+    expect(h.live.get('t1')).toMatchObject({ state: 'waiting', activity: 'Waiting for your answer' })
+
+    expect(await h.answerFirst({ allow: 'once' })).toEqual({ ok: true })
+    await vi.waitFor(() => expect(h.t().status).toBe('review'))
+    expect(h.t().session?.finalText).toEqual(expect.any(String))
+    expect(h.t().session).not.toHaveProperty('question')
+    expect(h.t().history.map((e) => e.status)).toEqual(['progress', 'waiting', 'progress', 'review'])
+    expect(h.events.map((e) => e.kind)).toEqual(['question', 'finished'])
+    expect(h.events[1]).toMatchObject({ taskId: 't1' })
+  })
+
+  it('AC 1: a turn moves a Pending task to the top of In progress with the live activity', async () => {
+    const h = await taskHarness()
+    h.store.apply((d) => void d.tasks.push(taskOf({ id: 'other', projectId: 'p1', status: 'progress', order: 5 })))
+    await h.manager.send('a', 'go #scenario:slow')
+    await vi.waitFor(() => expect(h.live.get('t1')?.activity).toBe('Running sleep 600'))
+    expect(h.t()).toMatchObject({ status: 'progress' })
+    expect(h.t().order).toBeLessThan(5)
+    expect(h.t().history.at(-1)).toMatchObject({ text: 'Moved to In progress by Claude' })
+    expect(h.events).toEqual([])
+    await h.manager.close('a')
+  })
+
+  it('AC 4: a final message that asks something moves the task to Waiting for you with that text', async () => {
+    const h = await taskHarness()
+    await h.manager.send('a', 'go #scenario:ask-text')
+    await vi.waitFor(() => expect(h.t().status).toBe('waiting'))
+    expect(h.t().session?.question).toMatch(/\?$/)
+    expect(h.events).toEqual([{ kind: 'question', taskId: 't1', askedAt: expect.any(Number) }])
+  })
+
+  it('AC 5: an error result moves the task to Waiting for you with the reason (TQ-006 A)', async () => {
+    const h = await taskHarness()
+    await h.manager.send('a', 'go #scenario:error')
+    await vi.waitFor(() => expect(h.t().status).toBe('waiting'))
+    expect(h.t().session?.question).toBe("Claude stopped with an error: You've hit your usage limit. It resets at 5pm. Respond to continue.")
+  })
+
+  it('AC 6: a task Juan dragged to Pending during the turn stays there (Q-004)', async () => {
+    const h = await taskHarness()
+    await h.manager.send('a', 'go #scenario:slow')
+    await vi.waitFor(() => expect(h.shown().some((i) => i.kind === 'activity')).toBe(true))
+    expect(h.t().status).toBe('progress')
+    h.store.apply((d) => {
+      d.tasks[0]!.status = 'pending'
+      d.tasks[0]!.session!.manualMoveAt = Date.now()
+    })
+    await h.manager.interrupt('a')
+    await vi.waitFor(() => expect(ended(h.shown())).toBe(1))
+    expect(h.t().status).toBe('pending')
+    expect(h.events).toEqual([])
+  })
+
+  it("AC 7: an archived project's task still moves, and no event is raised (negative; Q-039)", async () => {
+    const h = await taskHarness({ archived: true })
+    await h.manager.send('a', 'go #scenario:permission')
+    await vi.waitFor(() => expect(h.t().status).toBe('waiting'))
+    await h.answerFirst({ allow: 'once' })
+    await vi.waitFor(() => expect(h.t().status).toBe('review'))
+    expect(h.events).toEqual([])
+  })
+
+  it('a queued message does not announce the turn it follows', async () => {
+    const h = await taskHarness()
+    await h.manager.send('a', 'first #scenario:slow')
+    await vi.waitFor(() => expect(h.t().status).toBe('progress'))
+    await h.manager.send('a', 'second #scenario:reply')
+    await h.manager.interrupt('a')
+    await vi.waitFor(() => expect(h.t().status).toBe('review'))
+    expect(h.events.map((e) => e.kind)).toEqual(['finished'])
+    expect(h.t().history.map((e) => e.status)).toEqual(['progress', 'review'])
+  })
+
+  it('AC 8: a project session changes no task and raises one question event with its sessionId, then a finished one', async () => {
+    const h = await taskHarness({ owner: { kind: 'project', projectId: 'p1' } })
+    await h.manager.send('a', 'go #scenario:permission')
+    await vi.waitFor(() => expect(h.manager.prompts('a')).toHaveLength(1))
+    expect(h.events).toEqual([{ kind: 'question', sessionId: 'a', owner: { kind: 'project', projectId: 'p1' }, askedAt: expect.any(Number) }])
+    await h.answerFirst({ allow: 'once' })
+    await vi.waitFor(() => expect(h.events).toHaveLength(2))
+    expect(h.events[1]).toEqual({ kind: 'finished', sessionId: 'a', owner: { kind: 'project', projectId: 'p1' }, at: expect.any(Number) })
+    expect(h.t()).toMatchObject({ status: 'pending', history: [] })
+  })
+
+  it('AC 8: a general session raises its events too, and a question in its final text counts as a question', async () => {
+    const h = await taskHarness({ owner: { kind: 'general' } })
+    await h.manager.send('a', 'go #scenario:ask-text')
+    await vi.waitFor(() => expect(h.events).toHaveLength(1))
+    expect(h.events[0]).toEqual({ kind: 'question', sessionId: 'a', owner: { kind: 'general' }, askedAt: expect.any(Number) })
+  })
+
+  it('AC 8: a session of an archived project raises no event (negative; Q-039)', async () => {
+    const h = await taskHarness({ owner: { kind: 'project', projectId: 'p1' }, archived: true })
+    await h.manager.send('a', 'go #scenario:permission')
+    await vi.waitFor(() => expect(h.manager.prompts('a')).toHaveLength(1))
+    await h.answerFirst({ allow: 'once' })
+    await vi.waitFor(() => expect(h.record().state).toBe('idle'))
+    expect(h.events).toEqual([])
+  })
+})
+
+describe('process death (CR15.04-01 to CR15.04-03, T15.06)', () => {
+  const withPid = () => ({ spawn: vi.fn(), stop: vi.fn(async () => true), pid: 4321 }) as unknown as ClaudeSpawner
+  const linkedTask = (status: 'pending' | 'review') => taskOf({ id: 't1', projectId: 'p1', status, session: { kind: 'app', folder: '/work', prompt: 'Go', startedAt: 1, appSessionId: 'a' } })
+
+  it('AC 9: register throwing stops the spawner, closes the query and frees the lock', async () => {
+    const fake = killable()
+    const spawners: ClaudeSpawner[] = []
+    const h = await harness([session()], {
+      queryImpl: fake.queryImpl,
+      createSpawner: () => {
+        const spawner = withPid()
+        spawners.push(spawner)
+        return spawner
+      },
+    })
+    vi.spyOn(h.owned, 'register').mockRejectedValueOnce(new Error('no start time'))
+    expect(await h.manager.open('a')).toMatchObject({ ok: false, reason: "Claude couldn't be started" })
+    expect(spawners[0]!.stop).toHaveBeenCalledTimes(1)
+    expect(fake.made[0]!.close).toHaveBeenCalledTimes(1)
+    expect(h.lock.holder('claude-a')).toBeUndefined()
+    expect(h.manager.isOpen('a')).toBe(false)
+
+    // A second start works, with exactly one live process: the first was closed, the second is not.
+    expect(await h.manager.send('a', 'again #scenario:reply')).toEqual({ ok: true })
+    await vi.waitFor(() => expect(ended(h.shown())).toBe(1))
+    expect(fake.made).toHaveLength(2)
+    expect(fake.made.map((m) => m.close.mock.calls.length)).toEqual([1, 0])
+    expect(spawners[1]!.stop).not.toHaveBeenCalled()
+    expect(h.record().pid).toBe(4321)
+  })
+
+  it('AC 10 (unsent marking superseded, Q-069 C): queued messages are never delivered when the process dies, and the task waits with the reason', async () => {
+    const fake = killable()
+    const events: SessionEvent[] = []
+    const h = await harness([session({ owner: { kind: 'task', taskId: 't1' } })], { queryImpl: fake.queryImpl, publishEvent: (e) => events.push(e) })
+    h.store.apply((d) => void (d.tasks[0] = linkedTask('pending')))
+    await h.manager.send('a', 'go #scenario:slow')
+    await vi.waitFor(() => expect(h.shown().some((i) => i.kind === 'activity')).toBe(true))
+    await h.manager.send('a', 'second')
+    await h.manager.send('a', 'third')
+    const queued = h.shown().filter((i) => i.kind === 'you' && i.queued)
+    expect(queued).toHaveLength(2)
+
+    fake.made[0]!.kill('claude exited with code 1')
+    await vi.waitFor(() => expect(h.manager.isOpen('a')).toBe(false))
+    expect(fake.delivered).toEqual(['go #scenario:slow'])
+    expect(h.store.get().tasks[0]).toMatchObject({ status: 'waiting', session: { question: 'Claude stopped with an error: claude exited with code 1. Respond to continue.' } })
+    expect(events.map((e) => e.kind)).toEqual(['question'])
+
+    // Nothing sent them again: a later send starts a new process and delivers only itself.
+    expect(await h.manager.send('a', 'later #scenario:reply')).toEqual({ ok: true })
+    await vi.waitFor(() => expect(h.record().state).toBe('idle'))
+    expect(fake.delivered).toEqual(['go #scenario:slow', 'later #scenario:reply'])
+    expect(h.createSpawner).toHaveBeenCalledTimes(2)
+  })
+
+  it('AC 11: died closes the query', async () => {
+    const fake = killable()
+    const h = await harness([session()], { queryImpl: fake.queryImpl })
+    await h.manager.send('a', 'go #scenario:slow')
+    await vi.waitFor(() => expect(h.shown().some((i) => i.kind === 'activity')).toBe(true))
+    fake.made[0]!.kill('gone')
+    await vi.waitFor(() => expect(h.manager.isOpen('a')).toBe(false))
+    expect(fake.made[0]!.close).toHaveBeenCalledTimes(1)
+  })
+
+  it('a process that dies while a request waits moves the task to Waiting with the reason', async () => {
+    const fake = killable()
+    const h = await harness([session({ owner: { kind: 'task', taskId: 't1' } })], { queryImpl: fake.queryImpl })
+    h.store.apply((d) => void (d.tasks[0] = linkedTask('pending')))
+    await h.manager.send('a', 'go #scenario:permission')
+    await vi.waitFor(() => expect(h.manager.prompts('a')).toHaveLength(1))
+    fake.made[0]!.kill('gone')
+    await vi.waitFor(() => expect(h.manager.isOpen('a')).toBe(false))
+    expect(h.store.get().tasks[0]).toMatchObject({ status: 'waiting', session: { question: 'Claude stopped with an error: gone. Respond to continue.' } })
+  })
+
+  it('a process that dies while idle leaves the task alone (negative)', async () => {
+    const fake = killable()
+    const h = await harness([session({ owner: { kind: 'task', taskId: 't1' } })], { queryImpl: fake.queryImpl })
+    h.store.apply((d) => void (d.tasks[0] = linkedTask('review')))
+    await h.manager.open('a')
+    fake.made[0]!.kill('gone')
+    await vi.waitFor(() => expect(h.manager.isOpen('a')).toBe(false))
+    expect(h.store.get().tasks[0]).toMatchObject({ status: 'review' })
   })
 })
