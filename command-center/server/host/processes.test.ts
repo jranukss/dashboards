@@ -2,8 +2,9 @@ import { spawn } from 'node:child_process'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { afterAll, describe, expect, it } from 'vitest'
+import { afterAll, describe, expect, it, vi } from 'vitest'
 import { childEnv, isAlive, killTree, processStartTime, spawnChild } from './processes.ts'
+import { hostEnv } from './paths.ts'
 
 const root = mkdtempSync(path.join(os.tmpdir(), 'cc-processes-'))
 afterAll(() => rmSync(root, { recursive: true, force: true }))
@@ -78,6 +79,78 @@ setInterval(() => {}, 1000)`,
   })
 })
 
+describe('killTree on POSIX with a fake process.kill', () => {
+  const linux = hostEnv({}, 'linux')
+  const gone = () => Object.assign(new Error('kill ESRCH'), { code: 'ESRCH' })
+  const sleep = () => Promise.resolve()
+
+  it('T14.08 POSIX killTree signals the group, escalates to SIGKILL', async () => {
+    const kill = vi.fn()
+    expect(await killTree(4242, linux, { kill, sleep })).toBe(true)
+    const signals = kill.mock.calls.map(([target, signal]) => `${target}:${signal}`)
+    expect(signals[0]).toBe('-4242:SIGTERM')
+    expect(signals.at(-1)).toBe('-4242:SIGKILL')
+    // 20 polls of 100 ms = the 2 s the group gets before SIGKILL.
+    expect(signals.filter((s) => s === '-4242:0')).toHaveLength(20)
+  })
+
+  it('stops at SIGTERM when the group ends within the two seconds (negative: no SIGKILL)', async () => {
+    let polls = 0
+    const kill = vi.fn((_target: number, signal: NodeJS.Signals | 0) => {
+      if (signal === 0 && ++polls > 4) throw gone()
+    })
+    expect(await killTree(4242, linux, { kill, sleep })).toBe(true)
+    expect(kill.mock.calls.some(([, signal]) => signal === 'SIGKILL')).toBe(false)
+  })
+
+  it('does not wait the two seconds in real time when the group is already gone', async () => {
+    const started = Date.now()
+    const kill = vi.fn((_target: number, signal: NodeJS.Signals | 0) => {
+      if (signal === 0) throw gone()
+    })
+    expect(await killTree(4242, hostEnv({}, 'darwin'), { kill })).toBe(true)
+    expect(Date.now() - started).toBeLessThan(1_000)
+  })
+
+  it('signals the process alone when it leads no group, and is false when it is gone', async () => {
+    const alone = vi.fn((target: number) => {
+      if (target < 0) throw gone()
+    })
+    expect(await killTree(4242, linux, { kill: alone, sleep })).toBe(true)
+    expect(alone.mock.calls[0]).toEqual([-4242, 'SIGTERM'])
+    expect(alone.mock.calls[1]).toEqual([4242, 'SIGTERM'])
+
+    const none = vi.fn(() => {
+      throw gone()
+    })
+    expect(await killTree(4242, linux, { kill: none, sleep })).toBe(false)
+    expect(none).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe.runIf(process.platform !== 'win32')('killTree on a real POSIX process group', () => {
+  it('T14.08 stops a child, its grandchild and a SIGTERM-proof grandchild', async () => {
+    const stubborn = path.join(root, 'stubborn.mjs')
+    writeFileSync(stubborn, "process.on('SIGTERM', () => {}); setInterval(() => {}, 1000)")
+    const plain = path.join(root, 'plain.mjs')
+    writeFileSync(plain, 'setInterval(() => {}, 1000)')
+    const parent = path.join(root, 'posix-parent.mjs')
+    writeFileSync(
+      parent,
+      `import { spawn } from 'node:child_process'
+const a = spawn(process.execPath, [${JSON.stringify(plain)}], { stdio: 'ignore' })
+const b = spawn(process.execPath, [${JSON.stringify(stubborn)}], { stdio: 'ignore' })
+console.log(a.pid + ' ' + b.pid)
+setInterval(() => {}, 1000)`,
+    )
+    const child = spawnChild(parent, [])
+    const [a, b] = (await new Promise<string>((resolve) => child.stdout?.once('data', (d) => resolve(String(d).trim())))).split(' ').map(Number)
+    expect(await killTree(child.pid!)).toBe(true)
+    await new Promise((r) => setTimeout(r, 300))
+    expect([child.pid!, a!, b!].map(isAlive)).toEqual([false, false, false])
+  }, 10_000)
+})
+
 // PowerShell start-up is slow under load, so these two get more than the default 5 s.
 const SLOW_LOOKUP_MS = 20_000
 
@@ -100,4 +173,23 @@ describe('processStartTime', () => {
     expect(await processStartTime(0)).toBeUndefined()
     expect(await processStartTime(-5)).toBeUndefined()
   }, SLOW_LOOKUP_MS)
+})
+
+describe('processStartTime on macOS', () => {
+  const mac = hostEnv({ PATH: '/usr/bin' }, 'darwin')
+
+  it('T14.08 reads ps -o lstart= and parses its local date', async () => {
+    const run = vi.fn((_exe: string, _args: readonly string[], _options: object, done: (error: Error | null, stdout: string) => void) => done(null, 'Thu Nov 19 10:30:15 2026 ')) as never
+    expect(await processStartTime(321, mac, run)).toBe(new Date(2026, 10, 19, 10, 30, 15).getTime())
+    const [exe, args, options] = (run as unknown as ReturnType<typeof vi.fn>).mock.calls[0]!
+    expect([exe, args]).toEqual(['ps', ['-o', 'lstart=', '-p', '321']])
+    expect(options.env.LC_ALL).toBe('C')
+  })
+
+  it('is undefined when ps fails or prints nothing readable (negative)', async () => {
+    const failing = ((_e: string, _a: string[], _o: object, done: (error: Error | null, stdout: string) => void) => done(new Error('gone'), '')) as never
+    const garbled = ((_e: string, _a: string[], _o: object, done: (error: Error | null, stdout: string) => void) => done(null, 'not a date')) as never
+    expect(await processStartTime(321, mac, failing)).toBeUndefined()
+    expect(await processStartTime(321, mac, garbled)).toBeUndefined()
+  })
 })

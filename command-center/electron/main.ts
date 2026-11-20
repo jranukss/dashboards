@@ -5,14 +5,16 @@
  *
  * T14.02: the helper is a plain child that stops when the app quits. T20.01 makes it outlive the app.
  */
-import { app, BrowserWindow, shell } from 'electron'
+import { app, BrowserWindow, Menu, shell } from 'electron'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { APP_VERSION } from '../host/version.ts'
 import { loadConfig } from '../server/config.ts'
 import { controlPath } from '../server/host/control.ts'
+import { helperEnv } from '../server/host/shellEnv.ts'
 import { startHelper } from './helper.ts'
 import type { Helper } from './helper.ts'
+import { menuTemplate } from './menu.ts'
 import { allowOnlyNotifications, errorPage, focusWindow, keepOnOrigin, windowOptions } from './window.ts'
 
 // Built to out/main/index.js, next to host.js and out/preload/.
@@ -22,11 +24,12 @@ let win: BrowserWindow | undefined
 let helper: Helper | undefined
 
 async function open() {
+  Menu.setApplicationMenu(Menu.buildFromTemplate(menuTemplate({ platform: process.platform, dev: !app.isPackaged })))
   win = new BrowserWindow(windowOptions(path.join(here, '..', 'preload', 'preload.cjs'), APP_VERSION))
   allowOnlyNotifications(win.webContents.session)
   try {
     const { dataDir } = loadConfig(path.resolve(here, '..', '..'))
-    helper = await startHelper({ execPath: process.execPath, hostEntry: path.join(here, 'host.js'), pipe: controlPath(dataDir), env: process.env })
+    helper = await startHelper({ execPath: process.execPath, hostEntry: path.join(here, 'host.js'), pipe: controlPath(dataDir), env: await helperEnv(process.env, { packaged: app.isPackaged }) })
   } catch (e) {
     await win.loadURL(errorPage((e as Error).message))
     return

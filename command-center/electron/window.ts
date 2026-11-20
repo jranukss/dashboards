@@ -7,12 +7,14 @@ import type { BrowserWindow, BrowserWindowConstructorOptions, Event, Session, We
 
 export const WINDOW_TITLE = 'Command Center'
 
-export function windowOptions(preload: string, version: string): BrowserWindowConstructorOptions {
+export function windowOptions(preload: string, version: string, platform: NodeJS.Platform = process.platform): BrowserWindowConstructorOptions {
   return {
     width: 1440,
     height: 900,
     minWidth: 360,
     title: WINDOW_TITLE,
+    // Windows shows no menu bar (the Edit menu stays installed for its shortcuts); macOS has its own.
+    autoHideMenuBar: platform !== 'darwin',
     webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, preload, additionalArguments: [`--cc-version=${version}`] },
   }
 }
