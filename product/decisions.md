@@ -229,10 +229,22 @@ Relayed by the main thread (`design/review/po-requests.md`). Not Juan's decision
 | CR-V2-08 from ux-designer, accepted with changes | C-TERM-1 as proposed, with the macOS form spelled out. The long accessible name is split: name C-TERM-4 "Terminal input and output", instructions as the accessible description C-TERM-5 (macOS says "Command"), so the name stays short. Areas as proposed (DQ-016 A, assumed), plus: an area with nothing focusable is skipped (archived sessions), the keys do nothing under a dialog, Requests lands on the oldest card's heading as Respond does. | v2/copy.md, v2/screens/session-view.md |
 
 ## 2026-11-20 · TR-039 answered by the product owner (assumed, pending Juan)
-**Not Juan's decisions.** The tech lead asked how the chat page shows queued messages a dead process never took (`plan/v2/requests.md` TR-039; T15.06 AC 10, T16.02 AC 6b). Each line below follows the product owner's recommendation and stays assumed until Juan answers.
+**Superseded the same day by Juan's answers below (Q-067 D, Q-068 A, Q-069 C).** Kept for the record. **Not Juan's decisions.** The tech lead asked how the chat page shows queued messages a dead process never took (`plan/v2/requests.md` TR-039; T15.06 AC 10, T16.02 AC 6b). Each line below follows the product owner's recommendation and stays assumed until Juan answers.
 
 | Question | Assumed | What it settles for now | Changed |
 | --- | --- | --- | --- |
 | Q-067 | A: Not sent messages stay above the message box, tag "Not sent", Send and Remove, a line C-CHAT-26 above them; never re-sent on their own | Replaces the tech lead's plan in T16.02 AC 6b (log item, no Remove, no action) | v2/screens/session-view.md, v2/copy.md, v2/README.md |
 | Q-068 | A: kept until sent, removed or the app quits | No saving to disk | v2/screens/session-view.md |
 | Q-069 | B: after Stop, an error or a usage limit, queued messages turn Not sent instead of going to Claude | Changes built T15.04 behaviour (`onTurnEnded` delivers the next queued message after any turn) | v2/screens/session-view.md, v2/sessions.md rule 13 |
+
+## 2026-11-20 · Juan's answers on paused messages (TR-039, passed on by the main thread)
+
+Confirmed by Juan; they replace the assumed rows above. Orca's queue (local copy `research/orca`) was read for the model; our copy style kept.
+
+| Question | Answer | What it changed | Files |
+| --- | --- | --- | --- |
+| Q-067 | D (Orca's way): messages Claude never took stay queued, marked "Paused", each with Send, Edit and Remove, plus Resume to send them all in order | "Messages Claude never took" rewritten as "Paused messages": Paused tag, line with Resume, inline Edit (Enter saves, Escape cancels, one row at a time), failed-send caption, disabled reasons; ACs 17 to 33 rewritten. The button is named Remove, as on queued rows (C-CHAT-2), not Orca's "Delete" | v2/screens/session-view.md, v2/copy.md C-CHAT-24 to C-CHAT-30, v2/README.md |
+| Q-068 | A: a paused message stays until Juan sends or removes it, or Command Center quits; same rule as the typed draft; nothing on disk | "How long they stay"; what "quits" means with the helper still running is opened as Q-072 | v2/screens/session-view.md, v2/sessions.md rule 16 |
+| Q-069 | C (Orca's way): Stop or a failed send pauses the queue; the messages show "Paused" with Send on each and Resume sends them all in order; after Stop, an error or a usage limit Claude does not start on the next queued message by itself | Pause causes listed (Stop, error, usage limit, failed send, crash, archive); Resume order and re-pause; usage limit sends nothing at reset (C-CHAT-7 unchanged). Changes built T15.04 behaviour (`onTurnEnded`) and the tech lead's "Not sent" state (T15.06, T16.02 AC 6b) | v2/sessions.md rule 13, v2/screens/session-view.md, v2/copy.md C-CHAT-7 |
+
+New questions from these answers, written with the recommendation (assumed, pending Juan): Q-070 B (a turn Juan starts does not lift the pause), Q-071 A (queued rows keep Remove only), Q-072 A (paused messages live as long as the background helper), Q-073 A (no Remove all).

@@ -4,7 +4,7 @@ Every gray area found while writing the requirements. One decision per question.
 
 Answered questions stay here with their answer; the decision is also recorded in `decisions.md`.
 
-Q-001 to Q-053 are answered. Open: Q-054 (2026-11-08), Q-055 to Q-066 (v2, raised from TR-035 to TR-037, 2026-11-18 and 2026-11-19) and Q-067 to Q-069 (v2, TR-039, 2026-11-20). Q-062 and Q-063 are answered.
+Q-001 to Q-053 are answered. Open: Q-054 (2026-11-08), Q-055 to Q-066 (v2, raised from TR-035 to TR-037, 2026-11-18 and 2026-11-19) and Q-070 to Q-073 (v2, paused messages, 2026-11-20). Q-062, Q-063 and Q-067 to Q-069 are answered.
 
 ---
 
@@ -689,7 +689,7 @@ The product answer to TR-039 is in `v2/screens/session-view.md`, section "Messag
   C. Like B, plus one button that puts the text back in the message box to edit and send. Juan reviews before sending; two steps.
   D. Orca's way: Orca keeps such messages in its queue marked "Paused", each with Send, Edit and Delete, plus Resume to send them all in order. Most control; Edit and Resume are more to build.
 - Recommendation: A, because it is one press to recover, Claude never acts without Juan, it keeps unread messages out of the conversation, and it is Orca's way without Edit and Resume.
-- Status: open (requirements written with A, assumed, pending Q-067)
+- Status: **answered D** (Juan, 2026-11-20, Orca's way): messages Claude never took stay in the queue marked "Paused", each with Send, Edit and Remove, plus Resume to send them all in order. See v2/screens/session-view.md "Paused messages", copy C-CHAT-24 to C-CHAT-30. The button keeps the name Remove used on queued rows (C-CHAT-2), not Orca's "Delete", so the same action has one name.
 
 ### Q-068 · How long does a Not sent message stay? [non-blocking]
 - Affects: v2/screens/session-view.md ("How long they stay")
@@ -698,7 +698,7 @@ The product answer to TR-039 is in `v2/screens/session-view.md`, section "Messag
   A. Until Juan sends or removes it, or Command Center quits. Same rule as the text typed in the message box; nothing new to save.
   B. Saved with the session until Juan sends or removes it, even after the app quits or the computer restarts. Nothing is ever lost; more to build. This is Orca's way (it keeps its queue on disk).
 - Recommendation: A, because it matches how the typed draft already behaves and the case is rare (a crash with messages queued); choose B if losing that text once would bother you.
-- Status: open (requirements written with A, assumed, pending Q-068)
+- Status: **answered A** (Juan, 2026-11-20): a paused message stays until Juan sends or removes it, or Command Center quits; same rule as the typed draft. What "quits" means while the background helper keeps running is Q-072.
 
 ### Q-069 · After Stop, an error or a usage limit, does Claude start on the next queued message by itself? [non-blocking]
 - Affects: v2/screens/session-view.md (AC 25, AC 26), v2/sessions.md rule 13; built behaviour in T15.04 (`server/claude/sdk/manager.ts`, `onTurnEnded`)
@@ -708,4 +708,45 @@ The product answer to TR-039 is in `v2/screens/session-view.md`, section "Messag
   B. The queue moves on only after a turn that finished normally or a request Juan answered. After Stop, an error or a usage limit, queued messages turn "Not sent" and wait for Juan, the same as after a crash.
   C. Orca's way: Stop or a failed send pauses the queue; the messages show "Paused" with Send each, and a Resume button sends them all in order.
 - Recommendation: B, because Stop then means stop, a limit is not hit twice, and there is one rule and one look for every message Claude did not take.
-- Status: open (requirements written with B, assumed, pending Q-069)
+- Status: **answered C** (Juan, 2026-11-20, Orca's way): Stop or a failed send pauses the queue; the messages show "Paused" with Send on each and a Resume button that sends them all in order. After Stop, an error or a usage limit Claude does not start on the next queued message by itself. See v2/sessions.md rule 13 and v2/screens/session-view.md "Paused messages". Whether a turn Juan starts himself lifts the pause is Q-070.
+
+## Raised from Juan's answers on paused messages (v2, 2026-11-20)
+
+Q-067 D, Q-068 A and Q-069 C settle the Paused model (Orca's way). These four are what the answers leave open. Orca's behaviour was read from its local copy (`research/orca`, queue cards, queue header and the host's queue-pause rules).
+
+### Q-070 · When Juan starts a turn himself, do the paused messages follow it? [non-blocking]
+- Affects: v2/screens/session-view.md ("Paused messages", Send; AC 21), v2/sessions.md rule 13
+- Why it matters: after a Stop, Juan often types a correction or presses Send on one paused message. Whether the other paused messages then go after that turn decides if "Paused" means "until I press Resume" or "until I talk to Claude again".
+- Options:
+  A. Orca's way: any turn Juan starts (a message from the message box, or Send on one paused message) lifts the pause; when that turn ends normally, the rest go to Claude in order, one per turn. Fewer presses; messages written before a Stop can go out after a correction that replaced them.
+  B. They stay Paused until Juan presses Resume or Send on each, however many turns run in between. Nothing written before the stop goes without a press on it; one extra press when Juan does want them.
+- Recommendation: B, because it keeps "Claude does not start on a queued message by itself" true in every case, and Juan usually stops Claude because the plan changed.
+- Status: open (requirements written with B, assumed, pending Q-070)
+
+### Q-071 · Can ordinary queued messages be edited too? [non-blocking]
+- Affects: v2/screens/session-view.md (composer, queued rows), v2/copy.md C-CHAT-2
+- Why it matters: Q-067 gives paused messages Edit. Queued messages (Claude still working) have only Remove; Orca lets Juan edit those too, holding the message back while the edit is open.
+- Options:
+  A. No: queued rows keep Remove only (current rule; Edit stays a Could). To change one, Juan removes it and types it again.
+  B. Orca's way: queued rows get Edit as well; the message is held while the edit box is open, and Save puts it back in its place in the queue. Same Edit everywhere; the hold while a turn ends is more to build and test.
+- Recommendation: A for v1, because a queued message leaves on its own within minutes and Remove plus retyping covers the rare fix; B can follow without changing anything else.
+- Status: open (requirements written with A, assumed, pending Q-071)
+
+### Q-072 · Do paused messages survive closing the window while Claude keeps running? [non-blocking]
+- Affects: v2/screens/session-view.md ("How long they stay", AC 33), v2/sessions.md rule 16
+- Why it matters: Q-068 says a paused message stays "until Command Center quits". But closing the window and Quit leave Claude and the background helper running (rule 14, TQ-012 B), and the queue lives in the helper. On Windows closing the window is Quit, so the reading changes how often Juan loses them.
+- Options:
+  A. They live as long as the background helper: closing the window and Quit keep them; Quit and stop Claude, Stop background helper, a helper restart and a computer restart lose them, without a word (Q-068). The helper's idle exit waits while a paused message exists. Nothing new to save; the helper may stay up longer.
+  B. They live as long as the window: closing the window or Quit drops them, though Claude keeps running. Matches the typed draft exactly; closing the window on Windows loses them.
+- Recommendation: A, because the messages are already in the helper and a window close should not lose what Claude is still waiting on.
+- Status: open (requirements written with A, assumed, pending Q-072)
+
+### Q-073 · Is there a "Remove all" for paused messages? [non-blocking]
+- Affects: v2/screens/session-view.md ("Paused messages", Remove), v2/copy.md
+- Why it matters: Orca puts "Clear all" beside Resume. Juan's answer names Send, Edit, Remove and Resume, not a clear-all.
+- Options:
+  A. No: Remove on each row. Nothing is lost by one stray press; more presses after a long queue.
+  B. Orca's way: "Remove all" beside Resume, no confirm, no undo. One press; one slip loses every paused message.
+  C. "Remove all" with a confirm ("Remove ‹n› paused messages?"). Safe and quick; one more dialog to build.
+- Recommendation: A, because a paused queue rarely holds more than two or three messages and Juan's answer did not ask for it.
+- Status: open (requirements written with A, assumed, pending Q-073)

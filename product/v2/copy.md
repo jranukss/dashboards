@@ -2,7 +2,7 @@
 
 Every Juan-facing string that TR-035 asked for, plus the ones the rules in this folder need. One string, one ID, so engineers, the designer and testers quote the same text. `‹…›` is a value; *(n=1)* gives the singular. Times are 24-hour ("09:14"); a date is added when it is not today ("Nov 17 · 21:40"), as in v1. Voice: plain sentences, sentence case, buttons say what happens (design system README, CR-016).
 
-Status: written 2026-11-18 for TR-035; strings added 2026-11-19 for the ux-designer's CR-V2-01 to CR-V2-05 (marked "CR-V2-nn"); tray, quit and terminal-key strings added 2026-11-19 for CR-V2-06 to CR-V2-08 (TR-037; Juan's TQ-019 = C, TQ-022 = B, Q-062 = A, Q-063 = B, DQ-012). An ID is never reused: a removed string keeps its row marked "Removed". Strings marked *assumed, pending Q-###* or *DQ-###* change if Juan answers otherwise.
+Status: written 2026-11-18 for TR-035; strings added 2026-11-19 for the ux-designer's CR-V2-01 to CR-V2-05 (marked "CR-V2-nn"); tray, quit and terminal-key strings added 2026-11-19 for CR-V2-06 to CR-V2-08 (TR-037; Juan's TQ-019 = C, TQ-022 = B, Q-062 = A, Q-063 = B, DQ-012); paused-message strings C-CHAT-24 to C-CHAT-30 written 2026-11-20 for TR-039 (Juan's Q-067 D, Q-069 C). An ID is never reused: a removed string keeps its row marked "Removed". Strings marked *assumed, pending Q-###* or *DQ-###* change if Juan answers otherwise.
 
 ## Start in Claude and More options (TR-035 item 1)
 | ID | Where | Text |
@@ -64,7 +64,7 @@ Status: written 2026-11-18 for TR-035; strings added 2026-11-19 for the ux-desig
 | C-CHAT-4 | Divider before earlier history | Earlier in this conversation |
 | C-CHAT-5 | Error row, start or connection failure | Couldn't send: ‹reason›. [Try again] |
 | C-CHAT-6 | Error row, Claude stopped mid-turn | Claude stopped with an error: ‹reason›. Send a message to continue. |
-| C-CHAT-7 | Error row, usage limit | Claude stopped: ‹limit text from Claude›. It doesn't retry on its own. |
+| C-CHAT-7 | Error row, usage limit (unchanged by Q-069 C: messages still queued turn Paused under C-CHAT-26, and nothing is sent when the limit resets) | Claude stopped: ‹limit text from Claude›. It doesn't retry on its own. |
 | C-CHAT-8 | Stopped by Stop | Stopped by you. Send a message to continue. |
 | C-CHAT-9 | Stopped, helper stopped | Stopped when the background helper was stopped. Send a message to continue. |
 | C-CHAT-10 | Stopped, helper restarted | Stopped because the background helper restarted. Send a message to continue. |
@@ -77,9 +77,13 @@ Status: written 2026-11-18 for TR-035; strings added 2026-11-19 for the ux-desig
 | C-CHAT-21 | Last log line while a request waits (CR-V2-01) | Waiting for you |
 | C-CHAT-22 | Last log line while Claude works (CR-V2-01) | Claude is working · ‹activity› ‹elapsed› |
 | C-CHAT-23 | Log control when Juan has scrolled up and new text arrives | New messages |
-| C-CHAT-24 | Tag on a queued message Claude never took (TR-039; replaces "Queued" on that row) | Not sent |
-| C-CHAT-25 | Buttons on a Not sent row (TR-039; Q-067 A, assumed) · accessible name of the row's group | Send · Remove · Not sent: ‹first 60 characters of the message›… |
-| C-CHAT-26 | Line above the Not sent rows, also announced once (TR-039) | Claude stopped before reading this message. Send it again or remove it. *(n>1: "Claude stopped before reading these ‹n› messages. Send them again or remove them.")* |
+| C-CHAT-24 | Tag on a paused message, one Claude never took (TR-039; Q-067 D, Juan; replaces "Queued" on that row; was "Not sent" in the first draft) | Paused |
+| C-CHAT-25 | Buttons on a paused row (Q-067 D, Juan) · accessible name of the row's group | Send · Edit · Remove · Paused: ‹first 60 characters of the message›… |
+| C-CHAT-26 | Line above the paused rows, Resume at its end; announced once when the queue pauses (Q-069 C, Juan) | Claude hasn't read this message yet. Send, edit or remove it, or press Resume. *(n>1: "Claude hasn't read these ‹n› messages yet. Resume sends them in order, or send, edit or remove each one.")* |
+| C-CHAT-27 | Resume button · its accessible name (Q-069 C, Juan) | Resume · Resume: send the paused message *(n>1: "Resume: send ‹n› paused messages in order")* |
+| C-CHAT-28 | Paused row while being edited: label · edit box accessible name · buttons · key hint (the box's accessible description) | Editing message · Edit paused message · Save · Cancel · Enter saves · Shift+Enter for a new line · Esc cancels |
+| C-CHAT-29 | Under a paused message whose own send failed; announced once | Couldn't send: ‹reason›. Press Send to try again. |
+| C-CHAT-30 | Reason on Resume and on other rows' Edit while a row is being edited | Save or cancel your edit first. |
 | C-CHAT-15 | Composer disabled, helper unreachable | Can't send right now: Command Center is reconnecting to its background helper. |
 | C-CHAT-16 | Composer disabled, folder missing | Can't send: ‹project›'s folder isn't on this machine any more. |
 | C-CHAT-17 | Composer disabled, switching | Switching to the ‹terminal / chat›… |

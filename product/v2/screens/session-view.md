@@ -1,6 +1,6 @@
 # Session view: chat and terminal (v2)
 
-Status: written 2026-11-18; updated 2026-11-19 for CR-V2-01 and CR-V2-02 and the designer's TR-036 answer (`handoff/v2/screens/session-page.md`); keys updated for TR-037 and CR-V2-08 (DQ-012, Juan: Ctrl+] / Ctrl+[); messages Claude never took added 2026-11-20 for TR-039 (Q-067 to Q-069 assumed). Product rules only; layout and components come from the designer. The session is a full page at `/sessions/:id` *(DQ-010 A, assumed)*. Requirements: R-CL-50 to R-CL-57; tickets T16.01 to T16.06, T17.02. Copy: `../copy.md`.
+Status: written 2026-11-18; updated 2026-11-19 for CR-V2-01 and CR-V2-02 and the designer's TR-036 answer (`handoff/v2/screens/session-page.md`); keys updated for TR-037 and CR-V2-08 (DQ-012, Juan: Ctrl+] / Ctrl+[); messages Claude never took added 2026-11-20 for TR-039 and rewritten the same day as Paused messages after Juan's answers (Q-067 D, Q-068 A, Q-069 C). Product rules only; layout and components come from the designer. The session is a full page at `/sessions/:id` *(DQ-010 A, assumed)*. Requirements: R-CL-50 to R-CL-57; tickets T16.01 to T16.06, T17.02. Copy: `../copy.md`.
 
 ## Job
 Talk to one Claude session, see what it is doing, answer what it asks, and stop it, in Command Center.
@@ -24,50 +24,62 @@ Whether Claude needs him (a pending card), then whether it is working, then the 
    - Updates live; it does not jump while Juan is scrolled up reading, and a C-CHAT-23 "New messages" control takes him to the end.
    - While Claude works, the last line reads C-CHAT-22.
 4. **Composer**: multi-line input (C-CHAT-12; hint C-CHAT-13 when idle, C-CHAT-19 while Claude works, C-CHAT-20 while a request waits); Send when idle, **Stop** and **Queue message** while Claude works (C-CHAT-14, CR-V2-01); the permission-mode pill (Ask, Accept edits, Auto, Plan; C-SES-10 for read-only); the model pill.
-   - A message sent while Claude works or while a request waits is **queued**: it shows directly above the input box, tagged C-CHAT-2, oldest first, and goes to Claude when the turn ends (or the request is answered), in order (R-CL-57). Juan can Remove a queued message until Claude takes it; it cannot be edited (Could). Once Claude takes it, it moves into the conversation as Juan's message *(CR-V2-02)*. A queued message Claude never takes becomes **Not sent** (section "Messages Claude never took").
+   - A message sent while Claude works or while a request waits is **queued**: it shows directly above the input box, tagged C-CHAT-2, oldest first, and goes to Claude when the turn ends (or the request is answered), in order (R-CL-57). Juan can Remove a queued message until Claude takes it; it cannot be edited (Could; *assumed, pending Q-071*). Once Claude takes it, it moves into the conversation as Juan's message *(CR-V2-02)*. When Stop, an error, a usage limit, a failed send, a crash or an archive stops the queue, the messages still waiting turn **Paused** (section "Paused messages").
    - Mode and model changes apply at once, without interrupting the turn (T16.06).
    - Disabled with a visible reason (TR-024): C-CHAT-15 (helper unreachable), C-CHAT-16 (folder missing, with Change folder), C-SES-11 (archived), C-CHAT-17 (switching). An empty message cannot be sent; Send is disabled with no reason text needed (v1 reply box rule).
    - The typed text survives closing and reopening the view during the same app run.
 5. **Terminal view** (instead of 1, 3 and 4): Claude Code's own screen. Colours follow the light or dark theme *(DQ-013 A, assumed)*. **Ctrl+]** and **Ctrl+[** (Cmd on macOS) move focus out of the terminal to the next or previous area (section "Moving between areas"; hint C-TERM-1 in the pane's bar; accessible name C-TERM-4, description C-TERM-5; WCAG 2.1.2; DQ-012, Juan). Escape and every other key go to Claude Code. Ctrl+[ no longer reaches Claude Code as Escape (it sends the same byte); the Escape key itself is unaffected. A request waiting in the terminal is answered in the terminal; no card shows there. Copy and paste work with the platform's keys. States: Claude exited (C-TERM-2, Start again continues the conversation), reconnecting (C-TERM-3).
 
-## Messages Claude never took (TR-039; *Q-067 A, Q-068 A, Q-069 B, assumed*)
-A queued message is one Juan wrote that Claude has not read yet. When the session ends before Claude reads it, the message must never read as sent, must never stay tagged "Queued", and must never go to Claude without Juan pressing something.
+## Paused messages (TR-039; Q-067 D, Q-068 A, Q-069 C, Juan, 2026-11-20; Orca's way)
+A queued message is one Juan wrote that Claude has not read yet. When something stops the queue before Claude reads it, the message is **Paused**: it never reads as sent, it never keeps the "Queued" tag, and it never goes to Claude until Juan presses Send on it or Resume.
 
-**When a queued message becomes Not sent**
-- Claude's process dies (C-CHAT-6), the helper is stopped or restarts (C-CHAT-9, C-CHAT-10), or the project is archived (C-CHAT-11).
-- *Assumed, pending Q-069:* also when the turn ends by Stop (C-CHAT-8), with an error (C-CHAT-6) or at a usage limit (C-CHAT-7). The queue moves on by itself only after a turn that finished normally or a request Juan answered. Today's build (T15.04) sends the next queued message right after Stop or an error; this rule changes that.
-- Closing the view, the 10-minute process close (it never runs while something is queued) and switching to the terminal are not endings: queued messages keep their "Queued" tag.
+**When the queue pauses** (Q-069 C)
+- The turn ends by **Stop** (C-CHAT-8), with an **error** (C-CHAT-6) or at a **usage limit** (C-CHAT-7).
+- A queued message **fails to send** (Claude never got it; the case C-CHAT-5 covers for a typed message).
+- **Claude's process dies** (C-CHAT-6) or the **project is archived** (C-CHAT-11).
+- At that moment every message still waiting in the queue turns Paused, in the order Juan wrote it. Claude does not start on any of them by itself (Q-069 C). This changes the built behaviour (T15.04 `onTurnEnded`, which sends the next queued message after any turn end) and the tech lead's "Not sent" state (T15.06, T16.02 AC 6b).
+- When the background helper is stopped or restarts (C-CHAT-9, C-CHAT-10), queued messages are lost, not paused *(assumed, pending Q-072)*: they live in the helper, and Q-068 keeps nothing on disk.
+- The queue keeps moving on its own after a turn that finished normally and after a request Juan answered, as before (R-CL-57).
+- Not pauses: closing the view, switching to the terminal and the 10-minute process close. Queued messages keep "Queued" there (the 10-minute close never runs while a message is Queued; it may run while only Paused messages are left, and they stay).
 
 **How it shows**
-- It stays where it was, directly above the message box, in the order Juan wrote it (oldest first), above any message queued later. It does not move into the conversation, because Claude never saw it.
-- Its tag changes from "Queued" to **"Not sent"** (C-CHAT-24), in the warning style, so it never looks like the plain "Queued" tag.
-- Above the Not sent rows, one line says why (C-CHAT-26). It is shown once for the group, not per row. The stopped or error row in the conversation keeps its own text (C-CHAT-5 to C-CHAT-11); nothing is added to it.
-- Each row has **Send** and **Remove** (C-CHAT-25). Same layout and text rules as a queued row: long text wraps; the text can be selected and copied with the platform keys.
-- No count anywhere else: the task's status, Home, the sidebar and the tray do not change because of a Not sent message (the session already shows why it stopped).
+- Paused messages stay where they were, directly above the message box, oldest first. They do not move into the conversation, because Claude never saw them. Messages Juan queues later are added below them, tagged "Queued".
+- Each paused row's tag reads **Paused** (C-CHAT-24) instead of "Queued", in the warning style, with the word always shown.
+- One line above the paused rows (C-CHAT-26) says Claude has not read them, with **Resume** at its end (C-CHAT-27). It is shown once for the group. The stopped, error or usage-limit row in the conversation keeps its own text (C-CHAT-5 to C-CHAT-11); nothing is added to it, and C-CHAT-7 still says Claude "doesn't retry on its own".
+- Each paused row has **Send**, **Edit** and **Remove** (C-CHAT-25). Long text wraps; the text can be selected and copied with the platform keys.
+- A paused message whose own send failed shows C-CHAT-29 under its text until it is sent, edited or removed.
+- No count anywhere else: the task's status, Home, the sidebar and the tray do not change because of a paused message (the session already shows why it stopped).
+- When no paused row is left, the line and Resume go.
 
 **What Juan can do**
-- **Send**: that one message goes now, as if Juan had just written it. If Claude is idle, it starts a turn in the same conversation and appears in the conversation as Juan's message. If Claude is working or a request waits (because Juan already sent something else), it becomes an ordinary queued message at the end of the queue, tagged "Queued", with Remove. The other Not sent rows stay as they are. There is no "Send all" (Won't for v1).
-- **Remove**: the row goes, with no confirm and no undo, like Remove on a queued message.
-- **Copy**: select the text and use the platform's copy keys. No Copy button: the message box is right below, so Juan can paste there to edit before sending.
-- Neither action touches what Juan has typed in the message box.
-- When the line C-CHAT-26 has no rows left under it, it goes.
+- **Send** (one message): if Claude is idle, the message goes now, appears in the conversation as Juan's message and starts a turn in the same conversation. If Claude is working or a request waits (Juan already sent something else), it becomes an ordinary queued message at the end of the queue, tagged "Queued", with Remove. The other paused rows stay Paused *(assumed, pending Q-070)*.
+- **Resume** (all of them): the paused messages go to Claude in the order Juan wrote them, one per turn, ahead of any message queued after them. If Claude is idle, the oldest goes now and the rest turn "Queued" behind it; if Claude is working or a request waits, they all turn "Queued" and go after the turn. From then on they are ordinary queued messages: if a later turn ends by Stop, an error or a usage limit, the ones still waiting turn Paused again.
+- **Edit**: the row's text opens in place in an edit box (label C-CHAT-28, focus at the end of the text), with **Save** and **Cancel** instead of Send, Edit and Remove. Enter saves, Shift+Enter adds a line, Escape cancels (it never closes the page). Save is disabled while the box is empty or only spaces, with no reason text (the message box rule); Remove is the way to drop a message. Save replaces the text and the message stays Paused in the same place; it does not send. Cancel keeps the old text. One row is edited at a time: while a row is open, the other rows' Edit and Resume are disabled with C-CHAT-30; the other rows' Send and Remove still work. An unsaved edit survives closing and reopening the page in the same app run, like the typed text in the message box.
+- **Remove**: the row goes, with no confirm and no undo, like Remove on a queued message. No "Remove all" *(assumed, pending Q-073)*.
+- None of these touches what Juan has typed in the message box. A message typed in the message box while paused rows exist goes as usual: it starts a turn when Claude is idle, or is queued below them.
+- A press that is on its way (Send, Resume, Save, Remove) disables that control until it settles, so a double press never sends twice.
+- **A send that fails** (Claude never got it): the message stays (or goes back) in its place, Paused, with C-CHAT-29; on Resume, it and every message after it stay Paused and none of them is sent. Send on that row tries again.
+- **Usage limit**: nothing is sent when the limit resets; Command Center never sends at a time of its own choosing. Send and Resume stay available during the limit. If Juan presses one before the limit resets, Claude starts the turn, the message appears in the conversation, the turn ends with C-CHAT-7 again and the messages after it stay Paused.
 
 **When the actions are not available**
-| Situation | Not sent rows |
+| Situation | Paused rows |
 | --- | --- |
-| Helper unreachable | Shown; Send and Remove disabled, with the composer's reason C-CHAT-15. |
-| Folder missing | Shown; Send disabled with C-CHAT-16; Remove works. |
-| Switching chat ⇄ terminal | Shown; Send disabled with C-CHAT-17 until the switch ends; Remove works. |
-| Archived project | Shown, read-only: no Send or Remove; the text can still be selected. After Unarchive (same app run), Send and Remove come back. |
+| Helper unreachable | Shown; Send, Edit, Remove and Resume disabled with the composer's reason C-CHAT-15 (the queue lives in the helper). An open edit keeps its text; Save is disabled with C-CHAT-15. |
+| Folder missing | Shown; Send and Resume disabled with C-CHAT-16; Edit and Remove work. |
+| Switching chat ⇄ terminal | Shown; Send and Resume disabled with C-CHAT-17 until the switch ends; Edit and Remove work. |
+| A row is being edited | Resume and the other rows' Edit disabled with C-CHAT-30. |
+| Archived project | Shown, read-only: no Send, Edit, Remove or Resume; the text can still be selected. An open edit closes and keeps the old text. After Unarchive (same helper run), the buttons come back. |
 | Terminal view | Not shown (the terminal has no queue). They are still there when Juan switches back to the chat view. |
 
-**How long they stay** (*assumed, pending Q-068*): until Juan sends or removes them, or Command Center quits. Closing and reopening the session page in the same app run keeps them (the same rule as the typed text in the message box). After the app quits they are gone, and nothing tells Juan.
+**How long they stay** (Q-068 A, Juan): until Juan sends or removes them, or Command Center quits. Nothing is saved to disk. *Assumed, pending Q-072:* "Command Center quits" means the background helper stops, because the queue lives there: closing the window and Quit keep them (Claude keeps running, sessions.md rule 14); Quit and stop Claude, Stop background helper, a helper restart and a computer restart lose them, and nothing tells Juan. The helper does not exit on its own while a paused message exists.
 
 **Screen readers**
-- Each Not sent row is a group named "Not sent: " plus the message's first 60 characters (cut with "…"); Send and Remove inside it keep their short names, so the group name tells which message they act on.
-- When messages turn Not sent, C-CHAT-26 is announced once, politely, after the stopped or error row. Nothing is announced again when the page is reopened.
-- Focus: if focus was on a queued row that turns Not sent, it stays on that row. After Send or Remove, focus goes to the next Not sent row's Send, or to the message box when none is left.
-- The tag does not rely on colour alone: the words "Not sent" are always shown. Text and tag meet WCAG 2.2 AA contrast in both themes; Send and Remove are 44 px targets.
+- Each paused row is a group named "Paused: " plus the message's first 60 characters (cut with "…"); Send, Edit and Remove inside it keep their short names, so the group name tells which message they act on.
+- Resume's accessible name says how many messages it sends (C-CHAT-27) and starts with the visible word (WCAG 2.5.3, label in name).
+- The edit box's accessible name is "Edit paused message"; its key hint (C-CHAT-28) is its accessible description.
+- When the queue pauses, C-CHAT-26 is announced once, politely, after the stopped, error or usage-limit row. A failed send announces C-CHAT-29 once. Nothing is announced again when the page is reopened.
+- Focus: if focus was on a queued row that turns Paused, it stays on that row. After Send or Remove, focus goes to the next paused row's Send, or to the message box when none is left. After Resume, focus goes to the message box. Edit moves focus into the edit box; Save and Cancel return it to that row's Edit.
+- Text, tag and buttons meet WCAG 2.2 AA contrast in both themes; every button is a 44 px target.
 
 ## Moving between areas (DQ-012, Juan; areas *DQ-016 A, assumed*; CR-V2-08)
 - **Ctrl+]** moves focus to the next area, **Ctrl+[** to the previous one (Cmd+] and Cmd+[ on macOS). Matched by the physical key, so they work on layouts where a bracket needs AltGr; the labels shown follow the layout. Both wrap (last to first, first to last).
@@ -87,7 +99,7 @@ A queued message is one Juan wrote that Claude has not read yet. When the sessio
 | Idle | Result line; composer ready. |
 | Stopped | Stopped row with its reason; composer ready ("send a message to continue"). |
 | Error | Error row; Try again only when Claude never got the message. |
-| Messages not sent | Queued messages Claude never took stay above the message box tagged "Not sent" with Send and Remove, under C-CHAT-26 (section "Messages Claude never took"). |
+| Paused messages | Messages Claude never took stay above the message box tagged "Paused" with Send, Edit and Remove, under C-CHAT-26 with Resume (section "Paused messages"). |
 | Helper unreachable | Reconnecting banner (C-HLP-15); composer and card buttons disabled with C-CHAT-15; history stays visible. |
 | Read-only (archived project) | History only; composer disabled with C-SES-11; no switch, Stop or card buttons. |
 | Transcript gone | C-CHAT-18. |
@@ -104,7 +116,7 @@ Close (back to the page Juan came from, focus returns to the element that opened
 - The conversation is a `log` (polite). Streaming text is not announced word by word; a finished Claude message is announced once.
 - New pending cards are announced once (flows/answer-claude.md).
 - The composer has a visible label or an accessible name "Message Claude"; Send and Stop have text names.
-- Focus order: header (links, title, switch, menu), conversation, docked cards, composer (Not sent rows, queued rows, box, pills, Stop, Queue message or Send). Respond lands on the oldest docked card's heading (flows/answer-claude.md).
+- Focus order: header (links, title, switch, menu), conversation, docked cards, composer (paused line and Resume, paused rows, queued rows, box, pills, Stop, Queue message or Send). Respond lands on the oldest docked card's heading (flows/answer-claude.md).
 - A new request is announced once with the card's heading (C-PERM-1 to C-PERM-4, C-Q-0, C-PLAN-1), not while Juan is typing.
 - The terminal's keys are shown in the pane (C-TERM-1) and in its accessible description (C-TERM-5); its accessible name is C-TERM-4.
 - Ctrl+] / Ctrl+[ give keyboard users a two-key path between the conversation, a waiting card and the message box; the screen reader announces the newly focused element.
@@ -127,19 +139,26 @@ Close (back to the page Juan came from, focus returns to the element that opened
 14. Given the terminal has focus, when Juan presses the Escape key, then Claude Code receives Escape and focus stays in the terminal (negative).
 15. Given a dialog is open on the session page, when Juan presses Ctrl+], then focus stays in the dialog (negative).
 16. Given the terminal pane, then its bar reads "Ctrl+] or Ctrl+[ moves focus out of the terminal" on Windows and "Cmd+] or Cmd+[ moves focus out of the terminal" on macOS, and a screen reader reads its name "Terminal input and output" and the description C-TERM-5.
-17. Given Claude works with two queued messages, when its process dies, then both stay above the message box in the same order, each tagged "Not sent" with Send and Remove, under the line "Claude stopped before reading these 2 messages. Send them again or remove them.", and neither appears in the conversation as sent (negative).
-18. Given the two Not sent messages of AC 17 and nothing pressed on them, when 10 minutes pass, Juan closes and reopens the page, or Juan sends a new message that Claude finishes, then neither is ever delivered to Claude (negative: no automatic re-send).
-19. Given a Not sent message and Claude idle, when Juan presses its Send, then it appears in the conversation as Juan's message, Claude starts a turn in the same conversation, the other Not sent row stays tagged "Not sent", and the text in the message box is unchanged.
-20. Given a Not sent message while Claude works, when Juan presses its Send, then it becomes the last queued message, tagged "Queued" with Remove, and goes to Claude after the turn.
-21. Given a Not sent message, when Juan presses Remove, then the row goes without a confirm, focus moves to the next Not sent row's Send or to the message box, and the message is never sent (negative).
-22. Given Not sent rows and the helper unreachable, then Send and Remove are disabled with "Can't send right now: Command Center is reconnecting to its background helper."
-23. Given the project is archived with a Not sent message, then the row shows without Send or Remove (negative); after Unarchive in the same app run, both come back.
-24. Given a screen reader, when queued messages turn Not sent, then it announces the C-CHAT-26 line once; on a Not sent row it reads "Not sent: " and the start of the message before Send and Remove.
-25. *(Assumed, pending Q-069.)* Given Claude works with one queued message, when Juan presses Stop, then the queued message turns "Not sent" and Claude does not start on it (negative); the session shows "Stopped by you".
-26. *(Assumed, pending Q-069.)* Given a turn ends at a usage limit with a queued message, then the message turns "Not sent" and is not sent into the limit again (negative).
+17. Given Claude works with two queued messages, when its process dies, then both stay above the message box in the same order, each tagged "Paused" with Send, Edit and Remove, under the line "Claude hasn't read these 2 messages yet. Resume sends them in order, or send, edit or remove each one." with Resume, and neither appears in the conversation as sent (negative).
+18. Given Claude works with one queued message, when Juan presses Stop, then the session shows "Stopped by you. Send a message to continue.", the message turns "Paused", and Claude does not start on it (negative).
+19. Given a turn ends with an error or at a usage limit while a message is queued, then the message turns "Paused" and is not sent (negative: not sent into the limit again); when the limit resets, nothing is sent either (negative).
+20. Given paused messages and nothing pressed on them, when 10 minutes pass, or Juan closes and reopens the page, then none is ever delivered to Claude (negative: no automatic send).
+21. Given two paused messages and Claude idle, when Juan presses Send on the first, then it appears in the conversation as Juan's message, Claude starts a turn in the same conversation, the second stays "Paused", and the text in the message box is unchanged.
+22. Given a paused message while Claude works, when Juan presses its Send, then it becomes the last queued message, tagged "Queued" with Remove, and goes to Claude after the turn.
+23. Given three paused messages A, B, C (oldest first), a message D queued after them and Claude idle, when Juan presses Resume, then A goes now, B and C turn "Queued", and Claude gets B, C, then D, one per turn, in that order; focus goes to the message box.
+24. Given Resume sent A and B and C are queued, when Juan presses Stop during A's turn, then B and C turn "Paused" again and Resume shows again.
+25. Given a paused message, when Juan presses Edit, changes the text and presses Enter, then the row shows the new text, stays "Paused" in the same place, is not sent (negative), and focus returns to its Edit button; when Juan presses Edit and then Escape, the old text stays and the page does not close (negative).
+26. Given a paused message being edited, then Save is disabled while the box is empty or only spaces, and Resume and the other rows' Edit are disabled with "Save or cancel your edit first."
+27. Given a paused message, when Juan presses Remove, then the row goes without a confirm, focus moves to the next paused row's Send or to the message box, and the message is never sent (negative).
+28. Given Resume and the first message fails to send, then it stays "Paused" with "Couldn't send: ‹reason›. Press Send to try again." under it, and none of the messages after it is sent (negative).
+29. Given paused rows and the helper unreachable, then Send, Edit, Remove and Resume are disabled with "Can't send right now: Command Center is reconnecting to its background helper."
+30. Given the project is archived with a paused message, then the row shows without Send, Edit, Remove or Resume (negative); after Unarchive, they come back.
+31. Given a screen reader, when the queue pauses, then it announces the C-CHAT-26 line once; on a paused row it reads "Paused: " and the start of the message before Send, Edit and Remove; Resume reads "Resume: send 3 paused messages in order" when three are paused.
+32. Given Juan double-presses Send or Resume, then each message goes to Claude once (negative: never twice).
+33. *(Assumed, pending Q-072.)* Given paused messages, when Juan closes the window or quits (the helper keeps running) and opens Command Center again, then the paused messages are still there; after Quit and stop Claude they are gone.
 
 ## Priority
-Must. Within "Messages Claude never took": the Not sent tag, the line, never re-sending and Remove are Must; Send is Should (without it Juan pastes the text into the message box).
+Must. Within "Paused messages": the Paused tag, the line, never sending on their own, Send, Resume and Remove are Must; Edit is Should (without it Juan copies the text into the message box, sends it and removes the paused one).
 
 ## Open questions
-Q-064 (result line, A assumed). Q-067 (where Not sent messages show and what they offer, A assumed), Q-068 (how long they stay, A assumed), Q-069 (which endings hold the queue, B assumed). Designer's: DQ-010 (full page), DQ-011 (docked cards), DQ-013 (terminal theme), DQ-016 (areas), all A assumed; DQ-012 answered by Juan (Ctrl+] / Ctrl+[). These were numbered DQ-006 to DQ-009 before 2026-11-19.
+Q-064 (result line, A assumed). Q-067 D, Q-068 A and Q-069 C answered by Juan (Paused messages). Open, written with the recommendation: Q-070 (does a turn Juan starts lift the pause, B assumed), Q-071 (Edit on ordinary queued rows, A assumed), Q-072 (paused messages live as long as the helper, A assumed), Q-073 (no Remove all, A assumed). Designer's: DQ-010 (full page), DQ-011 (docked cards), DQ-013 (terminal theme), DQ-016 (areas), all A assumed; DQ-012 answered by Juan (Ctrl+] / Ctrl+[). These were numbered DQ-006 to DQ-009 before 2026-11-19.
