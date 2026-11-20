@@ -15,8 +15,7 @@ Synced 2026-11-20 after the merges of T14.04 (3db0dc5), T15.04 (53dbbd8), T16.09
 Updated 2026-11-20 with Juan's paused-message answers (Q-067 D, Q-068 A, Q-069 C; product b6e42a3; Q-070 B to Q-073 A assumed): TR-039 closed; T15.06 AC 10 narrowed (no `unsent`); new **T15.10** (the queue pauses, manager and idle exit, test-first), **T16.15** (Composer paused rows, blocked on TR-041), **T16.16** (Send, Remove, Resume on the page), **T16.17** (Edit). T15.07 now depends on T15.10 and adds the message routes; T16.02 AC 6b, T17.04, T19.01 updated. TR-040 and TR-041 written (not sent). Details in `decisions.md`.
 
 ## Next up (dependencies all done)
-1. **T15.06** An app session drives its task's status. Work is already on `ticket/T15.06` (cc5aea4; the ticket file still says `todo`): AC 10 is now only "never delivered after a death" (no `unsent`); replace the TODO in `died` with the T15.10 pointer, then code review. Rebase on `v2` first if T20.01 has merged (one block in `server/app.ts`).
-2. **T15.09** (in code review) Prompt summaries, sanitising, every question answered (`prompts.ts` only; parallel with T15.06).
+1. **T15.09** (in code review) Prompt summaries, sanitising, every question answered (`prompts.ts` only; parallel with T15.06).
 
 Ready but wait for T20.01's merge (they edit files changed on `ticket/T20.01`): T14.05 (`electron/main.ts`, `window.ts`), T14.06 (`host/main.ts`, `server/app.ts`), T14.07 (`tests/e2e-app/launch.ts`).
 
@@ -30,9 +29,10 @@ Then, in order:
 5. E18 (T18.01 to T18.05), then E19 with Juan.
 
 ## In progress (senior-engineer)
-- T15.06: commit cc5aea4 on `ticket/T15.06`; ticket file not yet moved to `in-progress` (the engineer's step).
+- None.
 
 ## In code review (code-reviewer)
+- T15.06 An app session drives its task status (`ticket/T15.06`, cc5aea4 and c810261; `v2` had no code changes to merge).
 - T15.09 What Juan approves is complete and clean.
 
 ## In QA (qa-engineer)
@@ -88,7 +88,7 @@ Then, in order:
 | T15.03 | A scripted fake SDK for tests and fixtures | done | T14.01 | 2026-11-19 |
 | T15.04 | Chat session manager: start, resume, stream, interrupt, close | done | T15.01, T15.02, T15.03 | 2026-11-20 |
 | T15.05 | Permission and question prompts held until Juan answers | done | T15.04 | 2026-11-20 |
-| T15.06 | An app session drives its task's status, toasts and notifications | todo | T15.05 | 2026-11-20 |
+| T15.06 | An app session drives its task's status, toasts and notifications | in-code-review | T15.05 | 2026-11-20 |
 | T15.10 | The queue pauses after Stop, an error or a crash (Paused messages in the manager) | todo | T15.06, T20.01 | 2026-11-20 |
 | T15.07 | Sessions API, chat events and history (with the paused-message routes) | todo | T15.10 | 2026-11-20 |
 | T15.08 | Archiving or deleting stops the Claude sessions it owns | todo | T15.07 | 2026-11-19 |
