@@ -23,10 +23,10 @@ Then, in order:
 7. E18 (T18.01 to T18.05), then E19 with Juan.
 
 ## In progress (senior-engineer)
-- T14.04 Data in the app's folder, with a one-time copy of v1's store (`ticket/T14.04`, round 0)
+- None.
 
 ## In code review (code-reviewer)
-- None.
+- T14.04 Data in the app's folder, with a one-time copy of v1's store (`ticket/T14.04` at 6b19441, round 0)
 
 ## In QA (qa-engineer)
 - None.
@@ -51,7 +51,7 @@ Then, in order:
 | T14.01 | Spike: versions, native modules and the detached helper on Windows | done | T13.05 | 2026-11-19 |
 | T14.02 | The app opens in an Electron window, served by the v1 server in a helper process | done | T14.01 | 2026-11-19 |
 | T14.03 | Playwright runs the Electron app on fixture data | done | T14.02 | 2026-11-19 |
-| T14.04 | Data in the app's folder, with a one-time copy of v1's store | in-progress | T14.02 | 2026-11-19 |
+| T14.04 | Data in the app's folder, with a one-time copy of v1's store | in-code-review | T14.02 | 2026-11-19 |
 | T14.05 | Native folder dialog, opener and notification click | todo | T14.03 | 2026-11-18 |
 | T14.06 | Claude hooks run through the app's executable | todo | T14.03 | 2026-11-18 |
 | T14.07 | Windows package builds and the unpacked app starts | todo | T14.03 | 2026-11-19 |
