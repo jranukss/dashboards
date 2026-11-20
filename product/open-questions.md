@@ -4,7 +4,7 @@ Every gray area found while writing the requirements. One decision per question.
 
 Answered questions stay here with their answer; the decision is also recorded in `decisions.md`.
 
-Q-001 to Q-053 are answered. Open: Q-054 (2026-11-08), Q-055 to Q-066 (v2, raised from TR-035 to TR-037, 2026-11-18 and 2026-11-19) and Q-070 to Q-073 (v2, paused messages, 2026-11-20). Q-062, Q-063 and Q-067 to Q-069 are answered.
+Q-001 to Q-053 are answered. Open: Q-054 (2026-11-08), Q-055 to Q-066 (v2, raised from TR-035 to TR-037, 2026-11-18 and 2026-11-19) and Q-074 to Q-075 (v2, paused and queued messages, 2026-11-20). Q-062, Q-063 and Q-067 to Q-073 are answered.
 
 ---
 
@@ -721,7 +721,7 @@ Q-067 D, Q-068 A and Q-069 C settle the Paused model (Orca's way). These four ar
   A. Orca's way: any turn Juan starts (a message from the message box, or Send on one paused message) lifts the pause; when that turn ends normally, the rest go to Claude in order, one per turn. Fewer presses; messages written before a Stop can go out after a correction that replaced them.
   B. They stay Paused until Juan presses Resume or Send on each, however many turns run in between. Nothing written before the stop goes without a press on it; one extra press when Juan does want them.
 - Recommendation: B, because it keeps "Claude does not start on a queued message by itself" true in every case, and Juan usually stops Claude because the plan changed.
-- Status: open (requirements written with B, assumed, pending Q-070)
+- Status: **answered A** (Juan, 2026-11-20, Orca's way): any turn Juan starts in the chat (a message from the message box, Send on one paused message, or Resume) lifts the pause; the other paused messages turn "Queued" and go in order, one per turn, after that turn ends normally. The pause lifts only when Claude gets the message (a failed send changes nothing). C-CHAT-26 reworded, C-CHAT-34 added. See v2/screens/session-view.md "When the pause lifts", v2/sessions.md rule 13. Whether a turn typed in the terminal lifts it is Q-074.
 
 ### Q-071 · Can ordinary queued messages be edited too? [non-blocking]
 - Affects: v2/screens/session-view.md (composer, queued rows), v2/copy.md C-CHAT-2
@@ -730,7 +730,7 @@ Q-067 D, Q-068 A and Q-069 C settle the Paused model (Orca's way). These four ar
   A. No: queued rows keep Remove only (current rule; Edit stays a Could). To change one, Juan removes it and types it again.
   B. Orca's way: queued rows get Edit as well; the message is held while the edit box is open, and Save puts it back in its place in the queue. Same Edit everywhere; the hold while a turn ends is more to build and test.
 - Recommendation: A for v1, because a queued message leaves on its own within minutes and Remove plus retyping covers the rare fix; B can follow without changing anything else.
-- Status: open (requirements written with A, assumed, pending Q-071)
+- Status: **answered B** (Juan, 2026-11-20, Orca's way): queued rows get Edit; while the edit box is open the queue waits at that message (Orca's edit lease is a barrier: messages after it wait too, messages ahead go), and Save or Cancel lets it go on in the same place. See v2/screens/session-view.md "Editing a queued message", copy C-CHAT-2, C-CHAT-28, C-CHAT-33. What happens when Juan leaves the page with the edit open is Q-075.
 
 ### Q-072 · Do paused messages survive closing the window while Claude keeps running? [non-blocking]
 - Affects: v2/screens/session-view.md ("How long they stay", AC 33), v2/sessions.md rule 16
@@ -739,7 +739,7 @@ Q-067 D, Q-068 A and Q-069 C settle the Paused model (Orca's way). These four ar
   A. They live as long as the background helper: closing the window and Quit keep them; Quit and stop Claude, Stop background helper, a helper restart and a computer restart lose them, without a word (Q-068). The helper's idle exit waits while a paused message exists. Nothing new to save; the helper may stay up longer.
   B. They live as long as the window: closing the window or Quit drops them, though Claude keeps running. Matches the typed draft exactly; closing the window on Windows loses them.
 - Recommendation: A, because the messages are already in the helper and a window close should not lose what Claude is still waiting on.
-- Status: open (requirements written with A, assumed, pending Q-072)
+- Status: **answered A** (Juan, 2026-11-20): paused messages live as long as the background helper; closing the window and Quit keep them; Quit and stop Claude, Stop background helper, a helper restart and a computer restart lose them without a word; the helper's idle exit waits while one exists (an archived project's included, TR-040 item 1).
 
 ### Q-073 · Is there a "Remove all" for paused messages? [non-blocking]
 - Affects: v2/screens/session-view.md ("Paused messages", Remove), v2/copy.md
@@ -749,4 +749,26 @@ Q-067 D, Q-068 A and Q-069 C settle the Paused model (Orca's way). These four ar
   B. Orca's way: "Remove all" beside Resume, no confirm, no undo. One press; one slip loses every paused message.
   C. "Remove all" with a confirm ("Remove ‹n› paused messages?"). Safe and quick; one more dialog to build.
 - Recommendation: A, because a paused queue rarely holds more than two or three messages and Juan's answer did not ask for it.
-- Status: open (requirements written with A, assumed, pending Q-073)
+- Status: **answered B** (Juan, 2026-11-20, Orca's way): "Remove all" beside Resume on the paused line, no confirm, no undo; it removes paused rows only (queued rows stay) and is disabled while a row is being edited. Copy C-CHAT-31, C-CHAT-32.
+
+## Raised from Juan's answers Q-070 to Q-073 and TR-040 (v2, 2026-11-20)
+
+### Q-074 · Does a turn Juan types in the terminal send the paused messages? [non-blocking]
+- Affects: v2/screens/session-view.md ("When the pause lifts", AC 40), v2/flows/switch-view.md, v2/copy.md C-SW-6
+- Why it matters: Q-070 A says any turn Juan starts lifts the pause. A session can also be in the terminal view (Claude Code's own screen), where there is no queue and paused messages are not shown. Stop and switch now pauses the queue (TR-040), so this case is common: Juan stops, switches, types in the terminal, and comes back.
+- Options:
+  A. No: only a turn started in the chat lifts the pause. In the terminal the messages stay Paused and wait for Juan in the chat. Nothing is typed into Claude Code's screen for Juan; the C-SW-6 line ("they wait for you in the chat") stays true.
+  B. Yes: when a terminal turn ends normally, Command Center types the paused messages into the terminal one by one. Same rule in both views; Command Center types into a screen Juan is using, and the paused messages are out of sight there.
+  C. Orca has no equivalent: its terminal and its chat are separate sessions, so nothing in Orca decides this (listed so the Orca option is visible; it amounts to A).
+- Recommendation: A, because the terminal is Juan typing to Claude Code directly, and typing on his behalf there would be a send he cannot see coming.
+- Status: open (requirements written with A, assumed, pending Q-074)
+
+### Q-075 · What happens to a held queued message when Juan leaves the page with its edit open? [non-blocking]
+- Affects: v2/screens/session-view.md ("Editing a queued message", AC 39)
+- Why it matters: Q-071 B holds a queued message while its edit box is open, and the queue waits at it. If Juan closes the page or the window with the box open, Claude would sit idle with his next messages unsent for as long as he is away.
+- Options:
+  A. Orca's way: the hold lasts only while the edit box is on screen and lapses within 2 minutes of the page or window closing; the message then goes with its saved text. The unsaved text comes back if Juan reopens the page while the message is still queued or paused; if Claude took it, the unsaved text is dropped.
+  B. The hold lasts until Juan saves or cancels, however long he is away. The edit is never overtaken; Claude may sit idle for hours with messages waiting.
+  C. Closing the page cancels the edit at once (old text kept, unsaved text dropped) and the queue goes on. Simple; the unsaved text is always lost.
+- Recommendation: A, because the queue never stalls unseen and Juan only loses an unsaved edit when Claude already acted on the old text.
+- Status: open (requirements written with A, assumed, pending Q-075)

@@ -248,3 +248,25 @@ Confirmed by Juan; they replace the assumed rows above. Orca's queue (local copy
 | Q-069 | C (Orca's way): Stop or a failed send pauses the queue; the messages show "Paused" with Send on each and Resume sends them all in order; after Stop, an error or a usage limit Claude does not start on the next queued message by itself | Pause causes listed (Stop, error, usage limit, failed send, crash, archive); Resume order and re-pause; usage limit sends nothing at reset (C-CHAT-7 unchanged). Changes built T15.04 behaviour (`onTurnEnded`) and the tech lead's "Not sent" state (T15.06, T16.02 AC 6b) | v2/sessions.md rule 13, v2/screens/session-view.md, v2/copy.md C-CHAT-7 |
 
 New questions from these answers, written with the recommendation (assumed, pending Juan): Q-070 B (a turn Juan starts does not lift the pause), Q-071 A (queued rows keep Remove only), Q-072 A (paused messages live as long as the background helper), Q-073 A (no Remove all).
+
+## 2026-11-20 · Juan's answers Q-070 to Q-073 (paused and queued messages, passed on by the main thread)
+
+Confirmed by Juan; they replace the assumed answers above (Q-070 B, Q-071 A, Q-072 A, Q-073 A). Three of the four are Orca's way (`research/orca`: `journal-queue-mail-eligibility.ts`, where an edit lease is a barrier in the queue; `queued-message-edit-leases.ts`, a 2-minute lease renewed while the editor is open).
+
+| Question | Answer | What it changed | Files |
+| --- | --- | --- | --- |
+| Q-070 | A (Orca's way): any turn Juan starts (a message from the message box, Send on one paused message, Resume) lifts the pause; when that turn ends normally the rest go to Claude in order, one per turn | New "When the pause lifts": it lifts when Claude gets the message, not on the press; the other paused rows turn Queued at once, ahead of later messages; re-pause on Stop, error, limit or failed send; paused rows exist only while no turn runs, so Send never queues. C-CHAT-26 reworded ("goes after your next message"), C-CHAT-34 announcement added. ACs 17, 21, 22 rewritten. Terminal turns opened as Q-074 | v2/screens/session-view.md, v2/sessions.md rule 13, v2/copy.md |
+| Q-071 | B (Orca's way): queued rows get Edit; the message is held while the edit box is open; Save puts it back in its place | New "Editing a queued message": the queue waits at the held message (later ones wait, earlier ones go), Save or Cancel lets it go at once; Stop while editing turns it Paused with the box open; Edit pressed too late (C-CHAT-33); one edit at a time across paused and queued rows; group name "Queued: …". C-CHAT-2, C-CHAT-28 changed. ACs 3, 35 to 38 (39 assumed). Leaving the page with the box open opened as Q-075 | v2/screens/session-view.md, v2/copy.md, v2/sessions.md rule 13 |
+| Q-072 | A: paused messages live as long as the background helper; closing the window and Quit keep them | "Assumed" marks removed; the helper's idle exit waits while one exists. AC 33 confirmed and extended (Stop background helper, helper restart) | v2/screens/session-view.md, v2/sessions.md rule 16 |
+| Q-073 | B (Orca's way): "Remove all" beside Resume, no confirm, no undo | Remove all after Resume on the paused line; removes paused rows only; disabled with C-CHAT-30 while a row is being edited, so an open edit is never thrown away; focus to the message box; C-CHAT-31 (name with count), C-CHAT-32 (announcement). AC 34 | v2/screens/session-view.md, v2/copy.md |
+
+## 2026-11-20 · TR-040 from the tech lead (paused messages: archived projects, Stop and switch)
+
+Product owner answers; both follow from Juan's answers, so neither needs Juan.
+
+| Item | Answer | Reason | Files |
+| --- | --- | --- | --- |
+| 1. An archived project's paused messages and the helper's idle exit | Accepted A: they count; the helper does not exit on its own while an archived project holds paused messages | Q-072 A (Juan) says the idle exit waits while a paused message exists, with no exception; B would lose them without Juan doing anything, which Q-072 chose against. Stop background helper still ends them (Q-068 A) | v2/screens/session-view.md, v2/sessions.md rule 16 |
+| 2. Stop and switch with queued messages | Accepted A: Stop and switch pauses them like Stop; they show Paused when Juan is back in the chat. The confirm gets an extra line C-SW-6 when messages are queued | It stops the turn, and Q-069 C (Juan) pauses the queue on Stop; C would be a send Juan did not press; B loses text Juan wrote. The earlier "switching to the terminal is not a pause" line was wrong for a switch that stops Claude and is corrected | v2/screens/session-view.md, v2/flows/switch-view.md, v2/copy.md |
+
+New questions, written with the recommendation (assumed, pending Juan): Q-074 A (a turn typed in the terminal does not lift the pause), Q-075 A (the hold lapses within 2 minutes of the page closing, Orca's way).

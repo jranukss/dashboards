@@ -48,7 +48,8 @@ Written 2026-11-18 as the answer to the tech lead's TR-035 (`plan/v2/requests.md
 | Switch chat ⇄ terminal and its confirm | flow, dialog | flows/switch-view.md | reviewed |
 | Session page (chat, docked cards, composer, header, terminal) | screen | screens/session-view.md | reviewed; Q-064, DQ-010, DQ-011, DQ-013 assumed |
 | Moving between session-page areas (Ctrl+] / Ctrl+[) | keyboard | screens/session-view.md | reviewed; areas assumed, pending DQ-016 |
-| Paused messages (Claude never took them: Send, Edit, Remove, Resume) | screen part | screens/session-view.md, copy.md C-CHAT-24 to C-CHAT-30 | reviewed (TR-039); Q-067 D, Q-068 A, Q-069 C answered by Juan; Q-070 to Q-073 assumed |
+| Paused messages (Claude never took them: Send, Edit, Remove, Resume, Remove all; lifted by Juan's next turn) | screen part | screens/session-view.md, copy.md C-CHAT-24 to C-CHAT-34 | reviewed (TR-039, TR-040); Q-067 to Q-073 answered by Juan; Q-074 assumed |
+| Editing a queued message (Edit, the hold) | screen part | screens/session-view.md, copy.md C-CHAT-2, C-CHAT-28, C-CHAT-33 | reviewed (Q-071 B, Juan); leaving the page with the edit open assumed, pending Q-075 |
 | Close the window, Quit, reopen (per platform) | flow | flows/background-helper.md | reviewed (TQ-022 = B) |
 | Tray icon: picture, attention, tooltip, menu, Dock badge | native UI | flows/background-helper.md section 5, copy.md C-HLP-21 to C-HLP-28 | reviewed; status row pending DQ-014, picture pending DQ-017 |
 | Settings → Machine helper row and Stop confirm | screen part, dialog | flows/background-helper.md | reviewed |
