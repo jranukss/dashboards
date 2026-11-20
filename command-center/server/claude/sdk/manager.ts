@@ -287,7 +287,7 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
     rt.turnRunning = false
     prompts.cancelAll(rt.session.id)
     patch(rt.session.id, { state: 'failed', error: reason, question: undefined, lastActivityAt: now() })
-    // TODO(T15.06): marking the queued messages that never reached Claude (CR15.04-02, AC 10 'unsent') is superseded by Q-069 C / Q-067 D (the queue pauses); wait for the tech lead's update.
+    // The messages still in `rt.waiting` are never delivered. T15.10 pauses them for Juan (Paused, Q-069 C / Q-067 D) instead of sending or dropping them.
     try {
       rt.query.close()
     } catch {
