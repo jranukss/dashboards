@@ -31,6 +31,7 @@ describe('T14.03 app e2e launch helper', () => {
     expect(a.env.CC_DATA).not.toBe(b.env.CC_DATA)
     expect(existsSync(path.join(a.fixture.dataDir, 'cc-store.json'))).toBe(true)
     expect(a.env.CC_CLAUDE_BIN).toBe(a.fixture.stub)
+    expect(a.env.CC_FAKE_SDK).toBe('1')
   })
 
   it('gives Electron a user-data folder inside the temp folder, and keeps the real profile folder', () => {

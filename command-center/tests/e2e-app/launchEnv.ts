@@ -46,7 +46,7 @@ export function buildLaunchEnv(store: StoreName, parent: NodeJS.ProcessEnv = pro
   const pipe = `e2e-${process.pid}-${randomBytes(6).toString('hex')}`
   const ptyLogPath = path.join(fixture.root, 'pty.log')
   const { ELECTRON_RUN_AS_NODE: _runAsNode, CC_PORT: _port, CC_HOST_FAIL: _fail, ...rest } = parent
-  const env: NodeJS.ProcessEnv = { ...rest, ...fixture.env, CC_HOST_PIPE: pipe, CC_PTY_LOG: ptyLogPath }
+  const env: NodeJS.ProcessEnv = { ...rest, ...fixture.env, CC_HOST_PIPE: pipe, CC_PTY_LOG: ptyLogPath, CC_FAKE_SDK: '1' }
   // Electron does not start with the fixture's fake profile folder. Everything the app reads is named by a CC_ variable.
   if (parent.USERPROFILE === undefined) delete env.USERPROFILE
   else env.USERPROFILE = parent.USERPROFILE
