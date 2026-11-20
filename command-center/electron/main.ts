@@ -9,7 +9,7 @@ import { app, BrowserWindow, Menu, shell } from 'electron'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { APP_VERSION } from '../host/version.ts'
-import { loadConfig } from '../server/config.ts'
+import { helperEnv as dataEnv, loadConfig } from '../server/config.ts'
 import { controlPath } from '../server/host/control.ts'
 import { helperEnv } from '../server/host/shellEnv.ts'
 import { startHelper } from './helper.ts'
@@ -28,8 +28,12 @@ async function open() {
   win = new BrowserWindow(windowOptions(path.join(here, '..', 'preload', 'preload.cjs'), APP_VERSION))
   allowOnlyNotifications(win.webContents.session)
   try {
-    const { dataDir } = loadConfig(path.resolve(here, '..', '..'))
-    helper = await startHelper({ execPath: process.execPath, hostEntry: path.join(here, 'host.js'), pipe: controlPath(dataDir), env: await helperEnv(process.env, { packaged: app.isPackaged }) })
+    // The data folder is main's to choose (ADR-020): the helper only reads CC_DATA and never calls Electron.
+    const appRoot = path.resolve(here, '..', '..')
+    const dataFolderEnv = dataEnv(app.getPath('userData'), appRoot)
+    const { dataDir } = loadConfig(appRoot, dataFolderEnv)
+    const env = await helperEnv(dataFolderEnv, { packaged: app.isPackaged })
+    helper = await startHelper({ execPath: process.execPath, hostEntry: path.join(here, 'host.js'), pipe: controlPath(dataDir), env })
   } catch (e) {
     await win.loadURL(errorPage((e as Error).message))
     return

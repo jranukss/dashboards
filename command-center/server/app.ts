@@ -66,7 +66,8 @@ import type { LiveMap } from './claude/live.ts'
 import { parseCommand, MAX_TEXT_CHARS } from './command/parse.ts'
 import { claudeBin } from './host/locate.ts'
 import { logServer } from './host/log.ts'
-import { createMachine } from './host/machine.ts'
+import { createMachine, importNote } from './host/machine.ts'
+import type { ImportFailure } from './host/machine.ts'
 import { claudeHome, desktopData, hostEnv } from './host/paths.ts'
 import { createRouter, send } from './http/router.ts'
 import type { RequestHandler, Route } from './http/router.ts'
@@ -513,6 +514,8 @@ function resolveDir(p?: string) {
 export interface AppConfig {
   /** Where store.json and conversations/ live (`CC_DATA`). */
   dataDir: string
+  /** The v1 data folder to copy into `dataDir` once, when it has no store (`CC_V1_DATA`, T14.04). */
+  v1Dir?: string
   /** The port the server is really listening on, which can differ from `CC_PORT` (`--port`, port 0). */
   port: () => number
   /** The environment the host locations come from (R-OS-4), default `process.env`; tests pass fixture folders. */
@@ -551,7 +554,9 @@ export function createApp(config: AppConfig): App {
   const { dataDir } = config
   // Opened at startup, so a first start creates cc-store.json right away (T02.02 AC 1).
   let current: Store | undefined
-  const opened = openStore(fileBackend(dataDir, { log: (message) => void logServer(dataDir, 'store', message) })).then((store) => {
+  let importFailure: ImportFailure | undefined
+  const backend = fileBackend(dataDir, { log: (message) => void logServer(dataDir, 'store', message), v1Dir: config.v1Dir, onImportFailed: (failure) => (importFailure = failure) })
+  const opened = openStore(backend).then((store) => {
     // A process that died mid-Undo left rows that would hide records for good (T02.06 AC 6).
     finalizeAllPending(store)
     current = store
@@ -643,7 +648,7 @@ export function createApp(config: AppConfig): App {
   const cliVersion = createCliVersionCheck((exe) => readCliVersion(exe, host.env))
   const checkVersion = () => cliVersion.refresh(claudeBin(host).found ? claudeBin(host).path : undefined)
   checkVersion().catch(() => {})
-  const machine = createMachine(dataDir, host, () => current?.get().meta.hooks, () => agenda?.row(), cliVersion.current)
+  const machine = createMachine(dataDir, host, () => current?.get().meta.hooks, () => agenda?.row(), cliVersion.current, () => importNote(current?.get().meta.importedV1, importFailure))
   const hooksLog = (message: string) => void logServer(dataDir, 'hooks', message)
   if (config.hooks) {
     opened.then((store) => whenListening(config.port).then((port) => startHooks({ store, port, dataDir, claudeHome: claudeHome(host).path, log: hooksLog }))).catch(() => undefined)

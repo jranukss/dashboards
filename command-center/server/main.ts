@@ -21,7 +21,7 @@ const NOT_BUILT = 'The app is not built yet. Run npm run build, then npm start.'
 export function start(config: Config, makeApp = createApp, options: Pick<AppConfig, 'hooks' | 'calendar'> = {}): Promise<Server> {
   const distDir = path.join(config.appRoot, 'dist')
   const server = createServer()
-  const app = makeApp({ dataDir: config.dataDir, port: () => listeningPort(server), ...options })
+  const app = makeApp({ dataDir: config.dataDir, v1Dir: config.v1Dir, port: () => listeningPort(server), ...options })
   server.on('request', (req, res) => app(req, res, () => void serveStatic(config.dataDir, distDir, NOT_BUILT, req, res)))
   server.on('close', () => void app.close())
   return new Promise((resolve, reject) => {

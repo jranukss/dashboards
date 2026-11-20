@@ -22,13 +22,13 @@ const NOT_BUILT = 'The app is not built yet. Run npm run app:build.'
 
 async function main() {
   // Built to out/main/host.js, so the command-center folder is two levels up.
-  const { appRoot, dataDir } = loadConfig(path.resolve(import.meta.dirname, '..', '..'))
+  const { appRoot, dataDir, v1Dir } = loadConfig(path.resolve(import.meta.dirname, '..', '..'))
   const distDir = path.join(appRoot, 'out', 'renderer')
   const startedAt = Date.now()
 
   const server = createServer()
   // hooks stay off until T14.06: the hook command must run through the app's executable first.
-  const app = createApp({ dataDir, port: () => listeningPort(server), calendar: true })
+  const app = createApp({ dataDir, v1Dir, port: () => listeningPort(server), calendar: true })
   const fallback = withDevProxy(rendererUrl(process.env.ELECTRON_RENDERER_URL), (req, res) => void serveStatic(dataDir, distDir, NOT_BUILT, req, res))
   server.on('request', (req, res) => app(req, res, () => fallback(req, res)))
   server.on('close', () => void app.close())

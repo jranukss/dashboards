@@ -50,6 +50,19 @@ describe('T14.03 app e2e launch helper', () => {
     expect(a.pipe).toMatch(/^e2e-/)
   })
 
+  it('T14.04 can leave the data folder empty, install a v1 folder, and start again on the same folder', () => {
+    const a = buildLaunchEnv('none', { CC_V1_DATA: 'C:/real/v1' }, { v1: 'default' })
+    launched.push(a)
+    expect(existsSync(path.join(a.fixture.dataDir, 'cc-store.json'))).toBe(false)
+    expect(a.env.CC_V1_DATA).toBe(path.join(a.fixture.root, 'v1 data'))
+    expect(existsSync(path.join(a.env.CC_V1_DATA as string, 'cc-store.json'))).toBe(true)
+    expect(buildLaunchEnv('default', { CC_V1_DATA: 'C:/real/v1' }).env.CC_V1_DATA).toBeUndefined()
+
+    const again = buildLaunchEnv('none', process.env, { root: a.fixture.root })
+    expect(again.fixture.dataDir).toBe(a.fixture.dataDir)
+    expect(again.userDataDir).toBe(a.userDataDir)
+  })
+
   it('gives each test its own CC_PTY_LOG; ptyLog() reads it or returns empty', () => {
     const a = launch()
     const b = launch()

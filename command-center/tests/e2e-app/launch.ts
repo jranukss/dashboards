@@ -12,6 +12,7 @@ import { controlPath } from '../../server/host/control.ts'
 import { removeSandbox } from '../fixtures/sandbox.ts'
 import type { StoreName } from '../fixtures/stores.ts'
 import { buildLaunchEnv, descendants, isAlive, readPtyLog, waitForExit } from './launchEnv.ts'
+import type { BuildOptions } from './launchEnv.ts'
 
 const APP_ROOT = path.resolve(import.meta.dirname, '..', '..')
 const HELLO_WAIT_MS = 20_000
@@ -36,8 +37,14 @@ export interface App {
   stop(): Promise<void>
 }
 
-export async function launchApp({ store }: { store: StoreName }): Promise<App> {
-  const { fixture, env, pipe, ptyLogPath, userDataDir } = buildLaunchEnv(store)
+export interface LaunchOptions extends BuildOptions {
+  store: StoreName | 'none'
+}
+
+/** A `root` that is given belongs to the caller: `stop()` leaves it, so the next launch can start on the same data. */
+export async function launchApp({ store, root, v1 }: LaunchOptions): Promise<App> {
+  const { fixture, env, pipe, ptyLogPath, userDataDir } = buildLaunchEnv(store, process.env, { root, v1 })
+  const cleanUp = () => (root ? undefined : removeSandbox(fixture.root))
   const electron = await _electron.launch({ args: [`--user-data-dir=${userDataDir}`, APP_ROOT], cwd: APP_ROOT, env: env as Record<string, string> })
   let helperPid = 0
   let below: number[] = []
@@ -61,14 +68,14 @@ export async function launchApp({ store }: { store: StoreName }): Promise<App> {
         if (isAlive(helperPid)) below = await descendants(helperPid)
         await electron.close().catch(() => undefined)
         const left = await stopHelper(helperPid, below)
-        removeSandbox(fixture.root)
+        cleanUp()
         if (left.length) throw new Error(`processes left after the test: ${left.join(', ')}`)
       },
     }
   } catch (e) {
     await electron.close().catch(() => undefined)
     if (helperPid) await stopHelper(helperPid, below)
-    removeSandbox(fixture.root)
+    cleanUp()
     throw e
   }
 }

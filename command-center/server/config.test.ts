@@ -1,6 +1,6 @@
 import path from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
-import { checkNode, loadConfig, requireNode } from './config.ts'
+import { checkNode, helperEnv, loadConfig, requireNode } from './config.ts'
 
 const appRoot = path.resolve('/apps/command-center')
 
@@ -31,7 +31,7 @@ describe('loadConfig', () => {
   it('CC_DATA and CC_PORT', () => {
     const env: NodeJS.ProcessEnv = { CC_DATA: path.resolve('/tmp/cc-data'), CC_PORT: '5291' }
     const config = loadConfig(appRoot, env)
-    expect(config).toEqual({ appRoot, dataDir: path.resolve('/tmp/cc-data'), port: 5291 })
+    expect(config).toEqual({ appRoot, dataDir: path.resolve('/tmp/cc-data'), v1Dir: undefined, port: 5291 })
     // Read once: later changes to the environment do not reach a loaded config.
     env.CC_DATA = path.resolve('/elsewhere')
     env.CC_PORT = '5299'
@@ -41,7 +41,7 @@ describe('loadConfig', () => {
   })
 
   it('defaults to <app>/data and port 5280', () => {
-    expect(loadConfig(appRoot, {})).toEqual({ appRoot, dataDir: path.join(appRoot, 'data'), port: 5280 })
+    expect(loadConfig(appRoot, {})).toEqual({ appRoot, dataDir: path.join(appRoot, 'data'), v1Dir: undefined, port: 5280 })
   })
 
   it('CC_PORT unset or empty is 5280; a valid value is used', () => {
@@ -58,5 +58,35 @@ describe('loadConfig', () => {
 
   it('resolves a relative CC_DATA to a full path', () => {
     expect(loadConfig(appRoot, { CC_DATA: 'rel/data' }).dataDir).toBe(path.resolve('rel/data'))
+  })
+  it('CC_V1_DATA is the v1 folder, resolved', () => {
+    expect(loadConfig(appRoot, { CC_V1_DATA: 'rel/v1' }).v1Dir).toBe(path.resolve('rel/v1'))
+    expect(loadConfig(appRoot, { CC_V1_DATA: '' }).v1Dir).toBeUndefined()
+  })
+})
+
+describe('helperEnv', () => {
+  const userData = path.resolve('/users/me/AppData/Roaming/Command Center')
+
+  it('uses the user-data folder when CC_DATA is not set, and v1 data from the app folder', () => {
+    const env = helperEnv(userData, appRoot, { PATH: 'x' })
+    expect(loadConfig(appRoot, env)).toMatchObject({ dataDir: path.join(userData, 'data'), v1Dir: path.join(appRoot, 'data') })
+    expect(env.PATH).toBe('x')
+  })
+
+  it('CC_DATA wins over the user-data folder, and then no v1 folder is assumed', () => {
+    const env = helperEnv(userData, appRoot, { CC_DATA: path.resolve('/tmp/mine') })
+    expect(loadConfig(appRoot, env)).toMatchObject({ dataDir: path.resolve('/tmp/mine'), v1Dir: undefined })
+  })
+
+  it('CC_V1_DATA is kept when the data folder is the default', () => {
+    const env = helperEnv(userData, appRoot, { CC_V1_DATA: path.resolve('/old/v1') })
+    expect(loadConfig(appRoot, env).v1Dir).toBe(path.resolve('/old/v1'))
+  })
+
+  it('does not change the environment it is given', () => {
+    const given: NodeJS.ProcessEnv = {}
+    helperEnv(userData, appRoot, given)
+    expect(given).toEqual({})
   })
 })

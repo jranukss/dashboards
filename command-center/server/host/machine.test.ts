@@ -10,7 +10,7 @@ import { removeSandbox } from '../../tests/fixtures/sandbox.ts'
 import { rawRequest } from '../../tests/request.ts'
 import { createApp } from '../app.ts'
 import type { CliVersion } from '../claude/version.ts'
-import { createMachine } from './machine.ts'
+import { createMachine, importNote } from './machine.ts'
 import { hostEnv } from './paths.ts'
 
 // These tests start child processes, which a busy Windows machine can take longer than 5 s to start (T01.13).
@@ -69,6 +69,24 @@ describe('createMachine', () => {
     expect(row(machine.machineReport(), 'calendar')).toEqual(calendar)
     expect(row(machine.recheck(), 'calendar')).toEqual(calendar)
     expect(machine.machineReport().rows.map((r) => r.id)).toEqual(['claude-cli', 'claude-home', 'claude-desktop', 'terminal', 'data', 'calendar', 'hooks'])
+  })
+
+  it('T14.04 the data row carries the note about the v1 copy once it is known', () => {
+    let note: string | undefined
+    const machine = createMachine(folder('data'), hostEnv(env, 'win32'), undefined, undefined, undefined, () => note)
+    expect(row(machine.machineReport(), 'data').note).toBeUndefined()
+    note = 'Copied from C:/v1 on Nov 18, 2026. That folder was not changed.'
+    expect(row(machine.machineReport(), 'data')).toMatchObject({ note, path: path.join(root, 'data') })
+    expect(row(machine.recheck(), 'data').note).toBe(note)
+  })
+
+  it('T14.04 importNote words C-SET-3 and C-SET-4', () => {
+    const from = 'C:/v1 data'
+    const at = new Date(2026, 10, 18, 9, 30).getTime()
+    expect(importNote({ from, at, sha256: 'x' }, undefined)).toBe('Copied from C:/v1 data on Nov 18, 2026. That folder was not changed.')
+    expect(importNote(undefined, { from, reason: 'cc-store.json is not valid JSON (line 1 column 5)' })).toBe("Couldn't copy the v1 data from C:/v1 data: cc-store.json is not valid JSON (line 1 column 5). Command Center started empty; the v1 folder was not changed.")
+    expect(importNote(undefined, { from, reason: 'It ended.' })).toContain('It ended. Command')
+    expect(importNote(undefined, undefined)).toBeUndefined()
   })
 
   it('T15.02 the version row follows the CLI check and is absent while the CLI is missing', () => {
