@@ -797,3 +797,27 @@ Format:
 - Actual: the drop works ("Dropped Write onboarding checklist in Pending, position 2 of 4.") but the Move menu then opens (grip `aria-expanded=true`, 8 items listed), most likely the Space key-up arriving as a click on the grip.
 - Evidence: command-center/test-results/qa/T16.10/04-after-kbd-drop-dark.png (T16.10 worktree).
 - Suggested severity: minor (keyboard users must press Escape after every drop).
+
+### BUG-087 · Prompt text sanitising leaves some invisible and bidi format characters
+- Found on: T15.05 (round 1 QA), commit 8767178.
+- Steps: in `server/claude/sdk/prompts.ts` call `sanitise()` (or `canUseTool('Bash', { command })`) with a command containing U+061C (Arabic letter mark), U+206A to U+206F (deprecated format controls), U+180E, U+FFF9 to U+FFFB, U+FFFC, U+034F, U+3164, U+115F, U+FFA0, U+FE0F or U+E0100 (variation selector), and read `summary`, `input` and the question line.
+- Expected: invisible and direction-changing characters like the ones already removed (U+200B to U+200F, U+202A to U+202E, U+2066 to U+2069, the tag block) are removed from everything shown.
+- Actual: all of those survive in the shown text. U+061C is a bidirectional control (it changes how neighbouring digits and punctuation order), so it is the same class as the ones the CR15.05-03 fix strips. ESC and every other C0/C1 control, ZWSP/ZWNJ/ZWJ, LRM/RLM, LRE to RLO, LRI to PDI, WJ, BOM, LS/PS, soft hyphen and the tag block were checked and are removed. Also: an 8-bit C1 CSI (U+009B) is removed but its parameters stay as text ("a31mb").
+- Evidence: observed values in the T15.05 QA round 1 section.
+- Suggested severity: minor (spoofing needs a hostile tool input; add U+061C, U+206A to U+206F, U+180E, U+FFF9 to U+FFFC to the CONTROL class).
+
+### BUG-088 · A web-fetch or web-search permission prompt does not show the URL or query in its summary
+- Found on: T15.05 (round 1 QA), commit 8767178.
+- Steps: `canUseTool('WebFetch', { url: 'https://example.com/a?token=1' })` and `canUseTool('WebSearch', { query: 'abc' })` in the prompt registry; read `pending(...)[0].summary`.
+- Expected: the summary says what Juan is approving (the full URL, the query).
+- Actual: both summaries are "Searching the web" (from `describeTool`, as the ticket's Scope says for other tools). Only the one-line question shows the host or the query; the full URL is only in the `input` copy. Unknown tools read "Using ‹name›" with the input only in `input`.
+- Evidence: observed values in the T15.05 QA round 1 section.
+- Suggested severity: minor now (no card yet); E16 must show `input` for these tools or the summary should carry the URL and query.
+
+### BUG-089 · A question reply with only some of the answers, or none, is accepted
+- Found on: T15.05 (round 1 QA), commit 8767178.
+- Steps: a `#scenario:question` prompt with two questions; `answer(sessionId, promptId, { answers: { 'Which layout do you want?': 'Keep it' } })`, or `{ answers: {} }`.
+- Expected: refused (400) until every question has an answer, or a documented rule that skipping is allowed.
+- Actual: `{ ok: true }`; the prompt is resolved and Claude receives `answers` with the missing questions absent (or empty).
+- Evidence: observed values in the T15.05 QA round 1 section.
+- Suggested severity: minor (the card in E16 or the route in T15.07 can require all answers; the registry then need not).
