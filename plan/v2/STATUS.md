@@ -32,13 +32,13 @@ Then, in order:
 - None.
 
 ## In code review (code-reviewer)
-- T15.06 An app session drives its task status (`ticket/T15.06`, cc5aea4 and c810261; `v2` had no code changes to merge).
 - T15.09 What Juan approves is complete and clean.
 
 ## In QA (qa-engineer)
 - None.
 
 ## Waiting for Juan
+- T15.06 An app session drives its task status (`ticket/T15.06`, cc5aea4 and c810261, QA passed 2026-11-20, round 1; the merged result with current v2 typechecks and passes the ticket specs and @drag; no bugs logged).
 - T15.09 What Juan approves is complete and clean (`ticket/T15.09`, QA passed 2026-11-20, round 1; BUG-090 minor logged).
 - T20.01 The helper runs detached, is adopted on app start and survives quitting (`ticket/T20.01`, QA passed 2026-11-20, round 1). Merged into v2 2026-11-20: T14.04 (3db0dc5), T15.04 (53dbbd8), T16.09 (2a270a1), T15.05 (28424d0). Merged 2026-11-19: T15.02, T14.03, T15.03, T16.07, T16.10, T16.11.
 - Product questions open with assumed answers (product owner's, b6e42a3): Q-070 B (Send on one paused message does not release the others), Q-071 A (queued rows not editable), Q-072 A (paused messages live as long as the helper), Q-073 A (no Remove all). Built into T15.10, T16.16, T16.17.
