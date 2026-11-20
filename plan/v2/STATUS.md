@@ -32,13 +32,13 @@ Then, in order:
 - None.
 
 ## In code review (code-reviewer)
-- T20.01 The helper runs detached, is adopted on app start and survives quitting (`ticket/T20.01`, round 0, 2091635)
+- None.
 
 ## In QA (qa-engineer)
 - None.
 
 ## Waiting for Juan
-- No ticket in `in-review`. Merged into v2 2026-11-20: T14.04 (3db0dc5), T15.04 (53dbbd8), T16.09 (2a270a1), T15.05 (28424d0). Merged 2026-11-19: T15.02, T14.03, T15.03, T16.07, T16.10, T16.11.
+- T20.01 The helper runs detached, is adopted on app start and survives quitting (`ticket/T20.01`, QA passed 2026-11-20 at 65e0649, round 1). Merged into v2 2026-11-20: T14.04 (3db0dc5), T15.04 (53dbbd8), T16.09 (2a270a1), T15.05 (28424d0). Merged 2026-11-19: T15.02, T14.03, T15.03, T16.07, T16.10, T16.11.
 - T14.08 is done; its POSIX-only tests skip on Windows, the real check is T19.02.
 - Quit and stop Claude: T20.06 follows Orca (force-kill at once, 6.5 s; `decisions.md` 2026-11-20). Orca always asks first, unlike DQ-015 A (assumed): still Juan's call.
 - TR-038 (TerminalPane name and description, to the ux-designer) and TR-039 (copy for a queued message Claude never took, to the product owner; "Not sent" assumed in T16.02 AC 6b): **not sent**, the main thread relays them. Both non-blocking.
@@ -67,7 +67,7 @@ Then, in order:
 ## E20 · Background helper
 | Ticket | Title | Status | Depends on | Updated |
 | --- | --- | --- | --- | --- |
-| T20.01 | The helper runs detached, is adopted on app start and survives quitting | in-qa | T14.03 | 2026-11-20 |
+| T20.01 | The helper runs detached, is adopted on app start and survives quitting | in-review | T14.03 | 2026-11-20 |
 | T20.02 | Helper crash recovery and orphan cleanup | todo | T20.01, T15.02 | 2026-11-19 |
 | T20.03 | Stop the helper, version changes and installers | todo | T20.01, T14.07 | 2026-11-19 |
 | T20.04 | Sessions keep running after quit and reconnect on reopen | todo | T20.02, T15.07, T17.01 | 2026-11-19 |
