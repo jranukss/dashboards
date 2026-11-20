@@ -11,7 +11,7 @@ Rebuilt 2026-11-19 from the ticket files after Juan's answers to the v2 question
 Updated 2026-11-19 with the TR-037 answers (designer 98e51e5, product owner 128ba41): v2 design questions renumbered DQ-010 to DQ-013; DQ-014 B, DQ-015 A, DQ-016 A, DQ-017 A assumed pending Juan; final tray copy and images (T14.07 ships them); the tray's waiting number = Home's header count (T20.09 now depends on T16.14); Quit and stop Claude's confirm, Settings button and 10 s failure path (T20.06, now M); area keys Ctrl+] / Ctrl+[ across T16.02, T16.03, T17.02, T17.04; terminal name C-TERM-4 plus description C-TERM-5 (T16.11; TR-038 to the designer, not sent). Changed: T14.07, T16.02, T16.03, T16.11, T16.14, T17.02, T17.04, T18.05, T19.01, T19.02, T20.06 to T20.10.
 
 ## Next up (dependencies all done)
-Ready now (separate worktrees; `parallel: true` ones may run together): T14.03, T14.04, T14.08, T15.03, T16.10, T16.11.
+Ready now (separate worktrees; `parallel: true` ones may run together): T14.03, T14.04, T14.08, T15.03, T16.11.
 
 Then, in order:
 1. T16.10 + T16.01 → T16.09; T15.04 once T15.02 and T15.03 are done (T15.01 is done); T16.07 is in QA.
@@ -26,7 +26,7 @@ Then, in order:
 - None.
 
 ## In code review (code-reviewer)
-- None.
+- T16.10 (branch ticket/T16.10, commit 816806b).
 
 ## In QA (qa-engineer)
 - T16.07 (code review passed 2026-11-19).
@@ -95,7 +95,7 @@ Then, in order:
 | T16.07 | Port ActivityGroup, SessionNote, SessionRow and the ChatMessage plain variant | in-qa | T16.01 | 2026-11-19 |
 | T16.08 | Port PermissionCard (with the plan card) and QuestionCard | done | T16.01 | 2026-11-19 |
 | T16.09 | Port Composer, SessionHeader and SessionLog | todo | T16.01, T16.10 | 2026-11-19 |
-| T16.10 | Menu: radio items, second lines, open upwards, and the v2 focus pattern (re-check the Move menu) | todo | none | 2026-11-19 |
+| T16.10 | Menu: radio items, second lines, open upwards, and the v2 focus pattern (re-check the Move menu) | in-code-review | none | 2026-11-19 |
 | T16.11 | Port TerminalPane, StartupNotice and the AttentionPanel request tags | todo | T16.01 | 2026-11-19 |
 | T16.12 | General conversations page and New conversation | todo | T16.05 | 2026-11-19 |
 | T16.13 | Rename a session and delete project or general sessions with Undo | todo | T16.05 | 2026-11-19 |
