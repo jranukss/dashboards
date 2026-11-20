@@ -805,6 +805,7 @@ Format:
 - Actual: all of those survive in the shown text. U+061C is a bidirectional control (it changes how neighbouring digits and punctuation order), so it is the same class as the ones the CR15.05-03 fix strips. ESC and every other C0/C1 control, ZWSP/ZWNJ/ZWJ, LRM/RLM, LRE to RLO, LRI to PDI, WJ, BOM, LS/PS, soft hyphen and the tag block were checked and are removed. Also: an 8-bit C1 CSI (U+009B) is removed but its parameters stay as text ("a31mb").
 - Evidence: observed values in the T15.05 QA round 1 section.
 - Suggested severity: minor (spoofing needs a hostile tool input; add U+061C, U+206A to U+206F, U+180E, U+FFF9 to U+FFFC to the CONTROL class).
+- Triage (2026-11-20, tech-lead): ticket T15.09 (AC 1 to AC 3), before T16.03 shows prompts. Also strips U+034F, the Hangul fillers and variation selectors 17 to 256, and the 8-bit CSI with its parameters; U+FE0F stays.
 
 ### BUG-088 · A web-fetch or web-search permission prompt does not show the URL or query in its summary
 - Found on: T15.05 (round 1 QA), commit 8767178.
@@ -813,6 +814,7 @@ Format:
 - Actual: both summaries are "Searching the web" (from `describeTool`, as the ticket's Scope says for other tools). Only the one-line question shows the host or the query; the full URL is only in the `input` copy. Unknown tools read "Using ‹name›" with the input only in `input`.
 - Evidence: observed values in the T15.05 QA round 1 section.
 - Suggested severity: minor now (no card yet); E16 must show `input` for these tools or the summary should carry the URL and query.
+- Triage (2026-11-20, tech-lead): ticket T15.09 (AC 4 to AC 7): the summary carries the full URL, the query, Read/Glob/Grep/NotebookEdit paths and an unknown tool's input as capped JSON; T16.03 now depends on T15.09.
 
 ### BUG-089 · A question reply with only some of the answers, or none, is accepted
 - Found on: T15.05 (round 1 QA), commit 8767178.
@@ -821,3 +823,4 @@ Format:
 - Actual: `{ ok: true }`; the prompt is resolved and Claude receives `answers` with the missing questions absent (or empty).
 - Evidence: observed values in the T15.05 QA round 1 section.
 - Suggested severity: minor (the card in E16 or the route in T15.07 can require all answers; the registry then need not).
+- Triage (2026-11-20, tech-lead): ticket T15.09 (AC 8 to AC 10): the registry refuses with 400 C-Q-1 "Answer every question to send." (product rule: `product/v2/flows/answer-claude.md`, no Skip), so every caller is covered; the card's disabled Send stays T16.03.

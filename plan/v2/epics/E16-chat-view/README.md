@@ -34,7 +34,7 @@ Session UI (needs E15's API):
 | Ticket | Title | Depends on | Mode | Size | Parallel |
 | --- | --- | --- | --- | --- | --- |
 | [T16.02](T16.02-chat-view.md) | The session page: history, streaming, send, queue, stop | T16.07, T16.09, T15.07 | agent | M | no |
-| [T16.03](T16.03-permission-and-question-cards.md) | Docked permission, question and plan cards, and Respond opens them | T16.02, T16.08 | agent | M | no |
+| [T16.03](T16.03-permission-and-question-cards.md) | Docked permission, question and plan cards, and Respond opens them | T16.02, T16.08, T15.09 | agent | M | no |
 | [T16.04](T16.04-start-in-claude-in-app.md) | Start in Claude opens an in-app session | T16.02 | agent | M | no |
 | [T16.06](T16.06-mode-and-model-controls.md) | Permission-mode and model pills in the composer | T16.02 | agent | S | yes |
 | [T16.05](T16.05-project-and-general-sessions.md) | The project's Claude sessions tab and New session | T16.02 | agent | M | no |

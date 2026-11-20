@@ -51,13 +51,13 @@
 | R-APP-5 | MUST | The helper leaves no orphan processes: a crash is recovered (restart while the app is open, at most 3 in 60 s) and orphans are stopped at its next start | T20.02 |
 | R-APP-6 | MUST | The helper can be stopped from Settings → Machine and by the installers; a different app version never silently uses an old helper; with no window and no Claude process it exits after 10 minutes | T20.01, T20.03 |
 | R-CL-50 | MUST | Chat view runs the Agent SDK on the user's installed `claude` (`pathToClaudeCodeExecutable`), with the user's own login and settings; the SDK's bundled binary is not shipped | T15.02, T15.04 |
-| R-CL-51 | MUST | Permission requests and Claude's questions are held until answered, shown as cards, answered with allow once, always allow (when offered), deny with a note, or question answers including free text | T15.05, T16.03 |
+| R-CL-51 | MUST | Permission requests and Claude's questions are held until answered, shown as cards, answered with allow once, always allow (when offered), deny with a note, or question answers including free text | T15.05, T15.09, T16.03 |
 | R-CL-52 | MUST | Terminal view runs the real `claude` CLI in a pseudo-terminal in the background helper, streamed to the app over a guarded WebSocket, keeps 1 MB of output for reconnecting, and follows status through hooks | T17.01, T17.02, T17.03 |
 | R-CL-53 | MUST | A session switches between chat and terminal on the same Claude session id; only one process owns a session at a time | T15.04, T17.04 |
 | R-CL-54 | MUST | Sessions can be opened from a task, a project or a general conversation | T15.01, T16.04, T16.05 |
 | R-CL-55 | MUST | Settings → Machine shows the installed Claude Code version and warns when it is older than the app needs | T15.02 |
 | R-CL-56 | SHOULD | Idle chat processes close after 10 minutes and resume on the next message | T15.04 |
-| R-CL-57 | MUST | Messages sent while Claude works are queued and delivered in order; Stop interrupts a turn | T15.04, T16.02 |
+| R-CL-57 | MUST | Messages sent while Claude works are queued and delivered in order; Stop interrupts a turn | T15.04, T15.06, T16.02 |
 | R-APP-7 | MUST | When the helper cannot start, keeps stopping or cannot be told apart, the window shows a page served by the app itself with Try again and Copy log path | T20.01, T20.02, T20.05 |
 | R-APP-8 | MUST | Quit and stop Claude: one command (tray, app menu, Settings → Machine) that stops every Claude session and the helper and quits, after a confirm when sessions work or wait; if a process will not stop within 10 s the app stays open with an error (Q-063 = B, Juan 2026-11-19; TR-037) | T20.06, T20.08 |
 | R-APP-9 | MUST | While the app runs it has a tray (Windows) or menu bar (macOS) icon with Open, Quit and stop Claude, Quit; it shows attention while anything waits on Juan (Home's header count) or a turn finished unseen; macOS Dock badge; closing the window quits on Windows and keeps the app on macOS (TQ-019 = C, TQ-022 = B, Juan 2026-11-19; ADR-021) | T14.07, T20.08, T20.09, T20.10 |

@@ -1,6 +1,6 @@
 # v2 status
 
-2026-11-20 · 53 tickets in 7 epics · todo 38 · blocked 0 · in-progress 0 · in-code-review 0 · in-qa 1 · in-review 1 · done 13 (counts from the ticket files)
+2026-11-20 · 54 tickets in 7 epics · todo 37 · blocked 0 · in-progress 0 · in-code-review 1 · in-qa 0 · in-review 0 · done 16 (counts from the ticket files)
 
 Pipeline and rules: `README.md` (same as v1's `plan/README.md`). Juan approved starting v2 before v1's T13.05 (2026-11-19). Ticket worktrees branch from `v2` (made from `v1` at 48d28af); plan files and this board stay on `v1` until T13.05 is done.
 
@@ -10,44 +10,47 @@ Rebuilt 2026-11-19 from the ticket files after Juan's answers to the v2 question
 
 Updated 2026-11-19 with the TR-037 answers (designer 98e51e5, product owner 128ba41): v2 design questions renumbered DQ-010 to DQ-013; DQ-014 B, DQ-015 A, DQ-016 A, DQ-017 A assumed pending Juan; final tray copy and images (T14.07 ships them); the tray's waiting number = Home's header count (T20.09 now depends on T16.14); Quit and stop Claude's confirm, Settings button and 10 s failure path (T20.06, now M); area keys Ctrl+] / Ctrl+[ across T16.02, T16.03, T17.02, T17.04; terminal name C-TERM-4 plus description C-TERM-5 (T16.11; TR-038 to the designer, not sent). Changed: T14.07, T16.02, T16.03, T16.11, T16.14, T17.02, T17.04, T18.05, T19.01, T19.02, T20.06 to T20.10.
 
+Synced 2026-11-20 after the merges of T14.04 (3db0dc5), T15.04 (53dbbd8), T16.09 (2a270a1) and T15.05 (28424d0). New T15.09 (BUG-087 to BUG-089, before T16.03); CR15.04-01..03 folded into T15.06; CR16.09-02 into T16.02 (AC 6a); TR-039 written (not sent). Details in `decisions.md` 2026-11-20.
+
 ## Next up (dependencies all done)
-Ready now (separate worktrees; `parallel: true` ones may run together): see the Then list. T14.04 merged into v2 2026-11-20 (3db0dc5; after the v2 merge a21bdc3 only unit, e2e:app and @drag were re-run, not the full browser e2e: owed at the next full verify). Merged into v2 2026-11-19: T16.07, T15.03, T16.10, T14.03 (full verify green at d3d8930 before them), T16.11 (targeted checks; full verify owed at the next batch). BUG-086 minor open.
+Ready now, beside T20.01 (in code review), sharing no file with it:
+1. **T15.06** An app session drives its task's status (now also CR15.04-01..03 in manager.ts). One unavoidable block in `server/app.ts`, which T20.01 also edits (other lines): rebase on `v2` before code review if T20.01 has merged.
+2. **T15.09** Prompt summaries, sanitising, every question answered (`prompts.ts` only; `parallel: true`, may run beside T15.06).
+
+Ready but wait for T20.01's merge (they edit files changed on `ticket/T20.01`): T14.05 (`electron/main.ts`, `window.ts`), T14.06 (`host/main.ts`, `server/app.ts`), T14.07 (`tests/e2e-app/launch.ts`).
+
+Full verify owed on v2: T14.04's merge ran only unit, e2e:app and @drag; T16.11 had targeted checks. Run `npm run verify` on v2 at the next batch.
 
 Then, in order:
-1. T16.10 + T16.01 → T16.09; T15.04 once T15.02 and T15.03 are done (T15.01 is done); T16.07 is waiting for Juan.
-2. T14.03 → T14.05, T14.06, T14.07, T20.01.
-3. T20.01 → T20.02 (also T15.02) → T20.05 (also T16.11); T14.07 → T20.03 → T20.06 (also T20.02) → T20.08 (also T14.08, T14.07) → T20.09 (also T15.06, T16.14) → T20.10 (also T14.05).
-4. T15.04 → T15.05 → T15.06 → T15.07 → T15.08, T20.07.
-5. T16.02 (after T15.07, T16.07, T16.09) → T16.03, T16.04, T16.05, T16.06 → T16.12, T16.13, T16.14.
-6. T17.01 → T17.03, T17.02 → T17.04; T20.04 (after T20.02, T15.07, T17.01).
-7. E18 (T18.01 to T18.05), then E19 with Juan.
+1. T20.01 → T20.02 → T20.05; T14.07 → T20.03 → T20.06 → T20.08 → T20.09 (also T15.06, T16.14) → T20.10 (also T14.05).
+2. T15.06 → T15.07 → T15.08, T20.07; T15.07 → T16.02.
+3. T16.02 → T16.03 (also T15.09), T16.04, T16.05, T16.06 → T16.12, T16.13, T16.14.
+4. T14.07 → T17.01 → T17.03 (also T14.06, T15.06), T17.02 → T17.04; T20.04 (after T20.02, T15.07, T17.01).
+5. E18 (T18.01 to T18.05), then E19 with Juan.
 
 ## In progress (senior-engineer)
-- (none)
+- None.
 
 ## In code review (code-reviewer)
-- T20.01 The helper runs detached, is adopted on app start and survives quitting (`ticket/T20.01`, round 0)
-- T15.05 Permission and question prompts held until Juan answers (`ticket/T15.05`, code review passed round 2, in QA)
+- T20.01 The helper runs detached, is adopted on app start and survives quitting (`ticket/T20.01`, round 0, 2091635)
 
 ## In QA (qa-engineer)
-- T16.09 Port Composer, SessionHeader and SessionLog (`ticket/T16.09`, round 0)
+- None.
 
 ## Waiting for Juan
-- T15.04 QA passed (2026-11-20, 3a6e746): branch ticket/T15.04 unmerged; backend only, all 8 ACs pass; settings.spec.ts:57 judged a load flake.
-- T14.08 QA passed (2026-11-19, 9bcfa05): branch ticket/T14.08 unmerged; POSIX-only tests skipped on Windows, real check is T19.02.
-- T15.02, T14.03, T15.03, T16.07 and T16.10 merged into v2 (2026-11-19); T14.04 merged 2026-11-20 (3db0dc5, done).
-- Quit and stop Claude's stop limit: Juan said "do as Orca does it" (2026-11-20); T20.06 now follows Orca (force-kill at once, 6.5 s to confirm everything is gone, `decisions.md` 2026-11-20). Orca also always asks first, unlike DQ-015 A (assumed): still Juan's call.
-- T14.02, T15.01, T16.01 and T16.08 are done (BUG-085 minor, from T15.01 QA).
-- TR-037 answered and folded in (2026-11-19). TR-038 (TerminalPane name and description) not sent: the main thread relays it to the ux-designer; non-blocking.
-- Assumed pending Juan (designer's): DQ-014 B, DQ-015 A, DQ-016 A, DQ-017 A (`open-questions.md`; on the morning list).
+- No ticket in `in-review`. Merged into v2 2026-11-20: T14.04 (3db0dc5), T15.04 (53dbbd8), T16.09 (2a270a1), T15.05 (28424d0). Merged 2026-11-19: T15.02, T14.03, T15.03, T16.07, T16.10, T16.11.
+- T14.08 is done; its POSIX-only tests skip on Windows, the real check is T19.02.
+- Quit and stop Claude: T20.06 follows Orca (force-kill at once, 6.5 s; `decisions.md` 2026-11-20). Orca always asks first, unlike DQ-015 A (assumed): still Juan's call.
+- TR-038 (TerminalPane name and description, to the ux-designer) and TR-039 (copy for a queued message Claude never took, to the product owner; "Not sent" assumed in T16.02 AC 6b): **not sent**, the main thread relays them. Both non-blocking.
+- Assumed pending Juan (designer's): DQ-014 B, DQ-015 A, DQ-016 A, DQ-017 A (`open-questions.md`).
 - The design system and canvas working copies are not yet republished to claude.ai (permission prompt in the designer's run); the port uses the working copy.
-- Answered 2026-11-19: Q-055 C, Q-056 to Q-061 A, Q-062 A (changed), Q-063 B, Q-064 A, Q-065 A, Q-066 C; DQ-010, DQ-011, DQ-013 A; DQ-012 Ctrl+] / Ctrl+[ (changed); TQ-019 C (changed), TQ-020 A, TQ-021 A, TQ-022 B (changed: Windows quits on close, macOS keeps running; ADR-021 rewritten, T20.08 and T20.10 re-planned, T20.10 macOS only). T14.04 gained a pre-migration v4 backup (T15.01 QA finding). Answered 2026-11-18: TQ-009 to TQ-016; TQ-017, TQ-018 applied with the recommendation.
+- Answered 2026-11-19: Q-055 C, Q-056 to Q-061 A, Q-062 A (changed), Q-063 B, Q-064 A, Q-065 A, Q-066 C; DQ-010, DQ-011, DQ-013 A; DQ-012 Ctrl+] / Ctrl+[ (changed); TQ-019 C (changed), TQ-020 A, TQ-021 A, TQ-022 B (changed). Answered 2026-11-18: TQ-009 to TQ-016; TQ-017, TQ-018 applied with the recommendation.
 
 ## Blocked
 - None.
 
 ## Bugs
-- Open for v2: 3 minor (BUG-087 to BUG-089, from T15.05 QA). BUG-077 (desktop records) is closed by T18.03 (TQ-009 = A).
+- Open for v2: BUG-085 (minor; T15.06/T15.07 read model and transcript from the record), BUG-086 (minor, also in v1). BUG-087 to BUG-089 triaged into T15.09 (2026-11-20). BUG-077 is closed by T18.03 (TQ-009 = A).
 
 ## E14 · Electron foundation
 | Ticket | Title | Status | Depends on | Updated |
@@ -81,24 +84,25 @@ Then, in order:
 | T15.01 | Claude sessions as store records (schema v5) | done | T14.02 | 2026-11-19 |
 | T15.02 | Our own Claude process spawner, environment and version check | done | T14.01 | 2026-11-19 |
 | T15.03 | A scripted fake SDK for tests and fixtures | done | T14.01 | 2026-11-19 |
-| T15.04 | Chat session manager: start, resume, stream, interrupt, close | in-review | T15.01, T15.02, T15.03 | 2026-11-20 |
-| T15.05 | Permission and question prompts held until Juan answers | in-review | T15.04 | 2026-11-20 |
-| T15.06 | An app session drives its task's status, toasts and notifications | todo | T15.05 | 2026-11-19 |
+| T15.04 | Chat session manager: start, resume, stream, interrupt, close | done | T15.01, T15.02, T15.03 | 2026-11-20 |
+| T15.05 | Permission and question prompts held until Juan answers | done | T15.04 | 2026-11-20 |
+| T15.06 | An app session drives its task's status, toasts and notifications | todo | T15.05 | 2026-11-20 |
 | T15.07 | Sessions API, chat events and history | todo | T15.06 | 2026-11-18 |
 | T15.08 | Archiving or deleting stops the Claude sessions it owns | todo | T15.07 | 2026-11-19 |
+| T15.09 | What Juan approves is complete and clean (prompt summaries, sanitising, every question answered) | todo | T15.05 | 2026-11-20 |
 
 ## E16 · Chat view
 | Ticket | Title | Status | Depends on | Updated |
 | --- | --- | --- | --- | --- |
 | T16.01 | v2 tokens, icons and the session atoms (Choice, SessionBadge, Prose, CodeBlock) | done | none | 2026-11-19 |
-| T16.02 | The session page: history, streaming, send, queue, stop | todo | T16.07, T16.09, T15.07 | 2026-11-19 |
-| T16.03 | Docked permission, question and plan cards, and Respond opens them | todo | T16.02, T16.08 | 2026-11-19 |
+| T16.02 | The session page: history, streaming, send, queue, stop | todo | T16.07, T16.09, T15.07 | 2026-11-20 |
+| T16.03 | Docked permission, question and plan cards, and Respond opens them | todo | T16.02, T16.08, T15.09 | 2026-11-20 |
 | T16.04 | Start in Claude opens an in-app session | todo | T16.02 | 2026-11-19 |
 | T16.05 | The project's Claude sessions tab and New session | todo | T16.02 | 2026-11-19 |
 | T16.06 | Permission-mode and model pills in the composer | todo | T16.02 | 2026-11-19 |
 | T16.07 | Port ActivityGroup, SessionNote, SessionRow and the ChatMessage plain variant | done | T16.01 | 2026-11-19 |
 | T16.08 | Port PermissionCard (with the plan card) and QuestionCard | done | T16.01 | 2026-11-19 |
-| T16.09 | Port Composer, SessionHeader and SessionLog | in-qa | T16.01, T16.10 | 2026-11-20 |
+| T16.09 | Port Composer, SessionHeader and SessionLog | done | T16.01, T16.10 | 2026-11-20 |
 | T16.10 | Menu: radio items, second lines, open upwards, and the v2 focus pattern (re-check the Move menu) | done | none | 2026-11-19 |
 | T16.11 | Port TerminalPane, StartupNotice and the AttentionPanel request tags | done | T16.01 | 2026-11-19 |
 | T16.12 | General conversations page and New conversation | todo | T16.05 | 2026-11-19 |

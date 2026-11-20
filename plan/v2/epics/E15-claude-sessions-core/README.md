@@ -1,6 +1,6 @@
 # E15 · Claude sessions in the background helper
 
-Status: todo
+Status: in progress (T15.01 to T15.05 done, 2026-11-20)
 
 ## Goal
 The app can run Claude Code sessions itself through the Agent SDK on Juan's installed `claude`: start or resume, stream messages, hold permission and question prompts until answered, drive task status, and stop every process it owns. No new screens yet; all of it is reachable through `/api/sessions` and SSE.
@@ -22,3 +22,4 @@ The app can run Claude Code sessions itself through the Agent SDK on Juan's inst
 | [T15.06](T15.06-session-drives-task-status.md) | An app session drives its task's status, toasts and notifications | T15.05 | agent | M | no |
 | [T15.07](T15.07-sessions-api-and-events.md) | Sessions API, chat events and history | T15.06 | agent | M | no |
 | [T15.08](T15.08-archive-and-delete-stop-sessions.md) | Archiving or deleting stops the Claude sessions it owns | T15.07 | agent | S | yes |
+| [T15.09](T15.09-prompt-text-juan-approves.md) | What Juan approves is complete and clean (prompt summaries, sanitising, every question answered) | T15.05 | agent | S | yes |
