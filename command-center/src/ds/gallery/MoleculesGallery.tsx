@@ -27,6 +27,12 @@ const priority = [
   { value: 'medium', label: 'Medium' },
   { value: 'high', label: 'High' },
 ]
+const modeItems: MenuItem[] = [
+  { heading: 'Permissions' },
+  { label: 'Ask', desc: 'Asks before every change', checked: false, onSelect: () => {} },
+  { label: 'Accept edits', desc: 'Edits files without asking, asks for commands', checked: true, onSelect: () => {} },
+  { label: 'Plan', desc: 'Plans first, changes nothing', checked: false, onSelect: () => {} },
+]
 const moveItems: MenuItem[] = [
   { heading: 'Move to' },
   { label: 'Pending', icon: 'pen', onSelect: () => {} },
@@ -200,6 +206,17 @@ export function MoleculesGallery() {
           <div className="ds-gallery__reserve ds-gallery__reserve--menu ds-gallery__end">
             <Menu label="More weekly sync actions" icon="dots" variant="ghost" align="end" defaultOpen items={[{ label: 'Assistant instructions', icon: 'spark', onSelect: () => {} }, { label: 'Clients', icon: 'book', onSelect: () => {} }]} />
           </div>
+        </State>
+        <State label="Radio menu with descriptions (the composer pills): Enter opens on the checked item, the check marks the chosen one">
+          <div className="ds-gallery__reserve ds-gallery__reserve--menu">
+            <Menu label="Accept edits" icon="lock" showLabel triggerLabel="Accept edits, permission mode" items={modeItems} defaultOpen />
+          </div>
+        </State>
+        <State label="Opens upwards (placement up), and a disabled trigger">
+          <div className="ds-gallery__edge">
+            <Menu label="Sonnet" size="sm" placement="up" triggerClassName="cc-pill" triggerLabel="Sonnet, model" items={modeItems} />
+          </div>
+          <Menu label="Model" disabled items={modeItems} />
         </State>
         <State label="Placement: closed buttons at the right edge and the bottom of the window; the list opens inside the window, above when there is more room, and is not clipped by a scrolling container">
           <div className="ds-gallery__end ds-gallery__edge">

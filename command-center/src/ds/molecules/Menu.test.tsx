@@ -206,3 +206,88 @@ test('T03.12 the list is removed from the body on close and a resize while open 
   await userEvent.click(button)
   expect(document.body.querySelector('[role="menu"]')).toBeNull()
 })
+
+const modes: MenuItem[] = [
+  { heading: 'Permissions' },
+  { label: 'Ask', desc: 'Asks before every change', checked: false },
+  { label: 'Accept edits', desc: 'Edits files without asking', checked: true },
+  { label: 'Plan', desc: 'Plans first', checked: false },
+]
+
+test('T16.10 checked items are menuitemradio with aria-checked, a check mark and a second line, and take focus on open', async () => {
+  const { container } = render(<Menu label="Accept edits" icon="lock" showLabel triggerLabel="Accept edits, permission mode" items={modes} />)
+  await userEvent.tab()
+  await userEvent.keyboard('{Enter}')
+  const radios = screen.getAllByRole('menuitemradio')
+  expect(radios.map((r) => r.getAttribute('aria-checked'))).toEqual(['false', 'true', 'false'])
+  expect(screen.queryAllByRole('menuitem')).toHaveLength(0)
+  expect(screen.getByRole('menuitemradio', { name: /Accept edits/ })).toHaveFocus()
+  expect(radios[1].querySelector('.cc-menu__check svg')).not.toBeNull()
+  expect(radios[0].querySelector('.cc-menu__check svg')).toBeNull()
+  expect(radios[0].querySelector('.cc-menu__desc')).toHaveTextContent('Asks before every change')
+  await userEvent.keyboard('{End}')
+  expect(radios[2]).toHaveFocus()
+  await userEvent.keyboard('{Home}')
+  expect(radios[0]).toHaveFocus()
+  await userEvent.keyboard('{Escape}')
+  expect(screen.getByRole('button', { name: /Accept edits/ })).toHaveFocus()
+  expect(await axe(container)).toHaveNoViolations()
+})
+
+test('T16.10 ArrowDown and a click also open on the checked item; choosing a radio returns focus to the button', async () => {
+  const onSelect = vi.fn()
+  render(<Menu label="Mode" items={[{ label: 'A', checked: false }, { label: 'B', checked: true, onSelect }]} />)
+  await userEvent.tab()
+  await userEvent.keyboard('{ArrowDown}')
+  expect(screen.getByRole('menuitemradio', { name: 'B' })).toHaveFocus()
+  await userEvent.keyboard('{Escape}')
+  await userEvent.click(screen.getByRole('button', { name: 'Mode' }))
+  expect(screen.getByRole('menuitemradio', { name: 'B' })).toHaveFocus()
+  await userEvent.keyboard('{Enter}')
+  expect(onSelect).toHaveBeenCalledTimes(1)
+  expect(screen.getByRole('button', { name: 'Mode' })).toHaveFocus()
+})
+
+test('T16.10 with no checked item, opening focuses the first item', async () => {
+  render(<Menu label="Move" icon="grip" items={items()} />)
+  await userEvent.tab()
+  await userEvent.keyboard('{Enter}')
+  expect(screen.getByRole('menuitem', { name: 'Pending' })).toHaveFocus()
+})
+
+test('T16.10 placement up opens the list above the trigger and inside the window', async () => {
+  render(<Menu label="Model" placement="up" items={[{ label: 'Sonnet', checked: true }, { label: 'Opus', checked: false }]} />)
+  const button = screen.getByRole('button', { name: 'Model' })
+  vi.spyOn(button, 'getBoundingClientRect').mockReturnValue({ top: 600, left: 20, right: 120, bottom: 632, width: 100, height: 32, x: 20, y: 600, toJSON: () => ({}) })
+  await userEvent.click(button)
+  const menu = screen.getByRole('menu')
+  expect(menu).toHaveClass('cc-menu__list--up')
+  expect(parseFloat(menu.style.top)).toBeLessThan(600)
+  expect(parseFloat(menu.style.top)).toBeGreaterThanOrEqual(8)
+})
+
+test('T16.10 triggerLabel is the button name and starts with the visible text', () => {
+  render(<Menu label="Accept edits" icon="lock" showLabel triggerLabel="Accept edits, permission mode" items={modes} />)
+  const button = screen.getByRole('button', { name: 'Accept edits, permission mode' })
+  expect(button).toHaveTextContent('Accept edits')
+  expect(button.querySelectorAll('svg')).toHaveLength(2)
+})
+
+test('T16.10 a disabled trigger cannot open the list', async () => {
+  render(<Menu label="Model" disabled items={modes} />)
+  const button = screen.getByRole('button', { name: 'Model' })
+  expect(button).toBeDisabled()
+  await userEvent.click(button)
+  expect(screen.queryByRole('menu')).toBeNull()
+})
+
+test('T16.10 onTriggerKeyDown can swallow Space so the menu stays closed (the grip starts a drag)', async () => {
+  const onKeyDown = vi.fn((e: React.KeyboardEvent) => {
+    if (e.key === ' ') e.preventDefault()
+  })
+  render(<Menu label="Move task" icon="grip" onTriggerKeyDown={onKeyDown} items={items()} />)
+  await userEvent.tab()
+  await userEvent.keyboard(' ')
+  expect(onKeyDown).toHaveBeenCalled()
+  expect(screen.queryByRole('menu')).toBeNull()
+})

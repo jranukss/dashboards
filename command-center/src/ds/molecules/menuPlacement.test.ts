@@ -51,3 +51,15 @@ test('T03.12 a trigger scrolled out of view never yields a negative cap', () => 
   const p = placeMenu({ trigger: at(-200, 100), list, viewport })
   expect(p.maxHeight ?? 0).toBeGreaterThanOrEqual(0)
 })
+
+test('T16.10 prefer up opens above when the list fits there, even with room below', () => {
+  const p = placeMenu({ trigger: at(400, 100), list, viewport: { width: 1280, height: 900 }, prefer: 'up' })
+  expect(p.up).toBe(true)
+  expect(p.top).toBe(400 - 4 - 291)
+})
+
+test('T16.10 prefer up flips down when there is no room above', () => {
+  const p = placeMenu({ trigger: at(40, 100), list, viewport, prefer: 'up' })
+  expect(p.up).toBe(false)
+  expect(p.top).toBe(76)
+})

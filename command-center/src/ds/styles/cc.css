@@ -375,6 +375,16 @@ a.cc-side__statusline:hover { color: var(--ink); text-decoration: underline; }
 .cc-menu__hint { color: var(--muted); }
 .cc-menu__sep { height: 1px; margin: var(--space-1) 0; background: var(--line); }
 .cc-menu__heading { padding: var(--space-2) var(--space-3) var(--space-1); color: var(--muted); }
+/* Menu: checked items (radio menu), two-line items, the pill trigger */
+.cc-menu__check { width: 16px; flex: none; display: inline-grid; place-items: center; color: var(--accent); }
+.cc-menu__col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 6px 0; }
+.cc-menu__col .cc-menu__label { flex: none; overflow: visible; white-space: normal; }
+.cc-menu__desc { color: var(--muted); white-space: normal; }
+.cc-menu__item:has(.cc-menu__col) { align-items: flex-start; padding-top: 2px; padding-bottom: 2px; }
+.cc-menu__item:has(.cc-menu__col) .cc-menu__check, .cc-menu__item:has(.cc-menu__col) > .cc-icon { margin-top: 14px; }
+.cc-menu__item[aria-checked="true"] { background: var(--accent-soft); color: var(--accent-ink); }
+.cc-menu__item[aria-checked="true"] .cc-menu__desc { color: var(--accent-ink); }
+.cc-pill { border-radius: var(--radius-full); padding: 0 var(--space-3); font-weight: 600; }
 
 /* Tabs as links */
 .cc-tab[aria-current="page"] { color: var(--ink); font-weight: 600; }

@@ -11,6 +11,10 @@ export type MenuItem =
       label: string
       icon?: IconName
       hint?: string
+      /** Second line under the label. */
+      desc?: string
+      /** Defined: a radio menu item (`menuitemradio`) with a check on the chosen one. */
+      checked?: boolean
       onSelect?: () => void
       danger?: boolean
       disabled?: boolean
@@ -26,6 +30,13 @@ export interface MenuProps {
   children?: ReactNode
   items: MenuItem[]
   align?: 'start' | 'end'
+  /** With an icon: show the label beside it instead of an icon-only button. */
+  showLabel?: boolean
+  /** Open above the button when the list fits there. */
+  placement?: 'down' | 'up'
+  disabled?: boolean
+  /** Accessible name when the visible text alone is not enough; starts with the visible text (WCAG 2.5.3). */
+  triggerLabel?: string
   variant?: 'secondary' | 'ghost'
   size?: 'sm' | 'md'
   defaultOpen?: boolean
@@ -39,12 +50,12 @@ export interface MenuProps {
 }
 
 /**
- * A button that opens a short list of actions (WAI-ARIA menu button). Opening puts focus on the first
- * item; arrows, Home and End move, Escape closes and returns focus to the button, Tab closes, and so
+ * A button that opens a short list of actions (WAI-ARIA menu button). Opening puts focus on the checked
+ * item, else the first; arrows, Home and End move, Escape closes and returns focus to the button, Tab closes, and so
  * does choosing an item or moving focus outside. The items are not Tab stops. The list is drawn in a
  * portal on the enclosing modal layer, the page's `<main>` or the body and placed from the button's rect, so no ancestor clips it (see `placeMenu`).
  */
-export function Menu({ label, icon, children, items, align, variant, size, defaultOpen, triggerTitle, triggerRole, triggerClassName, onTriggerKeyDown, id, className }: MenuProps) {
+export function Menu({ label, icon, children, items, align, showLabel, placement, disabled, triggerLabel, variant, size, defaultOpen, triggerTitle, triggerRole, triggerClassName, onTriggerKeyDown, id, className }: MenuProps) {
   const generated = useId()
   const base = id ?? generated
   const [open, setOpen] = useState(!!defaultOpen)
@@ -55,10 +66,10 @@ export function Menu({ label, icon, children, items, align, variant, size, defau
   useLayoutEffect(() => {
     setHost(root.current?.closest<HTMLElement>('[aria-modal="true"], main, [role="main"]') ?? document.body)
   }, [])
-  // Which item takes focus after the menu renders: first or last; null once it has.
+  // Which item takes focus after the menu renders: the checked or first one, or the last; null once it has.
   const focusOn = useRef<'first' | 'last' | null>(null)
 
-  const enabled = () => Array.from(list.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)') ?? [])
+  const enabled = () => Array.from(list.current?.querySelectorAll<HTMLElement>('[role^="menuitem"]:not(:disabled)') ?? [])
   const trigger = () => root.current?.querySelector<HTMLElement>(':scope > [aria-haspopup="menu"]')
 
   useLayoutEffect(() => {
@@ -78,6 +89,7 @@ export function Menu({ label, icon, children, items, align, variant, size, defau
           height: window.innerHeight,
         },
         align,
+        prefer: placement,
       })
       el.style.top = `${p.top}px`
       el.style.left = `${p.left}px`
@@ -95,12 +107,13 @@ export function Menu({ label, icon, children, items, align, variant, size, defau
       window.removeEventListener('resize', place)
       window.removeEventListener('scroll', onScroll, true)
     }
-  }, [open, host, align])
+  }, [open, host, align, placement])
 
   useEffect(() => {
     if (!open || !focusOn.current) return
     const all = enabled()
-    ;(focusOn.current === 'first' ? all[0] : all[all.length - 1])?.focus()
+    const checked = all.find((el) => el.getAttribute('aria-checked') === 'true')
+    ;(focusOn.current === 'first' ? (checked ?? all[0]) : all[all.length - 1])?.focus()
     focusOn.current = null
   }, [open])
 
@@ -152,6 +165,7 @@ export function Menu({ label, icon, children, items, align, variant, size, defau
     onKeyDown: onTriggerKey,
     onClick: toggle,
   }
+  const iconOnly = icon && !children && !showLabel
   return (
     <div
       ref={root}
@@ -161,19 +175,20 @@ export function Menu({ label, icon, children, items, align, variant, size, defau
         if (open && !e.currentTarget.contains(to) && !list.current?.contains(to)) close(false)
       }}
     >
-      {icon && !children ? (
+      {iconOnly ? (
         <button
           {...shared}
           type="button"
+          disabled={disabled}
           className={cx('cc-btn', 'cc-focus', 'cc-btn--icon', `cc-btn--${variant ?? 'secondary'}`, size === 'sm' && 'cc-btn--sm', triggerClassName)}
-          aria-label={label}
+          aria-label={triggerLabel ?? label}
           title={triggerTitle ?? label}
           aria-roledescription={triggerRole}
         >
           <Icon name={icon} size={size === 'sm' ? 14 : 16} />
         </button>
       ) : (
-        <Button {...shared} variant={variant} size={size} icon={icon} iconAfter="chevronDown" className={triggerClassName}>
+        <Button {...shared} variant={variant} size={size} icon={icon} iconAfter="chevronDown" className={triggerClassName} disabled={disabled} aria-label={triggerLabel}>
           {children ?? label}
         </Button>
       )}
@@ -196,11 +211,13 @@ export function Menu({ label, icon, children, items, align, variant, size, defau
                         {it.heading}
                       </div>
                     )
+                  const radio = it.checked !== undefined
                   return (
                     <button
                       key={i}
                       type="button"
-                      role="menuitem"
+                      role={radio ? 'menuitemradio' : 'menuitem'}
+                      aria-checked={radio ? it.checked : undefined}
                       tabIndex={-1}
                       disabled={it.disabled}
                       className={cx('cc-menu__item', it.danger && 'cc-menu__item--danger')}
@@ -209,8 +226,23 @@ export function Menu({ label, icon, children, items, align, variant, size, defau
                         it.onSelect?.()
                       }}
                     >
-                      {it.icon ? <Icon name={it.icon} size={16} /> : <span className="cc-menu__noicon" aria-hidden="true" />}
-                      <span className="cc-menu__label">{it.label}</span>
+                      {radio ? (
+                        <span className="cc-menu__check" aria-hidden="true">
+                          {it.checked ? <Icon name="check" size={14} strokeWidth={2.5} /> : null}
+                        </span>
+                      ) : it.icon ? (
+                        <Icon name={it.icon} size={16} />
+                      ) : (
+                        <span className="cc-menu__noicon" aria-hidden="true" />
+                      )}
+                      {it.desc ? (
+                        <span className="cc-menu__col">
+                          <span className="cc-menu__label">{it.label}</span>
+                          <span className="cc-menu__desc caption">{it.desc}</span>
+                        </span>
+                      ) : (
+                        <span className="cc-menu__label">{it.label}</span>
+                      )}
                       {it.hint ? <span className="cc-menu__hint caption">{it.hint}</span> : null}
                     </button>
                   )

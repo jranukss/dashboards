@@ -90,10 +90,8 @@ same<Same<SegmentedProps, DS.SegmentedProps>>()
 same<Same<Omit<SwatchGroupProps, 'disabledTitle'>, DS.SwatchGroupProps>>()
 same<Same<ComboboxOption, DS.ComboboxOption>>()
 same<Same<ComboboxProps, DS.ComboboxProps>>()
-// T16.10 ports the v2 Menu radio items and pill props; until then the two types differ by exactly those props. Drop the Omits there.
-type OmitEach<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never
-same<Same<MenuItem, OmitEach<DS.MenuItem, 'desc' | 'checked'>>>()
-same<Same<MenuProps, Omit<DS.MenuProps, 'showLabel' | 'placement' | 'disabled' | 'triggerLabel'>>>()
+same<Same<MenuItem, DS.MenuItem>>()
+same<Same<MenuProps, DS.MenuProps>>()
 same<Same<TabsProps, DS.TabsProps>>()
 same<Same<NavItemProps, DS.NavItemProps>>()
 same<Same<StatTileProps, DS.StatTileProps>>()
@@ -196,8 +194,8 @@ const moleculeSamples = {
   swatchGroup: { value: 'teal', defaultValue: 'rose', onChange: () => {}, label: 'Color', colors: ['teal', 'rose'], disabled: false, id: 'colors', className: 'x' } satisfies DS.SwatchGroupProps,
   combobox: { options: ['Acme', { value: 'p2', label: 'Globex', color: 'rose' }], value: 'p2', defaultValue: 'Acme', onChange: () => {}, placeholder: 'Find', emptyText: 'No project matches', id: 'proj', disabled: false, defaultOpen: true, openOnFocus: true, 'aria-describedby': 'hint', className: 'x' } satisfies DS.ComboboxProps,
   menu: {
-    label: 'Move task', icon: 'grip', children: undefined, align: 'end', variant: 'ghost', size: 'sm', defaultOpen: true, triggerTitle: 'Drag to move', triggerRole: 'draggable', triggerClassName: 'g', onTriggerKeyDown: () => {}, id: 'm', className: 'x',
-    items: [{ heading: 'Move to' }, { label: 'Done', icon: 'check', hint: 'D', onSelect: () => {}, danger: true, disabled: false }, { separator: true }],
+    label: 'Move task', icon: 'grip', children: undefined, align: 'end', showLabel: true, placement: 'up', disabled: false, triggerLabel: 'Move task, options', variant: 'ghost', size: 'sm', defaultOpen: true, triggerTitle: 'Drag to move', triggerRole: 'draggable', triggerClassName: 'g', onTriggerKeyDown: () => {}, id: 'm', className: 'x',
+    items: [{ heading: 'Move to' }, { label: 'Done', icon: 'check', hint: 'D', onSelect: () => {}, danger: true, disabled: false }, { label: 'Ask', desc: 'Asks first', checked: true }, { separator: true }],
   } satisfies DS.MenuProps,
   tabs: { tabs: [{ id: 'board', label: 'Board', count: 5, countLabel: 'open tasks', href: '/p/x' }, { id: 'context', label: 'Context' }], active: 'board', onChange: () => {}, label: 'Project sections', className: 'x' } satisfies DS.TabsProps,
   navItem: { label: 'Due dates', icon: 'calendar', color: 'teal', meta: 2, metaLabel: 'due today or overdue', metaTone: 'danger', active: true, href: '/due', onClick: () => {}, expanded: true, controls: 'sub', muted: true, faded: true, title: 'Due dates', className: 'x' } satisfies DS.NavItemProps,
