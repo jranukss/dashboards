@@ -1,8 +1,12 @@
 /**
- * The helper's control pipe (ADR-020, T14.02): a per-user named pipe on Windows, a socket file in
- * the data folder elsewhere. The app asks it `hello` to learn the helper's port. One JSON object per
- * line each way. Only `hello` exists so far; the singleton and `stop` come in T20.01.
+ * The helper's control pipe (ADR-020, T14.02, T20.01): a per-user named pipe on Windows, a socket file in
+ * the data folder elsewhere. The app asks it `hello` to learn the helper's port and token, and `stop` to end
+ * it. One JSON object per line each way. Listening on the pipe is the singleton lock: a second helper finds
+ * the pipe taken, asks the owner `hello` and exits when it answers. "Can't tell" (a timeout, a permission
+ * error) is never treated as "not running": nothing is stolen then.
  */
+import { randomBytes } from 'node:crypto'
+import { unlink } from 'node:fs/promises'
 import { createConnection, createServer } from 'node:net'
 import type { Server, Socket } from 'node:net'
 import os from 'node:os'
@@ -12,14 +16,31 @@ export const PROTOCOL = 1
 
 export interface Hello {
   version: string
-  protocol: typeof PROTOCOL
+  protocol: number
   pid: number
   startedAt: number
   port: number
+  /** 32 random bytes (hex), made at each helper start and kept in memory: the WebSocket guard's secret for clients with no Origin. */
+  token: string
 }
+
+/** A new token for `Hello.token`: 32 random bytes as hex. One per helper start; never logged or written to disk. */
+export const newToken = (): string => randomBytes(32).toString('hex')
 
 /** A line longer than this is not ours: the connection is dropped. */
 const MAX_LINE = 4096
+const PROBE_MS = 2000
+
+/** Why a probe of the pipe failed. `absent`: nothing listens. `starting`: a helper answered but is not ready. `cannot-tell`: a timeout, a permission error or an answer that is not a hello. */
+export type ProbeFailure = 'absent' | 'starting' | 'cannot-tell'
+
+export class ProbeError extends Error {
+  readonly kind: ProbeFailure
+  constructor(kind: ProbeFailure, message: string) {
+    super(message)
+    this.kind = kind
+  }
+}
 
 /**
  * Where the pipe lives. `CC_HOST_PIPE` adds a suffix, so a test or QA run never meets Juan's own
@@ -32,18 +53,27 @@ export function controlPath(dir: string, env: NodeJS.ProcessEnv = process.env, p
   return String.raw`\\.\pipe\command-center-host-` + safe(os.userInfo().username) + suffix
 }
 
-function answer(line: string, hello: () => Hello): unknown {
-  let request: unknown
-  try {
-    request = JSON.parse(line)
-  } catch {
-    return { error: 'Not JSON' }
-  }
-  const command = typeof request === 'object' && request !== null ? (request as { cmd?: unknown }).cmd : undefined
-  return command === 'hello' ? hello() : { error: 'Unknown command' }
+export interface ControlHandlers {
+  /** The hello, or undefined while the helper is still starting (the answer is then `{error: 'starting'}`). */
+  hello(): Hello | undefined
+  /** Ends the helper. Called after `{ok: true}` was written. */
+  stop(): void
 }
 
-function serve(socket: Socket, hello: () => Hello) {
+function answer(line: string, { hello }: ControlHandlers): { reply: unknown; stop?: boolean } {
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(line)
+  } catch {
+    return { reply: { error: 'Not JSON' } }
+  }
+  const command = typeof parsed === 'object' && parsed !== null ? (parsed as { cmd?: unknown }).cmd : undefined
+  if (command === 'hello') return { reply: hello() ?? { error: 'starting' } }
+  if (command === 'stop') return { reply: { ok: true }, stop: true }
+  return { reply: { error: 'Unknown command' } }
+}
+
+function serve(socket: Socket, handlers: ControlHandlers) {
   socket.setEncoding('utf8')
   let pending = ''
   socket.on('error', () => socket.destroy())
@@ -53,36 +83,31 @@ function serve(socket: Socket, hello: () => Hello) {
     while ((end = pending.indexOf('\n')) !== -1) {
       const line = pending.slice(0, end)
       pending = pending.slice(end + 1)
-      socket.write(JSON.stringify(answer(line, hello)) + '\n')
+      const { reply, stop } = answer(line, handlers)
+      socket.write(JSON.stringify(reply) + '\n', () => {
+        if (stop) handlers.stop()
+      })
     }
     if (pending.length > MAX_LINE) socket.destroy()
   })
 }
 
-/** Listens on `pipe`; rejects when something already does. */
-export function startControl(pipe: string, hello: () => Hello): Promise<{ close(): Promise<void> }> {
-  const server: Server = createServer((socket) => serve(socket, hello))
-  return new Promise((resolve, reject) => {
-    server.once('error', reject)
-    server.listen(pipe, () => {
-      server.off('error', reject)
-      resolve({ close: () => new Promise((done) => server.close(() => done())) })
-    })
-  })
-}
-
-/** One `hello` to the helper on `pipe`. Rejects when nothing answers (no pipe, refused, or `timeoutMs` passes). */
-export function askHello(pipe: string, timeoutMs = 2000): Promise<Hello> {
+/** One request line to the helper on `pipe`, and its one answer line parsed. Rejects with a ProbeError. */
+function ask(pipe: string, line: string, timeoutMs: number): Promise<unknown> {
   return new Promise((resolve, reject) => {
     const socket = createConnection(pipe)
     socket.setEncoding('utf8')
-    const fail = (error: Error) => {
+    const fail = (error: ProbeError) => {
       socket.destroy()
       reject(error)
     }
-    socket.setTimeout(timeoutMs, () => fail(new Error('The helper did not answer hello in time')))
-    socket.once('error', fail)
-    socket.once('connect', () => socket.write('{"cmd":"hello"}\n'))
+    socket.setTimeout(timeoutMs, () => fail(new ProbeError('cannot-tell', 'The helper did not answer in time')))
+    socket.once('error', (e: NodeJS.ErrnoException) => {
+      // Nothing listens: a Windows pipe that is gone, a socket file with no file or no listener.
+      if (e.code === 'ENOENT' || e.code === 'ECONNREFUSED') fail(new ProbeError('absent', 'No helper is listening'))
+      else fail(new ProbeError('cannot-tell', e.code ? `${e.message} (${e.code})` : e.message))
+    })
+    socket.once('connect', () => socket.write(line + '\n'))
     let pending = ''
     socket.on('data', (chunk: string) => {
       pending += chunk
@@ -90,12 +115,79 @@ export function askHello(pipe: string, timeoutMs = 2000): Promise<Hello> {
       if (end === -1) return
       socket.destroy()
       try {
-        const hello = JSON.parse(pending.slice(0, end)) as Hello
-        if (hello.protocol === PROTOCOL && Number.isInteger(hello.port)) resolve(hello)
-        else reject(new Error('The helper answered something that is not a hello'))
+        resolve(JSON.parse(pending.slice(0, end)))
       } catch {
-        reject(new Error('The helper answered something that is not a hello'))
+        reject(new ProbeError('cannot-tell', 'The helper answered something that is not JSON'))
       }
     })
   })
+}
+
+function isHello(value: unknown): value is Hello {
+  const hello = value as Partial<Hello> | null
+  return typeof hello === 'object' && hello !== null && Number.isInteger(hello.protocol) && Number.isInteger(hello.port) && Number.isInteger(hello.pid)
+}
+
+/** One `hello` to the helper on `pipe`. Rejects with a ProbeError: nothing listens, it is still starting, or it cannot be told. The helper may speak another protocol: the caller compares. */
+export async function askHello(pipe: string, timeoutMs = PROBE_MS): Promise<Hello> {
+  const reply = await ask(pipe, '{"cmd":"hello"}', timeoutMs)
+  if (isHello(reply)) return reply
+  if ((reply as { error?: unknown } | null)?.error === 'starting') throw new ProbeError('starting', 'The helper is still starting')
+  throw new ProbeError('cannot-tell', 'The helper answered something that is not a hello')
+}
+
+/** Asks the helper on `pipe` to stop. Resolves once it said it will; rejects with a ProbeError when it cannot be reached. */
+export async function askStop(pipe: string, timeoutMs = PROBE_MS): Promise<void> {
+  const reply = await ask(pipe, '{"cmd":"stop"}', timeoutMs)
+  if ((reply as { ok?: unknown } | null)?.ok !== true) throw new ProbeError('cannot-tell', 'The helper did not accept stop')
+}
+
+/** Listening: this process owns the pipe. Otherwise another helper does: `other` is its hello, or undefined while it is still starting. */
+export type ControlStart = { listening: true; close(): Promise<void> } | { listening: false; other: Hello | undefined }
+
+function listen(pipe: string, handlers: ControlHandlers): Promise<{ close(): Promise<void> }> {
+  const sockets = new Set<Socket>()
+  const server: Server = createServer((socket) => {
+    sockets.add(socket)
+    socket.once('close', () => sockets.delete(socket))
+    serve(socket, handlers)
+  })
+  return new Promise((resolve, reject) => {
+    server.once('error', reject)
+    server.listen(pipe, () => {
+      server.off('error', reject)
+      // Closing ends the connections too, so a client that is still connected cannot keep the helper from exiting.
+      resolve({ close: () => new Promise((done) => (server.close(() => done()), sockets.forEach((socket) => socket.destroy()))) })
+    })
+  })
+}
+
+export interface StartControlOptions {
+  probe?: (pipe: string) => Promise<Hello>
+  platform?: NodeJS.Platform
+}
+
+/**
+ * Takes the pipe. When something already listens: a helper that answers (or is starting) is `other`, and the
+ * caller exits; a socket file nobody listens on (macOS) is stale and replaced; anything unclear rejects with
+ * the reason and takes nothing.
+ */
+export async function startControl(pipe: string, handlers: ControlHandlers, { probe = askHello, platform = process.platform }: StartControlOptions = {}): Promise<ControlStart> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return { listening: true, ...(await listen(pipe, handlers)) }
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code !== 'EADDRINUSE') throw e
+    }
+    try {
+      return { listening: false, other: await probe(pipe) }
+    } catch (e) {
+      const kind = e instanceof ProbeError ? e.kind : 'cannot-tell'
+      if (kind === 'starting') return { listening: false, other: undefined }
+      if (kind !== 'absent') throw new Error((e as Error).message)
+      // Nothing answers on a taken pipe: gone since the listen call, or a stale socket file, which is replaced.
+      if (attempt >= 2) throw new Error('The control pipe is taken but nothing answers on it')
+      if (platform !== 'win32') await unlink(pipe).catch(() => undefined)
+    }
+  }
 }

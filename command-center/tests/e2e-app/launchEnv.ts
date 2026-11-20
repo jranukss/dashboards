@@ -44,10 +44,14 @@ export interface BuildOptions {
   root?: string
   /** Install this store as a v1 data folder (`<root>/v1 data`, `CC_V1_DATA`) for the one-time copy (T14.04). */
   v1?: StoreName
+  /** `CC_HOST_PIPE` of an earlier launch, to meet that launch's helper (T20.01: adopt it). Without it every launch gets a pipe of its own. */
+  pipe?: string
+  /** More variables for the app and its helper, e.g. `CC_HOST_IDLE_MS` or `CC_TEST_ROUTES`. */
+  env?: Record<string, string>
 }
 
 /** A new temp folder (or `root`) with `store` installed, and the environment that makes the app use only it. `'none'` leaves the data folder empty. */
-export function buildLaunchEnv(store: StoreName | 'none', parent: NodeJS.ProcessEnv = process.env, { root, v1 }: BuildOptions = {}): LaunchEnv {
+export function buildLaunchEnv(store: StoreName | 'none', parent: NodeJS.ProcessEnv = process.env, { root, v1, pipe: sharedPipe, env: extra }: BuildOptions = {}): LaunchEnv {
   const fixture = withFixtureEnv(root)
   const v1Dir = path.join(fixture.root, 'v1 data')
   // Installed only where there is no store yet, so starting again on `root` keeps what the first run left.
@@ -56,10 +60,10 @@ export function buildLaunchEnv(store: StoreName | 'none', parent: NodeJS.Process
     mkdirSync(v1Dir, { recursive: true })
     installFixtureStore(v1, v1Dir, fixture.root)
   }
-  const pipe = `e2e-${process.pid}-${randomBytes(6).toString('hex')}`
+  const pipe = sharedPipe ?? `e2e-${process.pid}-${randomBytes(6).toString('hex')}`
   const ptyLogPath = path.join(fixture.root, 'pty.log')
-  const { ELECTRON_RUN_AS_NODE: _runAsNode, CC_PORT: _port, CC_HOST_FAIL: _fail, CC_V1_DATA: _v1, ...rest } = parent
-  const env: NodeJS.ProcessEnv = { ...rest, ...fixture.env, CC_HOST_PIPE: pipe, CC_PTY_LOG: ptyLogPath, CC_FAKE_SDK: '1' }
+  const { ELECTRON_RUN_AS_NODE: _runAsNode, CC_PORT: _port, CC_HOST_FAIL: _fail, CC_HOST_IDLE_MS: _idle, CC_TEST_ROUTES: _routes, CC_V1_DATA: _v1, ...rest } = parent
+  const env: NodeJS.ProcessEnv = { ...rest, ...fixture.env, CC_HOST_PIPE: pipe, CC_PTY_LOG: ptyLogPath, CC_FAKE_SDK: '1', ...extra }
   if (v1) env.CC_V1_DATA = v1Dir
   // Electron does not start with the fixture's fake profile folder. Everything the app reads is named by a CC_ variable.
   if (parent.USERPROFILE === undefined) delete env.USERPROFILE

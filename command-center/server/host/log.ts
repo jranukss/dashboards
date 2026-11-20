@@ -15,16 +15,21 @@ let queue: Promise<void> = Promise.resolve()
 
 /** Adds `<ISO time> [<job>] <message>` to the log under `dataDir` and to the console, rotating first when the log is full. Never rejects: a log problem must not stop a job. */
 export function logServer(dataDir: string, job: string, message: string): Promise<void> {
+  return logTo(dataDir, SERVER_LOG_NAME, job, message)
+}
+
+/** `logServer` into another file of the logs folder (the helper's `host.log`, T20.01), with the same rotation at the same size. */
+export function logTo(dataDir: string, fileName: string, job: string, message: string): Promise<void> {
   const line = `${new Date().toISOString()} [${job}] ${message.replace(/\s*[\r\n]+\s*/g, ' ')}`
   console.warn(line)
-  const next = queue.then(() => write(dataDir, line)).catch(() => {})
+  const next = queue.then(() => write(dataDir, fileName, line)).catch(() => {})
   queue = next
   return next
 }
 
-async function write(dataDir: string, line: string): Promise<void> {
+async function write(dataDir: string, fileName: string, line: string): Promise<void> {
   const dir = path.join(dataDir, 'logs')
-  const file = path.join(dir, SERVER_LOG_NAME)
+  const file = path.join(dir, fileName)
   await mkdir(dir, { recursive: true })
   const size = await stat(file).then(
     (s) => s.size,

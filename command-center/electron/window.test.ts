@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { allowOnlyNotifications, errorPage, focusWindow, keepOnOrigin, windowOptions } from './window.ts'
+import { allowOnlyNotifications, focusWindow, keepOnOrigin, noticePage, windowOptions } from './window.ts'
 
 const ORIGIN = 'http://127.0.0.1:5555'
 
@@ -72,7 +72,7 @@ describe('window options and permissions', () => {
   })
 })
 
-describe('focusWindow and errorPage', () => {
+describe('focusWindow and noticePage', () => {
   it('restores a minimised window before showing it', () => {
     const win = { isMinimized: () => true, restore: vi.fn(), show: vi.fn(), focus: vi.fn() }
     focusWindow(win)
@@ -80,9 +80,16 @@ describe('focusWindow and errorPage', () => {
     expect(win.focus).toHaveBeenCalled()
   })
 
-  it('shows the reason, escaped', () => {
-    const html = decodeURIComponent(errorPage('it said <b>no</b> & left').split(',').slice(1).join(','))
-    expect(html).toContain('Couldn’t start the background helper: it said &lt;b&gt;no&lt;/b&gt; &amp; left')
+  it('C-HLP-12 says the helper could not start, with the reason and the log path, escaped', () => {
+    const html = noticePage('start-failed', 'it said <b>no</b> & left.', 'C:/data/logs/host.log')
+    expect(html).toContain('<h1 style="font-size:1.25rem">Command Center couldn’t start its background helper</h1>')
+    expect(html).toContain('<p>it said &lt;b&gt;no&lt;/b&gt; &amp; left. Details are in C:/data/logs/host.log.</p>')
     expect(html).not.toContain('<b>')
+  })
+
+  it('C-HLP-14 says the helper cannot be reached and that no second one was started', () => {
+    const html = noticePage('cannot-tell', 'The helper did not answer in time', 'C:/data/logs/host.log')
+    expect(html).toContain('Command Center can’t reach its background helper')
+    expect(html).toContain('<p>The helper did not answer in time. Command Center didn’t start a second one, so nothing runs twice. Details are in C:/data/logs/host.log.</p>')
   })
 })
