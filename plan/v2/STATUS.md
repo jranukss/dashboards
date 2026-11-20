@@ -24,9 +24,9 @@ Then, in order:
 
 ## In progress (senior-engineer)
 - T20.01 The helper runs detached, is adopted on app start and survives quitting (`ticket/T20.01`, round 0)
-- T15.05 Permission and question prompts held until Juan answers (`ticket/T15.05`, round 1, changes requested: CR15.05-01)
 
 ## In code review (code-reviewer)
+- T15.05 Permission and question prompts held until Juan answers (`ticket/T15.05`, round 1 fixed)
 
 ## In QA (qa-engineer)
 - T16.09 Port Composer, SessionHeader and SessionLog (`ticket/T16.09`, round 0)
@@ -81,7 +81,7 @@ Then, in order:
 | T15.02 | Our own Claude process spawner, environment and version check | done | T14.01 | 2026-11-19 |
 | T15.03 | A scripted fake SDK for tests and fixtures | done | T14.01 | 2026-11-19 |
 | T15.04 | Chat session manager: start, resume, stream, interrupt, close | in-review | T15.01, T15.02, T15.03 | 2026-11-20 |
-| T15.05 | Permission and question prompts held until Juan answers | in-progress | T15.04 | 2026-11-20 |
+| T15.05 | Permission and question prompts held until Juan answers | in-code-review | T15.04 | 2026-11-20 |
 | T15.06 | An app session drives its task's status, toasts and notifications | todo | T15.05 | 2026-11-19 |
 | T15.07 | Sessions API, chat events and history | todo | T15.06 | 2026-11-18 |
 | T15.08 | Archiving or deleting stops the Claude sessions it owns | todo | T15.07 | 2026-11-19 |
