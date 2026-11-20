@@ -49,8 +49,12 @@ export function SessionHeader(p: SessionHeaderProps) {
   const root = useRef<HTMLElement>(null)
   // Escape leaves the field without a save: the blur that follows must not commit, and focus goes back to the pen.
   const cancelled = useRef(false)
+  // A header that mounts already editing (a gallery state) does not steal focus; only opening the field moves it.
+  const wasEditing = useRef(p.editing)
   useEffect(() => {
-    if (p.editing) {
+    const opened = p.editing && !wasEditing.current
+    wasEditing.current = p.editing
+    if (opened) {
       const field = root.current?.querySelector<HTMLInputElement>('.cc-shead__edit')
       field?.focus()
       field?.select()

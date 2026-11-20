@@ -67,6 +67,8 @@ function OpenPill() {
   const box = useRef<HTMLDivElement>(null)
   useEffect(() => {
     box.current?.querySelector<HTMLButtonElement>('button[aria-haspopup="menu"]')?.click()
+    // The menu stays on screen; focus is not left inside it, so the page does not open with a stolen focus.
+    requestAnimationFrame(() => (document.activeElement as HTMLElement | null)?.blur())
   }, [])
   return (
     <div ref={box} className="ds-gallery__sframe ds-gallery__reserve--up">
