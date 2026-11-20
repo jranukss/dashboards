@@ -1,11 +1,16 @@
-import { mkdtempSync, rmSync } from 'node:fs'
-import { createConnection } from 'node:net'
+import { execFile } from 'node:child_process'
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { createConnection, createServer } from 'node:net'
+import type { Server, Socket } from 'node:net'
 import os from 'node:os'
 import path from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
-import { askHello, controlPath, PROTOCOL, startControl } from './control.ts'
-import type { Hello } from './control.ts'
+import { promisify } from 'node:util'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { askHello, askStop, controlPath, newToken, ProbeError, PROTOCOL, startControl } from './control.ts'
+import type { ControlHandlers, ControlStart, Hello } from './control.ts'
+import { logHost, startLine } from './hostLog.ts'
 
+const run = promisify(execFile)
 const dirs: string[] = []
 const closers: Array<() => Promise<void>> = []
 afterEach(async () => {
@@ -13,29 +18,58 @@ afterEach(async () => {
   for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true })
 })
 
-function pipeFor(label: string) {
+function folder() {
   const dir = mkdtempSync(path.join(os.tmpdir(), 'cc-control-'))
   dirs.push(dir)
+  return dir
+}
+
+function pipeFor(label: string) {
+  const dir = folder()
   return controlPath(dir, { CC_HOST_PIPE: `test-${process.pid}-${label}-${path.basename(dir)}` })
 }
 
-const hello: Hello = { version: '1.2.3', protocol: PROTOCOL, pid: process.pid, startedAt: 1_700_000_000_000, port: 4321 }
+const hello: Hello = { version: '1.2.3', protocol: PROTOCOL, pid: process.pid, startedAt: 1_700_000_000_000, port: 4321, token: 'a'.repeat(64) }
+const handlers = (over: Partial<ControlHandlers> = {}): ControlHandlers => ({ hello: () => hello, stop: () => {}, ...over })
+
+/** Starts the pipe and registers it for cleanup; fails the test when something else owns it. */
+async function own(pipe: string, over: Partial<ControlHandlers> = {}) {
+  const started: ControlStart = await startControl(pipe, handlers(over))
+  if (!started.listening) throw new Error('the pipe was taken')
+  closers.push(started.close)
+  return started
+}
+
+/** A pipe that accepts connections and never answers: "can't tell". */
+function silentOn(pipe: string): Promise<Server> {
+  const sockets: Socket[] = []
+  const server = createServer((socket) => {
+    sockets.push(socket)
+    socket.on('error', () => {})
+  })
+  return new Promise((resolve) =>
+    server.listen(pipe, () => {
+      closers.push(() => new Promise((done) => (sockets.forEach((s) => s.destroy()), server.close(() => done()))))
+      resolve(server)
+    }),
+  )
+}
 
 describe('control pipe', () => {
-  it('hello reports version, protocol, pid, startedAt, port', async () => {
+  it('hello reports version, protocol, pid, startedAt and port', async () => {
     const pipe = pipeFor('hello')
-    closers.push((await startControl(pipe, () => hello)).close)
-    expect(await askHello(pipe)).toEqual({ version: '1.2.3', protocol: 1, pid: process.pid, startedAt: 1_700_000_000_000, port: 4321 })
+    await own(pipe)
+    expect(await askHello(pipe)).toEqual({ version: '1.2.3', protocol: 1, pid: process.pid, startedAt: 1_700_000_000_000, port: 4321, token: 'a'.repeat(64) })
   })
 
   it('answers an unknown command or bad JSON with an error and keeps listening', async () => {
     const pipe = pipeFor('errors')
-    closers.push((await startControl(pipe, () => hello)).close)
+    await own(pipe)
     const lines = await new Promise<string[]>((resolve) => {
       const socket = createConnection(pipe)
       socket.setEncoding('utf8')
       let received = ''
-      socket.on('connect', () => socket.write('{"cmd":"stop"}\nnope\n'))
+      socket.on('connect', () => socket.write('{"cmd":"nope"}\nnope\n'))
       socket.on('data', (chunk: string) => {
         received += chunk
         if (received.split('\n').length > 2) {
@@ -48,14 +82,85 @@ describe('control pipe', () => {
     expect((await askHello(pipe)).port).toBe(4321)
   })
 
-  it('rejects when nothing listens', async () => {
-    await expect(askHello(pipeFor('none'), 500)).rejects.toThrow()
+  it('stop answers ok, then calls the stop handler', async () => {
+    const pipe = pipeFor('stop')
+    const stop = vi.fn()
+    await own(pipe, { stop })
+    expect(stop).not.toHaveBeenCalled()
+    await askStop(pipe)
+    await vi.waitFor(() => expect(stop).toHaveBeenCalledTimes(1))
   })
 
-  it('rejects when a second helper takes the same pipe', async () => {
+  it('answers "starting" until the helper is ready', async () => {
+    const pipe = pipeFor('starting')
+    await own(pipe, { hello: () => undefined })
+    await expect(askHello(pipe)).rejects.toMatchObject({ kind: 'starting' })
+  })
+
+  it('rejects with "absent" when nothing listens', async () => {
+    await expect(askHello(pipeFor('none'), 500)).rejects.toMatchObject({ kind: 'absent' })
+  })
+
+  it('hello returns a new token per start; the token is not in the log', async () => {
+    expect(newToken()).toMatch(/^[0-9a-f]{64}$/)
+    const first = newToken()
+    expect(newToken()).not.toBe(first)
+
+    const dir = folder()
+    const token = newToken()
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const pipe = pipeFor('token')
+    await own(pipe, { hello: () => ({ ...hello, token }) })
+    const given = await askHello(pipe)
+    expect(given.token).toBe(token)
+    await logHost(dir, startLine(given))
+    const log = readFileSync(path.join(dir, 'logs', 'host.log'), 'utf8')
+    expect(log).toMatch(/helper started: version 1\.2\.3, pid \d+, port 4321\n$/)
+    expect(log).not.toContain(token)
+    vi.restoreAllMocks()
+  })
+})
+
+describe('singleton', () => {
+  it('the first listener owns the pipe; a second exits on a live answer', async () => {
     const pipe = pipeFor('twice')
-    closers.push((await startControl(pipe, () => hello)).close)
-    await expect(startControl(pipe, () => hello)).rejects.toThrow()
+    await own(pipe)
+    const second = await startControl(pipe, handlers({ hello: () => ({ ...hello, pid: 1 }) }))
+    expect(second).toEqual({ listening: false, other: hello })
+    // The owner still answers: the second one took nothing.
+    expect((await askHello(pipe)).pid).toBe(process.pid)
+  })
+
+  it('a second helper meeting one that is still starting also leaves', async () => {
+    const pipe = pipeFor('twice-starting')
+    await own(pipe, { hello: () => undefined })
+    expect(await startControl(pipe, handlers())).toEqual({ listening: false, other: undefined })
+  })
+
+  it('a probe timeout is not death: nothing is taken and the reason comes back', async () => {
+    const pipe = pipeFor('silent')
+    await silentOn(pipe)
+    await expect(startControl(pipe, handlers(), { probe: (p) => askHello(p, 300) })).rejects.toThrow('The helper did not answer in time')
+  })
+
+  it('a taken pipe that nobody answers on is not stolen on Windows', async () => {
+    const pipe = pipeFor('taken')
+    await silentOn(pipe)
+    const probe = vi.fn(() => Promise.reject(new ProbeError('absent', 'No helper is listening')))
+    await expect(startControl(pipe, handlers(), { probe, platform: 'win32' })).rejects.toThrow('taken but nothing answers')
+  })
+
+  it.skipIf(process.platform === 'win32')('a socket file nobody listens on is stale: it is replaced', async () => {
+    const dir = folder()
+    const sock = path.join(dir, 'host.sock')
+    // A listener that dies without cleaning up leaves its socket file behind.
+    const script = `const s = require('net').createServer().listen(${JSON.stringify(sock)}, () => process.kill(process.pid, 'SIGKILL'))`
+    await run(process.execPath, ['-e', script]).catch(() => undefined)
+    expect(existsSync(sock)).toBe(true)
+    const started = await startControl(sock, handlers())
+    expect(started.listening).toBe(true)
+    if (started.listening) closers.push(started.close)
+    expect((await askHello(sock)).port).toBe(4321)
   })
 })
 

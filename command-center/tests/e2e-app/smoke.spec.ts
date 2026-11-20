@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { appUnderTest } from './app.ts'
 import { EXIT_WAIT_MS } from './launch.ts'
-import { waitForExit } from './launchEnv.ts'
+import { isAlive } from './launchEnv.ts'
 
 // T14.03. App-only specs (window, IPC, terminal, quit) build on this harness. Terminal specs assert the
 // PTY output log (`app().ptyLog()`) or the xterm buffer with its scrollback, never the visible screen:
@@ -22,11 +22,11 @@ test('T14.03 the page has no Node globals', async () => {
   expect(types).toEqual(['undefined', 'undefined', 'undefined'])
 })
 
-test('T14.03 closing the window ends the process', async () => {
+test('T14.03 closing the window ends the app process; the helper keeps running (T20.01)', async () => {
   const electronExit = new Promise<void>((resolve) => app().electron.process().once('exit', () => resolve()))
   await app().page.close()
   const timedOut = Symbol('timed out')
   const first = await Promise.race([electronExit, new Promise((resolve) => setTimeout(() => resolve(timedOut), EXIT_WAIT_MS))])
   expect(first, 'Electron exits within 5 s').not.toBe(timedOut)
-  expect(await waitForExit(app().helperPid, EXIT_WAIT_MS), 'the helper exits within 5 s').toBe(true)
+  expect(isAlive(app().helperPid), 'the helper outlives the app').toBe(true)
 })

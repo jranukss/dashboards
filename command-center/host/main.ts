@@ -2,57 +2,86 @@
  * The helper (ADR-013 amended, ADR-020): the v1 server (`createApp`, ADR-001) running in its own
  * process, which the app starts as its own executable run as Node (`ELECTRON_RUN_AS_NODE=1`). It
  * listens on a free port of 127.0.0.1, serves the built renderer (or proxies Vite's in development),
- * and answers `hello` on the control pipe so the app learns the port.
+ * and answers `hello` on the control pipe so the app learns the port and the WebSocket token.
  *
- * T14.02: an ordinary child of the app. It exits when the app quits or dies (its IPC channel
- * closes). Detaching, adopting and surviving the app are T20.01.
+ * T20.01: detached and long-lived. Listening on the control pipe comes first and is the singleton lock:
+ * a second helper exits at once, before it touches the store. The helper outlives the app and exits when
+ * it is told to `stop`, when it has been idle for ten minutes (host/idle.ts), or on a fatal error. It has
+ * no console, so it writes `data/logs/host.log`.
  */
 import { createServer } from 'node:http'
 import path from 'node:path'
 import { createApp, listeningPort } from '../server/app.ts'
 import { loadConfig } from '../server/config.ts'
-import { controlPath, PROTOCOL, startControl } from '../server/host/control.ts'
-import { logServer } from '../server/host/log.ts'
+import { controlPath, newToken, PROTOCOL, startControl } from '../server/host/control.ts'
+import type { Hello } from '../server/host/control.ts'
+import { logHost, startLine } from '../server/host/hostLog.ts'
+import { guardUpgrades, wsEchoRoute } from '../server/http/wsGuard.ts'
 import { serveStatic } from '../server/http/static.ts'
 import { rendererUrl, withDevProxy } from './devProxy.ts'
+import { idleMsFromEnv, watchIdle } from './idle.ts'
 import { APP_VERSION } from './version.ts'
 
 const HOST = '127.0.0.1'
 const NOT_BUILT = 'The app is not built yet. Run npm run app:build.'
 
+// Built to out/main/host.js, so the command-center folder is two levels up.
+const { appRoot, dataDir, v1Dir } = loadConfig(path.resolve(import.meta.dirname, '..', '..'))
+
+/** Logs `message` to host.log, then exits with `code`. */
+function exitWith(code: number, message: string): Promise<never> {
+  return logHost(dataDir, message).then(() => process.exit(code))
+}
+
 async function main() {
-  // Built to out/main/host.js, so the command-center folder is two levels up.
-  const { appRoot, dataDir, v1Dir } = loadConfig(path.resolve(import.meta.dirname, '..', '..'))
   const distDir = path.join(appRoot, 'out', 'renderer')
   const startedAt = Date.now()
-
+  const token = newToken()
+  let hello: Hello | undefined
+  let stopping = false
+  let stopIdle = () => {}
+  let closeControl = async () => {}
   const server = createServer()
+  let closeApp = async () => {}
+
+  const shutdown = async (code: number, reason: string) => {
+    if (stopping) return
+    stopping = true
+    stopIdle()
+    await logHost(dataDir, `helper ${process.pid} stopping: ${reason}`)
+    server.close()
+    server.closeAllConnections()
+    await closeApp().catch(() => undefined)
+    await closeControl()
+    process.exit(code)
+  }
+
+  process.on('uncaughtException', (e) => void exitWith(1, `uncaught error: ${e.stack ?? e.message}`))
+  process.on('unhandledRejection', (e) => void exitWith(1, `unhandled rejection: ${e instanceof Error ? (e.stack ?? e.message) : String(e)}`))
+  process.on('SIGTERM', () => void shutdown(0, 'SIGTERM'))
+
+  // CC_HOST_FAIL=1 (tests only): a helper that never answers hello, to see the app's error page.
+  if (process.env.CC_HOST_FAIL !== '1') {
+    const control = await startControl(controlPath(dataDir), { hello: () => hello, stop: () => void shutdown(0, 'stop requested') })
+    if (!control.listening) return exitWith(0, `another helper is running${control.other ? ` (pid ${control.other.pid})` : ''}: this one exits`)
+    closeControl = control.close
+  }
+
+  let clients = 0
   // hooks stay off until T14.06: the hook command must run through the app's executable first.
-  const app = createApp({ dataDir, v1Dir, port: () => listeningPort(server), calendar: true })
+  const app = createApp({ dataDir, v1Dir, port: () => listeningPort(server), calendar: true, onConnections: (open) => (clients = open) })
+  closeApp = () => app.close()
   const fallback = withDevProxy(rendererUrl(process.env.ELECTRON_RENDERER_URL), (req, res) => void serveStatic(dataDir, distDir, NOT_BUILT, req, res))
   server.on('request', (req, res) => app(req, res, () => fallback(req, res)))
-  server.on('close', () => void app.close())
+  guardUpgrades(server, () => ({ port: listeningPort(server), token }), process.env.CC_TEST_ROUTES === '1' ? { '/api/_ws-echo': wsEchoRoute } : {})
   await new Promise<void>((resolve, reject) => {
     server.once('error', reject)
     server.listen(0, HOST, resolve)
   })
 
-  // CC_HOST_FAIL=1 (tests only): a helper that never answers hello, to see the app's error page.
-  if (process.env.CC_HOST_FAIL !== '1') {
-    await startControl(controlPath(dataDir), () => ({ version: APP_VERSION, protocol: PROTOCOL, pid: process.pid, startedAt, port: listeningPort(server) }))
-  }
-
-  const stop = () => {
-    server.close()
-    server.closeAllConnections()
-    void app.close().finally(() => process.exit(0))
-  }
-  process.on('disconnect', stop)
-  process.on('SIGTERM', stop)
-  void logServer(dataDir, 'host', `helper ${process.pid} listening on ${HOST}:${listeningPort(server)}`)
+  hello = { version: APP_VERSION, protocol: PROTOCOL, pid: process.pid, startedAt, port: listeningPort(server), token }
+  await logHost(dataDir, startLine(hello))
+  stopIdle = watchIdle({ idleMs: idleMsFromEnv(), clients: () => clients, processes: () => app.liveProcesses(), onIdle: () => void shutdown(0, 'idle') })
 }
 
-main().catch((e: Error) => {
-  console.error(e.message)
-  process.exit(1)
-})
+main().catch((e: Error) => exitWith(1, `could not start: ${e.stack ?? e.message}`))

@@ -69,6 +69,7 @@ import { logServer } from './host/log.ts'
 import { createMachine, importNote } from './host/machine.ts'
 import type { ImportFailure } from './host/machine.ts'
 import { claudeHome, desktopData, hostEnv } from './host/paths.ts'
+import { isAlive } from './host/processes.ts'
 import { createRouter, send } from './http/router.ts'
 import type { RequestHandler, Route } from './http/router.ts'
 import { createSse } from './http/sse.ts'
@@ -526,6 +527,8 @@ export interface AppConfig {
   hooks?: boolean
   /** Refresh today's meetings on a schedule while a tab is open (T09.04). Only the real entries set it, so a test never reaches the real calendar; the refresh route works either way. */
   calendar?: boolean
+  /** An event stream opened or closed; `open` is how many are open now. The helper watches it for its idle exit (T20.01). */
+  onConnections?: (open: number, change: 'opened' | 'closed') => void
 }
 
 /** The port a listening server is bound to. */
@@ -547,8 +550,8 @@ async function whenListening(port: () => number): Promise<number> {
   }
 }
 
-/** The request handler, and `close()` to stop watching the store and save what is pending. */
-export type App = RequestHandler & { close(): Promise<void> }
+/** The request handler, `close()` to stop watching the store and save what is pending, and how many Claude processes the records say are alive. */
+export type App = RequestHandler & { close(): Promise<void>; liveProcesses(): number }
 
 export function createApp(config: AppConfig): App {
   const { dataDir } = config
@@ -582,7 +585,12 @@ export function createApp(config: AppConfig): App {
   let hub: Promise<Sse> | undefined
   let agenda: Agenda | undefined
   // Meetings are refreshed while a tab is connected, which is what the event stream says (T09.04).
-  const onConnections = config.calendar ? (open: number, change: 'opened' | 'closed') => (change === 'opened' ? agenda?.connected(open) : agenda?.disconnected(open)) : undefined
+  const onConnections = (open: number, change: 'opened' | 'closed') => {
+    config.onConnections?.(open, change)
+    if (!config.calendar) return
+    if (change === 'opened') agenda?.connected(open)
+    else agenda?.disconnected(open)
+  }
   const sse = () => (hub ??= opened.then((store) => createSse(store, { live: () => Object.assign({}, ...liveMaps.map((map) => map.all())), onConnections })))
   const publish = (name: 'live' | 'event' | 'replied') => (data: object) => void sse().then((events) => events.publish(name, data))
   // Follows every linked Claude session from startup on, with or without a tab open (R-CL-20, ADR-005).
@@ -809,5 +817,11 @@ export function createApp(config: AppConfig): App {
       .then(() => ready.then(({ importer }) => importer.stop(), () => undefined))
       .then(() => opened.then((store) => store.close(), () => undefined))
   }
-  return Object.assign(createRouter(routes, { port: config.port }), { close })
+  // Task runs and chat sessions record the pid of the `claude` they started (T07.03, T15.02).
+  const liveProcesses = () => {
+    const { tasks, sessions } = current?.get() ?? { tasks: [], sessions: [] }
+    const pids = [...tasks.map((task) => task.session?.pid), ...sessions.map((session) => session.pid)]
+    return pids.filter((pid) => pid !== undefined && isAlive(pid)).length
+  }
+  return Object.assign(createRouter(routes, { port: config.port }), { close, liveProcesses })
 }

@@ -2,12 +2,11 @@ import { EventEmitter } from 'node:events'
 import { mkdtempSync, rmSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { PassThrough } from 'node:stream'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { controlPath, PROTOCOL, startControl } from '../server/host/control.ts'
+import { controlPath, PROTOCOL, ProbeError, startControl } from '../server/host/control.ts'
 import type { Hello } from '../server/host/control.ts'
-import { readHello, startHelper } from './helper.ts'
-import type { HelperExit } from './helper.ts'
+import { ensureHelper, HelperError, readHello } from './helper.ts'
+import type { EnsureOptions, HelperExit } from './helper.ts'
 
 const dirs: string[] = []
 const closers: Array<() => Promise<void>> = []
@@ -22,19 +21,25 @@ function pipeFor(label: string) {
   return controlPath(dir, { CC_HOST_PIPE: `test-${process.pid}-${label}-${path.basename(dir)}` })
 }
 
-const hello: Hello = { version: '0.0.0', protocol: PROTOCOL, pid: 4242, startedAt: 1, port: 5555 }
+const hello: Hello = { version: '0.0.0', protocol: PROTOCOL, pid: 4242, startedAt: 1, port: 5555, token: 'f'.repeat(64) }
 const never = new Promise<HelperExit>(() => {})
+
+async function own(pipe: string, answer: Hello | undefined = hello) {
+  const control = await startControl(pipe, { hello: () => answer, stop: () => {} })
+  if (!control.listening) throw new Error('the pipe was taken')
+  closers.push(control.close)
+}
 
 describe('readHello', () => {
   it('reads the port from hello', async () => {
     const pipe = pipeFor('port')
-    closers.push((await startControl(pipe, () => hello)).close)
+    await own(pipe)
     expect((await readHello(pipe, 2000, never)).port).toBe(5555)
   })
 
   it('waits for a pipe that appears late', async () => {
     const pipe = pipeFor('late')
-    setTimeout(() => void startControl(pipe, () => hello).then((control) => closers.push(control.close)), 300)
+    setTimeout(() => void own(pipe), 300)
     expect((await readHello(pipe, 3000, never)).port).toBe(5555)
   })
 
@@ -42,40 +47,124 @@ describe('readHello', () => {
     await expect(readHello(pipeFor('silent'), 1000, never)).rejects.toThrow(/^it did not answer within 1 seconds/)
   })
 
-  it('gives the helper exit and its error text as the reason', async () => {
-    const exited = Promise.resolve<HelperExit>({ code: 1, signal: null, stderr: 'Port in use' })
-    await expect(readHello(pipeFor('exit'), 5000, exited)).rejects.toThrow('it exited with code 1: Port in use')
+  it('gives the helper exit as the reason', async () => {
+    const exited = Promise.resolve<HelperExit>({ code: 1, signal: null })
+    await expect(readHello(pipeFor('exit'), 5000, exited)).rejects.toThrow('it exited with code 1')
   })
 })
 
-describe('startHelper', () => {
+describe('ensureHelper', () => {
+  const absent = () => new ProbeError('absent', 'No helper is listening')
+
   function fakeChild() {
-    const child = Object.assign(new EventEmitter(), { stderr: new PassThrough(), kill: vi.fn(() => true) })
-    const start = vi.fn(() => child)
-    return { child, start: start as unknown as typeof import('node:child_process').spawn, spy: start }
+    const child = Object.assign(new EventEmitter(), { unref: vi.fn(), kill: vi.fn(() => true) })
+    const spawn = vi.fn(() => child)
+    return { child, spawn, start: spawn as unknown as NonNullable<EnsureOptions['start']> }
   }
 
-  it('runs the app executable as Node on the host entry, hidden, and returns hello', async () => {
-    const pipe = pipeFor('start')
-    closers.push((await startControl(pipe, () => hello)).close)
-    const { start, spy } = fakeChild()
-    const helper = await startHelper({ execPath: 'C:/app/electron.exe', hostEntry: 'C:/app/out/main/host.js', pipe, env: { CC_DATA: 'C:/data' }, start })
-    expect(helper.hello.port).toBe(5555)
-    expect(spy).toHaveBeenCalledWith('C:/app/electron.exe', ['C:/app/out/main/host.js'], expect.objectContaining({ windowsHide: true, env: { CC_DATA: 'C:/data', ELECTRON_RUN_AS_NODE: '1' } }))
+  function options(over: Partial<EnsureOptions>): EnsureOptions {
+    return { execPath: 'C:/app/electron.exe', hostEntry: 'C:/app/out/main/host.js', pipe: 'fake', env: { CC_DATA: 'C:/data' }, timeoutMs: 2000, stopWaitMs: 1000, ...over }
+  }
+
+  it('adopts a helper that answers on the same protocol and starts nothing', async () => {
+    const { spawn, start } = fakeChild()
+    const helper = await ensureHelper(options({ ask: () => Promise.resolve(hello), start }))
+    expect(helper).toEqual({ hello, adopted: true })
+    expect(spawn).not.toHaveBeenCalled()
   })
 
-  it('stops the child and reports why when hello never comes', async () => {
+  it('adopts a real helper on the pipe (same pid, token included)', async () => {
+    const pipe = pipeFor('adopt')
+    await own(pipe)
+    const { spawn, start } = fakeChild()
+    const helper = await ensureHelper(options({ pipe, start }))
+    expect(helper.hello).toEqual(hello)
+    expect(helper.adopted).toBe(true)
+    expect(spawn).not.toHaveBeenCalled()
+  })
+
+  it('spawns a detached helper when nothing listens, and unrefs it', async () => {
+    const { child, spawn, start } = fakeChild()
+    const ask = vi.fn<(pipe: string) => Promise<Hello>>().mockRejectedValueOnce(absent()).mockRejectedValueOnce(absent()).mockResolvedValue(hello)
+    const helper = await ensureHelper(options({ ask, start }))
+    expect(helper).toEqual({ hello, adopted: false })
+    expect(spawn).toHaveBeenCalledTimes(1)
+    expect(spawn).toHaveBeenCalledWith(
+      'C:/app/electron.exe',
+      ['C:/app/out/main/host.js'],
+      expect.objectContaining({ detached: true, stdio: 'ignore', windowsHide: true, env: { CC_DATA: 'C:/data', ELECTRON_RUN_AS_NODE: '1' } }),
+    )
+    expect(child.unref).toHaveBeenCalled()
+    expect(child.kill).not.toHaveBeenCalled()
+  })
+
+  it('stops a helper of another protocol, waits for the pipe to go, and starts a new one', async () => {
+    const { spawn, start } = fakeChild()
+    const old: Hello = { ...hello, protocol: 99, version: '0.0.1' }
+    const calls: string[] = []
+    const ask = vi.fn(() => {
+      calls.push('ask')
+      // The old helper answers the probe and one wait poll, the pipe is then free for two asks, then the new helper answers.
+      const n = calls.filter((c) => c === 'ask').length
+      if (n <= 2) return Promise.resolve(old)
+      return n <= 4 ? Promise.reject(absent()) : Promise.resolve(hello)
+    })
+    const stop = vi.fn(() => {
+      calls.push('stop')
+      return Promise.resolve()
+    })
+    const helper = await ensureHelper(options({ ask, stop, start }))
+    expect(helper).toEqual({ hello, adopted: false })
+    expect(stop).toHaveBeenCalledTimes(1)
+    expect(calls.indexOf('stop')).toBeLessThan(calls.lastIndexOf('ask'))
+    expect(spawn).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not start a helper when the old one will not leave', async () => {
+    const { spawn, start } = fakeChild()
+    const old: Hello = { ...hello, protocol: 99 }
+    await expect(ensureHelper(options({ ask: () => Promise.resolve(old), stop: () => Promise.resolve(), stopWaitMs: 300, start }))).rejects.toThrow(/did not stop/)
+    expect(spawn).not.toHaveBeenCalled()
+  })
+
+  it('a probe timeout is not death: the reason is reported and no helper is started', async () => {
+    const { spawn, start } = fakeChild()
+    const ask = () => Promise.reject(new ProbeError('cannot-tell', 'The helper did not answer in time'))
+    const failure = await ensureHelper(options({ ask, start })).catch((e: unknown) => e)
+    expect(failure).toBeInstanceOf(HelperError)
+    expect(failure).toMatchObject({ kind: 'cannot-tell', message: 'The helper did not answer in time' })
+    expect(spawn).not.toHaveBeenCalled()
+  })
+
+  it('waits for a helper that is still starting instead of starting another', async () => {
+    const { spawn, start } = fakeChild()
+    const ask = vi.fn<(pipe: string) => Promise<Hello>>().mockRejectedValueOnce(new ProbeError('starting', 'starting')).mockResolvedValue(hello)
+    expect(await ensureHelper(options({ ask, start }))).toEqual({ hello, adopted: true })
+    expect(spawn).not.toHaveBeenCalled()
+  })
+
+  it('ends a new helper that never answers, and says why', async () => {
     const { child, start } = fakeChild()
-    await expect(startHelper({ execPath: 'x', hostEntry: 'y', pipe: pipeFor('hang'), env: {}, timeoutMs: 300, start })).rejects.toThrow(/^it did not answer within/)
+    const ask = () => Promise.reject(absent())
+    const failure = await ensureHelper(options({ ask, start, timeoutMs: 300 })).catch((e: unknown) => e)
+    expect(failure).toMatchObject({ kind: 'start-failed' })
+    expect((failure as Error).message).toMatch(/^it did not answer within/)
     expect(child.kill).toHaveBeenCalled()
   })
 
-  it('reports a child that exits early with what it wrote', async () => {
+  it('reports a helper that exits early', async () => {
     const { child, start } = fakeChild()
-    const started = startHelper({ execPath: 'x', hostEntry: 'y', pipe: pipeFor('dies'), env: {}, timeoutMs: 5000, start })
-    child.stderr.write('EADDRINUSE: pipe taken\n')
-    await new Promise((resolve) => setTimeout(resolve, 20))
+    const started = ensureHelper(options({ ask: () => Promise.reject(absent()), start, timeoutMs: 5000 })).catch((e: unknown) => e)
+    await new Promise((resolve) => setTimeout(resolve, 50))
     child.emit('exit', 1, null)
-    await expect(started).rejects.toThrow('it exited with code 1: EADDRINUSE: pipe taken')
+    expect(await started).toMatchObject({ kind: 'start-failed', message: 'it exited with code 1' })
+  })
+
+  it('reports a helper that cannot be started at all', async () => {
+    const { child, start } = fakeChild()
+    const started = ensureHelper(options({ ask: () => Promise.reject(absent()), start, timeoutMs: 5000 })).catch((e: unknown) => e)
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    child.emit('error', new Error('spawn electron.exe ENOENT'))
+    expect(await started).toMatchObject({ kind: 'start-failed', message: 'it could not be started: spawn electron.exe ENOENT' })
   })
 })

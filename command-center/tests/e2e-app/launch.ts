@@ -1,14 +1,15 @@
 /**
  * Launches the built app (out/) under Playwright on fixture data (T14.03). Every launch has its own
  * temp folder, control pipe and PTY log, so tests never meet the real data or a running helper.
- * `stop()` closes the app, stops the test's helper (its pid comes from `hello`) and fails when any
- * process below it is left.
+ * The helper outlives the app (T20.01): `quit()` closes only the app, and a launch given the `pipe` of an
+ * earlier one adopts that helper. `stop()` closes the app, asks the test's helper to stop (its pid comes
+ * from `hello`) and fails when any process below it is left.
  */
 import { _electron } from '@playwright/test'
 import type { ElectronApplication, Page } from '@playwright/test'
 import path from 'node:path'
 import { readHello } from '../../electron/helper.ts'
-import { controlPath } from '../../server/host/control.ts'
+import { askStop, controlPath } from '../../server/host/control.ts'
 import { removeSandbox } from '../fixtures/sandbox.ts'
 import type { StoreName } from '../fixtures/stores.ts'
 import { buildLaunchEnv, descendants, isAlive, readPtyLog, waitForExit } from './launchEnv.ts'
@@ -29,8 +30,15 @@ export interface App {
   dataDir: string
   /** `CC_HOST_PIPE`: the suffix that names this test's control pipe. */
   pipe: string
+  /** The environment the app (and so its helper) was started with. */
+  env: NodeJS.ProcessEnv
   /** The helper's pid, from `hello`. */
   helperPid: number
+  /** The helper's port and token, from `hello`. */
+  helperPort: number
+  helperToken: string
+  /** Closes the app and leaves the helper running. */
+  quit(): Promise<void>
   /** The text of this test's `CC_PTY_LOG`; empty while the file does not exist. */
   ptyLog(): string
   /** Closes the app, stops the helper and removes the temp folder. Rejects when a process is left behind. */
@@ -42,46 +50,63 @@ export interface LaunchOptions extends BuildOptions {
 }
 
 /** A `root` that is given belongs to the caller: `stop()` leaves it, so the next launch can start on the same data. */
-export async function launchApp({ store, root, v1 }: LaunchOptions): Promise<App> {
-  const { fixture, env, pipe, ptyLogPath, userDataDir } = buildLaunchEnv(store, process.env, { root, v1 })
+export async function launchApp({ store, root, v1, pipe: sharedPipe, env: extra }: LaunchOptions): Promise<App> {
+  const { fixture, env, pipe, ptyLogPath, userDataDir } = buildLaunchEnv(store, process.env, { root, v1, pipe: sharedPipe, env: extra })
   const cleanUp = () => (root ? undefined : removeSandbox(fixture.root))
   const electron = await _electron.launch({ args: [`--user-data-dir=${userDataDir}`, APP_ROOT], cwd: APP_ROOT, env: env as Record<string, string> })
   let helperPid = 0
   let below: number[] = []
+  // On Windows the detached helper inherits Playwright's pipes to Electron, so `electron.close()` only settles once the helper is gone.
+  // `quit()` therefore waits for the app process itself to exit, and `stop()` awaits `closing` after it has stopped the helper.
+  let closing: Promise<void> | undefined
+  const proc = electron.process()
+  const quit = async () => {
+    closing ??= electron.close().catch(() => undefined)
+    if (proc.exitCode === null && proc.signalCode === null) await new Promise<void>((resolve) => proc.once('exit', () => resolve()))
+  }
+  const settleClose = () => (closing ? Promise.race([closing, new Promise((resolve) => setTimeout(resolve, EXIT_WAIT_MS))]) : undefined)
   try {
     const page = await electron.firstWindow()
     // The pipe name is this test's own, so the helper that answers `hello` is the one this app started.
     const never = new Promise<never>(() => undefined)
     const hello = await readHello(controlPath(fixture.dataDir, env), HELLO_WAIT_MS, never)
     helperPid = hello.pid
+    const pipePath = controlPath(fixture.dataDir, env)
     return {
       electron,
       page,
       root: fixture.root,
       dataDir: fixture.dataDir,
       pipe,
+      env,
       helperPid,
+      helperPort: hello.port,
+      helperToken: hello.token,
+      quit,
       ptyLog: () => readPtyLog(ptyLogPath),
       stop: async () => {
         // One look at the process table costs a few seconds on Windows, so it is taken once, just before the app goes.
         // A helper that already exited (the test closed the window) has nothing left to look under.
         if (isAlive(helperPid)) below = await descendants(helperPid)
-        await electron.close().catch(() => undefined)
-        const left = await stopHelper(helperPid, below)
+        await quit()
+        const left = await stopHelper(pipePath, helperPid, below)
+        await settleClose()
         cleanUp()
         if (left.length) throw new Error(`processes left after the test: ${left.join(', ')}`)
       },
     }
   } catch (e) {
-    await electron.close().catch(() => undefined)
-    if (helperPid) await stopHelper(helperPid, below)
+    await quit()
+    if (helperPid) await stopHelper(controlPath(fixture.dataDir, env), helperPid, below)
+    await settleClose()
     cleanUp()
     throw e
   }
 }
 
-/** Gives the helper EXIT_WAIT_MS to exit, ends it (and what it started) when it does not, and returns the pids that were still alive. */
-async function stopHelper(helperPid: number, children: number[]): Promise<number[]> {
+/** Asks the helper to stop and gives it EXIT_WAIT_MS to exit, ends it (and what it started) when it does not, and returns the pids that were still alive. */
+async function stopHelper(pipe: string, helperPid: number, children: number[]): Promise<number[]> {
+  await askStop(pipe, 1000).catch(() => undefined)
   const left: number[] = []
   if (!(await waitForExit(helperPid, EXIT_WAIT_MS))) {
     left.push(helperPid)

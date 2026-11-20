@@ -31,16 +31,16 @@ function loopbackPort(host: string): number | undefined {
   if (m) return m[1] === undefined ? 80 : Number(m[1])
 }
 
-function isOwnHost(value: string | undefined, port: number): boolean {
+export function isOwnHost(value: string | undefined, port: number): boolean {
   return !!value && loopbackPort(value) === port
 }
 
-function isOwnOrigin(origin: string, port: number): boolean {
+export function isOwnOrigin(origin: string, port: number): boolean {
   if (!origin.toLowerCase().startsWith('http://')) return false
   return isOwnHost(origin.slice('http://'.length), port)
 }
 
-function sameSecret(given: string, expected: string): boolean {
+export function sameSecret(given: string, expected: string): boolean {
   const a = Buffer.from(given)
   const b = Buffer.from(expected)
   return a.length === b.length && timingSafeEqual(a, b)

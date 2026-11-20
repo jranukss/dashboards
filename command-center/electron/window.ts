@@ -61,10 +61,15 @@ export function focusWindow(win: Pick<BrowserWindow, 'isMinimized' | 'restore' |
   win.focus()
 }
 
-/** The page shown when the helper does not start (AC 8). `reason` is escaped. */
-export function errorPage(reason: string): string {
-  const text = `Couldn’t start the background helper: ${reason}`
-  const escaped = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-  const html = `<!doctype html><html lang="en"><meta charset="utf-8"><title>${WINDOW_TITLE}</title><body style="font-family:system-ui,sans-serif;margin:3rem"><h1 style="font-size:1.25rem">${escaped}</h1></body></html>`
-  return `data:text/html;charset=utf-8,${encodeURIComponent(html)}`
+/** Which of the two helper notices to show: `start-failed` is C-HLP-12, `cannot-tell` is C-HLP-14. T20.05 replaces them with the designed StartupNotice pages. */
+export type NoticeKind = 'start-failed' | 'cannot-tell'
+
+const escapeHtml = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+
+/** The minimal local page (a file for `loadFile`) shown when the helper does not start or cannot be reached. `reason` and `logPath` are escaped. */
+export function noticePage(kind: NoticeKind, reason: string, logPath: string): string {
+  const title = kind === 'start-failed' ? 'Command Center couldn’t start its background helper' : 'Command Center can’t reach its background helper'
+  const second = kind === 'cannot-tell' ? ' Command Center didn’t start a second one, so nothing runs twice.' : ''
+  const body = `${reason.replace(/\.$/, '')}.${second} Details are in ${logPath}.`
+  return `<!doctype html><html lang="en"><meta charset="utf-8"><title>${WINDOW_TITLE}</title><body style="font-family:system-ui,sans-serif;margin:3rem"><h1 style="font-size:1.25rem">${escapeHtml(title)}</h1><p>${escapeHtml(body)}</p></body></html>`
 }
