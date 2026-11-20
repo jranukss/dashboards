@@ -1,6 +1,6 @@
 # v2 status
 
-2026-11-19 · 53 tickets in 7 epics · todo 46 · blocked 0 · in-progress 0 · in-code-review 0 · in-qa 0 · in-review 2 · done 5 (counts from the ticket files)
+2026-11-19 · 53 tickets in 7 epics · todo 43 · blocked 0 · in-progress 0 · in-code-review 0 · in-qa 1 · in-review 3 · done 6 (counts from the ticket files)
 
 Pipeline and rules: `README.md` (same as v1's `plan/README.md`). Juan approved starting v2 before v1's T13.05 (2026-11-19). Ticket worktrees branch from `v2` (made from `v1` at 48d28af); plan files and this board stay on `v1` until T13.05 is done.
 
@@ -29,11 +29,12 @@ Then, in order:
 - None.
 
 ## In QA (qa-engineer)
-- None.
+- T14.03 Playwright runs the Electron app on fixture data (code review passed 2026-11-19).
 
 ## Waiting for Juan
+- T15.03 (QA passed 2026-11-19, fake SDK, backend only; no bugs; branch ticket/T15.03 unmerged).
 - T16.10 (ticket status in-review: QA passed 2026-11-19, @drag 53 passed, BUG-086 minor; branch ticket/T16.10 unmerged; the full e2e run is still owed before merge: main thread queue).
-- T15.02 (ticket status in-review: code review and QA passed 2026-11-19; branch ticket/T15.02 unmerged; the full e2e run is still owed before merge: main thread queue).
+- T15.02 merged into v2 (a52bd5e).
 - T16.07 (ticket status in-review: QA passed 2026-11-19, round 2 with @drag 53 passed; branch ticket/T16.07 unmerged; the full e2e run is still owed before merge: main thread queue).
 - T14.02, T15.01, T16.01 and T16.08 are done (BUG-085 minor, from T15.01 QA).
 - TR-037 answered and folded in (2026-11-19). TR-038 (TerminalPane name and description) not sent: the main thread relays it to the ux-designer; non-blocking.
@@ -52,7 +53,7 @@ Then, in order:
 | --- | --- | --- | --- | --- |
 | T14.01 | Spike: versions, native modules and the detached helper on Windows | done | T13.05 | 2026-11-19 |
 | T14.02 | The app opens in an Electron window, served by the v1 server in a helper process | done | T14.01 | 2026-11-19 |
-| T14.03 | Playwright runs the Electron app on fixture data | todo | T14.02 | 2026-11-19 |
+| T14.03 | Playwright runs the Electron app on fixture data | in-qa | T14.02 | 2026-11-19 |
 | T14.04 | Data in the app's folder, with a one-time copy of v1's store | todo | T14.02 | 2026-11-19 |
 | T14.05 | Native folder dialog, opener and notification click | todo | T14.03 | 2026-11-18 |
 | T14.06 | Claude hooks run through the app's executable | todo | T14.03 | 2026-11-18 |
@@ -78,7 +79,7 @@ Then, in order:
 | --- | --- | --- | --- | --- |
 | T15.01 | Claude sessions as store records (schema v5) | done | T14.02 | 2026-11-19 |
 | T15.02 | Our own Claude process spawner, environment and version check | done | T14.01 | 2026-11-19 |
-| T15.03 | A scripted fake SDK for tests and fixtures | todo | T14.01 | 2026-11-19 |
+| T15.03 | A scripted fake SDK for tests and fixtures | in-review | T14.01 | 2026-11-19 |
 | T15.04 | Chat session manager: start, resume, stream, interrupt, close | todo | T15.01, T15.02, T15.03 | 2026-11-18 |
 | T15.05 | Permission and question prompts held until Juan answers | todo | T15.04 | 2026-11-19 |
 | T15.06 | An app session drives its task's status, toasts and notifications | todo | T15.05 | 2026-11-19 |
