@@ -789,3 +789,11 @@ Format:
 - Actual: after the v4 to v5 migration the task session is kind app and no longer holds model or cliSessionId (they live on the record), so the v1 drawer shows Model "Not known yet" and the cliSessionId-based transcript section (TaskDrawer.tsx:218), transcript route and open-session code no longer see these tasks. The spec says to keep only appSessionId, folder, prompt, startedAt, question, askedAt, finalText, stopped, manualMoveAt.
 - Evidence: command-center/test-results/qa/T15.01/drawer-light.png in the T15.01 worktree.
 - Suggested severity: minor while v2 is not used daily; it must be resolved by T15.06/T15.07 (read from the record) before Juan runs v2 on his real store.
+
+### BUG-086 · The Move menu opens after a keyboard drag is dropped with Space
+- Found on: T16.10 (round 1 QA), commit 816806b. Also reproduced on the v1 checkout (c5beb3f), so it is not caused by T16.10.
+- Steps: open /projects/p-playground at 1800 px; focus the first card's grip; press Space (drag starts), ArrowDown, Space (drops).
+- Expected: the card is dropped and focus stays on the grip with no menu.
+- Actual: the drop works ("Dropped Write onboarding checklist in Pending, position 2 of 4.") but the Move menu then opens (grip `aria-expanded=true`, 8 items listed), most likely the Space key-up arriving as a click on the grip.
+- Evidence: command-center/test-results/qa/T16.10/04-after-kbd-drop-dark.png (T16.10 worktree).
+- Suggested severity: minor (keyboard users must press Escape after every drop).
