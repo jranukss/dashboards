@@ -15,7 +15,7 @@ Synced 2026-11-20 after the merges of T14.04 (3db0dc5), T15.04 (53dbbd8), T16.09
 ## Next up (dependencies all done)
 Ready now, beside T20.01 (in code review), sharing no file with it:
 1. **T15.06** An app session drives its task's status (now also CR15.04-01..03 in manager.ts). One unavoidable block in `server/app.ts`, which T20.01 also edits (other lines): rebase on `v2` before code review if T20.01 has merged.
-2. **T15.09** Prompt summaries, sanitising, every question answered (`prompts.ts` only; `parallel: true`, may run beside T15.06).
+2. **T15.09** (in code review) Prompt summaries, sanitising, every question answered (`prompts.ts` only; `parallel: true`, may run beside T15.06).
 
 Ready but wait for T20.01's merge (they edit files changed on `ticket/T20.01`): T14.05 (`electron/main.ts`, `window.ts`), T14.06 (`host/main.ts`, `server/app.ts`), T14.07 (`tests/e2e-app/launch.ts`).
 
@@ -89,7 +89,7 @@ Then, in order:
 | T15.06 | An app session drives its task's status, toasts and notifications | todo | T15.05 | 2026-11-20 |
 | T15.07 | Sessions API, chat events and history | todo | T15.06 | 2026-11-18 |
 | T15.08 | Archiving or deleting stops the Claude sessions it owns | todo | T15.07 | 2026-11-19 |
-| T15.09 | What Juan approves is complete and clean (prompt summaries, sanitising, every question answered) | todo | T15.05 | 2026-11-20 |
+| T15.09 | What Juan approves is complete and clean (prompt summaries, sanitising, every question answered) | in-code-review | T15.05 | 2026-11-20 |
 
 ## E16 · Chat view
 | Ticket | Title | Status | Depends on | Updated |
