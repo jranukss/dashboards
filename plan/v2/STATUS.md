@@ -32,8 +32,7 @@ Then, in order:
 - None.
 
 ## Waiting for Juan
-- T14.03 (QA passed 2026-11-19, Electron e2e harness, no UI; e2e:app 3 passed, unit 7 passed; no bugs; branch ticket/T14.03 unmerged).
-- T15.02 merged into v2 (a52bd5e).
+- T15.02, T14.03, T15.03, T16.07 and T16.10 merged into v2 (2026-11-19).
 - T14.02, T15.01, T16.01 and T16.08 are done (BUG-085 minor, from T15.01 QA).
 - TR-037 answered and folded in (2026-11-19). TR-038 (TerminalPane name and description) not sent: the main thread relays it to the ux-designer; non-blocking.
 - Assumed pending Juan (designer's): DQ-014 B, DQ-015 A, DQ-016 A, DQ-017 A (`open-questions.md`; on the morning list).
