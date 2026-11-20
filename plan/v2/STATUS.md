@@ -21,7 +21,7 @@ Then, in order:
 7. E18 (T18.01 to T18.05), then E19 with Juan.
 
 ## In progress (senior-engineer)
-- None.
+- T14.03 Playwright runs the Electron app on fixture data (branch ticket/T14.03)
 
 ## In code review (code-reviewer)
 - None.
@@ -47,7 +47,7 @@ Then, in order:
 | --- | --- | --- | --- | --- |
 | T14.01 | Spike: versions, native modules and the detached helper on Windows | done | T13.05 | 2026-11-19 |
 | T14.02 | The app opens in an Electron window, served by the v1 server in a helper process | done | T14.01 | 2026-11-19 |
-| T14.03 | Playwright runs the Electron app on fixture data | todo | T14.02 | 2026-11-19 |
+| T14.03 | Playwright runs the Electron app on fixture data | in-progress | T14.02 | 2026-11-19 |
 | T14.04 | Data in the app's folder, with a one-time copy of v1's store | todo | T14.02 | 2026-11-19 |
 | T14.05 | Native folder dialog, opener and notification click | todo | T14.03 | 2026-11-18 |
 | T14.06 | Claude hooks run through the app's executable | todo | T14.03 | 2026-11-18 |
