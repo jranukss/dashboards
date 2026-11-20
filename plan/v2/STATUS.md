@@ -24,12 +24,13 @@ Then, in order:
 - T14.03 Playwright runs the Electron app on fixture data (branch ticket/T14.03)
 
 ## In code review (code-reviewer)
-- T15.03 A scripted fake SDK for tests and fixtures (branch ticket/T15.03)
+- None.
 
 ## In QA (qa-engineer)
 - None.
 
 ## Waiting for Juan
+- T15.03 (QA passed 2026-11-19, branch ticket/T15.03, unmerged; no bugs). Fake SDK, backend only.
 - T15.01 (QA passed 2026-11-19, branch ticket/T15.01, unmerged; BUG-085 minor). T14.02, T16.01 and T16.08 are done.
 - Open (non-blocking, planned with the recommendation): **TQ-022** (on Windows, does closing the window keep the app in the tray? planned A: yes).
 - TR-037 not sent from this run: the main thread relays it to the product owner and the ux-designer.
@@ -73,7 +74,7 @@ Then, in order:
 | --- | --- | --- | --- | --- |
 | T15.01 | Claude sessions as store records (schema v5) | done | T14.02 | 2026-11-19 |
 | T15.02 | Our own Claude process spawner, environment and version check | todo | T14.01 | 2026-11-19 |
-| T15.03 | A scripted fake SDK for tests and fixtures | in-qa | T14.01 | 2026-11-19 |
+| T15.03 | A scripted fake SDK for tests and fixtures | in-review | T14.01 | 2026-11-19 |
 | T15.04 | Chat session manager: start, resume, stream, interrupt, close | todo | T15.01, T15.02, T15.03 | 2026-11-18 |
 | T15.05 | Permission and question prompts held until Juan answers | todo | T15.04 | 2026-11-19 |
 | T15.06 | An app session drives its task's status, toasts and notifications | todo | T15.05 | 2026-11-19 |
