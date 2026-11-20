@@ -1,6 +1,6 @@
 # v2 status
 
-2026-11-19 · 53 tickets in 7 epics · todo 47 · blocked 0 · in-progress 0 · in-code-review 1 · in-qa 0 · in-review 1 · done 4 (counts from the ticket files)
+2026-11-19 · 53 tickets in 7 epics · todo 47 · blocked 0 · in-progress 0 · in-code-review 0 · in-qa 1 · in-review 1 · done 4 (counts from the ticket files)
 
 Pipeline and rules: `README.md` (same as v1's `plan/README.md`). Juan approved starting v2 before v1's T13.05 (2026-11-19). Ticket worktrees branch from `v2` (made from `v1` at 48d28af); plan files and this board stay on `v1` until T13.05 is done.
 
@@ -24,10 +24,10 @@ Then, in order:
 - None.
 
 ## In code review (code-reviewer)
-- T14.03 Playwright runs the Electron app on fixture data (branch ticket/T14.03)
+- None.
 
 ## In QA (qa-engineer)
-- None.
+- T14.03 Playwright runs the Electron app on fixture data (branch ticket/T14.03)
 
 ## Waiting for Juan
 - T15.03 (QA passed 2026-11-19, branch ticket/T15.03, unmerged; no bugs). Fake SDK, backend only.
@@ -48,7 +48,7 @@ Then, in order:
 | --- | --- | --- | --- | --- |
 | T14.01 | Spike: versions, native modules and the detached helper on Windows | done | T13.05 | 2026-11-19 |
 | T14.02 | The app opens in an Electron window, served by the v1 server in a helper process | done | T14.01 | 2026-11-19 |
-| T14.03 | Playwright runs the Electron app on fixture data | in-code-review | T14.02 | 2026-11-19 |
+| T14.03 | Playwright runs the Electron app on fixture data | in-qa | T14.02 | 2026-11-19 |
 | T14.04 | Data in the app's folder, with a one-time copy of v1's store | todo | T14.02 | 2026-11-19 |
 | T14.05 | Native folder dialog, opener and notification click | todo | T14.03 | 2026-11-18 |
 | T14.06 | Claude hooks run through the app's executable | todo | T14.03 | 2026-11-18 |
