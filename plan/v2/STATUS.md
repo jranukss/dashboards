@@ -1,6 +1,6 @@
 # v2 status
 
-2026-11-19 · 53 tickets in 7 epics · todo 46 · blocked 0 · in-progress 0 · in-code-review 0 · in-qa 1 · in-review 1 · done 5 (counts from the ticket files)
+2026-11-19 · 53 tickets in 7 epics · todo 46 · blocked 0 · in-progress 0 · in-code-review 0 · in-qa 0 · in-review 2 · done 5 (counts from the ticket files)
 
 Pipeline and rules: `README.md` (same as v1's `plan/README.md`). Juan approved starting v2 before v1's T13.05 (2026-11-19). Ticket worktrees branch from `v2` (made from `v1` at 48d28af); plan files and this board stay on `v1` until T13.05 is done.
 
@@ -14,7 +14,7 @@ Updated 2026-11-19 with the TR-037 answers (designer 98e51e5, product owner 128b
 Ready now (separate worktrees; `parallel: true` ones may run together): T14.03, T14.04, T14.08, T15.03, T16.11.
 
 Then, in order:
-1. T16.10 + T16.01 → T16.09; T15.04 once T15.02 and T15.03 are done (T15.01 is done); T16.07 is in QA.
+1. T16.10 + T16.01 → T16.09; T15.04 once T15.02 and T15.03 are done (T15.01 is done); T16.07 is waiting for Juan.
 2. T14.03 → T14.05, T14.06, T14.07, T20.01.
 3. T20.01 → T20.02 (also T15.02) → T20.05 (also T16.11); T14.07 → T20.03 → T20.06 (also T20.02) → T20.08 (also T14.08, T14.07) → T20.09 (also T15.06, T16.14) → T20.10 (also T14.05).
 4. T15.04 → T15.05 → T15.06 → T15.07 → T15.08, T20.07.
@@ -29,10 +29,11 @@ Then, in order:
 - T16.10 (branch ticket/T16.10, commit 816806b).
 
 ## In QA (qa-engineer)
-- T16.07 (code review passed 2026-11-19).
+- None.
 
 ## Waiting for Juan
 - T15.02 (ticket status in-review: code review and QA passed 2026-11-19; branch ticket/T15.02 unmerged; the full e2e run is still owed before merge: main thread queue).
+- T16.07 (ticket status in-review: QA passed 2026-11-19, round 2 with @drag 53 passed; branch ticket/T16.07 unmerged; the full e2e run is still owed before merge: main thread queue).
 - T14.02, T15.01, T16.01 and T16.08 are done (BUG-085 minor, from T15.01 QA).
 - TR-037 answered and folded in (2026-11-19). TR-038 (TerminalPane name and description) not sent: the main thread relays it to the ux-designer; non-blocking.
 - Assumed pending Juan (designer's): DQ-014 B, DQ-015 A, DQ-016 A, DQ-017 A (`open-questions.md`; on the morning list).
@@ -92,7 +93,7 @@ Then, in order:
 | T16.04 | Start in Claude opens an in-app session | todo | T16.02 | 2026-11-19 |
 | T16.05 | The project's Claude sessions tab and New session | todo | T16.02 | 2026-11-19 |
 | T16.06 | Permission-mode and model pills in the composer | todo | T16.02 | 2026-11-19 |
-| T16.07 | Port ActivityGroup, SessionNote, SessionRow and the ChatMessage plain variant | in-qa | T16.01 | 2026-11-19 |
+| T16.07 | Port ActivityGroup, SessionNote, SessionRow and the ChatMessage plain variant | in-review | T16.01 | 2026-11-19 |
 | T16.08 | Port PermissionCard (with the plan card) and QuestionCard | done | T16.01 | 2026-11-19 |
 | T16.09 | Port Composer, SessionHeader and SessionLog | todo | T16.01, T16.10 | 2026-11-19 |
 | T16.10 | Menu: radio items, second lines, open upwards, and the v2 focus pattern (re-check the Move menu) | in-code-review | none | 2026-11-19 |
