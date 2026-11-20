@@ -23,11 +23,10 @@ Then, in order:
 7. E18 (T18.01 to T18.05), then E19 with Juan.
 
 ## In progress (senior-engineer)
-- T16.11 Port TerminalPane, StartupNotice and the AttentionPanel request tags (`ticket/T16.11`, round 0)
 - T14.04 Data in the app's folder, with a one-time copy of v1's store (`ticket/T14.04`, round 0)
 
 ## In code review (code-reviewer)
-- None.
+- T16.11 Port TerminalPane, StartupNotice and the AttentionPanel request tags (`ticket/T16.11`, round 0)
 
 ## In QA (qa-engineer)
 - None.
@@ -97,7 +96,7 @@ Then, in order:
 | T16.08 | Port PermissionCard (with the plan card) and QuestionCard | done | T16.01 | 2026-11-19 |
 | T16.09 | Port Composer, SessionHeader and SessionLog | todo | T16.01, T16.10 | 2026-11-19 |
 | T16.10 | Menu: radio items, second lines, open upwards, and the v2 focus pattern (re-check the Move menu) | done | none | 2026-11-19 |
-| T16.11 | Port TerminalPane, StartupNotice and the AttentionPanel request tags | in-progress | T16.01 | 2026-11-19 |
+| T16.11 | Port TerminalPane, StartupNotice and the AttentionPanel request tags | in-code-review | T16.01 | 2026-11-19 |
 | T16.12 | General conversations page and New conversation | todo | T16.05 | 2026-11-19 |
 | T16.13 | Rename a session and delete project or general sessions with Undo | todo | T16.05 | 2026-11-19 |
 | T16.14 | Sessions on Home: Waiting rows with tags, owner lines and counts | todo | T16.03, T16.05, T16.11 | 2026-11-19 |
