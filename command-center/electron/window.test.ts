@@ -54,6 +54,11 @@ describe('window options and permissions', () => {
     expect(options.webPreferences).toMatchObject({ contextIsolation: true, sandbox: true, nodeIntegration: false, preload: 'C:/out/preload/preload.cjs' })
   })
 
+  it('T14.08 win32 hides the menu bar and darwin keeps its own', () => {
+    expect(windowOptions('p', '1.0.0', 'win32').autoHideMenuBar).toBe(true)
+    expect(windowOptions('p', '1.0.0', 'darwin').autoHideMenuBar).toBe(false)
+  })
+
   it('allows only notifications', () => {
     let handler: ((contents: unknown, permission: string, callback: (ok: boolean) => void) => void) | undefined
     allowOnlyNotifications({ setPermissionRequestHandler: (h: typeof handler) => (handler = h) } as never)

@@ -11,6 +11,7 @@ import { REASON } from '../claude/hooks/install.ts'
 import type { CliVersion } from '../claude/version.ts'
 import { claudeBin, findExecutable, isExecutableFile, pathDirs } from './locate.ts'
 import { claudeHome, dataFolder, desktopData, envVar, hostEnv, probeDesktop, probeFolder } from './paths.ts'
+import { SHELL_PATH_ERROR } from './shellEnv.ts'
 import type { DesktopData, HostEnv, Located } from './paths.ts'
 
 export interface Machine {
@@ -52,6 +53,13 @@ export function createMachine(dataDir: string, host: HostEnv = hostEnv(), hooks:
 }
 
 function cliRow(host: HostEnv): MachineRow {
+  const row = cliLookup(host)
+  // Main could not read the login shell's PATH (T14.08), so the lookup ran on the fallback locations.
+  const shellError = envVar(host, SHELL_PATH_ERROR)
+  return shellError && !row.setBy ? { ...row, reason: `${row.reason}. Couldn't read your shell's PATH: ${shellError}` } : row
+}
+
+function cliLookup(host: HostEnv): MachineRow {
   const bin = claudeBin(host)
   const row = { id: 'claude-cli', label: 'Claude CLI', path: bin.path, setBy: bin.setBy } as const
   if (bin.setBy) return { ...row, state: bin.found ? 'found' : 'not-found', reason: bin.found ? `Set by ${bin.setBy}` : `No file at ${bin.path}` }

@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 type Handler = (...args: unknown[]) => unknown
 
+const menu = vi.hoisted(() => ({ buildFromTemplate: vi.fn((template: unknown) => ({ template })), setApplicationMenu: vi.fn() }))
+
 const electron = vi.hoisted(() => {
   const handlers = new Map<string, Handler>()
   const windows: Array<Record<string, ReturnType<typeof vi.fn> | unknown>> = []
@@ -29,9 +31,11 @@ const electron = vi.hoisted(() => {
         on: vi.fn((name: string, handler: Handler) => handlers.set(name, handler)),
         whenReady: vi.fn(() => Promise.resolve()),
         getPath: vi.fn(() => 'C:/Users/me/AppData/Roaming/Command Center'),
+        isPackaged: false,
       },
       BrowserWindow: FakeWindow,
       shell: { openExternal: vi.fn() },
+      Menu: menu,
     },
   }
 })
@@ -86,6 +90,16 @@ describe('main', () => {
       if (saved === undefined) delete process.env.CC_DATA
       else process.env.CC_DATA = saved
     }
+  })
+
+  it('T14.08 installs the application menu with an Edit menu and starts the helper with the helper environment', async () => {
+    await import('./main.ts')
+    await flush()
+    const template = menu.buildFromTemplate.mock.calls[0]![0] as Array<{ label?: string }>
+    expect(template.map((item) => item.label)).toContain('Edit')
+    expect(menu.setApplicationMenu).toHaveBeenCalledTimes(1)
+    // Not packaged: the environment reaches the helper unchanged.
+    expect(helper.startHelper.mock.calls[0]![0].env.PATH).toBe(process.env.PATH)
   })
 
   it('a second instance focuses the existing window and starts no helper', async () => {
