@@ -15,7 +15,7 @@ Synced 2026-11-20 after the merges of T14.04 (3db0dc5), T15.04 (53dbbd8), T16.09
 Updated 2026-11-20 with Juan's paused-message answers (Q-067 D, Q-068 A, Q-069 C; product b6e42a3; Q-070 B to Q-073 A assumed): TR-039 closed; T15.06 AC 10 narrowed (no `unsent`); new **T15.10** (the queue pauses, manager and idle exit, test-first), **T16.15** (Composer paused rows, blocked on TR-041), **T16.16** (Send, Remove, Resume on the page), **T16.17** (Edit). T15.07 now depends on T15.10 and adds the message routes; T16.02 AC 6b, T17.04, T19.01 updated. TR-040 and TR-041 written (not sent). Details in `decisions.md`.
 
 ## Next up (dependencies all done)
-1. **T15.09** (in code review) Prompt summaries, sanitising, every question answered (`prompts.ts` only; parallel with T15.06).
+1. **T15.09** (in QA) Prompt summaries, sanitising, every question answered (`prompts.ts` only; parallel with T15.06).
 
 Ready but wait for T20.01's merge (they edit files changed on `ticket/T20.01`): T14.05 (`electron/main.ts`, `window.ts`), T14.06 (`host/main.ts`, `server/app.ts`), T14.07 (`tests/e2e-app/launch.ts`).
 
@@ -92,7 +92,7 @@ Then, in order:
 | T15.10 | The queue pauses after Stop, an error or a crash (Paused messages in the manager) | todo | T15.06, T20.01 | 2026-11-20 |
 | T15.07 | Sessions API, chat events and history (with the paused-message routes) | todo | T15.10 | 2026-11-20 |
 | T15.08 | Archiving or deleting stops the Claude sessions it owns | todo | T15.07 | 2026-11-19 |
-| T15.09 | What Juan approves is complete and clean (prompt summaries, sanitising, every question answered) | in-code-review | T15.05 | 2026-11-20 |
+| T15.09 | What Juan approves is complete and clean (prompt summaries, sanitising, every question answered) | in-qa | T15.05 | 2026-11-20 |
 
 ## E16 · Chat view
 | Ticket | Title | Status | Depends on | Updated |
