@@ -33,10 +33,15 @@ function run(command, args, root, env = process.env) {
   if (status !== 0) process.exit(status ?? 1)
 }
 
+/** Builds out/ with electron-vite when `needsBuild` says it is missing or stale. `npm run e2e:app` uses it too (T14.03). */
+export function buildIfStale(root) {
+  if (needsBuild(root)) run(process.execPath, [path.join(root, 'node_modules', 'electron-vite', 'bin', 'electron-vite.js'), 'build'], root)
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   const root = path.resolve(import.meta.dirname, '..')
   const nodeRequire = createRequire(import.meta.url)
-  if (needsBuild(root)) run(process.execPath, [path.join(root, 'node_modules', 'electron-vite', 'bin', 'electron-vite.js'), 'build'], root)
+  buildIfStale(root)
   // ELECTRON_RUN_AS_NODE would make Electron behave as plain Node.
   const { ELECTRON_RUN_AS_NODE: _ignored, ...env } = process.env
   run(nodeRequire('electron'), ['.'], root, env)
