@@ -233,7 +233,7 @@ describe('prompts', () => {
     expect(r.only().summary).toBe('rm -rf x && echo hi\nnext')
     expect(hasControl(r.only().summary)).toBe(false)
     expect(r.changes.at(-1)!.line).toBe('Run `rm -rf x && echo hi`?')
-    expect(sanitise('a\u009bb\u007fc')).toBe('abc')
+    expect(sanitise('a\u0085b\u007fc')).toBe('abc')
     // Invisible text: zero-width, soft hyphen, word joiner, BOM, line separators, tag characters.
     expect(sanitise('r​m­⁠⁤﻿   -\u{e0041}\u{e007f}rf')).toBe('rm -rf')
 
@@ -380,8 +380,109 @@ describe('prompts', () => {
     expect(bash!.summary).toBe('npm test')
     expect(write!.summary).toBe('/p/a.ts'.replace('a.ts', 'new.ts'))
     expect(edit!.summary).toBe(`/p/a.ts\n--- old\n${'x'.repeat(EDIT_TEXT_CAP - 1)}…\n+++ new\nnew`)
-    expect(grep!.summary).toBe('Searching for todo')
-    expect(mcp!.summary).toBe('Using mcp__srv__do_thing')
+    expect(grep!.summary).toBe('todo')
+    expect(mcp!.summary).toBe('Using mcp__srv__do_thing\n{\n  "a": 1\n}')
+  })
+
+  const summaries = (...calls: Array<[string, Record<string, unknown>]>) => {
+    const r = registry()
+    for (const [tool, input] of calls) void r.ask(tool, input)
+    return r.reg.pending('s').map((p) => p.summary)
+  }
+  const hidden = [0x34f, 0x61c, 0x115f, 0x1160, 0x180e, 0x206a, 0x206b, 0x206c, 0x206d, 0x206e, 0x206f, 0x3164, 0xffa0, 0xfff9, 0xfffa, 0xfffb, 0xfffc, 0xe0100, 0xe01ef].map((c) => String.fromCodePoint(c))
+
+  it('T15.09 AC1 strips the remaining invisible and bidi characters from summary, input and line', () => {
+    const r = registry()
+    for (const c of hidden) {
+      void r.ask('Bash', { command: `ls${c}-la` })
+      const p = r.only()
+      expect(p.summary).toBe('ls-la')
+      expect(p.input).toEqual({ command: 'ls-la' })
+      expect(r.changes.at(-1)!.line).toBe('Run `ls-la`?')
+      r.reg.cancelAll('s')
+    }
+    // Neighbours of the stripped ranges stay: U+2057 and U+3163, U+FFA1, U+FFFD, U+E01F0 and U+E00FF.
+    expect(sanitise(['⁗', 'ㅣ', 'ﾡ', '�', '\u{e01f0}', '\u{e00ff}'].join(''))).toBe(['⁗', 'ㅣ', 'ﾡ', '�', '\u{e01f0}', '\u{e00ff}'].join(''))
+  })
+
+  it('T15.09 AC2 8-bit CSI goes with its parameters', () => {
+    expect(summaries(['Bash', { command: 'a\u009b31mb' }])).toEqual(['ab'])
+    expect(sanitise('a\u009b1;2Hb\u009b')).toBe('ab')
+  })
+
+  it('T15.09 AC3 keeps U+FE0F', () => {
+    expect(summaries(['Bash', { command: 'ok ❤️' }])).toEqual(['ok ❤️'])
+  })
+
+  it('T15.09 AC4 WebFetch summary is the full URL; line stays the host', () => {
+    const r = registry()
+    void r.ask('WebFetch', { url: 'https://example.com/a?token=1', prompt: 'x' })
+    expect(r.only().summary).toBe('https://example.com/a?token=1')
+    expect(r.changes.at(-1)!.line).toBe('Open example.com?')
+  })
+
+  it('T15.09 AC5 WebSearch summary is the query', () => {
+    expect(summaries(['WebSearch', { query: 'abc' }])).toEqual(['abc'])
+  })
+
+  it('T15.09 AC6 Read, Glob, Grep, NotebookEdit summaries', () => {
+    expect(
+      summaries(
+        ['Read', { file_path: '/p/a.ts' }],
+        ['Glob', { pattern: '**/*.ts', path: '/p/src' }],
+        ['Glob', { pattern: '*.md' }],
+        ['Grep', { pattern: 'todo' }],
+        ['Grep', { pattern: 'todo', path: '/p' }],
+        ['NotebookEdit', { notebook_path: '/p/n.ipynb', new_source: 'x' }],
+      ),
+    ).toEqual(['/p/a.ts', '**/*.ts\nin /p/src', '*.md', 'todo', 'todo\nin /p', '/p/n.ipynb'])
+  })
+
+  it('T15.09 AC7 unknown tool summary carries capped JSON input', () => {
+    const r = registry()
+    void r.ask('mcp__x__do', { target: 'prod', force: true })
+    void r.ask('mcp__x__big', { blob: 'y'.repeat(EDIT_TEXT_CAP + 100) })
+    const [small, big] = r.reg.pending('s')
+    expect(small!.summary).toBe('Using mcp__x__do\n{\n  "target": "prod",\n  "force": true\n}')
+    expect(big!.summary.startsWith('Using mcp__x__big\n{\n  "blob": "yyy')).toBe(true)
+    expect(big!.summary.endsWith('y…')).toBe(true)
+    expect(big!.summary.length).toBe('Using mcp__x__big\n'.length + EDIT_TEXT_CAP)
+  })
+
+  describe('every question answered', () => {
+    const questions = [
+      { question: 'One?', header: 'a', multiSelect: false, options: [{ label: 'A', description: '' }] },
+      { question: 'Many?', header: 'b', multiSelect: true, options: [{ label: 'X', description: '' }, { label: 'Y', description: '' }] },
+    ]
+    const ANSWER_ALL = { ok: false, status: 400, error: 'Answer every question to send.' }
+
+    it('T15.09 AC8 partial, empty or blank answers are refused and the prompt stays', async () => {
+      const r = registry()
+      void r.ask('AskUserQuestion', { questions })
+      const id = r.only().promptId
+      const refused: Array<Record<string, string | string[]>> = [{ 'One?': 'A' }, {}, { 'One?': '  ', 'Many?': ['X'] }, { 'One?': 'A', 'Many?': [] }, { 'One?': 'A', 'Many?': ['X', ' '] }, { 'One?': 'A', 'Many?': '' }]
+      for (const answers of refused) {
+        expect(await r.reg.answer('s', id, { answers })).toEqual(ANSWER_ALL)
+        expect(r.reg.pending('s').map((p) => p.promptId)).toEqual([id])
+      }
+    })
+
+    it('T15.09 AC9 unknown answer key is refused', async () => {
+      const r = registry()
+      void r.ask('AskUserQuestion', { questions })
+      const id = r.only().promptId
+      expect(await r.reg.answer('s', id, { answers: { 'One?': 'A', 'Many?': ['X'], 'Extra?': 'B' } })).toMatchObject({ ok: false, status: 400 })
+      expect(r.reg.pending('s')).toHaveLength(1)
+    })
+
+    it('T15.09 AC10 complete answers resolve the prompt', async () => {
+      const r = registry()
+      const result = r.ask('AskUserQuestion', { questions })
+      const answers = { 'One?': 'A', 'Many?': ['X', 'Y'] }
+      expect(await r.reg.answer('s', r.only().promptId, { answers })).toEqual({ ok: true })
+      expect(await result).toEqual({ behavior: 'allow', updatedInput: { questions, answers } })
+      expect(r.reg.pending('s')).toEqual([])
+    })
   })
 
   it('a request that cannot be read is denied, not held (negative)', async () => {
