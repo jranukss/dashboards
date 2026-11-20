@@ -12,6 +12,8 @@ export interface PlaceInput {
   list: { width: number; height: number }
   viewport: { width: number; height: number }
   align?: 'start' | 'end'
+  /** `up` opens above when the list fits there (or there is more room above), else falls back to below. */
+  prefer?: 'down' | 'up'
   /** Space kept between the list and the window edge. */
   margin?: number
   /** Space between the trigger and the list. */
@@ -31,12 +33,12 @@ export interface Placement {
 
 /**
  * Where a menu list goes, in window coordinates: below and start-aligned by default, above when there is
- * more room there, to the other edge when it would pass the window's side, always inside the margin.
+ * more room there (or, with `prefer: 'up'`, when it fits there), to the other edge when it would pass the window's side, always inside the margin.
  */
-export function placeMenu({ trigger, list, viewport, align = 'start', margin = 8, gap = 4 }: PlaceInput): Placement {
+export function placeMenu({ trigger, list, viewport, align = 'start', prefer = 'down', margin = 8, gap = 4 }: PlaceInput): Placement {
   const below = viewport.height - trigger.bottom - gap - margin
   const above = trigger.top - gap - margin
-  const up = list.height > below && above > below
+  const up = prefer === 'up' ? list.height <= above || above > below : list.height > below && above > below
   const room = Math.max(up ? above : below, 0)
   const capped = list.height > room
   const height = capped ? room : list.height
