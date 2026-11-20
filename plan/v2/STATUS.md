@@ -88,7 +88,7 @@ Then, in order:
 | T15.03 | A scripted fake SDK for tests and fixtures | done | T14.01 | 2026-11-19 |
 | T15.04 | Chat session manager: start, resume, stream, interrupt, close | done | T15.01, T15.02, T15.03 | 2026-11-20 |
 | T15.05 | Permission and question prompts held until Juan answers | done | T15.04 | 2026-11-20 |
-| T15.06 | An app session drives its task's status, toasts and notifications | in-code-review | T15.05 | 2026-11-20 |
+| T15.06 | An app session drives its task's status, toasts and notifications | in-qa | T15.05 | 2026-11-20 |
 | T15.10 | The queue pauses after Stop, an error or a crash (Paused messages in the manager) | todo | T15.06, T20.01 | 2026-11-20 |
 | T15.07 | Sessions API, chat events and history (with the paused-message routes) | todo | T15.10 | 2026-11-20 |
 | T15.08 | Archiving or deleting stops the Claude sessions it owns | todo | T15.07 | 2026-11-19 |
