@@ -1,6 +1,6 @@
 # v2 status
 
-2026-11-19 · 53 tickets in 7 epics · todo 48 · blocked 0 · in-progress 0 · in-code-review 0 · in-qa 0 · in-review 1 · done 4 (counts from the ticket files)
+2026-11-19 · 53 tickets in 7 epics · todo 47 · blocked 0 · in-progress 0 · in-code-review 1 · in-qa 0 · in-review 1 · done 4 (counts from the ticket files)
 
 Pipeline and rules: `README.md` (same as v1's `plan/README.md`). Juan approved starting v2 before v1's T13.05 (2026-11-19). Ticket worktrees branch from `v2` (made from `v1` at 48d28af); plan files and this board stay on `v1` until T13.05 is done.
 
@@ -24,7 +24,7 @@ Then, in order:
 - T14.03 Playwright runs the Electron app on fixture data (branch ticket/T14.03)
 
 ## In code review (code-reviewer)
-- None.
+- T15.03 A scripted fake SDK for tests and fixtures (branch ticket/T15.03)
 
 ## In QA (qa-engineer)
 - None.
@@ -73,7 +73,7 @@ Then, in order:
 | --- | --- | --- | --- | --- |
 | T15.01 | Claude sessions as store records (schema v5) | done | T14.02 | 2026-11-19 |
 | T15.02 | Our own Claude process spawner, environment and version check | todo | T14.01 | 2026-11-19 |
-| T15.03 | A scripted fake SDK for tests and fixtures | todo | T14.01 | 2026-11-19 |
+| T15.03 | A scripted fake SDK for tests and fixtures | in-code-review | T14.01 | 2026-11-19 |
 | T15.04 | Chat session manager: start, resume, stream, interrupt, close | todo | T15.01, T15.02, T15.03 | 2026-11-18 |
 | T15.05 | Permission and question prompts held until Juan answers | todo | T15.04 | 2026-11-19 |
 | T15.06 | An app session drives its task's status, toasts and notifications | todo | T15.05 | 2026-11-19 |
