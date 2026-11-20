@@ -1,6 +1,6 @@
 # v2 status
 
-2026-11-19 · 53 tickets in 7 epics · todo 40 · blocked 0 · in-progress 0 · in-code-review 1 · in-qa 0 · in-review 0 · done 12 (counts from the ticket files)
+2026-11-19 · 53 tickets in 7 epics · todo 40 · blocked 0 · in-progress 0 · in-code-review 0 · in-qa 1 · in-review 0 · done 12 (counts from the ticket files)
 
 Pipeline and rules: `README.md` (same as v1's `plan/README.md`). Juan approved starting v2 before v1's T13.05 (2026-11-19). Ticket worktrees branch from `v2` (made from `v1` at 48d28af); plan files and this board stay on `v1` until T13.05 is done.
 
@@ -26,10 +26,10 @@ Then, in order:
 - T15.04 Chat session manager (`ticket/T15.04`, round 0)
 
 ## In code review (code-reviewer)
-- T14.04 Data in the app's folder, with a one-time copy of v1's store (`ticket/T14.04` at 6b19441, round 0)
+- (none)
 
 ## In QA (qa-engineer)
-- None.
+- T14.04 Data in the app's folder, with a one-time copy of v1's store (`ticket/T14.04` at 6b19441, round 0)
 
 ## Waiting for Juan
 - T14.08 QA passed (2026-11-19, 9bcfa05): branch ticket/T14.08 unmerged; POSIX-only tests skipped on Windows, real check is T19.02.
@@ -52,7 +52,7 @@ Then, in order:
 | T14.01 | Spike: versions, native modules and the detached helper on Windows | done | T13.05 | 2026-11-19 |
 | T14.02 | The app opens in an Electron window, served by the v1 server in a helper process | done | T14.01 | 2026-11-19 |
 | T14.03 | Playwright runs the Electron app on fixture data | done | T14.02 | 2026-11-19 |
-| T14.04 | Data in the app's folder, with a one-time copy of v1's store | in-code-review | T14.02 | 2026-11-19 |
+| T14.04 | Data in the app's folder, with a one-time copy of v1's store | in-qa | T14.02 | 2026-11-20 |
 | T14.05 | Native folder dialog, opener and notification click | todo | T14.03 | 2026-11-18 |
 | T14.06 | Claude hooks run through the app's executable | todo | T14.03 | 2026-11-18 |
 | T14.07 | Windows package builds and the unpacked app starts | todo | T14.03 | 2026-11-19 |
