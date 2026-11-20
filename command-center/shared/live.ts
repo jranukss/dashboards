@@ -25,8 +25,18 @@ export interface LiveEntry {
  */
 export type LiveMessage = ({ taskId: string; snapshot?: true } & LiveEntry) | { taskId: string; state: 'none' }
 
-/** An `event` message worth a toast or a notification: raised once per question and once per finish (R-CL-24, R-CL-25). */
-export type SessionEvent = { kind: 'question'; taskId: string; askedAt: number } | { kind: 'finished'; taskId: string; at: number }
+/** Who a session without a task belongs to. */
+export type SessionOwner = { kind: 'project'; projectId: string } | { kind: 'general' }
+
+/**
+ * An `event` message worth a toast or a notification: raised once per question and once per finish (R-CL-24, R-CL-25).
+ * A session that runs a task names the task; a project or general session names itself and its owner (Q-057 A, assumed).
+ */
+export type SessionEvent =
+  | { kind: 'question'; taskId: string; askedAt: number }
+  | { kind: 'finished'; taskId: string; at: number }
+  | { kind: 'question'; taskId?: undefined; sessionId: string; owner: SessionOwner; askedAt: number }
+  | { kind: 'finished'; taskId?: undefined; sessionId: string; owner: SessionOwner; at: number }
 
 /** The `replied` message: Claude's reply in a general task's conversation was saved (R-CL-41). */
 export interface Replied {

@@ -5,10 +5,12 @@
  *
  * A message sent while a turn runs waits here and is delivered when the turn ends, so "queued" is true and the
  * order is ours. A permission or question request is held by the prompt registry until Juan answers; the session is
- * `waiting` meanwhile. Task status (T15.06) and the routes (T15.07) build on this and are not here.
+ * `waiting` meanwhile. What the session does to its task's status (T15.06) goes through `taskTransition` and the
+ * follower's write path, and the events that tell Juan leave through `publishEvent`. The routes (T15.07) are not here.
  */
 import type { Options, Query } from '@anthropic-ai/claude-agent-sdk'
 import type { ChatItem } from '../../../shared/chat.ts'
+import type { LiveEntry, SessionEvent } from '../../../shared/live.ts'
 import type { ClaudeSession } from '../../../shared/model.ts'
 import { resolveFolder } from '../../host/folders.ts'
 import { claudeBin } from '../../host/locate.ts'
@@ -21,6 +23,10 @@ import type { Owned } from '../owned.ts'
 import type { SessionLock } from '../sessions/lock.ts'
 import { MISSING_REASON, refused } from '../start.ts'
 import type { Refusal } from '../start.ts'
+import { taskTransition } from '../sessions/taskStatus.ts'
+import type { PendingRequest, TurnEnd } from '../sessions/taskStatus.ts'
+import { asksSomething } from '../status.ts'
+import { writeTransitions } from '../taskWrite.ts'
 import { findTranscript } from '../transcript.ts'
 import { claudeEnv } from './env.ts'
 import { createInbox, userMessage } from './inbox.ts'
@@ -51,6 +57,8 @@ export interface ManagerDeps {
   host?: HostEnv
   /** Every item a session shows, new or replaced (same `id`). */
   onItem?: (sessionId: string, item: ChatItem) => void
+  /** A request or a finish worth a toast or a notification: once per request, once per finish (R-CL-24, R-CL-25). */
+  publishEvent?: (event: SessionEvent) => void
   now?: () => number
   idleMs?: number
   log?: (message: string) => void
@@ -90,6 +98,10 @@ interface Runtime {
   turnRunning: boolean
   turnStartedAt: number
   activity?: string
+  /** How the last turn ended, until the next one starts. */
+  lastResult?: TurnEnd
+  /** How many requests were pending at the last change: a new one is one more than this. */
+  promptCount: number
   /** Messages sent during a turn, delivered one per turn once it ends. */
   waiting: Array<{ item: YouItem; text: string }>
   idle?: NodeJS.Timeout
@@ -101,7 +113,7 @@ interface Runtime {
 const NOT_HERE: Refusal = { ok: false, status: 404, error: 'That session is not here any more.' }
 
 export function createChatManager(deps: ManagerDeps): ChatManager {
-  const { store, lock, owned, live, onItem, log = () => {} } = deps
+  const { store, lock, owned, live, onItem, publishEvent, log = () => {} } = deps
   const host = deps.host ?? hostEnv()
   const now = deps.now ?? Date.now
   const idleMs = deps.idleMs ?? IDLE_CLOSE_MS
@@ -115,8 +127,13 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
   function promptsChanged(sessionId: string, pending: PendingPrompt[], line: string | undefined) {
     const rt = runtimes.get(sessionId)
     if (!rt || rt.closing || rt.dead) return
+    const raised = pending.length > rt.promptCount
+    rt.promptCount = pending.length
     if (pending.length) patch(sessionId, { state: 'waiting', question: line })
     else patch(sessionId, { state: rt.turnRunning ? 'working' : 'idle', question: undefined })
+    if (rt.turnRunning) setLive(rt)
+    syncTask(rt, line === undefined ? undefined : { line, raised })
+    if (raised) announce(rt, 'question')
   }
 
   const prompts = createPromptRegistry({
@@ -153,10 +170,36 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
     onItem?.(rt.session.id, item)
   }
 
+  function liveEntry(rt: Runtime): LiveEntry {
+    const asking = rt.promptCount > 0
+    const activity = asking ? 'Waiting for your answer' : rt.activity
+    return { state: asking ? 'waiting' : 'working', startedAt: rt.turnStartedAt, lastActivityAt: now(), ...(activity ? { activity } : {}) }
+  }
+
   function setLive(rt: Runtime) {
     const taskId = taskOf(rt)
     if (!live || !taskId) return
-    live.set(taskId, { state: 'working', startedAt: rt.turnStartedAt, lastActivityAt: now(), ...(rt.activity ? { activity: rt.activity } : {}) })
+    live.set(taskId, liveEntry(rt))
+  }
+
+  /** Moves the session's task to the lane the session's state means, and tells Juan what that raises. */
+  function syncTask(rt: Runtime, pending?: PendingRequest) {
+    const taskId = taskOf(rt)
+    if (!taskId) return
+    const at = now()
+    const task = store.get().tasks.find((t) => t.id === taskId)
+    const transition = taskTransition(rt.session, rt.turnRunning ? liveEntry(rt) : undefined, pending, rt.lastResult, task, at)
+    if (transition) for (const event of writeTransitions(store, [transition], at)) publishEvent?.(event)
+  }
+
+  /** A session without a task has no card to move: it raises its own events, with its owner (Q-057 A). */
+  function announce(rt: Runtime, kind: 'question' | 'finished') {
+    const { owner } = rt.session
+    if (owner.kind === 'task') return
+    if (owner.kind === 'project' && store.get().projects.find((p) => p.id === owner.projectId)?.closedAt !== undefined) return
+    const at = now()
+    const id = rt.session.id
+    publishEvent?.(kind === 'question' ? { kind, sessionId: id, owner, askedAt: at } : { kind, sessionId: id, owner, at })
   }
 
   /** Starts a turn: the message goes to Claude now. */
@@ -165,8 +208,10 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
     rt.turnRunning = true
     rt.turnStartedAt = now()
     rt.activity = undefined
+    rt.lastResult = undefined
     patch(rt.session.id, { state: 'working', lastActivityAt: rt.turnStartedAt, error: undefined })
     setLive(rt)
+    syncTask(rt)
     rt.inbox.push(userMessage(text))
   }
 
@@ -192,6 +237,8 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
     })
     const taskId = taskOf(rt)
     if (taskId) live?.set(taskId, undefined)
+    // A queued message starts its turn at once: the task stays in progress and nothing is announced in between.
+    if (!next) settle(rt, ended)
     if (next) {
       const delivered: YouItem = { kind: 'you', id: next.item.id, at: next.item.at, text: next.text }
       emit(rt, delivered)
@@ -199,6 +246,14 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
     } else {
       armIdle(rt)
     }
+  }
+
+  /** A turn ended with nothing queued behind it: the task moves, and a session without a task announces it. */
+  function settle(rt: Runtime, ended: TurnEnd) {
+    rt.lastResult = ended
+    syncTask(rt)
+    if (ended.isError || ended.interrupted) return
+    announce(rt, asksSomething(ended.text.trim(), false) ? 'question' : 'finished')
   }
 
   async function read(rt: Runtime) {
@@ -209,7 +264,11 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
         for (const item of step.items) emit(rt, item)
         if (step.activity !== undefined && (step.activity ?? undefined) !== rt.activity) {
           rt.activity = step.activity ?? undefined
-          if (rt.turnRunning) setLive(rt)
+          if (rt.turnRunning) {
+            setLive(rt)
+            // Claude starting something is activity that releases Juan's move; a tool ending (and a turn ending with it) is not.
+            if (rt.activity !== undefined) syncTask(rt)
+          }
         }
         if (step.ended) onTurnEnded(rt, step.ended)
       }
@@ -223,11 +282,24 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
   function died(rt: Runtime, reason: string) {
     log(`The Claude process of session ${rt.session.id} ended: ${reason}`)
     emit(rt, rt.normalizer.error(reason))
+    const busy = rt.turnRunning || rt.promptCount > 0
     rt.dead = true
+    rt.turnRunning = false
     prompts.cancelAll(rt.session.id)
     patch(rt.session.id, { state: 'failed', error: reason, question: undefined, lastActivityAt: now() })
+    // TODO(T15.06): marking the queued messages that never reached Claude (CR15.04-02, AC 10 'unsent') is superseded by Q-069 C / Q-067 D (the queue pauses); wait for the tech lead's update.
+    try {
+      rt.query.close()
+    } catch {
+      // Already closed.
+    }
     void rt.spawner.stop().catch(() => false)
     release(rt)
+    // A process that died with nothing running has nothing to tell Juan about; one that died mid-turn or mid-request does.
+    if (busy) {
+      rt.lastResult = { isError: true, interrupted: false, text: '', error: reason }
+      syncTask(rt)
+    }
   }
 
   function release(rt: Runtime) {
@@ -295,11 +367,12 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
     if (!taken.ok) return { ok: false, status: 409, error: taken.reason, reason: taken.reason }
 
     const spawner = makeSpawner({ exe: bin.path, host })
+    let query: Query | undefined
     try {
       const transcript = await findTranscript(session.claudeSessionId, claudeHome(host).path)
       const inbox = createInbox()
-      const query = (await queryImpl())({ prompt: inbox, options: optionsFor(session, folder.path, bin.path, spawner, transcript !== undefined) })
-      const rt: Runtime = { session, query, inbox, spawner, normalizer: createNormalizer({ sessionId, now }), items: [], turnRunning: false, turnStartedAt: 0, waiting: [] }
+      query = (await queryImpl())({ prompt: inbox, options: optionsFor(session, folder.path, bin.path, spawner, transcript !== undefined) })
+      const rt: Runtime = { session, query, inbox, spawner, normalizer: createNormalizer({ sessionId, now }), items: [], turnRunning: false, turnStartedAt: 0, promptCount: 0, waiting: [] }
       runtimes.set(sessionId, rt)
       patch(sessionId, { view: 'chat', state: 'idle' })
       if (spawner.pid !== undefined) await owned.register(sessionId, spawner.pid)
@@ -307,8 +380,16 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
       armIdle(rt)
       return { ok: true }
     } catch (error) {
-      lock.release(session.claudeSessionId, 'chat')
+      // Nothing may keep the transcript once the lock is free (CR15.04-01).
       runtimes.delete(sessionId)
+      try {
+        query?.close()
+      } catch {
+        // Already closed.
+      }
+      await spawner.stop().catch(() => false)
+      owned.release(sessionId)
+      lock.release(session.claudeSessionId, 'chat')
       log(`Could not start Claude for session ${sessionId}: ${error instanceof Error ? error.message : String(error)}`)
       return refused("Claude couldn't be started")
     }
