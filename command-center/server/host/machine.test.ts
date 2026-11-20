@@ -128,6 +128,16 @@ describe('createMachine', () => {
     expect(machine.machineReport()).toBe(report)
   })
 
+  it('T14.08 adds why the shell PATH could not be read to the CLI row, found or not (AC 2)', () => {
+    const reason = 'zsh did not answer within 3 seconds'
+    const missing = createMachine(folder('data'), hostEnv({ ...env, CC_SHELL_PATH_ERROR: reason }, 'win32')).machineReport()
+    expect(row(missing, 'claude-cli')).toMatchObject({ state: 'not-found', reason: `Not on PATH or in ~/.local/bin or ~/.claude/local. Couldn't read your shell's PATH: ${reason}` })
+    const exe = file(path.join(root, 'bin'), 'claude.exe')
+    const found = createMachine(folder('data'), hostEnv({ ...env, PATH: path.dirname(exe), CC_SHELL_PATH_ERROR: reason }, 'win32')).machineReport()
+    expect(row(found, 'claude-cli')).toMatchObject({ state: 'found', reason: `On PATH. Couldn't read your shell's PATH: ${reason}` })
+    expect(row(createMachine(folder('data'), hostEnv(env, 'win32')).machineReport(), 'claude-cli').reason).not.toContain('shell')
+  })
+
   it('reads the environment once: later changes reach neither the report nor recheck', () => {
     const live = { ...env }
     const machine = createMachine(folder('data'), hostEnv(live, 'win32'))

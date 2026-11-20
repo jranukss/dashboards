@@ -45,6 +45,8 @@ export function spawnChild(exe: string, args: readonly string[], options: SpawnO
     env: childEnv(options.env),
     stdio: [options.stdin === undefined ? 'ignore' : 'pipe', 'pipe', 'pipe'],
     windowsHide: true,
+    // A POSIX child leads its own process group, which killTree signals as a whole.
+    detached: process.platform !== 'win32',
   })
   child.on('error', () => {})
   if (options.stdin !== undefined) {
@@ -54,21 +56,53 @@ export function spawnChild(exe: string, args: readonly string[], options: SpawnO
   return child
 }
 
-/** Ends `pid` and everything it started: `taskkill /T` on Windows, where `claude` runs tool processes. */
-export function killTree(pid: number, host: HostEnv = hostEnv()): Promise<boolean> {
+/** How long a POSIX group gets to end after SIGTERM before SIGKILL, and how often it is checked. */
+export const TERM_GRACE_MS = 2_000
+const POLL_MS = 100
+
+export interface KillDeps {
+  /** `process.kill`; tests hand in a fake. */
+  kill?: (pid: number, signal: NodeJS.Signals | 0) => void
+  sleep?: (ms: number) => Promise<void>
+}
+
+/**
+ * Ends `pid` and everything it started: `taskkill /T` on Windows, where `claude` runs tool processes;
+ * on POSIX, SIGTERM to the process group (`-pid`, children are spawned detached), then SIGKILL to what
+ * is still there after two seconds. Resolves true once the signal was sent.
+ */
+export function killTree(pid: number, host: HostEnv = hostEnv(), deps: KillDeps = {}): Promise<boolean> {
   if (!Number.isInteger(pid) || pid <= 0) return Promise.resolve(false)
-  if (process.platform !== 'win32') {
-    try {
-      process.kill(pid, 'SIGTERM')
-      return Promise.resolve(true)
-    } catch {
-      return Promise.resolve(false)
-    }
-  }
+  if (host.platform !== 'win32') return killGroup(pid, deps)
   const taskkill = path.win32.join(envVar(host, 'SystemRoot') ?? 'C:\\Windows', 'System32', 'taskkill.exe')
   return new Promise((resolve) => {
     execFile(taskkill, ['/PID', String(pid), '/T', '/F'], { windowsHide: true }, (error) => resolve(!error))
   })
+}
+
+async function killGroup(pid: number, { kill = (target, signal) => process.kill(target, signal), sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)) }: KillDeps): Promise<boolean> {
+  // The group first; a process that is not a group leader (adopted, not spawned by us) gets the signal alone.
+  const signal = (value: NodeJS.Signals | 0): 'group' | 'single' | 'gone' => {
+    try {
+      kill(-pid, value)
+      return 'group'
+    } catch {
+      // Not a group leader, or already gone: try the process itself.
+    }
+    try {
+      kill(pid, value)
+      return 'single'
+    } catch {
+      return 'gone'
+    }
+  }
+  if (signal('SIGTERM') === 'gone') return false
+  for (let waited = 0; waited < TERM_GRACE_MS; waited += POLL_MS) {
+    await sleep(POLL_MS)
+    if (signal(0) === 'gone') return true
+  }
+  signal('SIGKILL')
+  return true
 }
 
 /** Whether a process with this id exists. */
@@ -84,21 +118,24 @@ export function isAlive(pid: number): boolean {
 
 /**
  * When the process with this id started, in epoch milliseconds, or undefined when it is not there or cannot be read. Read-only:
- * `Get-Process` on Windows, `ps` elsewhere. A process id alone is not an identity (the system reuses them); the start time is
+ * `Get-Process` on Windows, `ps` elsewhere (`lstart` on macOS, whose `ps` has no `etimes`). A process id alone is not an identity (the system reuses them); the start time is
  * what tells a run Command Center started from a later program that got its number.
  */
-export function processStartTime(pid: number, host: HostEnv = hostEnv()): Promise<number | undefined> {
+export function processStartTime(pid: number, host: HostEnv = hostEnv(), run: typeof execFile = execFile): Promise<number | undefined> {
   if (!Number.isInteger(pid) || pid <= 0) return Promise.resolve(undefined)
-  const win = process.platform === 'win32'
+  const win = host.platform === 'win32'
+  const mac = host.platform === 'darwin'
   const exe = win ? path.win32.join(envVar(host, 'SystemRoot') ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe') : 'ps'
   const args = win
     ? ['-NoProfile', '-NonInteractive', '-Command', `[DateTimeOffset]::new((Get-Process -Id ${pid} -ErrorAction Stop).StartTime).ToUnixTimeMilliseconds()`]
-    : ['-o', 'etimes=', '-p', String(pid)]
+    : ['-o', mac ? 'lstart=' : 'etimes=', '-p', String(pid)]
+  // LC_ALL=C keeps `lstart` in the English form Date can read, whatever the user's language.
   return new Promise((resolve) => {
-    execFile(exe, args, { windowsHide: true, timeout: 10_000 }, (error, stdout) => {
-      const value = Number(stdout.trim())
+    run(exe, args, { windowsHide: true, timeout: 10_000, env: win ? undefined : { ...host.env, LC_ALL: 'C' } }, (error, stdout) => {
+      const text = String(stdout).trim()
+      const value = mac ? Date.parse(text) : Number(text)
       if (error || !Number.isFinite(value) || value <= 0) return resolve(undefined)
-      resolve(win ? value : Date.now() - value * 1000)
+      resolve(win || mac ? value : Date.now() - value * 1000)
     })
   })
 }

@@ -4,6 +4,7 @@ import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { claudeBin, executableSearchDirs, findExecutable, isExecutableFile } from './locate.ts'
 import { hostEnv } from './paths.ts'
+import { mergePath } from './shellEnv.ts'
 
 let root = ''
 let home = ''
@@ -23,6 +24,30 @@ function file(dir: string, name: string): string {
 }
 
 const windows = (env: NodeJS.ProcessEnv) => hostEnv({ USERPROFILE: home, LOCALAPPDATA: path.join(home, 'AppData', 'Local'), ...env }, 'win32')
+
+describe('findExecutable on macOS', () => {
+  const mac = (env: NodeJS.ProcessEnv) => hostEnv({ HOME: home, ...env }, 'darwin')
+  /** A folder under the temp root, written the POSIX way: a PATH cannot carry `C:` (its delimiter is `:`), and Node reads `/Users/...` as the current drive's. */
+  const posix = (...parts: string[]) => path.join(root, ...parts).replace(/^[A-Za-z]:/, '').split(path.sep).join('/')
+  const claude = (...dir: string[]) => {
+    file(path.join(root, ...dir), 'claude')
+    return `${posix(...dir)}/claude`
+  }
+
+  it('T14.08 darwin finds claude in /opt/homebrew/bin from the merged PATH', () => {
+    // The folder is on the PATH main merged in from the login shell, not on launchd's bare one.
+    const brew = claude('opt', 'homebrew', 'bin')
+    const merged = mergePath(`${posix('opt', 'homebrew', 'bin')}:/usr/bin`, '/usr/bin:/bin')
+    expect(findExecutable('claude', mac({ PATH: merged }))).toBe(brew)
+    expect(claudeBin(mac({ PATH: merged }))).toEqual({ path: brew, found: true })
+  })
+
+  it('a PATH folder with spaces works, and a PATH without the folder does not find it (negative)', () => {
+    const spaced = claude('My Tools', 'bin')
+    expect(findExecutable('claude', mac({ PATH: `/usr/bin:${posix('My Tools', 'bin')}` }))).toBe(spaced)
+    expect(findExecutable('claude', mac({ PATH: '/usr/bin:/bin' }))).toBeUndefined()
+  })
+})
 
 describe('findExecutable', () => {
   it('looks on PATH first', () => {
