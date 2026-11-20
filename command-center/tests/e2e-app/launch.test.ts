@@ -68,22 +68,20 @@ describe('T14.03 app e2e launch helper', () => {
     expect(env.CC_HOST_FAIL).toBeUndefined()
   })
 
-  it('finds the processes below a pid and sees when they are gone', async () => {
+  // A look at the process table takes seconds on Windows, so this test waits longer than the default.
+  it('finds the processes below a pid and sees when they are gone', { timeout: 30_000 }, async () => {
     const idle = 'setInterval(() => {}, 1000)'
-    const parent = spawn(process.execPath, ['-e', `require('node:child_process').spawn(process.execPath, ['-e', ${JSON.stringify(idle)}], { stdio: 'ignore' }); ${idle}`], { stdio: 'ignore' })
+    const script = `const c = require('node:child_process').spawn(process.execPath, ['-e', ${JSON.stringify(idle)}], { stdio: 'ignore' }); console.log(c.pid); ${idle}`
+    const parent = spawn(process.execPath, ['-e', script], { stdio: ['ignore', 'pipe', 'ignore'] })
     const pid = parent.pid as number
-    let below: number[] = []
+    const childPid = await new Promise<number>((resolve) => parent.stdout.once('data', (chunk: Buffer) => resolve(Number(chunk.toString()))))
     try {
-      for (let i = 0; i < 50 && below.length === 0; i++) {
-        below = await descendants(pid)
-        if (below.length === 0) await new Promise((resolve) => setTimeout(resolve, 100))
-      }
-      expect(below).toHaveLength(1)
-      expect(isAlive(below[0])).toBe(true)
+      expect(await descendants(pid)).toEqual([childPid])
+      expect(isAlive(childPid)).toBe(true)
     } finally {
-      for (const p of [pid, ...below]) if (isAlive(p)) process.kill(p)
+      for (const p of [pid, childPid]) if (isAlive(p)) process.kill(p)
     }
     expect(await waitForExit(pid, 2000)).toBe(true)
-    expect(await descendants(pid)).toEqual([])
+    expect(await waitForExit(childPid, 2000)).toBe(true)
   })
 })

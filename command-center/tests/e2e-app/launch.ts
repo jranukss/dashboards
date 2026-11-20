@@ -47,7 +47,6 @@ export async function launchApp({ store }: { store: StoreName }): Promise<App> {
     const never = new Promise<never>(() => undefined)
     const hello = await readHello(controlPath(fixture.dataDir, env), HELLO_WAIT_MS, never)
     helperPid = hello.pid
-    below = await descendants(helperPid)
     return {
       electron,
       page,
@@ -57,8 +56,9 @@ export async function launchApp({ store }: { store: StoreName }): Promise<App> {
       helperPid,
       ptyLog: () => readPtyLog(ptyLogPath),
       stop: async () => {
-        // The helper may have started more since launch; look again just before the app goes.
-        below = [...new Set([...below, ...(isAlive(helperPid) ? await descendants(helperPid) : [])])]
+        // One look at the process table costs a few seconds on Windows, so it is taken once, just before the app goes.
+        // A helper that already exited (the test closed the window) has nothing left to look under.
+        if (isAlive(helperPid)) below = await descendants(helperPid)
         await electron.close().catch(() => undefined)
         const left = await stopHelper(helperPid, below)
         removeSandbox(fixture.root)

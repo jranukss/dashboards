@@ -73,30 +73,30 @@ export function isAlive(pid: number): boolean {
   }
 }
 
-/** Every process below `pid`, found through the process table (argument arrays, no shell string). */
+/** Every process below `pid`, from one look at the process table (argument arrays, no shell string). */
 export async function descendants(pid: number): Promise<number[]> {
+  const parents = await parentTable()
   const found: number[] = []
-  let level = [pid]
-  while (level.length) {
-    const next = (await Promise.all(level.map(childrenOf))).flat()
-    found.push(...next)
-    level = next
+  for (let level = [pid]; level.length; ) {
+    level = [...parents].filter(([, parent]) => level.includes(parent)).map(([child]) => child)
+    found.push(...level)
   }
   return found
 }
 
-async function childrenOf(pid: number): Promise<number[]> {
+/** Process id to parent process id, for every running process. */
+async function parentTable(): Promise<Map<number, number>> {
   const [command, args] =
     process.platform === 'win32'
-      ? ['powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', `Get-CimInstance Win32_Process -Filter 'ParentProcessId=${pid}' | ForEach-Object { $_.ProcessId }`]]
-      : ['pgrep', ['-P', String(pid)]]
-  try {
-    const { stdout } = await run(command, args, { windowsHide: true })
-    return stdout.split(/\s+/).filter(Boolean).map(Number).filter(Number.isInteger)
-  } catch {
-    // pgrep exits 1 when there is none; a failed lookup on Windows means the same here.
-    return []
+      ? ['powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', 'Get-CimInstance Win32_Process | ForEach-Object { "$($_.ProcessId) $($_.ParentProcessId)" }']]
+      : ['ps', ['-A', '-o', 'pid=,ppid=']]
+  const { stdout } = await run(command, args, { windowsHide: true })
+  const table = new Map<number, number>()
+  for (const line of stdout.split(String.fromCharCode(10))) {
+    const [child, parent] = line.trim().split(/\s+/).map(Number)
+    if (Number.isInteger(child) && Number.isInteger(parent)) table.set(child, parent)
   }
+  return table
 }
 
 /** Waits until `pid` is gone; resolves false when `ms` passes first. */
