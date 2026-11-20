@@ -32,6 +32,7 @@ Then, in order:
 - None.
 
 ## Waiting for Juan
+- T14.08 QA passed (2026-11-19, 9bcfa05): branch ticket/T14.08 unmerged; POSIX-only tests skipped on Windows, real check is T19.02.
 - T15.02, T14.03, T15.03, T16.07 and T16.10 merged into v2 (2026-11-19).
 - T14.02, T15.01, T16.01 and T16.08 are done (BUG-085 minor, from T15.01 QA).
 - TR-037 answered and folded in (2026-11-19). TR-038 (TerminalPane name and description) not sent: the main thread relays it to the ux-designer; non-blocking.
@@ -55,7 +56,7 @@ Then, in order:
 | T14.05 | Native folder dialog, opener and notification click | todo | T14.03 | 2026-11-18 |
 | T14.06 | Claude hooks run through the app's executable | todo | T14.03 | 2026-11-18 |
 | T14.07 | Windows package builds and the unpacked app starts | todo | T14.03 | 2026-11-19 |
-| T14.08 | Host code ready for macOS (PATH, process groups, menu, folders) | in-qa | T14.02 | 2026-11-19 |
+| T14.08 | Host code ready for macOS (PATH, process groups, menu, folders) | in-review | T14.02 | 2026-11-19 |
 
 ## E20 · Background helper
 | Ticket | Title | Status | Depends on | Updated |
