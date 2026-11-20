@@ -73,7 +73,7 @@ Then, in order:
 | --- | --- | --- | --- | --- |
 | T15.01 | Claude sessions as store records (schema v5) | done | T14.02 | 2026-11-19 |
 | T15.02 | Our own Claude process spawner, environment and version check | todo | T14.01 | 2026-11-19 |
-| T15.03 | A scripted fake SDK for tests and fixtures | in-code-review | T14.01 | 2026-11-19 |
+| T15.03 | A scripted fake SDK for tests and fixtures | in-qa | T14.01 | 2026-11-19 |
 | T15.04 | Chat session manager: start, resume, stream, interrupt, close | todo | T15.01, T15.02, T15.03 | 2026-11-18 |
 | T15.05 | Permission and question prompts held until Juan answers | todo | T15.04 | 2026-11-19 |
 | T15.06 | An app session drives its task's status, toasts and notifications | todo | T15.05 | 2026-11-19 |
