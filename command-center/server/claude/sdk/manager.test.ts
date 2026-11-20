@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'nod
 import os from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Options, Query, SDKMessage, SDKUserMessage } from '@anthropic-ai/claude-agent-sdk'
+import type { Options, Query, SDKUserMessage } from '@anthropic-ai/claude-agent-sdk'
 import type { ChatItem } from '../../../shared/chat.ts'
 import type { ClaudeSession, Project, Task } from '../../../shared/model.ts'
 import { fakeQuery } from '../../../tests/fixtures/fake-sdk.ts'
@@ -375,9 +375,15 @@ describe('chat session manager', () => {
       queryImpl: async () => ((params: { prompt: AsyncIterable<SDKUserMessage>; options?: Options }) => {
         if (!boom) return fakeQuery(params as never)
         boom = false
-        const dying = (async function* (): AsyncGenerator<SDKMessage, void> {
-          for await (const _ of params.prompt) throw new Error('claude exited with code 1')
-        })()
+        const messages = params.prompt[Symbol.asyncIterator]()
+        const dying = {
+          [Symbol.asyncIterator]: () => ({
+            next: async () => {
+              await messages.next()
+              throw new Error('claude exited with code 1')
+            },
+          }),
+        }
         return Object.assign(dying, { interrupt: async () => {}, close: () => {} }) as unknown as Query
       }) as unknown as QueryImpl,
     })
@@ -396,7 +402,7 @@ describe('chat session manager', () => {
 
   it('a stream that ends by itself counts as the process stopping', async () => {
     const h = await harness([session()], {
-      queryImpl: async () => (() => Object.assign((async function* (): AsyncGenerator<SDKMessage, void> {})(), { interrupt: async () => {}, close: () => {} })) as unknown as QueryImpl,
+      queryImpl: async () => (() => Object.assign({ [Symbol.asyncIterator]: () => ({ next: async () => ({ done: true, value: undefined }) }) }, { interrupt: async () => {}, close: () => {} })) as unknown as QueryImpl,
     })
     await h.manager.open('a')
     await vi.waitFor(() => expect(h.manager.isOpen('a')).toBe(false))
