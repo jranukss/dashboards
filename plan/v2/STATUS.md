@@ -1,6 +1,6 @@
 # v2 status
 
-2026-11-19 · 53 tickets in 7 epics · todo 40 · blocked 0 · in-progress 0 · in-code-review 0 · in-qa 2 · in-review 0 · done 12 (counts from the ticket files)
+2026-11-20 · 53 tickets in 7 epics · todo 38 · blocked 0 · in-progress 0 · in-code-review 0 · in-qa 1 · in-review 1 · done 13 (counts from the ticket files)
 
 Pipeline and rules: `README.md` (same as v1's `plan/README.md`). Juan approved starting v2 before v1's T13.05 (2026-11-19). Ticket worktrees branch from `v2` (made from `v1` at 48d28af); plan files and this board stay on `v1` until T13.05 is done.
 
@@ -11,7 +11,7 @@ Rebuilt 2026-11-19 from the ticket files after Juan's answers to the v2 question
 Updated 2026-11-19 with the TR-037 answers (designer 98e51e5, product owner 128ba41): v2 design questions renumbered DQ-010 to DQ-013; DQ-014 B, DQ-015 A, DQ-016 A, DQ-017 A assumed pending Juan; final tray copy and images (T14.07 ships them); the tray's waiting number = Home's header count (T20.09 now depends on T16.14); Quit and stop Claude's confirm, Settings button and 10 s failure path (T20.06, now M); area keys Ctrl+] / Ctrl+[ across T16.02, T16.03, T17.02, T17.04; terminal name C-TERM-4 plus description C-TERM-5 (T16.11; TR-038 to the designer, not sent). Changed: T14.07, T16.02, T16.03, T16.11, T16.14, T17.02, T17.04, T18.05, T19.01, T19.02, T20.06 to T20.10.
 
 ## Next up (dependencies all done)
-Ready now (separate worktrees; `parallel: true` ones may run together): see the Then list; T14.04 and T14.08 are in the pipeline. Merged into v2 2026-11-19: T16.07, T15.03, T16.10, T14.03 (full verify green at d3d8930 before them), T16.11 (targeted checks; full verify owed at the next batch). BUG-086 minor open.
+Ready now (separate worktrees; `parallel: true` ones may run together): see the Then list. T14.04 merged into v2 2026-11-20 (3db0dc5; after the v2 merge a21bdc3 only unit, e2e:app and @drag were re-run, not the full browser e2e: owed at the next full verify). Merged into v2 2026-11-19: T16.07, T15.03, T16.10, T14.03 (full verify green at d3d8930 before them), T16.11 (targeted checks; full verify owed at the next batch). BUG-086 minor open.
 
 Then, in order:
 1. T16.10 + T16.01 → T16.09; T15.04 once T15.02 and T15.03 are done (T15.01 is done); T16.07 is waiting for Juan.
@@ -29,13 +29,13 @@ Then, in order:
 - (none)
 
 ## In QA (qa-engineer)
-- (none)
+- T16.09 Port Composer, SessionHeader and SessionLog (`ticket/T16.09`, round 0)
 
 ## Waiting for Juan
 - T15.04 QA passed (2026-11-20, 3a6e746): branch ticket/T15.04 unmerged; backend only, all 8 ACs pass; settings.spec.ts:57 judged a load flake.
-- T14.04 QA passed (2026-11-20, 6b19441): branch ticket/T14.04 unmerged; real Electron app checked on fixture data, all 8 ACs pass.
 - T14.08 QA passed (2026-11-19, 9bcfa05): branch ticket/T14.08 unmerged; POSIX-only tests skipped on Windows, real check is T19.02.
-- T15.02, T14.03, T15.03, T16.07 and T16.10 merged into v2 (2026-11-19).
+- T15.02, T14.03, T15.03, T16.07 and T16.10 merged into v2 (2026-11-19); T14.04 merged 2026-11-20 (3db0dc5, done).
+- Quit and stop Claude's stop limit: Juan said "do as Orca does it" (2026-11-20); T20.06 now follows Orca (force-kill at once, 6.5 s to confirm everything is gone, `decisions.md` 2026-11-20). Orca also always asks first, unlike DQ-015 A (assumed): still Juan's call.
 - T14.02, T15.01, T16.01 and T16.08 are done (BUG-085 minor, from T15.01 QA).
 - TR-037 answered and folded in (2026-11-19). TR-038 (TerminalPane name and description) not sent: the main thread relays it to the ux-designer; non-blocking.
 - Assumed pending Juan (designer's): DQ-014 B, DQ-015 A, DQ-016 A, DQ-017 A (`open-questions.md`; on the morning list).
@@ -54,7 +54,7 @@ Then, in order:
 | T14.01 | Spike: versions, native modules and the detached helper on Windows | done | T13.05 | 2026-11-19 |
 | T14.02 | The app opens in an Electron window, served by the v1 server in a helper process | done | T14.01 | 2026-11-19 |
 | T14.03 | Playwright runs the Electron app on fixture data | done | T14.02 | 2026-11-19 |
-| T14.04 | Data in the app's folder, with a one-time copy of v1's store | in-review | T14.02 | 2026-11-20 |
+| T14.04 | Data in the app's folder, with a one-time copy of v1's store | done | T14.02 | 2026-11-20 |
 | T14.05 | Native folder dialog, opener and notification click | todo | T14.03 | 2026-11-18 |
 | T14.06 | Claude hooks run through the app's executable | todo | T14.03 | 2026-11-18 |
 | T14.07 | Windows package builds and the unpacked app starts | todo | T14.03 | 2026-11-19 |
@@ -68,7 +68,7 @@ Then, in order:
 | T20.03 | Stop the helper, version changes and installers | todo | T20.01, T14.07 | 2026-11-19 |
 | T20.04 | Sessions keep running after quit and reconnect on reopen | todo | T20.02, T15.07, T17.01 | 2026-11-19 |
 | T20.05 | Whole-window helper pages: couldn't start, keeps stopping, can't tell | todo | T20.02, T16.11 | 2026-11-19 |
-| T20.06 | Quit and stop Claude | todo | T20.03, T20.02 | 2026-11-19 |
+| T20.06 | Quit and stop Claude | todo | T20.03, T20.02 | 2026-11-20 |
 | T20.07 | The sidebar's helper line | todo | T20.02, T15.07 | 2026-11-19 |
 | T20.08 | A tray icon while the app runs, and Orca's close behaviour per platform | todo | T20.06, T20.02, T14.08, T14.07 | 2026-11-19 |
 | T20.09 | The tray shows when Claude needs Juan (attention icon, tooltip, Dock badge) | todo | T20.08, T15.06, T16.14 | 2026-11-19 |
