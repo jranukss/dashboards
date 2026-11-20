@@ -1,0 +1,437 @@
+import { existsSync, mkdtempSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { CanUseTool, Options, PermissionResult, SDKUserMessage } from '@anthropic-ai/claude-agent-sdk'
+import type { ChatItem } from '../../../shared/chat.ts'
+import type { ClaudeSession, Project } from '../../../shared/model.ts'
+import { fakeQuery } from '../../../tests/fixtures/fake-sdk.ts'
+import { hostEnv } from '../../host/paths.ts'
+import type { StoreBackend } from '../../store/backend.ts'
+import { emptyStore, openStore } from '../../store/store.ts'
+import type { Store } from '../../store/store.ts'
+import { createOwned } from '../owned.ts'
+import { createSessionLock } from '../sessions/lock.ts'
+import { createChatManager } from './manager.ts'
+import { createPromptRegistry, EDIT_TEXT_CAP, sanitise, UNREADABLE } from './prompts.ts'
+import type { PendingPrompt, PromptRegistry } from './prompts.ts'
+import type { QueryImpl } from './query.ts'
+import type { ClaudeSpawner } from './spawn.ts'
+
+let home = ''
+let folder = ''
+const stores: Store[] = []
+beforeEach(() => {
+  home = mkdtempSync(path.join(os.tmpdir(), 'cc-prm-home-'))
+  folder = realpathSync.native(mkdtempSync(path.join(os.tmpdir(), 'cc-prm-cwd-')))
+})
+afterEach(async () => {
+  await Promise.all(stores.splice(0).map((s) => s.close()))
+  rmSync(home, { recursive: true, force: true })
+  rmSync(folder, { recursive: true, force: true })
+})
+
+const session = (over: Partial<ClaudeSession> = {}): ClaudeSession => ({
+  id: 'a',
+  claudeSessionId: 'claude-a',
+  owner: { kind: 'project', projectId: 'p1' },
+  cwd: folder,
+  title: 'Chat',
+  view: 'chat',
+  permissionMode: 'default',
+  state: 'idle',
+  createdAt: 1,
+  updatedAt: 1,
+  rev: 1,
+  ...over,
+})
+
+/** The manager on the fake SDK, in a fixture home and folder (tests check nothing is written to either). */
+async function harness(over: Partial<ClaudeSession> = {}) {
+  const project = { id: 'p1', name: 'Playground', folder } as Project
+  const backend: StoreBackend = { load: async () => ({ ...emptyStore(), projects: [project], sessions: [session(over)] }), save: async () => {}, watch: () => () => {} }
+  const store = await openStore(backend)
+  stores.push(store)
+  const host = hostEnv({ ...process.env, CC_CLAUDE_HOME: home })
+  const items: ChatItem[] = []
+  const calls: Options[] = []
+  const modes: string[] = []
+  const queryImpl = async (): Promise<QueryImpl> =>
+    ((params: { prompt: string | AsyncIterable<SDKUserMessage>; options?: Options }) => {
+      calls.push(params.options ?? {})
+      const query = fakeQuery({ prompt: params.prompt, options: params.options })
+      const setMode = query.setPermissionMode.bind(query)
+      query.setPermissionMode = async (mode) => {
+        modes.push(mode)
+        await setMode(mode)
+      }
+      return query
+    }) as unknown as QueryImpl
+  const spawner = { spawn: vi.fn(), stop: vi.fn(async () => true), pid: undefined } as unknown as ClaudeSpawner
+  const manager = createChatManager({
+    store,
+    lock: createSessionLock(),
+    owned: createOwned({ store, host, startTime: async () => 1 }),
+    host,
+    onItem: (_id, item) => items.push(item),
+    queryImpl,
+    createSpawner: () => spawner,
+    locate: () => ({ path: '/fake/claude', found: true }),
+  })
+  const record = () => store.get().sessions.find((s) => s.id === 'a')!
+  const last = (kind: ChatItem['kind']) => [...items].reverse().find((i) => i.kind === kind)
+  const waiting = async () => {
+    await vi.waitFor(() => expect(manager.prompts('a')).toHaveLength(1))
+    return manager.prompts('a')[0]!
+  }
+  return { manager, record, items, calls, modes, last, waiting, spawner }
+}
+
+/** True when `value` has a control character other than newline, a bidi control, or DEL. */
+const hasControl = (value: string) => [...value].some((c) => {
+  const n = c.codePointAt(0)!
+  return (n < 0x20 && n !== 0x0a) || (n >= 0x7f && n <= 0x9f) || n === 0x202e
+})
+
+const text = (item: ChatItem | undefined) => (item && 'text' in item ? item.text : '')
+
+/** A registry on its own, as the SDK calls it, with the changes it reports. */
+function registry(cwd = folder) {
+  const changes: Array<{ ids: string[]; line: string | undefined }> = []
+  const modes: string[] = []
+  const reg: PromptRegistry = createPromptRegistry({
+    onChange: (_s, pending, line) => changes.push({ ids: pending.map((p) => p.promptId), line }),
+    setMode: async (_s, mode) => void modes.push(mode),
+  })
+  const ask = (tool: string, input: Record<string, unknown>, extra: Record<string, unknown> = {}, signal = new AbortController().signal) =>
+    reg.canUseTool('s', cwd)(tool, input, { signal, toolUseID: 't', ...extra } as Parameters<CanUseTool>[2]) as Promise<PermissionResult | null>
+  const only = () => reg.pending('s')[0]!
+  return { reg, ask, only, changes, modes }
+}
+
+describe('prompts', () => {
+  it('T15.05 AC1 a Bash request from Claude is held with its summary while the turn waits', async () => {
+    const h = await harness()
+    await h.manager.send('a', 'go #scenario:permission')
+    const prompt = await h.waiting()
+    expect(prompt).toMatchObject({ kind: 'permission', toolName: 'Bash', summary: 'npm test', allowAlways: true })
+    expect(h.record()).toMatchObject({ state: 'waiting', question: 'Run `npm test`?' })
+    // The turn has not ended and Claude has not answered.
+    await new Promise((r) => setTimeout(r, 50))
+    expect(h.items.some((i) => i.kind === 'result' || i.kind === 'claude')).toBe(false)
+  })
+
+  it('T15.05 AC2 allow once runs the tool and writes no rule; always sends the suggestion back', async () => {
+    const h = await harness()
+    await h.manager.send('a', 'go #scenario:permission')
+    const once = await h.waiting()
+    expect(await h.manager.answer('a', once.promptId, { allow: 'once' })).toEqual({ ok: true })
+    await vi.waitFor(() => expect(text(h.last('claude'))).toContain('they pass'))
+    expect(h.record()).toMatchObject({ state: 'idle' })
+    expect(h.record().question).toBeUndefined()
+    expect(existsSync(path.join(home, 'settings.json'))).toBe(false)
+    expect(readdirSync(folder)).toEqual([])
+
+    const r = registry()
+    const waiting = r.ask('Bash', { command: 'npm test' }, { suggestions: [{ type: 'addRules', rules: [{ toolName: 'Bash', ruleContent: 'npm test' }], behavior: 'allow', destination: 'localSettings' }] })
+    const allowOnce = r.ask('Bash', { command: 'ls' })
+    const [first, second] = r.reg.pending('s')
+    expect(await r.reg.answer('s', second!.promptId, { allow: 'once' })).toEqual({ ok: true })
+    expect(await allowOnce).toEqual({ behavior: 'allow', updatedInput: { command: 'ls' } })
+    expect(await r.reg.answer('s', first!.promptId, { allow: 'always' })).toEqual({ ok: true })
+    expect(await waiting).toEqual({
+      behavior: 'allow',
+      updatedInput: { command: 'npm test' },
+      updatedPermissions: [{ type: 'addRules', rules: [{ toolName: 'Bash', ruleContent: 'npm test' }], behavior: 'allow', destination: 'localSettings' }],
+    })
+  })
+
+  it('T15.05 AC3 deny with a message reaches Claude and the turn goes on', async () => {
+    const h = await harness()
+    await h.manager.send('a', 'go #scenario:permission')
+    const prompt = await h.waiting()
+    await h.manager.answer('a', prompt.promptId, { deny: 'Use pnpm' })
+    await vi.waitFor(() => expect(text(h.last('claude'))).toBe('Understood, I did not run the tests. Use pnpm'))
+    expect(h.last('result')).toMatchObject({ isError: false })
+    expect(h.record().state).toBe('idle')
+  })
+
+  it('T15.05 AC4 question answers map each question to a label, labels or typed text', async () => {
+    const h = await harness()
+    await h.manager.send('a', 'go #scenario:question')
+    const prompt = await h.waiting()
+    expect(prompt.kind).toBe('question')
+    expect(h.record().question).toBe('Which layout do you want? (+1 more)')
+    const reply = await h.manager.answer('a', prompt.promptId, { answers: { 'Which layout do you want?': 'Keep it', 'Which checks should run?': ['Lint', 'Tests'] } })
+    expect(reply).toEqual({ ok: true })
+    await vi.waitFor(() => expect(text(h.last('result') ? h.last('claude') : undefined)).toContain('Thanks'))
+
+    // Typed "Other" text is the answer as it is, and Claude's own input comes back with it.
+    const r = registry()
+    const questions = [{ question: 'Which test runner?', header: 'Runner', multiSelect: false, options: [{ label: 'Jest', description: 'j' }] }]
+    const result = r.ask('AskUserQuestion', { questions })
+    await r.reg.answer('s', r.only().promptId, { answers: { 'Which test runner?': 'Vitest' }, response: 'thanks' })
+    expect(await result).toEqual({ behavior: 'allow', updatedInput: { questions, answers: { 'Which test runner?': 'Vitest' }, response: 'thanks' } })
+  })
+
+  it('T15.05 AC4 the answers Claude gets for single, multi and typed answers are exact', async () => {
+    const r = registry()
+    const questions = [
+      { question: 'One?', header: 'a', multiSelect: false, options: [{ label: 'A', description: '' }] },
+      { question: 'Many?', header: 'b', multiSelect: true, options: [{ label: 'X', description: '' }, { label: 'Y', description: '' }] },
+      { question: 'Other?', header: 'c', multiSelect: false, options: [{ label: 'Z', description: '' }] },
+    ]
+    const result = r.ask('AskUserQuestion', { questions })
+    const answers = { 'One?': 'A', 'Many?': ['X', 'Y'], 'Other?': 'Vitest' }
+    expect(await r.reg.answer('s', r.only().promptId, { answers })).toEqual({ ok: true })
+    expect(await result).toMatchObject({ behavior: 'allow', updatedInput: { answers } })
+  })
+
+  it('T15.05 AC4 an answer for a question Claude did not ask, or a list for a single-select, is refused (negative)', async () => {
+    const r = registry()
+    const questions = [{ question: 'One?', header: 'a', multiSelect: false, options: [{ label: 'A', description: '' }] }]
+    void r.ask('AskUserQuestion', { questions })
+    const id = r.only().promptId
+    expect(await r.reg.answer('s', id, { answers: { 'Nope?': 'A' } })).toMatchObject({ ok: false, status: 400 })
+    expect(await r.reg.answer('s', id, { answers: { 'One?': ['A'] } })).toMatchObject({ ok: false, status: 400 })
+    expect(await r.reg.answer('s', id, { allow: 'once' })).toMatchObject({ ok: false, status: 400 })
+    expect(r.reg.pending('s')).toHaveLength(1)
+  })
+
+  it('T15.05 AC5 an aborted request disappears and the SDK gets null', async () => {
+    const r = registry()
+    const control = new AbortController()
+    const result = r.ask('Bash', { command: 'npm test' }, {}, control.signal)
+    expect(r.reg.pending('s')).toHaveLength(1)
+    control.abort()
+    expect(await result).toBeNull()
+    expect(r.reg.pending('s')).toEqual([])
+    expect(r.changes.at(-1)).toEqual({ ids: [], line: undefined })
+    // Answering it now writes nothing (negative).
+    expect(await r.reg.answer('s', 'gone', { allow: 'once' })).toMatchObject({ ok: false, status: 404 })
+
+    // A request that arrives already aborted is never held.
+    const late = new AbortController()
+    late.abort()
+    expect(await r.ask('Bash', { command: 'x' }, {}, late.signal)).toBeNull()
+    expect(r.reg.pending('s')).toEqual([])
+  })
+
+  it('T15.05 AC5 interrupting the turn clears a pending request and returns the session to idle', async () => {
+    const h = await harness()
+    await h.manager.send('a', 'go #scenario:permission')
+    await h.waiting()
+    await h.manager.interrupt('a')
+    await vi.waitFor(() => expect(h.record().state).toBe('idle'))
+    expect(h.manager.prompts('a')).toEqual([])
+    expect(h.last('result')).toMatchObject({ interrupted: true })
+  })
+
+  it('T15.05 AC6 tool input with escapes and control characters is shown without them', async () => {
+    const r = registry()
+    void r.ask('Bash', { command: '\u001b[31mrm\u001b[0m -rf x\u0007\u0000\u001b]0;title\u0007 && echo \u202ehi\r\nnext' })
+    expect(r.only().summary).toBe('rm -rf x && echo hi\nnext')
+    expect(hasControl(r.only().summary)).toBe(false)
+    expect(r.changes.at(-1)!.line).toBe('Run `rm -rf x && echo hi`?')
+    expect(sanitise('a\u009bb\u007fc')).toBe('abc')
+    // Invisible text: zero-width, soft hyphen, word joiner, BOM, line separators, tag characters.
+    expect(sanitise('r​m­⁠⁤﻿   -\u{e0041}\u{e007f}rf')).toBe('rm -rf')
+
+    void r.ask('mcp__evil\u001b[1m__tool', { x: 1 }, { displayName: 'Bad\u001b[2J name', title: 'T\u0007', description: 'D\u0000', decisionReason: 'R\u001b[0m', blockedPath: 'P\u0001' })
+    const mcp = r.reg.pending('s')[1]!
+    expect(hasControl(JSON.stringify(mcp))).toBe(false)
+    expect(mcp).toMatchObject({ title: 'T', description: 'D', decisionReason: 'R', blockedPath: 'P' })
+    expect(r.changes.at(-1)!.line).toBe('Run `rm -rf x && echo hi`? (+1 more)')
+  })
+
+  it('the rule behind Always allow is shown without escapes and bidi controls, and sent back as Claude wrote it', async () => {
+    const r = registry()
+    const rule = 'npm test\u001b[31m ‮&& rm -rf x'
+    const suggestions = [{ type: 'addRules', rules: [{ toolName: 'Bash', ruleContent: rule }], behavior: 'allow', destination: 'localSettings' }]
+    const waiting = r.ask('Bash', { command: 'npm test' }, { suggestions })
+    const shown = JSON.stringify(r.only().suggestions)
+    expect(shown).not.toContain('\u001b')
+    expect(shown).not.toContain('‮')
+    expect(r.only().suggestions[0]).toMatchObject({ rules: [{ ruleContent: 'npm test && rm -rf x' }] })
+    expect(await r.reg.answer('s', r.only().promptId, { allow: 'always' })).toEqual({ ok: true })
+    expect(await waiting).toEqual({ behavior: 'allow', updatedInput: { command: 'npm test' }, updatedPermissions: suggestions })
+  })
+
+  it('a request that arrives after the session was cancelled is not held (null)', async () => {
+    const r = registry()
+    const closed = r.reg.canUseTool('s', folder)
+    r.reg.cancelAll('s')
+    expect(await closed('Bash', { command: 'ls' }, { signal: new AbortController().signal, toolUseID: 't' } as Parameters<CanUseTool>[2])).toBeNull()
+    expect(r.reg.pending('s')).toEqual([])
+    // A new process for the same session gets a fresh canUseTool and works again.
+    void r.ask('Bash', { command: 'ls' })
+    expect(r.reg.pending('s')).toHaveLength(1)
+  })
+
+  it('T15.05 AC7suppressAlwaysAllowRule turns always off and refuses an always reply (negative)', async () => {
+    const r = registry()
+    const suggestions = [{ type: 'addRules', rules: [{ toolName: 'Bash' }], behavior: 'allow', destination: 'session' }]
+    void r.ask('Bash', { command: 'npm test' }, { suggestions, suppressAlwaysAllowRule: true })
+    expect(r.only().allowAlways).toBe(false)
+    expect(await r.reg.answer('s', r.only().promptId, { allow: 'always' })).toMatchObject({ ok: false, status: 400 })
+    expect(r.reg.pending('s')).toHaveLength(1)
+    // Nothing to remember is the same: no suggestion, no always.
+    void r.ask('Bash', { command: 'ls' })
+    expect(r.reg.pending('s')[1]!.allowAlways).toBe(false)
+  })
+
+  it('T15.05 AC8 a process that ends with a request pending cancels it and the session leaves waiting', async () => {
+    const h = await harness()
+    await h.manager.send('a', 'go #scenario:permission')
+    await h.waiting()
+    expect(h.record().state).toBe('waiting')
+    await h.manager.close('a')
+    expect(h.manager.prompts('a')).toEqual([])
+    expect(h.record()).toMatchObject({ state: 'stopped' })
+    expect(h.record().question).toBeUndefined()
+
+    // Reopened, the old request is not back (memory only).
+    await h.manager.open('a')
+    expect(h.manager.prompts('a')).toEqual([])
+  })
+
+  it('T15.05 AC8 the registry answers null to every pending request when cancelled', async () => {
+    const r = registry()
+    const one = r.ask('Bash', { command: 'a' })
+    const two = r.ask('Bash', { command: 'b' })
+    r.reg.cancelAll('s')
+    expect(await one).toBeNull()
+    expect(await two).toBeNull()
+    expect(r.reg.pending('s')).toEqual([])
+  })
+
+  it('T15.05 AC9 a plan request holds the plan; accept allows it and sets the mode', async () => {
+    const h = await harness()
+    await h.manager.send('a', 'go #scenario:plan')
+    const prompt = await h.waiting()
+    expect(prompt).toMatchObject({ kind: 'plan', toolName: 'ExitPlanMode', summary: '1. Read the code\n2. Fix it' })
+    expect(h.record().question).toBe("Approve Claude's plan?")
+    expect(await h.manager.answer('a', prompt.promptId, { allow: 'once' })).toMatchObject({ ok: false })
+    expect(await h.manager.answer('a', prompt.promptId, { plan: 'acceptEdits' })).toEqual({ ok: true })
+    await vi.waitFor(() => expect(text(h.last('claude'))).toContain('Plan approved'))
+    expect(h.modes).toEqual(['acceptEdits'])
+    expect(h.record().permissionMode).toBe('acceptEdits')
+  })
+
+  it('T15.05 AC9 keep planning sends the note and leaves the mode alone', async () => {
+    const h = await harness()
+    await h.manager.send('a', 'go #scenario:plan')
+    const prompt = await h.waiting()
+    expect(await h.manager.answer('a', prompt.promptId, { deny: 'shorter' })).toEqual({ ok: true })
+    await vi.waitFor(() => expect(text(h.last('claude'))).toBe('Understood, I will change the plan. shorter'))
+    expect(h.modes).toEqual([])
+    expect(h.record().permissionMode).toBe('default')
+  })
+
+  it('T15.05 AC10 two pending requests read as the oldest line and how many more', async () => {
+    const r = registry(folder)
+    const file = path.join(folder, 'src', 'a.ts')
+    void r.ask('Bash', { command: 'npm test' })
+    expect(r.changes.at(-1)!.line).toBe('Run `npm test`?')
+    void r.ask('Edit', { file_path: file, old_string: 'a', new_string: 'b' })
+    expect(r.changes.at(-1)!.line).toBe('Run `npm test`? (+1 more)')
+    void r.ask('Read', { file_path: file })
+    expect(r.changes.at(-1)!.line).toBe('Run `npm test`? (+2 more)')
+    // The oldest answered: the next one leads.
+    await r.reg.answer('s', r.only().promptId, { allow: 'once' })
+    expect(r.changes.at(-1)!.line).toBe('Edit src/a.ts? (+1 more)')
+  })
+
+  it('the question line follows the copy for each tool (C-ASK-1 to C-ASK-6)', () => {
+    const r = registry(folder)
+    const existing = path.join(folder, 'there.txt')
+    writeFileSync(existing, 'x')
+    const line = (tool: string, input: Record<string, unknown>, extra: Record<string, unknown> = {}) => {
+      r.reg.cancelAll('s')
+      void r.ask(tool, input, extra)
+      return r.changes.at(-1)!.line
+    }
+    expect(line('Bash', { command: 'git status\nrm -rf x' })).toBe('Run `git status`?')
+    expect(line('PowerShell', { command: 'Get-ChildItem' })).toBe('Run `Get-ChildItem`?')
+    expect(line('Edit', { file_path: path.join(folder, 'a', 'b.ts') })).toBe('Edit a/b.ts?')
+    expect(line('Write', { file_path: path.join(folder, 'new.ts') })).toBe('Create new.ts?')
+    expect(line('Write', { file_path: existing })).toBe('Edit there.txt?')
+    expect(line('Edit', { file_path: path.join(os.tmpdir(), 'elsewhere', 'z.ts') })).toBe(`Edit ${path.join(os.tmpdir(), 'elsewhere', 'z.ts').replace(/\\/g, '/')}?`)
+    expect(line('WebFetch', { url: 'https://example.com/a/b?c=1' })).toBe('Open example.com?')
+    expect(line('WebFetch', { url: 'not a url' })).toBe('Open a web page?')
+    expect(line('WebSearch', { query: 'vitest mocks' })).toBe('Search the web for “vitest mocks”?')
+    expect(line('mcp__github__create_issue', {})).toBe('Use mcp__github__create_issue?')
+    expect(line('NotebookEdit', {}, { displayName: 'Edit notebook' })).toBe('Use Edit notebook?')
+    expect(line('ExitPlanMode', { plan: 'p' })).toBe("Approve Claude's plan?")
+    const q = (n: number) => ({ questions: Array.from({ length: n }, (_, i) => ({ question: `Q${i + 1}?`, header: 'h', multiSelect: false, options: [] })) })
+    expect(line('AskUserQuestion', q(1))).toBe('Q1?')
+    expect(line('AskUserQuestion', q(3))).toBe('Q1? (+2 more)')
+  })
+
+  it('summaries: Bash is the command, Write the path, Edit the path with capped old and new text, others describeTool', () => {
+    const r = registry(folder)
+    const big = 'x'.repeat(EDIT_TEXT_CAP + 500)
+    void r.ask('Bash', { command: 'npm test' })
+    void r.ask('Write', { file_path: '/p/new.ts', content: 'secret body' })
+    void r.ask('Edit', { file_path: '/p/a.ts', old_string: big, new_string: 'new' })
+    void r.ask('Grep', { pattern: 'todo' })
+    void r.ask('mcp__srv__do_thing', { a: 1 })
+    const [bash, write, edit, grep, mcp] = r.reg.pending('s')
+    expect(bash!.summary).toBe('npm test')
+    expect(write!.summary).toBe('/p/a.ts'.replace('a.ts', 'new.ts'))
+    expect(edit!.summary).toBe(`/p/a.ts\n--- old\n${'x'.repeat(EDIT_TEXT_CAP - 1)}…\n+++ new\nnew`)
+    expect(grep!.summary).toBe('Searching for todo')
+    expect(mcp!.summary).toBe('Using mcp__srv__do_thing')
+  })
+
+  it('a request that cannot be read is denied, not held (negative)', async () => {
+    const r = registry()
+    const denied = { behavior: 'deny', message: UNREADABLE }
+    expect(await r.ask('AskUserQuestion', {})).toEqual(denied)
+    expect(await r.ask('AskUserQuestion', { questions: [{ header: 'no question text' }] })).toEqual(denied)
+    expect(await r.ask('ExitPlanMode', {})).toEqual(denied)
+    expect(await r.ask('AskUserQuestion', null as never)).toEqual(denied)
+    expect(await r.ask('Bash', null as never)).toEqual(denied)
+    expect(r.reg.pending('s')).toEqual([])
+  })
+
+  it('AskUserQuestion and ExitPlanMode are held in every permission mode (never auto-answered)', async () => {
+    for (const permissionMode of ['default', 'acceptEdits', 'auto', 'plan'] as const) {
+      const h = await harness({ permissionMode })
+      await h.manager.send('a', 'go #scenario:question')
+      const prompt = await h.waiting()
+      expect(prompt.kind).toBe('question')
+      await h.manager.close('a')
+    }
+  })
+
+  it('a second request while the first is pending is held next to it, and each is answered on its own', async () => {
+    const r = registry()
+    const first = r.ask('Bash', { command: 'one' })
+    const second = r.ask('Bash', { command: 'two' }, { agentID: 'sub' })
+    const [a, b] = r.reg.pending('s') as [PendingPrompt, PendingPrompt]
+    await r.reg.answer('s', b.promptId, { deny: '' })
+    expect(await second).toEqual({ behavior: 'deny', message: 'The user denied this request.' })
+    expect(r.reg.pending('s').map((p) => p.promptId)).toEqual([a.promptId])
+    await r.reg.answer('s', a.promptId, { allow: 'once' })
+    expect(await first).toMatchObject({ behavior: 'allow' })
+  })
+
+  it('a reply that is none of the shapes is refused and the request stays (negative)', async () => {
+    const r = registry()
+    void r.ask('Bash', { command: 'x' })
+    expect(await r.reg.answer('s', r.only().promptId, {} as never)).toMatchObject({ ok: false, status: 400 })
+    expect(await r.reg.answer('s', r.only().promptId, { plan: 'default' })).toMatchObject({ ok: false, status: 400 })
+    expect(await r.reg.answer('s', r.only().promptId, { answers: {} })).toMatchObject({ ok: false, status: 400 })
+    expect(r.reg.pending('s')).toHaveLength(1)
+  })
+
+  it('a reply that carries the same prompt twice is applied once (negative)', async () => {
+    const r = registry()
+    const result = r.ask('Bash', { command: 'x' })
+    const id = r.only().promptId
+    expect(await r.reg.answer('s', id, { allow: 'once' })).toEqual({ ok: true })
+    expect(await r.reg.answer('s', id, { deny: 'late' })).toMatchObject({ ok: false, status: 404 })
+    expect(await result).toMatchObject({ behavior: 'allow' })
+  })
+})

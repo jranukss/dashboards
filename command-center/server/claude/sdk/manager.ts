@@ -4,7 +4,8 @@
  * closes it when told to or when it has sat idle. Only one process ever owns a Claude session id (the lock).
  *
  * A message sent while a turn runs waits here and is delivered when the turn ends, so "queued" is true and the
- * order is ours. Prompts (T15.05), task status (T15.06) and the routes (T15.07) build on this and are not here.
+ * order is ours. A permission or question request is held by the prompt registry until Juan answers; the session is
+ * `waiting` meanwhile. Task status (T15.06) and the routes (T15.07) build on this and are not here.
  */
 import type { Options, Query } from '@anthropic-ai/claude-agent-sdk'
 import type { ChatItem } from '../../../shared/chat.ts'
@@ -26,6 +27,8 @@ import { createInbox, userMessage } from './inbox.ts'
 import type { Inbox } from './inbox.ts'
 import { createNormalizer } from './normalize.ts'
 import type { Normalizer } from './normalize.ts'
+import { createPromptRegistry } from './prompts.ts'
+import type { AnswerResult, PendingPrompt, PromptReply } from './prompts.ts'
 import { loadQuery } from './query.ts'
 import type { QueryImpl } from './query.ts'
 import { createClaudeSpawner } from './spawn.ts'
@@ -66,6 +69,10 @@ export interface ChatManager {
   interrupt(sessionId: string): Promise<boolean>
   /** Ends the inbox, stops the process (its tree after 3 s) and gives the lock back. */
   close(sessionId: string): Promise<void>
+  /** Passes Juan's reply to the request Claude is waiting on. */
+  answer(sessionId: string, promptId: string, reply: PromptReply): Promise<AnswerResult>
+  /** The requests waiting for Juan, oldest first. Memory only: they are gone when the process is. */
+  prompts(sessionId: string): PendingPrompt[]
   isOpen(sessionId: string): boolean
   /** The items shown so far by the open session (empty when it is not open), for a view that connects late. */
   items(sessionId: string): ChatItem[]
@@ -87,6 +94,8 @@ interface Runtime {
   waiting: Array<{ item: YouItem; text: string }>
   idle?: NodeJS.Timeout
   closing?: Promise<void>
+  /** The process ended on its own; nothing about the session changes from the prompts now. */
+  dead?: true
 }
 
 const NOT_HERE: Refusal = { ok: false, status: 404, error: 'That session is not here any more.' }
@@ -101,6 +110,25 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
   const queryImpl = deps.queryImpl ?? (() => loadQuery(host.env))
   const runtimes = new Map<string, Runtime>()
   const opening = new Map<string, Promise<OpenResult>>()
+
+  /** A request came or went: the session is waiting while one is pending, and shows the oldest one's line. */
+  function promptsChanged(sessionId: string, pending: PendingPrompt[], line: string | undefined) {
+    const rt = runtimes.get(sessionId)
+    if (!rt || rt.closing || rt.dead) return
+    if (pending.length) patch(sessionId, { state: 'waiting', question: line })
+    else patch(sessionId, { state: rt.turnRunning ? 'working' : 'idle', question: undefined })
+  }
+
+  const prompts = createPromptRegistry({
+    onChange: promptsChanged,
+    now,
+    setMode: async (sessionId, mode) => {
+      const rt = runtimes.get(sessionId)
+      if (!rt || rt.closing || rt.dead) return
+      await rt.query.setPermissionMode(mode)
+      patch(sessionId, { permissionMode: mode })
+    },
+  })
 
   const taskOf = (rt: Runtime) => (rt.session.owner.kind === 'task' ? rt.session.owner.taskId : undefined)
 
@@ -195,7 +223,9 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
   function died(rt: Runtime, reason: string) {
     log(`The Claude process of session ${rt.session.id} ended: ${reason}`)
     emit(rt, rt.normalizer.error(reason))
-    patch(rt.session.id, { state: 'failed', error: reason, lastActivityAt: now() })
+    rt.dead = true
+    prompts.cancelAll(rt.session.id)
+    patch(rt.session.id, { state: 'failed', error: reason, question: undefined, lastActivityAt: now() })
     void rt.spawner.stop().catch(() => false)
     release(rt)
   }
@@ -213,6 +243,7 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
   function closeRuntime(rt: Runtime, why: 'user' | 'idle'): Promise<void> {
     rt.closing ??= (async () => {
       clearTimeout(rt.idle)
+      prompts.cancelAll(rt.session.id)
       rt.inbox.end()
       await rt.spawner.stop().catch(() => false)
       try {
@@ -221,7 +252,7 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
         // Already closed.
       }
       release(rt)
-      patch(rt.session.id, { state: why === 'idle' ? 'idle' : 'stopped' })
+      patch(rt.session.id, { state: why === 'idle' ? 'idle' : 'stopped', question: undefined })
     })()
     return rt.closing
   }
@@ -248,8 +279,7 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
       env: claudeEnv(host.env, host.platform),
       supportedDialogKinds: [],
       onUserDialog: async () => ({ behavior: 'cancelled' }),
-      // Placeholder until T15.05 holds the prompt for Juan.
-      canUseTool: async () => ({ behavior: 'deny', message: 'Not ready' }),
+      canUseTool: prompts.canUseTool(session.id, cwd),
       ...(session.readOnly ? { tools: READ_ONLY_TOOLS, allowedTools: READ_ONLY_TOOLS } : {}),
     }
   }
@@ -336,6 +366,8 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
       if (rt) await closeRuntime(rt, 'user')
     },
 
+    answer: (sessionId, promptId, reply) => prompts.answer(sessionId, promptId, reply),
+    prompts: (sessionId) => prompts.pending(sessionId),
     isOpen: (sessionId) => runtimes.has(sessionId),
     items: (sessionId) => [...(runtimes.get(sessionId)?.items ?? [])],
   }

@@ -134,7 +134,6 @@ describe('chat session manager', () => {
     await h.manager.open('a')
     const options = h.calls[0]!
     await expect(options.onUserDialog!({} as never, {} as never)).resolves.toEqual({ behavior: 'cancelled' })
-    await expect(options.canUseTool!('Bash', {}, {} as never)).resolves.toEqual({ behavior: 'deny', message: 'Not ready' })
   })
 
   it('T15.04 messages sent during a turn are queued in order', async () => {
