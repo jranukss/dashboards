@@ -174,6 +174,16 @@ describe('Settings', () => {
     expect(row.textContent?.match(/Can't install/g)).toHaveLength(1)
   })
 
+  it('T14.04 the data folder row shows the path and the note about the v1 copy', async () => {
+    const note = 'Copied from C:/v1/data on Nov 18, 2026. That folder was not changed.'
+    const data = { id: 'data', label: 'Command Center data', state: 'found', path: 'C:/app/data', reason: 'Set by CC_DATA', note } as const
+    machine = report([cli, terminal, data])
+    await renderPage()
+    const row = (await screen.findAllByText('Command Center data'))[0]!.closest('div')!
+    expect(row).toHaveTextContent('C:/app/data')
+    expect(row).toHaveTextContent(note)
+  })
+
   it('T12.01 no git, gh, branch or pull request setting appears (AC 5)', async () => {
     await renderPage()
     expect(document.body.textContent).not.toMatch(/\bgit\b|\bgh\b|branch|pull request/i)

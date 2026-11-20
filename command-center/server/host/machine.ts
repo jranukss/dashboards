@@ -6,7 +6,7 @@
  */
 import path from 'node:path'
 import type { MachineReport, MachineRow } from '../../shared/machine.ts'
-import type { HooksRecord } from '../../shared/model.ts'
+import type { HooksRecord, ImportedV1 } from '../../shared/model.ts'
 import { REASON } from '../claude/hooks/install.ts'
 import type { CliVersion } from '../claude/version.ts'
 import { claudeBin, findExecutable, isExecutableFile, pathDirs } from './locate.ts'
@@ -21,7 +21,7 @@ export interface Machine {
 }
 
 /** Resolves the locations now, from `host`'s environment, which is not read again afterwards. */
-export function createMachine(dataDir: string, host: HostEnv = hostEnv(), hooks: () => HooksRecord | undefined = () => undefined, calendar: () => MachineRow | undefined = () => undefined, version: () => CliVersion | undefined = () => undefined): Machine {
+export function createMachine(dataDir: string, host: HostEnv = hostEnv(), hooks: () => HooksRecord | undefined = () => undefined, calendar: () => MachineRow | undefined = () => undefined, version: () => CliVersion | undefined = () => undefined, imported: () => string | undefined = () => undefined): Machine {
   const env = Object.freeze({ ...host.env })
   const frozen: HostEnv = { ...host, env }
   const home = claudeHome(frozen)
@@ -33,14 +33,16 @@ export function createMachine(dataDir: string, host: HostEnv = hostEnv(), hooks:
   })
   let report = check()
   // The hooks row is the installer's last result and the calendar row the last refresh; both change without a check.
+  // The data row's note is the v1 copy, known once the store has opened.
   const current = (): MachineReport => {
     const record = hooks()
     const refreshed = calendar()
     const installed = version()
+    const note = imported()
     const withVersion = installed && report.rows[0]?.state === 'found'
-    if (!record && !refreshed && !withVersion) return report
+    if (!record && !refreshed && !withVersion && !note) return report
     const base = withVersion ? [report.rows[0]!, versionRow(installed), ...report.rows.slice(1)] : report.rows
-    const rows = base.map((row) => (row.id === 'hooks' && record ? hooksRow(row, record) : row.id === 'calendar' && refreshed ? refreshed : row))
+    const rows = base.map((row) => (row.id === 'hooks' && record ? hooksRow(row, record) : row.id === 'calendar' && refreshed ? refreshed : row.id === 'data' && note ? { ...row, note } : row))
     return { ...report, rows }
   }
   return {
@@ -110,6 +112,20 @@ function terminalRow(host: HostEnv): MachineRow {
   const prompt = cmd()
   if (prompt) return { ...row, path: prompt, state: 'found', reason: 'Windows Terminal not found; Command Prompt is used' }
   return { ...row, path: '', state: 'not-found', reason: 'Neither Windows Terminal nor Command Prompt was found' }
+}
+
+/** The v1 copy that failed at this start: where from and why (never the file's content). */
+export interface ImportFailure {
+  from: string
+  reason: string
+}
+
+const DATE = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+
+/** C-SET-3 after the one-time copy of v1's data, C-SET-4 when it failed; undefined when there was none. */
+export function importNote(imported: ImportedV1 | undefined, failure: ImportFailure | undefined): string | undefined {
+  if (imported) return `Copied from ${imported.from} on ${DATE.format(imported.at)}. That folder was not changed.`
+  if (failure) return `Couldn't copy the v1 data from ${failure.from}: ${failure.reason.replace(/\.$/, '')}. Command Center started empty; the v1 folder was not changed.`
 }
 
 function dataRow(data: Located): MachineRow {

@@ -10,8 +10,8 @@ export function commandCenterApi(appRoot: string, makeApp = createApp, options: 
     name: 'command-center-api',
     configureServer(server) {
       requireNode()
-      const { dataDir } = loadConfig(appRoot)
-      const app = makeApp({ dataDir, port: () => listeningPort(server.httpServer), ...options })
+      const { dataDir, v1Dir } = loadConfig(appRoot)
+      const app = makeApp({ dataDir, v1Dir, port: () => listeningPort(server.httpServer), ...options })
       server.httpServer?.once('close', () => void app.close())
       server.middlewares.use((req, res, next) => {
         if (req.method === 'GET' && req.headers.accept?.includes('text/html')) setCsp(res, true)

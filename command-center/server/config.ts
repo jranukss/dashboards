@@ -10,8 +10,10 @@ export const DEFAULT_PORT = 5280
 export interface Config {
   /** The command-center folder. */
   readonly appRoot: string
-  /** Where the store and conversations live: `CC_DATA`, default `<appRoot>/data`. */
+  /** Where the store and conversations live: `CC_DATA`, default `<appRoot>/data` (the app gives its helper `<userData>/data`). */
   readonly dataDir: string
+  /** `CC_V1_DATA`: the v1 data folder to copy into `dataDir` once, when `dataDir` has no store (T14.04). */
+  readonly v1Dir?: string
   /** `CC_PORT`, default 5280. The dev server's `--port` wins over it. */
   readonly port: number
 }
@@ -28,8 +30,19 @@ export function loadConfig(appRoot: string, env: NodeJS.ProcessEnv = process.env
   return Object.freeze({
     appRoot,
     dataDir: env.CC_DATA ? path.resolve(env.CC_DATA) : path.join(appRoot, 'data'),
+    v1Dir: env.CC_V1_DATA ? path.resolve(env.CC_V1_DATA) : undefined,
     port: parsePort(env.CC_PORT),
   })
+}
+
+/**
+ * The environment main hands to the helper (ADR-020; the helper never calls Electron). `CC_DATA` wins when
+ * it is set, and then no v1 folder is assumed. Otherwise the data folder is `<userData>/data`, and v1's
+ * data is the `data/` folder of the app folder unless `CC_V1_DATA` names another.
+ */
+export function helperEnv(userDataDir: string, appRoot: string, env: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv {
+  if (env.CC_DATA) return env
+  return { ...env, CC_DATA: path.join(userDataDir, 'data'), CC_V1_DATA: env.CC_V1_DATA || path.join(appRoot, 'data') }
 }
 
 /** The message to show when this Node is too old, or undefined when it is new enough. */

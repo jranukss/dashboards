@@ -19,6 +19,8 @@ export interface MachineRow {
   reason: string
   /** The environment variable that chose this location (R-OS-4). */
   setBy?: string
+  /** A fact about this location that is not its state, such as the one-time copy from v1 (C-SET-3, C-SET-4). */
+  note?: string
 }
 
 export interface MachineReport {

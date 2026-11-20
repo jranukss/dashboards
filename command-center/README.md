@@ -4,7 +4,7 @@ Local dashboard for projects, tasks (yours and Claude's), notebooks (weekly sync
 
 **Status: v1 in progress.** The shell, routes and live sidebar read the local store; most pages are placeholders until their epics.
 
-Needs Node 22.12 or newer. `CC_DATA` moves the data folder (default `data/`), `CC_PORT` the port.
+Needs Node 22.12 or newer. `CC_DATA` moves the data folder (default `data/`), `CC_PORT` the port. The Electron app keeps its data in its own user-data folder (`<userData>/data`; `CC_DATA` still wins). On its first start with no store there, it copies v1's `cc-store.json`, `conversations/` and `notebooks/` from `CC_V1_DATA` (default `data/` in this folder) once, keeps the untouched file as `backups/cc-store-v<schemaVersion>-before-v2-import.json`, and never writes to the v1 folder.
 
 ```bash
 npm install

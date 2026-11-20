@@ -1,3 +1,4 @@
+import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 type Handler = (...args: unknown[]) => unknown
@@ -27,6 +28,7 @@ const electron = vi.hoisted(() => {
         quit: vi.fn(),
         on: vi.fn((name: string, handler: Handler) => handlers.set(name, handler)),
         whenReady: vi.fn(() => Promise.resolve()),
+        getPath: vi.fn(() => 'C:/Users/me/AppData/Roaming/Command Center'),
       },
       BrowserWindow: FakeWindow,
       shell: { openExternal: vi.fn() },
@@ -63,6 +65,27 @@ describe('main', () => {
     expect((electron.windows[0].loadURL as ReturnType<typeof vi.fn>).mock.calls[0][0]).toBe('http://127.0.0.1:5555/')
     electron.handlers.get('before-quit')?.()
     expect(helper.stop).toHaveBeenCalledTimes(1)
+  })
+
+  it('T14.04 gives the helper the user-data folder as CC_DATA, and CC_DATA wins when it is set', async () => {
+    const saved = process.env.CC_DATA
+    delete process.env.CC_DATA
+    try {
+      await import('./main.ts')
+      await flush()
+      const given = helper.startHelper.mock.calls[0][0] as { env: NodeJS.ProcessEnv; pipe: string }
+      expect(given.env.CC_DATA).toBe(path.join('C:/Users/me/AppData/Roaming/Command Center', 'data'))
+
+      vi.resetModules()
+      helper.startHelper.mockClear()
+      process.env.CC_DATA = path.resolve('C:/somewhere/else')
+      await import('./main.ts')
+      await flush()
+      expect((helper.startHelper.mock.calls[0][0] as { env: NodeJS.ProcessEnv }).env.CC_DATA).toBe(path.resolve('C:/somewhere/else'))
+    } finally {
+      if (saved === undefined) delete process.env.CC_DATA
+      else process.env.CC_DATA = saved
+    }
   })
 
   it('a second instance focuses the existing window and starts no helper', async () => {

@@ -175,3 +175,22 @@ describe('removeStaleTemps (T02.10 AC 4, 5)', () => {
     })
   })
 })
+
+describe('the pre-import backup (T14.04 AC 8)', () => {
+  it('rotation keeps the pre-import backup, however many saves follow', async () => {
+    const dataDir = path.join(root, 'pre-import')
+    const name = 'cc-store-v4-before-v2-import.json'
+    mkdirSync(path.join(dataDir, BACKUPS_DIR), { recursive: true })
+    writeFileSync(path.join(dataDir, BACKUPS_DIR, name), '{"schemaVersion":4}')
+    let clock = at(40)
+    const backend = fileBackend(dataDir, { now: () => clock })
+    for (let i = 0; i < 30; i++) {
+      clock = at(40 - i)
+      await backend.save({ ...emptyStore(), meta: { lastProjectId: `save-${i}` } })
+    }
+    const names = readdirSync(path.join(dataDir, BACKUPS_DIR))
+    expect(names).toContain(name)
+    expect(names.filter((n) => n !== name).length).toBeLessThan(30)
+    expect(readFileSync(path.join(dataDir, BACKUPS_DIR, name), 'utf8')).toBe('{"schemaVersion":4}')
+  })
+})

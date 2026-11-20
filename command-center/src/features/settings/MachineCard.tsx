@@ -41,6 +41,7 @@ function Row({ row }: { row: MachineRow }) {
         </span>
         {row.path && <span className="cc-mono caption break-all text-muted">{row.path}</span>}
         {setBy && <span className="caption text-muted">{setBy}</span>}
+        {row.note && <span className="caption text-ink-2">{row.note}</span>}
       </dd>
     </div>
   )

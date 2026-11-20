@@ -9,6 +9,7 @@ import path from 'node:path'
 import type { Store } from '../../shared/model.ts'
 import { assertInside } from '../host/files.ts'
 import { newestBackups, pruneBackups, removeStaleTemps, writeBackup } from './backups.ts'
+import { importV1 } from './importV1.ts'
 import { StoreFormatError, isPocStore, migrate } from './migrate.ts'
 import { createStoreWriter, hashText } from './persist.ts'
 import { watchStoreFile } from './watch.ts'
@@ -49,9 +50,13 @@ export interface FileBackendOptions {
   now?: () => Date
   /** Problems worth a line in the server log. Never given the store's contents. */
   log?: (message: string) => void
+  /** The v1 data folder to copy once when `dataDir` has no store (T14.04). */
+  v1Dir?: string
+  /** The copy from `v1Dir` failed; the store starts empty. `reason` never quotes the file's content. */
+  onImportFailed?: (failure: { from: string; reason: string }) => void
 }
 
-export function fileBackend(dataDir: string, { now = () => new Date(), log = console.warn }: FileBackendOptions = {}): StoreBackend {
+export function fileBackend(dataDir: string, { now = () => new Date(), log = console.warn, v1Dir, onImportFailed }: FileBackendOptions = {}): StoreBackend {
   const file = path.join(dataDir, STORE_FILE)
   const backups = path.join(dataDir, BACKUPS_DIR)
   assertInside(dataDir, file)
@@ -90,6 +95,22 @@ export function fileBackend(dataDir: string, { now = () => new Date(), log = con
     return store
   }
 
+  /** First start: v1's store is copied in (T14.04). A store that can't be copied is reported and the app starts empty. */
+  async function copyV1(): Promise<Store | undefined> {
+    if (!v1Dir) return undefined
+    let store: Store | undefined
+    try {
+      store = await importV1({ dataDir, v1Dir, parse: parseStore, now })
+    } catch (e) {
+      const reason = (e as Error).message
+      log(`The v1 data in ${v1Dir} could not be copied: ${reason}. Starting empty.`)
+      onImportFailed?.({ from: v1Dir, reason })
+      return undefined
+    }
+    if (store) await save(store)
+    return store
+  }
+
   /** `cc-store.json` can't be read: keep it as `cc-store.corrupt-<time>.json` and go back to the newest valid backup. */
   async function recover(reason: Error): Promise<Store> {
     for (const name of await newestBackups(backups)) {
@@ -116,7 +137,7 @@ export function fileBackend(dataDir: string, { now = () => new Date(), log = con
       try {
         text = await fs.readFile(file, 'utf8')
       } catch (e) {
-        if ((e as NodeJS.ErrnoException).code === 'ENOENT') return importPoc()
+        if ((e as NodeJS.ErrnoException).code === 'ENOENT') return (await copyV1()) ?? importPoc()
         throw e
       }
       let store: Store

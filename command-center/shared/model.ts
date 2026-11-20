@@ -20,7 +20,14 @@ export interface Store {
   pendingDeletes: PendingDelete[]
   settings: Settings
   calendar?: CalendarCache
-  meta: { hooks?: HooksRecord; hooksNoticeClosed?: boolean; lastProjectId?: string; importedPocAt?: number }
+  meta: { hooks?: HooksRecord; hooksNoticeClosed?: boolean; lastProjectId?: string; importedPocAt?: number; importedV1?: ImportedV1 }
+}
+
+/** The one-time copy of v1's data (T14.04): where from, when, and the hash of the v1 file that was copied. */
+export interface ImportedV1 {
+  from: string
+  at: number
+  sha256: string
 }
 
 export interface Project {
