@@ -15,7 +15,7 @@ Synced 2026-11-20 after the merges of T14.04 (3db0dc5), T15.04 (53dbbd8), T16.09
 Updated 2026-11-20 with Juan's paused-message answers (Q-067 D, Q-068 A, Q-069 C; product b6e42a3; Q-070 B to Q-073 A assumed): TR-039 closed; T15.06 AC 10 narrowed (no `unsent`); new **T15.10** (the queue pauses, manager and idle exit, test-first), **T16.15** (Composer paused rows, blocked on TR-041), **T16.16** (Send, Remove, Resume on the page), **T16.17** (Edit). T15.07 now depends on T15.10 and adds the message routes; T16.02 AC 6b, T17.04, T19.01 updated. TR-040 and TR-041 written (not sent). Details in `decisions.md`.
 
 ## Next up (dependencies all done)
-1. **T15.09** (in QA) Prompt summaries, sanitising, every question answered (`prompts.ts` only; parallel with T15.06).
+1. **T15.09** (QA passed, in review) Prompt summaries, sanitising, every question answered (`prompts.ts` only; parallel with T15.06).
 
 Ready but wait for T20.01's merge (they edit files changed on `ticket/T20.01`): T14.05 (`electron/main.ts`, `window.ts`), T14.06 (`host/main.ts`, `server/app.ts`), T14.07 (`tests/e2e-app/launch.ts`).
 
@@ -39,6 +39,7 @@ Then, in order:
 - None.
 
 ## Waiting for Juan
+- T15.09 What Juan approves is complete and clean (`ticket/T15.09`, QA passed 2026-11-20, round 1; BUG-090 minor logged).
 - T20.01 The helper runs detached, is adopted on app start and survives quitting (`ticket/T20.01`, QA passed 2026-11-20, round 1). Merged into v2 2026-11-20: T14.04 (3db0dc5), T15.04 (53dbbd8), T16.09 (2a270a1), T15.05 (28424d0). Merged 2026-11-19: T15.02, T14.03, T15.03, T16.07, T16.10, T16.11.
 - Product questions open with assumed answers (product owner's, b6e42a3): Q-070 B (Send on one paused message does not release the others), Q-071 A (queued rows not editable), Q-072 A (paused messages live as long as the helper), Q-073 A (no Remove all). Built into T15.10, T16.16, T16.17.
 - T14.08 is done; its POSIX-only tests skip on Windows, the real check is T19.02.
@@ -92,7 +93,7 @@ Then, in order:
 | T15.10 | The queue pauses after Stop, an error or a crash (Paused messages in the manager) | todo | T15.06, T20.01 | 2026-11-20 |
 | T15.07 | Sessions API, chat events and history (with the paused-message routes) | todo | T15.10 | 2026-11-20 |
 | T15.08 | Archiving or deleting stops the Claude sessions it owns | todo | T15.07 | 2026-11-19 |
-| T15.09 | What Juan approves is complete and clean (prompt summaries, sanitising, every question answered) | in-qa | T15.05 | 2026-11-20 |
+| T15.09 | What Juan approves is complete and clean (prompt summaries, sanitising, every question answered) | in-review | T15.05 | 2026-11-20 |
 
 ## E16 · Chat view
 | Ticket | Title | Status | Depends on | Updated |

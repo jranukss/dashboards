@@ -824,3 +824,11 @@ Format:
 - Evidence: observed values in the T15.05 QA round 1 section.
 - Suggested severity: minor (the card in E16 or the route in T15.07 can require all answers; the registry then need not).
 - Triage (2026-11-20, tech-lead): ticket T15.09 (AC 8 to AC 10): the registry refuses with 400 C-Q-1 "Answer every question to send." (product rule: `product/v2/flows/answer-claude.md`, no Skip), so every caller is covered; the card's disabled Send stays T16.03.
+
+### BUG-090 · A question answer made only of invisible characters counts as answered
+- Found on: T15.09 (round 1 QA), commit 4a29ee8.
+- Steps: a one-question `AskUserQuestion` prompt in the prompt registry; `answer(sessionId, promptId, { answers: { 'Q?': '\u200b' } })` (also U+3164, U+2063, U+034F).
+- Expected: refused with 400 "Answer every question to send." like `'  '`, because Juan sees nothing he typed (an "Other" with no visible text should not count, `answer-claude.md` AC 7).
+- Actual: `{ ok: true }`, the prompt resolves and Claude receives the invisible string as the answer. `readAnswers` tests `value.trim()`, which does not remove these code points.
+- Evidence: scratch vitest probe in the T15.09 QA round 1 section (observed `{"ok":true}`, pending 0).
+- Suggested severity: minor (needs the card to send invisible text, e.g. a paste; the card in T16.03 can also trim with `sanitise`; fix would be `sanitise(value).trim()` in the `answered` check).
