@@ -56,11 +56,14 @@ export const UNREADABLE = 'Command Center could not read this request.'
 const DENIED = 'The user denied this request.'
 
 // oxlint-disable-next-line no-control-regex
-const ANSI = /\u001b(?:\[[0-?]*[ -/]*[@-~]|\][^\u0007\u001b]*(?:\u0007|\u001b\\)?|[P^_X][^\u001b]*(?:\u001b\\)?|[@-Z\\-_])/g
+const ANSI = /(?:\u001b(?:\[[0-?]*[ -/]*[@-~]|\][^\u0007\u001b]*(?:\u0007|\u001b\\)?|[P^_X][^\u001b]*(?:\u001b\\)?|[@-Z\\-_])|\u009b[0-?]*[ -/]*[@-~])/g
 // C0 except tab and newline, DEL, C1, soft hyphen, zero-width characters, the bidirectional controls that can reorder
-// text, line and paragraph separators, invisible operators, the BOM and the Unicode tag block (hidden text).
+// text, line and paragraph separators, invisible operators and deprecated format characters, the invisible fillers
+// (combining grapheme joiner, Hangul fillers, Mongolian vowel separator), the interlinear annotation and object
+// replacement characters, the BOM, the Unicode tag block and variation selectors 17 to 256 (hidden text). U+FE00 to
+// U+FE0F stay: they select emoji presentation. The 8-bit C1 CSI (U+009B) goes with its parameters in `ANSI`.
 // oxlint-disable-next-line no-control-regex
-const CONTROL = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u00ad\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff\u{e0000}-\u{e007f}]/gu
+const CONTROL = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u00ad\u034f\u061c\u115f\u1160\u180e\u200b-\u200f\u2028-\u202e\u2060-\u206f\u3164\ufeff\uffa0\ufff9-\ufffc\u{e0000}-\u{e007f}\u{e0100}-\u{e01ef}]/gu
 
 /** `text` without ANSI escapes and control characters. */
 export function sanitise(text: string): string {
@@ -119,8 +122,21 @@ function summaryOf(kind: PromptKind, tool: string, input: Record<string, unknown
       const next = cap(sanitise(str(input.new_string) ?? ''), EDIT_TEXT_CAP)
       return `${sanitise(file ?? '')}\n--- old\n${old}\n+++ new\n${next}`
     }
+    case 'WebFetch':
+      return sanitise(str(input.url) ?? '')
+    case 'WebSearch':
+      return sanitise(str(input.query) ?? '')
+    case 'Read':
+      return sanitise(file ?? '')
+    case 'NotebookEdit':
+      return sanitise(str(input.notebook_path) ?? '')
+    case 'Glob':
+    case 'Grep': {
+      const where = str(input.path)
+      return `${sanitise(str(input.pattern) ?? '')}${where ? `\nin ${sanitise(where)}` : ''}`
+    }
     default:
-      return sanitise(describeTool(tool, input))
+      return `${sanitise(describeTool(tool, input))}\n${cap(JSON.stringify(sanitiseDeep(input), null, 2), EDIT_TEXT_CAP)}`
   }
 }
 
@@ -281,6 +297,9 @@ export function createPromptRegistry(deps: PromptRegistryDeps): PromptRegistry {
       if (Array.isArray(value) && !question.multiSelect) return 'That question takes one answer.'
       out[question.question] = value
     }
+    const answered = (value: string | string[] | undefined) =>
+      typeof value === 'string' ? !!value.trim() : !!value?.length && value.every((v) => !!v.trim())
+    if (!entry.questions.every((q) => answered(out[q.question]))) return 'Answer every question to send.'
     return out
   }
 
