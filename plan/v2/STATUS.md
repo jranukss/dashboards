@@ -95,7 +95,7 @@ Then, in order:
 | T16.06 | Permission-mode and model pills in the composer | todo | T16.02 | 2026-11-19 |
 | T16.07 | Port ActivityGroup, SessionNote, SessionRow and the ChatMessage plain variant | done | T16.01 | 2026-11-19 |
 | T16.08 | Port PermissionCard (with the plan card) and QuestionCard | done | T16.01 | 2026-11-19 |
-| T16.09 | Port Composer, SessionHeader and SessionLog | todo | T16.01, T16.10 | 2026-11-19 |
+| T16.09 | Port Composer, SessionHeader and SessionLog | in-progress | T16.01, T16.10 | 2026-11-19 |
 | T16.10 | Menu: radio items, second lines, open upwards, and the v2 focus pattern (re-check the Move menu) | done | none | 2026-11-19 |
 | T16.11 | Port TerminalPane, StartupNotice and the AttentionPanel request tags | done | T16.01 | 2026-11-19 |
 | T16.12 | General conversations page and New conversation | todo | T16.05 | 2026-11-19 |
