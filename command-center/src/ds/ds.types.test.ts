@@ -54,6 +54,8 @@ import { ProjectCard, type ProjectCardProps } from './organisms/ProjectCard'
 import { Sidebar, type SidebarProject, type SidebarProps } from './organisms/Sidebar'
 import { AgendaPanel, type AgendaPanelProps } from './organisms/AgendaPanel'
 import { AttentionPanel, type AttentionItem, type AttentionPanelProps } from './organisms/AttentionPanel'
+import { TerminalPane, type TerminalPaneProps } from './organisms/TerminalPane'
+import { StartupNotice, type StartupNoticeProps } from './organisms/StartupNotice'
 import { ChatPanel, type ChatPanelProps } from './organisms/ChatPanel'
 import { ClaudeWorkingPanel, type ClaudeWorkingItem, type ClaudeWorkingPanelProps } from './organisms/ClaudeWorkingPanel'
 import { ClientNotes, type ClientNotesProps } from './organisms/ClientNotes'
@@ -113,9 +115,10 @@ same<Same<BannerProps, DS.BannerProps>>()
 same<Same<BoardColumnProps, DS.BoardColumnProps>>()
 same<Same<BoardProps, DS.BoardProps>>()
 same<Same<AgendaPanelProps, DS.AgendaPanelProps>>()
-// T16.11 ports the v2 AttentionItem `kind` and AttentionPanel `countLabel`; drop the Omits there.
-same<Same<AttentionItem, Omit<DS.AttentionItem, 'kind'>>>()
-same<Same<AttentionPanelProps, Omit<DS.AttentionPanelProps, 'countLabel'>>>()
+// T16.11: AttentionItem `kind` also takes 'stopped' (C-HOME-3), which index.d.ts lacks; the other props and the two design kinds match.
+same<Same<Omit<AttentionItem, 'kind'>, Omit<DS.AttentionItem, 'kind'>>>()
+same<Same<Exclude<AttentionItem['kind'], 'stopped'>, DS.AttentionItem['kind']>>()
+same<Same<Omit<AttentionPanelProps, 'items'>, Omit<DS.AttentionPanelProps, 'items'>>>()
 same<Same<ClaudeWorkingItem, DS.ClaudeWorkingItem>>()
 same<Same<ClaudeWorkingPanelProps, DS.ClaudeWorkingPanelProps>>()
 // T10.03: ChatPanel gained sendDisabled and sendTitle (CANNOT_SAVE_REASON), and T08.02 typeWhileBusy (the text stays editable while Claude replies), before design/system index.d.ts has them (TR-021 for sendDisabled and sendTitle, TR-026 for typeWhileBusy; both not sent yet), and T07.07 prepended (earlier messages loaded above are not a new message; TR-032, not sent); drop the Omit once index.d.ts has them.
@@ -133,6 +136,9 @@ same<Same<ActivityItem, DS.ActivityItem>>()
 same<Same<ActivityGroupProps, DS.ActivityGroupProps>>()
 same<Same<SessionNoteProps, DS.SessionNoteProps>>()
 same<Same<SessionRowProps, DS.SessionRowProps>>()
+// TR-038: TerminalPane gained `keysDescription` (C-TERM-5) before design/system index.d.ts has it; drop the Omit once it does.
+same<Same<Omit<TerminalPaneProps, 'keysDescription'>, DS.TerminalPaneProps>>()
+same<Same<StartupNoticeProps, DS.StartupNoticeProps>>()
 
 const samples = {
   icon: { name: 'alert', size: 12, strokeWidth: 1.5, label: 'Overdue', className: 'x' } satisfies DS.IconProps,
@@ -418,6 +424,16 @@ test('T16.07 the sample props from index.d.ts render through ActivityGroup, Sess
   const msg = { from: 'claude', variant: 'plain', streaming: true, time: '10:42', children: 'Hi' } satisfies DS.ChatMessageProps
   const html = renderToStaticMarkup(createElement('div', null, createElement(ActivityGroup, group), createElement(SessionNote, note), createElement(SessionRow, row), createElement(ChatMessage, msg)))
   for (const cls of ['cc-act--running', 'cc-act__rowbtn', 'cc-act__detail', 'cc-act__state--failed', 'role="alert"', 'cc-note--error', 'cc-srow__view', 'cc-badge--s-waiting', 'cc-msg--plain', 'cc-prose', 'aria-busy="true"']) {
+    expect(html).toContain(cls)
+  }
+})
+
+test('T16.11 the sample props from index.d.ts render through TerminalPane, StartupNotice and the tagged AttentionPanel', () => {
+  const pane = { state: 'exited', children: createElement('pre', null, '$'), leaveKey: 'Cmd+] or Cmd+[', exitCode: 0, reason: 'r', onRestart: () => {}, onRetry: () => {}, onCopy: () => {}, copyDisabled: true, pasteHint: 'Copy: Cmd C', label: 'Claude terminal', id: 't', className: 'x' } satisfies DS.TerminalPaneProps
+  const notice = { title: 'Title', children: 'Text', reason: 'Reason', logPath: '/log', onCopyPath: () => {}, actions: createElement('button', null, 'Try again'), icon: 'alert', className: 'x' } satisfies DS.StartupNoticeProps
+  const panel = { items: [{ title: 'Run npm test?', kind: 'permission' }, { title: 'Choose', kind: 'question' }], countLabel: '2 waiting' } satisfies DS.AttentionPanelProps
+  const html = renderToStaticMarkup(createElement('div', null, createElement(TerminalPane, pane), createElement(StartupNotice, notice), createElement(AttentionPanel, panel)))
+  for (const cls of ['cc-term--exited', 'cc-term__bar', 'cc-term__screen', 'cc-term__status', 'cc-term__hint', 'cc-notice__card', 'cc-notice__icon', 'cc-notice__reason', 'cc-notice__log', 'cc-notice__actions', 'cc-tag--outline', '2 waiting']) {
     expect(html).toContain(cls)
   }
 })

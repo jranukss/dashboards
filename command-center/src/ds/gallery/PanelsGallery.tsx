@@ -23,6 +23,12 @@ const attention: AttentionItem[] = [
   { id: 'b', title: 'Fix the login redirect', project: { name: 'Billing', color: 'violet' }, question: 'Should I keep the old route?', asked: 'asked 2 min ago', onOpen: none, onRespond: none },
 ]
 
+const tagged: AttentionItem[] = [
+  { id: 't1', title: 'Run npm test?', kind: 'permission', project: acme, question: 'Claude wants to run a command.', asked: 'asked 1 min ago', onOpen: none, onRespond: none },
+  { id: 't2', title: 'Choose the SSO provider', kind: 'question', project: { name: 'Playground · Claude session', color: 'green' }, question: 'Okta or Auth0?', asked: 'asked 5 min ago', onOpen: none, onRespond: none },
+  { id: 't3', title: 'Fix the login redirect', kind: 'stopped', project: { name: 'Billing · General conversation', color: 'violet' }, question: 'Stopped: the helper restarted.', asked: 'asked 9 min ago', onOpen: none, onRespond: none },
+]
+
 const working: ClaudeWorkingItem[] = [
   { id: 'w1', title: 'Fix the login redirect', project: 'Acme portal', color: 'teal', running: '6 min', href: '#ds-claudeworkingpanel' },
   { id: 'w2', title: 'Plan the week', activity: 'replying', onOpen: none },
@@ -121,6 +127,9 @@ export function PanelsGallery() {
               items={[{ id: 'long', title: 'Decide the cut-over date', project: acme, question: longQuestion, long: true, expanded, onToggle: () => setExpanded(!expanded), onOpen: none, onRespond: none }]}
             />
           </div>
+        </State>
+        <State label="v2 tags: Permission, Question and Stopped, a session without a task (owner line C-HOME-4), countLabel (C-HOME-2)">
+          <div className="ds-gallery__panel"><AttentionPanel items={tagged} countLabel="3 waiting" /></div>
         </State>
         <State label="Loading">
           <div className="ds-gallery__panel"><AttentionPanel items={[]} loading /></div>
