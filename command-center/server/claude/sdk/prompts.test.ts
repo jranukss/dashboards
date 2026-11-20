@@ -460,7 +460,8 @@ describe('prompts', () => {
       const r = registry()
       void r.ask('AskUserQuestion', { questions })
       const id = r.only().promptId
-      for (const answers of [{ 'One?': 'A' }, {}, { 'One?': '  ', 'Many?': ['X'] }, { 'One?': 'A', 'Many?': [] }, { 'One?': 'A', 'Many?': ['X', ' '] }, { 'One?': 'A', 'Many?': '' }]) {
+      const refused: Array<Record<string, string | string[]>> = [{ 'One?': 'A' }, {}, { 'One?': '  ', 'Many?': ['X'] }, { 'One?': 'A', 'Many?': [] }, { 'One?': 'A', 'Many?': ['X', ' '] }, { 'One?': 'A', 'Many?': '' }]
+      for (const answers of refused) {
         expect(await r.reg.answer('s', id, { answers })).toEqual(ANSWER_ALL)
         expect(r.reg.pending('s').map((p) => p.promptId)).toEqual([id])
       }
