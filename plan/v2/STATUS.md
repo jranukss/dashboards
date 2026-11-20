@@ -23,10 +23,10 @@ Then, in order:
 7. E18 (T18.01 to T18.05), then E19 with Juan.
 
 ## In progress (senior-engineer)
-- T15.04 Chat session manager (`ticket/T15.04`, round 0)
+- (none)
 
 ## In code review (code-reviewer)
-- (none)
+- T15.04 Chat session manager (`ticket/T15.04`, round 0)
 
 ## In QA (qa-engineer)
 - (none)
@@ -79,7 +79,7 @@ Then, in order:
 | T15.01 | Claude sessions as store records (schema v5) | done | T14.02 | 2026-11-19 |
 | T15.02 | Our own Claude process spawner, environment and version check | done | T14.01 | 2026-11-19 |
 | T15.03 | A scripted fake SDK for tests and fixtures | done | T14.01 | 2026-11-19 |
-| T15.04 | Chat session manager: start, resume, stream, interrupt, close | in-progress | T15.01, T15.02, T15.03 | 2026-11-19 |
+| T15.04 | Chat session manager: start, resume, stream, interrupt, close | in-code-review | T15.01, T15.02, T15.03 | 2026-11-20 |
 | T15.05 | Permission and question prompts held until Juan answers | todo | T15.04 | 2026-11-19 |
 | T15.06 | An app session drives its task's status, toasts and notifications | todo | T15.05 | 2026-11-19 |
 | T15.07 | Sessions API, chat events and history | todo | T15.06 | 2026-11-18 |
