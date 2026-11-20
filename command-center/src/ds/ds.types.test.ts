@@ -7,7 +7,10 @@ import { Button, type ButtonProps } from './atoms/Button'
 import { Choice, type ChoiceProps } from './atoms/Choice'
 import { Prose, type ProseProps } from './atoms/Prose'
 import { SessionBadge, type SessionBadgeProps } from './atoms/SessionBadge'
+import { ActivityGroup, type ActivityGroupProps, type ActivityItem } from './molecules/ActivityGroup'
 import { CodeBlock, type CodeBlockProps } from './molecules/CodeBlock'
+import { SessionNote, type SessionNoteProps } from './molecules/SessionNote'
+import { SessionRow, type SessionRowProps } from './molecules/SessionRow'
 import { ColorDot, type ColorDotProps } from './atoms/ColorDot'
 import { DateInput, type DateInputProps } from './atoms/DateInput'
 import { Icon, type IconProps } from './atoms/Icon'
@@ -101,8 +104,7 @@ same<Same<EmptyStateProps, DS.EmptyStateProps>>()
 same<Same<CommandTriggerProps, DS.CommandTriggerProps>>()
 same<Same<TaskCardProps, DS.TaskCardProps>>()
 // TR-022: ChatMessage gained undoDisabled and undoTitle (T10.08) before design/system index.d.ts has them; drop the Omit once it does.
-// T16.07 ports the v2 ChatMessage `variant` and `streaming`; drop the Omit there.
-same<Same<Omit<ChatMessageProps, 'undoDisabled' | 'undoTitle'>, Omit<DS.ChatMessageProps, 'variant' | 'streaming'>>>()
+same<Same<Omit<ChatMessageProps, 'undoDisabled' | 'undoTitle'>, DS.ChatMessageProps>>()
 // TR-015: Toast gained actionDisabled and actionTitle (T04.05) before design/system index.d.ts has them; drop the Omit once it does.
 same<Same<Omit<ToastProps, 'actionDisabled' | 'actionTitle'>, DS.ToastProps>>()
 same<Same<SidebarProject, DS.SidebarProject>>()
@@ -129,6 +131,10 @@ same<Same<ProseProps, DS.ProseProps>>()
 same<Same<CodeBlockProps, DS.CodeBlockProps>>()
 same<Same<PermissionCardProps, DS.PermissionCardProps>>()
 same<Same<QuestionCardProps, DS.QuestionCardProps>>()
+same<Same<ActivityItem, DS.ActivityItem>>()
+same<Same<ActivityGroupProps, DS.ActivityGroupProps>>()
+same<Same<SessionNoteProps, DS.SessionNoteProps>>()
+same<Same<SessionRowProps, DS.SessionRowProps>>()
 
 const samples = {
   icon: { name: 'alert', size: 12, strokeWidth: 1.5, label: 'Overdue', className: 'x' } satisfies DS.IconProps,
@@ -396,6 +402,24 @@ test('T16.08 the sample props from index.d.ts render through PermissionCard and 
   } satisfies DS.QuestionCardProps
   const html = renderToStaticMarkup(createElement('div', null, createElement(PermissionCard, perm), createElement(QuestionCard, question)))
   for (const cls of ['cc-prompt--permission', 'cc-prompt--docked', 'cc-diff__line--add', 'cc-prompt__rule', 'cc-prompt--question', 'cc-q__legend', 'cc-q__opts', 'Choose all that apply']) {
+    expect(html).toContain(cls)
+  }
+})
+
+test('T16.07 the sample props from index.d.ts render through ActivityGroup, SessionNote, SessionRow and the plain ChatMessage', () => {
+  const group = {
+    items: [
+      { id: 'a', kind: 'run', label: 'Ran npm test', state: 'failed', detail: 'output', open: true },
+      { kind: 'think', label: 'Thought for 8 s', state: 'done', detail: 'hmm' },
+      { kind: 'edit', label: 'Editing calc.py', state: 'running' },
+    ],
+    summary: 'Three steps', time: '10:42', defaultOpen: true, onToggle: () => {}, id: 'g', className: 'x',
+  } satisfies DS.ActivityGroupProps
+  const note = { kind: 'error', title: 'Title', hint: 'Hint', icon: 'alert', action: createElement('button', null, 'Try again'), children: 'Text', className: 'x' } satisfies DS.SessionNoteProps
+  const row = { title: 'Fix login copy', state: 'waiting', view: 'terminal', owner: { label: 'Playground', color: 'teal' }, line: 'Run npm test?', time: '2 min', href: '/s/1', onOpen: () => {}, className: 'x' } satisfies DS.SessionRowProps
+  const msg = { from: 'claude', variant: 'plain', streaming: true, time: '10:42', children: 'Hi' } satisfies DS.ChatMessageProps
+  const html = renderToStaticMarkup(createElement('div', null, createElement(ActivityGroup, group), createElement(SessionNote, note), createElement(SessionRow, row), createElement(ChatMessage, msg)))
+  for (const cls of ['cc-act--running', 'cc-act__rowbtn', 'cc-act__detail', 'cc-act__state--failed', 'role="alert"', 'cc-note--error', 'cc-srow__view', 'cc-badge--s-waiting', 'cc-msg--plain', 'cc-prose', 'aria-busy="true"']) {
     expect(html).toContain(cls)
   }
 })
