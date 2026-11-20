@@ -29,9 +29,10 @@ Then, in order:
 - (none)
 
 ## In QA (qa-engineer)
-- T14.04 Data in the app's folder, with a one-time copy of v1's store (`ticket/T14.04` at 6b19441, round 0)
+- (none)
 
 ## Waiting for Juan
+- T14.04 QA passed (2026-11-20, 6b19441): branch ticket/T14.04 unmerged; real Electron app checked on fixture data, all 8 ACs pass.
 - T14.08 QA passed (2026-11-19, 9bcfa05): branch ticket/T14.08 unmerged; POSIX-only tests skipped on Windows, real check is T19.02.
 - T15.02, T14.03, T15.03, T16.07 and T16.10 merged into v2 (2026-11-19).
 - T14.02, T15.01, T16.01 and T16.08 are done (BUG-085 minor, from T15.01 QA).
@@ -52,7 +53,7 @@ Then, in order:
 | T14.01 | Spike: versions, native modules and the detached helper on Windows | done | T13.05 | 2026-11-19 |
 | T14.02 | The app opens in an Electron window, served by the v1 server in a helper process | done | T14.01 | 2026-11-19 |
 | T14.03 | Playwright runs the Electron app on fixture data | done | T14.02 | 2026-11-19 |
-| T14.04 | Data in the app's folder, with a one-time copy of v1's store | in-qa | T14.02 | 2026-11-20 |
+| T14.04 | Data in the app's folder, with a one-time copy of v1's store | in-review | T14.02 | 2026-11-20 |
 | T14.05 | Native folder dialog, opener and notification click | todo | T14.03 | 2026-11-18 |
 | T14.06 | Claude hooks run through the app's executable | todo | T14.03 | 2026-11-18 |
 | T14.07 | Windows package builds and the unpacked app starts | todo | T14.03 | 2026-11-19 |
