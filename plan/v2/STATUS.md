@@ -26,10 +26,10 @@ Then, in order:
 - None.
 
 ## In code review (code-reviewer)
-- T16.10 (branch ticket/T16.10, commit 816806b).
+- None.
 
 ## In QA (qa-engineer)
-- None.
+- T16.10 (branch ticket/T16.10, commit 816806b).
 
 ## Waiting for Juan
 - T15.02 (ticket status in-review: code review and QA passed 2026-11-19; branch ticket/T15.02 unmerged; the full e2e run is still owed before merge: main thread queue).
@@ -96,7 +96,7 @@ Then, in order:
 | T16.07 | Port ActivityGroup, SessionNote, SessionRow and the ChatMessage plain variant | in-review | T16.01 | 2026-11-19 |
 | T16.08 | Port PermissionCard (with the plan card) and QuestionCard | done | T16.01 | 2026-11-19 |
 | T16.09 | Port Composer, SessionHeader and SessionLog | todo | T16.01, T16.10 | 2026-11-19 |
-| T16.10 | Menu: radio items, second lines, open upwards, and the v2 focus pattern (re-check the Move menu) | in-code-review | none | 2026-11-19 |
+| T16.10 | Menu: radio items, second lines, open upwards, and the v2 focus pattern (re-check the Move menu) | in-qa | none | 2026-11-19 |
 | T16.11 | Port TerminalPane, StartupNotice and the AttentionPanel request tags | todo | T16.01 | 2026-11-19 |
 | T16.12 | General conversations page and New conversation | todo | T16.05 | 2026-11-19 |
 | T16.13 | Rename a session and delete project or general sessions with Undo | todo | T16.05 | 2026-11-19 |
