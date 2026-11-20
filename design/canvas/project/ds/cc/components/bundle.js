@@ -1131,7 +1131,9 @@
   /* The xterm.js pane: frame, a bar with the key that leaves it, the screen (the app mounts xterm into children), a status line and a hint. */
   function TerminalPane(p) {
     var state = p.state || 'live';
-    var key = p.leaveKey || 'Ctrl Shift M';
+    var key = p.leaveKey || 'Ctrl+] or Ctrl+[';           // the app passes 'Cmd+] or Cmd+[' on a Mac (DQ-012: Orca's keys)
+    var combos = key.split(' or ');
+    var spoken = combos.map(function (c) { return c.split('+').map(function (w) { return w === ']' ? 'right bracket' : w === '[' ? 'left bracket' : w === 'Ctrl' ? 'Control' : w === 'Cmd' ? 'Command' : w; }).join(' plus '); }).join(' or ');
     var id = useId(p.id, 'cc-term');
     var status = null;
     if (state === 'connecting') status = h('div', { className: 'cc-term__status small', role: 'status' }, h('span', { className: 'cc-spin', 'aria-hidden': 'true', style: { width: 14, height: 14 } }), 'Starting Claude…');
@@ -1140,10 +1142,10 @@
     else if (state === 'failed') status = h('div', { className: 'cc-term__status cc-term__status--failed small', role: 'alert' }, h(Icon, { name: 'alert', size: 14 }), h('span', null, p.reason || "Couldn't connect to the terminal."), h(Button, { size: 'sm', variant: 'secondary', icon: 'refresh', onClick: p.onRetry }, 'Try again'));
     return h('section', { className: cx('cc-term', 'cc-term--' + state, p.className), 'aria-label': p.label || 'Claude terminal' },
       h('div', { className: 'cc-term__bar' },
-        h('span', { id: id + '-leave', className: 'cc-term__leave caption' }, key.split(' ').map(function (k, i) { return h(Fragment, { key: i }, i ? ' ' : null, h(Kbd, null, k)); }), ' moves focus out of the terminal'),
+        h('span', { id: id + '-leave', className: 'cc-term__leave caption' }, combos.map(function (k, i) { return h(Fragment, { key: i }, i ? ' or ' : null, h(Kbd, null, k)); }), ' moves focus out of the terminal'),
         h(Button, { size: 'sm', variant: 'ghost', icon: 'copy', disabled: p.copyDisabled, onClick: p.onCopy, 'aria-describedby': p.copyDisabled ? id + '-copy' : undefined }, 'Copy selection'),
         p.copyDisabled ? h('span', { id: id + '-copy', className: 'cc-sr' }, 'Select text in the terminal first') : null),
-      h('div', { className: 'cc-term__screen', role: 'group', 'aria-label': 'Terminal input and output. Press ' + key.split(' ').join(' plus ') + ' to leave.' }, p.children),
+      h('div', { className: 'cc-term__screen', role: 'group', 'aria-label': 'Terminal input and output. Press ' + spoken + ' to leave.' }, p.children),
       status,
       h('p', { className: 'cc-term__hint caption' }, p.pasteHint || 'Copy: select text, then Ctrl Shift C · Paste: Ctrl Shift V'));
   }

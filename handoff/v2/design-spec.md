@@ -19,6 +19,7 @@ v1's `../design-spec.md` still holds. Below is only what v2 adds.
 
 - **Contrast (calculated 2026-11-19):** every ANSI colour is 4.5:1 or better on `term-bg` in both themes (lowest: light red 5.6, dark black 6.7); default text 18.6 light and 16.4 dark; cursor 6.4 and 7.3; selection text 10.3 and 7.0. Selection fill against the background is 1.8:1 light and 2.8:1 dark, so selected cells also switch to `term-selection-fg`. Set `minimumContrastRatio: 4.5` for colours Claude Code picks itself.
 - **Terminal type:** Geist Mono (`--font-mono`, with `ui-monospace, Consolas` after it) 13px, `lineHeight: 1.2`, ligatures off. Call `document.fonts.load('13px "Geist Mono"')` and wait before `term.open()`, or xterm measures the fallback font. Use the canvas or WebGL renderer so fallback glyphs stay on the cell grid. Self-host the fonts.
+- **Tray and app images** (not tokens: pictures with literal colours): see `screens/tray-and-quit.md` and `tray/`. Contrast of every mark is 3:1 or better.
 - **Icons:** 4 new (36 in all): `lock` (permission requests, the permission pill), `file`, `arrowDown`, `question`.
 - Raw values still to map while porting (v1 list) include the new CSS: 8px radii on menu items and pills, 9px on prompt icons, 12px sizes on code.
 
@@ -38,6 +39,7 @@ v1's `../design-spec.md` still holds. Below is only what v2 adds.
 | Elapsed time next to the working line | text update every 10 s, never announced | same |
 | Button and terminal-status spinner | 0.8s linear (essential activity indicator) | 2.4s |
 | Menu, cards | no transition | same |
+| Tray attention dot | the image swaps at once; it never blinks or bounces | same |
 Nothing moves for more than 5 seconds except the spinner of a button that is loading (WCAG 2.2.2).
 
 ## Focus and keyboard
@@ -47,7 +49,12 @@ Nothing moves for more than 5 seconds except the spinner of a button that is loa
 - **Cards:** never take focus on arrival if the composer or another field has focus; the status region announces them. Arrival while nothing is focused in the page moves nothing either.
 - **Composer:** Enter sends (or queues), Shift+Enter new line, IME-safe. After sending, focus stays in the box.
 - **Menus** (header, pills): Enter, Space or Arrow Down on the button opens and focuses the checked or first item; arrows, Home, End move; Escape or choosing returns focus to the button; Tab closes.
-- **Terminal:** Tab, Shift+Tab, Escape and every Ctrl key go to Claude Code. **Ctrl Shift M** moves focus to the View switch (DQ-008). The key is shown in the pane's bar and in the screen's accessible name. Copy: Ctrl Shift C, paste Ctrl Shift V; on a Mac the Edit menu's Cmd C and Cmd V. A Copy selection button covers pointer use. The Chat view is the screen-reader alternative.
+- **Terminal:** Tab, Shift+Tab, Escape and every Ctrl key go to Claude Code, except **Ctrl+]** and **Ctrl+[** (**Cmd** on a Mac), which move between the areas below (DQ-012, Juan 2026-11-19: Orca's keys, replacing Ctrl+Shift+M). Match them by physical key (`event.code` `BracketRight` and `BracketLeft`, no Shift, no Alt) in xterm's custom key handler and return false so Claude never sees them. Ctrl+[ is the Escape byte, so Claude Code's vim-mode Escape through Ctrl+[ no longer works in the app's terminal; the Escape key is unaffected. The keys are shown in the pane's bar ("Ctrl+] or Ctrl+[ moves focus out of the terminal", Cmd on a Mac) and in the screen's accessible name ("Press Control plus right bracket or Control plus left bracket to leave."). Copy: Ctrl Shift C, paste Ctrl Shift V; on a Mac the Edit menu's Cmd C and Cmd V. A Copy selection button covers pointer use. The Chat view is the screen-reader alternative.
+- **Areas on the session page** (assumed, DQ-016; Ctrl+] next, Ctrl+[ previous, both wrap; they work anywhere on the page except while a dialog is open):
+  - Chat view: 1 Header (focus lands on the View switch), 2 Messages (the log), 3 Requests (the oldest docked card's heading; skipped when none waits), 4 Message box (the composer's text box).
+  - Terminal view: 1 Header (the View switch), 2 Terminal. Either key toggles.
+  - The receiving area shows the standard focus ring and is announced by its own name. Tab order is unchanged; the keys add shortcuts, not a different order. Settings and the rest of the app have no areas.
+  - In the composer the keys do nothing to the text (no characters are inserted); during IME composition they are ignored.
 - **Switch confirm** (when a turn runs or a request waits): alertdialog, focus on Cancel; Escape cancels.
 - **Pointer alternatives (2.5.7):** nothing in this set needs a drag.
 

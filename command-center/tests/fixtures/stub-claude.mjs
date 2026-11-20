@@ -9,7 +9,7 @@
  * - `needs-input`: ends the turn with a question and the `[NEEDS INPUT]` marker.
  * - `slow`: starts a tool call and keeps running until it is killed (for Stop). With `CC_STUB_CHILD_PID_FILE=<file>` it
  *   also starts a child process, as a real tool call would, and writes the child's pid to that file (a Stop must end it too).
- * - `error`: fails after the prompt, exit code 1.
+ * - `error`: fails after the prompt, exit code 1; a `--resume` call fails before writing the prompt to the transcript.
  * - `error-midway`: works one step, then fails with an error result, exit code 1 (a run that stopped halfway).
  * - `dup-usage`: ends the turn with one message that the transcript carries three times (same `message.id`
  *   and `usage`), the way the real CLI streams it; the result's usage counts it once.
@@ -131,6 +131,11 @@ if (resumeId) {
 const w = transcriptWriter({ sessionId, cwd, entrypoint: 'sdk-cli', parentUuid })
 const resumeDelay = resumeId ? Number(process.env.CC_STUB_RESUME_DELAY_MS ?? 0) : 0
 if (resumeDelay > 0) await new Promise((resolve) => setTimeout(resolve, resumeDelay))
+// A resume that fails, like a session that cannot be resumed, writes nothing: the follower would read a new user line as Claude working.
+if (resumeId && scenario === 'error') {
+  print({ isError: true, text: 'The stub was asked to fail (#scenario:error).' })
+  process.exit(1)
+}
 appendLines(file, [w.user(prompt)])
 
 // A prompt with #reply or #scenario (the spike's tests) is answered as any other call, unless CC_STUB_CALENDAR is set.

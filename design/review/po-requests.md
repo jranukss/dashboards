@@ -63,3 +63,32 @@ Logged in `product/decisions.md` (2026-11-19). The main thread assumed Q-055 = C
 - **CR-V2-04: accepted.** `product/v2/flows/project-and-general-sessions.md`; v1 changes in `product/v2/changes-to-v1.md` (tabs, Sidebar).
 - **CR-V2-05: accepted with changes.** Restart now's confirm keeps C-HLP-7 as its body but gets its own title and button: C-HLP-19 "Restart the background helper?", Cancel, **Restart helper** (buttons say what happens). The path from the Electron-served pages to main is passed to the tech lead in `plan/v2/requests.md`.
 - **Not a CR, from the handoff:** the sidebar line "Background helper: ‹n› working" conflicts with "the helper is invisible in daily use". Opened **Q-066**, written as shown only while n > 0 (C-HLP-20). Respond's landing on the card heading is adopted in `product/v2/flows/answer-claude.md`.
+
+## TR-037 (2026-11-19): CR-V2-06 to CR-V2-08
+
+Status: **not sent** (SendMessage: "No agent named product-owner is reachable"). The main thread relays them. DQ numbers below are the renumbered ones.
+
+**CR-V2-06 · Tray tooltip, menu and status row copy** (TR-037 item 1)
+Requirement files: product/v2/copy.md (new C-HLP-21 to C-HLP-28), flows/background-helper.md. Strings (assign final IDs):
+- C-HLP-21 tooltip, rest: "Command Center"
+- C-HLP-22 tooltip, waiting: "Command Center · ‹n› waiting for you" (n=1: "1 waiting for you")
+- C-HLP-23 tooltip, finished while the window was not seen: "Command Center · Claude finished"
+- C-HLP-24 menu status row (disabled, first row, only when it has text; highest wins): "‹n› waiting for you" / "Claude finished" / "‹n› Claude sessions working" (n=1: "1 Claude session working"). Pending DQ-014 (Orca has none).
+- C-HLP-25 "Open Command Center"; C-HLP-26 "Quit and stop Claude…"; C-HLP-27 "Quit"
+- C-HLP-28 macOS tooltip on C-HLP-26: "Also stops every Claude session. Quit alone leaves them working."
+Menu order: status row, separator, Open, separator, Quit and stop Claude…, Quit; same on both platforms. Windows: left click opens, right click menu; macOS: click shows the menu. Dock badge: the waiting count, nothing at 0, "99+" above 99.
+Why: one term per concept ("waiting for you" as on Home); attention is in words as well as the dot (WCAG 1.4.1). Needs Juan? Only the status row (DQ-014, assumed).
+
+**CR-V2-07 · Quit and stop Claude confirm (C-HLP-18 revised; Q-063 = B)**
+Requirement files: product/v2/copy.md C-HLP-18, flows/background-helper.md section 4 and its AC. Proposed: title "Quit and stop Claude?"; body "‹n› Claude sessions stop now, then Command Center quits. Their conversations are kept, and each one continues when you send it a message." (n=1: "1 Claude session stops now, then Command Center quits. Its conversation is kept, and it continues when you send it a message.") plus the C-HLP-7 requests line when requests wait; buttons Cancel and "Stop and quit"; alertdialog, focus on Cancel. With no session working or waiting: no dialog, it quits (DQ-015, assumed; Orca's always-ask body: "No Claude sessions are working. Command Center quits and stops the background helper."). From the tray the window comes forward first (created on macOS if closed) and shows the dialog. Also a button "Quit and stop Claude" in Settings → Machine. Why: says what happens to the app and to Claude. Needs Juan? DQ-015.
+
+**CR-V2-08 · Terminal hint and areas (C-TERM-1)**
+Requirement files: product/v2/copy.md C-TERM-1, screens/session-view.md keyboard. Proposed C-TERM-1: "Ctrl+] or Ctrl+[ moves focus out of the terminal" (macOS "Cmd+] or Cmd+["). The same keys move between the areas of the session page (DQ-016, assumed): chat view Header (View switch), Messages, Requests (only while a card waits), Message box; terminal view Header, Terminal. Ctrl+] next, Ctrl+[ previous, both wrap. Accessible name: "Terminal input and output. Press Control plus right bracket or Control plus left bracket to leave." Escape unchanged; Ctrl+[ no longer reaches Claude Code as Escape. Why: WCAG 2.1.2. Needs Juan? No (keys: DQ-012 answered); areas DQ-016.
+
+Also for the product owner: v2 design question numbers changed: DQ-006 → DQ-010, DQ-007 → DQ-011, DQ-008 → DQ-012, DQ-009 → DQ-013. The one-time notice (C-HLP-17, flows/background-helper.md section 1 and AC 9, Banner row in changes-to-v1.md) is removed from the design; those three files are the product owner's to change.
+
+### Product owner's answers to CR-V2-06 to CR-V2-08 (2026-11-19, relayed by the main thread)
+- **CR-V2-06: Accepted with changes.** IDs C-HLP-21 to C-HLP-28 as proposed. The waiting number (tooltip, menu row, Dock badge) is Home's header count (C-HOME-1), not "the set the Machine row and sidebar count" (those count working sessions too); the working row uses the C-HLP-2 count. macOS app menu keeps the system's "Quit Command Center" (Apple HIG); Settings button "Quit and stop Claude" without "…". Attention rule confirmed as drawn; finished turns set the dot only, never a count. Status row assumed DQ-014 B. Files: product/v2/copy.md, product/v2/flows/background-helper.md section 5.
+- **CR-V2-07: Accepted with changes.** C-HLP-18 as proposed. Added C-HLP-29 "Couldn't stop everything. Try again." (dialog stays, app does not quit), live count in the body, Cancel focus return. No dialog when nothing runs (DQ-015 A, assumed). Files: product/v2/copy.md, product/v2/flows/background-helper.md section 4a, product/v2/changes-to-v1.md.
+- **CR-V2-08: Accepted with changes.** C-TERM-1 as proposed (macOS "Cmd+] or Cmd+["). Accessible name split: name C-TERM-4 "Terminal input and output", instructions as description C-TERM-5 (macOS "Command plus…"); please set the TerminalPane that way. Areas as proposed (DQ-016 A, assumed), plus: an area with nothing focusable is skipped; no effect under a dialog; Requests lands on the oldest card's heading. File: product/v2/screens/session-view.md "Moving between areas".
+- Notice removal and DQ renumbering applied in product/ (decisions.md 2026-11-19).

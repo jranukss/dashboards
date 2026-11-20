@@ -59,11 +59,13 @@
 | R-CL-56 | SHOULD | Idle chat processes close after 10 minutes and resume on the next message | T15.04 |
 | R-CL-57 | MUST | Messages sent while Claude works are queued and delivered in order; Stop interrupts a turn | T15.04, T16.02 |
 | R-APP-7 | MUST | When the helper cannot start, keeps stopping or cannot be told apart, the window shows a page served by the app itself with Try again and Copy log path | T20.01, T20.02, T20.05 |
-| R-APP-8 | SHOULD | Quit and stop Claude: one command that stops the helper and quits (assumed pending Q-063) | T20.06 |
+| R-APP-8 | MUST | Quit and stop Claude: one command (tray, app menu, Settings → Machine) that stops every Claude session and the helper and quits, after a confirm when sessions work or wait; if a process will not stop within 10 s the app stays open with an error (Q-063 = B, Juan 2026-11-19; TR-037) | T20.06, T20.08 |
+| R-APP-9 | MUST | While the app runs it has a tray (Windows) or menu bar (macOS) icon with Open, Quit and stop Claude, Quit; it shows attention while anything waits on Juan (Home's header count) or a turn finished unseen; macOS Dock badge; closing the window quits on Windows and keeps the app on macOS (TQ-019 = C, TQ-022 = B, Juan 2026-11-19; ADR-021) | T14.07, T20.08, T20.09, T20.10 |
+| R-APP-10 | MUST | On the session page Ctrl+] / Ctrl+[ (Cmd on macOS) move focus to the next / previous area, including out of the terminal, so the terminal is never a keyboard trap (DQ-012, Juan 2026-11-19; areas DQ-016 A assumed; WCAG 2.1.2) | T16.02, T16.03, T17.02, T17.04 |
 
 ## Screens, flows and components (from `product/v2/` and `handoff/v2/`, answered 2026-11-19)
 
-Assumptions pending Juan are marked: product Q-055 to Q-066, design DQ-006 (v2) to DQ-009 (v2) (the designer's v2 numbers repeat v1's DQ-006 to DQ-009; written with "(v2)" here), TQ-020, TQ-021.
+Juan answered Q-055 to Q-066, DQ-010 to DQ-013 (the designer's v2 questions, numbered DQ-006 to DQ-009 before 2026-11-19), TQ-019 to TQ-022 on 2026-11-19. Still assumed pending Juan: DQ-014 B, DQ-015 A, DQ-016 A, DQ-017 A (`open-questions.md`).
 
 ### Design-system components (`handoff/v2/components.md`)
 | Component | Level | Ticket |
@@ -74,9 +76,11 @@ Assumptions pending Juan are marked: product Q-055 to Q-066, design DQ-006 (v2) 
 | PermissionCard (incl. plan), QuestionCard | organisms | T16.08 |
 | Composer, SessionHeader, SessionLog | organisms | T16.09 |
 | Menu (changed: radio items, `desc`, `placement="up"`, focus pattern; v1 Move menu re-checked; v2 only, TQ-020) | molecule | T16.10 |
-| TerminalPane, StartupNotice; AttentionPanel `kind` and `countLabel` (changed) | organisms | T16.11 |
+| TerminalPane (changed by TR-037: `leaveKey` default "Ctrl+] or Ctrl+["; name C-TERM-4 plus description C-TERM-5, TR-038), StartupNotice; AttentionPanel `kind` and `countLabel` (changed) | organisms | T16.11 |
 | Banner (no API change; new uses: update banner, reconnecting text; no one-time notice, Q-062 A) | organism | T20.02, T20.03 |
-| Tray icon, attention icon (Windows `.ico`, macOS template and light/dark attention PNGs; not React components, TR-037) | assets | T20.08, T20.09 |
+| Tray icon, attention icon: 8 files in `handoff/v2/tray/` (Windows `.ico`, macOS template and light/dark attention PNGs; not React components; DQ-017 A assumed) | assets | T14.07 (ship), T20.08, T20.09 |
+| Dialog: Quit and stop Claude confirm (alertdialog, danger "Stop and quit"; no API change) | organism | T20.06 |
+| Banner: no one-time helper notice (removed, Q-062 A) | organism | none (T20.07 AC 3 checks it is absent) |
 | Segmented (View: Chat · Terminal; no API change) | molecule | T16.09, T17.04 |
 | TaskCard (no API change; C-ASK lines, stopped reasons) | molecule | T15.06, T16.03 |
 | MachineRow (designer's open item 14) | not built: Settings rows stay markup as in v1 | T20.02 |
@@ -84,11 +88,12 @@ Assumptions pending Juan are marked: product Q-055 to Q-066, design DQ-006 (v2) 
 ### Screens (`handoff/v2/screens/`, `product/v2/screens/session-view.md`)
 | Screen or part | Ticket |
 | --- | --- |
-| Session page `/sessions/:id`: header, log, composer, states (DQ-006 (v2) A) | T16.02 |
-| Docked cards and receipts (DQ-007 (v2) A) | T16.03 |
+| Session page `/sessions/:id`: header, log, composer, states (DQ-010 A) | T16.02 |
+| Moving between areas: Ctrl+] / Ctrl+[ (DQ-012; areas DQ-016 A assumed; session-view.md AC 13 to AC 16) | T16.02 (module, chat areas), T16.03 (Requests), T17.02 (Terminal), T17.04 (after a switch) |
+| Docked cards and receipts (DQ-011 A) | T16.03 |
 | Composer pills | T16.06 |
 | Title editing, Delete session (Q-061 A) | T16.13 |
-| Terminal view (DQ-008 (v2) = Ctrl+] / Ctrl+[, DQ-009 (v2) A, TQ-021 A; Juan 2026-11-19) | T17.02, T17.04 |
+| Terminal view (DQ-012 = Ctrl+] / Ctrl+[, DQ-013 A, TQ-021 A; Juan 2026-11-19) | T17.02, T17.04 |
 | Chat \| Terminal switch and its confirm | T17.04 |
 | Project tab "Claude sessions" (Q-055 C) | T16.05 |
 | General conversations page and sidebar item (Q-056 A) | T16.12 |
@@ -99,14 +104,16 @@ Assumptions pending Juan are marked: product Q-055 to Q-066, design DQ-006 (v2) 
 | Settings → Machine: Claude Code version | T15.02 |
 | Settings → Machine: data folder copy line | T14.04 |
 | Settings → Machine: helper row, Copy path, Stop background helper and confirm | T20.02, T20.03 |
+| Settings → Machine: Quit and stop Claude button (between Stop background helper and Copy path) and its confirm C-HLP-18, failure C-HLP-29 | T20.06 (T18.05 regression) |
 | Settings: no Opening things, Notifications On/Off, C-SET-5; Context: "Start Claude in Auto mode" | T18.05 |
 | Update banner and Restart now confirm | T20.03 |
 | Reconnecting banner (C-HLP-15) | T20.02 |
 | Whole-window helper pages (C-HLP-12 to C-HLP-14) | T20.05 |
 | Sidebar helper line (Q-066 C) | T20.07 |
-| Tray icon and menu: Open, Quit and stop Claude, Quit; closing the window keeps the app in the tray (TQ-019 C, TQ-022 assumed A) | T20.08 |
-| Tray attention icon, tooltip count, macOS Dock badge | T20.09 |
-| OS notifications while the window is closed | T20.10 |
+| Tray and quit (`handoff/v2/screens/tray-and-quit.md`, artboard "App · Tray and quit"): icon, menu Open, Quit and stop Claude…, Quit (C-HLP-21, C-HLP-25 to C-HLP-28); closing the window quits on Windows, keeps running on macOS (TQ-019 C, TQ-022 B); background-helper.md AC 18, AC 19, AC 23, AC 25 | T20.08 |
+| Tray attention icon, tooltip C-HLP-22/23, status row C-HLP-24 (DQ-014 B assumed), macOS Dock badge; waiting = Home's header count; background-helper.md AC 20 to AC 22, AC 24 | T20.09 (count from T16.14) |
+| macOS notifications while the app runs windowless (C-NOTE-1 to C-NOTE-4; background-helper.md AC 3) | T20.10 |
+| Quit and stop Claude from every entry point (background-helper.md §4a, AC 15 to AC 17, AC 26) | T20.06, T20.08 |
 | Archive and delete dialogs' sessions line (Q-059 A) | T15.08 |
 
 ### Flows (`product/v2/flows/`)
@@ -124,7 +131,7 @@ Assumptions pending Juan are marked: product Q-055 to Q-066, design DQ-006 (v2) 
 | Item | Decision |
 | --- | --- |
 | Session to task (R-CL-15 rest) | Won't for v2 (Q-060 A, assumed) |
-| Notifications after a real Quit (no app process) | none, as in Orca (ADR-021); while the window is closed but the app is in the tray: T20.10 |
+| Alerts after the app quits (on Windows that includes closing the window) | none, as in Orca (TQ-022 = B, ADR-021); macOS windowless: T20.10 |
 | One-time "Claude keeps working" notice | not built (Q-062 A, Juan 2026-11-19) |
 | Launch at login | not built (ADR-021: after a reboot the helper and sessions are gone) |
 | xterm screen-reader mode | off; the chat view is the accessible alternative (TQ-021 = A, Juan 2026-11-19) |

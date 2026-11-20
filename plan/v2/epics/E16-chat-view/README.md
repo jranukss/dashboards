@@ -12,7 +12,7 @@ Juan opens a Claude session from a task, a project or a general conversation and
 - Home's Waiting for you shows sessions with Permission, Question or Stopped tags.
 
 ## Assumed answers this epic is built on (pending Juan)
-Design DQ-006 (v2) = A (full page), DQ-007 (v2) = A (cards docked above the composer); product Q-055 = C (third tab), Q-056 = A (both kinds of general conversation), Q-057 = A (sessions without a task on Home), Q-058 = A (Claude Code's default model), Q-061 = A (delete with Undo), Q-064 = A (result line shows duration), Q-065 = A (Waiting tile counts tasks only). If Juan picks differently, the layout tickets change, not the server work.
+Design DQ-010 = A (full page), DQ-011 = A (cards docked above the composer); product Q-055 = C (third tab), Q-056 = A (both kinds of general conversation), Q-057 = A (sessions without a task on Home), Q-058 = A (Claude Code's default model), Q-061 = A (delete with Undo), Q-064 = A (result line shows duration), Q-065 = A (Waiting tile counts tasks only). If Juan picks differently, the layout tickets change, not the server work.
 
 ## Tickets, in order
 

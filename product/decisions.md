@@ -175,13 +175,13 @@ Juan was asleep; the main thread assumed these to keep v2 moving and will ask hi
 | Q-059 | A | Archiving stops every working or waiting session; conversations kept. | v2/copy.md C-PERM-15 |
 | Q-060 | A | No "make it a task" in v2. | none |
 | Q-061 | A | Delete session with Undo; transcript untouched. | none |
-| Q-062 | B | One-time closable notice when the first session starts. | none |
-| Q-063 | B | Quit and stop Claude, with the Stop confirm ("Stop and quit"). | none |
+| Q-062 | B, then answered A by Juan 2026-11-19 (see below) | One-time closable notice when the first session starts (superseded: no notice). | none |
+| Q-063 | B, confirmed by Juan 2026-11-19 | Quit and stop Claude, with the Stop confirm ("Stop and quit"). | none |
 | Q-064 | A | Result line is duration only. | none |
-| DQ-006 (designer's) | A | A session is a full page, `/sessions/:id`. | v2/screens/session-view.md (status, exits) |
-| DQ-007 (designer's) | A | Pending cards and queued messages dock above the composer. | v2/screens/session-view.md, v2/flows/answer-claude.md |
-| DQ-008 (designer's) | A | Ctrl+Shift+M moves focus out of the terminal. | v2/copy.md C-TERM-1, v2/screens/session-view.md |
-| DQ-009 (designer's) | A | The terminal follows the light and dark theme. | v2/screens/session-view.md |
+| DQ-010 (designer's; was DQ-006) | A | A session is a full page, `/sessions/:id`. | v2/screens/session-view.md (status, exits) |
+| DQ-011 (designer's; was DQ-007) | A | Pending cards and queued messages dock above the composer. | v2/screens/session-view.md, v2/flows/answer-claude.md |
+| DQ-012 (designer's; was DQ-008) | A, then answered by Juan 2026-11-19: Ctrl+] / Ctrl+[ (see below) | Ctrl+Shift+M moves focus out of the terminal (superseded). | v2/copy.md C-TERM-1, v2/screens/session-view.md |
+| DQ-013 (designer's; was DQ-009) | A | The terminal follows the light and dark theme. | v2/screens/session-view.md |
 
 ## 2026-11-19 · Change requests from the ux-designer (v2, TR-036)
 
@@ -196,3 +196,34 @@ Relayed by the main thread (the designer's SendMessage failed; `design/review/po
 | CR-V2-05 from ux-designer, accepted with changes | Restart now opens the Stop confirm when sessions work or wait, but with its own title and button (C-HLP-19 "Restart the background helper?", **Restart helper**: buttons say what happens); with none it restarts at once. Stop restarts at once; no "stopped" page. The full-window pages' path to Electron main is passed to the tech lead (plan/v2/requests.md). | v2/flows/background-helper.md, v2/copy.md |
 | Product owner's call (not Juan's): Respond focus | Respond now lands on the oldest docked card's heading, not on Allow once, so a repeated Enter never approves anything (matches handoff/v2/screens/session-page.md keyboard path). | v2/flows/answer-claude.md step 4, AC 3 |
 | Product owner's call: sidebar helper line | The design's "Background helper: ‹n› working" in the sidebar conflicts with "invisible in daily use": opened Q-066, written as shown only while n > 0 (C-HLP-20). | v2/flows/background-helper.md, v2/copy.md, open-questions.md |
+
+## 2026-11-19 · Juan's answers on the tray, closing and keys (TR-037, recorded from plan/v2/decisions.md, ADR-021, passed on by the main thread)
+
+| Question | Answer | What it changed | Files |
+| --- | --- | --- | --- |
+| TQ-019 (tech lead's) | C: a tray icon like Orca's while the app runs, with an attention image when a session waits | New section 5 (tray icon, attention rule, tooltip, menu, Dock badge); notifications on macOS with the window closed (C-NOTE-4); sessions.md rule 20 | v2/flows/background-helper.md, v2/copy.md, v2/sessions.md, v2/README.md |
+| TQ-022 (tech lead's) | B (Orca's default): Windows, closing the window quits the app; macOS, the app stays in the menu bar and the Dock | Section 1 rewritten as three ways out per platform; sessions.md rule 14; C-SET-7 says "running" | v2/flows/background-helper.md, v2/sessions.md, v2/copy.md |
+| Q-062 | A: no one-time "Claude keeps working" notice | C-HLP-17 removed (ID not reused); section 1 and AC 9 changed; Banner row in changes-to-v1 | v2/flows/background-helper.md, v2/copy.md, v2/changes-to-v1.md, v2/README.md |
+| Q-063 | B confirmed: Quit and stop Claude, with a confirm | Section 4a; confirm C-HLP-18 rewritten; Settings → Machine button; failure C-HLP-29 | v2/flows/background-helper.md, v2/copy.md, v2/changes-to-v1.md |
+| DQ-012 (designer's) | Ctrl+] next area, Ctrl+[ previous area (Cmd on macOS), like Orca; replaces Ctrl+Shift+M | C-TERM-1 rewritten, C-TERM-4 and C-TERM-5 added; new "Moving between areas"; AC 8 and AC 13 to 16 | v2/copy.md, v2/screens/session-view.md |
+
+Renumbering (designer's, 2026-11-19): v2 design questions DQ-006 → DQ-010, DQ-007 → DQ-011, DQ-008 → DQ-012, DQ-009 → DQ-013, because v1 had used DQ-006 to DQ-009. product/ references updated; the rows above in "Assumed answers" carry both numbers.
+
+## 2026-11-19 · Assumed, pending Juan (designer's questions for TR-037; recorded by the product owner on the main thread's instruction)
+**Not Juan's decisions.** Each equals the designer's recommendation; Orca's way is the other option.
+
+| Question | Assumed | What it settles for now | Changed |
+| --- | --- | --- | --- |
+| DQ-014 tray status row | B: a disabled first row only when it has text ("‹n› waiting for you", "Claude finished", "‹n› Claude sessions working"). Orca: no status row. | C-HLP-24; menu order | v2/copy.md, v2/flows/background-helper.md section 5 |
+| DQ-015 Quit and stop Claude with nothing running | A: no dialog, quits at once. Orca: always asks. | Section 4a; AC 17 | v2/flows/background-helper.md |
+| DQ-016 areas for Ctrl+] / Ctrl+[ | A: chat view Header, Messages, Requests (only while a card waits), Message box; terminal view Header, Terminal; both wrap | "Moving between areas"; AC 13 | v2/screens/session-view.md |
+| DQ-017 tray picture | A: the `>_` tile. Orca: reuse the app icon (none exists yet) | Section 5 | v2/flows/background-helper.md |
+
+## 2026-11-19 · Change requests from the ux-designer (v2, TR-037)
+Relayed by the main thread (`design/review/po-requests.md`). Not Juan's decisions.
+
+| CR | Outcome and what changed | Files |
+| --- | --- | --- |
+| CR-V2-06 from ux-designer, accepted with changes | Strings kept as proposed with IDs C-HLP-21 to C-HLP-28. Changes: the waiting number (tooltip, menu row, Dock badge) is defined as Home's header count C-HOME-1, so the tray never disagrees with Home (the CR said "the set the Machine row and sidebar count", which also counts working sessions); the "working" row uses the C-HLP-2 count; the macOS app menu keeps the system's "Quit Command Center" (Apple HIG); the Settings button has no "…". Attention rule confirmed as drawn: finished turns set the dot until the window is shown and focused, and are not counted. | v2/copy.md, v2/flows/background-helper.md, v2/README.md |
+| CR-V2-07 from ux-designer, accepted with changes | Confirm C-HLP-18 rewritten as proposed (title, body, "Stop and quit", focus on Cancel); entry points tray, app menu, Settings → Machine; no dialog when nothing runs (DQ-015 A, assumed). Added: the failure text gets an ID (C-HLP-29) and a rule (dialog stays, app does not quit); the body updates if the count changes while open; Cancel's focus return. | v2/copy.md, v2/flows/background-helper.md, v2/changes-to-v1.md |
+| CR-V2-08 from ux-designer, accepted with changes | C-TERM-1 as proposed, with the macOS form spelled out. The long accessible name is split: name C-TERM-4 "Terminal input and output", instructions as the accessible description C-TERM-5 (macOS says "Command"), so the name stays short. Areas as proposed (DQ-016 A, assumed), plus: an area with nothing focusable is skipped (archived sessions), the keys do nothing under a dialog, Requests lands on the oldest card's heading as Respond does. | v2/copy.md, v2/screens/session-view.md |

@@ -631,7 +631,9 @@ export function createApp(config: AppConfig): App {
   // Background runs (T07.05): the ones a previous server started and that are still alive are picked up here.
   const running: Promise<{ runs: Runs; hooks: ReturnType<typeof projectHooks> }> = opened.then((store) => {
     const log = (message: string) => void logServer(dataDir, 'runs', message)
-    const runs = createRuns({ store, host, env: config.env, log })
+    const asked = (config.env ?? process.env).CC_REPLY_GRACE_MS // e2e only: a slow machine
+    const grace = /^\d{1,6}$/.test(asked ?? '') ? Number(asked) : undefined
+    const runs = createRuns({ store, host, env: config.env, log, replyGraceMs: grace })
     runs.adopt().catch((e: Error) => log(`Could not adopt background runs: ${e.message}`))
     return { runs, hooks: projectHooks(store, runs.stop, log) }
   })

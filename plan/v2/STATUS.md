@@ -1,20 +1,22 @@
 # v2 status
 
-2026-11-19 · 53 tickets in 7 epics · todo 47 · blocked 0 · in-progress 0 · in-code-review 0 · in-qa 1 · in-review 1 · done 4 (counts from the ticket files)
+2026-11-19 · 53 tickets in 7 epics · todo 46 · blocked 0 · in-progress 0 · in-code-review 0 · in-qa 0 · in-review 2 · done 5 (counts from the ticket files)
 
 Pipeline and rules: `README.md` (same as v1's `plan/README.md`). Juan approved starting v2 before v1's T13.05 (2026-11-19). Ticket worktrees branch from `v2` (made from `v1` at 48d28af); plan files and this board stay on `v1` until T13.05 is done.
 
 Rebuilt 2026-11-18 after Juan's answers to TQ-009 to TQ-016 (TQ-017 and TQ-018 applied with the recommendation by the main thread). Updated 2026-11-19 with the T14.01 spike findings (`architecture.md` §2.2), then (overnight) with the answers to TR-035 and TR-036 (13 tickets added; details in `decisions.md`).
 
-Rebuilt 2026-11-19 from the ticket files after Juan's answers to the v2 questions: all assumed answers confirmed except **TQ-019 = C** (a tray icon like Orca's: ADR-021, new T20.08 to T20.10), **Q-062 = A** (no one-time notice: removed from T20.07) and **DQ-008 (v2) = Ctrl+] / Ctrl+[** (T17.02, T17.04, T16.11, T19.02). T20.02, T20.04, T20.06, T19.01 updated. TR-037 (tray copy and icons, attention rule, no notice, new keys) written for the product owner and ux-designer; tickets use placeholders until it is answered.
+Rebuilt 2026-11-19 from the ticket files after Juan's answers to the v2 questions: all assumed answers confirmed except **TQ-019 = C** (a tray icon like Orca's: ADR-021, new T20.08 to T20.10), **Q-062 = A** (no one-time notice: removed from T20.07) and **DQ-012 = Ctrl+] / Ctrl+[** (T17.02, T17.04, T16.11, T19.02). T20.02, T20.04, T20.06, T19.01 updated. TR-037 (tray copy and icons, attention rule, no notice, new keys) written for the product owner and ux-designer.
+
+Updated 2026-11-19 with the TR-037 answers (designer 98e51e5, product owner 128ba41): v2 design questions renumbered DQ-010 to DQ-013; DQ-014 B, DQ-015 A, DQ-016 A, DQ-017 A assumed pending Juan; final tray copy and images (T14.07 ships them); the tray's waiting number = Home's header count (T20.09 now depends on T16.14); Quit and stop Claude's confirm, Settings button and 10 s failure path (T20.06, now M); area keys Ctrl+] / Ctrl+[ across T16.02, T16.03, T17.02, T17.04; terminal name C-TERM-4 plus description C-TERM-5 (T16.11; TR-038 to the designer, not sent). Changed: T14.07, T16.02, T16.03, T16.11, T16.14, T17.02, T17.04, T18.05, T19.01, T19.02, T20.06 to T20.10.
 
 ## Next up (dependencies all done)
-Ready now (separate worktrees; `parallel: true` ones may run together): T14.03, T14.04, T14.08, T15.02, T15.03, T16.07, T16.10, T16.11.
+Ready now (separate worktrees; `parallel: true` ones may run together): T14.03, T14.04, T14.08, T15.03, T16.11.
 
 Then, in order:
-1. T16.10 + T16.01 → T16.09; T15.01 (in QA) → T15.04 once T15.02 and T15.03 are done.
+1. T16.10 + T16.01 → T16.09; T15.04 once T15.02 and T15.03 are done (T15.01 is done); T16.07 is waiting for Juan.
 2. T14.03 → T14.05, T14.06, T14.07, T20.01.
-3. T20.01 → T20.02 (also T15.02) → T20.05 (also T16.11); T14.07 → T20.03 → T20.06 → T20.08 (also T20.02, T14.08) → T20.09 (also T15.06) → T20.10 (also T14.05).
+3. T20.01 → T20.02 (also T15.02) → T20.05 (also T16.11); T14.07 → T20.03 → T20.06 (also T20.02) → T20.08 (also T14.08, T14.07) → T20.09 (also T15.06, T16.14) → T20.10 (also T14.05).
 4. T15.04 → T15.05 → T15.06 → T15.07 → T15.08, T20.07.
 5. T16.02 (after T15.07, T16.07, T16.09) → T16.03, T16.04, T16.05, T16.06 → T16.12, T16.13, T16.14.
 6. T17.01 → T17.03, T17.02 → T17.04; T20.04 (after T20.02, T15.07, T17.01).
@@ -27,15 +29,17 @@ Then, in order:
 - None.
 
 ## In QA (qa-engineer)
-- T14.03 Playwright runs the Electron app on fixture data (branch ticket/T14.03)
+- None.
 
 ## Waiting for Juan
-- T15.03 (QA passed 2026-11-19, branch ticket/T15.03, unmerged; no bugs). Fake SDK, backend only.
-- T15.01 (QA passed 2026-11-19, branch ticket/T15.01, unmerged; BUG-085 minor). T14.02, T16.01 and T16.08 are done.
-- Open (non-blocking, planned with the recommendation): **TQ-022** (on Windows, does closing the window keep the app in the tray? planned A: yes).
-- TR-037 not sent from this run: the main thread relays it to the product owner and the ux-designer.
+- T16.10 (ticket status in-review: QA passed 2026-11-19, @drag 53 passed, BUG-086 minor; branch ticket/T16.10 unmerged; the full e2e run is still owed before merge: main thread queue).
+- T15.02 (ticket status in-review: code review and QA passed 2026-11-19; branch ticket/T15.02 unmerged; the full e2e run is still owed before merge: main thread queue).
+- T16.07 (ticket status in-review: QA passed 2026-11-19, round 2 with @drag 53 passed; branch ticket/T16.07 unmerged; the full e2e run is still owed before merge: main thread queue).
+- T14.02, T15.01, T16.01 and T16.08 are done (BUG-085 minor, from T15.01 QA).
+- TR-037 answered and folded in (2026-11-19). TR-038 (TerminalPane name and description) not sent: the main thread relays it to the ux-designer; non-blocking.
+- Assumed pending Juan (designer's): DQ-014 B, DQ-015 A, DQ-016 A, DQ-017 A (`open-questions.md`; on the morning list).
 - The design system and canvas working copies are not yet republished to claude.ai (permission prompt in the designer's run); the port uses the working copy.
-- Answered 2026-11-19: Q-055 C, Q-056 to Q-061 A, Q-062 A (changed), Q-063 B, Q-064 A, Q-065 A, Q-066 C; DQ-006, DQ-007, DQ-009 (v2) A; DQ-008 (v2) Ctrl+] / Ctrl+[ (changed); TQ-019 C (changed), TQ-020 A, TQ-021 A. Answered 2026-11-18: TQ-009 to TQ-016; TQ-017, TQ-018 applied with the recommendation.
+- Answered 2026-11-19: Q-055 C, Q-056 to Q-061 A, Q-062 A (changed), Q-063 B, Q-064 A, Q-065 A, Q-066 C; DQ-010, DQ-011, DQ-013 A; DQ-012 Ctrl+] / Ctrl+[ (changed); TQ-019 C (changed), TQ-020 A, TQ-021 A, TQ-022 B (changed: Windows quits on close, macOS keeps running; ADR-021 rewritten, T20.08 and T20.10 re-planned, T20.10 macOS only). T14.04 gained a pre-migration v4 backup (T15.01 QA finding). Answered 2026-11-18: TQ-009 to TQ-016; TQ-017, TQ-018 applied with the recommendation.
 
 ## Blocked
 - None.
@@ -48,7 +52,7 @@ Then, in order:
 | --- | --- | --- | --- | --- |
 | T14.01 | Spike: versions, native modules and the detached helper on Windows | done | T13.05 | 2026-11-19 |
 | T14.02 | The app opens in an Electron window, served by the v1 server in a helper process | done | T14.01 | 2026-11-19 |
-| T14.03 | Playwright runs the Electron app on fixture data | in-qa | T14.02 | 2026-11-19 |
+| T14.03 | Playwright runs the Electron app on fixture data | todo | T14.02 | 2026-11-19 |
 | T14.04 | Data in the app's folder, with a one-time copy of v1's store | todo | T14.02 | 2026-11-19 |
 | T14.05 | Native folder dialog, opener and notification click | todo | T14.03 | 2026-11-18 |
 | T14.06 | Claude hooks run through the app's executable | todo | T14.03 | 2026-11-18 |
@@ -63,18 +67,18 @@ Then, in order:
 | T20.03 | Stop the helper, version changes and installers | todo | T20.01, T14.07 | 2026-11-19 |
 | T20.04 | Sessions keep running after quit and reconnect on reopen | todo | T20.02, T15.07, T17.01 | 2026-11-19 |
 | T20.05 | Whole-window helper pages: couldn't start, keeps stopping, can't tell | todo | T20.02, T16.11 | 2026-11-19 |
-| T20.06 | Quit and stop Claude | todo | T20.03 | 2026-11-19 |
+| T20.06 | Quit and stop Claude | todo | T20.03, T20.02 | 2026-11-19 |
 | T20.07 | The sidebar's helper line | todo | T20.02, T15.07 | 2026-11-19 |
-| T20.08 | A tray icon, and closing the window keeps the app in the tray | todo | T20.06, T20.02, T14.08 | 2026-11-19 |
-| T20.09 | The tray shows when Claude needs Juan (attention icon, tooltip, Dock badge) | todo | T20.08, T15.06 | 2026-11-19 |
-| T20.10 | OS notifications while the window is closed | todo | T20.09, T14.05 | 2026-11-19 |
+| T20.08 | A tray icon while the app runs, and Orca's close behaviour per platform | todo | T20.06, T20.02, T14.08, T14.07 | 2026-11-19 |
+| T20.09 | The tray shows when Claude needs Juan (attention icon, tooltip, Dock badge) | todo | T20.08, T15.06, T16.14 | 2026-11-19 |
+| T20.10 | macOS notifications while the app runs with no window | todo | T20.09, T14.05 | 2026-11-19 |
 
 ## E15 · Claude sessions in the background helper
 | Ticket | Title | Status | Depends on | Updated |
 | --- | --- | --- | --- | --- |
 | T15.01 | Claude sessions as store records (schema v5) | done | T14.02 | 2026-11-19 |
-| T15.02 | Our own Claude process spawner, environment and version check | todo | T14.01 | 2026-11-19 |
-| T15.03 | A scripted fake SDK for tests and fixtures | in-review | T14.01 | 2026-11-19 |
+| T15.02 | Our own Claude process spawner, environment and version check | done | T14.01 | 2026-11-19 |
+| T15.03 | A scripted fake SDK for tests and fixtures | todo | T14.01 | 2026-11-19 |
 | T15.04 | Chat session manager: start, resume, stream, interrupt, close | todo | T15.01, T15.02, T15.03 | 2026-11-18 |
 | T15.05 | Permission and question prompts held until Juan answers | todo | T15.04 | 2026-11-19 |
 | T15.06 | An app session drives its task's status, toasts and notifications | todo | T15.05 | 2026-11-19 |
@@ -90,10 +94,10 @@ Then, in order:
 | T16.04 | Start in Claude opens an in-app session | todo | T16.02 | 2026-11-19 |
 | T16.05 | The project's Claude sessions tab and New session | todo | T16.02 | 2026-11-19 |
 | T16.06 | Permission-mode and model pills in the composer | todo | T16.02 | 2026-11-19 |
-| T16.07 | Port ActivityGroup, SessionNote, SessionRow and the ChatMessage plain variant | todo | T16.01 | 2026-11-19 |
+| T16.07 | Port ActivityGroup, SessionNote, SessionRow and the ChatMessage plain variant | in-review | T16.01 | 2026-11-19 |
 | T16.08 | Port PermissionCard (with the plan card) and QuestionCard | done | T16.01 | 2026-11-19 |
 | T16.09 | Port Composer, SessionHeader and SessionLog | todo | T16.01, T16.10 | 2026-11-19 |
-| T16.10 | Menu: radio items, second lines, open upwards, and the v2 focus pattern (re-check the Move menu) | todo | none | 2026-11-19 |
+| T16.10 | Menu: radio items, second lines, open upwards, and the v2 focus pattern (re-check the Move menu) | in-review | none | 2026-11-19 |
 | T16.11 | Port TerminalPane, StartupNotice and the AttentionPanel request tags | todo | T16.01 | 2026-11-19 |
 | T16.12 | General conversations page and New conversation | todo | T16.05 | 2026-11-19 |
 | T16.13 | Rename a session and delete project or general sessions with Undo | todo | T16.05 | 2026-11-19 |

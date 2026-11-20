@@ -14,3 +14,13 @@ Juan's answers to the design questions in `open-questions.md`, dated. Settled: n
 Confirmed by Juan on 2026-10-19 (product owner's Q-050 and Q-051, option A):
 - Q-050 A: a question toast waits behind any toast that has an action. Applied in the Toast README and canvas caption.
 - Q-051 A: a dot already in its state when a page opens is steady; only a change seen while the page is open pulses. Applied as LiveDot `pulse` (default off), passed through StatTile, AttentionPanel and ClaudeWorkingPanel `pulse` and TaskCard `livePulse`. ChatPanel's writing line always pulses.
+
+## 2026-11-19 · TR-037 (Juan's answers relayed by the main thread)
+
+| Question | Answer | What it settles | Applied in |
+| --- | --- | --- | --- |
+| DQ-012 (was DQ-008) | Ctrl+] and Ctrl+[ (Cmd on a Mac), like Orca | Next and previous area of the session page; the way out of the terminal. Replaces Ctrl Shift M. Ctrl+[ no longer reaches Claude Code as Escape. | DS TerminalPane (`leaveKey` default, accessible name), canvas Terminal states, handoff/v2 |
+| TQ-019 = C | A tray icon like Orca's with an attention image | Images and menu designed | design/tray, canvas "App · Tray and quit", handoff/v2/screens/tray-and-quit.md |
+| TQ-022 = B | Windows: closing the window quits; macOS: the app stays | No UI on Windows; macOS keeps the menu bar and Dock | same |
+| Q-062 = A | No "Claude keeps working" notice | The neutral Banner is removed | canvas "App · Background helper", Banner README, handoff/v2 |
+| Q-063 = B | Quit and stop Claude with a confirm | Confirm drawn in our Dialog; button in Settings → Machine | canvas, handoff/v2 |
