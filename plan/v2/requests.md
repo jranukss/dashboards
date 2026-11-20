@@ -8,6 +8,9 @@ Numbering continues from v1's `plan/requests.md` (TR-001 to TR-034). An agent's 
 | TR-036 | ux-designer | Design for the chat view, cards, composer, session header, terminal pane, session lists and the helper's Settings row (v2) | not sent by the tech lead (unreachable, 2026-11-18); text updated 2026-11-18 with Juan's TQ answers for the main thread to relay | Answered 2026-11-19 by the ux-designer: items 1 to 9 accepted as designed; four assumptions for Juan (DQ-006 to DQ-009); design system and canvas not yet published. See "TR-036 answer" below. | T16.01 to T16.06, T17.02, T17.04, T20.02, T20.03 |
 | TR-037 | product owner and ux-designer | Tray icon (menu copy, attention rule, icons), close behaviour per platform (TQ-022 = B), no one-time notice, the terminal's new keys Ctrl+] / Ctrl+[ (Juan's answers, 2026-11-19) | not sent (2026-11-19); the main thread relays it | Answered 2026-11-19 by the ux-designer (items 5 to 8, CR-V2-06 to -08) and the product owner (items 1 to 4; CRs accepted with changes). See the answers below. | Folded into the plan 2026-11-19 (tech lead): T14.07, T16.02, T16.03, T16.11, T16.14, T17.02, T17.04, T18.05, T19.01, T19.02, T20.06 to T20.10; ADR-021, architecture §2.1, §2.3, §5.6; decisions.md. **Closed.** |
 | TR-038 | ux-designer | TerminalPane: short accessible name C-TERM-4 plus a separate description C-TERM-5 (product owner's copy), Command wording on a Mac | not sent (2026-11-19); the main thread relays it | open (non-blocking: T16.11 ports the split with a `keysDescription` prop) | T16.11, T17.02 |
+| TR-039 | product owner | A queued message the process died before taking (copy and actions) | not sent (2026-11-20); relayed by the main thread | Answered 2026-11-20: product owner (e90f636, "Not sent", assumed), then superseded the same day by **Juan's Q-067 D, Q-068 A, Q-069 C** (b6e42a3): such messages are **Paused** with Send, Edit, Remove and Resume, and Stop, an error, a usage limit, a failed send, a crash or an archive pauses the queue. Q-070 B, Q-071 A, Q-072 A, Q-073 A open with assumed answers. **Closed.** | T15.06 (AC 10 narrowed, no `unsent`), new T15.10, T15.07, T16.02 (AC 6b), new T16.15 to T16.17, T17.04, T19.01; architecture §5.6 |
+| TR-040 | product owner | Paused messages: an archived project's paused messages and the helper's idle exit; Stop and switch with queued messages | not sent (2026-11-20, product owner not reachable); the main thread relays it | open (non-blocking; assumed A and A in T15.10, T17.04) | T15.10, T17.04 |
+| TR-041 | ux-designer | Composer paused rows (tag, Send, Edit, Remove, Resume line, edit in place, failed-send line, disabled reasons) | not sent (2026-11-20, ux-designer not reachable); the main thread relays it | open (**blocks T16.15**, so T16.16 and T16.17) | T16.15 |
 
 ## TR-035 · Product rules for in-app Claude sessions and the background helper
 **Context:** Juan decided (2026-11-18) that v2 runs Claude Code inside the app, with a chat view and a terminal view on the same session, opened from a task, a project or a general conversation.
@@ -242,7 +245,31 @@ Folded in; detail in `decisions.md` "TR-037 answers folded into the plan".
 - Why: a short name plus a description is what screen readers expect (the name is read on every focus; the instructions once, on request), and the product owner owns the copy. T16.11 ports it this way now; if the designer prefers another prop name, the port follows in a one-line change.
 
 ## TR-039 · A queued message the process died before taking (to the product owner)
-- Status: **not sent** (2026-11-20, product owner not reachable); the main thread relays it. Non-blocking. Planned with the assumption below until answered.
+- Status: **answered and closed** (2026-11-20). The product owner first assumed "Not sent" (e90f636); Juan then decided Q-067 D, Q-068 A, Q-069 C (b6e42a3, `product/v2/screens/session-view.md` "Paused messages"): the message is **Paused**, with Send, Edit, Remove and Resume, and the queue pauses after Stop, an error, a usage limit, a failed send, a crash or an archive. The `unsent` plan below is dropped; see T15.10, T16.15 to T16.17 and `decisions.md` 2026-11-20. Original text kept for the record:
 - Source: code review note CR15.04-02 on T15.04: when Claude's process dies mid-turn, messages Juan queued (C-CHAT-2 "Queued") are never delivered. T15.06 now marks them `unsent` instead of leaving them shown as queued forever; nothing re-sends them.
 - Ask: the copy for such a message in the log (it stays as Juan's message), and whether it offers an action. Assumed in T16.02 AC 6b: tag **"Not sent"** in the Queued tag's style, no Remove, no action (Juan copies the text and sends it again if he wants; the error line C-CHAT-5 to C-CHAT-7 above it already says Claude stopped).
 - Why: a queued message silently lost reads as sent; an automatic re-send after a crash would act without Juan.
+
+## TR-040 · Paused messages: archived projects and Stop and switch (to the product owner)
+- Status: **not sent** (2026-11-20, product owner not reachable); the main thread relays it. Non-blocking: planned with the assumptions below.
+- Source: `product/v2/screens/session-view.md` "Paused messages" (b6e42a3), sessions.md rule 16; T15.10, T17.04.
+1. **An archived project's paused messages and the helper's idle exit.** Rule 16 (Q-072 A, assumed) keeps the helper up while a paused message exists, and an archived project's paused rows are read-only (no Remove). A project archived with paused messages therefore keeps the helper up until Juan unarchives and removes them, or stops the helper.
+   - A. Count them anyway (literal rule 16; the helper idles cheaply). B. They do not hold the helper (lost on an idle exit, without a word, like a helper stop).
+   - Assumed: **A** (T15.10 `heldMessages`).
+2. **Stop and switch.** The rule says switching to the terminal is not a pause and queued messages keep "Queued". But a queue exists only while a turn runs or a request waits, and then the switch always goes through the confirm "Stop Claude and switch to the terminal?", which interrupts the turn (or cancels the request) and closes the chat process; the terminal has no queue.
+   - A. Stop and switch pauses them like Stop (Paused when Juan switches back). B. They are lost, with a warning in the confirm. C. They stay Queued and go to Claude when Juan is back in chat and Claude is idle (a send Juan did not press).
+   - Assumed: **A** (T15.10 `close` pauses; note in T17.04).
+- Why: rule 16 and the archived read-only rule meet in item 1; item 2's "not a pause" cannot hold for a switch that stops Claude.
+
+## TR-041 · Composer paused rows (to the ux-designer)
+- Status: **not sent** (2026-11-20, ux-designer not reachable); the main thread relays it. **Blocks T16.15** (and so T16.16, T16.17).
+- Source: Juan's Q-067 D, Q-068 A, Q-069 C; `product/v2/screens/session-view.md` "Paused messages" and AC 17 to AC 33; `product/v2/copy.md` C-CHAT-24 to C-CHAT-30 (b6e42a3). The design system's Composer (ported in T16.09) has Queued rows with Remove only.
+- Ask, in `design/system/project/components/Composer` (README, `index.d.ts`, bundle), the canvas session frame and `handoff/v2` (components.md Composer, the session page screen):
+  - paused rows above the box, oldest first, with Queued rows added below; tag "Paused" (C-CHAT-24), warning style, word always shown;
+  - Send, Edit, Remove per row (C-CHAT-25), 44 px targets; each row a group named "Paused: " plus its first 60 characters;
+  - one line above the group (C-CHAT-26) with Resume at its end (C-CHAT-27; accessible name with the count);
+  - edit in place: label, box named "Edit paused message" with the C-CHAT-28 hint as description, Save and Cancel, Save disabled while blank;
+  - the failed-send line under a row (C-CHAT-29);
+  - disabled with reasons: C-CHAT-15 (all), C-CHAT-16 and C-CHAT-17 (Send and Resume), C-CHAT-30 (Resume and other rows' Edit while one row is edited); archived read-only rows without buttons;
+  - long text, both themes, 360 px.
+- Suggested props (change freely; T16.15 follows `index.d.ts`): `paused?: Array<{ id, text, sendError?, busy? }>`, `editing?: { id, text }`, `onSendPaused`, `onEditPaused`, `onEditChange`, `onEditSave`, `onEditCancel`, `onRemovePaused`, `onResume`, `pausedDisabled?: { all?, send? }`.

@@ -57,7 +57,7 @@
 | R-CL-54 | MUST | Sessions can be opened from a task, a project or a general conversation | T15.01, T16.04, T16.05 |
 | R-CL-55 | MUST | Settings → Machine shows the installed Claude Code version and warns when it is older than the app needs | T15.02 |
 | R-CL-56 | SHOULD | Idle chat processes close after 10 minutes and resume on the next message | T15.04 |
-| R-CL-57 | MUST | Messages sent while Claude works are queued and delivered in order; Stop interrupts a turn | T15.04, T15.06, T16.02 |
+| R-CL-57 | MUST | Messages sent while Claude works are queued and delivered in order; Stop interrupts a turn; after Stop, an error, a usage limit, a failed send, a crash or an archive the queue pauses (Juan's Q-069 C, 2026-11-20) | T15.04, T15.06, T15.10, T15.07, T16.02, T16.15, T16.16, T16.17 |
 | R-APP-7 | MUST | When the helper cannot start, keeps stopping or cannot be told apart, the window shows a page served by the app itself with Try again and Copy log path | T20.01, T20.02, T20.05 |
 | R-APP-8 | MUST | Quit and stop Claude: one command (tray, app menu, Settings → Machine) that stops every Claude session and the helper and quits, after a confirm when sessions work or wait; if a process will not stop within 10 s the app stays open with an error (Q-063 = B, Juan 2026-11-19; TR-037) | T20.06, T20.08 |
 | R-APP-9 | MUST | While the app runs it has a tray (Windows) or menu bar (macOS) icon with Open, Quit and stop Claude, Quit; it shows attention while anything waits on Juan (Home's header count) or a turn finished unseen; macOS Dock badge; closing the window quits on Windows and keeps the app on macOS (TQ-019 = C, TQ-022 = B, Juan 2026-11-19; ADR-021) | T14.07, T20.08, T20.09, T20.10 |
@@ -91,6 +91,7 @@ Juan answered Q-055 to Q-066, DQ-010 to DQ-013 (the designer's v2 questions, num
 | Session page `/sessions/:id`: header, log, composer, states (DQ-010 A) | T16.02 |
 | Moving between areas: Ctrl+] / Ctrl+[ (DQ-012; areas DQ-016 A assumed; session-view.md AC 13 to AC 16) | T16.02 (module, chat areas), T16.03 (Requests), T17.02 (Terminal), T17.04 (after a switch) |
 | Docked cards and receipts (DQ-011 A) | T16.03 |
+| Paused messages (Q-067 D, Q-068 A, Q-069 C, Juan; Q-070 B to Q-073 A assumed; session-view.md AC 17 to AC 33; C-CHAT-24 to C-CHAT-30) | T15.10 (manager, idle exit), T15.07 (routes), T16.15 (Composer rows, blocked on TR-041), T16.16 (Send, Remove, Resume), T16.17 (Edit); T17.04 (Stop and switch pauses, TR-040 item 2) |
 | Composer pills | T16.06 |
 | Title editing, Delete session (Q-061 A) | T16.13 |
 | Terminal view (DQ-012 = Ctrl+] / Ctrl+[, DQ-013 A, TQ-021 A; Juan 2026-11-19) | T17.02, T17.04 |

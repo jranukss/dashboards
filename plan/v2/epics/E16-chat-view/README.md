@@ -9,6 +9,7 @@ Juan opens a Claude session from a task, a project or a general conversation and
 - Start in Claude on a task opens the session page; Claude's reply streams in; the card moves on the board.
 - A permission, question or plan card can be answered on the page; Respond from Home, the card, the toast or a notification lands on the oldest card.
 - A project has a Claude sessions tab with sessions not tied to a task; General conversations in the sidebar runs read-only conversations.
+- After a Stop, an error or a crash, messages Juan had queued show above the box tagged Paused, with Send, Edit, Remove and Resume; Claude never starts on them by itself (Juan's Q-069 C).
 - Home's Waiting for you shows sessions with Permission, Question or Stopped tags.
 
 ## Assumed answers this epic is built on (pending Juan)
@@ -26,6 +27,7 @@ Design-system port (src/ds only; may start now, beside E14):
 | [T16.08](T16.08-cards-port.md) | Port PermissionCard (with the plan card) and QuestionCard | T16.01 | agent | M | yes |
 | [T16.11](T16.11-terminal-startup-attention-port.md) | Port TerminalPane, StartupNotice and the AttentionPanel request tags | T16.01 | agent | M | yes |
 | [T16.09](T16.09-composer-header-log-port.md) | Port Composer, SessionHeader and SessionLog | T16.01, T16.10 | agent | M | yes |
+| [T16.15](T16.15-composer-paused-rows-port.md) | Port the Composer's paused rows (blocked on TR-041, the design) | T16.09 | agent | M | yes |
 
 Parallel port tickets all add to `src/ds/ds.types.test.ts` and the gallery index: each adds its own block; the second to merge rebases.
 
@@ -41,3 +43,5 @@ Session UI (needs E15's API):
 | [T16.12](T16.12-general-conversations.md) | General conversations page and New conversation | T16.05 | agent | M | no |
 | [T16.13](T16.13-rename-and-delete-session.md) | Rename a session and delete project or general sessions with Undo | T16.05 | agent | S | yes |
 | [T16.14](T16.14-sessions-on-home.md) | Sessions on Home: Waiting rows with tags, owner lines and counts | T16.03, T16.05, T16.11 | agent | S | no |
+| [T16.16](T16.16-paused-messages-on-the-page.md) | Paused messages on the session page (Send, Remove, Resume) | T16.02, T16.15, T15.07 | agent | M | no |
+| [T16.17](T16.17-edit-a-paused-message.md) | Edit a paused message in place | T16.16 | agent | S | no |

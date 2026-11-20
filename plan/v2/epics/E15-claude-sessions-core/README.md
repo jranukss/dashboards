@@ -8,6 +8,7 @@ The app can run Claude Code sessions itself through the Agent SDK on Juan's inst
 ## What Juan can verify when it is done
 - With the fake SDK, `curl` can start a session on a fixture task, see streamed `chat` events, answer a permission prompt, and watch the task move In progress → Waiting for you → In review on the board.
 - Every `claude` process is owned and stoppable: stopping the background helper (E20) leaves none behind. Quitting the app keeps sessions running (TQ-012 = B).
+- A message queued before a Stop, an error, a usage limit, a crash or an archive is held as Paused and never sent by itself (Juan's Q-069 C); `curl` can send one, edit, remove or resume them.
 - All of it runs in the background helper (ADR-020); the browser harness runs the same code in the Vite process.
 
 ## Tickets, in order
@@ -20,6 +21,7 @@ The app can run Claude Code sessions itself through the Agent SDK on Juan's inst
 | [T15.04](T15.04-chat-session-manager.md) | Chat session manager: start, resume, stream, interrupt, close | T15.01, T15.02, T15.03 | agent | M | no |
 | [T15.05](T15.05-permission-and-question-prompts.md) | Permission and question prompts held until Juan answers | T15.04 | agent | M | no |
 | [T15.06](T15.06-session-drives-task-status.md) | An app session drives its task's status, toasts and notifications | T15.05 | agent | M | no |
-| [T15.07](T15.07-sessions-api-and-events.md) | Sessions API, chat events and history | T15.06 | agent | M | no |
+| [T15.10](T15.10-paused-queue.md) | The queue pauses after Stop, an error or a crash (Paused messages in the manager) | T15.06, T20.01 | agent | M | no |
+| [T15.07](T15.07-sessions-api-and-events.md) | Sessions API, chat events and history (with the paused-message routes) | T15.10 | agent | M | no |
 | [T15.08](T15.08-archive-and-delete-stop-sessions.md) | Archiving or deleting stops the Claude sessions it owns | T15.07 | agent | S | yes |
 | [T15.09](T15.09-prompt-text-juan-approves.md) | What Juan approves is complete and clean (prompt summaries, sanitising, every question answered) | T15.05 | agent | S | yes |
