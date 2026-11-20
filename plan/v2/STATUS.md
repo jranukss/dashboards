@@ -56,7 +56,7 @@ Then, in order:
 | T14.05 | Native folder dialog, opener and notification click | todo | T14.03 | 2026-11-18 |
 | T14.06 | Claude hooks run through the app's executable | todo | T14.03 | 2026-11-18 |
 | T14.07 | Windows package builds and the unpacked app starts | todo | T14.03 | 2026-11-19 |
-| T14.08 | Host code ready for macOS (PATH, process groups, menu, folders) | todo | T14.02 | 2026-11-18 |
+| T14.08 | Host code ready for macOS (PATH, process groups, menu, folders) | in-code-review | T14.02 | 2026-11-19 |
 
 ## E20 · Background helper
 | Ticket | Title | Status | Depends on | Updated |
