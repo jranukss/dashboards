@@ -22,7 +22,7 @@ export type PermissionModeName = ClaudeSession['permissionMode']
 
 export type PromptKind = 'permission' | 'question' | 'plan'
 
-/** A request waiting for Juan. `input` is a sanitised copy; the original stays here to build the answer. */
+/** A request waiting for Juan. `input` and `suggestions` are sanitised copies; the originals stay here to build the answer. */
 export interface PendingPrompt {
   promptId: string
   kind: PromptKind
@@ -57,9 +57,10 @@ const DENIED = 'The user denied this request.'
 
 // oxlint-disable-next-line no-control-regex
 const ANSI = /\u001b(?:\[[0-?]*[ -/]*[@-~]|\][^\u0007\u001b]*(?:\u0007|\u001b\\)?|[P^_X][^\u001b]*(?:\u001b\\)?|[@-Z\\-_])/g
-// C0 except tab and newline, DEL, C1, and the bidirectional controls that can reorder text on screen.
+// C0 except tab and newline, DEL, C1, soft hyphen, zero-width characters, the bidirectional controls that can reorder
+// text, line and paragraph separators, invisible operators, the BOM and the Unicode tag block (hidden text).
 // oxlint-disable-next-line no-control-regex
-const CONTROL = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u200e\u200f\u202a-\u202e\u2066-\u2069]/g
+const CONTROL = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u00ad\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff\u{e0000}-\u{e007f}]/gu
 
 /** `text` without ANSI escapes and control characters. */
 export function sanitise(text: string): string {
@@ -161,6 +162,8 @@ interface Entry {
   line: string
   /** The input as Claude sent it: the answer echoes it back. */
   input: Record<string, unknown>
+  /** The suggestions as the SDK sent them: "always" echoes them back byte for byte. */
+  suggestions: PermissionUpdate[]
   questions: Question[]
   settle: (result: PermissionResult | null) => void
 }
@@ -188,6 +191,8 @@ const refusal = (error: string, status: 400 | 404 = 400): AnswerResult => ({ ok:
 export function createPromptRegistry(deps: PromptRegistryDeps): PromptRegistry {
   const now = deps.now ?? Date.now
   const sessions = new Map<string, Map<string, Entry>>()
+  /** Bumped when a session's prompts are cancelled, so a canUseTool from the closed process cannot register more. */
+  const generation = new Map<string, number>()
 
   const list = (sessionId: string) => [...(sessions.get(sessionId)?.values() ?? [])]
 
@@ -210,12 +215,15 @@ export function createPromptRegistry(deps: PromptRegistryDeps): PromptRegistry {
   }
 
   function canUseTool(sessionId: string, cwd: string): CanUseTool {
+    const born = generation.get(sessionId) ?? 0
     return (toolName, input, options) =>
       new Promise<PermissionResult | null>((resolve) => {
-        if (options.signal.aborted) return resolve(null)
+        // Aborted, or asked after the session's process was closed: nothing would ever cancel it.
+        if (options.signal.aborted || (generation.get(sessionId) ?? 0) !== born) return resolve(null)
         const kind: PromptKind = toolName === 'AskUserQuestion' ? 'question' : toolName === 'ExitPlanMode' ? 'plan' : 'permission'
-        const questions = kind === 'question' ? questionsOf(input) : undefined
-        if (typeof toolName !== 'string' || !input || typeof input !== 'object' || (kind === 'question' && !questions) || (kind === 'plan' && typeof input.plan !== 'string')) {
+        const readable = typeof toolName === 'string' && !!input && typeof input === 'object'
+        const questions = readable && kind === 'question' ? questionsOf(input) : undefined
+        if (!readable || (kind === 'question' && !questions) || (kind === 'plan' && typeof input.plan !== 'string')) {
           return resolve({ behavior: 'deny', message: UNREADABLE })
         }
         const suggestions = options.suggestions ?? []
@@ -228,7 +236,7 @@ export function createPromptRegistry(deps: PromptRegistryDeps): PromptRegistry {
           toolName: sanitise(toolName),
           summary: summaryOf(kind, toolName, input),
           input: sanitiseDeep(input) as Record<string, unknown>,
-          suggestions,
+          suggestions: sanitiseDeep(suggestions) as PermissionUpdate[],
           allowAlways: kind === 'permission' && options.suppressAlwaysAllowRule !== true && suggestions.length > 0,
           ...(options.title !== undefined ? { title: text(options.title) } : {}),
           ...(options.description !== undefined ? { description: text(options.description) } : {}),
@@ -240,6 +248,7 @@ export function createPromptRegistry(deps: PromptRegistryDeps): PromptRegistry {
           prompt,
           line: lineOf(kind, toolName, input, cwd, label),
           input,
+          suggestions,
           questions: questions ?? [],
           settle: (result) => {
             options.signal.removeEventListener('abort', onAbort)
@@ -288,7 +297,7 @@ export function createPromptRegistry(deps: PromptRegistryDeps): PromptRegistry {
     } else if (r.allow === 'once' || r.allow === 'always') {
       if (kind !== 'permission') return refusal('This request is answered another way.')
       if (r.allow === 'always' && !allowAlways) return refusal('Always allow is not available for this request.')
-      result = { behavior: 'allow', updatedInput: entry.input, ...(r.allow === 'always' ? { updatedPermissions: entry.prompt.suggestions } : {}) }
+      result = { behavior: 'allow', updatedInput: entry.input, ...(r.allow === 'always' ? { updatedPermissions: entry.suggestions } : {}) }
     } else if (r.answers && typeof r.answers === 'object' && !Array.isArray(r.answers)) {
       if (kind !== 'question') return refusal('This request is not a question.')
       const answers = readAnswers(entry, r.answers as Record<string, string | string[]>)
@@ -315,6 +324,7 @@ export function createPromptRegistry(deps: PromptRegistryDeps): PromptRegistry {
     answer,
     pending: (sessionId) => list(sessionId).map((e) => e.prompt),
     cancelAll(sessionId) {
+      generation.set(sessionId, (generation.get(sessionId) ?? 0) + 1)
       const entries = list(sessionId)
       if (!entries.length) return
       sessions.delete(sessionId)

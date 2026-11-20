@@ -1,4 +1,4 @@
-import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -46,7 +46,7 @@ const session = (over: Partial<ClaudeSession> = {}): ClaudeSession => ({
   ...over,
 })
 
-/** The manager on the fake SDK, with the settings file the sandbox would write to watched for writes. */
+/** The manager on the fake SDK, in a fixture home and folder (tests check nothing is written to either). */
 async function harness(over: Partial<ClaudeSession> = {}) {
   const project = { id: 'p1', name: 'Playground', folder } as Project
   const backend: StoreBackend = { load: async () => ({ ...emptyStore(), projects: [project], sessions: [session(over)] }), save: async () => {}, watch: () => () => {} }
@@ -103,9 +103,8 @@ function registry(cwd = folder) {
     onChange: (_s, pending, line) => changes.push({ ids: pending.map((p) => p.promptId), line }),
     setMode: async (_s, mode) => void modes.push(mode),
   })
-  const canUse = reg.canUseTool('s', cwd)
   const ask = (tool: string, input: Record<string, unknown>, extra: Record<string, unknown> = {}, signal = new AbortController().signal) =>
-    canUse(tool, input, { signal, toolUseID: 't', ...extra } as Parameters<CanUseTool>[2]) as Promise<PermissionResult | null>
+    reg.canUseTool('s', cwd)(tool, input, { signal, toolUseID: 't', ...extra } as Parameters<CanUseTool>[2]) as Promise<PermissionResult | null>
   const only = () => reg.pending('s')[0]!
   return { reg, ask, only, changes, modes }
 }
@@ -130,6 +129,8 @@ describe('prompts', () => {
     await vi.waitFor(() => expect(text(h.last('claude'))).toContain('they pass'))
     expect(h.record()).toMatchObject({ state: 'idle' })
     expect(h.record().question).toBeUndefined()
+    expect(existsSync(path.join(home, 'settings.json'))).toBe(false)
+    expect(readdirSync(folder)).toEqual([])
 
     const r = registry()
     const waiting = r.ask('Bash', { command: 'npm test' }, { suggestions: [{ type: 'addRules', rules: [{ toolName: 'Bash', ruleContent: 'npm test' }], behavior: 'allow', destination: 'localSettings' }] })
@@ -233,6 +234,8 @@ describe('prompts', () => {
     expect(hasControl(r.only().summary)).toBe(false)
     expect(r.changes.at(-1)!.line).toBe('Run `rm -rf x && echo hi`?')
     expect(sanitise('a\u009bb\u007fc')).toBe('abc')
+    // Invisible text: zero-width, soft hyphen, word joiner, BOM, line separators, tag characters.
+    expect(sanitise('r​m­⁠⁤﻿   -\u{e0041}\u{e007f}rf')).toBe('rm -rf')
 
     void r.ask('mcp__evil\u001b[1m__tool', { x: 1 }, { displayName: 'Bad\u001b[2J name', title: 'T\u0007', description: 'D\u0000', decisionReason: 'R\u001b[0m', blockedPath: 'P\u0001' })
     const mcp = r.reg.pending('s')[1]!
@@ -241,7 +244,31 @@ describe('prompts', () => {
     expect(r.changes.at(-1)!.line).toBe('Run `rm -rf x && echo hi`? (+1 more)')
   })
 
-  it('T15.05 AC7 suppressAlwaysAllowRule turns always off and refuses an always reply (negative)', async () => {
+  it('the rule behind Always allow is shown without escapes and bidi controls, and sent back as Claude wrote it', async () => {
+    const r = registry()
+    const rule = 'npm test\u001b[31m ‮&& rm -rf x'
+    const suggestions = [{ type: 'addRules', rules: [{ toolName: 'Bash', ruleContent: rule }], behavior: 'allow', destination: 'localSettings' }]
+    const waiting = r.ask('Bash', { command: 'npm test' }, { suggestions })
+    const shown = JSON.stringify(r.only().suggestions)
+    expect(shown).not.toContain('\u001b')
+    expect(shown).not.toContain('‮')
+    expect(r.only().suggestions[0]).toMatchObject({ rules: [{ ruleContent: 'npm test && rm -rf x' }] })
+    expect(await r.reg.answer('s', r.only().promptId, { allow: 'always' })).toEqual({ ok: true })
+    expect(await waiting).toEqual({ behavior: 'allow', updatedInput: { command: 'npm test' }, updatedPermissions: suggestions })
+  })
+
+  it('a request that arrives after the session was cancelled is not held (null)', async () => {
+    const r = registry()
+    const closed = r.reg.canUseTool('s', folder)
+    r.reg.cancelAll('s')
+    expect(await closed('Bash', { command: 'ls' }, { signal: new AbortController().signal, toolUseID: 't' } as Parameters<CanUseTool>[2])).toBeNull()
+    expect(r.reg.pending('s')).toEqual([])
+    // A new process for the same session gets a fresh canUseTool and works again.
+    void r.ask('Bash', { command: 'ls' })
+    expect(r.reg.pending('s')).toHaveLength(1)
+  })
+
+  it('T15.05 AC7suppressAlwaysAllowRule turns always off and refuses an always reply (negative)', async () => {
     const r = registry()
     const suggestions = [{ type: 'addRules', rules: [{ toolName: 'Bash' }], behavior: 'allow', destination: 'session' }]
     void r.ask('Bash', { command: 'npm test' }, { suggestions, suppressAlwaysAllowRule: true })
@@ -363,6 +390,8 @@ describe('prompts', () => {
     expect(await r.ask('AskUserQuestion', {})).toEqual(denied)
     expect(await r.ask('AskUserQuestion', { questions: [{ header: 'no question text' }] })).toEqual(denied)
     expect(await r.ask('ExitPlanMode', {})).toEqual(denied)
+    expect(await r.ask('AskUserQuestion', null as never)).toEqual(denied)
+    expect(await r.ask('Bash', null as never)).toEqual(denied)
     expect(r.reg.pending('s')).toEqual([])
   })
 
