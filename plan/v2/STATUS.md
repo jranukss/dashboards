@@ -1,6 +1,6 @@
 # v2 status
 
-2026-11-19 · 53 tickets in 7 epics · todo 43 · blocked 0 · in-progress 0 · in-code-review 0 · in-qa 0 · in-review 0 · done 10 (counts from the ticket files)
+2026-11-19 · 53 tickets in 7 epics · todo 43 · blocked 0 · in-progress 0 · in-code-review 0 · in-qa 1 · in-review 0 · done 10 (counts from the ticket files)
 
 Pipeline and rules: `README.md` (same as v1's `plan/README.md`). Juan approved starting v2 before v1's T13.05 (2026-11-19). Ticket worktrees branch from `v2` (made from `v1` at 48d28af); plan files and this board stay on `v1` until T13.05 is done.
 
@@ -55,7 +55,7 @@ Then, in order:
 | T14.05 | Native folder dialog, opener and notification click | todo | T14.03 | 2026-11-18 |
 | T14.06 | Claude hooks run through the app's executable | todo | T14.03 | 2026-11-18 |
 | T14.07 | Windows package builds and the unpacked app starts | todo | T14.03 | 2026-11-19 |
-| T14.08 | Host code ready for macOS (PATH, process groups, menu, folders) | in-code-review | T14.02 | 2026-11-19 |
+| T14.08 | Host code ready for macOS (PATH, process groups, menu, folders) | in-qa | T14.02 | 2026-11-19 |
 
 ## E20 · Background helper
 | Ticket | Title | Status | Depends on | Updated |
