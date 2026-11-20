@@ -29,9 +29,10 @@ Then, in order:
 - (none)
 
 ## In QA (qa-engineer)
-- T15.04 Chat session manager (`ticket/T15.04`, round 0)
+- (none)
 
 ## Waiting for Juan
+- T15.04 QA passed (2026-11-20, 3a6e746): branch ticket/T15.04 unmerged; backend only, all 8 ACs pass; settings.spec.ts:57 judged a load flake.
 - T14.04 QA passed (2026-11-20, 6b19441): branch ticket/T14.04 unmerged; real Electron app checked on fixture data, all 8 ACs pass.
 - T14.08 QA passed (2026-11-19, 9bcfa05): branch ticket/T14.08 unmerged; POSIX-only tests skipped on Windows, real check is T19.02.
 - T15.02, T14.03, T15.03, T16.07 and T16.10 merged into v2 (2026-11-19).
@@ -79,7 +80,7 @@ Then, in order:
 | T15.01 | Claude sessions as store records (schema v5) | done | T14.02 | 2026-11-19 |
 | T15.02 | Our own Claude process spawner, environment and version check | done | T14.01 | 2026-11-19 |
 | T15.03 | A scripted fake SDK for tests and fixtures | done | T14.01 | 2026-11-19 |
-| T15.04 | Chat session manager: start, resume, stream, interrupt, close | in-qa | T15.01, T15.02, T15.03 | 2026-11-20 |
+| T15.04 | Chat session manager: start, resume, stream, interrupt, close | in-review | T15.01, T15.02, T15.03 | 2026-11-20 |
 | T15.05 | Permission and question prompts held until Juan answers | todo | T15.04 | 2026-11-19 |
 | T15.06 | An app session drives its task's status, toasts and notifications | todo | T15.05 | 2026-11-19 |
 | T15.07 | Sessions API, chat events and history | todo | T15.06 | 2026-11-18 |
