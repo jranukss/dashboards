@@ -13,9 +13,10 @@ import path from 'node:path'
 const { version } = JSON.parse(readFileSync(path.join(import.meta.dirname, 'package.json'), 'utf8')) as { version: string }
 const root = import.meta.dirname
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   main: {
-    define: { __APP_VERSION__: JSON.stringify(version) },
+    // The scripted fake SDK is bundled for `app:dev` and for builds that ask for it (e2e:app); a plain `app:build` leaves it out (T15.03).
+    define: { __APP_VERSION__: JSON.stringify(version), __CC_FAKE_SDK__: JSON.stringify(mode === 'development' || process.env.CC_BUNDLE_FAKE_SDK === '1') },
     build: {
       rolldownOptions: {
         input: { index: path.join(root, 'electron/main.ts'), host: path.join(root, 'host/main.ts') },
@@ -43,4 +44,4 @@ export default defineConfig({
     server: { host: '127.0.0.1', watch: { ignored: ['**/data/**'] } },
     build: { rolldownOptions: { input: path.join(root, 'index.html') } },
   },
-})
+}))

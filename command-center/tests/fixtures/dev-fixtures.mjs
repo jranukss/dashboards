@@ -8,6 +8,7 @@
  * server stops. Runs with type stripping on, because it imports sandbox.ts and stores.ts.
  * `CC_FIXTURE_CLAUDE_BIN=<path>` replaces the stub as `CC_CLAUDE_BIN` (a test of a missing CLI points it nowhere), and
  * `CC_CLAUDE_ARGS_LOG` passes through, so the stub records each call's arguments.
+ * `CC_FAKE_SDK=1` is always set: chat sessions use the scripted fake SDK, and a message ends with `#scenario:<name>` to pick the script (T15.03).
  * `CC_FIXTURE_BUILT=1` runs the built server (`dist-server/main.js`, after `npm run build`) instead of vite: the production React, which the timing budgets of T13.01 are measured on.
  * `CC_FIXTURE_SETTINGS=<name>` puts `settings-json/<name>.json` in the fixture Claude home as its settings.json before the server starts, so the hooks installer meets that file (T12.05).
  */
@@ -69,7 +70,7 @@ const child = spawn(process.execPath, server, {
   cwd: appRoot,
   stdio: 'inherit',
   // The fixture USERPROFILE is a fake folder, which stops the native folder dialog's PowerShell: hand it the real one.
-  env: { ...process.env, ...fixture.env, ...(process.env.CC_FIXTURE_CLAUDE_BIN ? { CC_CLAUDE_BIN: process.env.CC_FIXTURE_CLAUDE_BIN } : {}), CC_PORT: String(port), ...(process.env.USERPROFILE ? { CC_REAL_USERPROFILE: process.env.USERPROFILE } : {}) },
+  env: { ...process.env, ...fixture.env, ...(process.env.CC_FIXTURE_CLAUDE_BIN ? { CC_CLAUDE_BIN: process.env.CC_FIXTURE_CLAUDE_BIN } : {}), CC_PORT: String(port), CC_FAKE_SDK: '1', ...(process.env.USERPROFILE ? { CC_REAL_USERPROFILE: process.env.USERPROFILE } : {}) },
 })
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => child.kill(signal))
 // A parent that started this with an IPC channel (the e2e smoke test) stops it by closing the channel: Windows has no signals.
