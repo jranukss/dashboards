@@ -41,6 +41,7 @@ At risk:
 
 ## Waiting for Juan
 In review (approve, then the main thread merges `ticket/<id>` into `v1`):
+- T16.09 Port Composer, SessionHeader, SessionLog: QA passed 2026-11-20 (code 7d74130), branch ticket/T16.09.
 
 Questions and requests:
 - Open questions: TQ-006 (non-blocking: where a task goes when its background run ends with an error; built with A). TQ-001 to TQ-005 answered; TQ-007 = A (T13.10 before T13.05) and TQ-008 = A (BUG-077 left for v2) answered 2026-11-18.
