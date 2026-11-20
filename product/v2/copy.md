@@ -77,6 +77,9 @@ Status: written 2026-11-18 for TR-035; strings added 2026-11-19 for the ux-desig
 | C-CHAT-21 | Last log line while a request waits (CR-V2-01) | Waiting for you |
 | C-CHAT-22 | Last log line while Claude works (CR-V2-01) | Claude is working · ‹activity› ‹elapsed› |
 | C-CHAT-23 | Log control when Juan has scrolled up and new text arrives | New messages |
+| C-CHAT-24 | Tag on a queued message Claude never took (TR-039; replaces "Queued" on that row) | Not sent |
+| C-CHAT-25 | Buttons on a Not sent row (TR-039; Q-067 A, assumed) · accessible name of the row's group | Send · Remove · Not sent: ‹first 60 characters of the message›… |
+| C-CHAT-26 | Line above the Not sent rows, also announced once (TR-039) | Claude stopped before reading this message. Send it again or remove it. *(n>1: "Claude stopped before reading these ‹n› messages. Send them again or remove them.")* |
 | C-CHAT-15 | Composer disabled, helper unreachable | Can't send right now: Command Center is reconnecting to its background helper. |
 | C-CHAT-16 | Composer disabled, folder missing | Can't send: ‹project›'s folder isn't on this machine any more. |
 | C-CHAT-17 | Composer disabled, switching | Switching to the ‹terminal / chat›… |

@@ -4,7 +4,7 @@ Every gray area found while writing the requirements. One decision per question.
 
 Answered questions stay here with their answer; the decision is also recorded in `decisions.md`.
 
-Q-001 to Q-053 are answered. Open: Q-054 (2026-11-08) and Q-055 to Q-064 (v2, raised from TR-035 on 2026-11-18).
+Q-001 to Q-053 are answered. Open: Q-054 (2026-11-08), Q-055 to Q-066 (v2, raised from TR-035 to TR-037, 2026-11-18 and 2026-11-19) and Q-067 to Q-069 (v2, TR-039, 2026-11-20). Q-062 and Q-063 are answered.
 
 ---
 
@@ -675,3 +675,37 @@ Requirements for these live in `v2/`. TQ-009 to TQ-018 are Juan's settled v2 ans
 - Recommendation: C, because it tells Juan only when it matters and adds no noise on a quiet day.
 - Note 2026-11-19: Q-062 is answered A (no one-time notice), so option A now means only Settings → Machine plus the tray menu's working row (DQ-014, assumed). Recommendation unchanged.
 - Status: open (requirements written with C, assumed, pending Q-066)
+
+## Raised from the tech lead's TR-039 (v2, 2026-11-20)
+
+The product answer to TR-039 is in `v2/screens/session-view.md`, section "Messages Claude never took". Settled and not asked: a Not sent message is never re-sent without Juan (TR-039 "why", the tech lead's plan, and the v2 rule that nothing acts without Juan).
+
+### Q-067 · What does a queued message that Claude never took show, and what can Juan do with it? [non-blocking]
+- Affects: v2/screens/session-view.md, v2/copy.md C-CHAT-24 to C-CHAT-26; tech lead's T16.02 AC 6b
+- Why it matters: when Claude's process dies, messages Juan queued are lost. The tech lead planned a "Not sent" tag with no action, so Juan has to select, copy, paste and send each one himself.
+- Options:
+  A. They stay above the message box, tagged "Not sent", each with Send and Remove. One press sends it again when Juan chooses; nothing goes on its own.
+  B. Tech lead's plan: they move into the conversation as Juan's messages, tagged "Not sent", with no action; Juan copies the text and sends it again himself. Least to build; a message Claude never read sits among the ones it did.
+  C. Like B, plus one button that puts the text back in the message box to edit and send. Juan reviews before sending; two steps.
+  D. Orca's way: Orca keeps such messages in its queue marked "Paused", each with Send, Edit and Delete, plus Resume to send them all in order. Most control; Edit and Resume are more to build.
+- Recommendation: A, because it is one press to recover, Claude never acts without Juan, it keeps unread messages out of the conversation, and it is Orca's way without Edit and Resume.
+- Status: open (requirements written with A, assumed, pending Q-067)
+
+### Q-068 · How long does a Not sent message stay? [non-blocking]
+- Affects: v2/screens/session-view.md ("How long they stay")
+- Why it matters: Claude's transcript never holds these messages, so unless Command Center saves them they vanish when the app quits, without a word.
+- Options:
+  A. Until Juan sends or removes it, or Command Center quits. Same rule as the text typed in the message box; nothing new to save.
+  B. Saved with the session until Juan sends or removes it, even after the app quits or the computer restarts. Nothing is ever lost; more to build. This is Orca's way (it keeps its queue on disk).
+- Recommendation: A, because it matches how the typed draft already behaves and the case is rare (a crash with messages queued); choose B if losing that text once would bother you.
+- Status: open (requirements written with A, assumed, pending Q-068)
+
+### Q-069 · After Stop, an error or a usage limit, does Claude start on the next queued message by itself? [non-blocking]
+- Affects: v2/screens/session-view.md (AC 25, AC 26), v2/sessions.md rule 13; built behaviour in T15.04 (`server/claude/sdk/manager.ts`, `onTurnEnded`)
+- Why it matters: today the build sends the next queued message right after any turn ends, Stop and errors included. So pressing Stop with a message queued makes Claude start again at once, and after a usage limit it sends straight into the limit, although C-CHAT-7 says Claude "doesn't retry on its own".
+- Options:
+  A. Keep the build: the queue always moves on. Stop stops only the current turn; Claude keeps going with what Juan queued.
+  B. The queue moves on only after a turn that finished normally or a request Juan answered. After Stop, an error or a usage limit, queued messages turn "Not sent" and wait for Juan, the same as after a crash.
+  C. Orca's way: Stop or a failed send pauses the queue; the messages show "Paused" with Send each, and a Resume button sends them all in order.
+- Recommendation: B, because Stop then means stop, a limit is not hit twice, and there is one rule and one look for every message Claude did not take.
+- Status: open (requirements written with B, assumed, pending Q-069)

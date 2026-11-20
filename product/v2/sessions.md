@@ -30,7 +30,7 @@ As Juan, I want Claude to work inside Command Center, so that starting, watching
 
 ### Seeing it, closing it, stopping it
 12. **Closing a view never stops Claude.** Closing the chat or terminal, or the drawer or page that holds it, leaves the session running exactly as if it had been started with Don't open (TQ-013 = A). This corrects the traceability line for R-CL-34 ("closing stops the process"), which would make Close and Stop the same thing.
-13. **Stop** (composer, header menu, card while working, v1 R-CL-34) interrupts the current turn. The task goes to Waiting for you with "Stopped by you" (v1 wording; T18.01 AC 4). The conversation is kept; the next message continues it. Stop is shown only while Claude is working.
+13. **Stop** (composer, header menu, card while working, v1 R-CL-34) interrupts the current turn. The task goes to Waiting for you with "Stopped by you" (v1 wording; T18.01 AC 4). The conversation is kept; the next message continues it. Stop is shown only while Claude is working. Messages Juan had queued are not sent on their own after Stop: they turn "Not sent" and wait for Juan (*assumed, pending Q-069*; screens/session-view.md, "Messages Claude never took").
 14. **Closing the window and Quit never stop Claude** (TQ-012 = B). No dialog and no notice (Q-062 = A). On Windows closing the window quits the app; on macOS the app stays in the menu bar and the Dock (TQ-022 = B). Only **Quit and stop Claude** stops sessions on the way out, after its confirm (Q-063 = B). See `flows/background-helper.md` sections 1, 4a and 5.
 15. Behind the scenes a chat process closes after 10 minutes with nothing running and nothing waiting (R-CL-56). Juan sees nothing change: no status move, no message, no toast. The next message resumes it.
 16. A session waiting on Juan keeps waiting for as long as it takes: neither the 10-minute close nor the helper's idle exit ends it (T20.04 AC 5).
@@ -85,4 +85,4 @@ As Juan, I want Claude to work inside Command Center, so that starting, watching
 Must: rule 1, rules 3 to 29 (rule 21 with Q-059 A, assumed). Should: rule 2 (follow `/clear` in the terminal).
 
 ## Open questions
-Q-055 to Q-061 (assumed by the main thread on 2026-11-19, pending Juan); Q-065 (Home's Waiting tile).
+Q-055 to Q-061 (assumed by the main thread on 2026-11-19, pending Juan); Q-065 (Home's Waiting tile); Q-069 (queued messages after Stop, an error or a usage limit; rule 13).
