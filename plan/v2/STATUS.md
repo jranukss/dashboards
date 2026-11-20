@@ -23,9 +23,10 @@ Then, in order:
 7. E18 (T18.01 to T18.05), then E19 with Juan.
 
 ## In progress (senior-engineer)
-- T20.01 The helper runs detached, is adopted on app start and survives quitting (`ticket/T20.01`, round 0)
+- (none)
 
 ## In code review (code-reviewer)
+- T20.01 The helper runs detached, is adopted on app start and survives quitting (`ticket/T20.01`, round 0)
 - T15.05 Permission and question prompts held until Juan answers (`ticket/T15.05`, code review passed round 2, in QA)
 
 ## In QA (qa-engineer)
@@ -63,7 +64,7 @@ Then, in order:
 ## E20 · Background helper
 | Ticket | Title | Status | Depends on | Updated |
 | --- | --- | --- | --- | --- |
-| T20.01 | The helper runs detached, is adopted on app start and survives quitting | in-progress | T14.03 | 2026-11-20 |
+| T20.01 | The helper runs detached, is adopted on app start and survives quitting | in-code-review | T14.03 | 2026-11-20 |
 | T20.02 | Helper crash recovery and orphan cleanup | todo | T20.01, T15.02 | 2026-11-19 |
 | T20.03 | Stop the helper, version changes and installers | todo | T20.01, T14.07 | 2026-11-19 |
 | T20.04 | Sessions keep running after quit and reconnect on reopen | todo | T20.02, T15.07, T17.01 | 2026-11-19 |
