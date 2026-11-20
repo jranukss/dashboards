@@ -140,7 +140,7 @@ Not tech-lead questions; listed so the plan's assumptions are visible in one pla
 | Question | Assumed (designer's recommendation) | Orca's way | Tickets that change if Juan picks otherwise |
 | --- | --- | --- | --- |
 | DQ-014 tray menu status row | **B:** a disabled first row only when it has something to say (waiting, finished, working) | no status row | T20.09 (menu row only) |
-| DQ-015 Quit and stop Claude with nothing running | **A:** quits at once, no dialog | always asks | T20.06 (one branch, one test) |
+| DQ-015 Quit and stop Claude with nothing running | **A:** quits at once, no dialog | always asks (confirmed in the source: `quitAndStopAllSessionsFromUserCommand` in `src/main/startup/main-window/main-window-actions.ts` shows the confirm with no count check; Cancel is the default). Juan's "do as Orca does it" (2026-11-20) was given for the stop limit only; if it covers this too, DQ-015 becomes B | T20.06 (one branch, one test) |
 | DQ-016 areas for Ctrl+] / Ctrl+[ | **A:** chat Header, Messages, Requests (only while a card waits), Message box; terminal Header, Terminal; wrap | Orca moves between panes (no chat view) | T16.02, T16.03, T17.02 (data in `areas.ts`) |
 | DQ-017 tray picture | **A:** the `>_` tile | reuses the app icon | image files only (T14.07 copies them) |
 
