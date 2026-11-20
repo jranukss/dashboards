@@ -1,6 +1,6 @@
 # v2 status
 
-2026-11-19 · 53 tickets in 7 epics · todo 43 · blocked 0 · in-progress 0 · in-code-review 0 · in-qa 1 · in-review 3 · done 6 (counts from the ticket files)
+2026-11-19 · 53 tickets in 7 epics · todo 43 · blocked 0 · in-progress 0 · in-code-review 0 · in-qa 0 · in-review 4 · done 6 (counts from the ticket files)
 
 Pipeline and rules: `README.md` (same as v1's `plan/README.md`). Juan approved starting v2 before v1's T13.05 (2026-11-19). Ticket worktrees branch from `v2` (made from `v1` at 48d28af); plan files and this board stay on `v1` until T13.05 is done.
 
@@ -29,9 +29,10 @@ Then, in order:
 - None.
 
 ## In QA (qa-engineer)
-- T14.03 Playwright runs the Electron app on fixture data (code review passed 2026-11-19).
+- None.
 
 ## Waiting for Juan
+- T14.03 (QA passed 2026-11-19, Electron e2e harness, no UI; e2e:app 3 passed, unit 7 passed; no bugs; branch ticket/T14.03 unmerged).
 - T15.03 (QA passed 2026-11-19, fake SDK, backend only; no bugs; branch ticket/T15.03 unmerged).
 - T16.10 (ticket status in-review: QA passed 2026-11-19, @drag 53 passed, BUG-086 minor; branch ticket/T16.10 unmerged; the full e2e run is still owed before merge: main thread queue).
 - T15.02 merged into v2 (a52bd5e).
@@ -53,7 +54,7 @@ Then, in order:
 | --- | --- | --- | --- | --- |
 | T14.01 | Spike: versions, native modules and the detached helper on Windows | done | T13.05 | 2026-11-19 |
 | T14.02 | The app opens in an Electron window, served by the v1 server in a helper process | done | T14.01 | 2026-11-19 |
-| T14.03 | Playwright runs the Electron app on fixture data | in-qa | T14.02 | 2026-11-19 |
+| T14.03 | Playwright runs the Electron app on fixture data | in-review | T14.02 | 2026-11-19 |
 | T14.04 | Data in the app's folder, with a one-time copy of v1's store | todo | T14.02 | 2026-11-19 |
 | T14.05 | Native folder dialog, opener and notification click | todo | T14.03 | 2026-11-18 |
 | T14.06 | Claude hooks run through the app's executable | todo | T14.03 | 2026-11-18 |
