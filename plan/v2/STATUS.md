@@ -1,6 +1,6 @@
 # v2 status
 
-2026-11-19 · 53 tickets in 7 epics · todo 40 · blocked 0 · in-progress 0 · in-code-review 0 · in-qa 1 · in-review 0 · done 12 (counts from the ticket files)
+2026-11-19 · 53 tickets in 7 epics · todo 40 · blocked 0 · in-progress 0 · in-code-review 0 · in-qa 2 · in-review 0 · done 12 (counts from the ticket files)
 
 Pipeline and rules: `README.md` (same as v1's `plan/README.md`). Juan approved starting v2 before v1's T13.05 (2026-11-19). Ticket worktrees branch from `v2` (made from `v1` at 48d28af); plan files and this board stay on `v1` until T13.05 is done.
 
@@ -26,10 +26,10 @@ Then, in order:
 - (none)
 
 ## In code review (code-reviewer)
-- T15.04 Chat session manager (`ticket/T15.04`, round 0)
+- (none)
 
 ## In QA (qa-engineer)
-- (none)
+- T15.04 Chat session manager (`ticket/T15.04`, round 0)
 
 ## Waiting for Juan
 - T14.04 QA passed (2026-11-20, 6b19441): branch ticket/T14.04 unmerged; real Electron app checked on fixture data, all 8 ACs pass.
@@ -79,7 +79,7 @@ Then, in order:
 | T15.01 | Claude sessions as store records (schema v5) | done | T14.02 | 2026-11-19 |
 | T15.02 | Our own Claude process spawner, environment and version check | done | T14.01 | 2026-11-19 |
 | T15.03 | A scripted fake SDK for tests and fixtures | done | T14.01 | 2026-11-19 |
-| T15.04 | Chat session manager: start, resume, stream, interrupt, close | in-code-review | T15.01, T15.02, T15.03 | 2026-11-20 |
+| T15.04 | Chat session manager: start, resume, stream, interrupt, close | in-qa | T15.01, T15.02, T15.03 | 2026-11-20 |
 | T15.05 | Permission and question prompts held until Juan answers | todo | T15.04 | 2026-11-19 |
 | T15.06 | An app session drives its task's status, toasts and notifications | todo | T15.05 | 2026-11-19 |
 | T15.07 | Sessions API, chat events and history | todo | T15.06 | 2026-11-18 |
