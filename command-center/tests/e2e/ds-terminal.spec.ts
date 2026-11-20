@@ -4,7 +4,8 @@ import { expect, test, type Page } from '@playwright/test'
 import { readyForAxe } from './ready-for-axe.ts'
 
 // The /__ds "Terminal frame", "Startup notice" and AttentionPanel states (T16.11). No data needed; the API is blocked (R-Q-3).
-const sections = ['#ds-terminal', '#ds-startupnotice', '#ds-attentionpanel']
+// The notices are checked through their cards: each notice is a whole-window `main`, which would sit inside the gallery's own `main`.
+const sections = ['#ds-terminal', '#ds-startupnotice .cc-notice__card', '#ds-attentionpanel']
 
 async function open(page: Page) {
   await page.route('**/api/**', (r) => r.abort())
@@ -16,9 +17,6 @@ async function showNotices(page: Page) {
   await page.locator('#ds-startupnotice').getByRole('button', { name: 'Show the notices' }).click()
 }
 
-// The gallery repeats one component in many states and nests each whole-window `main` inside its own main, so these landmark rules are off here only; the component tests run axe on each state alone.
-const galleryRules = ['landmark-unique', 'landmark-main-is-top-level', 'landmark-no-duplicate-main', 'region']
-
 for (const colorScheme of ['light', 'dark'] as const) {
   test(`T16.11 the terminal frame, startup notice and AttentionPanel states in ${colorScheme} have no axe violations`, async ({ page }) => {
     test.slow()
@@ -27,7 +25,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await showNotices(page)
     })
     for (const section of sections) {
-      const results = await new AxeBuilder({ page }).include(section).disableRules(galleryRules).analyze()
+      const results = await new AxeBuilder({ page }).include(section).disableRules(['landmark-unique']).analyze()
       expect(results.violations, section).toEqual([])
     }
   })
