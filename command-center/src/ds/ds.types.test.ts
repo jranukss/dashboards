@@ -47,8 +47,11 @@ import { Toast, type ToastProps } from './molecules/Toast'
 import { Banner, type BannerProps } from './organisms/Banner'
 import { Board, type BoardProps } from './organisms/Board'
 import { BoardColumn, type BoardColumnProps } from './organisms/BoardColumn'
+import { Composer, type ComposerProps, type PermissionMode } from './organisms/Composer'
 import { PermissionCard, type PermissionCardProps } from './organisms/PermissionCard'
 import { QuestionCard, type QuestionCardProps } from './organisms/QuestionCard'
+import { SessionHeader, type SessionHeaderProps } from './organisms/SessionHeader'
+import { SessionLog, type SessionLogProps } from './organisms/SessionLog'
 import { PageHeader, type PageHeaderProps } from './organisms/PageHeader'
 import { ProjectCard, type ProjectCardProps } from './organisms/ProjectCard'
 import { Sidebar, type SidebarProject, type SidebarProps } from './organisms/Sidebar'
@@ -132,6 +135,11 @@ same<Same<ProseProps, DS.ProseProps>>()
 same<Same<CodeBlockProps, DS.CodeBlockProps>>()
 same<Same<PermissionCardProps, DS.PermissionCardProps>>()
 same<Same<QuestionCardProps, DS.QuestionCardProps>>()
+same<Same<PermissionMode, DS.PermissionMode>>()
+same<Same<ComposerProps, DS.ComposerProps>>()
+// SessionHeader adds `onCancel` (Escape in the title field, AC 8 of T16.09): the bundle leaves Escape to the app and has no prop for it.
+same<Same<Omit<SessionHeaderProps, 'onCancel'>, DS.SessionHeaderProps>>()
+same<Same<SessionLogProps, DS.SessionLogProps>>()
 same<Same<ActivityItem, DS.ActivityItem>>()
 same<Same<ActivityGroupProps, DS.ActivityGroupProps>>()
 same<Same<SessionNoteProps, DS.SessionNoteProps>>()
@@ -434,6 +442,25 @@ test('T16.11 the sample props from index.d.ts render through TerminalPane, Start
   const panel = { items: [{ title: 'Run npm test?', kind: 'permission' }, { title: 'Choose', kind: 'question' }], countLabel: '2 waiting' } satisfies DS.AttentionPanelProps
   const html = renderToStaticMarkup(createElement('div', null, createElement(TerminalPane, pane), createElement(StartupNotice, notice), createElement(AttentionPanel, panel)))
   for (const cls of ['cc-term--exited', 'cc-term__bar', 'cc-term__screen', 'cc-term__status', 'cc-term__hint', 'cc-notice__card', 'cc-notice__icon', 'cc-notice__reason', 'cc-notice__log', 'cc-notice__actions', 'cc-tag--outline', '2 waiting']) {
+    expect(html).toContain(cls)
+  }
+})
+
+test('T16.09 the sample props from index.d.ts render through Composer, SessionHeader and SessionLog', () => {
+  const composer = {
+    value: 'hi', onChange: () => {}, onSend: () => {}, onStop: () => {}, onKeyDown: () => {}, working: true, waiting: true, readOnly: false,
+    disabledReason: 'Why', disabledAction: 'Act', mode: 'plan', onModeChange: () => {}, models: [{ value: 'm', label: 'M', desc: 'd' }], model: 'm', onModelChange: () => {},
+    queued: [{ id: 'q', text: 'later' }], onRemoveQueued: () => {}, lockedMode: { label: 'Read-only', description: 'd' }, placeholder: 'p', hint: 'h', sendLabel: 'Go', inputId: 'in', inputLabel: 'Label', className: 'x',
+  } satisfies DS.ComposerProps
+  const header = {
+    title: 'T', crumbs: [{ label: 'P', href: '/p', color: 'teal' }, { label: 'Here' }], state: 'working', pulse: true, activity: 'Editing', folder: 'f', fullFolder: 'C:/f', view: 'terminal',
+    onViewChange: () => {}, viewDisabled: true, menu: [{ label: 'Close' }], editing: false, draft: 'd', onDraftChange: () => {}, onCommit: () => {}, onRename: () => {}, readOnly: false, id: 'h', className: 'x',
+  } satisfies DS.SessionHeaderProps
+  const log = {
+    children: 'text', working: { activity: 'Editing', elapsed: '2 min', pulse: true }, waiting: 'Waiting for you', jump: true, jumpLabel: 'Jump', onJump: () => {}, status: 'Done', label: 'Messages', className: 'x',
+  } satisfies DS.SessionLogProps
+  const html = renderToStaticMarkup(createElement('div', null, createElement(Composer, composer), createElement(SessionHeader, header), createElement(SessionLog, log)))
+  for (const cls of ['cc-composer--disabled', 'cc-composer__qitem', 'cc-composer__why', 'cc-pill', 'cc-shead__titlerow', 'cc-shead__folder', 'cc-shead__act', 'cc-head__crumbs', 'cc-slog__scroll', 'cc-slog__work--waiting', 'cc-slog__jump', 'cc-slog__time']) {
     expect(html).toContain(cls)
   }
 })

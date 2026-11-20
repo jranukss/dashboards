@@ -79,3 +79,9 @@
 .ds-gallery__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .ds-gallery__notices { display: flex; flex-direction: column; gap: var(--space-4); width: 100%; }
 .ds-gallery__notices .cc-notice { min-height: 0; border: 1px dashed var(--line-control); border-radius: var(--radius-lg); }
+/* T16.09 session frame */
+.ds-gallery__sframe { display: flex; flex-direction: column; gap: var(--space-2); width: 100%; max-width: var(--chat-width); }
+.ds-gallery__narrowbox { width: calc(var(--space-14) * 6); max-width: 100%; }
+.ds-gallery__reserve--up { padding-top: calc(var(--control-md) * 8); }
+.ds-gallery__log { display: flex; flex-direction: column; width: 100%; max-width: var(--chat-width); height: calc(var(--control-md) * 8); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--bg); }
+.ds-gallery__specimen > .cc-shead { width: 100%; max-width: var(--chat-width); }
