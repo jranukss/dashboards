@@ -104,3 +104,39 @@ test('T03.09 AttentionPanel pulse reaches the live dot only when asked', () => {
   rerender(<AttentionPanel items={[item(1)]} />)
   expect(container.querySelector('.cc-live--pulse')).toBeNull()
 })
+
+test('T16.11 AttentionPanel kind tags are words with an aria-hidden icon, in the title row', async () => {
+  const { container } = render(
+    <AttentionPanel items={[item(1, { kind: 'permission' }), item(2, { kind: 'question' }), item(3, { kind: 'stopped' }), item(4)]} />,
+  )
+  const rows = screen.getAllByRole('listitem')
+  const tags = rows.map((r) => r.querySelector('.cc-tag'))
+  expect(tags.map((t) => t?.textContent ?? null)).toEqual(['Permission', 'Question', 'Stopped', null])
+  for (const tag of tags.slice(0, 3)) {
+    expect(tag!.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
+    expect(tag!.className).toContain('cc-tag--outline')
+  }
+  expect(screen.getAllByRole('button', { name: /^Respond to / })).toHaveLength(4)
+  expect(await axe(container)).toHaveNoViolations()
+})
+
+test('T16.11 AttentionPanel countLabel replaces the count text, and the empty text stays', () => {
+  const { rerender } = render(<AttentionPanel items={[item(1), item(2)]} countLabel="2 waiting" />)
+  expect(screen.getByText('2 waiting')).toBeInTheDocument()
+  expect(screen.queryByText('2 questions')).toBeNull()
+  rerender(<AttentionPanel items={[]} countLabel="0 waiting" />)
+  expect(screen.getByText('Nothing needs you')).toBeInTheDocument()
+  expect(screen.queryByText('0 waiting')).toBeNull()
+})
+
+test('T16.11 AttentionPanel without kind or countLabel renders as v1 did (negative)', () => {
+  const { container } = render(<AttentionPanel items={[item(1), item(2)]} />)
+  expect(container.querySelector('.cc-tag')).toBeNull()
+  expect(screen.getByText('2 questions')).toBeInTheDocument()
+  expect(container.querySelector('.cc-attn__top')!.children).toHaveLength(2)
+})
+
+test('T16.11 AttentionPanel shows the owner line of a session without a task as the project name', () => {
+  render(<AttentionPanel items={[item(1, { kind: 'question', project: { name: 'Playground · Claude session', color: 'teal' } })]} />)
+  expect(screen.getByText('Playground · Claude session')).toBeInTheDocument()
+})

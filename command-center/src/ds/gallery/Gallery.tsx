@@ -13,6 +13,7 @@ import { ClaudeCardsGallery } from './ClaudeCardsGallery'
 import { ConversationPartsGallery } from './ConversationPartsGallery'
 import { SessionAtomsGallery } from './SessionAtomsGallery'
 import { ShellSection } from './ShellGallery'
+import { StartupNoticeGallery, TerminalGallery } from './TerminalGallery'
 import { ToastQueueGallery } from './ToastQueueGallery'
 import './gallery.css'
 
@@ -151,6 +152,8 @@ export default function Gallery() {
         <SessionAtomsGallery />
         <ClaudeCardsGallery />
         <ConversationPartsGallery />
+        <TerminalGallery />
+        <StartupNoticeGallery />
       </main>
     </div>
   )

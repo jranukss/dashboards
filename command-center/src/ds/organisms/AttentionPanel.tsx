@@ -4,10 +4,13 @@ import { Button } from '../atoms/Button'
 import { ColorDot } from '../atoms/ColorDot'
 import { LiveDot } from '../atoms/LiveDot'
 import { Skeleton } from '../atoms/Skeleton'
+import { Tag } from '../atoms/Tag'
 
 export interface AttentionItem {
   id?: string
   title: string
+  /** Tags the row Permission, Question or Stopped (C-HOME-3) so a permission request is not read as a question. */
+  kind?: 'permission' | 'question' | 'stopped'
   project?: { name: string; color?: ProjectColor | (string & {}) }
   /** What Claude asked. */
   question?: string
@@ -24,6 +27,8 @@ export interface AttentionItem {
 
 export interface AttentionPanelProps {
   items: AttentionItem[]
+  /** Replaces "N questions" (v2: "N waiting", C-HOME-2). */
+  countLabel?: string
   /** Pulse the dot 3 times: only for a new question seen while the page is open (Q-048). */
   pulse?: boolean
   limit?: number
@@ -33,8 +38,14 @@ export interface AttentionPanelProps {
   className?: string
 }
 
+const kinds = {
+  permission: { icon: 'lock', label: 'Permission' },
+  question: { icon: 'question', label: 'Question' },
+  stopped: { icon: 'stop', label: 'Stopped' },
+} as const
+
 /** Waiting for you: every Claude session that stopped to ask, each with one Respond button (Q-003). */
-export function AttentionPanel({ items, pulse, limit = 5, showAll, onShowAll, loading, className }: AttentionPanelProps) {
+export function AttentionPanel({ items, countLabel, pulse, limit = 5, showAll, onShowAll, loading, className }: AttentionPanelProps) {
   const headingId = useId()
   const more = Math.max(0, items.length - limit)
   const shown = showAll ? items : items.slice(0, limit)
@@ -43,7 +54,7 @@ export function AttentionPanel({ items, pulse, limit = 5, showAll, onShowAll, lo
       <div className="cc-panel__head">
         {items.length ? <LiveDot tone="waiting" pulse={pulse} /> : <span className="cc-panel__idle cc-panel__idle--waiting" aria-hidden="true" />}
         <h2 id={headingId} className="cc-panel__title heading">Waiting for you</h2>
-        <span className="cc-panel__aside caption">{loading ? '' : items.length ? `${items.length} ${items.length === 1 ? 'question' : 'questions'}` : 'Nothing needs you'}</span>
+        <span className="cc-panel__aside caption">{loading ? '' : items.length ? countLabel || `${items.length} ${items.length === 1 ? 'question' : 'questions'}` : 'Nothing needs you'}</span>
       </div>
       {loading ? (
         <Skeleton lines={2} height={14} />
@@ -58,6 +69,7 @@ export function AttentionPanel({ items, pulse, limit = 5, showAll, onShowAll, lo
                 <h3 className="cc-attn__title body-strong">
                   <button type="button" className="cc-attn__open cc-focus" onClick={it.onOpen}>{it.title}</button>
                 </h3>
+                {it.kind ? <Tag tone="outline" icon={kinds[it.kind].icon}>{kinds[it.kind].label}</Tag> : null}
                 {it.project ? (
                   <span className="cc-attn__project caption">
                     <ColorDot color={it.project.color} size={8} />
