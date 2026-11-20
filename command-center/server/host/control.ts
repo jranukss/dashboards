@@ -146,12 +146,18 @@ export async function askStop(pipe: string, timeoutMs = PROBE_MS): Promise<void>
 export type ControlStart = { listening: true; close(): Promise<void> } | { listening: false; other: Hello | undefined }
 
 function listen(pipe: string, handlers: ControlHandlers): Promise<{ close(): Promise<void> }> {
-  const server: Server = createServer((socket) => serve(socket, handlers))
+  const sockets = new Set<Socket>()
+  const server: Server = createServer((socket) => {
+    sockets.add(socket)
+    socket.once('close', () => sockets.delete(socket))
+    serve(socket, handlers)
+  })
   return new Promise((resolve, reject) => {
     server.once('error', reject)
     server.listen(pipe, () => {
       server.off('error', reject)
-      resolve({ close: () => new Promise((done) => server.close(() => done())) })
+      // Closing ends the connections too, so a client that is still connected cannot keep the helper from exiting.
+      resolve({ close: () => new Promise((done) => (server.close(() => done()), sockets.forEach((socket) => socket.destroy()))) })
     })
   })
 }

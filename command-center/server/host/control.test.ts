@@ -91,6 +91,16 @@ describe('control pipe', () => {
     await vi.waitFor(() => expect(stop).toHaveBeenCalledTimes(1))
   })
 
+  it('close() ends a connection that is still open, so it cannot keep the helper from exiting', async () => {
+    const pipe = pipeFor('close')
+    const control = await own(pipe)
+    const socket = createConnection(pipe)
+    await new Promise((resolve) => socket.once('connect', resolve))
+    const ended = new Promise((resolve) => socket.once('close', resolve))
+    await control.close()
+    await ended
+  })
+
   it('answers "starting" until the helper is ready', async () => {
     const pipe = pipeFor('starting')
     await own(pipe, { hello: () => undefined })
