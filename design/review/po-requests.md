@@ -92,3 +92,12 @@ Also for the product owner: v2 design question numbers changed: DQ-006 → DQ-01
 - **CR-V2-07: Accepted with changes.** C-HLP-18 as proposed. Added C-HLP-29 "Couldn't stop everything. Try again." (dialog stays, app does not quit), live count in the body, Cancel focus return. No dialog when nothing runs (DQ-015 A, assumed). Files: product/v2/copy.md, product/v2/flows/background-helper.md section 4a, product/v2/changes-to-v1.md.
 - **CR-V2-08: Accepted with changes.** C-TERM-1 as proposed (macOS "Cmd+] or Cmd+["). Accessible name split: name C-TERM-4 "Terminal input and output", instructions as description C-TERM-5 (macOS "Command plus…"); please set the TerminalPane that way. Areas as proposed (DQ-016 A, assumed), plus: an area with nothing focusable is skipped; no effect under a dialog; Requests lands on the oldest card's heading. File: product/v2/screens/session-view.md "Moving between areas".
 - Notice removal and DQ renumbering applied in product/ (decisions.md 2026-11-19).
+
+## TR-041 and TR-038 (2026-11-21)
+**CR-V2-09 · Edit box name matches its visible label (C-CHAT-28) (F-122)**
+Requirement files: product/v2/copy.md C-CHAT-28; screens/session-view.md "Screen readers".
+Finding: visible caption "Editing message", box name "Edit paused message" / "Edit queued message"; the name lacks the visible words (WCAG 2.5.3).
+Proposed change: both "Editing paused message" / "Editing queued message"; the hint stays the description.
+Needs Juan? no.
+Status: **not sent** (product-owner not reachable, 2026-11-21); the main thread relays it. The design ships with the current wording; one-line change in Composer.
+TR-038 and TR-041 themselves needed no change to product/: all their strings are the product owner's.

@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Composer, paused and queued messages</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/cc/tokens.css">
+<link rel="stylesheet" href="ds/cc/components/bundle.css">
+<script src="ds/cc/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&amp;family=Geist:wght@400..700&amp;family=Geist+Mono:wght@400..600&amp;display=swap">
+<style>
+body{margin:0}
+.p-col{display:flex;flex-direction:column;gap:14px;min-width:0}
+.p-h{margin:0;color:var(--muted)}
+.p-cap{margin:0;color:var(--ink-2);max-width:62ch}
+</style>
+</helmet>
+<div class="cc-root" data-theme="{{theme}}" style="width: 1440px; box-sizing: border-box; padding: 48px; display: flex; flex-direction: column; gap: 28px; background: var(--bg)">
+  <header style="display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap">
+    <h1 class="display" style="margin: 0">Composer: paused and queued messages</h1>
+    <span class="small" style="color: var(--muted)">TR-041. Paused rows first, queued rows after. Wording from copy C-CHAT-2 and C-CHAT-24 to C-CHAT-34.</span>
+  </header>
+  <div style="display: grid; grid-template-columns: 640px 360px; gap: 48px; align-items: start">
+    <div class="p-col">
+      <h2 class="overline p-h">1 · One paused message, with the line, Resume and Remove all</h2>
+      <x-import component-from-global-scope="CC.Composer" value="" models="{{models}}" model="sonnet" paused="{{one}}"></x-import>
+      <h2 class="overline p-h">2 · Several: a failed send, long text (cut at 4 lines), queued rows below</h2>
+      <x-import component-from-global-scope="CC.Composer" value="" models="{{models}}" model="sonnet" paused="{{many}}" queued="{{queued}}"></x-import>
+      <h2 class="overline p-h">3 · Editing a paused row: Resume, Remove all and other Edit buttons are off, with the reason</h2>
+      <x-import component-from-global-scope="CC.Composer" value="" models="{{models}}" model="sonnet" paused="{{many}}" queued="{{queued}}" editing="{{editPaused}}"></x-import>
+      <h2 class="overline p-h">4 · Editing a queued row, text blank so Save is off</h2>
+      <x-import component-from-global-scope="CC.Composer" value="" models="{{models}}" model="sonnet" paused="{{one}}" queued="{{queued}}" editing="{{editQueued}}"></x-import>
+      <h2 class="overline p-h">5 · Claude took the message first (C-CHAT-33), shown for 5 s</h2>
+      <x-import component-from-global-scope="CC.Composer" value="" working="{{yes}}" models="{{models}}" model="sonnet" queued="{{queued}}" note="Claude already has this message."></x-import>
+    </div>
+    <div class="p-col">
+      <h2 class="overline p-h">6 · Helper unreachable: everything off (C-CHAT-15)</h2>
+      <x-import component-from-global-scope="CC.Composer" value="" models="{{models}}" model="sonnet" paused="{{one}}" queued="{{queued}}" paused-disabled="{{allOff}}" disabled-reason="Can’t send right now: Command Center is reconnecting to its background helper."></x-import>
+      <h2 class="overline p-h">7 · Resume on its way</h2>
+      <x-import component-from-global-scope="CC.Composer" value="" models="{{models}}" model="sonnet" paused="{{one}}" paused-busy="resume"></x-import>
+      <h2 class="overline p-h">8 · Archived project: rows only, no buttons, no line</h2>
+      <x-import component-from-global-scope="CC.Composer" value="" models="{{models}}" model="sonnet" paused="{{one}}" read-only="{{yes}}" disabled-reason="This project is archived. Unarchive it to continue."></x-import>
+      <h2 class="overline p-h">9 · Several, editing, at 360px</h2>
+      <x-import component-from-global-scope="CC.Composer" value="" models="{{models}}" model="sonnet" paused="{{many}}" queued="{{queued}}" editing="{{editPaused}}"></x-import>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":2300}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const long = 'Please also go through every file under src/ds and check that the focus ring is never hidden by the sticky header, then write the result into a short list I can paste into the pull request description. '.repeat(3);
+    return {
+      yes: true,
+      theme: this.props.theme ?? 'light',
+      allOff: { all: true },
+      models: [{ value: 'default', label: 'Claude Code’s default' }, { value: 'sonnet', label: 'Sonnet' }, { value: 'opus', label: 'Opus' }],
+      one: [{ id: 'p1', text: 'After that, run the linter and fix what it finds' }],
+      many: [
+        { id: 'p1', text: 'After that, run the linter and fix what it finds' },
+        { id: 'p2', text: long, sendError: 'the background helper is not reachable' },
+        { id: 'p3', text: 'Then update the README' }
+      ],
+      queued: [{ id: 'q1', text: 'And bump the version number' }],
+      editPaused: { id: 'p3', text: 'Then update the README and the changelog' },
+      editQueued: { id: 'q1', text: '' }
+    };
+  }
+}
+</script>
+</body>
+</html>

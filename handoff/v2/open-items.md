@@ -25,3 +25,7 @@
 | 21 | Attention rule: do finished turns (In review) count? Planned yes while the window is not seen; the product owner confirms | Product owner | T20.09 |
 | 22 | The 8 tray images are generated; check them on real hardware (Windows light and dark taskbar at 100% to 200%, macOS light and dark bar) | Tech lead, Juan | No |
 | 23 | A failure line in the Quit and stop Claude dialog ("Couldn't stop everything. Try again.", proposed) needs a stop time limit from the helper | Tech lead | No |
+| 24 | DQ-018 (assumed A): the C-CHAT-26 line is hidden on an archived project's paused rows | Juan | T16.15 |
+| 25 | DQ-019 (assumed A): paused and queued rows show 4 lines, Edit shows all | Juan | T16.15 |
+| 26 | CR-V2-09 not sent: edit box name and visible caption (C-CHAT-28) differ; one-line change after the product owner answers | Product owner (via main thread) | No |
+| 27 | Design system and canvas changes of TR-038 and TR-041 are in the working copies only; publishing to claude.ai was not done | Main thread | No |

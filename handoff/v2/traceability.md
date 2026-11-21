@@ -47,3 +47,15 @@ Artboard names are on the canvas page "Redesign" ("App · …") unless marked UI
 | Q-060 session to task | none | none | Not in v2 |
 | Free-standing empty state wording | none | EmptyState | GAP: PO (CR-V2-01) |
 | Loading skeletons for lists and the log | none | Skeleton | Specified in screens, not drawn |
+
+## TR-041 and TR-038 (2026-11-21)
+| Requirement | Artboard | Component | Status |
+| --- | --- | --- | --- |
+| session-view "Paused messages": tag, line C-CHAT-26, Resume, Remove all, Send, Edit, Remove | Composer · paused and queued, items 1, 2 | Composer `paused` | Drawn |
+| Edit in place on paused and queued rows, C-CHAT-28, C-CHAT-30 | items 3, 4 | Composer `editing` | Drawn |
+| Failed send C-CHAT-29 | item 2 | Composer `paused[].sendError` | Drawn |
+| Too late C-CHAT-33 | item 5 | Composer `note` | Drawn |
+| Disabled with reasons C-CHAT-15 to -17 | items 6, 7 | Composer `pausedDisabled`, `pausedBusy` | Drawn |
+| Archived read-only rows | item 8 | Composer `readOnly` | Drawn; line hidden (DQ-018) |
+| C-CHAT-32, C-CHAT-34 announcements | not drawn (not shown) | SessionLog `status` | App behaviour, in components.md |
+| C-TERM-4, C-TERM-5 | Terminal pane states and colours | TerminalPane `keysDescription` | Done |

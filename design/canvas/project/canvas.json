@@ -407,6 +407,22 @@
       "h": 2500,
       "title": "App · Tray and quit",
       "page": "redesign"
+    },
+    "parts-Composer.dc.html": {
+      "x": 0,
+      "y": 3900,
+      "w": 1440,
+      "h": 2300,
+      "title": "Composer · paused and queued",
+      "page": "parts"
+    },
+    "parts-Composer-dark.dc.html": {
+      "x": 1520,
+      "y": 3900,
+      "w": 1440,
+      "h": 2300,
+      "title": "Composer · paused and queued · dark",
+      "page": "parts"
     }
   },
   "order": [
@@ -454,7 +470,9 @@
     "app-Session-narrow.dc.html",
     "app-Terminal-narrow.dc.html",
     "parts-Sessions.dc.html",
-    "parts-Sessions-dark.dc.html"
+    "parts-Sessions-dark.dc.html",
+    "parts-Composer.dc.html",
+    "parts-Composer-dark.dc.html"
   ],
   "notes": {
     "app-title": {

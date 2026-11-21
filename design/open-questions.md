@@ -132,3 +132,25 @@ Assumed with the recommendation; Juan can change any of them. Orca's way is opti
 - Recommendation: A.
 - Mockup: "App · Tray and quit" section 1, and design/tray/preview.png.
 - Status: open (assumed A)
+
+### DQ-018 · Does the "goes after your next message, or press Resume" line show on an archived project? [non-blocking, assumed A]
+- Affects: Composer paused line, session-view.md archived row, WCAG 3.3.2 (instructions that cannot be followed)
+- Why it matters: an archived project keeps its paused rows, but with no Send, Resume or message box. The line's promise would not hold.
+- Options:
+  A. Hide the line; show only the rows (tag Paused) under the archived reason.
+  B. Show the line without Resume and Remove all.
+  C. Show a different line: "Unarchive the project to send these."
+- Recommendation: A, because the archived reason above the box already says what to do, and a new sentence needs product copy.
+- Mockup: "Composer · paused and queued" item 8.
+- Status: open (assumed A)
+
+### DQ-019 · How much of a long paused or queued message shows in its row? [non-blocking, assumed A]
+- Affects: Composer rows, session-view.md "How it shows" ("long text wraps")
+- Why it matters: a message of many paragraphs makes the stack above the box very tall and pushes the log away.
+- Options:
+  A. Show 4 lines, cut with an ellipsis; Edit opens the whole text. The full text is still in the page for screen readers.
+  B. Show all of it; the stack can become tall.
+  C. Show 4 lines with a "Show more" button on each long row. One more control.
+- Recommendation: A, because the row identifies the message and Edit already reads all of it.
+- Mockup: "Composer · paused and queued" item 2 (the second row).
+- Status: open (assumed A)

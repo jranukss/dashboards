@@ -31,6 +31,7 @@
     home: 'M3 10.5 12 3l9 7.5V21H3z',
     notes: 'M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8zM14 3v5h5M9 13h6M9 17h6',
     plus: 'M12 5v14M5 12h14',
+    pause: 'M8 5v14M16 5v14',
     pen: 'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z',
     play: 'm6 4 14 8-14 8z',
     spark: 'M12 3v4M12 17v4M3 12h4M17 12h4M6.3 6.3l2.5 2.5M15.2 15.2l2.5 2.5M6.3 17.7l2.5-2.5M15.2 8.8l2.5-2.5',
@@ -1067,14 +1068,53 @@
     var models = list(p.models);
     var model = models.filter(function (m) { return m.value === p.model; })[0] || models[0];
     var queued = list(p.queued);
+    var paused = list(p.paused);
+    var editing = p.editing || null;
+    var pd = p.pausedDisabled || {};
+    var nP = paused.length;
+    var holdId = id + '-hold', hintKeysId = id + '-editkeys';
+    var rows = paused.map(function (r) { return { kind: 'paused', r: r }; }).concat(queued.map(function (r) { return { kind: 'queued', r: r }; }));
+    var canSave = !!editing && String(editing.text || '').trim() !== '' && !pd.all;
+    var holdText = 'Save or cancel your edit first.';
+    function cut60(t) { t = String(t); return t.length > 60 ? t.slice(0, 60) + '…' : t; }
+    function editKey(e) {
+      if (e.key === 'Enter' && !e.shiftKey && !(e.nativeEvent && e.nativeEvent.isComposing)) { e.preventDefault(); if (canSave && p.onEditSave) p.onEditSave(); }
+      else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (p.onEditCancel) p.onEditCancel(); }
+    }
+    var listName = nP && queued.length ? 'Queued and paused messages' : nP ? 'Paused messages' : 'Queued messages';
+    var pausedLine = nP && !p.readOnly ? h('div', { className: 'cc-composer__pline small' },
+      h(Icon, { name: 'pause', size: 14 }),
+      h('span', { className: 'cc-composer__ptext' }, nP > 1 ? "Claude hasn't read these " + nP + " messages yet. They go in order after your next message, or press Resume." : "Claude hasn't read this message yet. It goes after your next message, or press Resume."),
+      h('span', { className: 'cc-composer__pbtns' },
+        h(Button, { size: 'sm', variant: 'secondary', className: 'cc-composer__act', loading: p.pausedBusy === 'resume', disabled: !!pd.all || !!pd.send || !!editing || (!!p.pausedBusy && p.pausedBusy !== 'resume'), 'aria-label': nP > 1 ? 'Resume: send ' + nP + ' paused messages in order' : 'Resume: send the paused message', 'aria-describedby': editing ? holdId : pd.all || pd.send ? whyId : undefined, onClick: p.onResume }, 'Resume'),
+        h(Button, { size: 'sm', variant: 'ghost', className: 'cc-composer__act', loading: p.pausedBusy === 'removeAll', disabled: !!pd.all || !!editing || (!!p.pausedBusy && p.pausedBusy !== 'removeAll'), 'aria-label': nP > 1 ? 'Remove all: remove ' + nP + ' paused messages' : 'Remove all: remove the paused message', 'aria-describedby': editing ? holdId : pd.all ? whyId : undefined, onClick: p.onRemoveAllPaused }, 'Remove all'))) : null;
     return h('div', { className: cx('cc-composer', disabled && 'cc-composer--disabled', p.className) },
-      queued.length ? h('div', { className: 'cc-composer__queue', role: 'group', 'aria-label': 'Queued messages' },
-        h('span', { className: 'cc-composer__qhead caption' }, h(Icon, { name: 'clock', size: 12 }), 'Queued'),
-        h('ul', { className: 'cc-composer__qlist' }, queued.map(function (q) {
-          var first = String(q.text).split(' ').slice(0, 4).join(' ');
-          return h('li', { key: q.id, className: 'cc-composer__qitem small' },
-            h('span', { className: 'cc-composer__qtext' }, q.text),
-            h(IconButton, { icon: 'close', label: 'Remove queued message: ' + first + (String(q.text).split(' ').length > 4 ? '…' : ''), size: 'sm', variant: 'ghost', onClick: function () { if (p.onRemoveQueued) p.onRemoveQueued(q.id); } }));
+      rows.length ? h('div', { className: 'cc-composer__queue' },
+        pausedLine,
+        editing ? h('p', { id: holdId, className: 'cc-composer__hold caption' }, h(Icon, { name: 'lock', size: 12 }), holdText) : null,
+        p.note ? h('p', { className: 'cc-composer__note small' }, p.note) : null,
+        h('ul', { className: 'cc-composer__qlist', 'aria-label': listName }, rows.map(function (x) {
+          var q = x.r, isP = x.kind === 'paused';
+          var label = isP ? 'Paused' : 'Queued';
+          var mine = !!editing && editing.id === q.id;
+          var errId = id + '-err-' + q.id;
+          var locked = !!q.busy;
+          return h('li', { key: q.id, className: cx('cc-composer__qitem', 'small', isP ? 'cc-composer__qitem--paused' : 'cc-composer__qitem--queued', mine && 'cc-composer__qitem--editing') },
+            h('div', { role: 'group', 'aria-label': label + ': ' + cut60(q.text), className: 'cc-composer__qin' },
+              mine ? h('div', { className: 'cc-composer__edit' },
+                h('div', { className: 'cc-composer__edithead' }, h(Tag, { tone: isP ? 'warning' : 'neutral', icon: isP ? 'pause' : 'clock' }, label), h('label', { className: 'caption', htmlFor: id + '-edit' }, 'Editing message')),
+                h(TextArea, { id: id + '-edit', rows: 2, className: 'cc-composer__editbox', value: editing.text, onChange: p.onEditChange, onKeyDown: editKey, 'aria-label': isP ? 'Edit paused message' : 'Edit queued message', 'aria-describedby': hintKeysId }),
+                h('p', { id: hintKeysId, className: 'cc-composer__hint caption' }, 'Enter saves · Shift+Enter for a new line · Esc cancels'),
+                h('div', { className: 'cc-composer__acts' },
+                  h(Button, { size: 'sm', variant: 'primary', className: 'cc-composer__act', loading: !!editing.busy, disabled: !canSave, onClick: p.onEditSave }, 'Save'),
+                  h(Button, { size: 'sm', variant: 'ghost', className: 'cc-composer__act', disabled: !!editing.busy, onClick: p.onEditCancel }, 'Cancel')))
+              : h('div', { className: 'cc-composer__row' },
+                h('div', { className: 'cc-composer__head' }, h(Tag, { tone: isP ? 'warning' : 'neutral', icon: isP ? 'pause' : 'clock' }, label), h('span', { className: 'cc-composer__qtext' }, q.text)),
+                p.readOnly ? null : h('div', { className: 'cc-composer__acts' },
+                  isP ? h(Button, { size: 'sm', variant: 'secondary', className: 'cc-composer__act', disabled: !!pd.all || !!pd.send || locked, 'aria-describedby': cx(q.sendError && errId, pd.all || pd.send ? whyId : null) || undefined, onClick: function () { if (p.onSendPaused) p.onSendPaused(q.id); } }, 'Send') : null,
+                  h(Button, { size: 'sm', variant: 'ghost', className: 'cc-composer__act', disabled: !!pd.all || !!editing || locked, 'aria-describedby': editing ? holdId : pd.all ? whyId : undefined, onClick: function () { if (p.onEdit) p.onEdit(q.id); } }, 'Edit'),
+                  h(Button, { size: 'sm', variant: 'ghost', className: 'cc-composer__act', disabled: !!pd.all || locked, 'aria-describedby': pd.all ? whyId : undefined, onClick: function () { if (isP) { if (p.onRemovePaused) p.onRemovePaused(q.id); } else if (p.onRemoveQueued) p.onRemoveQueued(q.id); } }, 'Remove'))),
+              isP && q.sendError ? h('p', { id: errId, className: 'cc-composer__err small' }, h(Icon, { name: 'alert', size: 14 }), "Couldn't send: " + q.sendError + '. Press Send to try again.') : null));
         }))) : null,
       p.disabledReason ? h('div', { id: whyId, className: 'cc-composer__why small' }, h(Icon, { name: 'alert', size: 14 }), h('span', null, p.disabledReason), p.disabledAction || null) : null,
       h('label', { className: 'cc-sr', htmlFor: id }, p.inputLabel || 'Message to Claude'),
@@ -1145,7 +1185,8 @@
         h('span', { id: id + '-leave', className: 'cc-term__leave caption' }, combos.map(function (k, i) { return h(Fragment, { key: i }, i ? ' or ' : null, h(Kbd, null, k)); }), ' moves focus out of the terminal'),
         h(Button, { size: 'sm', variant: 'ghost', icon: 'copy', disabled: p.copyDisabled, onClick: p.onCopy, 'aria-describedby': p.copyDisabled ? id + '-copy' : undefined }, 'Copy selection'),
         p.copyDisabled ? h('span', { id: id + '-copy', className: 'cc-sr' }, 'Select text in the terminal first') : null),
-      h('div', { className: 'cc-term__screen', role: 'group', 'aria-label': 'Terminal input and output. Press ' + spoken + ' to leave.' }, p.children),
+      h('div', { className: 'cc-term__screen', role: 'group', 'aria-label': 'Terminal input and output', 'aria-describedby': id + '-keys' }, p.children),
+      h('span', { id: id + '-keys', className: 'cc-sr' }, p.keysDescription || 'Press ' + spoken + ' to leave.'),
       status,
       h('p', { className: 'cc-term__hint caption' }, p.pasteHint || 'Copy: select text, then Ctrl Shift C · Paste: Ctrl Shift V'));
   }

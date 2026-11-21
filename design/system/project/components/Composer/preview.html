@@ -1,4 +1,4 @@
-<!-- @dsCard group="Organisms" height=560 -->
+<!-- @dsCard group="Organisms" height=1500 -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>Composer — preview</title></head>
@@ -6,7 +6,26 @@
 <div id="root" class="cc-root" style="padding:16px;background:var(--bg);min-height:100vh"></div>
 <script>
   var C = window.CC, h = React.createElement;
-  ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{display:'grid',gap:14,maxWidth:640}},h(C.Composer,{value:'',mode:'default',models:[{value:'s',label:'Sonnet',desc:'Fast, good for most tasks'},{value:'o',label:'Opus',desc:'Slower, for hard problems'}],model:'s'}),h(C.Composer,{value:'Also update the README',working:true,mode:'acceptEdits',models:[{value:'s',label:'Sonnet'}],model:'s',queued:[{id:'1',text:'After that, run the linter and fix what it finds'}]}),h(C.Composer,{value:'',disabledReason:'Can\u2019t send right now: Command Center is reconnecting to its background helper.',models:[{value:'s',label:'Sonnet'}],model:'s'}),h(C.Composer,{value:'',lockedMode:{label:'Read-only',description:'Claude can read files and search the web. It can\u2019t change anything.'}})));
+  var models = [{value:'s',label:'Sonnet',desc:'Fast, good for most tasks'},{value:'o',label:'Opus',desc:'Slower, for hard problems'}];
+  var long = 'Please also go through every file under src/ds and check that the focus ring is never hidden by the sticky header, then write the result into a short list I can paste into the pull request description. '.repeat(3);
+  var one = [{id:'p1',text:'After that, run the linter and fix what it finds'}];
+  var many = [{id:'p1',text:'After that, run the linter and fix what it finds'},{id:'p2',text:long,sendError:'the background helper is not reachable'},{id:'p3',text:'Then update the README'}];
+  var q = [{id:'q1',text:'And bump the version number'}];
+  var noop = function () {};
+  var edit = function (id, text, extra) { return Object.assign({ models: models, model: 's', value: '', onEdit: noop, onResume: noop, onRemoveAllPaused: noop, onSendPaused: noop, onRemovePaused: noop, onRemoveQueued: noop, editing: { id: id, text: text } }, extra); };
+  ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{display:'grid',gap:14,maxWidth:640}},
+    h(C.Composer,{value:'',mode:'default',models:models,model:'s'}),
+    h(C.Composer,{value:'Also update the README',working:true,mode:'acceptEdits',models:models,model:'s',queued:[{id:'1',text:'After that, run the linter and fix what it finds'}]}),
+    h(C.Composer,{value:'',models:models,model:'s',paused:one}),
+    h(C.Composer,{value:'',models:models,model:'s',paused:many,queued:q}),
+    h(C.Composer,edit('p3','Then update the README and the changelog',{paused:many,queued:q})),
+    h(C.Composer,edit('q1','',{paused:one,queued:q})),
+    h(C.Composer,{value:'',models:models,model:'s',working:true,queued:q,note:'Claude already has this message.'}),
+    h(C.Composer,{value:'',models:models,model:'s',paused:many,queued:q,pausedDisabled:{all:true},disabledReason:'Can\u2019t send right now: Command Center is reconnecting to its background helper.'}),
+    h(C.Composer,{value:'',models:models,model:'s',paused:one,pausedBusy:'resume'}),
+    h(C.Composer,{value:'',models:models,model:'s',paused:one,readOnly:true,disabledReason:'This project is archived. Unarchive it to continue.'}),
+    h(C.Composer,{value:'',disabledReason:'Can\u2019t send right now: Command Center is reconnecting to its background helper.',models:models,model:'s'}),
+    h(C.Composer,{value:'',lockedMode:{label:'Read-only',description:'Claude can read files and search the web. It can\u2019t change anything.'}})));
 </script>
 </body>
 </html>

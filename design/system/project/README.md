@@ -80,7 +80,7 @@ Rules for growing it:
 
 ## Iconography
 
-- One stroke icon set on a 24 grid, 2px stroke, round caps and joins, drawn in `currentColor` (`Icon`, names in `CC.icons`). It comes from the prototype's own set, plus five added for the redesign (`chevron`, `chevronDown`, `clock`, `archive`, `undo`) and three added in the 2026-10-19 review: `settings` (gear, the Settings nav item), `stop` (Stop a background run) and `alert` (warnings, overdue dates, errors; always next to text), plus four for sessions (2026-11-18): `lock` (permission requests, the permission pill), `file` (reading a file, file paths), `arrowDown` (Jump to latest) and `question` (Claude's questions). 36 in all.
+- One stroke icon set on a 24 grid, 2px stroke, round caps and joins, drawn in `currentColor` (`Icon`, names in `CC.icons`). It comes from the prototype's own set, plus five added for the redesign (`chevron`, `chevronDown`, `clock`, `archive`, `undo`) and three added in the 2026-10-19 review: `settings` (gear, the Settings nav item), `stop` (Stop a background run) and `alert` (warnings, overdue dates, errors; always next to text), plus four for sessions (2026-11-18): `lock` (permission requests, the permission pill), `file` (reading a file, file paths), `arrowDown` (Jump to latest) and `question` (Claude's questions), and `pause` (a paused message, 2026-11-21). 37 in all.
 - 16px in controls, 18px in panel headings, 12px in badges and tags.
 - The `spark` glyph stands for Claude: on the Claude tag, the command trigger and the assistant heading. No logo is drawn; the product name is set in type.
 - Never use emoji as icons.

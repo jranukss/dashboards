@@ -69,3 +69,11 @@
 - Design system (working copy): TerminalPane `leaveKey` now two combinations ("Ctrl+] or Ctrl+["), default and spoken name changed; README, index.d.ts, Banner README (no helper notice), Dialog README (Quit and stop Claude), system README (tray images). bundle.js parses; 58 of 58 components render under Node with React 18.
 - Canvas (working copy): new artboard "App · Tray and quit"; "App · Background helper" loses the notice and gains the Quit and stop Claude button; "App · Session dialogs" #4 uses the new title and body; "App · Terminal pane states and colours" gains section 7 (areas) and a new caption; ds/cc/components/bundle.js refreshed. Not published (blocked in this environment).
 - New files: design/tray/make-tray-icons.py, preview.png, contrast.txt; 8 images in handoff/v2/tray/; handoff/v2/screens/tray-and-quit.md. Handoff v2 README, design-spec, components, session-page, background-helper, entry-points, open-items, traceability updated.
+
+## 2026-11-21 · TR-041 (paused rows) and TR-038 (terminal name)
+- Findings F-117 to F-127; CR-V2-09 (not sent); DQ-018, DQ-019 (assumed).
+- Design system (working copy): Composer gains `paused`, `onSendPaused`, `onRemovePaused`, `onEdit`, `onResume`, `onRemoveAllPaused`, `pausedBusy`, `pausedDisabled`, `editing` with `onEditChange`, `onEditSave`, `onEditCancel`, and `note`; queued rows gain Edit; the row tag and the group names change (first 60 characters). Tag tone `warning`; icon `pause` (37 icons). TerminalPane: group named by C-TERM-4, described by C-TERM-5, new `keysDescription`.
+- Files: design/system/project/{README.md, components/bundle.js, bundle.css, index.d.ts}, components/{Composer,Tag,TerminalPane}/README.md, Composer and Tag previews.
+- Canvas (working copy): new sheets "Composer · paused and queued" and its dark twin; ds/cc bundle refreshed. Not published to claude.ai.
+- Handoff: v2 components.md (Composer, TerminalPane), design-spec.md, screens/session-page.md, open-items.md, traceability.md.
+- Checked: bundle parses; 58 of 58 previews server-render under Node with React 18; Composer states screenshotted in Chromium (light and 360 px, no sideways scroll); warning tag 6.17:1 light, 9.98:1 dark; muted and danger text on the row background 5.27:1 or better in both themes. axe and a screen reader were not run.

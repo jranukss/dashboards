@@ -17,7 +17,7 @@
    - `SessionNote error` and `stopped` rows;
    - last line: "Claude is working · ‹activity› ‹elapsed›" or "Waiting for you".
 4. **Dock** (`.cc-session__dock`): pending PermissionCard or QuestionCard, oldest first, one card per request. Absent when nothing waits.
-5. **Composer**: queued rows, optional reason, box, pills, Stop and Send.
+5. **Composer**: the paused line (Resume, Remove all), paused rows then queued rows (Edit in place), optional reason, box, pills, Stop and Send. Canvas: parts "Composer · paused and queued" (light and dark).
 
 Terminal view replaces 3 to 5 with **TerminalPane** at full width (`.cc-session__term`).
 
@@ -27,7 +27,7 @@ Terminal view replaces 3 to 5 with **TerminalPane** at full width (`.cc-session_
 | Header | title, owner (task, project, general) with names and links, state, activity line, folder path (full path in `title`), view, whether Claude works, project archived |
 | Log | transcript items normalised to you / claude / activity / result / error; live stream; elapsed since the turn started; status sentences |
 | Cards | request id, tool name, label, C-ASK line, command or path or diff (up to 220px), the rule Claude offers and where it is saved, the questions with options |
-| Composer | draft text (kept per session during the app run), mode, model list and current model, queued messages, disabled reason |
+| Composer | draft text (kept per session during the app run), mode, model list and current model, queued messages, **paused messages** (text, failed-send reason, busy), the **row being edited** (kept per session during the app run), the C-CHAT-33 note, disabled reason |
 | Terminal | WebSocket output and input, exit code, helper connection state |
 
 ## States and triggers
@@ -41,6 +41,9 @@ Terminal view replaces 3 to 5 with **TerminalPane** at full width (`.cc-session_
 | Idle | turn ended | result line; composer ready |
 | Stopped | Stop, helper stop, archive | stopped row with its reason; composer ready |
 | Error | send or stream failure | error row; Try again only if Claude never got the message |
+| Paused | Stop, error, usage limit, failed send, crash, archive, Stop and switch | the paused line and rows above the box; Send, Edit, Remove, Resume, Remove all; lifts when a turn starts in the chat (rows turn Queued in place) |
+| Editing a row | Edit on a paused or queued row | in-place box with Save and Cancel; Resume, Remove all and other Edit off with C-CHAT-30 |
+| Too late | Edit on a queued message Claude just took | no box; C-CHAT-33 as `note` for 5 s and once in the status region; focus to the message box |
 | Reconnecting | helper unreachable | Banner C-HLP-15; Send and card buttons disabled with C-CHAT-15; history stays |
 | Read-only | archived project | history only; composer disabled with C-SES-11; no Stop, switch or card buttons |
 | Transcript gone | no transcript | C-CHAT-18 |
@@ -54,7 +57,7 @@ Terminal view replaces 3 to 5 with **TerminalPane** at full width (`.cc-session_
 - 360px: no page-level sideways scroll; code, diffs, tables and the terminal scroll inside their own boxes.
 
 ## Keyboard path
-Skip link, sidebar, header links, title, pen, View, menu, log, docked card (heading, command or diff, Allow once, Always allow, Deny, note link), composer (box, mode pill, model pill, Stop, Send). Respond from Home lands on the oldest pending card's heading. Ctrl+] and Ctrl+[ (Cmd on a Mac) move between the areas Header (View switch), Messages, Requests (only while a card waits) and Message box in the chat view, and Header and Terminal in the terminal view; both wrap, and they work from the terminal too (DQ-012, area list assumed in DQ-016; `design-spec.md` "Focus and keyboard"). Escape never leaves or stops anything.
+Skip link, sidebar, header links, title, pen, View, menu, log, docked card (heading, command or diff, Allow once, Always allow, Deny, note link), composer (Resume, Remove all, each row's Send, Edit, Remove; the box, mode pill, model pill, Stop, Send). Respond from Home lands on the oldest pending card's heading. Ctrl+] and Ctrl+[ (Cmd on a Mac) move between the areas Header (View switch), Messages, Requests (only while a card waits) and Message box in the chat view, and Header and Terminal in the terminal view; both wrap, and they work from the terminal too (DQ-012, area list assumed in DQ-016; `design-spec.md` "Focus and keyboard"). Escape never leaves or stops anything.
 
 ## Announcements
 One sentence per event into the log's status region: turn started ("Claude is working"), turn finished, a request ("Run npm test?" or "Claude has 2 questions for you"), stopped (the stopped row's text). Streaming text is not announced word by word; a finished Claude message is announced once.

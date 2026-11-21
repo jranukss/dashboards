@@ -2,7 +2,7 @@ import type * as React from 'react';
 
 export type Status = 'pending' | 'progress' | 'waiting' | 'review' | 'done';
 export type ProjectColor = 'cobalt' | 'violet' | 'green' | 'amber' | 'rose' | 'teal';
-export type IconName = 'home' | 'notes' | 'plus' | 'pen' | 'play' | 'spark' | 'close' | 'calendar' | 'refresh' | 'folder' | 'search' | 'external' | 'check' | 'trash' | 'menu' | 'video' | 'terminal' | 'chat' | 'dots' | 'book' | 'copy' | 'list' | 'send' | 'grip' | 'chevron' | 'chevronDown' | 'clock' | 'archive' | 'undo' | 'settings' | 'stop' | 'alert' | 'lock' | 'file' | 'arrowDown' | 'question';
+export type IconName = 'home' | 'notes' | 'plus' | 'pause' | 'pen' | 'play' | 'spark' | 'close' | 'calendar' | 'refresh' | 'folder' | 'search' | 'external' | 'check' | 'trash' | 'menu' | 'video' | 'terminal' | 'chat' | 'dots' | 'book' | 'copy' | 'list' | 'send' | 'grip' | 'chevron' | 'chevronDown' | 'clock' | 'archive' | 'undo' | 'settings' | 'stop' | 'alert' | 'lock' | 'file' | 'arrowDown' | 'question';
 export interface ProjectRef { name: string; color?: ProjectColor | string }
 export type Priority = 'none' | 'low' | 'medium' | 'high';
 
@@ -15,7 +15,7 @@ export interface IconButtonProps extends React.ButtonHTMLAttributes<HTMLButtonEl
 export declare function IconButton(props: IconButtonProps): React.ReactElement;
 export interface StatusBadgeProps { status: Status; children?: React.ReactNode; className?: string }
 export declare function StatusBadge(props: StatusBadgeProps): React.ReactElement;
-export interface TagProps { tone?: 'neutral' | 'claude' | 'outline' | 'accent'; mono?: boolean; icon?: IconName; title?: string; children?: React.ReactNode; className?: string }
+export interface TagProps { tone?: 'neutral' | 'claude' | 'outline' | 'accent' | 'warning'; mono?: boolean; icon?: IconName; title?: string; children?: React.ReactNode; className?: string }
 export declare function Tag(props: TagProps): React.ReactElement;
 export interface ColorDotProps { color?: ProjectColor | string; size?: number; faded?: boolean; className?: string }
 export declare function ColorDot(props: ColorDotProps): React.ReactElement;
@@ -156,7 +156,17 @@ export interface ComposerProps {
   working?: boolean; waiting?: boolean; readOnly?: boolean; /** Why typing is off; shown above the box and linked to it (TR-024). */ disabledReason?: React.ReactNode; disabledAction?: React.ReactNode;
   mode?: PermissionMode; onModeChange?: (mode: PermissionMode) => void;
   models?: Array<{ value: string; label: string; desc?: string }>; model?: string; onModelChange?: (model: string) => void;
-  queued?: Array<{ id: string; text: string }>; onRemoveQueued?: (id: string) => void;
+  /** Messages Claude has not read yet and will not start on by itself (C-CHAT-24 to C-CHAT-34). Shown first, oldest first; `queued` rows follow. A message that moves between the two lists keeps its row (same `id`), so an open edit box and focus survive. `sendError` is the reason only ("the helper is not reachable"); the component writes "Couldn't send: ‹reason›. Press Send to try again." (C-CHAT-29). `busy` disables that row's buttons while a press settles. */
+  paused?: Array<{ id: string; text: string; sendError?: string; busy?: boolean }>;
+  queued?: Array<{ id: string; text: string; busy?: boolean }>;
+  onSendPaused?: (id: string) => void; onRemovePaused?: (id: string) => void; onRemoveQueued?: (id: string) => void;
+  /** Edit on a paused or a queued row (one handler for both). */ onEdit?: (id: string) => void;
+  /** Resume and Remove all on the paused line (C-CHAT-27, C-CHAT-31); the line shows only while `paused` has rows and the composer is not read-only. */ onResume?: () => void; onRemoveAllPaused?: () => void;
+  /** The press on its way: that button shows its spinner and the other one is off. */ pausedBusy?: 'resume' | 'removeAll';
+  /** `all`: helper unreachable (C-CHAT-15): every row button, Resume, Remove all and Save are off. `send`: folder missing or switching (C-CHAT-16, C-CHAT-17): Send and Resume are off. The reason shown is the composer's `disabledReason`. */ pausedDisabled?: { all?: boolean; send?: boolean };
+  /** The row being edited, in place (C-CHAT-28). Its kind (paused or queued) follows the list that holds `id`. While set, Resume, Remove all and the other rows' Edit are off with "Save or cancel your edit first." (C-CHAT-30). Save is off while `text` is blank. Enter saves, Shift+Enter adds a line, Escape cancels (handled inside the box). The app moves focus into the box and back to the row's Edit. */ editing?: { id: string; text: string; busy?: boolean };
+  onEditChange?: React.ChangeEventHandler<HTMLTextAreaElement>; onEditSave?: () => void; onEditCancel?: () => void;
+  /** A short line above the rows, e.g. "Claude already has this message." (C-CHAT-33). Plain text, not a live region: the app announces it once through SessionLog `status` and clears it after 5 s. */ note?: string;
   /** General conversations: replaces the permission pill with a fixed Read-only tag (C-SES-10). */ lockedMode?: { label: string; description: string }; placeholder?: string; hint?: string | null; sendLabel?: string; inputId?: string; inputLabel?: string; className?: string
 }
 export declare function Composer(props: ComposerProps): React.ReactElement;
@@ -164,7 +174,7 @@ export interface SessionHeaderProps { title: string; crumbs?: Array<{ label: str
 export declare function SessionHeader(props: SessionHeaderProps): React.ReactElement;
 export interface SessionLogProps { children?: React.ReactNode; working?: { activity?: string; elapsed?: string; pulse?: boolean }; /** Shown at the end of the log while a request waits, e.g. "Waiting for your answer". */ waiting?: string; jump?: boolean; jumpLabel?: string; onJump?: () => void; /** The one announcement region: short sentences the app writes. */ status?: string; label?: string; className?: string }
 export declare function SessionLog(props: SessionLogProps): React.ReactElement;
-export interface TerminalPaneProps { state?: 'connecting' | 'live' | 'exited' | 'reconnecting' | 'failed'; /** xterm.js mounts here. */ children?: React.ReactNode; /** Two key combinations joined by ' or ', shown in the bar and the screen's name. Default 'Ctrl+] or Ctrl+['; pass 'Cmd+] or Cmd+[' on a Mac. */ leaveKey?: string; exitCode?: number; reason?: string; onRestart?: () => void; onRetry?: () => void; onCopy?: () => void; copyDisabled?: boolean; pasteHint?: string; label?: string; id?: string; className?: string }
+export interface TerminalPaneProps { state?: 'connecting' | 'live' | 'exited' | 'reconnecting' | 'failed'; /** xterm.js mounts here. */ children?: React.ReactNode; /** Two key combinations joined by ' or ', shown in the bar and spoken in the screen's description. Default 'Ctrl+] or Ctrl+['; pass 'Cmd+] or Cmd+[' on a Mac. */ leaveKey?: string; /** The screen's accessible description (C-TERM-5). Default: "Press Control plus right bracket or Control plus left bracket to leave.", worded from `leaveKey` (Command on a Mac). */ keysDescription?: string; exitCode?: number; reason?: string; onRestart?: () => void; onRetry?: () => void; onCopy?: () => void; copyDisabled?: boolean; pasteHint?: string; label?: string; id?: string; className?: string }
 export declare function TerminalPane(props: TerminalPaneProps): React.ReactElement;
 export interface StartupNoticeProps { title: string; children?: React.ReactNode; reason?: string; logPath?: string; onCopyPath?: () => void; actions?: React.ReactNode; icon?: IconName; className?: string }
 export declare function StartupNotice(props: StartupNoticeProps): React.ReactElement;
