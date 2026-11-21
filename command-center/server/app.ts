@@ -10,7 +10,6 @@
  * - POST /api/reply         answer a background session (`claude -p --resume`)
  * - POST /api/open          show a session in the Claude desktop app, or a project's folder (`target: 'folder'`, T05.06); a task's session is opened by `target: 'conversation' | 'copy' | 'terminal'` with `taskId` (T07.06)
  * - GET  /api/claude-projects  folders Claude Code has worked in (transcripts + desktop records)
- * - POST /api/sessions      status of sessions, read from ~/.claude (live registry + transcripts)
  *
  * v1 routes:
  *
@@ -107,8 +106,6 @@ const RUN_PERMISSION_MODE = 'acceptEdits'
 export const NEEDS_INPUT = '[NEEDS INPUT]'
 const RUN_SYSTEM_PROMPT = `You are running unattended from a task dashboard; nobody sees your output until your turn ends. If you need a decision or information from the user before you can continue, ask it in your final message and end that message with a line containing exactly ${NEEDS_INPUT}. Do not use that marker otherwise.`
 
-type SessionState = 'starting' | 'running' | 'idle' | 'finished' | 'error' | 'unknown'
-
 interface Run {
   proc?: ChildProcess
   mode: 'background' | 'terminal' | 'desktop'
@@ -117,19 +114,6 @@ interface Run {
   exited?: boolean
   error?: string
   /** Desktop app: the session id it chose, found by matching the new transcript to this run. */
-  linkedId?: string
-}
-
-export interface SessionInfo {
-  id: string
-  state: SessionState
-  activity?: string
-  lastActivityAt?: number
-  lastText?: string
-  turns?: number
-  transcriptKb?: number
-  error?: string
-  /** Desktop app: the real session id, once the transcript was found. */
   linkedId?: string
 }
 
@@ -260,42 +244,6 @@ function openUrl(url: string) {
   spawn('rundll32.exe', ['url.dll,FileProtocolHandler', url], { detached: true, stdio: 'ignore' }).unref()
 }
 
-const samePath = (a?: string, b?: string) => !!a && !!b && path.resolve(a).toLowerCase() === path.resolve(b).toLowerCase()
-
-/** The desktop transcript started for this run: same folder, created after the launch, not linked to another run. */
-async function findDesktopSession(run: Run): Promise<string | undefined> {
-  const taken = new Set([...runs.values()].map((r) => r.linkedId).filter(Boolean))
-  // Best source: the desktop app's own record for a session created in this folder after the launch.
-  const rec = (await desktopRecords())
-    .filter((r) => r.cliSessionId && !taken.has(r.cliSessionId) && samePath(r.cwd, run.cwd) && (r.createdAt ?? 0) >= run.startedAt - 2000)
-    .sort((a, b) => (a.createdAt ?? 0) - (b.createdAt ?? 0))[0]
-  if (rec?.cliSessionId) return rec.cliSessionId
-  // Fallback: the first desktop transcript for the folder that appeared after the launch.
-  const root = path.join(CLAUDE_HOME, 'projects')
-  let best: { id: string; born: number } | undefined
-  for (const dir of await fs.readdir(root).catch(() => [] as string[])) {
-    for (const f of await fs.readdir(path.join(root, dir)).catch(() => [] as string[])) {
-      if (!f.endsWith('.jsonl')) continue
-      const p = path.join(root, dir, f)
-      const st = statSync(p)
-      const born = Math.min(st.birthtimeMs, st.mtimeMs)
-      if (born < run.startedAt - 2000 || taken.has(f.slice(0, -6))) continue
-      const head = (await fs.readFile(p, 'utf8')).slice(0, 64 * 1024).split('\n')
-      const desktop = head.some((l) => {
-        if (!l.includes('"entrypoint":"claude-desktop"')) return false
-        try {
-          return samePath(JSON.parse(l).cwd, run.cwd)
-        } catch {
-          return false // last line still being written
-        }
-      })
-      if (desktop && (!best || born < best.born)) best = { id: f.slice(0, -6), born }
-    }
-  }
-  if (best) transcriptPaths.delete(best.id)
-  return best?.id
-}
-
 async function findTranscript(id: string): Promise<string | undefined> {
   const cached = transcriptPaths.get(id)
   if (cached && existsSync(cached)) return cached
@@ -307,122 +255,6 @@ async function findTranscript(id: string): Promise<string | undefined> {
       return p
     }
   }
-}
-
-/** Live interactive sessions register themselves in ~/.claude/sessions/<pid>.json with busy/idle. */
-async function liveStatus(id: string): Promise<'busy' | 'idle' | undefined> {
-  const dir = path.join(CLAUDE_HOME, 'sessions')
-  for (const f of await fs.readdir(dir).catch(() => [] as string[])) {
-    if (!f.endsWith('.json')) continue
-    try {
-      const s = JSON.parse(await fs.readFile(path.join(dir, f), 'utf8'))
-      if (s.sessionId !== id) continue
-      try {
-        process.kill(s.pid, 0)
-      } catch {
-        return undefined // stale file from a process that is gone
-      }
-      return s.status === 'busy' ? 'busy' : 'idle'
-    } catch {
-      /* file being written */
-    }
-  }
-}
-
-function describeTool(name: string, input: Record<string, unknown> = {}): string {
-  const file = typeof input.file_path === 'string' ? path.basename(input.file_path) : undefined
-  switch (name) {
-    case 'Read':
-      return `Reading ${file ?? 'a file'}`
-    case 'Edit':
-    case 'MultiEdit':
-    case 'Write':
-      return `Editing ${file ?? 'a file'}`
-    case 'Bash':
-    case 'PowerShell':
-      return `Running ${String(input.command ?? '').split('\n')[0].slice(0, 48)}`
-    case 'Grep':
-    case 'Glob':
-      return `Searching for ${String(input.pattern ?? '').slice(0, 40)}`
-    case 'WebSearch':
-    case 'WebFetch':
-      return 'Searching the web'
-    default:
-      return `Using ${name}`
-  }
-}
-
-/** Reads the end of a transcript: latest activity, last text Claude wrote, and size. */
-async function readTranscript(p: string) {
-  const st = statSync(p)
-  const fh = await fs.open(p, 'r')
-  const len = Math.min(st.size, 512 * 1024)
-  const buf = Buffer.alloc(len)
-  await fh.read(buf, 0, len, st.size - len)
-  await fh.close()
-  let activity: string | undefined
-  let lastText: string | undefined
-  let turns = 0
-  let desktop = false
-  // Claude ended its turn: its last message is text with no tool call after it, and nothing came in since.
-  let endedTurn = false
-  for (const line of buf.toString('utf8').split('\n')) {
-    let e
-    try {
-      e = JSON.parse(line)
-    } catch {
-      continue
-    }
-    if (e.entrypoint === 'claude-desktop') desktop = true
-    if (e.type === 'user' && !e.isMeta) endedTurn = false
-    if (e.type !== 'assistant' || !Array.isArray(e.message?.content)) continue
-    for (const c of e.message.content) {
-      if (c.type === 'tool_use') {
-        turns++
-        activity = describeTool(c.name, c.input)
-        endedTurn = false
-      } else if (c.type === 'text' && c.text?.trim()) {
-        lastText = c.text.trim()
-        activity = 'Writing a reply'
-        endedTurn = true
-      }
-    }
-  }
-  return { activity, lastText, turns, desktop, endedTurn, lastActivityAt: st.mtimeMs, transcriptKb: Math.round(st.size / 1024) }
-}
-
-/** How long a desktop transcript can stay quiet mid-turn before we assume Claude is waiting on you (e.g. a permission prompt). */
-const DESKTOP_STALL_MS = 45_000
-
-/** Desktop sessions are not in the live registry, so their state comes from the transcript alone. */
-function desktopState(t: Awaited<ReturnType<typeof readTranscript>>): { state: SessionState; activity?: string; lastText?: string } {
-  if (t.endedTurn) return { state: 'finished' }
-  if (Date.now() - t.lastActivityAt > DESKTOP_STALL_MS) {
-    return { state: 'idle', activity: 'Waiting in Claude desktop', lastText: 'Claude has been quiet in the desktop app for a while. It may be waiting for you to approve a step there.' }
-  }
-  return { state: 'running' }
-}
-
-async function sessionInfo(id: string): Promise<SessionInfo> {
-  const run = runs.get(id)
-  if (run?.mode === 'desktop' && !run.linkedId) {
-    run.linkedId = await findDesktopSession(run)
-    if (!run.linkedId) return { id, state: 'starting', activity: 'Opened in Claude desktop · confirm the folder and press send' }
-  }
-  const realId = run?.linkedId ?? id
-  const p = await findTranscript(realId)
-  const t = p ? await readTranscript(p) : undefined
-  if (t?.desktop) return { id, ...t, ...desktopState(t), linkedId: realId !== id ? realId : undefined }
-  let state: SessionState
-  if (run?.mode === 'background') {
-    state = !run.exited ? (t ? 'running' : 'starting') : run.error ? 'error' : 'finished'
-  } else {
-    const live = await liveStatus(id)
-    state = live === 'busy' ? 'running' : live === 'idle' ? 'idle' : t ? 'finished' : run ? 'starting' : 'unknown'
-    // A new terminal takes a few seconds to register; don't call it finished before then.
-    if (state === 'finished' && run && Date.now() - run.startedAt < 15_000) state = 'starting'
-  }
-  return { id, state, ...t, error: run?.error }
 }
 
 /* ------------------------------------------------------- claude projects */
@@ -594,8 +426,17 @@ export function createApp(config: AppConfig): App {
   }
   const sse = () => (hub ??= opened.then((store) => createSse(store, { live: () => Object.assign({}, ...liveMaps.map((map) => map.all())), onConnections })))
   const publish = (name: 'live' | 'event' | 'replied') => (data: object) => void sse().then((events) => events.publish(name, data))
+  const conversations = path.join(dataDir, 'conversations')
   // The chat sessions the app runs write their own tasks' status (T15.06), so the follower below leaves those tasks alone.
-  const sessions = wireSessions({ store: opened, env: config.env, publishLive: publish('live'), publishEvent: publish('event'), log: (message) => void logServer(dataDir, 'sessions', message) })
+  const sessions = wireSessions({
+    store: opened,
+    env: config.env,
+    publishLive: publish('live'),
+    publishEvent: publish('event'),
+    publishChat: (sessionId, change) => void sse().then((events) => events.chat(sessionId, change)),
+    conversations,
+    log: (message) => void logServer(dataDir, 'sessions', message),
+  })
   liveMaps.push(sessions.live)
   // Follows every linked Claude session from startup on, with or without a tab open (R-CL-20, ADR-005).
   const hookFeed = createHookFeed()
@@ -619,7 +460,6 @@ export function createApp(config: AppConfig): App {
     },
     () => undefined,
   )
-  const conversations = path.join(dataDir, 'conversations')
   const talking: Promise<Conversations> = opened.then((store) => {
     const talk = createConversations({
       store,
@@ -798,27 +638,17 @@ export function createApp(config: AppConfig): App {
         return send(res, 200, target)
       },
     },
-
-    {
-      method: 'POST',
-      path: '/api/sessions',
-      handler: async ({ res, body }) => {
-        // The board says how each run was launched, so desktop runs survive a server restart.
-        const list = body as { id: string; mode?: Run['mode']; folder?: string; startedAt?: number }[]
-        for (const s of list) {
-          const cwd = s.mode === 'desktop' && !runs.has(s.id) ? resolveDir(s.folder) : undefined
-          if (cwd) runs.set(s.id, { mode: 'desktop', cwd, startedAt: s.startedAt ?? Date.now() })
-        }
-        return send(res, 200, await Promise.all(list.map((s) => sessionInfo(s.id))))
-      },
-    },
   ]
 
   const close = () => {
     clearTimeout(sweepAgain)
     agenda?.close()
     void running.then(({ runs }) => runs.close(), () => undefined)
-    return following
+    // Every chat session's `claude` ends with the server, its queue paused, before the follower and the store stop (CR15.06-01).
+    return sessions
+      .closeAll()
+      .catch(() => undefined)
+      .then(() => following)
       .then((follower) => follower?.stop())
       .then(() => hub?.then((events) => events.close(), () => undefined))
       .then(() => ready.then(({ importer }) => importer.stop(), () => undefined))

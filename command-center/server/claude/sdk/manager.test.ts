@@ -1145,3 +1145,78 @@ describe('paused queue (T15.10)', () => {
     await h.manager.close('a')
   })
 })
+
+describe('what the routes need from the manager (T15.07)', () => {
+  /** The fake SDK with its mode and model calls recorded. */
+  function recording() {
+    const calls: string[] = []
+    const queryImpl = async (): Promise<QueryImpl> =>
+      ((params: { prompt: AsyncIterable<SDKUserMessage>; options?: Options }) => {
+        const inner = fakeQuery({ prompt: params.prompt, options: params.options })
+        return Object.assign(inner, {
+          setPermissionMode: async (mode: string) => void calls.push(`mode:${mode}`),
+          setModel: async (model?: string) => void calls.push(`model:${model}`),
+        }) as unknown as Query
+      }) as unknown as QueryImpl
+    return { calls, queryImpl }
+  }
+
+  it('retune hands an open process the new mode and model, and a session with no process nothing (AC 4)', async () => {
+    const fake = recording()
+    const h = await harness([session(), session({ id: 'b', claudeSessionId: 'claude-b' })], { queryImpl: fake.queryImpl })
+    expect(await h.manager.retune('b', { permissionMode: 'plan' })).toBe(true)
+    expect(fake.calls).toEqual([])
+
+    await h.manager.open('a')
+    expect(await h.manager.retune('a', { permissionMode: 'plan' })).toBe(true)
+    expect(await h.manager.retune('a', { model: 'claude-opus-4-5' })).toBe(true)
+    expect(await h.manager.retune('a', { model: undefined })).toBe(true)
+    expect(fake.calls).toEqual(['mode:plan', 'model:claude-opus-4-5', 'model:undefined'])
+  })
+
+  it('retune answers false when the process refuses the change (negative)', async () => {
+    const h = await harness([session()], {
+      queryImpl: async () =>
+        ((params: { prompt: AsyncIterable<SDKUserMessage>; options?: Options }) =>
+          Object.assign(fakeQuery({ prompt: params.prompt, options: params.options }), {
+            setPermissionMode: async () => {
+              throw new Error('closed')
+            },
+          })) as unknown as QueryImpl,
+    })
+    await h.manager.open('a')
+    expect(await h.manager.retune('a', { permissionMode: 'plan' })).toBe(false)
+  })
+
+  it('onLive tells each change of the turn (working, the activity, none at its end) and onPrompts the pending requests', async () => {
+    const lives: Array<[string, string, string | undefined]> = []
+    const prompts: Array<[string, string[]]> = []
+    const h = await harness([session()], {
+      onLive: (id, entry) => lives.push([id, entry.state, 'activity' in entry ? entry.activity : undefined]),
+      onPrompts: (id, pending) => prompts.push([id, pending.map((p) => p.kind)]),
+    })
+    await h.manager.send('a', 'go #scenario:permission')
+    await vi.waitFor(() => expect(h.manager.prompts('a')).toHaveLength(1))
+    expect(prompts).toEqual([['a', ['permission']]])
+    expect(lives.map((l) => l[1])).toContain('working')
+    expect(lives.at(-1)).toEqual(['a', 'waiting', 'Waiting for your answer'])
+    expect(h.manager.liveOf('a')).toMatchObject({ state: 'waiting' })
+
+    await h.manager.answer('a', h.manager.prompts('a')[0]!.promptId, { allow: 'once' })
+    await vi.waitFor(() => expect(ended(h.shown())).toBe(1))
+    expect(prompts.at(-1)).toEqual(['a', []])
+    expect(lives.at(-1)).toEqual(['a', 'none', undefined])
+    expect(h.manager.liveOf('a')).toBeUndefined()
+  })
+
+  it('closeAll ends every open process and pauses what was queued', async () => {
+    const h = await harness([session(), session({ id: 'b', claudeSessionId: 'claude-b' })])
+    await h.manager.send('a', 'go #scenario:slow')
+    await h.manager.send('a', 'queued')
+    await h.manager.open('b')
+    await h.manager.closeAll()
+    expect(h.manager.isOpen('a') || h.manager.isOpen('b')).toBe(false)
+    expect(h.manager.paused('a').map((i) => i.text)).toEqual(['queued'])
+    expect(h.delivered).toEqual(['go #scenario:slow'])
+  })
+})

@@ -25,3 +25,22 @@ export type ChatItem =
   | { kind: 'pauseLifted'; id: string; at: number; count: number; by: 'message' | 'send-one' | 'resume' }
 
 export type ChatItemKind = ChatItem['kind']
+
+export type ChatPromptKind = 'permission' | 'question' | 'plan'
+
+/** A request waiting for Juan, as the server sends it (the session manager's `PendingPrompt`): its text is already made safe to show. */
+export interface ChatPrompt {
+  promptId: string
+  kind: ChatPromptKind
+  toolName: string
+  summary: string
+  input: Record<string, unknown>
+  suggestions: readonly unknown[]
+  /** Offered only when Claude asked for it to be possible and there is a rule to remember. */
+  allowAlways: boolean
+  title?: string
+  description?: string
+  decisionReason?: string
+  blockedPath?: string
+  at: number
+}

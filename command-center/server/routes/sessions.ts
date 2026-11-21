@@ -1,0 +1,252 @@
+/**
+ * The chat session routes (T15.07, ADR-013, v2 architecture §2): make a session for a task, a project or nothing, send,
+ * interrupt, answer a request, change mode, model or title, close, read the earlier turns, read what is going on now,
+ * and act on queued and paused messages. What a session shows streams as `chat` events (`server/http/sse.ts`); these
+ * routes answer once the manager has done what was asked. Every route passes the localhost guard in the router.
+ */
+import fs from 'node:fs/promises'
+import type { ChatItem } from '../../shared/chat.ts'
+import type { SessionFields } from '../../shared/commands.ts'
+import type { ClaudeSession } from '../../shared/model.ts'
+import { PROMPT_LIMIT } from '../../shared/prompt.ts'
+import { findTranscript } from '../claude/transcript.ts'
+import { readHistory } from '../claude/sdk/history.ts'
+import type { ChatManager, MessageResult } from '../claude/sdk/manager.ts'
+import { MISSING_REASON, startable } from '../claude/start.ts'
+import type { Refusal } from '../claude/start.ts'
+import { resolveFolder } from '../host/folders.ts'
+import type { Route } from '../http/router.ts'
+import { send } from '../http/router.ts'
+import { Conflict, Refused } from '../store/commands/errors.ts'
+import { createSession, patchSession } from '../store/commands/sessions.ts'
+import type { Store } from '../store/store.ts'
+
+/** The longest message or first prompt a route takes. */
+export const TEXT_MAX = 20_000
+
+const NOT_HERE = { error: 'That session is not here any more.' }
+const OWNERS = ['task', 'project', 'general']
+const PATCHABLE = ['permissionMode', 'model', 'title'] as const
+
+export interface SessionRoutesDeps {
+  store: Promise<Store>
+  manager: Promise<ChatManager>
+  /** Claude's home, where the transcripts are. */
+  home: () => string
+  /** The folder general conversations run in (`<data>/conversations`). */
+  conversations: string
+}
+
+type Body = Record<string, unknown>
+const objectOf = (body: unknown): Body => (typeof body === 'object' && body !== null && !Array.isArray(body) ? (body as Body) : {})
+const refusal = (res: Parameters<typeof send>[0], r: Refusal) => send(res, r.status, { error: r.error, ...(r.reason !== undefined && { reason: r.reason }) })
+const answer = (res: Parameters<typeof send>[0], r: MessageResult) => (r.ok ? send(res, 200, { ok: true }) : refusal(res, r))
+
+/** The page's earlier items: the queued and paused `you` items of the live items and the paused list together, once each, oldest first. */
+function heldItems(shown: ChatItem[], paused: ChatItem[]): ChatItem[] {
+  const byId = new Map<string, ChatItem>()
+  for (const item of [...shown, ...paused]) if (item.kind === 'you' && (item.queued || item.paused)) byId.set(item.id, item)
+  return [...byId.values()].sort((a, b) => a.at - b.at)
+}
+
+export function sessionRoutes({ store, manager, home, conversations }: SessionRoutesDeps): Route[] {
+  const find = async (id: string | undefined) => (await store).get().sessions.find((s) => s.id === id)
+
+  /** Makes the record (and, for a task, its link) in one change; a refused input changes nothing. */
+  async function create(res: Parameters<typeof send>[0], body: Body) {
+    const data = await store
+    const { owner, prompt } = body
+    if (typeof owner !== 'object' || owner === null || !OWNERS.includes((owner as Body).kind as string)) return send(res, 400, { error: 'A session belongs to a task, a project or nothing.' })
+    const who = owner as Body
+    if (prompt !== undefined && (typeof prompt !== 'string' || !prompt.trim() || prompt.length > TEXT_MAX)) return send(res, 400, { error: `The first message must be text of up to ${TEXT_MAX} characters.` })
+
+    let folder: string
+    let name = 'Conversations'
+    let title = 'New conversation'
+    let taskId: string | undefined
+    let linked = ''
+    if (who.kind === 'task') {
+      if (typeof who.taskId !== 'string') return send(res, 400, { error: 'A task session needs the task.' })
+      const ready = startable(data, who.taskId, prompt)
+      if (!ready.ok) return refusal(res, ready)
+      const task = data.get().tasks.find((t) => t.id === who.taskId)!
+      taskId = task.id
+      folder = ready.project.folder
+      name = ready.project.name
+      title = task.title
+      linked = ready.prompt.slice(0, PROMPT_LIMIT)
+    } else if (who.kind === 'project') {
+      const project = data.get().projects.find((p) => p.id === who.projectId)
+      if (!project) return send(res, 404, { error: 'That project is not here any more.' })
+      folder = project.folder
+      name = project.name
+      title = 'New session'
+    } else {
+      folder = conversations
+      await fs.mkdir(folder, { recursive: true })
+    }
+    const resolved = await resolveFolder(folder)
+    if (!resolved.ok) {
+      const reason = MISSING_REASON[resolved.reason](name)
+      return send(res, 400, { error: `Couldn't start Claude: ${reason}`, reason })
+    }
+
+    const now = Date.now()
+    let id: string
+    try {
+      id = data.apply((draft) => {
+        const payload = { owner, cwd: resolved.path, title: body.title ?? title, view: body.view, permissionMode: body.permissionMode, model: body.model, ...(who.kind === 'general' && { readOnly: true }) }
+        createSession(draft, payload, {}, now)
+        const created = draft.sessions.at(-1)!
+        const task = taskId === undefined ? undefined : draft.tasks.find((t) => t.id === taskId)
+        if (task) task.session = { kind: 'app', folder: resolved.path, prompt: linked, startedAt: now, appSessionId: created.id }
+        return created.id
+      })
+    } catch (error) {
+      if (error instanceof Refused) return send(res, 400, { error: error.message })
+      throw error
+    }
+
+    if (typeof prompt === 'string') {
+      const sent = await (await manager).send(id, prompt)
+      if (!sent.ok) {
+        // A session that never got its first message would block the task's next try.
+        data.apply((draft) => {
+          draft.sessions = draft.sessions.filter((s) => s.id !== id)
+          const task = draft.tasks.find((t) => t.id === taskId)
+          if (task?.session?.kind === 'app' && task.session.appSessionId === id) delete task.session
+        })
+        return refusal(res, sent)
+      }
+    }
+    return send(res, 201, { sessionId: id, session: await find(id) })
+  }
+
+  /** Saves the fields and tells the open process the mode or model; the record goes back when the process refuses. */
+  async function patch(res: Parameters<typeof send>[0], record: ClaudeSession, body: Body) {
+    const data = await store
+    const keys = Object.keys(body)
+    if (!keys.length || keys.some((k) => !(PATCHABLE as readonly string[]).includes(k))) return send(res, 400, { error: 'Change the title, the permission mode or the model.' })
+    const set = body as Partial<SessionFields>
+    const expected = Object.fromEntries(keys.map((k) => [k, record[k as keyof SessionFields]]))
+    try {
+      data.apply((draft) => void patchSession(draft, { id: record.id, set }, expected, Date.now()))
+    } catch (error) {
+      if (error instanceof Refused) return send(res, 400, { error: error.message })
+      if (error instanceof Conflict) return send(res, 409, { error: 'The session changed in another window. Try again.' })
+      throw error
+    }
+    const saved = (await find(record.id))!
+    const change = { ...(keys.includes('permissionMode') && { permissionMode: saved.permissionMode }), ...(keys.includes('model') && { model: saved.model }) }
+    if (Object.keys(change).length && !(await (await manager).retune(record.id, change))) {
+      const before = Object.fromEntries(Object.keys(change).map((k) => [k, record[k as keyof SessionFields] ?? null]))
+      data.apply((draft) => void patchSession(draft, { id: record.id, set: before }, Object.fromEntries(Object.keys(before).map((k) => [k, saved[k as keyof SessionFields]])), Date.now()))
+      return send(res, 422, { error: "Claude didn't take that change." })
+    }
+    return send(res, 200, { session: await find(record.id) })
+  }
+
+  return [
+    { method: 'POST', path: '/api/sessions', handler: async ({ res, body }) => create(res, objectOf(body)) },
+
+    {
+      method: 'POST',
+      path: '/api/sessions/:id/send',
+      handler: async ({ res, params, body }) => {
+        const { text } = objectOf(body)
+        if (typeof text === 'string' && text.length > TEXT_MAX) return send(res, 400, { error: `A message is up to ${TEXT_MAX} characters.` })
+        return answer(res, await (await manager).send(params.id!, typeof text === 'string' ? text : ''))
+      },
+    },
+
+    {
+      method: 'POST',
+      path: '/api/sessions/:id/interrupt',
+      handler: async ({ res, params }) => {
+        if (!(await find(params.id))) return send(res, 404, NOT_HERE)
+        return send(res, 200, { ok: true, interrupted: await (await manager).interrupt(params.id!) })
+      },
+    },
+
+    {
+      method: 'POST',
+      path: '/api/sessions/:id/close',
+      handler: async ({ res, params }) => {
+        if (!(await find(params.id))) return send(res, 404, NOT_HERE)
+        await (await manager).close(params.id!)
+        return send(res, 200, { ok: true })
+      },
+    },
+
+    {
+      method: 'POST',
+      path: '/api/sessions/:id/prompts/:promptId',
+      handler: async ({ res, params, body }) => {
+        const answered = await (await manager).answer(params.id!, params.promptId!, objectOf(body).reply as never)
+        return answered.ok ? send(res, 200, { ok: true }) : send(res, answered.status, { error: answered.error })
+      },
+    },
+
+    {
+      method: 'PATCH',
+      path: '/api/sessions/:id',
+      handler: async ({ res, params, body }) => {
+        const record = await find(params.id)
+        return record ? patch(res, record, objectOf(body)) : send(res, 404, NOT_HERE)
+      },
+    },
+
+    {
+      method: 'GET',
+      path: '/api/sessions/:id/history',
+      handler: async ({ res, params, url }) => {
+        const record = await find(params.id)
+        if (!record) return send(res, 404, NOT_HERE)
+        const cursor = url.searchParams.get('before')
+        if (cursor !== null && !/^\d{1,9}$/.test(cursor)) return send(res, 400, { error: 'before must be a whole number.' })
+        const file = await findTranscript(record.claudeSessionId, home())
+        return send(res, 200, file ? await readHistory(file, cursor === null ? undefined : Number(cursor)) : { items: [] })
+      },
+    },
+
+    {
+      method: 'GET',
+      path: '/api/sessions/:id/live',
+      handler: async ({ res, params }) => {
+        if (!(await find(params.id))) return send(res, 404, NOT_HERE)
+        const chat = await manager
+        const id = params.id!
+        return send(res, 200, { live: chat.liveOf(id) ?? { state: 'none' }, prompts: chat.prompts(id), items: heldItems(chat.items(id), chat.paused(id)) })
+      },
+    },
+
+    {
+      method: 'POST',
+      path: '/api/sessions/:id/messages/:messageId/send',
+      handler: async ({ res, params }) => answer(res, await (await manager).sendPaused(params.id!, params.messageId!)),
+    },
+
+    {
+      method: 'PATCH',
+      path: '/api/sessions/:id/messages/:messageId',
+      handler: async ({ res, params, body }) => answer(res, await (await manager).editMessage(params.id!, params.messageId!, objectOf(body).text as string)),
+    },
+
+    {
+      method: 'DELETE',
+      path: '/api/sessions/:id/messages/:messageId',
+      handler: async ({ res, params }) => answer(res, await (await manager).removeMessage(params.id!, params.messageId!)),
+    },
+
+    { method: 'POST', path: '/api/sessions/:id/resume', handler: async ({ res, params }) => answer(res, await (await manager).resume(params.id!)) },
+
+    {
+      method: 'DELETE',
+      path: '/api/sessions/:id/paused',
+      handler: async ({ res, params }) => {
+        const removed = await (await manager).removeAllPaused(params.id!)
+        return removed.ok ? send(res, 200, removed) : refusal(res, removed)
+      },
+    },
+  ]
+}

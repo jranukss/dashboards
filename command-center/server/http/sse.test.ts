@@ -7,6 +7,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Project, Store as StoreData, Task } from '../../shared/model.ts'
+import type { ChatItem } from '../../shared/chat.ts'
 import type { LiveEntry } from '../../shared/live.ts'
 import { createApp } from '../app.ts'
 import type { App } from '../app.ts'
@@ -435,5 +436,81 @@ describe('x-cc-conn on POST /api/commands', () => {
       get({ host: '127.0.0.1', port, path: '/api/events', headers: { host: `127.0.0.1:${port}`, origin: 'http://evil.example' } }, (res) => (res.destroy(), resolve(res.statusCode ?? 0))).on('error', reject),
     )
     expect(status).toBe(403)
+  })
+})
+
+describe('chat events (T15.07)', () => {
+  const you = (id: string, text: string, flags: Partial<Extract<ChatItem, { kind: 'you' }>> = {}): ChatItem => ({ kind: 'you', id, at: 1, text, ...flags })
+  const claude = (id: string, text: string): ChatItem => ({ kind: 'claude', id, at: 2, text, streaming: true })
+
+  /** A tab that needs no socket, so the tests can drive the clock: the `chat` events it was sent, parsed. */
+  function fakeTab(sse: Sse) {
+    const writes: string[] = []
+    const res = Object.assign(new EventEmitter(), { writableEnded: false, destroyed: false, writeHead: () => res, write: (chunk: string) => writes.push(chunk), end: () => void (res.writableEnded = true) })
+    sse.connect({ url: '/api/events', socket: { setTimeout: () => undefined, setNoDelay: () => undefined } } as unknown as IncomingMessage, res as unknown as ServerResponse)
+    writes.length = 0
+    return { chats: () => writes.map((w) => JSON.parse(/^data: (.*)$/m.exec(w)![1]!) as { sessionId: string; items?: ChatItem[]; live?: unknown; prompts?: unknown }) }
+  }
+
+  it('T15.07 chat events are batched at 50 ms: 200 deltas in one second make at most 20 events, and the last text is not lost (AC 8)', async () => {
+    vi.useFakeTimers()
+    try {
+      const { sse } = await setup({}, { heartbeatMs: 1e9 })
+      const tab = fakeTab(sse)
+      for (let i = 0; i < 200; i++) {
+        sse.chat('s-1', { items: [claude('c-1', `delta ${i}`)] })
+        vi.advanceTimersByTime(5)
+      }
+      vi.advanceTimersByTime(60)
+      const seen = tab.chats()
+      expect(seen.length).toBeLessThanOrEqual(21)
+      expect(seen.length).toBeGreaterThan(10)
+      expect(seen.every((m) => m.sessionId === 's-1')).toBe(true)
+      expect((seen.at(-1)!.items!.at(-1) as { text: string }).text).toBe('delta 199')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('T15.07 one batch keeps the items in order, a re-emitted item replaces its earlier version in place, and removed and pauseLifted pass through', async () => {
+    vi.useFakeTimers()
+    try {
+      const { sse } = await setup({}, { heartbeatMs: 1e9 })
+      const tab = fakeTab(sse)
+
+      sse.chat('s-1', { items: [you('s-1:1', 'first', { queued: true }), claude('c-1', 'Hel'), you('s-1:2', 'second', { queued: true })] })
+      sse.chat('s-1', { items: [you('s-1:1', 'first, edited', { queued: true }), claude('c-1', 'Hello')] })
+      sse.chat('s-1', { items: [{ kind: 'removed', id: 's-1:2', at: 3 }, { kind: 'pauseLifted', id: 's-1:lift:1', at: 4, count: 1, by: 'message' }], live: { state: 'working', startedAt: 1, lastActivityAt: 2 } })
+      sse.chat('s-2', { prompts: [] })
+      expect(tab.chats()).toEqual([])
+      vi.advanceTimersByTime(50)
+
+      const events = tab.chats()
+      expect(events.map((e) => e.sessionId).sort()).toEqual(['s-1', 's-2'])
+      const one = events.find((e) => e.sessionId === 's-1')!
+      expect(one.items!.map((i) => [i.kind, i.id, 'text' in i ? i.text : ''])).toEqual([
+        ['you', 's-1:1', 'first, edited'],
+        ['claude', 'c-1', 'Hello'],
+        ['you', 's-1:2', 'second'],
+        ['removed', 's-1:2', ''],
+        ['pauseLifted', 's-1:lift:1', ''],
+      ])
+      expect(one.live).toMatchObject({ state: 'working' })
+      expect(events.find((e) => e.sessionId === 's-2')).toEqual({ sessionId: 's-2', prompts: [] })
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('T15.07 close drops what is still batched', async () => {
+    vi.useFakeTimers()
+    try {
+      const { sse } = await setup({}, { heartbeatMs: 1e9 })
+      sse.chat('s-1', { items: [you('s-1:1', 'x')] })
+      sse.close()
+      expect(vi.getTimerCount()).toBe(0)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

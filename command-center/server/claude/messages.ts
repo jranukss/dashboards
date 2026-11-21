@@ -15,6 +15,8 @@ export interface Line {
   from: 'you' | 'claude' | 'tool'
   text: string
   at: number
+  /** The tool's name, on a `tool` line. */
+  tool?: string
 }
 
 export interface Page {
@@ -72,7 +74,7 @@ function linesOf(entry: Entry, at: number): Omit<Line, 'i'>[] {
   if (!Array.isArray(content)) return []
   return (content as Block[]).flatMap((b): Omit<Line, 'i'>[] => {
     if (b.type === 'text' && typeof b.text === 'string' && b.text.trim()) return [{ from: 'claude', text: b.text.trim(), at }]
-    if (b.type === 'tool_use' && typeof b.name === 'string') return [{ from: 'tool', text: stepOf(b.name, b.input), at }]
+    if (b.type === 'tool_use' && typeof b.name === 'string') return [{ from: 'tool', text: stepOf(b.name, b.input), at, tool: b.name }]
     return []
   })
 }

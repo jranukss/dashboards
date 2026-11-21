@@ -1,0 +1,379 @@
+import { mkdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import type { AddressInfo } from 'node:net'
+import path from 'node:path'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { ChatItem } from '../../shared/chat.ts'
+import type { ClaudeSession, Store, Task } from '../../shared/model.ts'
+import { STUB_CLAUDE, tempFolder } from '../../tests/fixtures/sandbox.ts'
+import { installFixtureStore } from '../../tests/fixtures/stores.ts'
+import { createApp } from '../app.ts'
+import type { App } from '../app.ts'
+import { start } from '../main.ts'
+
+let root = ''
+let dataDir = ''
+let sandbox = ''
+let claudeHome = ''
+let base = ''
+let app: App | undefined
+let close: () => Promise<unknown>
+const streams: AbortController[] = []
+
+beforeEach(async () => {
+  root = tempFolder('cc-sessions-route-')
+  dataDir = path.join(root, 'data')
+  sandbox = path.join(root, 'sandbox')
+  mkdirSync(dataDir)
+  mkdirSync(sandbox)
+  claudeHome = tempFolder('cc-sessions-route-home-')
+  installFixtureStore('default', dataDir, sandbox)
+  const env = { ...process.env, CC_FAKE_SDK: '1', CC_CLAUDE_BIN: STUB_CLAUDE, CC_CLAUDE_HOME: claudeHome }
+  const server = await start({ appRoot: root, dataDir, port: 0 }, (config) => (app = createApp({ ...config, env })))
+  base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
+  close = () => new Promise((resolve) => server.close(resolve))
+})
+afterEach(async () => {
+  streams.splice(0).forEach((c) => c.abort())
+  // Ends the fake Claude processes of the test before its folders go.
+  await app?.close()
+  await close()
+  rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 })
+  rmSync(claudeHome, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 })
+})
+
+async function call(method: string, url: string, body?: unknown, origin: string | null = base) {
+  const res = await fetch(`${base}${url}`, {
+    method,
+    headers: { ...(origin === null ? {} : { origin }), ...(body === undefined ? {} : { 'content-type': 'application/json' }) },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  })
+  return { status: res.status, body: (await res.json().catch(() => undefined)) as Record<string, any> }
+}
+const post = (url: string, body?: unknown, origin?: string | null) => call('POST', url, body ?? {}, origin)
+
+const state = async () => ((await call('GET', '/api/state')).body.store as Store)
+const sessionOf = async (id: string) => (await state()).sessions.find((s: ClaudeSession) => s.id === id)!
+const taskOf = async (id: string) => (await state()).tasks.find((t: Task) => t.id === id)!
+
+interface ChatEvent {
+  sessionId: string
+  items?: ChatItem[]
+  live?: { state: string }
+  prompts?: { promptId: string; kind: string }[]
+}
+
+/** Listens to the event stream: every `chat` event so far, and the items of one session with the latest version of each id. */
+async function watch() {
+  const controller = new AbortController()
+  streams.push(controller)
+  const events: ChatEvent[] = []
+  const res = await fetch(`${base}/api/events`, { signal: controller.signal })
+  const reader = res.body!.getReader()
+  const decoder = new TextDecoder()
+  let text = ''
+  void (async () => {
+    for (;;) {
+      const { value, done } = await reader.read().catch(() => ({ value: undefined, done: true }))
+      if (done) return
+      text += decoder.decode(value, { stream: true })
+      for (let end = text.indexOf('\n\n'); end >= 0; end = text.indexOf('\n\n')) {
+        const block = text.slice(0, end)
+        text = text.slice(end + 2)
+        if (/^event: chat$/m.test(block)) events.push(JSON.parse(/^data: (.*)$/m.exec(block)![1]!) as ChatEvent)
+      }
+    }
+  })()
+  return {
+    events,
+    /** Every item the session streamed, in order, as the stream sent them. */
+    items: (sessionId: string) => events.filter((e) => e.sessionId === sessionId).flatMap((e) => e.items ?? []),
+    /** What the page would show: a later item with an earlier one's id replaces it, a removed one drops it. */
+    shown: (sessionId: string) => {
+      const rows = new Map<string, ChatItem>()
+      for (const item of events.filter((e) => e.sessionId === sessionId).flatMap((e) => e.items ?? [])) {
+        if (item.kind === 'removed') rows.delete(item.id)
+        else if (item.kind !== 'pauseLifted') rows.set(item.id, item)
+      }
+      return [...rows.values()]
+    },
+  }
+}
+
+const youTexts = (items: ChatItem[]) => items.flatMap((i) => (i.kind === 'you' ? [i.text] : []))
+
+/** A session of t-overdue whose first turn runs until it is stopped. */
+async function slowSession() {
+  const created = await post('/api/sessions', { owner: { kind: 'task', taskId: 't-overdue' }, prompt: 'Start #scenario:slow' })
+  expect(created.status, JSON.stringify(created.body)).toBe(201)
+  const id = created.body.sessionId as string
+  await vi.waitFor(async () => expect((await call('GET', `/api/sessions/${id}/live`)).body.live.state).toBe('working'))
+  return id
+}
+const liveOf = async (id: string) => (await call('GET', `/api/sessions/${id}/live`)).body as { live: { state: string }; prompts: { promptId: string }[]; items: ChatItem[] }
+const pausedOf = async (id: string) => (await liveOf(id)).items.filter((i) => i.kind === 'you' && i.paused) as Extract<ChatItem, { kind: 'you' }>[]
+
+/** Two (or `texts`) messages sent during a slow turn that was then stopped: they are Paused. */
+async function pausedMessages(texts = ['second', 'third']) {
+  const id = await slowSession()
+  for (const text of texts) expect((await post(`/api/sessions/${id}/send`, { text })).status).toBe(200)
+  expect((await post(`/api/sessions/${id}/interrupt`)).body).toMatchObject({ ok: true })
+  await vi.waitFor(async () => expect(await pausedOf(id)).toHaveLength(texts.length))
+  return id
+}
+
+describe('session routes', () => {
+  it('T15.07 create for a task, a project and nothing (AC 1, AC 2)', async () => {
+    const chat = await watch()
+    const task = await post('/api/sessions', { owner: { kind: 'task', taskId: 't-login-copy' }, prompt: 'Fix it #scenario:tools' })
+    expect(task.status, JSON.stringify(task.body)).toBe(201)
+    const id = task.body.sessionId as string
+    const record = await sessionOf(id)
+    expect(record).toMatchObject({ owner: { kind: 'task', taskId: 't-login-copy' }, title: 'Fix login copy', view: 'chat' })
+    expect(record.cwd).toBe(realpathSync.native(path.join(sandbox, 'Fixture Playground Project')))
+    expect((await taskOf('t-login-copy')).session).toMatchObject({ kind: 'app', appSessionId: id, prompt: 'Fix it #scenario:tools' })
+
+    await vi.waitFor(() => expect(chat.items(id).map((i) => i.kind)).toContain('result'))
+    const kinds = chat.shown(id).map((i) => i.kind)
+    expect(kinds[0]).toBe('you')
+    expect(kinds).toContain('claude')
+    expect(kinds.at(-1)).toBe('result')
+    expect(chat.shown(id).filter((i) => i.kind === 'activity').map((i) => 'text' in i && i.text)).toEqual(expect.arrayContaining([expect.stringMatching(/^Reading /), expect.stringMatching(/^Editing /)]))
+
+    const project = await post('/api/sessions', { owner: { kind: 'project', projectId: 'p-playground' }, title: 'Explore', permissionMode: 'plan', model: 'sonnet' })
+    expect(project.status).toBe(201)
+    expect(await sessionOf(project.body.sessionId)).toMatchObject({ owner: { kind: 'project', projectId: 'p-playground' }, title: 'Explore', permissionMode: 'plan', model: 'sonnet', cwd: realpathSync.native(path.join(sandbox, 'Fixture Playground Project')) })
+
+    const general = await post('/api/sessions', { owner: { kind: 'general' }, prompt: 'Plan my week #scenario:reply' })
+    expect(general.status).toBe(201)
+    const made = await sessionOf(general.body.sessionId)
+    expect(made).toMatchObject({ owner: { kind: 'general' }, readOnly: true })
+    expect(made.cwd).toBe(realpathSync.native(path.join(dataDir, 'conversations')))
+  })
+
+  it('T15.07 a create that cannot be made says why and makes nothing (AC 7, negative)', async () => {
+    const before = (await state()).sessions.length
+    const missing = await post('/api/sessions', { owner: { kind: 'project', projectId: 'p-acme' }, prompt: 'Hi' })
+    expect(missing.status).toBe(400)
+    expect(missing.body.error).toContain("Acme Portal's folder isn't on this machine any more")
+    expect((await state()).sessions).toHaveLength(before)
+
+    for (const body of [{}, { owner: 'x' }, { owner: { kind: 'robot' } }, { owner: { kind: 'task' } }, { owner: { kind: 'general' }, prompt: 7 }, { owner: { kind: 'general' }, prompt: '  ' }, { owner: { kind: 'general' }, permissionMode: 'wild' }]) {
+      expect((await post('/api/sessions', body)).status, JSON.stringify(body)).toBe(400)
+    }
+    expect((await post('/api/sessions', { owner: { kind: 'task', taskId: 'nope' } })).status).toBe(404)
+    expect((await post('/api/sessions', { owner: { kind: 'project', projectId: 'p-oldsite' } })).status).toBe(400)
+    expect((await state()).sessions).toHaveLength(before)
+  })
+
+  it('T15.07 a task that already has a conversation is refused (negative)', async () => {
+    expect((await post('/api/sessions', { owner: { kind: 'task', taskId: 't-login-copy' }, prompt: 'One #scenario:reply' })).status).toBe(201)
+    const again = await post('/api/sessions', { owner: { kind: 'task', taskId: 't-login-copy' }, prompt: 'Two' })
+    expect(again.status).toBe(409)
+  })
+
+  it('T15.07 answer a prompt: the turn continues and the prompt leaves /live (AC 3)', async () => {
+    const chat = await watch()
+    const created = await post('/api/sessions', { owner: { kind: 'task', taskId: 't-onboarding' }, prompt: 'Run the tests #scenario:permission' })
+    const id = created.body.sessionId as string
+    await vi.waitFor(async () => expect((await liveOf(id)).prompts).toHaveLength(1))
+    const [prompt] = (await liveOf(id)).prompts
+    expect((await liveOf(id)).live.state).toBe('waiting')
+    await vi.waitFor(() => expect(chat.events.some((e) => e.sessionId === id && e.prompts?.length === 1)).toBe(true))
+
+    expect((await post(`/api/sessions/${id}/prompts/nope`, { reply: { allow: 'once' } })).status).toBe(404)
+    expect((await post(`/api/sessions/${id}/prompts/${prompt!.promptId}`, { reply: { nonsense: true } })).status).toBe(400)
+    expect((await post(`/api/sessions/${id}/prompts/${prompt!.promptId}`, { reply: { allow: 'once' } })).status).toBe(200)
+    await vi.waitFor(() => expect(chat.shown(id).at(-1)?.kind).toBe('result'))
+    expect((await liveOf(id)).prompts).toEqual([])
+    expect(chat.events.filter((e) => e.sessionId === id && e.prompts).at(-1)!.prompts).toEqual([])
+    expect((await sessionOf(id)).state).toBe('idle')
+  })
+
+  it('T15.07 patch the mode, the model and the title; refuse what is not valid (AC 4)', async () => {
+    const created = await post('/api/sessions', { owner: { kind: 'project', projectId: 'p-playground' }, prompt: 'Hi #scenario:reply' })
+    const id = created.body.sessionId as string
+    await vi.waitFor(async () => expect((await sessionOf(id)).state).toBe('idle'))
+
+    const mode = await call('PATCH', `/api/sessions/${id}`, { permissionMode: 'plan' })
+    expect(mode.status, JSON.stringify(mode.body)).toBe(200)
+    expect(await sessionOf(id)).toMatchObject({ permissionMode: 'plan' })
+    expect((await call('PATCH', `/api/sessions/${id}`, { model: 'opus', title: 'Renamed' })).status).toBe(200)
+    expect(await sessionOf(id)).toMatchObject({ model: 'opus', title: 'Renamed', permissionMode: 'plan' })
+    expect((await call('PATCH', `/api/sessions/${id}`, { model: null })).status).toBe(200)
+    expect((await sessionOf(id)).model).toBeUndefined()
+
+    for (const body of [{}, { permissionMode: 'wild' }, { title: '  ' }, { view: 'terminal' }, { model: 7 }]) {
+      expect((await call('PATCH', `/api/sessions/${id}`, body)).status, JSON.stringify(body)).toBe(400)
+    }
+    expect((await call('PATCH', '/api/sessions/nope', { title: 'x' })).status).toBe(404)
+    expect(await sessionOf(id)).toMatchObject({ permissionMode: 'plan', title: 'Renamed' })
+  })
+
+  it('T15.07 history pages from the end: the last 50, then the 50 before, with a cursor (AC 5)', async () => {
+    const claudeSessionId = (await sessionOf('s-play-1')).claudeSessionId
+    const dir = path.join(claudeHome, 'projects', 'history')
+    mkdirSync(dir, { recursive: true })
+    const lines = Array.from({ length: 120 }, (_, i) =>
+      JSON.stringify(i % 2 === 0 ? { type: 'user', timestamp: new Date(1_700_000_000_000 + i * 1000).toISOString(), message: { role: 'user', content: `question ${i}` } } : { type: 'assistant', timestamp: new Date(1_700_000_000_000 + i * 1000).toISOString(), message: { role: 'assistant', content: [{ type: 'text', text: `answer ${i}` }] } }),
+    )
+    writeFileSync(path.join(dir, `${claudeSessionId}.jsonl`), lines.join('\n') + '\n')
+
+    const last = await call('GET', '/api/sessions/s-play-1/history')
+    expect(last.status).toBe(200)
+    expect(last.body.items).toHaveLength(50)
+    expect(last.body.items[0]).toMatchObject({ kind: 'you', text: 'question 70' })
+    expect(last.body.items[49]).toMatchObject({ kind: 'claude', text: 'answer 119' })
+    expect(last.body.earlier).toBe(70)
+    const middle = await call('GET', `/api/sessions/s-play-1/history?before=${last.body.earlier}`)
+    expect(middle.body.items).toHaveLength(50)
+    expect(middle.body.items[49]).toMatchObject({ text: 'answer 69' })
+    expect(middle.body.earlier).toBe(20)
+    const first = await call('GET', `/api/sessions/s-play-1/history?before=${middle.body.earlier}`)
+    expect(first.body.items).toHaveLength(20)
+    expect(first.body.items[0]).toMatchObject({ kind: 'you', text: 'question 0' })
+    expect(first.body).not.toHaveProperty('earlier')
+    expect(new Set([...last.body.items, ...middle.body.items, ...first.body.items].map((i: ChatItem) => i.id)).size).toBe(120)
+  })
+
+  it('T15.07 history of a session with no transcript is empty; a bad cursor or an unknown session is refused (negative)', async () => {
+    expect((await call('GET', '/api/sessions/s-general-1/history')).body).toEqual({ items: [] })
+    expect((await call('GET', '/api/sessions/s-play-1/history?before=abc')).status).toBe(400)
+    expect((await call('GET', '/api/sessions/nope/history')).status).toBe(404)
+    expect((await call('GET', '/api/sessions/nope/live')).status).toBe(404)
+  })
+
+  it('T15.07 guard: a request from another origin, or a change with no Origin, is refused (AC 6, AC 10)', async () => {
+    const before = (await state()).sessions.length
+    for (const origin of ['http://evil.example', null]) {
+      expect((await post('/api/sessions', { owner: { kind: 'general' }, prompt: 'x' }, origin)).status).toBe(403)
+      expect((await post('/api/sessions/s-play-1/send', { text: 'x' }, origin)).status).toBe(403)
+      expect((await post('/api/sessions/s-play-1/interrupt', {}, origin)).status).toBe(403)
+      expect((await post('/api/sessions/s-play-1/close', {}, origin)).status).toBe(403)
+      expect((await post('/api/sessions/s-play-1/resume', {}, origin)).status).toBe(403)
+      expect((await post('/api/sessions/s-play-1/messages/x/send', {}, origin)).status).toBe(403)
+      expect((await call('PATCH', '/api/sessions/s-play-1', { title: 'x' }, origin)).status).toBe(403)
+      expect((await call('PATCH', '/api/sessions/s-play-1/messages/x', { text: 'x' }, origin)).status).toBe(403)
+      expect((await call('DELETE', '/api/sessions/s-play-1/messages/x', undefined, origin)).status).toBe(403)
+      expect((await call('DELETE', '/api/sessions/s-play-1/paused', undefined, origin)).status).toBe(403)
+    }
+    expect((await call('GET', '/api/sessions/s-play-1/live', undefined, 'http://evil.example')).status).toBe(403)
+    expect((await state()).sessions).toHaveLength(before)
+  })
+
+  it('T15.07 send, interrupt and close answer for a session that is here and refuse one that is not (negative)', async () => {
+    const id = (await post('/api/sessions', { owner: { kind: 'project', projectId: 'p-playground' } })).body.sessionId as string
+    expect((await post(`/api/sessions/${id}/send`, { text: '  ' })).status).toBe(400)
+    expect((await post(`/api/sessions/${id}/send`, {})).status).toBe(400)
+    expect((await post('/api/sessions/nope/send', { text: 'hi' })).status).toBe(404)
+    expect((await post('/api/sessions/nope/interrupt')).status).toBe(404)
+    expect((await post('/api/sessions/nope/close')).status).toBe(404)
+    expect((await post(`/api/sessions/${id}/interrupt`)).body).toEqual({ ok: true, interrupted: false })
+    expect((await post(`/api/sessions/${id}/send`, { text: 'Hello #scenario:reply' })).status).toBe(200)
+    await vi.waitFor(async () => expect((await sessionOf(id)).state).toBe('idle'))
+    expect((await post(`/api/sessions/${id}/close`)).status).toBe(200)
+    expect((await sessionOf(id)).state).toBe('stopped')
+  })
+
+  it('T15.07 message routes map to the manager and its refusals (AC 9, AC 10)', async () => {
+    const id = await pausedMessages(['second #scenario:slow', 'third'])
+    const [first, second] = await pausedOf(id)
+    expect([first!.text, second!.text]).toEqual(['second #scenario:slow', 'third'])
+    expect((await liveOf(id)).items.map((i) => i.id)).toEqual([first!.id, second!.id])
+
+    const edited = await call('PATCH', `/api/sessions/${id}/messages/${second!.id}`, { text: 'new' })
+    expect(edited.status, JSON.stringify(edited.body)).toBe(200)
+    expect((await pausedOf(id)).map((i) => i.text)).toEqual(['second #scenario:slow', 'new'])
+
+    // Sending the first lifts the pause: it is delivered and the other queues behind it.
+    expect((await post(`/api/sessions/${id}/messages/${first!.id}/send`)).status).toBe(200)
+    expect((await liveOf(id)).items.map((i) => i.kind === 'you' && [i.text, i.queued])).toEqual([['new', true]])
+
+    // The first one was delivered and its turn runs: it cannot be removed, edited or sent again.
+    const gone = await call('DELETE', `/api/sessions/${id}/messages/${first!.id}`)
+    expect(gone).toMatchObject({ status: 409, body: { error: 'That message was already sent or removed.' } })
+    expect((await call('PATCH', `/api/sessions/${id}/messages/${first!.id}`, { text: 'late' })).status).toBe(409)
+    expect((await post(`/api/sessions/${id}/messages/${first!.id}/send`)).status).toBe(409)
+    expect((await post(`/api/sessions/${id}/resume`)).body).toEqual({ ok: true })
+    expect((await call('DELETE', `/api/sessions/nope/messages/${first!.id}`)).status).toBe(404)
+    expect((await call('PATCH', `/api/sessions/${id}/messages/x`, {})).status).toBe(400)
+  })
+
+  it('T15.07 remove a paused message and resume the rest (AC 9)', async () => {
+    const chat = await watch()
+    const id = await pausedMessages()
+    const [first, second] = await pausedOf(id)
+    expect((await call('DELETE', `/api/sessions/${id}/messages/${first!.id}`)).status).toBe(200)
+    await vi.waitFor(() => expect(chat.items(id).some((i) => i.kind === 'removed' && i.id === first!.id)).toBe(true))
+    expect((await pausedOf(id)).map((i) => i.id)).toEqual([second!.id])
+    expect((await post(`/api/sessions/${id}/resume`)).status).toBe(200)
+    await vi.waitFor(async () => expect((await liveOf(id)).items).toEqual([]))
+    await vi.waitFor(async () => expect((await sessionOf(id)).state).toBe('idle'))
+    expect(youTexts(chat.shown(id)).filter((t) => t === 'third')).toHaveLength(1)
+    expect(youTexts(chat.shown(id))).not.toContain('second')
+  })
+
+  it('T15.07 the message routes of an archived project answer 409 (AC 10, negative)', async () => {
+    const id = await pausedMessages()
+    const [first] = await pausedOf(id)
+    const rev = (await state()).projects.find((p) => p.id === 'p-playground')!.rev
+    const archived = await post('/api/commands', { type: 'project.archive', payload: { id: 'p-playground' }, expect: { rev } })
+    expect(archived.status, JSON.stringify(archived.body)).toBe(200)
+    const answers = [
+      await post(`/api/sessions/${id}/messages/${first!.id}/send`),
+      await call('PATCH', `/api/sessions/${id}/messages/${first!.id}`, { text: 'x' }),
+      await call('DELETE', `/api/sessions/${id}/messages/${first!.id}`),
+      await post(`/api/sessions/${id}/resume`),
+      await call('DELETE', `/api/sessions/${id}/paused`),
+    ]
+    for (const answer of answers) expect(answer, JSON.stringify(answer)).toMatchObject({ status: 409, body: { error: expect.stringContaining('archived') } })
+    expect(await pausedOf(id)).toHaveLength(2)
+  })
+
+  it('T15.07 remove all paused removes once and streams the removals; a send from the box lifts the pause (AC 11)', async () => {
+    const chat = await watch()
+    const id = await pausedMessages(['one', 'two', 'three'])
+    const ids = (await pausedOf(id)).map((i) => i.id)
+    const removed = await call('DELETE', `/api/sessions/${id}/paused`)
+    expect(removed).toMatchObject({ status: 200, body: { ok: true, removed: 3 } })
+    await vi.waitFor(() => expect(chat.items(id).filter((i) => i.kind === 'removed').map((i) => i.id)).toEqual(ids))
+    expect(await pausedOf(id)).toEqual([])
+    expect((await call('DELETE', `/api/sessions/${id}/paused`)).body).toEqual({ ok: true, removed: 0 })
+    expect((await call('DELETE', '/api/sessions/nope/paused')).status).toBe(404)
+
+    // Two paused again; a message from the box starts Juan's turn and the two queue behind it.
+    await post(`/api/sessions/${id}/send`, { text: 'again one #scenario:slow' })
+    for (const text of ['again two', 'again three']) await post(`/api/sessions/${id}/send`, { text })
+    expect((await post(`/api/sessions/${id}/interrupt`)).body.interrupted).toBe(true)
+    await vi.waitFor(async () => expect(await pausedOf(id)).toHaveLength(2))
+    const [two, three] = await pausedOf(id)
+    expect((await post(`/api/sessions/${id}/send`, { text: 'correction #scenario:slow' })).status).toBe(200)
+    await vi.waitFor(() => expect(chat.items(id).some((i) => i.kind === 'pauseLifted')).toBe(true))
+    expect(chat.items(id).find((i) => i.kind === 'pauseLifted')).toMatchObject({ by: 'message', count: 2 })
+    expect(chat.shown(id).filter((i) => i.kind === 'you' && [two!.id, three!.id].includes(i.id))).toEqual([expect.objectContaining({ id: two!.id, queued: true }), expect.objectContaining({ id: three!.id, queued: true })])
+    expect((await liveOf(id)).items.map((i) => [i.id, i.kind === 'you' && i.queued])).toEqual([[two!.id, true], [three!.id, true]])
+  })
+
+  it('T15.07 edit a queued message while a turn runs; a blank text is refused (AC 12)', async () => {
+    const chat = await watch()
+    const id = await slowSession()
+    expect((await post(`/api/sessions/${id}/send`, { text: 'queued one' })).status).toBe(200)
+    await vi.waitFor(async () => expect((await liveOf(id)).items).toHaveLength(1))
+    const [queued] = (await liveOf(id)).items as Extract<ChatItem, { kind: 'you' }>[]
+    expect(queued).toMatchObject({ text: 'queued one', queued: true })
+
+    expect((await call('PATCH', `/api/sessions/${id}/messages/${queued!.id}`, { text: '  ' })).body).toMatchObject({ error: 'Write a message first.' })
+    expect((await call('PATCH', `/api/sessions/${id}/messages/${queued!.id}`, { text: '  ' })).status).toBe(400)
+    expect((await call('PATCH', `/api/sessions/${id}/messages/${queued!.id}`, { text: 'new' })).status).toBe(200)
+    await vi.waitFor(() => expect(chat.shown(id).find((i) => i.id === queued!.id)).toMatchObject({ text: 'new', queued: true }))
+    expect((await liveOf(id)).items).toEqual([expect.objectContaining({ text: 'new', queued: true })])
+  })
+
+  it('T15.07 /live lists a paused message once after the process closed (CR15.10-04)', async () => {
+    const id = await pausedMessages()
+    const before = await pausedOf(id)
+    expect((await post(`/api/sessions/${id}/close`)).status).toBe(200)
+    const after = (await liveOf(id)).items
+    expect(after.map((i) => i.id)).toEqual(before.map((i) => i.id))
+    expect((await liveOf(id)).live).toEqual({ state: 'none' })
+  })
+})
