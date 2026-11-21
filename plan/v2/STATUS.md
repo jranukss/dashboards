@@ -9,7 +9,7 @@ History: rebuilt 2026-11-18 (TQ-009 to TQ-018), 2026-11-19 (T14.01 spike, TR-035
 Rebuilt 2026-11-21 from the ticket files after the merges of **T15.06 (b7b27da), T15.09 (0770d0a), T20.01 (8fa29a9)**, and with Juan's Q-070 A, Q-071 B, Q-072 A, Q-073 B and the product owner's TR-040 answer (product 9ff95db) folded in: T15.07 (Remove all route, `removed` / `pauseLifted` items, CR15.06-01 close ends app sessions), new **T15.11** (queued edit hold, Q-075 A assumed), T16.02, T16.15 to T16.17, T17.04 (C-SW-6, Q-074 A assumed). TR-040 closed; TR-041 updated (Remove all, Edit on queued rows). BUG-090 and CR15.09-01 → new **T15.12**; CR20.01-01 → T20.02, CR20.01-02 → T20.03 (and ADR-020), CR20.01-03 → T17.01. Details in `decisions.md` 2026-11-21.
 
 ## Next up (dependencies all done)
-1. **T15.10** (in-progress, senior-engineer) The queue pauses and Juan's next turn lifts it (manager.ts, `host/idle.ts`; one line each in `server/app.ts`, `host/main.ts`). Test-first.
+1. **T15.10** (in-code-review, senior-engineer) The queue pauses and Juan's next turn lifts it (manager.ts, `host/idle.ts`; one line each in `server/app.ts`, `host/main.ts`). Test-first.
 2. **T15.07** right after T15.10 (same file, manager.ts), then T15.11.
 3. Ready now, in parallel with T15.10 (max 3 agents):
    - **T14.05** Native folder dialog, opener and notification click (`electron/main.ts`, `window.ts`).
@@ -86,7 +86,7 @@ Then, in order:
 | T15.04 | Chat session manager: start, resume, stream, interrupt, close | done | T15.01, T15.02, T15.03 | 2026-11-20 |
 | T15.05 | Permission and question prompts held until Juan answers | done | T15.04 | 2026-11-20 |
 | T15.06 | An app session drives its task's status, toasts and notifications | done | T15.05 | 2026-11-21 |
-| T15.10 | The queue pauses after Stop, an error or a crash, and Juan's next turn lifts it (Paused messages in the manager) | in-progress | T15.06, T20.01 | 2026-11-21 |
+| T15.10 | The queue pauses after Stop, an error or a crash, and Juan's next turn lifts it (Paused messages in the manager) | in-code-review | T15.06, T20.01 | 2026-11-21 |
 | T15.07 | Sessions API, chat events and history (with the paused-message routes; close ends app sessions) | todo | T15.10 | 2026-11-21 |
 | T15.11 | The edit hold on a queued message (the queue waits at it; lapses 2 minutes after the page closes) | todo | T15.07 | 2026-11-21 |
 | T15.08 | Archiving or deleting stops the Claude sessions it owns | todo | T15.07 | 2026-11-19 |
