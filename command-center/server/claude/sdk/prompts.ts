@@ -136,7 +136,7 @@ function summaryOf(kind: PromptKind, tool: string, input: Record<string, unknown
       return `${sanitise(str(input.pattern) ?? '')}${where ? `\nin ${sanitise(where)}` : ''}`
     }
     default:
-      return `${sanitise(describeTool(tool, input))}\n${cap(JSON.stringify(sanitiseDeep(input), null, 2), EDIT_TEXT_CAP)}`
+      return `${cap(sanitise(describeTool(tool, input)), LINE_CAP)}\n${cap(JSON.stringify(sanitiseDeep(input), null, 2), EDIT_TEXT_CAP)}`
   }
 }
 
@@ -297,8 +297,9 @@ export function createPromptRegistry(deps: PromptRegistryDeps): PromptRegistry {
       if (Array.isArray(value) && !question.multiSelect) return 'That question takes one answer.'
       out[question.question] = value
     }
+    const visible = (text: string) => !!sanitise(text).trim()
     const answered = (value: string | string[] | undefined) =>
-      typeof value === 'string' ? !!value.trim() : !!value?.length && value.every((v) => !!v.trim())
+      typeof value === 'string' ? visible(value) : !!value?.length && value.every(visible)
     if (!entry.questions.every((q) => answered(out[q.question]))) return 'Answer every question to send.'
     return out
   }

@@ -449,6 +449,15 @@ describe('prompts', () => {
     expect(big!.summary.length).toBe('Using mcp__x__big\n'.length + EDIT_TEXT_CAP)
   })
 
+  it('T15.12 a long tool name is capped on the summary first line', () => {
+    const r = registry()
+    void r.ask(`mcp__${'x'.repeat(300)}`, { target: 'prod' })
+    const [first, ...rest] = r.only().summary.split('\n')
+    expect(first!.length).toBe(80)
+    expect(first!.endsWith('…')).toBe(true)
+    expect(rest.join('\n')).toBe('{\n  "target": "prod"\n}')
+  })
+
   describe('every question answered', () => {
     const questions = [
       { question: 'One?', header: 'a', multiSelect: false, options: [{ label: 'A', description: '' }] },
@@ -465,6 +474,38 @@ describe('prompts', () => {
         expect(await r.reg.answer('s', id, { answers })).toEqual(ANSWER_ALL)
         expect(r.reg.pending('s').map((p) => p.promptId)).toEqual([id])
       }
+    })
+
+    const invisible = [0x200b, 0x3164, 0x2063, 0x034f].map((code) => String.fromCodePoint(code))
+
+    it('T15.12 an answer of only invisible characters is refused', async () => {
+      const r = registry()
+      void r.ask('AskUserQuestion', { questions: [questions[0]!] })
+      const id = r.only().promptId
+      for (const mark of invisible) {
+        for (const value of [mark, ` ${mark} `, `${mark}${mark}`]) {
+          expect(await r.reg.answer('s', id, { answers: { 'One?': value } })).toEqual(ANSWER_ALL)
+          expect(r.reg.pending('s').map((p) => p.promptId)).toEqual([id])
+        }
+      }
+    })
+
+    it('T15.12 an invisible item in a multi-select answer is refused', async () => {
+      const r = registry()
+      void r.ask('AskUserQuestion', { questions })
+      const id = r.only().promptId
+      for (const mark of invisible) {
+        expect(await r.reg.answer('s', id, { answers: { 'One?': 'A', 'Many?': ['X', mark] } })).toEqual(ANSWER_ALL)
+        expect(r.reg.pending('s')).toHaveLength(1)
+      }
+    })
+
+    it('T15.12 visible text with an invisible character is accepted, and sent as given', async () => {
+      const r = registry()
+      const result = r.ask('AskUserQuestion', { questions: [questions[0]!] })
+      const typed = `a${invisible[0]}`
+      expect(await r.reg.answer('s', r.only().promptId, { answers: { 'One?': typed } })).toEqual({ ok: true })
+      expect(await result).toMatchObject({ behavior: 'allow', updatedInput: { answers: { 'One?': typed } } })
     })
 
     it('T15.09 AC9 unknown answer key is refused', async () => {
