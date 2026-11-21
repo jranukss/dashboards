@@ -828,6 +828,14 @@ describe('paused queue (T15.10)', () => {
     await settled()
     expect(fake.delivered).toEqual(['first #scenario:permission'])
     expect(h.manager.paused('a')).toHaveLength(1)
+
+    // The new process numbers its items above the paused message's id: nothing it shows replaces that row.
+    const pausedId = h.manager.paused('a')[0]!.id
+    await h.manager.send('a', 'later #scenario:reply')
+    await vi.waitFor(() => expect(fake.delivered).toEqual(['first #scenario:permission', 'later #scenario:reply', 'second']))
+    const others = h.items.filter((i) => i.kind !== 'pauseLifted' && !(i.kind === 'you' && i.text === 'second'))
+    expect(others.length).toBeGreaterThan(3)
+    expect(others.map((i) => i.id)).not.toContain(pausedId)
   })
 
   it('normal end and an answered request keep delivering without settling (AC 5)', async () => {
@@ -1082,8 +1090,27 @@ describe('paused queue (T15.10)', () => {
     await vi.advanceTimersByTimeAsync(11 * 60_000)
     expect(onIdle).toHaveBeenCalledTimes(1)
     stop()
+  })
 
+  it("a deleted session's paused messages are dropped, not counted (AC 17)", async () => {
+    const fake = gated()
+    const h = await harness([session()], { queryImpl: fake.queryImpl })
+    await pausedByStop(h, ['A', 'B'])
+    expect(h.manager.heldMessages()).toBe(2)
     h.store.apply((d) => void (d.sessions = []))
+    expect(h.manager.paused('a')).toHaveLength(2)
+    expect(h.manager.heldMessages()).toBe(0)
+    expect(h.manager.paused('a')).toEqual([])
+  })
+
+  it('messages being sent while the process opens still count as held (CR15.10-03)', async () => {
+    const fake = gated()
+    const h = await harness([session()], { queryImpl: fake.queryImpl })
+    const [a] = await pausedByClose(h, ['A #scenario:reply', 'B #scenario:reply'])
+    expect(h.manager.heldMessages()).toBe(2)
+    const sending = h.manager.sendPaused('a', a!.id)
+    expect(h.manager.heldMessages()).toBe(2)
+    await sending
     expect(h.manager.heldMessages()).toBe(0)
   })
 

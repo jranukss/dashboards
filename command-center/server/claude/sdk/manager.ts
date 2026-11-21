@@ -160,6 +160,8 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
   const heldBy = new Map<string, Held[]>()
   /** Refusals from `start` that stopped before anything was tried: they leave no note on a message. */
   const untried = new WeakSet<Refusal>()
+  /** Paused messages a send or resume has taken and is still opening the process for: they count as held until it answers. */
+  let sending = 0
   let lifts = 0
 
   /** A request came or went: the session is waiting while one is pending, and shows the oldest one's line. */
@@ -614,7 +616,8 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
       // A lift that another tab started already queued it: it stays where it is.
       if (at < 0) return runtimes.get(sessionId)?.waiting.some(({ item }) => item.id === messageId) ? OK : GONE
       const [message] = held.splice(at, 1) as [Held]
-      const attempt = await startWith(sessionId, message)
+      sending += 1
+      const attempt = await startWith(sessionId, message).finally(() => void (sending -= 1))
       if (!attempt.ok) {
         restore(sessionId, [message], at, untried.has(attempt.refusal) ? undefined : (attempt.refusal.reason ?? attempt.refusal.error))
         return attempt.refusal
@@ -630,7 +633,8 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
       const batch = takePaused(sessionId)
       const [first, ...rest] = batch
       if (!first) return OK
-      const attempt = await startWith(sessionId, first)
+      sending += batch.length
+      const attempt = await startWith(sessionId, first).finally(() => void (sending -= batch.length))
       if (!attempt.ok) {
         restore(sessionId, batch, 0, untried.has(attempt.refusal) ? undefined : (attempt.refusal.reason ?? attempt.refusal.error))
         return attempt.refusal
@@ -689,7 +693,7 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
         if (known.has(sessionId) && held.length) count += held.length
         else heldBy.delete(sessionId)
       }
-      return count
+      return count + sending
     },
   }
 }

@@ -15,6 +15,13 @@ function setup() {
 }
 
 describe('normalize', () => {
+  it('T15.10 ids are numbered from `after`, so a new process never reuses the id of a paused message', () => {
+    const n = createNormalizer({ sessionId: 's1', now: () => 1, after: 5 })
+    expect(n.you('Hi').id).toBe('s1:6')
+    expect(n.error('Oops').id).toBe('s1:7')
+    expect(createNormalizer({ sessionId: 's1', now: () => 1 }).you('Hi').id).toBe('s1:1')
+  })
+
   it('T15.04 deltas coalesce; tool use becomes activity with describeTool text; usage-limit error keeps the CLI text', () => {
     const n = setup()
     // Deltas: one growing item, then the whole message replaces it with the same id.
