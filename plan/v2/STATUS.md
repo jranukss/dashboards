@@ -91,7 +91,7 @@ Then, in order:
 | T15.11 | The edit hold on a queued message (the queue waits at it; lapses 2 minutes after the page closes) | todo | T15.07 | 2026-11-21 |
 | T15.08 | Archiving or deleting stops the Claude sessions it owns | todo | T15.07 | 2026-11-19 |
 | T15.09 | What Juan approves is complete and clean (prompt summaries, sanitising, every question answered) | done | T15.05 | 2026-11-21 |
-| T15.12 | An answer of only invisible characters is refused, and a long tool name cannot stretch the summary | in-code-review | T15.09 | 2026-11-21 |
+| T15.12 | An answer of only invisible characters is refused, and a long tool name cannot stretch the summary | in-qa | T15.09 | 2026-11-21 |
 
 ## E16 · Chat view
 | Ticket | Title | Status | Depends on | Updated |
