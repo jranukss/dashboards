@@ -685,3 +685,68 @@ describe('process death (CR15.04-01 to CR15.04-03, T15.06)', () => {
     expect(h.store.get().tasks[0]).toMatchObject({ status: 'review' })
   })
 })
+
+/** The fake SDK, with the end of every turn rewritten to an error while `end.error` is set, and the texts the SDK pulled recorded. */
+function gated() {
+  const delivered: string[] = []
+  const end: { error?: string } = {}
+  const queryImpl = async (): Promise<QueryImpl> =>
+    ((params: { prompt: AsyncIterable<SDKUserMessage>; options?: Options }) => {
+      async function* tap() {
+        for await (const message of params.prompt) {
+          delivered.push(message.message.content as string)
+          yield message
+        }
+      }
+      const inner = fakeQuery({ prompt: tap(), options: params.options })
+      async function* messages() {
+        for await (const message of inner) yield message.type === 'result' && end.error !== undefined ? ({ ...message, is_error: true, subtype: 'error_during_execution', result: end.error } as typeof message) : message
+      }
+      return Object.assign(messages(), { interrupt: () => inner.interrupt(), setPermissionMode: (m: never) => inner.setPermissionMode(m), setModel: (m?: string) => inner.setModel(m), close: () => inner.close() }) as unknown as Query
+    }) as unknown as QueryImpl
+  return { delivered, end, queryImpl }
+}
+
+type You = Extract<ChatItem, { kind: 'you' }>
+const youOf = (list: ChatItem[]) => list.filter((i): i is You => i.kind === 'you')
+
+describe('paused queue (T15.10)', () => {
+  /** A turn that is running (waiting for permission), with `texts` queued behind it. */
+  async function running(h: Awaited<ReturnType<typeof harness>>, texts: string[]) {
+    await h.manager.send('a', 'first #scenario:permission')
+    await vi.waitFor(() => expect(h.manager.prompts('a')).toHaveLength(1))
+    for (const text of texts) await h.manager.send('a', text)
+  }
+  const answerFirst = (h: Awaited<ReturnType<typeof harness>>) => h.manager.answer('a', h.manager.prompts('a')[0]!.promptId, { allow: 'once' })
+
+  it('Stop pauses the queue; nothing is delivered (AC 1)', async () => {
+    const fake = gated()
+    const h = await harness([session()], { queryImpl: fake.queryImpl })
+    await running(h, ['second'])
+    expect(await h.manager.interrupt('a')).toBe(true)
+    await vi.waitFor(() => expect(ended(h.shown())).toBe(1))
+    const second = youOf(h.shown()).find((i) => i.text === 'second')!
+    expect(second).toMatchObject({ paused: true })
+    expect(second).not.toHaveProperty('queued')
+    await new Promise((resolve) => setTimeout(resolve, 30))
+    expect(fake.delivered).toEqual(['first #scenario:permission'])
+    expect(h.record().state).toBe('idle')
+  })
+
+  it('error and usage-limit ends pause the queue in order; the error turn settles (AC 2)', async () => {
+    for (const reason of ['Something broke.', "You've hit your usage limit. It resets at 5pm."]) {
+      const fake = gated()
+      const h = await harness([session({ owner: { kind: 'task', taskId: 't1' } })], { queryImpl: fake.queryImpl })
+      h.store.apply((d) => void (d.tasks[0] = taskOf({ id: 't1', projectId: 'p1', status: 'pending', session: { kind: 'app', folder: '/work', prompt: 'Go', startedAt: 1, appSessionId: 'a' } })))
+      await running(h, ['second', 'third'])
+      fake.end.error = reason
+      await answerFirst(h)
+      await vi.waitFor(() => expect(ended(h.shown())).toBe(1))
+      expect(youOf(h.shown()).filter((i) => i.paused).map((i) => i.text)).toEqual(['second', 'third'])
+      expect(youOf(h.shown()).some((i) => i.queued)).toBe(false)
+      await new Promise((resolve) => setTimeout(resolve, 30))
+      expect(fake.delivered).toEqual(['first #scenario:permission'])
+      expect(h.store.get().tasks[0]).toMatchObject({ status: 'waiting', session: { question: `Claude stopped with an error: ${reason.replace(/\.$/, '')}. Respond to continue.` } })
+    }
+  })
+})
