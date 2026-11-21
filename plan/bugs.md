@@ -832,3 +832,4 @@ Format:
 - Actual: `{ ok: true }`, the prompt resolves and Claude receives the invisible string as the answer. `readAnswers` tests `value.trim()`, which does not remove these code points.
 - Evidence: scratch vitest probe in the T15.09 QA round 1 section (observed `{"ok":true}`, pending 0).
 - Suggested severity: minor (needs the card to send invisible text, e.g. a paste; the card in T16.03 can also trim with `sanitise`; fix would be `sanitise(value).trim()` in the `answered` check).
+- Triage (2026-11-21, tech-lead): ticket **T15.12** (AC 1 to AC 3), with CR15.09-01 (long tool names); `prompts.ts` only, parallel with T15.10; T16.03 now depends on it.

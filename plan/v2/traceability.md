@@ -91,7 +91,9 @@ Juan answered Q-055 to Q-066, DQ-010 to DQ-013 (the designer's v2 questions, num
 | Session page `/sessions/:id`: header, log, composer, states (DQ-010 A) | T16.02 |
 | Moving between areas: Ctrl+] / Ctrl+[ (DQ-012; areas DQ-016 A assumed; session-view.md AC 13 to AC 16) | T16.02 (module, chat areas), T16.03 (Requests), T17.02 (Terminal), T17.04 (after a switch) |
 | Docked cards and receipts (DQ-011 A) | T16.03 |
-| Paused messages (Q-067 D, Q-068 A, Q-069 C, Juan; Q-070 B to Q-073 A assumed; session-view.md AC 17 to AC 33; C-CHAT-24 to C-CHAT-30) | T15.10 (manager, idle exit), T15.07 (routes), T16.15 (Composer rows, blocked on TR-041), T16.16 (Send, Remove, Resume), T16.17 (Edit); T17.04 (Stop and switch pauses, TR-040 item 2) |
+| Paused messages (Q-067 D, Q-068 A, Q-069 C, Q-070 A, Q-071 B, Q-072 A, Q-073 B, Juan; TR-040 A and A; Q-074 A and Q-075 A assumed; session-view.md AC 17 to AC 41; C-CHAT-2, C-CHAT-24 to C-CHAT-34, C-SW-6) | T15.10 (manager: pause, lift, Remove all, idle exit), T15.07 (routes, `removed` and `pauseLifted` items), T15.11 (queued edit hold, 2-minute lapse), T16.15 (Composer rows, blocked on TR-041), T16.16 (Send, Remove, Resume, Remove all, lift announcement), T16.17 (Edit on paused and queued rows); T17.04 (Stop and switch pauses, C-SW-6, terminal turns do not lift) |
+| Prompt text Juan approves (BUG-087 to BUG-090; CR15.09-01, CR15.09-02) | T15.09 (done), T15.12 (invisible-only answers refused, first line capped), T16.03 (shows the input as given) |
+| Code review carry-overs (CR15.06-01 to -03, CR20.01-01 to -03) | T15.07 (CR15.06-01, close ends app sessions), T15.10 (CR15.06-02, -03), T20.02 (CR20.01-01, pid reuse), T20.03 (CR20.01-02, pipe permissions; ADR-020), T17.01 (CR20.01-03, token in the header) |
 | Composer pills | T16.06 |
 | Title editing, Delete session (Q-061 A) | T16.13 |
 | Terminal view (DQ-012 = Ctrl+] / Ctrl+[, DQ-013 A, TQ-021 A; Juan 2026-11-19) | T17.02, T17.04 |
