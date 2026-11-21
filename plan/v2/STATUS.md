@@ -9,7 +9,7 @@ History: rebuilt 2026-11-18 (TQ-009 to TQ-018), 2026-11-19 (T14.01 spike, TR-035
 Rebuilt 2026-11-21 from the ticket files after the merges of **T15.06 (b7b27da), T15.09 (0770d0a), T20.01 (8fa29a9)**, and with Juan's Q-070 A, Q-071 B, Q-072 A, Q-073 B and the product owner's TR-040 answer (product 9ff95db) folded in: T15.07 (Remove all route, `removed` / `pauseLifted` items, CR15.06-01 close ends app sessions), new **T15.11** (queued edit hold, Q-075 A assumed), T16.02, T16.15 to T16.17, T17.04 (C-SW-6, Q-074 A assumed). TR-040 closed; TR-041 updated (Remove all, Edit on queued rows). BUG-090 and CR15.09-01 → new **T15.12**; CR20.01-01 → T20.02, CR20.01-02 → T20.03 (and ADR-020), CR20.01-03 → T17.01. Details in `decisions.md` 2026-11-21.
 
 ## Next up (dependencies all done)
-1. **T15.10** (in-qa, code review passed round 2) The queue pauses and Juan's next turn lifts it (manager.ts, `host/idle.ts`; one line each in `server/app.ts`, `host/main.ts`). Test-first.
+1. **T15.10** (QA passed, waiting for Juan) The queue pauses and Juan's next turn lifts it (manager.ts, `host/idle.ts`; one line each in `server/app.ts`, `host/main.ts`). Test-first.
 2. **T15.07** right after T15.10 (same file, manager.ts), then T15.11.
 3. Ready now, in parallel with T15.10 (max 3 agents):
    - **T14.05** Native folder dialog, opener and notification click (`electron/main.ts`, `window.ts`).
@@ -36,6 +36,7 @@ Then, in order:
 - None.
 
 ## Waiting for Juan
+- **T15.10** (QA passed 2026-11-21, round 1, commit ce03b24, branch ticket/T15.10): the queue pauses after Stop, an error or a crash; Juan's next turn lifts it. Backend only. No new bugs.
 - **T15.12** (QA passed 2026-11-21, round 1, commit 352a432, branch ticket/T15.12): invisible-only answers refused, long tool name capped. Backend only. New minor bugs BUG-091, BUG-092.
 - No ticket in review. Merged into v2 2026-11-20: T15.06 (b7b27da), T15.09 (0770d0a), T20.01 (8fa29a9), T14.04 (3db0dc5), T15.04 (53dbbd8), T16.09 (2a270a1), T15.05 (28424d0). Their worktrees `dashboards-wt\T15.06`, `T15.09`, `T20.01` still exist (remove when convenient).
 - Product questions open with assumed answers (product owner's, 9ff95db): **Q-074 A** (a turn typed in the terminal does not send paused messages; T17.04 AC 15), **Q-075 A** (a queued message's edit hold lapses within 2 minutes of the page closing; T15.11 AC 5, T16.17 AC 8).
