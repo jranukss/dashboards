@@ -4,7 +4,9 @@
  * closes it when told to or when it has sat idle. Only one process ever owns a Claude session id (the lock).
  *
  * A message sent while a turn runs waits here and is delivered when the turn ends, so "queued" is true and the
- * order is ours. A permission or question request is held by the prompt registry until Juan answers; the session is
+ * order is ours. When the turn ends by Stop or an error, or the process dies or is closed, the messages still waiting
+ * turn Paused (T15.10): they are held here, in memory, and go to Claude only when Juan sends, resumes or starts a
+ * turn himself (which lifts the pause). A permission or question request is held by the prompt registry until Juan answers; the session is
  * `waiting` meanwhile. What the session does to its task's status (T15.06) goes through `taskTransition` and the
  * follower's write path, and the events that tell Juan leave through `publishEvent`. The routes (T15.07) are not here.
  */
@@ -48,6 +50,9 @@ export const READ_ONLY_TOOLS = ['Read', 'Glob', 'Grep', 'WebSearch', 'WebFetch',
 
 export type OpenResult = { ok: true } | Refusal
 
+/** The answer of an operation on a queued or paused message. */
+export type MessageResult = { ok: true } | Refusal
+
 export interface ManagerDeps {
   store: Store
   lock: SessionLock
@@ -84,9 +89,33 @@ export interface ChatManager {
   isOpen(sessionId: string): boolean
   /** The items shown so far by the open session (empty when it is not open), for a view that connects late. */
   items(sessionId: string): ChatItem[]
+  /** The session's paused messages, oldest first, for a view that connects late. */
+  paused(sessionId: string): YouItem[]
+  /** Paused messages of sessions that still exist, archived projects' included: the helper does not idle out while any is held. */
+  heldMessages(): number
+  /** Sends one paused message now (opening the process if needed); the other paused messages queue behind it. */
+  sendPaused(sessionId: string, messageId: string): Promise<MessageResult>
+  /** Sends the oldest paused message now; the rest queue behind it. */
+  resume(sessionId: string): Promise<MessageResult>
+  /** Replaces the text of a paused or queued message, in place. It is never sent by this. */
+  editMessage(sessionId: string, messageId: string, text: string): Promise<MessageResult>
+  /** Drops a paused or queued message. */
+  removeMessage(sessionId: string, messageId: string): Promise<MessageResult>
+  /** Drops every paused message of the session (queued ones stay). */
+  removeAllPaused(sessionId: string): Promise<{ ok: true; removed: number } | Refusal>
+  /** Closes every open session; their queues pause. */
+  closeAll(): Promise<void>
 }
 
-type YouItem = Extract<ChatItem, { kind: 'you' }>
+export type YouItem = Extract<ChatItem, { kind: 'you' }>
+
+/** A message of Juan's that Claude has not taken: queued behind a turn or paused. */
+interface Held {
+  item: YouItem
+  text: string
+}
+
+type Lift = Extract<ChatItem, { kind: 'pauseLifted' }>['by']
 
 interface Runtime {
   session: ClaudeSession
@@ -103,7 +132,9 @@ interface Runtime {
   /** How many requests were pending at the last change: a new one is one more than this. */
   promptCount: number
   /** Messages sent during a turn, delivered one per turn once it ends. */
-  waiting: Array<{ item: YouItem; text: string }>
+  waiting: Held[]
+  /** How the last turn ended when a queued message followed it and so the task was not settled yet (CR15.06-02). */
+  deferred?: TurnEnd
   idle?: NodeJS.Timeout
   closing?: Promise<void>
   /** The process ended on its own; nothing about the session changes from the prompts now. */
@@ -111,6 +142,9 @@ interface Runtime {
 }
 
 const NOT_HERE: Refusal = { ok: false, status: 404, error: 'That session is not here any more.' }
+const ARCHIVED: Refusal = { ok: false, status: 409, error: 'This project is archived. Unarchive it to continue.' }
+const GONE: Refusal = { ok: false, status: 409, error: 'That message was already sent or removed.' }
+const OK = { ok: true } as const
 
 export function createChatManager(deps: ManagerDeps): ChatManager {
   const { store, lock, owned, live, onItem, publishEvent, log = () => {} } = deps
@@ -122,6 +156,11 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
   const queryImpl = deps.queryImpl ?? (() => loadQuery(host.env))
   const runtimes = new Map<string, Runtime>()
   const opening = new Map<string, Promise<OpenResult>>()
+  /** Paused messages by session. They outlive the process (its idle close, its death) and are lost with the helper. */
+  const heldBy = new Map<string, Held[]>()
+  /** Refusals from `start` that stopped before anything was tried: they leave no note on a message. */
+  const untried = new WeakSet<Refusal>()
+  let lifts = 0
 
   /** A request came or went: the session is waiting while one is pending, and shows the oldest one's line. */
   function promptsChanged(sessionId: string, pending: PendingPrompt[], line: string | undefined) {
@@ -164,10 +203,22 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
   }
 
   function emit(rt: Runtime, item: ChatItem) {
-    const at = rt.items.findIndex((i) => i.id === item.id)
-    if (at >= 0) rt.items[at] = item
-    else rt.items.push(item)
+    // A lift is a signal, not a row; a removed message leaves its row out of what a late view is given.
+    if (item.kind !== 'pauseLifted') {
+      const at = rt.items.findIndex((i) => i.id === item.id)
+      if (item.kind === 'removed') {
+        if (at >= 0) rt.items.splice(at, 1)
+      } else if (at >= 0) rt.items[at] = item
+      else rt.items.push(item)
+    }
     onItem?.(rt.session.id, item)
+  }
+
+  /** `emit` for a session that may have no process now. */
+  function show(sessionId: string, item: ChatItem) {
+    const rt = runtimes.get(sessionId)
+    if (rt) emit(rt, item)
+    else onItem?.(sessionId, item)
   }
 
   function liveEntry(rt: Runtime): LiveEntry {
@@ -202,8 +253,13 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
     publishEvent?.(kind === 'question' ? { kind, sessionId: id, owner, askedAt: at } : { kind, sessionId: id, owner, at })
   }
 
-  /** Starts a turn: the message goes to Claude now. */
-  function deliver(rt: Runtime, text: string) {
+  /** Starts a turn: the message goes to Claude now. Returns why it could not, with nothing changed. */
+  function deliver(rt: Runtime, text: string): string | undefined {
+    try {
+      if (!rt.inbox.push(userMessage(text))) return "Claude isn't taking messages"
+    } catch (error) {
+      return error instanceof Error && error.message ? error.message : "Claude isn't taking messages"
+    }
     clearTimeout(rt.idle)
     rt.turnRunning = true
     rt.turnStartedAt = now()
@@ -212,7 +268,48 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
     patch(rt.session.id, { state: 'working', lastActivityAt: rt.turnStartedAt, error: undefined })
     setLive(rt)
     syncTask(rt)
-    rt.inbox.push(userMessage(text))
+  }
+
+  /** The messages still queued turn Paused: held here for Juan, never sent by themselves. The first carries `sendError` when given. */
+  function pauseQueue(rt: Runtime, sendError?: string) {
+    if (!rt.waiting.length) return
+    const held = heldBy.get(rt.session.id) ?? []
+    heldBy.set(rt.session.id, held)
+    rt.waiting.splice(0).forEach(({ item, text }, i) => {
+      const paused: YouItem = { kind: 'you', id: item.id, at: item.at, text, paused: true, ...(i === 0 && sendError ? { sendError } : {}) }
+      held.push({ item: paused, text })
+      emit(rt, paused)
+    })
+  }
+
+  /** Juan's own turn started: the paused messages that were not just sent queue again, ahead of anything queued later. */
+  function lift(rt: Runtime, others: Held[], by: Lift) {
+    if (!others.length) return
+    const queued = others.map(({ item, text }): Held => ({ item: { kind: 'you', id: item.id, at: item.at, text, queued: true }, text }))
+    rt.waiting.unshift(...queued)
+    for (const { item } of queued) emit(rt, item)
+    emit(rt, { kind: 'pauseLifted', id: `${rt.session.id}:lift:${++lifts}`, at: now(), count: queued.length, by })
+  }
+
+  /** Paused messages go back where they were after a send failed: `failure` is noted on the first, unless nothing was tried. */
+  function restore(sessionId: string, messages: Held[], at: number, failure: string | undefined) {
+    const held = heldBy.get(sessionId) ?? []
+    heldBy.set(sessionId, held)
+    held.splice(Math.min(at, held.length), 0, ...messages)
+    const first = messages[0]
+    if (first && failure !== undefined) {
+      first.item = { ...first.item, sendError: failure }
+      show(sessionId, first.item)
+    }
+  }
+
+  /** Messages that turned out to have a turn running when they were to be sent (another tab won): they join the queue at its end. */
+  function joinQueue(rt: Runtime, messages: Held[]) {
+    for (const { item, text } of messages) {
+      const queued: Held = { item: { kind: 'you', id: item.id, at: item.at, text, queued: true }, text }
+      rt.waiting.push(queued)
+      emit(rt, queued.item)
+    }
   }
 
   function armIdle(rt: Runtime) {
@@ -228,24 +325,37 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
   function onTurnEnded(rt: Runtime, ended: { isError: boolean; interrupted: boolean; text: string; error?: string }) {
     rt.turnRunning = false
     rt.activity = undefined
-    const next = rt.waiting.shift()
+    rt.deferred = undefined
+    // Stop, an error and a usage limit hold the queue (Juan decides); only a normal end hands Claude the next message.
+    const stopped = ended.isError || ended.interrupted
+    const next = stopped ? undefined : rt.waiting.shift()
     patch(rt.session.id, {
       lastActivityAt: now(),
       state: next ? 'working' : ended.isError ? 'failed' : 'idle',
       error: ended.isError ? ended.error : undefined,
-      ...(ended.isError || ended.interrupted ? {} : { finalText: ended.text }),
+      ...(stopped ? {} : { finalText: ended.text }),
     })
     const taskId = taskOf(rt)
     if (taskId) live?.set(taskId, undefined)
-    // A queued message starts its turn at once: the task stays in progress and nothing is announced in between.
-    if (!next) settle(rt, ended)
+    if (stopped) pauseQueue(rt)
     if (next) {
-      const delivered: YouItem = { kind: 'you', id: next.item.id, at: next.item.at, text: next.text }
-      emit(rt, delivered)
-      deliver(rt, next.text)
+      // A queued message starts its turn at once: the task stays in progress and nothing is announced in between.
+      rt.deferred = ended
+      const failure = deliver(rt, next.text)
+      if (failure === undefined) {
+        emit(rt, { kind: 'you', id: next.item.id, at: next.item.at, text: next.text })
+        return
+      }
+      rt.waiting.unshift(next)
+      pauseQueue(rt, failure)
+      patch(rt.session.id, { state: 'idle' })
+      const skipped = rt.deferred
+      rt.deferred = undefined
+      settle(rt, skipped)
     } else {
-      armIdle(rt)
+      settle(rt, ended)
     }
+    armIdle(rt)
   }
 
   /** A turn ended with nothing queued behind it: the task moves, and a session without a task announces it. */
@@ -287,7 +397,7 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
     rt.turnRunning = false
     prompts.cancelAll(rt.session.id)
     patch(rt.session.id, { state: 'failed', error: reason, question: undefined, lastActivityAt: now() })
-    // The messages still in `rt.waiting` are never delivered. T15.10 pauses them for Juan (Paused, Q-069 C / Q-067 D) instead of sending or dropping them.
+    pauseQueue(rt)
     try {
       rt.query.close()
     } catch {
@@ -315,6 +425,7 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
   function closeRuntime(rt: Runtime, why: 'user' | 'idle'): Promise<void> {
     rt.closing ??= (async () => {
       clearTimeout(rt.idle)
+      pauseQueue(rt)
       prompts.cancelAll(rt.session.id)
       rt.inbox.end()
       await rt.spawner.stop().catch(() => false)
@@ -329,13 +440,26 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
     return rt.closing
   }
 
-  /** The name a refusal uses for the session's folder: its project's, else the session's own title. */
-  function projectName(session: ClaudeSession): string {
+  /** The project a session belongs to: its own, or its task's. General conversations have none. */
+  function projectOf(session: ClaudeSession) {
     const data = store.get()
     const owner = session.owner
     const projectId = owner.kind === 'project' ? owner.projectId : owner.kind === 'task' ? data.tasks.find((t) => t.id === owner.taskId)?.projectId : undefined
-    return data.projects.find((p) => p.id === projectId)?.name ?? session.title
+    return data.projects.find((p) => p.id === projectId)
   }
+
+  /** The name a refusal uses for the session's folder: its project's, else the session's own title. */
+  const projectName = (session: ClaudeSession) => projectOf(session)?.name ?? session.title
+
+  /** Why an operation on the session's messages cannot run: the session is gone, or its project is archived (Unarchive brings it back). */
+  function refusalFor(sessionId: string): Refusal | undefined {
+    const session = store.get().sessions.find((s) => s.id === sessionId)
+    if (!session) return NOT_HERE
+    return projectOf(session)?.closedAt !== undefined ? ARCHIVED : undefined
+  }
+
+  /** Ids restart with each process; a new one starts above the paused messages' so no row is replaced by another. */
+  const idsAfter = (sessionId: string) => Math.max(0, ...(heldBy.get(sessionId) ?? []).map(({ item }) => Number(item.id.split(':').pop()) || 0))
 
   function optionsFor(session: ClaudeSession, cwd: string, exe: string, spawner: ClaudeSpawner, resume: boolean): Options {
     return {
@@ -360,7 +484,11 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
     const session = store.get().sessions.find((s) => s.id === sessionId)
     if (!session) return NOT_HERE
     const folder = await resolveFolder(session.cwd)
-    if (!folder.ok) return refused(MISSING_REASON[folder.reason](projectName(session)))
+    if (!folder.ok) {
+      const refusal = refused(MISSING_REASON[folder.reason](projectName(session)))
+      untried.add(refusal)
+      return refusal
+    }
     const bin = locate(host)
     if (!bin.found) return refused("Claude Code isn't installed on this machine")
     const taken = lock.acquire(session.claudeSessionId, 'chat')
@@ -372,7 +500,7 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
       const transcript = await findTranscript(session.claudeSessionId, claudeHome(host).path)
       const inbox = createInbox()
       query = (await queryImpl())({ prompt: inbox, options: optionsFor(session, folder.path, bin.path, spawner, transcript !== undefined) })
-      const rt: Runtime = { session, query, inbox, spawner, normalizer: createNormalizer({ sessionId, now }), items: [], turnRunning: false, turnStartedAt: 0, promptCount: 0, waiting: [] }
+      const rt: Runtime = { session, query, inbox, spawner, normalizer: createNormalizer({ sessionId, now, after: idsAfter(sessionId) }), items: [], turnRunning: false, turnStartedAt: 0, promptCount: 0, waiting: [] }
       runtimes.set(sessionId, rt)
       patch(sessionId, { view: 'chat', state: 'idle' })
       if (spawner.pid !== undefined) await owned.register(sessionId, spawner.pid)
@@ -411,6 +539,33 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
     }
   }
 
+  /** Empties and returns the session's paused list (the caller owns the messages from here, before any await). */
+  function takePaused(sessionId: string): Held[] {
+    const held = heldBy.get(sessionId) ?? []
+    heldBy.delete(sessionId)
+    return held
+  }
+
+  type Attempt = { ok: true; rt: Runtime; started: boolean } | { ok: false; refusal: Refusal }
+
+  /**
+   * Opens the session if needed and starts a turn with `message`. `started` is false when a turn was running by the
+   * time the process was open (another tab got there first): nothing was sent. On failure nothing changed.
+   */
+  async function startWith(sessionId: string, message: Held): Promise<Attempt> {
+    for (;;) {
+      const opened = await open(sessionId)
+      if (!opened.ok) return { ok: false, refusal: opened }
+      const rt = runtimes.get(sessionId)
+      if (!rt || rt.closing) continue
+      if (rt.turnRunning || rt.waiting.length) return { ok: true, rt, started: false }
+      const failure = deliver(rt, message.text)
+      if (failure !== undefined) return { ok: false, refusal: { ok: false, status: 422, error: failure, reason: failure } }
+      emit(rt, { kind: 'you', id: message.item.id, at: message.item.at, text: message.text })
+      return { ok: true, rt, started: true }
+    }
+  }
+
   return {
     open,
 
@@ -426,11 +581,15 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
           const item = rt.normalizer.you(text, true) as YouItem
           rt.waiting.push({ item, text })
           emit(rt, item)
-        } else {
-          emit(rt, rt.normalizer.you(text))
-          deliver(rt, text)
+          return OK
         }
-        return { ok: true }
+        const failure = deliver(rt, text)
+        if (failure !== undefined) return { ok: false, status: 422, error: failure, reason: failure }
+        emit(rt, rt.normalizer.you(text))
+        // Juan's own turn started: whatever was paused queues again behind it (Q-070 A).
+        const others = takePaused(sessionId)
+        lift(rt, others, 'message')
+        return OK
       }
     },
 
@@ -447,9 +606,90 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
       if (rt) await closeRuntime(rt, 'user')
     },
 
+    async sendPaused(sessionId, messageId) {
+      const refusal = refusalFor(sessionId)
+      if (refusal) return refusal
+      const held = heldBy.get(sessionId) ?? []
+      const at = held.findIndex(({ item }) => item.id === messageId)
+      // A lift that another tab started already queued it: it stays where it is.
+      if (at < 0) return runtimes.get(sessionId)?.waiting.some(({ item }) => item.id === messageId) ? OK : GONE
+      const [message] = held.splice(at, 1) as [Held]
+      const attempt = await startWith(sessionId, message)
+      if (!attempt.ok) {
+        restore(sessionId, [message], at, untried.has(attempt.refusal) ? undefined : (attempt.refusal.reason ?? attempt.refusal.error))
+        return attempt.refusal
+      }
+      if (attempt.started) lift(attempt.rt, takePaused(sessionId), 'send-one')
+      else joinQueue(attempt.rt, [message])
+      return OK
+    },
+
+    async resume(sessionId) {
+      const refusal = refusalFor(sessionId)
+      if (refusal) return refusal
+      const batch = takePaused(sessionId)
+      const [first, ...rest] = batch
+      if (!first) return OK
+      const attempt = await startWith(sessionId, first)
+      if (!attempt.ok) {
+        restore(sessionId, batch, 0, untried.has(attempt.refusal) ? undefined : (attempt.refusal.reason ?? attempt.refusal.error))
+        return attempt.refusal
+      }
+      if (attempt.started) lift(attempt.rt, rest, 'resume')
+      else joinQueue(attempt.rt, batch)
+      return OK
+    },
+
+    async editMessage(sessionId, messageId, text) {
+      const refusal = refusalFor(sessionId)
+      if (refusal) return refusal
+      if (typeof text !== 'string' || !text.trim()) return { ok: false, status: 400, error: 'Write a message first.' }
+      const message = heldBy.get(sessionId)?.find(({ item }) => item.id === messageId) ?? runtimes.get(sessionId)?.waiting.find(({ item }) => item.id === messageId)
+      if (!message) return GONE
+      const { id, at, paused } = message.item
+      message.item = { kind: 'you', id, at, text, ...(paused ? { paused: true as const } : { queued: true as const }) }
+      message.text = text
+      show(sessionId, message.item)
+      return OK
+    },
+
+    async removeMessage(sessionId, messageId) {
+      const refusal = refusalFor(sessionId)
+      if (refusal) return refusal
+      const lists = [heldBy.get(sessionId), runtimes.get(sessionId)?.waiting]
+      const list = lists.find((l) => l?.some(({ item }) => item.id === messageId))
+      if (!list) return GONE
+      list.splice(list.findIndex(({ item }) => item.id === messageId), 1)
+      show(sessionId, { kind: 'removed', id: messageId, at: now() })
+      return OK
+    },
+
+    async removeAllPaused(sessionId) {
+      const refusal = refusalFor(sessionId)
+      if (refusal) return refusal
+      const removed = takePaused(sessionId)
+      for (const { item } of removed) show(sessionId, { kind: 'removed', id: item.id, at: now() })
+      return { ok: true, removed: removed.length }
+    },
+
+    async closeAll() {
+      await Promise.all([...runtimes.values()].map((rt) => closeRuntime(rt, 'user')))
+    },
+
     answer: (sessionId, promptId, reply) => prompts.answer(sessionId, promptId, reply),
     prompts: (sessionId) => prompts.pending(sessionId),
     isOpen: (sessionId) => runtimes.has(sessionId),
     items: (sessionId) => [...(runtimes.get(sessionId)?.items ?? [])],
+    paused: (sessionId) => (heldBy.get(sessionId) ?? []).map(({ item }) => item),
+
+    heldMessages() {
+      const known = new Set(store.get().sessions.map((s) => s.id))
+      let count = 0
+      for (const [sessionId, held] of heldBy) {
+        if (known.has(sessionId) && held.length) count += held.length
+        else heldBy.delete(sessionId)
+      }
+      return count
+    },
   }
 }

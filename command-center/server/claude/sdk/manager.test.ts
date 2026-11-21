@@ -3,6 +3,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Options, Query, SDKUserMessage } from '@anthropic-ai/claude-agent-sdk'
+import { IDLE_MS, watchIdle } from '../../../host/idle.ts'
 import type { ChatItem } from '../../../shared/chat.ts'
 import type { SessionEvent } from '../../../shared/live.ts'
 import type { ClaudeSession, Project, Task } from '../../../shared/model.ts'
@@ -140,26 +141,30 @@ describe('chat session manager', () => {
   })
 
   it('T15.04 messages sent during a turn are queued in order', async () => {
-    const h = await harness()
-    await h.manager.send('a', 'first #scenario:slow')
-    await vi.waitFor(() => expect(h.shown().some((i) => i.kind === 'activity')).toBe(true))
+    // The first turn ends normally (a Stop would pause the queue, T15.10): its first tool call is held back until the messages are queued.
+    const fake = gated()
+    let release = () => {}
+    fake.end.hold = new Promise<void>((resolve) => (release = resolve))
+    const h = await harness([session()], { queryImpl: fake.queryImpl })
+    await h.manager.send('a', 'first #scenario:tools')
+    await vi.waitFor(() => expect(fake.delivered).toEqual(['first #scenario:tools']))
     await h.manager.send('a', 'second')
     await h.manager.send('a', 'third')
     const youItems = () => h.shown().filter((i) => i.kind === 'you')
     expect(youItems().map((i) => [i.kind === 'you' && i.text, i.kind === 'you' && i.queued])).toEqual([
-      ['first #scenario:slow', undefined],
+      ['first #scenario:tools', undefined],
       ['second', true],
       ['third', true],
     ])
     // Nothing waiting has reached Claude while the first turn runs.
-    expect(h.delivered).toEqual(['first #scenario:slow'])
+    expect(fake.delivered).toEqual(['first #scenario:tools'])
 
-    expect(await h.manager.interrupt('a')).toBe(true)
+    release()
     await vi.waitFor(() => expect(ended(h.shown())).toBe(3))
-    expect(h.delivered).toEqual(['first #scenario:slow', 'second', 'third'])
+    expect(fake.delivered).toEqual(['first #scenario:tools', 'second', 'third'])
     expect(youItems().every((i) => i.kind === 'you' && !i.queued)).toBe(true)
     // Their turns follow the first one's, in order.
-    expect(kinds(h.shown())).toEqual(['you', 'activity', 'you', 'you', 'result', 'claude', 'result', 'claude', 'result'])
+    expect(kinds(h.shown())).toEqual(['you', 'you', 'you', 'activity', 'activity', 'activity', 'claude', 'result', 'claude', 'result', 'claude', 'result'])
   })
 
   it('T15.04 interrupt ends the turn and keeps the process', async () => {
@@ -560,11 +565,14 @@ describe('session status drives the task (T15.06)', () => {
   })
 
   it('a queued message does not announce the turn it follows', async () => {
-    const h = await taskHarness()
-    await h.manager.send('a', 'first #scenario:slow')
+    const fake = gated()
+    let release = () => {}
+    fake.end.hold = new Promise<void>((resolve) => (release = resolve))
+    const h = await taskHarness({}, { queryImpl: fake.queryImpl })
+    await h.manager.send('a', 'first #scenario:tools')
     await vi.waitFor(() => expect(h.t().status).toBe('progress'))
     await h.manager.send('a', 'second #scenario:reply')
-    await h.manager.interrupt('a')
+    release()
     await vi.waitFor(() => expect(h.t().status).toBe('review'))
     expect(h.events.map((e) => e.kind)).toEqual(['finished'])
     expect(h.t().history.map((e) => e.status)).toEqual(['progress', 'review'])
@@ -647,10 +655,10 @@ describe('process death (CR15.04-01 to CR15.04-03, T15.06)', () => {
     expect(h.store.get().tasks[0]).toMatchObject({ status: 'waiting', session: { question: 'Claude stopped with an error: claude exited with code 1. Respond to continue.' } })
     expect(events.map((e) => e.kind)).toEqual(['question'])
 
-    // Nothing sent them again: a later send starts a new process and delivers only itself.
+    // Nothing sent them by itself: Juan's next message starts a new process and goes first, then they follow (Q-070 A).
     expect(await h.manager.send('a', 'later #scenario:reply')).toEqual({ ok: true })
+    await vi.waitFor(() => expect(fake.delivered).toEqual(['go #scenario:slow', 'later #scenario:reply', 'second', 'third']))
     await vi.waitFor(() => expect(h.record().state).toBe('idle'))
-    expect(fake.delivered).toEqual(['go #scenario:slow', 'later #scenario:reply'])
     expect(h.createSpawner).toHaveBeenCalledTimes(2)
   })
 
@@ -686,10 +694,10 @@ describe('process death (CR15.04-01 to CR15.04-03, T15.06)', () => {
   })
 })
 
-/** The fake SDK, with the end of every turn rewritten to an error while `end.error` is set, and the texts the SDK pulled recorded. */
+/** The fake SDK, with the end of every turn rewritten to an error while `end.error` is set, the inbox ended at a turn's end while `end.sever` is set, tool calls held back until `end.hold` settles, and the texts the SDK pulled recorded. */
 function gated() {
   const delivered: string[] = []
-  const end: { error?: string } = {}
+  const end: { error?: string; sever?: true; hold?: Promise<void> } = {}
   const queryImpl = async (): Promise<QueryImpl> =>
     ((params: { prompt: AsyncIterable<SDKUserMessage>; options?: Options }) => {
       async function* tap() {
@@ -700,7 +708,18 @@ function gated() {
       }
       const inner = fakeQuery({ prompt: tap(), options: params.options })
       async function* messages() {
-        for await (const message of inner) yield message.type === 'result' && end.error !== undefined ? ({ ...message, is_error: true, subtype: 'error_during_execution', result: end.error } as typeof message) : message
+        for await (const message of inner) {
+          if (message.type !== 'result') {
+            // A tool call is held back until `end.hold` settles.
+            if (message.type === 'assistant' && JSON.stringify(message.message.content).includes('"tool_use"')) await end.hold
+            yield message
+          }
+          else {
+            // The SDK giving up on the prompt stream: the inbox is ended, so the next delivery is refused.
+            if (end.sever) await params.prompt[Symbol.asyncIterator]().return?.()
+            yield end.error !== undefined ? ({ ...message, is_error: true, subtype: 'error_during_execution', result: end.error } as unknown as typeof message) : message
+          }
+        }
       }
       return Object.assign(messages(), { interrupt: () => inner.interrupt(), setPermissionMode: (m: never) => inner.setPermissionMode(m), setModel: (m?: string) => inner.setModel(m), close: () => inner.close() }) as unknown as Query
     }) as unknown as QueryImpl
@@ -710,15 +729,17 @@ function gated() {
 type You = Extract<ChatItem, { kind: 'you' }>
 const youOf = (list: ChatItem[]) => list.filter((i): i is You => i.kind === 'you')
 
-describe('paused queue (T15.10)', () => {
-  /** A turn that is running (waiting for permission), with `texts` queued behind it. */
-  async function running(h: Awaited<ReturnType<typeof harness>>, texts: string[]) {
-    await h.manager.send('a', 'first #scenario:permission')
-    await vi.waitFor(() => expect(h.manager.prompts('a')).toHaveLength(1))
-    for (const text of texts) await h.manager.send('a', text)
-  }
-  const answerFirst = (h: Awaited<ReturnType<typeof harness>>) => h.manager.answer('a', h.manager.prompts('a')[0]!.promptId, { allow: 'once' })
+type Harness = Awaited<ReturnType<typeof harness>>
 
+/** A turn that is running (waiting for permission), with `texts` queued behind it. */
+async function running(h: Harness, texts: string[]) {
+  await h.manager.send('a', 'first #scenario:permission')
+  await vi.waitFor(() => expect(h.manager.prompts('a')).toHaveLength(1))
+  for (const text of texts) await h.manager.send('a', text)
+}
+const answerFirst = (h: Harness) => h.manager.answer('a', h.manager.prompts('a')[0]!.promptId, { allow: 'once' })
+
+describe('paused queue (T15.10)', () => {
   it('Stop pauses the queue; nothing is delivered (AC 1)', async () => {
     const fake = gated()
     const h = await harness([session()], { queryImpl: fake.queryImpl })
@@ -748,5 +769,352 @@ describe('paused queue (T15.10)', () => {
       expect(fake.delivered).toEqual(['first #scenario:permission'])
       expect(h.store.get().tasks[0]).toMatchObject({ status: 'waiting', session: { question: `Claude stopped with an error: ${reason.replace(/\.$/, '')}. Respond to continue.` } })
     }
+  })
+
+  /** Stop on a running turn with `texts` queued behind it: they turn paused, and the process stays open. */
+  async function pausedByStop(h: Harness, texts: string[]) {
+    await running(h, texts)
+    await h.manager.interrupt('a')
+    await vi.waitFor(() => expect(h.manager.paused('a')).toHaveLength(texts.length))
+    return h.manager.paused('a')
+  }
+  /** The same through a close: no process is left, so a send has to open one. */
+  async function pausedByClose(h: Harness, texts: string[]) {
+    await running(h, texts)
+    await h.manager.close('a')
+    return h.manager.paused('a')
+  }
+  /** A fake SDK whose next start throws once `breakNow` is called. */
+  function breakable() {
+    const fake = gated()
+    let broken = false
+    const queryImpl = async (): Promise<QueryImpl> => {
+      const make = await fake.queryImpl()
+      return ((params: Parameters<QueryImpl>[0]) => {
+        if (broken) throw new Error('boom')
+        return make(params)
+      }) as QueryImpl
+    }
+    return { ...fake, queryImpl, breakNow: () => void (broken = true) }
+  }
+  const settled = () => new Promise((resolve) => setTimeout(resolve, 30))
+  const GONE = { ok: false, status: 409, error: 'That message was already sent or removed.' }
+  const ARCHIVED = { ok: false, status: 409, error: 'This project is archived. Unarchive it to continue.' }
+
+  it('process death pauses the queue; the task still goes to Waiting (AC 3)', async () => {
+    const fake = killable()
+    const h = await harness([session({ owner: { kind: 'task', taskId: 't1' } })], { queryImpl: fake.queryImpl })
+    h.store.apply((d) => void (d.tasks[0] = taskOf({ id: 't1', projectId: 'p1', status: 'pending', session: { kind: 'app', folder: '/work', prompt: 'Go', startedAt: 1, appSessionId: 'a' } })))
+    await h.manager.send('a', 'go #scenario:slow')
+    await vi.waitFor(() => expect(h.shown().some((i) => i.kind === 'activity')).toBe(true))
+    await h.manager.send('a', 'second')
+    await h.manager.send('a', 'third')
+    fake.made[0]!.kill('claude exited with code 1')
+    await vi.waitFor(() => expect(h.manager.isOpen('a')).toBe(false))
+    expect(h.manager.paused('a').map((i) => i.text)).toEqual(['second', 'third'])
+    expect(youOf(h.shown()).some((i) => i.queued)).toBe(false)
+    expect(fake.delivered).toEqual(['go #scenario:slow'])
+    expect(h.store.get().tasks[0]).toMatchObject({ status: 'waiting', session: { question: 'Claude stopped with an error: claude exited with code 1. Respond to continue.' } })
+  })
+
+  it('close pauses the queue; reopening does not deliver (AC 4)', async () => {
+    const fake = gated()
+    const h = await harness([session()], { queryImpl: fake.queryImpl })
+    await running(h, ['second'])
+    await h.manager.close('a')
+    expect(h.manager.paused('a').map((i) => i.text)).toEqual(['second'])
+    expect(youOf(h.shown()).find((i) => i.text === 'second')).toMatchObject({ paused: true })
+    expect(await h.manager.open('a')).toEqual({ ok: true })
+    await settled()
+    expect(fake.delivered).toEqual(['first #scenario:permission'])
+    expect(h.manager.paused('a')).toHaveLength(1)
+  })
+
+  it('normal end and an answered request keep delivering without settling (AC 5)', async () => {
+    const fake = gated()
+    const events: SessionEvent[] = []
+    const h = await harness([session({ owner: { kind: 'task', taskId: 't1' } })], { queryImpl: fake.queryImpl, publishEvent: (e) => events.push(e) })
+    h.store.apply((d) => void (d.tasks[0] = taskOf({ id: 't1', projectId: 'p1', status: 'pending', session: { kind: 'app', folder: '/work', prompt: 'Go', startedAt: 1, appSessionId: 'a' } })))
+    await running(h, ['second #scenario:slow'])
+    await answerFirst(h)
+    await vi.waitFor(() => expect(fake.delivered).toEqual(['first #scenario:permission', 'second #scenario:slow']))
+    expect(h.manager.paused('a')).toEqual([])
+    expect(youOf(h.shown()).find((i) => i.text === 'second #scenario:slow')).not.toHaveProperty('queued')
+    expect(h.store.get().tasks[0]!.status).toBe('progress')
+    expect(h.store.get().tasks[0]!.history.map((e) => e.status)).toEqual(['progress', 'waiting', 'progress'])
+    expect(events.map((e) => e.kind)).toEqual(['question'])
+    await h.manager.close('a')
+  })
+
+  it('sendPaused lifts the pause: the others queue and follow (AC 6)', async () => {
+    const fake = gated()
+    const h = await harness([session()], { queryImpl: fake.queryImpl })
+    const [a, b] = await pausedByStop(h, ['A #scenario:reply', 'B #scenario:reply'])
+    expect(await h.manager.sendPaused('a', b!.id)).toEqual({ ok: true })
+    expect(h.shown().find((i) => i.id === b!.id)).toMatchObject({ kind: 'you', text: 'B #scenario:reply' })
+    expect(h.shown().find((i) => i.id === b!.id)).not.toHaveProperty('paused')
+    expect(h.shown().find((i) => i.id === a!.id)).toMatchObject({ queued: true, text: 'A #scenario:reply' })
+    expect(h.shown().find((i) => i.id === a!.id)).not.toHaveProperty('paused')
+    expect(h.items.filter((i) => i.kind === 'pauseLifted')).toEqual([expect.objectContaining({ count: 1, by: 'send-one' })])
+    await vi.waitFor(() => expect(fake.delivered).toEqual(['first #scenario:permission', 'B #scenario:reply', 'A #scenario:reply']))
+    await vi.waitFor(() => expect(h.record().state).toBe('idle'))
+    expect(h.manager.paused('a')).toEqual([])
+  })
+
+  it('a message from the box lifts the pause; Stop re-pauses (AC 7)', async () => {
+    const normal = gated()
+    const h = await harness([session()], { queryImpl: normal.queryImpl })
+    await pausedByStop(h, ['A #scenario:reply', 'B #scenario:reply'])
+    expect(await h.manager.send('a', 'C #scenario:reply')).toEqual({ ok: true })
+    expect(h.items.filter((i) => i.kind === 'pauseLifted')).toEqual([expect.objectContaining({ count: 2, by: 'message' })])
+    await vi.waitFor(() => expect(normal.delivered).toEqual(['first #scenario:permission', 'C #scenario:reply', 'A #scenario:reply', 'B #scenario:reply']))
+
+    const stopped = gated()
+    const g = await harness([session()], { queryImpl: stopped.queryImpl })
+    await pausedByStop(g, ['A #scenario:reply', 'B #scenario:reply'])
+    await g.manager.send('a', 'C #scenario:slow')
+    await vi.waitFor(() => expect(g.shown().some((i) => i.kind === 'activity' && !i.done)).toBe(true))
+    expect(g.manager.paused('a')).toEqual([])
+    await g.manager.interrupt('a')
+    await vi.waitFor(() => expect(g.manager.paused('a').map((i) => i.text)).toEqual(['A #scenario:reply', 'B #scenario:reply']))
+    await settled()
+    expect(stopped.delivered).toEqual(['first #scenario:permission', 'C #scenario:slow'])
+  })
+
+  it('resume sends in order; Stop pauses the rest again (AC 8)', async () => {
+    const normal = gated()
+    const h = await harness([session()], { queryImpl: normal.queryImpl })
+    await pausedByStop(h, ['A #scenario:reply', 'B #scenario:reply', 'C #scenario:reply'])
+    expect(await h.manager.resume('a')).toEqual({ ok: true })
+    expect(h.items.filter((i) => i.kind === 'pauseLifted')).toEqual([expect.objectContaining({ count: 2, by: 'resume' })])
+    await vi.waitFor(() => expect(normal.delivered).toEqual(['first #scenario:permission', 'A #scenario:reply', 'B #scenario:reply', 'C #scenario:reply']))
+
+    const stopped = gated()
+    const g = await harness([session()], { queryImpl: stopped.queryImpl })
+    await pausedByStop(g, ['A #scenario:slow', 'B #scenario:reply', 'C #scenario:reply'])
+    await g.manager.resume('a')
+    await vi.waitFor(() => expect(g.shown().some((i) => i.kind === 'activity' && !i.done)).toBe(true))
+    await g.manager.interrupt('a')
+    await vi.waitFor(() => expect(g.manager.paused('a').map((i) => i.text)).toEqual(['B #scenario:reply', 'C #scenario:reply']))
+    await settled()
+    expect(stopped.delivered).toEqual(['first #scenario:permission', 'A #scenario:slow'])
+  })
+
+  it('resume with nothing paused sends nothing (negative)', async () => {
+    const fake = gated()
+    const h = await harness([session()], { queryImpl: fake.queryImpl })
+    expect(await h.manager.resume('a')).toEqual({ ok: true })
+    expect(h.manager.isOpen('a')).toBe(false)
+    expect(fake.delivered).toEqual([])
+  })
+
+  it('a failed send lifts nothing (AC 9)', async () => {
+    const fake = breakable()
+    const h = await harness([session()], { queryImpl: fake.queryImpl })
+    const [a, b] = await pausedByClose(h, ['A', 'B'])
+    fake.breakNow()
+    expect(await h.manager.sendPaused('a', a!.id)).toMatchObject({ ok: false, status: 422, reason: "Claude couldn't be started" })
+    expect(h.manager.paused('a').map((i) => [i.id, i.text])).toEqual([[a!.id, 'A'], [b!.id, 'B']])
+    expect(h.manager.paused('a')[0]).toMatchObject({ paused: true, sendError: "Claude couldn't be started" })
+    expect(h.manager.paused('a')[1]).not.toHaveProperty('sendError')
+    expect(await h.manager.send('a', 'from the box')).toMatchObject({ ok: false, status: 422 })
+    expect(h.manager.paused('a')).toHaveLength(2)
+    expect(h.items.some((i) => i.kind === 'pauseLifted')).toBe(false)
+    expect(fake.delivered).toEqual(['first #scenario:permission'])
+    // Editing clears the failure note.
+    await h.manager.editMessage('a', a!.id, 'A again')
+    expect(h.manager.paused('a')[0]).not.toHaveProperty('sendError')
+  })
+
+  it('a send that finds the folder missing leaves every message paused without a send error (AC 9, R-OS-11)', async () => {
+    const fake = gated()
+    const h = await harness([session()], { queryImpl: fake.queryImpl })
+    const [a] = await pausedByClose(h, ['A'])
+    rmSync(folder, { recursive: true, force: true })
+    expect(await h.manager.sendPaused('a', a!.id)).toMatchObject({ ok: false, status: 422, reason: "Playground's folder isn't on this machine any more" })
+    expect(h.manager.paused('a')).toHaveLength(1)
+    expect(h.manager.paused('a')[0]).not.toHaveProperty('sendError')
+    expect(await h.manager.resume('a')).toMatchObject({ ok: false, status: 422 })
+    expect(h.manager.paused('a')[0]).not.toHaveProperty('sendError')
+  })
+
+  it('editMessage replaces text in place for paused and queued; blank refused; sent refused (AC 10)', async () => {
+    const fake = gated()
+    const h = await harness([session()], { queryImpl: fake.queryImpl })
+    await running(h, ['second', 'third'])
+    const second = youOf(h.shown()).find((i) => i.text === 'second')!
+    expect(await h.manager.editMessage('a', second.id, 'second, edited')).toEqual({ ok: true })
+    expect(h.shown().find((i) => i.id === second.id)).toMatchObject({ text: 'second, edited', queued: true })
+    expect(fake.delivered).toEqual(['first #scenario:permission'])
+    expect(await h.manager.editMessage('a', second.id, '   ')).toEqual({ ok: false, status: 400, error: 'Write a message first.' })
+    expect(h.shown().find((i) => i.id === second.id)).toMatchObject({ text: 'second, edited' })
+
+    await h.manager.interrupt('a')
+    await vi.waitFor(() => expect(h.manager.paused('a')).toHaveLength(2))
+    expect(await h.manager.editMessage('a', second.id, 'second, again')).toEqual({ ok: true })
+    expect(h.manager.paused('a').map((i) => i.text)).toEqual(['second, again', 'third'])
+    expect(h.manager.paused('a')[0]).toMatchObject({ id: second.id, paused: true })
+    await settled()
+    expect(fake.delivered).toEqual(['first #scenario:permission'])
+
+    const sent = youOf(h.shown()).find((i) => i.text === 'first #scenario:permission')!
+    expect(await h.manager.editMessage('a', sent.id, 'too late')).toEqual(GONE)
+    expect(await h.manager.editMessage('nope', second.id, 'x')).toMatchObject({ ok: false, status: 404 })
+  })
+
+  it('removeMessage drops paused and queued; second call 409 (AC 11)', async () => {
+    const fake = gated()
+    const h = await harness([session()], { queryImpl: fake.queryImpl })
+    await running(h, ['queued one', 'queued two'])
+    const [one, two] = youOf(h.shown()).filter((i) => i.queued)
+    expect(await h.manager.removeMessage('a', one!.id)).toEqual({ ok: true })
+    expect(h.items.at(-1)).toMatchObject({ kind: 'removed', id: one!.id })
+    expect(h.manager.items('a').some((i) => i.id === one!.id)).toBe(false)
+    expect(await h.manager.removeMessage('a', one!.id)).toEqual(GONE)
+
+    await h.manager.interrupt('a')
+    await vi.waitFor(() => expect(h.manager.paused('a')).toHaveLength(1))
+    expect(await h.manager.removeMessage('a', two!.id)).toEqual({ ok: true })
+    expect(h.items.at(-1)).toMatchObject({ kind: 'removed', id: two!.id })
+    expect(h.manager.paused('a')).toEqual([])
+    expect(await h.manager.removeMessage('a', two!.id)).toEqual(GONE)
+    await settled()
+    expect(fake.delivered).toEqual(['first #scenario:permission'])
+  })
+
+  it('removeAllPaused removes all paused, once (AC 12)', async () => {
+    const fake = gated()
+    const h = await harness([session()], { queryImpl: fake.queryImpl })
+    const paused = await pausedByStop(h, ['A', 'B', 'C'])
+    expect(await h.manager.removeAllPaused('a')).toEqual({ ok: true, removed: 3 })
+    expect(h.items.filter((i) => i.kind === 'removed').map((i) => i.id)).toEqual(paused.map((i) => i.id))
+    expect(h.manager.paused('a')).toEqual([])
+    const emitted = h.items.length
+    expect(await h.manager.removeAllPaused('a')).toEqual({ ok: true, removed: 0 })
+    expect(h.items).toHaveLength(emitted)
+  })
+
+  it('failed first delivery on resume keeps all paused with sendError (AC 13)', async () => {
+    const fake = breakable()
+    const h = await harness([session()], { queryImpl: fake.queryImpl })
+    const paused = await pausedByClose(h, ['A', 'B', 'C'])
+    fake.breakNow()
+    expect(await h.manager.resume('a')).toMatchObject({ ok: false, status: 422 })
+    expect(h.manager.paused('a').map((i) => i.id)).toEqual(paused.map((i) => i.id))
+    expect(h.manager.paused('a')[0]).toMatchObject({ sendError: "Claude couldn't be started" })
+    expect(h.manager.paused('a')[1]).not.toHaveProperty('sendError')
+    expect(fake.delivered).toEqual(['first #scenario:permission'])
+    expect(h.items.some((i) => i.kind === 'pauseLifted')).toBe(false)
+  })
+
+  it('double sendPaused delivers once (AC 14)', async () => {
+    const fake = gated()
+    const h = await harness([session()], { queryImpl: fake.queryImpl })
+    const [a] = await pausedByClose(h, ['A #scenario:reply'])
+    const results = await Promise.all([h.manager.sendPaused('a', a!.id), h.manager.sendPaused('a', a!.id)])
+    expect(results).toEqual([{ ok: true }, GONE])
+    await vi.waitFor(() => expect(h.record().state).toBe('idle'))
+    expect(fake.delivered).toEqual(['first #scenario:permission', 'A #scenario:reply'])
+  })
+
+  it('sendPaused of a message a lift already queued answers ok and leaves it in place (AC 6, race)', async () => {
+    const fake = gated()
+    const h = await harness([session()], { queryImpl: fake.queryImpl })
+    const [a, b] = await pausedByStop(h, ['A #scenario:reply', 'B #scenario:reply'])
+    await h.manager.sendPaused('a', b!.id)
+    expect(await h.manager.sendPaused('a', a!.id)).toEqual({ ok: true })
+    await vi.waitFor(() => expect(fake.delivered).toEqual(['first #scenario:permission', 'B #scenario:reply', 'A #scenario:reply']))
+  })
+
+  it('two paused messages sent at once: the first starts the turn, the second joins the queue (race)', async () => {
+    const fake = gated()
+    const h = await harness([session()], { queryImpl: fake.queryImpl })
+    const [a, b] = await pausedByClose(h, ['A #scenario:reply', 'B #scenario:reply'])
+    expect(await Promise.all([h.manager.sendPaused('a', a!.id), h.manager.sendPaused('a', b!.id)])).toEqual([{ ok: true }, { ok: true }])
+    await vi.waitFor(() => expect(fake.delivered).toEqual(['first #scenario:permission', 'A #scenario:reply', 'B #scenario:reply']))
+    expect(h.manager.paused('a')).toEqual([])
+    expect(h.items.filter((i) => i.kind === 'pauseLifted')).toEqual([])
+  })
+
+  it('idle close keeps paused messages (AC 15)', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const fake = gated()
+    const h = await harness([session()], { queryImpl: fake.queryImpl })
+    const paused = await pausedByStop(h, ['A'])
+    await vi.advanceTimersByTimeAsync(IDLE_CLOSE_MS)
+    expect(h.manager.isOpen('a')).toBe(false)
+    expect(h.manager.paused('a')).toEqual(paused)
+    expect(fake.delivered).toEqual(['first #scenario:permission'])
+  })
+
+  it('archived project refuses every paused operation; unarchive allows (AC 16)', async () => {
+    const fake = gated()
+    const h = await harness([session()], { queryImpl: fake.queryImpl })
+    const [a] = await pausedByStop(h, ['A'])
+    h.store.apply((d) => void (d.projects[0]!.closedAt = 5))
+    expect(await h.manager.sendPaused('a', a!.id)).toEqual(ARCHIVED)
+    expect(await h.manager.resume('a')).toEqual(ARCHIVED)
+    expect(await h.manager.editMessage('a', a!.id, 'x')).toEqual(ARCHIVED)
+    expect(await h.manager.removeMessage('a', a!.id)).toEqual(ARCHIVED)
+    expect(await h.manager.removeAllPaused('a')).toEqual(ARCHIVED)
+    expect(h.manager.paused('a')).toHaveLength(1)
+    h.store.apply((d) => void delete d.projects[0]!.closedAt)
+    expect(await h.manager.editMessage('a', a!.id, 'edited')).toEqual({ ok: true })
+    expect(await h.manager.removeMessage('a', a!.id)).toEqual({ ok: true })
+  })
+
+  it("heldMessages counts an archived project's messages and drops a deleted session's (AC 17)", async () => {
+    const fake = gated()
+    const h = await harness([session()], { queryImpl: fake.queryImpl })
+    expect(h.manager.heldMessages()).toBe(0)
+    await pausedByStop(h, ['A', 'B'])
+    h.store.apply((d) => void (d.projects[0]!.closedAt = 5))
+    expect(h.manager.heldMessages()).toBe(2)
+
+    // The helper's idle watch stays put while one is held, and the project is archived.
+    const onIdle = vi.fn()
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] })
+    const stop = watchIdle({ idleMs: IDLE_MS, clients: () => 0, processes: () => 0, held: () => h.manager.heldMessages(), onIdle })
+    await vi.advanceTimersByTimeAsync(30 * 60_000)
+    expect(onIdle).not.toHaveBeenCalled()
+    h.store.apply((d) => void delete d.projects[0]!.closedAt)
+    for (const { id } of h.manager.paused('a')) await h.manager.removeMessage('a', id)
+    await vi.advanceTimersByTimeAsync(11 * 60_000)
+    expect(onIdle).toHaveBeenCalledTimes(1)
+    stop()
+
+    h.store.apply((d) => void (d.sessions = []))
+    expect(h.manager.heldMessages()).toBe(0)
+  })
+
+  it('failed delivery after a normal end settles the skipped result (AC 18)', async () => {
+    const fake = gated()
+    const h = await harness([session({ owner: { kind: 'task', taskId: 't1' } })], { queryImpl: fake.queryImpl })
+    h.store.apply((d) => void (d.tasks[0] = taskOf({ id: 't1', projectId: 'p1', status: 'pending', session: { kind: 'app', folder: '/work', prompt: 'Go', startedAt: 1, appSessionId: 'a' } })))
+    await running(h, ['second'])
+    fake.end.sever = true
+    await answerFirst(h)
+    await vi.waitFor(() => expect(h.store.get().tasks[0]!.status).toBe('review'))
+    expect(h.manager.paused('a')).toHaveLength(1)
+    expect(h.manager.paused('a')[0]).toMatchObject({ text: 'second', paused: true, sendError: expect.any(String) })
+  })
+
+  it('a tool start after Juan moved the card releases it (wiring, CR15.06-03)', async () => {
+    const fake = gated()
+    let release: () => void = () => {}
+    fake.end.hold = new Promise<void>((resolve) => (release = resolve))
+    const h = await harness([session({ owner: { kind: 'task', taskId: 't1' } })], { queryImpl: fake.queryImpl })
+    h.store.apply((d) => void (d.tasks[0] = taskOf({ id: 't1', projectId: 'p1', status: 'pending', session: { kind: 'app', folder: '/work', prompt: 'Go', startedAt: 1, appSessionId: 'a' } })))
+    await h.manager.send('a', 'go #scenario:slow')
+    await vi.waitFor(() => expect(h.store.get().tasks[0]!.status).toBe('progress'))
+    h.store.apply((d) => {
+      d.tasks[0]!.status = 'pending'
+      d.tasks[0]!.session!.manualMoveAt = Date.now()
+    })
+    await settled()
+    expect(h.store.get().tasks[0]!.status).toBe('pending')
+    release()
+    await vi.waitFor(() => expect(h.store.get().tasks[0]!.status).toBe('progress'))
+    await h.manager.close('a')
   })
 })

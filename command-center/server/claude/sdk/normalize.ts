@@ -29,6 +29,8 @@ export interface Normalizer {
 export interface NormalizerOptions {
   sessionId: string
   now?: () => number
+  /** Ids are numbered from this one on, so a process that replaces an earlier one never reuses an id a paused message still has. */
+  after?: number
 }
 
 interface Block {
@@ -54,8 +56,8 @@ function errorText(result: Record<string, unknown>): string {
   return 'Claude stopped with an error.'
 }
 
-export function createNormalizer({ sessionId, now = Date.now }: NormalizerOptions): Normalizer {
-  let counter = 0
+export function createNormalizer({ sessionId, now = Date.now, after = 0 }: NormalizerOptions): Normalizer {
+  let counter = after
   const nextId = () => `${sessionId}:${++counter}`
   let streaming: { id: string; at: number; text: string } | undefined
   const tools = new Map<string, Extract<ChatItem, { kind: 'activity' }>>()

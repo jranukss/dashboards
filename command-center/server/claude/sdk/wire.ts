@@ -34,6 +34,8 @@ export interface SessionWiring {
   manager: Promise<ChatManager>
   /** Whether the manager runs this app session now; the follower leaves its task alone meanwhile. */
   manages(appSessionId: string): boolean
+  /** Paused messages held now: the helper does not idle out while there are any. */
+  held(): number
   routes: Route[]
 }
 
@@ -49,7 +51,7 @@ export function wireSessions({ store, env, publishLive, publishEvent, log }: Ses
 
   const routes: Route[] = []
   if ((env ?? process.env).CC_FAKE_SDK === '1') routes.push(sendRoute(store, manager))
-  return { live, manager, manages: (id) => running?.isOpen(id) ?? false, routes }
+  return { live, manager, manages: (id) => running?.isOpen(id) ?? false, held: () => running?.heldMessages() ?? 0, routes }
 }
 
 /**
