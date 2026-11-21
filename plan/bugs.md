@@ -833,3 +833,19 @@ Format:
 - Evidence: scratch vitest probe in the T15.09 QA round 1 section (observed `{"ok":true}`, pending 0).
 - Suggested severity: minor (needs the card to send invisible text, e.g. a paste; the card in T16.03 can also trim with `sanitise`; fix would be `sanitise(value).trim()` in the `answered` check).
 - Triage (2026-11-21, tech-lead): ticket **T15.12** (AC 1 to AC 3), with CR15.09-01 (long tool names); `prompts.ts` only, parallel with T15.10; T16.03 now depends on it.
+
+### BUG-091 · Variation selector, a lone combining mark and the braille blank still count as a visible answer
+- Found on: T15.12 (QA round 1), commit 352a432.
+- Steps: scratch vitest probe in the prompt registry, one-question `AskUserQuestion`; `answer(sessionId, promptId, { answers: { 'Q?': String.fromCodePoint(cp) } })` for U+FE0F, U+0301, U+2800.
+- Expected: refused with 400 "Answer every question to send." (Juan sees nothing), as for U+200B, U+3164, U+2063, U+034F, U+115F, U+FFA0.
+- Actual: `{ ok: true }`, prompt resolves (pending 0). `sanitise`'s CONTROL class does not cover these.
+- Evidence: `test-results/qa/T15.12/probe.txt` in the T15.12 worktree.
+- Suggested severity: minor (needs the card to send such text; outside T15.12's four code points; extending CONTROL changes every sanitised text, so a tech-lead call).
+
+### BUG-092 · Two e2e tests time out when the machine is busy with other suites
+- Found on: T15.12 (QA round 1), `npm run verify` run while other engineers' Playwright suites ran.
+- Steps: `npm run verify` in the T15.12 worktree under load (run took 10.9 min).
+- Expected: green.
+- Actual: `drawer.spec.ts:261` (T06.05 delete and Undo keep position; `expect(before).toContain('Fix login copy')` failed) and `settings.spec.ts:57` (T15.02 Machine CLI version; `locator.click` 30 s timeout). Both pass when run alone.
+- Evidence: `test-results/qa/T15.12/verify.txt`, `rerun-2.txt`.
+- Suggested severity: minor (flake under load, unrelated to the ticket).

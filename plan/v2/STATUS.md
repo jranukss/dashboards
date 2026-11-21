@@ -36,6 +36,7 @@ Then, in order:
 - None.
 
 ## Waiting for Juan
+- **T15.12** (QA passed 2026-11-21, round 1, commit 352a432, branch ticket/T15.12): invisible-only answers refused, long tool name capped. Backend only. New minor bugs BUG-091, BUG-092.
 - No ticket in review. Merged into v2 2026-11-20: T15.06 (b7b27da), T15.09 (0770d0a), T20.01 (8fa29a9), T14.04 (3db0dc5), T15.04 (53dbbd8), T16.09 (2a270a1), T15.05 (28424d0). Their worktrees `dashboards-wt\T15.06`, `T15.09`, `T20.01` still exist (remove when convenient).
 - Product questions open with assumed answers (product owner's, 9ff95db): **Q-074 A** (a turn typed in the terminal does not send paused messages; T17.04 AC 15), **Q-075 A** (a queued message's edit hold lapses within 2 minutes of the page closing; T15.11 AC 5, T16.17 AC 8).
 - Quit and stop Claude: T20.06 follows Orca (force-kill at once, 6.5 s; `decisions.md` 2026-11-20). Orca always asks first, unlike DQ-015 A (assumed): still Juan's call.
