@@ -81,7 +81,7 @@ async function main() {
 
   hello = { version: APP_VERSION, protocol: PROTOCOL, pid: process.pid, startedAt, port: listeningPort(server), token }
   await logHost(dataDir, startLine(hello))
-  stopIdle = watchIdle({ idleMs: idleMsFromEnv(), clients: () => clients, processes: () => app.liveProcesses(), onIdle: () => void shutdown(0, 'idle') })
+  stopIdle = watchIdle({ idleMs: idleMsFromEnv(), clients: () => clients, processes: () => app.liveProcesses(), held: () => app.heldMessages(), onIdle: () => void shutdown(0, 'idle') })
 }
 
 main().catch((e: Error) => exitWith(1, `could not start: ${e.stack ?? e.message}`))

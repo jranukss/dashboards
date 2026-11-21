@@ -5,9 +5,9 @@ const minute = 60_000
 beforeEach(() => vi.useFakeTimers())
 afterEach(() => vi.useRealTimers())
 
-function watch(state: { clients: number; processes: number }) {
+function watch(state: { clients: number; processes: number; held?: number }) {
   const onIdle = vi.fn()
-  const stop = watchIdle({ idleMs: IDLE_MS, clients: () => state.clients, processes: () => state.processes, onIdle })
+  const stop = watchIdle({ idleMs: IDLE_MS, clients: () => state.clients, processes: () => state.processes, held: () => state.held ?? 0, onIdle })
   return { onIdle, stop }
 }
 
@@ -43,6 +43,18 @@ describe('watchIdle', () => {
     expect(onIdle).not.toHaveBeenCalled()
     state.processes = 0
     vi.advanceTimersByTime(11 * minute)
+    expect(onIdle).toHaveBeenCalledTimes(1)
+  })
+
+  it('held messages keep the helper up; none lets it exit (T15.10 AC 17)', () => {
+    const state = { clients: 0, processes: 0, held: 1 }
+    const { onIdle } = watch(state)
+    vi.advanceTimersByTime(60 * minute)
+    expect(onIdle).not.toHaveBeenCalled()
+    state.held = 0
+    vi.advanceTimersByTime(9 * minute)
+    expect(onIdle).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(minute + 1000)
     expect(onIdle).toHaveBeenCalledTimes(1)
   })
 

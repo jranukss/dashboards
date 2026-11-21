@@ -552,7 +552,7 @@ async function whenListening(port: () => number): Promise<number> {
 }
 
 /** The request handler, `close()` to stop watching the store and save what is pending, and how many Claude processes the records say are alive. */
-export type App = RequestHandler & { close(): Promise<void>; liveProcesses(): number }
+export type App = RequestHandler & { close(): Promise<void>; liveProcesses(): number; heldMessages(): number }
 
 export function createApp(config: AppConfig): App {
   const { dataDir } = config
@@ -830,5 +830,5 @@ export function createApp(config: AppConfig): App {
     const pids = [...tasks.map((task) => task.session?.pid), ...sessions.map((session) => session.pid)]
     return pids.filter((pid) => pid !== undefined && isAlive(pid)).length
   }
-  return Object.assign(createRouter(routes, { port: config.port }), { close, liveProcesses })
+  return Object.assign(createRouter(routes, { port: config.port }), { close, liveProcesses, heldMessages: sessions.held })
 }
