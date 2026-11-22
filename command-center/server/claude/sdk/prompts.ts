@@ -198,8 +198,8 @@ export interface PromptRegistry {
   /** Passes Juan's reply to the SDK. Refused (nothing changes) when the prompt is gone or the reply does not fit it. */
   answer(sessionId: string, promptId: string, reply: PromptReply): Promise<AnswerResult>
   pending(sessionId: string): PendingPrompt[]
-  /** Drops every prompt of the session, answering the SDK `null` (the process is gone or going). */
-  cancelAll(sessionId: string): void
+  /** Drops every prompt of the session, answering the SDK `null` (the process is gone or going). Returns the prompts it dropped, oldest first. */
+  cancelAll(sessionId: string): PendingPrompt[]
 }
 
 const refusal = (error: string, status: 400 | 404 = 400): AnswerResult => ({ ok: false, status, error })
@@ -346,10 +346,11 @@ export function createPromptRegistry(deps: PromptRegistryDeps): PromptRegistry {
     cancelAll(sessionId) {
       generation.set(sessionId, (generation.get(sessionId) ?? 0) + 1)
       const entries = list(sessionId)
-      if (!entries.length) return
+      if (!entries.length) return []
       sessions.delete(sessionId)
       for (const entry of entries) entry.settle(null)
       changed(sessionId)
+      return entries.map((e) => e.prompt)
     },
   }
 }

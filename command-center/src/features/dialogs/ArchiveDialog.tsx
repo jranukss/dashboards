@@ -9,6 +9,7 @@ import { Dialog } from '../../ds/organisms/Dialog'
 import { archiveFacts, archiveLines } from '../archive/archiveFacts.ts'
 import { archiveProject } from '../archive/projectArchive.ts'
 import { useProjectTasks } from '../archive/useProjectTasks.ts'
+import { useRunningSessions } from '../archive/useRunningSessions.ts'
 
 const WAIT_REASON = 'Waiting for the background runs to stop.'
 
@@ -20,7 +21,7 @@ export function ArchiveDialog({ project, onClose }: { project: Project; onClose:
   const navigate = useNavigate()
   const gate = useSaveGate()
   const today = new Date(`${useToday()}T00:00:00`)
-  const lines = archiveLines(archiveFacts(useProjectTasks(project.id), today))
+  const lines = archiveLines(archiveFacts(useProjectTasks(project.id), today, useRunningSessions(project.id)))
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string>()
 

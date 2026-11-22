@@ -75,7 +75,7 @@ async function openDeleteDialog(page: Page) {
 test('T07.09 archive stops the background run, desktop untouched', async ({ page }) => {
   const pid = await withRun()
   const dialog = await openArchiveDialog(page)
-  await expect(dialog.getByText('1 background run stops now; its conversation is kept.')).toBeVisible()
+  await expect(dialog.getByText('1 Claude session stops now; its conversation is kept.')).toBeVisible()
   await expect(dialog.getByText('1 conversation in the Claude desktop app keeps running there.')).toBeVisible()
   await dialog.getByRole('button', { name: 'Archive project' }).click()
   await expect(page).toHaveURL(`${run.url}/`)
@@ -128,7 +128,7 @@ test('T07.09 unarchive keeps the task in Waiting with Respond to continue', asyn
 test('T07.09 delete stops the background run, and Undo starts nothing', async ({ page }) => {
   const pid = await withRun()
   const dialog = await openDeleteDialog(page)
-  await expect(dialog.getByText(/1 background run stops\./)).toBeVisible()
+  await expect(dialog.getByText(/1 Claude session stops\./)).toBeVisible()
   await dialog.getByRole('button', { name: 'Delete project' }).click()
   await expect(toasts(page)).toContainText('Deleted Playground')
   await expect.poll(() => alive(pid)).toBe(false)
@@ -146,7 +146,7 @@ test.describe('Cancel and Escape stop nothing', () => {
   test('T07.09 Archive dialog', async ({ page }) => {
     const pid = await withRun()
     const dialog = await openArchiveDialog(page)
-    await expect(dialog.getByText('1 background run stops now; its conversation is kept.')).toBeVisible()
+    await expect(dialog.getByText('1 Claude session stops now; its conversation is kept.')).toBeVisible()
     await dialog.getByRole('button', { name: 'Cancel' }).click()
     await expect(dialog).toHaveCount(0)
     await page.getByRole('button', { name: 'Archive project' }).click()

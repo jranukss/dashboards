@@ -25,6 +25,7 @@
  * - POST /api/folders/pick   Browse: `{path}`, `{cancelled: true}`, or an error; the native Windows dialog, 409 while one is open; `CC_FOLDER_PICK_RESULT` stands in for tests (T05.03, T05.04)
  * - GET  /api/projects/:id/claude-md  whether the project's folder is here and holds a CLAUDE.md, `{exists, folderMissing}` (server/routes/projects.ts, T05.02)
  * - PUT  /api/projects/:id/claude-md  create the project's CLAUDE.md from `{text}`; never replaces one (T05.03)
+ * - GET  /api/projects/:id/running-sessions  `{count}`: the Claude sessions archiving or deleting the project stops now (server/routes/projects.ts, T15.08)
  * - POST /api/conversations/:taskId/send  a message in a general task's conversation; 202, the reply comes as `replied` (server/routes/conversations.ts, T08.01)
  * - GET  /api/conversations/:taskId  the conversation rebuilt from its transcript, `{messages, transcriptMissing}`
  * - POST /api/conversations/:taskId/open  continue it in a terminal or open a copy in the Claude desktop app (T08.02)
@@ -58,6 +59,7 @@ import { createHookFeed } from './claude/hooks/events.ts'
 import { startHooks } from './claude/hooks/start.ts'
 import { wireSessions } from './claude/sdk/wire.ts'
 import { createRuns, projectHooks } from './claude/runs.ts'
+import { createOwnerStop, withSessions } from './claude/sessions/ownerStop.ts'
 import type { Runs } from './claude/runs.ts'
 import { createStarter } from './claude/start.ts'
 import type { Starter } from './claude/start.ts'
@@ -493,7 +495,8 @@ export function createApp(config: AppConfig): App {
     const grace = /^\d{1,6}$/.test(asked ?? '') ? Number(asked) : undefined
     const runs = createRuns({ store, host, env: config.env, log, replyGraceMs: grace })
     runs.adopt().catch((e: Error) => log(`Could not adopt background runs: ${e.message}`))
-    return { runs, hooks: projectHooks(store, runs.stop, log) }
+    const sessionStops = createOwnerStop({ store, manager: sessions.manager, log: (message) => void logServer(dataDir, 'sessions', message) })
+    return { runs, hooks: withSessions(projectHooks(store, runs.stop, log), sessionStops) }
   })
   running.catch(() => {}) // `opened` reported why; the routes answer 500 from it
   const runsOnly = running.then((r) => r.runs)

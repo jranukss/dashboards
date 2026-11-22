@@ -39,6 +39,9 @@ export interface NewSession {
 /** `POST /api/sessions`: makes the session, and sends `prompt` as its first message when given. */
 export const createSession = (session: NewSession) => call<{ sessionId: string; session: ClaudeSession }>('POST', '/api/sessions', session)
 
+/** `GET /api/projects/:id/running-sessions`: how many Claude sessions archiving or deleting the project stops now. */
+export const fetchRunningSessions = (projectId: string) => call<{ count: number }>('GET', `/api/projects/${encodeURIComponent(projectId)}/running-sessions`)
+
 export const sendMessage = (sessionId: string, text: string) => call('POST', route(sessionId, '/send'), { text })
 
 /** `interrupted` is false when no turn was running. */

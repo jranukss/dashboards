@@ -257,6 +257,16 @@ describe('prompts', () => {
     expect(await waiting).toEqual({ behavior: 'allow', updatedInput: { command: 'npm test' }, updatedPermissions: suggestions })
   })
 
+  it('T15.08 cancelAll hands back the prompts it dropped, oldest first, and nothing when none were pending', async () => {
+    const r = registry()
+    expect(r.reg.cancelAll('s')).toEqual([])
+    void r.ask('Bash', { command: 'ls' })
+    void r.ask('Bash', { command: 'pwd' })
+    const pending = r.reg.pending('s')
+    expect(r.reg.cancelAll('s').map((p) => p.promptId)).toEqual(pending.map((p) => p.promptId))
+    expect(r.reg.pending('s')).toEqual([])
+  })
+
   it('a request that arrives after the session was cancelled is not held (null)', async () => {
     const r = registry()
     const closed = r.reg.canUseTool('s', folder)

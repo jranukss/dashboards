@@ -19,3 +19,12 @@ export function sessionForTask(store: Pick<Store, 'sessions'>, task: Pick<Task, 
   const linked = appSessionId === undefined ? undefined : store.sessions.find((s) => s.id === appSessionId)
   return linked ?? sessionsByOwner(store.sessions, { kind: 'task', taskId: task.id }).at(-1)
 }
+
+/** A session Claude is busy with or waiting on Juan for: the ones archiving or deleting an owner stops (product/v2/sessions.md rules 21, 23). */
+export const isRunning = (session: Pick<ClaudeSession, 'state'>): boolean => session.state === 'working' || session.state === 'waiting'
+
+/** The sessions of one project, its tasks' included, that are working or waiting. The server stops exactly these and the dialogs count exactly these. */
+export function runningSessions(sessions: readonly ClaudeSession[], tasks: readonly Pick<Task, 'id' | 'projectId'>[], projectId: string): ClaudeSession[] {
+  const taskIds = new Set(tasks.filter((t) => t.projectId === projectId).map((t) => t.id))
+  return sessions.filter((s) => isRunning(s) && (s.owner.kind === 'project' ? s.owner.projectId === projectId : s.owner.kind === 'task' && taskIds.has(s.owner.taskId)))
+}

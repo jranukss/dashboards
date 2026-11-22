@@ -14,6 +14,7 @@ import { ArchiveDialog } from './ArchiveDialog.tsx'
 const project: Project = { id: 'p-1', name: 'Playground', color: 'cobalt', folder: 'C:\\work\\playground', createdAt: 1, rev: 4 }
 const archived: Project = { ...project, closedAt: Date.UTC(2026, 9, 10, 12) }
 let tasks: Task[] = []
+let running = 0
 
 let canSave = true
 const sent: Command[] = []
@@ -25,6 +26,7 @@ vi.mock('../../data/cache.ts', () => ({
   useConnection: () => 'connected',
   cache: { project: () => project },
 }))
+vi.mock('../archive/useRunningSessions.ts', () => ({ useRunningSessions: () => running }))
 vi.mock('../../data/commands.ts', () => ({
   send: vi.fn(async (command: Command) => {
     sent.push(command)
@@ -41,6 +43,7 @@ beforeEach(() => {
   hold = undefined
   answer = { changed: [] }
   tasks = []
+  running = 0
   toastStore.reset()
 })
 
@@ -122,6 +125,39 @@ describe('T05.07 ArchiveDialog', () => {
     expect(sent).toEqual([])
   })
 
+  it('T15.08 the sessions line counts the Claude sessions the app runs, and names the stop and the kept conversations (AC 1)', () => {
+    running = 2
+    tasks = [task({ id: 'a' })]
+    render(
+      <MemoryRouter>
+        <ArchiveDialog project={project} onClose={() => {}} />
+      </MemoryRouter>,
+    )
+    expect(screen.getAllByRole('listitem').map((li) => li.textContent)).toEqual(['1 open task stays as it is', '2 Claude sessions stop now; their conversations are kept.'])
+  })
+
+  it('T15.08 one session reads in the singular, and the line adds to a live v1 run', () => {
+    running = 1
+    tasks = [task({ id: 'a', status: 'progress', session: { kind: 'background', folder: 'f', prompt: 'p', startedAt: 1, pid: 7 } })]
+    render(
+      <MemoryRouter>
+        <ArchiveDialog project={project} onClose={() => {}} />
+      </MemoryRouter>,
+    )
+    expect(screen.getByText('2 Claude sessions stop now; their conversations are kept.')).toBeInTheDocument()
+  })
+
+  it('T15.08 no sessions line when nothing is working or waiting (AC 4, negative)', () => {
+    running = 0
+    render(
+      <MemoryRouter>
+        <ArchiveDialog project={project} onClose={() => {}} />
+      </MemoryRouter>,
+    )
+    expect(screen.queryByText(/Claude sessions? stops?/)).toBeNull()
+    expect(screen.queryByRole('list')).toBeNull()
+  })
+
   it('T07.09 Escape sends nothing, and the runs line counts only runs with a live process (AC 9, 11)', async () => {
     const user = userEvent.setup()
     tasks = [task({ id: 'a', status: 'progress', session: { kind: 'background', folder: 'f', prompt: 'p', startedAt: 1, pid: 7 } }), task({ id: 'dead', status: 'progress', session: { kind: 'background', folder: 'f', prompt: 'p', startedAt: 1 } })]
@@ -131,7 +167,7 @@ describe('T05.07 ArchiveDialog', () => {
         <ArchiveDialog project={project} onClose={onClose} />
       </MemoryRouter>,
     )
-    expect(screen.getByText('1 background run stops now; its conversation is kept.')).toBeInTheDocument()
+    expect(screen.getByText('1 Claude session stops now; its conversation is kept.')).toBeInTheDocument()
     await user.keyboard('{Escape}')
     expect(onClose).toHaveBeenCalled()
     expect(sent).toEqual([])
