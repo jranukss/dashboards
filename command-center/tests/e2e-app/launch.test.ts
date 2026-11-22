@@ -3,7 +3,7 @@ import { existsSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { removeSandbox } from '../fixtures/sandbox.ts'
-import { assertIsolated, buildLaunchEnv, descendants, isAlive, readPtyLog, waitForExit } from './launchEnv.ts'
+import { assertIsolated, buildLaunchEnv, descendants, isAlive, launchTarget, readPtyLog, waitForExit } from './launchEnv.ts'
 import type { LaunchEnv } from './launchEnv.ts'
 
 const launched: LaunchEnv[] = []
@@ -80,6 +80,17 @@ describe('T14.03 app e2e launch helper', () => {
     expect(env.ELECTRON_RUN_AS_NODE).toBeUndefined()
     expect(env.CC_PORT).toBeUndefined()
     expect(env.CC_HOST_FAIL).toBeUndefined()
+  })
+
+  it('T14.07 launches the built app, or the packaged executable named by CC_APP_PATH', () => {
+    const root = path.resolve('C:/work/command-center')
+    const user = path.resolve('C:/tmp/user-data')
+    expect(launchTarget(root, {}, user)).toEqual({ args: [`--user-data-dir=${user}`, root], cwd: root })
+    expect(launchTarget(root, { CC_APP_PATH: '' }, user)).toEqual({ args: [`--user-data-dir=${user}`, root], cwd: root })
+    const exe = path.join(root, 'release', 'win-unpacked', 'Command Center.exe')
+    expect(launchTarget(root, { CC_APP_PATH: exe }, user)).toEqual({ executablePath: exe, args: [`--user-data-dir=${user}`], cwd: root })
+    // A relative path is read from the command-center folder, where `npm run e2e:app` runs.
+    expect(launchTarget(root, { CC_APP_PATH: 'release/win-unpacked/Command Center.exe' }, user).executablePath).toBe(exe)
   })
 
   // A look at the process table takes seconds on Windows, so this test waits longer than the default.

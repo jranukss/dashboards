@@ -1,5 +1,5 @@
 /**
- * Launches the built app (out/) under Playwright on fixture data (T14.03). Every launch has its own
+ * Launches the built app (out/), or the packaged executable that `CC_APP_PATH` names (T14.07), under Playwright on fixture data (T14.03). Every launch has its own
  * temp folder, control pipe and PTY log, so tests never meet the real data or a running helper.
  * The helper outlives the app (T20.01): `quit()` closes only the app, and a launch given the `pipe` of an
  * earlier one adopts that helper. `stop()` closes the app, asks the test's helper to stop (its pid comes
@@ -12,7 +12,7 @@ import { readHello } from '../../electron/helper.ts'
 import { askStop, controlPath } from '../../server/host/control.ts'
 import { removeSandbox } from '../fixtures/sandbox.ts'
 import type { StoreName } from '../fixtures/stores.ts'
-import { buildLaunchEnv, descendants, isAlive, readPtyLog, waitForExit } from './launchEnv.ts'
+import { buildLaunchEnv, descendants, isAlive, launchTarget, readPtyLog, waitForExit } from './launchEnv.ts'
 import type { BuildOptions } from './launchEnv.ts'
 
 const APP_ROOT = path.resolve(import.meta.dirname, '..', '..')
@@ -53,7 +53,7 @@ export interface LaunchOptions extends BuildOptions {
 export async function launchApp({ store, root, v1, pipe: sharedPipe, env: extra }: LaunchOptions): Promise<App> {
   const { fixture, env, pipe, ptyLogPath, userDataDir } = buildLaunchEnv(store, process.env, { root, v1, pipe: sharedPipe, env: extra })
   const cleanUp = () => (root ? undefined : removeSandbox(fixture.root))
-  const electron = await _electron.launch({ args: [`--user-data-dir=${userDataDir}`, APP_ROOT], cwd: APP_ROOT, env: env as Record<string, string> })
+  const electron = await _electron.launch({ ...launchTarget(APP_ROOT, process.env, userDataDir), env: env as Record<string, string> })
   let helperPid = 0
   let below: number[] = []
   // On Windows the detached helper inherits Playwright's pipes to Electron, so `electron.close()` only settles once the helper is gone.
