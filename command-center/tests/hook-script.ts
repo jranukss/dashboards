@@ -3,10 +3,10 @@ import path from 'node:path'
 import { scriptFile, writeSupport } from '../server/claude/hooks/install.ts'
 
 /** Runs the written script as Claude does (`node <script> --command-center-hook`, the payload on stdin). */
-export function runScript(dataDir: string, stdin: string): Promise<{ code: number | null; stdout: string; stderr: string; ms: number }> {
+export function runScript(dataDir: string, stdin: string, env: NodeJS.ProcessEnv = {}): Promise<{ code: number | null; stdout: string; stderr: string; ms: number }> {
   return new Promise((resolve, reject) => {
     const started = performance.now()
-    const child = spawn(process.execPath, [scriptFile(dataDir), '--command-center-hook'], { stdio: ['pipe', 'pipe', 'pipe'] })
+    const child = spawn(process.execPath, [scriptFile(dataDir), '--command-center-hook'], { stdio: ['pipe', 'pipe', 'pipe'], env: { ...process.env, ...env } })
     let stdout = ''
     let stderr = ''
     child.stdout.on('data', (d) => (stdout += d))

@@ -68,8 +68,8 @@ async function main() {
   }
 
   let clients = 0
-  // hooks stay off until T14.06: the hook command must run through the app's executable first.
-  const app = createApp({ dataDir, v1Dir, port: () => listeningPort(server), calendar: true, onConnections: (open) => (clients = open) })
+  // hooks: Claude's hook command runs through this executable as Node (T14.06), and the helper owns the endpoint and config (ADR-020).
+  const app = createApp({ dataDir, v1Dir, port: () => listeningPort(server), hooks: true, calendar: true, onConnections: (open) => (clients = open) })
   closeApp = () => app.close()
   const fallback = withDevProxy(rendererUrl(process.env.ELECTRON_RENDERER_URL), (req, res) => void serveStatic(dataDir, distDir, NOT_BUILT, req, res))
   server.on('request', (req, res) => app(req, res, () => fallback(req, res)))

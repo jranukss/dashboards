@@ -1,7 +1,8 @@
-import { execFileSync, spawnSync } from 'node:child_process'
+import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
+import { findBash } from '../../../tests/bash.ts'
 import { removeSandbox, tempFolder } from '../../../tests/fixtures/sandbox.ts'
 import { MARKER, REASON, hookCommand, install } from './install.ts'
 
@@ -44,19 +45,6 @@ describe('hookCommand', () => {
   })
 })
 
-/** Git Bash, not WSL's bash.exe in System32, which cannot run a Windows path. */
-function findBash(): string | undefined {
-  if (process.platform !== 'win32') return existsSync('/bin/bash') ? '/bin/bash' : undefined
-  const git = 'C:\\Program Files\\Git\\bin\\bash.exe'
-  if (existsSync(git)) return git
-  try {
-    const found = execFileSync('where', ['bash'], { encoding: 'utf8' }).split(/\r?\n/)
-    return found.find((f) => f && !/[\\/]system32[\\/]/i.test(f) && existsSync(f))
-  } catch {
-    return undefined
-  }
-}
-
 const bash = findBash()
 if (!bash) console.warn('T12.03 hookCommand runs through Git Bash: skipped, no Git Bash found (where bash, C:\\Program Files\\Git\\bin\\bash.exe)')
 
@@ -70,6 +58,20 @@ describe('hookCommand through Git Bash', () => {
     expect(run.stderr).toBe('')
     expect(run.status).toBe(0)
     const [script, ...args] = JSON.parse(run.stdout) as string[]
+    expect(args).toEqual([MARKER])
+    expect(path.normalize(script)).toBe(path.normalize(probe))
+  })
+
+  it.skipIf(!bash)('T14.06 the app form sets ELECTRON_RUN_AS_NODE for the script and quotes its paths', () => {
+    const dir = path.join(root, 'cc $HOME `y` dir')
+    mkdirSync(dir)
+    const probe = path.join(dir, 'probe.mjs')
+    writeFileSync(probe, 'console.log(JSON.stringify([process.env.ELECTRON_RUN_AS_NODE, ...process.argv.slice(1)]))\n')
+    const run = spawnSync(bash!, ['-c', hookCommand(process.execPath, probe, true)], { encoding: 'utf8', input: '{}' })
+    expect(run.stderr).toBe('')
+    expect(run.status).toBe(0)
+    const [flag, script, ...args] = JSON.parse(run.stdout) as string[]
+    expect(flag).toBe('1')
     expect(args).toEqual([MARKER])
     expect(path.normalize(script)).toBe(path.normalize(probe))
   })

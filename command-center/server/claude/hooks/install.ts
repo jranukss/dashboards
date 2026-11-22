@@ -29,6 +29,8 @@ export interface HooksPlace {
   now?: number
   /** The node that runs the script, default the one running Command Center. */
   node?: string
+  /** `node` is the app's executable, which runs the script as Node only with `ELECTRON_RUN_AS_NODE=1` (T14.06). Default: this process is Electron's. */
+  app?: boolean
 }
 
 export interface InstallOptions extends HooksPlace {
@@ -59,10 +61,18 @@ function quote(file: string): string {
   return `"${file.replace(/\\(?=[\\$`]|$)|[$`]/g, (m) => (m === '\\' ? '\\\\' : `\\${m}`))}"`
 }
 
-/** The command of one hook entry: `"<node>" "<script>" --command-center-hook`. */
-export function hookCommand(nodePath: string, scriptPath: string): string {
-  return `${quote(nodePath)} ${quote(scriptPath)} ${MARKER}`
+/** The command of one hook entry: `"<node>" "<script>" --command-center-hook`, with `ELECTRON_RUN_AS_NODE=1 ` before it for the app's executable (sh syntax: Git Bash and macOS). */
+export function hookCommand(nodePath: string, scriptPath: string, app = false): string {
+  return `${app ? 'ELECTRON_RUN_AS_NODE=1 ' : ''}${quote(nodePath)} ${quote(scriptPath)} ${MARKER}`
 }
+
+/** The command this process would install: the app's executable when it is Electron's, else node. */
+export function currentCommand(place: HooksPlace): string {
+  return hookCommand(place.node ?? process.execPath, scriptFile(place.dataDir), inApp(place))
+}
+
+/** Whether `place` hooks run through the app's executable. */
+export const inApp = (place: Pick<HooksPlace, 'app'>): boolean => place.app ?? Boolean(process.versions.electron)
 
 type Json = Record<string, unknown>
 const isRecord = (v: unknown): v is Json => typeof v === 'object' && v !== null && !Array.isArray(v)
@@ -106,6 +116,22 @@ function addOurs(settings: Json, command: string, created: Created): void {
       const { kept, at } = withoutOurs(list)
       kept.splice(at < 0 ? kept.length : at, 0, entry)
       hooks[event] = kept
+    }
+  }
+}
+
+/** Sets the command of each of our hooks that has another one, where it stands. Adds nothing, and touches no other field. */
+function recommand(settings: Json, command: string): void {
+  const hooks = settings.hooks
+  if (hooks === undefined) return
+  if (!isRecord(hooks)) return refuse(REASON.shape)
+  for (const event of HOOK_EVENTS) {
+    const list = hooks[event]
+    if (list === undefined) continue
+    if (!Array.isArray(list)) return refuse(REASON.shape)
+    for (const entry of list) {
+      if (!isRecord(entry) || !Array.isArray(entry.hooks)) continue
+      entry.hooks = entry.hooks.map((h) => (isOurs(h) && (h as Json).command !== command ? { ...(h as Json), command } : h))
     }
   }
 }
@@ -237,7 +263,7 @@ export async function install(options: InstallOptions): Promise<HooksRecord> {
   const now = options.now ?? Date.now()
   const created: Created = { hooks: options.previous?.created?.hooks ?? false, events: [...(options.previous?.created?.events ?? [])] }
   try {
-    const command = hookCommand(options.node ?? process.execPath, scriptFile(options.dataDir))
+    const command = currentCommand(options)
     const file = await edit(options, (settings) => addOurs(settings, command, created), true, () => writeSupport(options.dataDir, options.port))
     return { state: 'installed', at: now, path: file, ...(created.hooks || created.events.length ? { created } : {}) }
   } catch (e) {
@@ -259,6 +285,22 @@ export async function remove(options: HooksPlace & { previous?: HooksRecord }): 
     return { state: 'removed', at: now, path: file }
   } catch (e) {
     if (e instanceof Refusal) return failed(e.message, now, options.previous)
+    throw e
+  }
+}
+
+/**
+ * Brings the command of our entries up to date when the app moved or the data folder changed (T14.06), in
+ * place and with the same backup, atomic write and mtime check as an install. Adds nothing. A missing file
+ * is left missing. Gives back the reason when it could not.
+ */
+export async function refreshCommand(place: HooksPlace): Promise<string | undefined> {
+  try {
+    const command = currentCommand(place)
+    await edit(place, (settings) => recommand(settings, command), false)
+    return undefined
+  } catch (e) {
+    if (e instanceof Refusal) return e.message
     throw e
   }
 }

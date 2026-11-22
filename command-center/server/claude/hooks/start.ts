@@ -4,7 +4,7 @@
  */
 import type { HooksRecord } from '../../../shared/model.ts'
 import type { Store } from '../../store/store.ts'
-import { REASON, install, remove, writeSupport } from './install.ts'
+import { REASON, inApp, install, refreshCommand, remove, writeSupport } from './install.ts'
 import type { HooksPlace } from './install.ts'
 
 export interface HooksContext extends HooksPlace {
@@ -35,11 +35,16 @@ export async function removeHooks(ctx: HooksContext): Promise<HooksRecord> {
 
 /**
  * What a server start does. No record: install (first run, Q-042). `removed`: nothing, ever (Q-044).
- * `installed`: the script and port are rewritten, the settings file is not touched. `failed`: only a
+ * `installed`: the script and port are rewritten; in the app, our entries are also brought up to date
+ * when their command differs (moved app, new data folder, T14.06), and nothing else in the settings file is touched. `failed`: only a
  * file that changed while we wrote it is retried; any other reason waits for Install hooks.
  */
 export async function startHooks(ctx: HooksContext): Promise<void> {
   const record = ctx.store.get().meta.hooks
   if (!record || (record.state === 'failed' && record.reason === REASON.changed)) await installHooks(ctx)
-  else if (record.state === 'installed') await writeSupport(ctx.dataDir, ctx.port).catch(() => ctx.log?.(`could not refresh the hook script: ${REASON.unwritable}`))
+  else if (record.state === 'installed') {
+    await writeSupport(ctx.dataDir, ctx.port).catch(() => ctx.log?.(`could not refresh the hook script: ${REASON.unwritable}`))
+    const reason = inApp(ctx) ? await refreshCommand(ctx) : undefined
+    if (reason) ctx.log?.(`could not update the hook commands: ${reason}`)
+  }
 }

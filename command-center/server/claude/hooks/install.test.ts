@@ -261,6 +261,111 @@ describe('remove', () => {
   })
 })
 
+describe('under the app (T14.06)', () => {
+  const EXE = 'C:/Program Files/Command Center/Command Center.exe'
+  const commands = (t: ReturnType<typeof setup>, event: string) => ours(t.json().hooks, event).flatMap((e) => e.hooks.map((h) => h.command))
+
+  it('T14.06 app mode writes the ELECTRON_RUN_AS_NODE command with escaped paths (AC 1)', async () => {
+    const t = setup(fixture('valid-with-user-hooks'))
+    const place = { ...t.place, node: EXE, app: true, dataDir: path.join(t.dataDir, "it's $HOME") }
+    expect(await install({ ...place, port: 5280 })).toMatchObject({ state: 'installed' })
+    const expected = `ELECTRON_RUN_AS_NODE=1 "${EXE}" ${hookCommand(EXE, scriptFile(place.dataDir)).slice(`"${EXE}" `.length)}`
+    expect(expected).toContain(String.fromCharCode(92) + '$HOME')
+    for (const event of HOOK_EVENTS) expect(commands(t, event), event).toEqual([expected])
+    expect(hookCommand(EXE, scriptFile(place.dataDir), true)).toBe(expected)
+  })
+
+  it('T14.06 outside the app the command keeps v1 form', async () => {
+    const t = setup(fixture('none'))
+    await t.run()
+    for (const event of HOOK_EVENTS) expect(commands(t, event)).toEqual([hookCommand(NODE, scriptFile(t.dataDir))])
+    expect(commands(t, 'Stop')[0]).not.toContain('ELECTRON_RUN_AS_NODE')
+  })
+
+  describe('on start', () => {
+    const stores: Store[] = []
+    afterEach(async () => {
+      await Promise.all(stores.splice(0).map((s) => s.close()))
+    })
+    const open = async (hooks?: HooksRecord) => {
+      const store = await openStore({ load: async () => ({ ...emptyStore(), meta: hooks ? { hooks } : {} }), save: async () => undefined, watch: () => () => undefined })
+      stores.push(store)
+      return store
+    }
+    const ctx = (t: ReturnType<typeof setup>, store: Store, exe = EXE) => ({ ...t.place, node: exe, app: true, store, port: 5290 })
+
+    it('T14.06 a stale command is replaced in place on start; no duplicates (AC 2)', async () => {
+      const t = setup(fixture('valid-with-user-hooks'))
+      const store = await open()
+      const OLD = 'C:/Old/Command Center.exe'
+      await startHooks(ctx(t, store, OLD))
+      const before = t.json() as Settings
+      await startHooks(ctx(t, store))
+      const after = t.json() as Settings
+      for (const event of HOOK_EVENTS) {
+        expect(commands(t, event), event).toEqual([hookCommand(EXE, scriptFile(t.dataDir), true)])
+        expect(after.hooks?.[event]).toHaveLength(before.hooks?.[event]?.length ?? 0)
+        expect(after.hooks?.[event]?.findIndex((e) => e.hooks.some((h) => h.command.includes(MARKER)))).toBe(before.hooks?.[event]?.findIndex((e) => e.hooks.some((h) => h.command.includes(MARKER))))
+      }
+      expect({ ...after, hooks: undefined }).toEqual({ ...before, hooks: undefined })
+      expect(t.backups()).toHaveLength(2)
+      const again = t.text()
+      await startHooks(ctx(t, store))
+      expect(t.text()).toBe(again)
+      expect(t.backups()).toHaveLength(2)
+      expect(store.get().meta.hooks?.state).toBe('installed')
+    })
+
+    it('T14.06 leaves the other hooks of a mixed entry and its other fields alone', async () => {
+      const t = setup(JSON.stringify({ hooks: { Stop: [{ matcher: 'x', hooks: [{ type: 'command', command: `"C:/Old/a.exe" f.mjs ${MARKER}`, timeout: 3 }, { type: 'command', command: 'echo other' }] }] } }))
+      const store = await open({ state: 'installed', at: 1, path: t.file })
+      await startHooks(ctx(t, store))
+      expect(t.json().hooks.Stop).toEqual([{ matcher: 'x', hooks: [{ type: 'command', command: hookCommand(EXE, scriptFile(t.dataDir), true), timeout: 3 }, { type: 'command', command: 'echo other' }] }])
+      expect(t.json().hooks.SessionStart).toBeUndefined()
+    })
+
+    it('T14.06 abandons the repair when settings.json changes while it works, and logs the reason (negative)', async () => {
+      const t = setup(fixture('none'))
+      const store = await open()
+      await startHooks(ctx(t, store, 'C:/Old/x.exe'))
+      const log = vi.fn()
+      const real = fs.mkdir
+      vi.spyOn(fs, 'mkdir').mockImplementation(async (...args: Parameters<typeof fs.mkdir>) => {
+        const made = await real(...args)
+        if (String(args[0]).endsWith('backups')) {
+          writeFileSync(t.file, '{"someone": "else"}')
+          utimesSync(t.file, new Date(NOW), new Date(NOW))
+        }
+        return made
+      })
+      await startHooks({ ...ctx(t, store), log })
+      expect(t.text()).toBe('{"someone": "else"}')
+      expect(log).toHaveBeenCalledWith(expect.stringContaining(REASON.changed))
+    })
+
+    it('T14.06 removed stays removed on start (AC 3, Q-044)', async () => {
+      const t = setup(fixture('valid-with-user-hooks'))
+      const store = await open()
+      await startHooks(ctx(t, store, 'C:/Old/Command Center.exe'))
+      await removeHooks(ctx(t, store))
+      const after = t.text()
+      await startHooks(ctx(t, store))
+      expect(t.text()).toBe(after)
+      expect(after).not.toContain(MARKER)
+      expect(store.get().meta.hooks?.state).toBe('removed')
+    })
+
+    it('T14.06 entries are not touched on start outside the app', async () => {
+      const t = setup(fixture('none'))
+      const store = await open()
+      await startHooks({ ...ctx(t, store, 'C:/Old/node.exe'), app: false })
+      const written = t.text()
+      await startHooks({ ...ctx(t, store, NODE), app: false })
+      expect(t.text()).toBe(written)
+    })
+  })
+})
+
 describe('what a start does', () => {
   const stores: Store[] = []
   afterEach(async () => {
