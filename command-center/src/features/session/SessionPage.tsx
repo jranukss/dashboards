@@ -82,7 +82,9 @@ export function SessionPage({ id }: { id: string }) {
   const [sendError, setSendError] = useState<{ text: string; reason: string }>()
   const [folderGone, setFolderGone] = useState(false)
   const cause = `${session?.cwd}|${project?.closedAt}|${folderGone}`
-  const refusal = refused?.cause === cause ? refused : undefined
+  // What the refusal was made against changed: it is stale for good (it does not come back if the cause changes back).
+  if (refused && refused.cause !== cause) setRefusal(undefined)
+  const refusal = refused
   const connection = useConnection()
   const cliMissing = useMachineReport()?.rows.some((row) => row.id === 'claude-cli' && row.state !== 'found') ?? false
   // Where Juan came from, found again after Close (the opener of a page is destroyed with it).
@@ -134,6 +136,25 @@ export function SessionPage({ id }: { id: string }) {
     ]
   }, [])
   useAreaKeys(areas)
+
+  // What had focus goes away (Stop, a removed row, "New messages"): focus lands in the box or a neighbour, never on the body.
+  const afterStop = useRef(false)
+  const afterRemove = useRef<number>(undefined)
+  useEffect(() => {
+    if (working) afterStop.current = false
+    else if (afterStop.current) {
+      afterStop.current = false
+      document.getElementById(INPUT_ID)?.focus()
+    }
+  }, [working])
+  const queuedCount = conversation.queued.length
+  useEffect(() => {
+    const to = afterRemove.current
+    if (to === undefined) return
+    afterRemove.current = undefined
+    if (to < 0) document.getElementById(INPUT_ID)?.focus()
+    else root.current?.querySelectorAll<HTMLElement>('.cc-composer__qitem button')[to]?.focus()
+  }, [queuedCount])
 
   // Opening an existing session lands on its title; a session just started (router state) lands in the box.
   const focused = useRef(false)
@@ -199,9 +220,16 @@ export function SessionPage({ id }: { id: string }) {
     void send(text)
   }
   const remove = async (messageId: string) => {
+    // Focus goes to the next row's Remove, else the previous one's, else the box, once the row has left (its index in the new list).
+    const rows = conversation.queued
+    const at = rows.findIndex((row) => row.id === messageId)
+    afterRemove.current = rows.length <= 1 ? -1 : at < rows.length - 1 ? at : at - 1
     const removed = await removeMessage(id, messageId)
     // 409: Claude took it (or it is gone) while the button was pressed; the stream shows the row where it is now.
-    if (!removed.ok && removed.status !== 409) toast({ tone: 'warning', text: removed.error })
+    if (!removed.ok && removed.status !== 409) {
+      afterRemove.current = undefined
+      toast({ tone: 'warning', text: removed.error })
+    }
   }
 
   const changeFolder = projectId ? (
@@ -243,7 +271,10 @@ export function SessionPage({ id }: { id: string }) {
           working={working ? { activity, elapsed, pulse: turn.pulse } : undefined}
           waiting={waiting ? 'Waiting for you' : undefined}
           jump={jump}
-          onJump={jumpToEnd}
+          onJump={() => {
+            jumpToEnd()
+            root.current?.querySelector<HTMLElement>('.cc-slog__scroll')?.focus()
+          }}
           status={turn.status}
         >
           {conversation.loaded ? (
@@ -279,7 +310,10 @@ export function SessionPage({ id }: { id: string }) {
             value={draft}
             onChange={(e) => setText(e.target.value)}
             onSend={onSend}
-            onStop={() => void interruptSession(id)}
+            onStop={() => {
+              afterStop.current = true
+              void interruptSession(id)
+            }}
             working={working}
             waiting={waiting}
             disabledReason={gate?.reason}

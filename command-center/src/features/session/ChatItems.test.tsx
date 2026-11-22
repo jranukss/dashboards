@@ -23,6 +23,15 @@ describe('T16.02 ChatItems: markdown, code block, raw HTML stays text', () => {
     expect((await axe(container)).violations).toEqual([])
   })
 
+  test('Claude headings render one level down, capped at h6, so the page has no second h1 (BUG-098)', () => {
+    const { container } = render(<ChatItems items={[claude(['# One', '## Two', '##### Five', '###### Six'].join('\n\n'))]} />)
+    expect(container.querySelector('h1')).toBeNull()
+    expect(screen.getByRole('heading', { level: 2, name: 'One' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 3, name: 'Two' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 6, name: 'Five' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 6, name: 'Six' })).toBeInTheDocument()
+  })
+
   test('a fenced block is a CodeBlock with its language and Copy code', () => {
     render(<ChatItems items={[claude('Run:\n\n```bash\nnpm test\n```')]} />)
     expect(screen.getByText('bash')).toBeInTheDocument()

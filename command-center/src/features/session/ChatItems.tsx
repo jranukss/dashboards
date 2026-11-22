@@ -25,7 +25,19 @@ const KIND: Record<string, NonNullable<ActivityItem['kind']>> = {
 const SAFE_LINK = /^(https?:|mailto:)/i
 
 /** Claude's text is Juan's to read, not the page's to run: links open outside the window, images are not fetched, and raw HTML stays text (no rehype-raw). */
+/** Claude's headings sit one level below the page's own: the session title is the only `h1`, and `######` stays `h6`. */
+const lower = (level: 2 | 3 | 4 | 5 | 6) => {
+  const Heading = `h${level}` as const
+  return ({ children }: { children?: ReactNode }) => <Heading>{children}</Heading>
+}
+
 const components: Components = {
+  h1: lower(2),
+  h2: lower(3),
+  h3: lower(4),
+  h4: lower(5),
+  h5: lower(6),
+  h6: lower(6),
   a: ({ href, children }) =>
     href && SAFE_LINK.test(href) ? (
       <a href={href} target="_blank" rel="noopener noreferrer">

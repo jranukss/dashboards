@@ -106,6 +106,8 @@ beforeEach(() => {
   cache.connect()
 })
 afterEach(() => {
+  // A test may leave a dialog it added by hand in the body.
+  document.querySelectorAll('[role="alertdialog"]').forEach((dialog) => dialog.remove())
   cache.stop()
   delete (window as { cc?: unknown }).cc
   vi.unstubAllGlobals()
@@ -507,5 +509,123 @@ describe('T16.02 Close and the stale refusal (round 2)', () => {
     await chat({ live: { state: 'none' } })
     await waitFor(() => expect(box()).toBeEnabled())
     expect(screen.queryByText(/Can't send: Playground's folder/)).toBeNull()
+  })
+})
+
+const stopped = { kind: 'result', id: 's:90', at, durationMs: 1000, costUsd: 0, isError: false, interrupted: true } as const
+
+describe('T16.02 where focus goes when what had it goes away (round 3)', () => {
+  test('Stop from the composer: once the turn has ended, focus is in the message box, never on the body (QA16.02-01)', async () => {
+    const user = userEvent.setup()
+    world.live = { state: 'working', startedAt: at, lastActivityAt: at }
+    await open()
+    await user.click(await screen.findByRole('button', { name: 'Stop' }))
+    expect(calls.filter((c) => c.url === '/api/sessions/s-1/interrupt')).toHaveLength(1)
+    await chat({ items: [stopped], live: { state: 'none' } })
+    await waitFor(() => expect(box()).toHaveFocus())
+  })
+
+  test('Stop from the header menu: focus is back on "Session options" (negative: not moved to the box)', async () => {
+    const user = userEvent.setup()
+    world.live = { state: 'working', startedAt: at, lastActivityAt: at }
+    await open()
+    await screen.findByText('Hi there')
+    await user.click(screen.getByRole('button', { name: 'Session options' }))
+    await user.click(screen.getByRole('menuitem', { name: /Stop/ }))
+    await chat({ items: [stopped], live: { state: 'none' } })
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Session options' })).toHaveFocus())
+    expect(box()).not.toHaveFocus()
+  })
+
+  test('Remove on a queued row: the next row\'s Remove, then the previous one\'s, then the box (QA16.02-02)', async () => {
+    const user = userEvent.setup()
+    world.live = { state: 'working', startedAt: at, lastActivityAt: at }
+    world.held = [you('s:1', 'one', { queued: true }), you('s:2', 'two', { queued: true }), you('s:3', 'three', { queued: true })]
+    await open()
+    const remove = (name: string) => screen.getByRole('button', { name: `Remove queued message: ${name}` })
+    await screen.findByRole('group', { name: 'Queued messages' })
+    remove('one').focus()
+    await user.keyboard('{Enter}')
+    await chat({ items: [{ kind: 'removed', id: 's:1', at }] })
+    await waitFor(() => expect(remove('two')).toHaveFocus())
+    // The last row goes: the one before it takes the focus.
+    remove('three').focus()
+    await user.keyboard('{Enter}')
+    await chat({ items: [{ kind: 'removed', id: 's:3', at }] })
+    await waitFor(() => expect(remove('two')).toHaveFocus())
+    await user.keyboard('{Enter}')
+    await chat({ items: [{ kind: 'removed', id: 's:2', at }] })
+    await waitFor(() => expect(box()).toHaveFocus())
+  })
+
+  test('"New messages" goes to the end and the log keeps the focus (QA16.02-03)', async () => {
+    const user = userEvent.setup()
+    await open()
+    await screen.findByText('Hi there')
+    const el = scroller(1000, 300)
+    el.scrollTop = 200
+    fireEvent.scroll(el)
+    await chat({ items: [claude('s:1', 'A new line')] })
+    await user.click(screen.getByRole('button', { name: 'New messages' }))
+    expect(screen.queryByRole('button', { name: 'New messages' })).toBeNull()
+    expect(log()).toHaveFocus()
+  })
+
+  test('a mouse click on the log shows no area-key ring (negative; QA16.02-04)', async () => {
+    const user = userEvent.setup()
+    await open()
+    await screen.findByText('Hi there')
+    await user.click(log())
+    expect(log()).not.toHaveAttribute('data-area-focus')
+    box().focus()
+    fireEvent.keyDown(box(), { code: 'BracketRight', ctrlKey: true })
+    fireEvent.keyDown(document.activeElement!, { code: 'BracketRight', ctrlKey: true })
+    expect(log()).toHaveFocus()
+    expect(log()).toHaveAttribute('data-area-focus')
+  })
+})
+
+describe('T16.02 more of what the page shows and drops (round 3)', () => {
+  test('the mode shows read-only: a plain tag with the record\'s mode, no control (AC 10f)', async () => {
+    world.session = record({ permissionMode: 'plan' })
+    await open()
+    await screen.findByText('Hi there')
+    expect(screen.getByText('Plan').closest('.cc-tag')).toHaveAttribute('title', expect.stringContaining('only reads and plans'))
+    expect(screen.queryByRole('button', { name: /permission mode|, model/ })).toBeNull()
+  })
+
+  test('a refusal stops blocking the box once the project is unarchived (CR16.02-05)', async () => {
+    const user = userEvent.setup()
+    world.closedProject = false
+    world.sendAnswer = { status: 409, body: { error: 'This project is archived. Unarchive it to continue.' } }
+    await open()
+    await screen.findByText('Hi there')
+    await user.type(box(), 'hello{Enter}')
+    await screen.findByText('This project is archived. Unarchive it to continue.')
+    expect(box()).toBeDisabled()
+    // The project is archived and then unarchived in another window: the refusal made before is stale either way.
+    const changed = (rev: number, projectRev: number, closedAt?: number) =>
+      act(() => FakeEventSource.last.emit('changes', { rev, tasks: [], projects: [project('p-play', { name: 'Playground', color: 'teal', rev: projectRev, ...(closedAt && { closedAt }) })], deleted: { tasks: [], projects: [] }, fields: {} }))
+    changed(2, 2, at)
+    await screen.findByText('This project is archived. Unarchive it to continue.')
+    changed(3, 3)
+    await waitFor(() => expect(box()).toBeEnabled())
+  })
+
+  test('a refusal stops blocking the box once the folder check says the folder is there (CR16.02-05)', async () => {
+    const user = userEvent.setup()
+    world.folderOk = false
+    world.sendAnswer = { status: 422, body: { error: "Couldn't start Claude: Playground's folder isn't on this machine any more", reason: "Playground's folder isn't on this machine any more" } }
+    await open()
+    await screen.findByText("Can't send: Playground's folder isn't on this machine any more.")
+    // The check made on open already blocks; a refused send is stored too, then the folder comes back and the record's folder changes.
+    world.folderOk = true
+    world.session = record({ cwd: 'C:/fixtures/play-back' })
+    await chat({ live: { state: 'working', startedAt: at, lastActivityAt: at } })
+    await chat({ live: { state: 'none' } })
+    await waitFor(() => expect(box()).toBeEnabled())
+    expect(sends()).toHaveLength(0)
+    await user.type(box(), 'back again{Enter}')
+    await waitFor(() => expect(sends()).toHaveLength(1))
   })
 })

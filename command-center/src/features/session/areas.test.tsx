@@ -70,6 +70,22 @@ describe('T16.02 moveToArea: next and previous wrap; empty or disabled areas ski
   })
 })
 
+describe('T16.02 moveToArea marks what it focused so the focus ring shows (QA16.02-04)', () => {
+  test('the target carries data-area-focus while it holds focus, and loses it on blur; a mouse focus never gets it (negative)', async () => {
+    const user = userEvent.setup()
+    const { areas, el } = setup()
+    el('c1').focus()
+    moveToArea(areas, -1)
+    expect(el('b')).toHaveFocus()
+    expect(el('b')).toHaveAttribute('data-area-focus')
+    el('out').focus()
+    expect(el('b')).not.toHaveAttribute('data-area-focus')
+    await user.click(el('b'))
+    expect(el('b')).toHaveFocus()
+    expect(el('b')).not.toHaveAttribute('data-area-focus')
+  })
+})
+
 describe('T16.02 areaKeyDirection: Ctrl on Windows and Linux, Cmd on macOS, matched by physical key', () => {
   const key = (init: KeyboardEventInit) => new KeyboardEvent('keydown', init)
   test('Ctrl+] is next and Ctrl+[ previous on win32 and linux; Cmd does nothing there', () => {

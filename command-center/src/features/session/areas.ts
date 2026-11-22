@@ -49,7 +49,11 @@ export function moveToArea(areas: readonly Area[], direction: Direction): boolea
   for (let step = 1; step <= areas.length; step++) {
     const target = areas[(((start + direction * step) % areas.length) + areas.length) % areas.length]?.target() ?? null
     if (focusable(target)) {
-      target.focus()
+      // Chromium gives no :focus-visible to a script's focus after a Ctrl key, so the ring is asked for twice: the option, and a marker
+      // that cc.css styles like :focus-visible. The marker goes when the element loses focus, so a click on it later shows no ring.
+      target.setAttribute('data-area-focus', '')
+      target.addEventListener('blur', () => target.removeAttribute('data-area-focus'), { once: true })
+      target.focus({ focusVisible: true } as FocusOptions)
       return true
     }
   }
