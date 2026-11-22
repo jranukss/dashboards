@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { MemoryRouter, Route, Routes, useNavigate } from 'react-router'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import type { ChatItem } from '../../../shared/chat.ts'
 import type { ClaudeSession } from '../../../shared/model.ts'
@@ -460,5 +460,52 @@ describe('T16.02 area keys on the page', () => {
     document.getElementById('ok')!.focus()
     press({ code: 'BracketRight', ctrlKey: true })
     expect(document.getElementById('ok')).toHaveFocus()
+  })
+})
+
+function Opener() {
+  const navigate = useNavigate()
+  return (
+    <button id="opener" onClick={() => navigate('/sessions/s-1')}>
+      Open the session
+    </button>
+  )
+}
+
+describe('T16.02 Close and the stale refusal (round 2)', () => {
+  test('Close goes back to the previous page and focus returns to the element that opened the session (AC 6, CR16.02-01)', async () => {
+    const user = userEvent.setup()
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <Routes>
+          <Route path="/" element={<Opener />} />
+          <Route path="/sessions/:id" element={<SessionRoute />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    await hello()
+    await user.click(screen.getByRole('button', { name: 'Open the session' }))
+    await screen.findByText('Hi there')
+    await user.click(screen.getByRole('button', { name: 'Session options' }))
+    await user.click(screen.getByRole('menuitem', { name: /Close/ }))
+    expect(await screen.findByRole('button', { name: 'Open the session' })).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Open the session' })).toHaveFocus())
+    expect(calls.filter((c) => /\/(interrupt|close)$/.test(c.url))).toEqual([])
+  })
+
+  test('a refusal stops blocking the box once the folder changes (negative: never blocked by a stale refusal; CR16.02-05)', async () => {
+    const user = userEvent.setup()
+    world.sendAnswer = { status: 422, body: { error: "Couldn't start Claude: Playground's folder isn't on this machine any more", reason: "Playground's folder isn't on this machine any more" } }
+    await open()
+    await screen.findByText('Hi there')
+    await user.type(box(), 'hello{Enter}')
+    await screen.findByText("Can't send: Playground's folder isn't on this machine any more.")
+    expect(box()).toBeDisabled()
+    // The folder is restored elsewhere: the record now names a folder that exists, and the page reads it again.
+    world.session = record({ cwd: 'C:/fixtures/play-restored' })
+    await chat({ live: { state: 'working', startedAt: at, lastActivityAt: at } })
+    await chat({ live: { state: 'none' } })
+    await waitFor(() => expect(box()).toBeEnabled())
+    expect(screen.queryByText(/Can't send: Playground's folder/)).toBeNull()
   })
 })

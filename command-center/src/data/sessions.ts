@@ -120,9 +120,10 @@ function applyItems(rows: readonly ChatItem[], incoming: readonly ChatItem[]): {
     } else if (at >= 0) {
       // A queued or paused message that Claude took joins the conversation where its turn starts, not where Juan typed it.
       const taken = item.kind === 'you' && isHeld(next[at]!) && !isHeld(item)
-      if (taken) next.splice(at, 1)
-      if (taken) next.push(item)
-      else next[at] = item
+      if (taken) {
+        next.splice(at, 1)
+        next.push(item)
+      } else next[at] = item
     } else next.push(item)
   }
   return { items: next, lift }

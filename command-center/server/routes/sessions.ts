@@ -215,8 +215,9 @@ export function sessionRoutes({ store, manager, home, conversations }: SessionRo
         if (cursor !== null && !/^\d{1,9}$/.test(cursor)) return send(res, 400, { error: 'before must be a whole number.' })
         const file = await findTranscript(record.claudeSessionId, home())
         if (file) return send(res, 200, await readHistory(file, cursor === null ? undefined : Number(cursor)))
-        // Claude has worked here (so there was a transcript) and it is not there any more: the page says so (C-CHAT-18).
-        return send(res, 200, { items: [], ...(record.lastActivityAt !== undefined && { gone: true }) })
+        // Claude has worked here (so there was a transcript), the process is closed and the file is not there: the page says so (C-CHAT-18).
+        // A session open in this run may be ahead of its transcript (Claude writes it a moment after a turn starts), so it is never gone.
+        return send(res, 200, { items: [], ...(record.lastActivityAt !== undefined && !(await manager).isOpen(record.id) && { gone: true }) })
       },
     },
 

@@ -47,10 +47,14 @@ export function SessionRoute() {
   return <SessionPage key={id} id={id} />
 }
 
-/** A refusal the page keeps until the next send works: it disables the box with its reason (the check made on open does not outrank it). */
+/**
+ * A refusal the page keeps while its cause may still hold: it disables the box with its reason (the check made on open does not outrank it).
+ * `cause` is what the refusal was made against (folder, archived, folder check); when that changes the refusal is stale and the open-time check decides again.
+ */
 interface Refusal {
   text: string
   folder: boolean
+  cause: string
 }
 
 /**
@@ -74,9 +78,11 @@ export function SessionPage({ id }: { id: string }) {
   const archived = !!project?.closedAt
 
   const [draft, setDraft] = useState(() => readDraft(id))
-  const [refusal, setRefusal] = useState<Refusal>()
+  const [refused, setRefusal] = useState<Refusal>()
   const [sendError, setSendError] = useState<{ text: string; reason: string }>()
   const [folderGone, setFolderGone] = useState(false)
+  const cause = `${session?.cwd}|${project?.closedAt}|${folderGone}`
+  const refusal = refused?.cause === cause ? refused : undefined
   const connection = useConnection()
   const cliMissing = useMachineReport()?.rows.some((row) => row.id === 'claude-cli' && row.state !== 'found') ?? false
   // Where Juan came from, found again after Close (the opener of a page is destroyed with it).
@@ -179,8 +185,8 @@ export function SessionPage({ id }: { id: string }) {
       record.refresh()
       return
     }
-    if (sent.status === 409 && /archived/i.test(sent.error)) setRefusal({ text: ARCHIVED, folder: false })
-    else if (sent.status === 422 && sent.reason) setRefusal({ text: `Can't send: ${sent.reason}.`, folder: /folder/i.test(sent.reason) })
+    if (sent.status === 409 && /archived/i.test(sent.error)) setRefusal({ text: ARCHIVED, folder: false, cause })
+    else if (sent.status === 422 && sent.reason) setRefusal({ text: `Can't send: ${sent.reason}.`, folder: /folder/i.test(sent.reason), cause })
     else return setSendError({ text, reason: sent.error })
     // Claude never got it: the words go back in the box.
     setDraft((typed) => typed || text)

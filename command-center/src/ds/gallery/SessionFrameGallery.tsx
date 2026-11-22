@@ -72,7 +72,7 @@ function OpenPill() {
   }, [])
   return (
     <div ref={box} className="ds-gallery__sframe ds-gallery__reserve--up">
-      <Composer models={models} mode="acceptEdits" model="sonnet" value="" onChange={none} />
+      <Composer models={models} mode="acceptEdits" model="sonnet" value="" onChange={none} onModeChange={none} />
     </div>
   )
 }
@@ -181,7 +181,7 @@ export function SessionFrameGallery() {
         <SessionHeader title="Review the release notes" crumbs={crumbs} state="idle" readOnly viewDisabled menu={[{ label: 'Close', icon: 'close', onSelect: none }]} />
       </State>
       <State label="SessionHeader, long title and long folder (the title wraps, the folder is cut with the full path in its tooltip)">
-        <SessionHeader title={longTitle} crumbs={crumbs} state="working" activity="Reading src/features/claude/components/session/very/deep/folder/file.test.tsx" folder={longFolder} fullFolder={longFolder} menu={menu(true)} />
+        <SessionHeader title={longTitle} crumbs={crumbs} onRename={none} state="working" activity="Reading src/features/claude/components/session/very/deep/folder/file.test.tsx" folder={longFolder} fullFolder={longFolder} menu={menu(true)} />
       </State>
       <State label="SessionLog, with messages (a result line ends the turn)">
         <div className="ds-gallery__log">

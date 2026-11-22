@@ -180,3 +180,10 @@ test('T16.02 hideView leaves the View switch out (an archived project has no swi
   expect(screen.getByRole('button', { name: 'Session options' })).toBeInTheDocument()
   expect(screen.getByRole('link', { name: 'Playground' })).toBeInTheDocument()
 })
+
+test('T16.02 the rename pen is there only when the page can rename (negative: no dead button)', () => {
+  const { rerender } = render(<SessionHeader title="Fix" crumbs={crumbs} />)
+  expect(screen.queryByRole('button', { name: 'Edit title' })).toBeNull()
+  rerender(<SessionHeader title="Fix" crumbs={crumbs} onRename={() => {}} />)
+  expect(screen.getByRole('button', { name: 'Edit title' })).toBeInTheDocument()
+})

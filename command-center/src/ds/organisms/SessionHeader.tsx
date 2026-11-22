@@ -103,7 +103,7 @@ export function SessionHeader(p: SessionHeaderProps) {
             {p.title}
           </h1>
         )}
-        {p.editing || p.readOnly ? null : <IconButton icon="pen" label="Edit title" variant="ghost" onClick={p.onRename} />}
+        {p.editing || p.readOnly || !p.onRename ? null : <IconButton icon="pen" label="Edit title" variant="ghost" onClick={p.onRename} />}
       </div>
       <div className="cc-shead__actions">
         {p.hideView ? null : (

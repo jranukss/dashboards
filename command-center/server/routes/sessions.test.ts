@@ -129,6 +129,18 @@ describe('session routes', () => {
     expect((await call('GET', `/api/sessions/${fresh.body.sessionId}/history`)).body).toEqual({ items: [] })
   })
 
+  it('T16.02 a session that is open in this run is never gone, even when its transcript file is not there (negative; CR16.02-04)', async () => {
+    const id = await slowSession()
+    const dir = path.join(claudeHome, 'projects')
+    rmSync(dir, { recursive: true, force: true })
+    const open = await call('GET', `/api/sessions/${id}/history`)
+    expect(open.body).toEqual({ items: [] })
+    // The same record once the process is closed (and with activity recorded) is gone.
+    expect((await post(`/api/sessions/${id}/interrupt`)).status).toBe(200)
+    expect((await post(`/api/sessions/${id}/close`)).status).toBe(200)
+    expect((await call('GET', `/api/sessions/${id}/history`)).body).toEqual({ items: [], gone: true })
+  })
+
   it('T16.02 GET /api/sessions/:id answers the stored record, and 404 for an unknown id (AC 8a)', async () => {
     const found = await call('GET', '/api/sessions/s-play-1')
     expect(found.status).toBe(200)

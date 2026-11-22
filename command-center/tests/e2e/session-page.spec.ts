@@ -43,6 +43,10 @@ test('T16.02 history loads newest last, focus is on the title, and Terminal is d
   const terminal = page.getByRole('radio', { name: 'Terminal' })
   await expect(terminal).toBeDisabled()
   await expect(terminal).toHaveAttribute('title', 'Comes with the terminal view')
+  // Nothing on the page offers what it cannot do yet: no rename pen, no mode or model menu, the mode as plain text.
+  await expect(page.getByRole('button', { name: 'Edit title' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /permission mode|, model/ })).toHaveCount(0)
+  await expect(page.getByText('Accept edits, permission mode')).toBeAttached()
   await page.getByRole('radio', { name: 'Chat' }).focus()
   await page.keyboard.press('ArrowRight')
   await expect(page.getByRole('radio', { name: 'Chat' })).toHaveAttribute('aria-checked', 'true')
@@ -87,6 +91,9 @@ test('T16.02 a message sent while Claude works is queued, Remove takes it out, a
 test('T16.02 Close keeps Claude working', async ({ page, request }) => {
   const id = await newSession(request)
   await page.goto(`${url}/projects/p-playground`)
+  // What opens the session is a link on this page; Close puts focus back on it.
+  const opener = page.getByRole('link', { name: /^General tasks/ })
+  await opener.focus()
   await page.evaluate((url) => {
     window.history.pushState({}, '', url)
     window.dispatchEvent(new PopStateEvent('popstate'))
@@ -97,6 +104,7 @@ test('T16.02 Close keeps Claude working', async ({ page, request }) => {
   await expect(page.getByRole('menuitem', { name: /Stop/ })).toBeVisible()
   await page.getByRole('menuitem', { name: /Close/ }).click()
   await expect(page).toHaveURL(/\/projects\/p-playground$/)
+  await expect(opener).toBeFocused()
   const live = await (await request.get(`${url}/api/sessions/${id}/live`)).json()
   expect(live.live.state).toBe('working')
   await request.post(`${url}/api/sessions/${id}/interrupt`, { headers: origin(), data: {} })
@@ -146,11 +154,11 @@ test('T16.02 keyboard order matches the design', async ({ page }) => {
   await page.goto(`${url}/sessions/s-play-1`)
   await page.getByRole('heading', { level: 1 }).focus()
   const names: string[] = []
-  for (let i = 0; i < 7; i++) {
+  for (let i = 0; i < 5; i++) {
     await page.keyboard.press('Tab')
     names.push(await page.evaluate(() => (document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.textContent ?? '').trim().slice(0, 40)))
   }
-  expect(names).toEqual(['Edit title', 'Chat', 'Session options', 'Session messages', expect.stringContaining('Steps'), '', 'Accept edits, permission mode'])
+  expect(names).toEqual(['Chat', 'Session options', 'Session messages', expect.stringContaining('Steps'), ''])
 })
 
 for (const colorScheme of ['light', 'dark'] as const) {

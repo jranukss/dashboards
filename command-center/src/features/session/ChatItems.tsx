@@ -22,7 +22,7 @@ const KIND: Record<string, NonNullable<ActivityItem['kind']>> = {
   WebSearch: 'web',
 }
 
-const SAFE_LINK =/^(https?:|mailto:)/i
+const SAFE_LINK = /^(https?:|mailto:)/i
 
 /** Claude's text is Juan's to read, not the page's to run: links open outside the window, images are not fetched, and raw HTML stays text (no rehype-raw). */
 const components: Components = {

@@ -12,7 +12,7 @@ const models = [
 
 function Live(props: ComposerProps) {
   const [value, setValue] = useState(props.value ?? '')
-  return <Composer models={models} model="sonnet" {...props} value={value} onChange={(e) => setValue(e.target.value)} />
+  return <Composer models={models} model="sonnet" onModeChange={() => {}} onModelChange={() => {}} {...props} value={value} onChange={(e) => setValue(e.target.value)} />
 }
 
 test('T16.09 Enter sends, Shift+Enter adds a line, an IME composition never sends', async () => {
@@ -165,4 +165,27 @@ test('T16.09 every state has no axe violations', async () => {
     expect(await axe(container)).toHaveNoViolations()
     unmount()
   }
+})
+
+test('T16.02 without onModeChange the mode is a plain tag with its description as the title, and no menu offers a mode it does not apply (negative)', async () => {
+  const { container } = render(<Composer mode="acceptEdits" value="" models={models} model="sonnet" />)
+  expect(screen.queryByRole('button', { name: /permission mode/ })).toBeNull()
+  expect(screen.queryByRole('button', { name: /, model/ })).toBeNull()
+  const tag = screen.getByText('Accept edits').closest('.cc-tag')!
+  expect(tag).toHaveAttribute('title', expect.stringContaining('edits files in this folder'))
+  expect(tag).toHaveTextContent('Accept edits, permission mode')
+  expect(screen.getByText('Enter sends · Shift+Enter for a new line')).toBeInTheDocument()
+  expect((await axe(container)).violations).toEqual([])
+})
+
+test('T16.02 with the handlers the mode and model menus are there again', () => {
+  render(<Composer mode="plan" value="" models={models} model="opus" onModeChange={() => {}} onModelChange={() => {}} />)
+  expect(screen.getByRole('button', { name: 'Plan, permission mode' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Opus, model' })).toBeInTheDocument()
+})
+
+test('T16.02 a mode that is not known yet shows nothing, never a default (negative)', () => {
+  render(<Composer value="" />)
+  expect(screen.queryByText('Ask')).toBeNull()
+  expect(screen.queryByRole('button', { name: /permission mode/ })).toBeNull()
 })
