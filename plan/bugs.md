@@ -873,3 +873,11 @@ Format:
 - Actual: `granted` from the first launch; the row has no Turn on notifications button, and a question event would show an OS notification without Juan opting in. The ticket's QA step 4 ("Settings → Turn on notifications") cannot be done as written for that reason.
 - Evidence: C:\Users\Juan Ramirez\Documents\dashboards-wt\T14.05\command-center\test-results\qa\T14.05\4a-settings-light.png (Settings); the `NOTIF_PERM_INIT granted` and `TURNON_VISIBLE false` lines of the scratch run (C:\Users\Juan Ramirez\Documents\dashboards-wt\T14.05\command-center\test-results\qa\T14.05\qa.spec.ts).
 - Suggested severity: minor (needs a tech-lead call: either Electron's permission handler should answer `default`/prompt until the click, or the row should read as On in the app).
+
+### BUG-096 · T14.06's hooks e2e spec: the `median` helper sits between the `runHook` doc comment and `runHook`
+- Found on: T14.06 (code review CR14.06-04, confirmed still present at commit c8af356 by QA).
+- Steps: open `command-center/tests/e2e-app/hooks.spec.ts`, lines 31 to 38.
+- Expected: the `/** Runs command the way Claude does... */` comment sits directly above `runHook`.
+- Actual: it sits above `median`, so it describes the wrong function.
+- Evidence: the file at commit c8af356.
+- Suggested severity: minor (comment only; move `median` above the comment).
