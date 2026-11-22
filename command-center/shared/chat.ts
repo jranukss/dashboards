@@ -3,6 +3,7 @@
  * and what the chat view renders. An item with the same `id` as an earlier one replaces it (streaming text becoming
  * final text, an activity finishing, a queued message being delivered).
  */
+import type { SessionLive } from './live.ts'
 
 export type ChatItem =
   /**
@@ -25,3 +26,30 @@ export type ChatItem =
   | { kind: 'pauseLifted'; id: string; at: number; count: number; by: 'message' | 'send-one' | 'resume' }
 
 export type ChatItemKind = ChatItem['kind']
+
+export type ChatPromptKind = 'permission' | 'question' | 'plan'
+
+/** A request waiting for Juan, as the server sends it (the session manager's `PendingPrompt`): its text is already made safe to show. */
+export interface ChatPrompt {
+  promptId: string
+  kind: ChatPromptKind
+  toolName: string
+  summary: string
+  input: Record<string, unknown>
+  suggestions: readonly unknown[]
+  /** Offered only when Claude asked for it to be possible and there is a rule to remember. */
+  allowAlways: boolean
+  title?: string
+  description?: string
+  decisionReason?: string
+  blockedPath?: string
+  at: number
+}
+
+/** The `chat` message on the event stream: what one session changed in the last 50 ms. `live` and `prompts` come when they changed. */
+export interface ChatMessage {
+  sessionId: string
+  items?: ChatItem[]
+  live?: SessionLive
+  prompts?: ChatPrompt[]
+}

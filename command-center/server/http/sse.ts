@@ -10,6 +10,8 @@
  *                session that does not change still shows its line after a reload (CR07.03-01). No other tab gets them.
  * - `event`      `{kind, ...}` something worth a toast (a question, a finished run)
  * - `replied`    `{taskId, at}` Claude's reply in a general task's conversation was saved (T08.01)
+ * - `chat`       `{sessionId, items?, live?, prompts?}` what a chat session showed in the last 50 ms (T15.07): its new or
+ *                replaced items in order, its live state and its pending requests when they changed. At most 20 a second per session.
  * - `heartbeat`  `{}` every 15 s, so a tab can tell a quiet server from a lost one
  *
  * A pending delete (Undo toast) belongs to the connection that made it. When that connection closes the
@@ -20,6 +22,7 @@
  */
 import { randomUUID } from 'node:crypto'
 import type { IncomingMessage, ServerResponse } from 'node:http'
+import type { ChatItem, ChatMessage } from '../../shared/chat.ts'
 import type { LiveEntry } from '../../shared/live.ts'
 import type { Store, StoreChange } from '../store/store.ts'
 import { finalizeAllPending } from '../store/pending.ts'
@@ -28,6 +31,9 @@ export const HEARTBEAT_MS = 15_000
 
 /** How long a closed connection's pending deletes wait for it to come back. */
 export const GRACE_MS = 30_000
+
+/** Chat changes of one session are sent together at most this often. */
+export const CHAT_BATCH_MS = 50
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -38,9 +44,17 @@ export interface Sse {
   has(connId: string): boolean
   /** Sends a `live`, `event` or `replied` message to every tab. */
   publish(name: 'live' | 'event' | 'replied', data: object): void
+  /** Adds what a chat session changed to its batch; the batch goes out as one `chat` event after `CHAT_BATCH_MS`. */
+  chat(sessionId: string, change: ChatChange): void
   /** Ends every connection, clears the grace timers and finalizes every pending delete at once. */
   close(): void
 }
+
+/** What one session changed: `live` and `prompts` replace the batch's earlier value, `items` join it in order. */
+export type ChatChange = Omit<ChatMessage, 'sessionId'>
+
+/** An item that stands for a row: a later one with the same kind and id replaces it where it is. A removal or a lift is a signal and always stays. */
+const replaces = (earlier: ChatItem, item: ChatItem) => earlier.kind === item.kind && earlier.id === item.id && item.kind !== 'removed' && item.kind !== 'pauseLifted'
 
 interface Connection {
   id: string
@@ -59,6 +73,8 @@ export interface SseOptions {
 
 export function createSse(store: Store, { heartbeatMs = HEARTBEAT_MS, graceMs = GRACE_MS, live = () => ({}), onConnections }: SseOptions = {}): Sse {
   const connections = new Map<string, Connection>()
+  /** What each session changed since its last `chat` event, and the timer that sends it. */
+  const batches = new Map<string, { change: ChatChange; timer: NodeJS.Timeout }>()
   /** Closed connections whose pending deletes are waiting to be finalized. */
   const grace = new Map<string, NodeJS.Timeout>()
 
@@ -72,6 +88,30 @@ export function createSse(store: Store, { heartbeatMs = HEARTBEAT_MS, graceMs = 
     if (change.type === 'reload') broadcast('reload', { rev: change.rev })
     else broadcast('changes', change)
   })
+
+  const chat = (sessionId: string, change: ChatChange) => {
+    let batch = batches.get(sessionId)
+    if (!batch) {
+      const timer = setTimeout(() => {
+        batches.delete(sessionId)
+        broadcast('chat', { sessionId, ...batch!.change })
+      }, CHAT_BATCH_MS)
+      timer.unref()
+      batch = { change: {}, timer }
+      batches.set(sessionId, batch)
+    }
+    const merged = batch.change
+    if (change.items?.length) {
+      const items = (merged.items ??= [])
+      for (const item of change.items) {
+        const at = items.findIndex((earlier) => replaces(earlier, item))
+        if (at >= 0) items[at] = item
+        else items.push(item)
+      }
+    }
+    if (change.live) merged.live = change.live
+    if (change.prompts) merged.prompts = change.prompts
+  }
 
   /** Forgets the connection; its pending deletes are finalized after the grace period unless it comes back. */
   const drop = (conn: Connection) => {
@@ -117,8 +157,11 @@ export function createSse(store: Store, { heartbeatMs = HEARTBEAT_MS, graceMs = 
     },
     has: (connId) => connections.has(connId) || grace.has(connId),
     publish: (name, data) => broadcast(name, data),
+    chat,
     close() {
       unsubscribe()
+      batches.forEach(({ timer }) => clearTimeout(timer))
+      batches.clear()
       grace.forEach((timer) => clearTimeout(timer))
       grace.clear()
       for (const conn of [...connections.values()]) {

@@ -4,12 +4,29 @@ import os from 'node:os'
 import path from 'node:path'
 import { createServer } from 'vite'
 import { afterAll, describe, expect, it, vi } from 'vitest'
+import { STUB_CLAUDE, tempFolder } from '../tests/fixtures/sandbox.ts'
+import { installFixtureStore } from '../tests/fixtures/stores.ts'
 import { freePort } from '../tests/port.ts'
 import { rawRequest } from '../tests/request.ts'
 import { createApp } from './app.ts'
 import type { AppConfig } from './app.ts'
 import { start } from './main.ts'
 import { commandCenterApi } from './vite-plugin.ts'
+
+// The fake SDK, with the closes of the queries it made counted: a session's process ends by closing its query.
+const closed = vi.hoisted(() => ({ queries: 0 }))
+vi.mock('../tests/fixtures/fake-sdk.ts', async (original) => {
+  const fake = await original<typeof import('../tests/fixtures/fake-sdk.ts')>()
+  return {
+    ...fake,
+    fakeQuery: (params: Parameters<typeof fake.fakeQuery>[0]) => {
+      const query = fake.fakeQuery(params)
+      const close = query.close.bind(query)
+      query.close = () => (closed.queries++, close())
+      return query
+    },
+  }
+})
 
 const appRoot = mkdtempSync(path.join(os.tmpdir(), 'cc-app-'))
 afterAll(() => rmSync(appRoot, { recursive: true, force: true }))
@@ -231,5 +248,52 @@ describe('hooks on start (T12.03)', () => {
     expect(got.settings).toBeUndefined()
     expect(got.config).toBe(false)
     expect(got.row?.state).toBe('pending')
+  })
+})
+
+describe('close (T15.07, CR15.06-01)', () => {
+  it('T15.07 close ends the processes of the app sessions before it resolves, and their queued messages are paused, not delivered (AC 13)', async () => {
+    const root = tempFolder('cc-app-close-')
+    const dataDir = path.join(root, 'data')
+    const claudeHome = tempFolder('cc-app-close-home-')
+    mkdirSync(dataDir)
+    installFixtureStore('default', dataDir, path.join(root, 'sandbox'))
+    const env = { ...process.env, CC_FAKE_SDK: '1', CC_CLAUDE_BIN: STUB_CLAUDE, CC_CLAUDE_HOME: claudeHome }
+    let app!: ReturnType<typeof createApp>
+    const server = await start({ appRoot, dataDir, port: 0 }, (config) => (app = createApp({ ...config, env })))
+    const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
+    const post = (url: string, body: unknown) => fetch(`${base}${url}`, { method: 'POST', headers: { origin: base, 'content-type': 'application/json' }, body: JSON.stringify(body) })
+    try {
+      const created = await post('/api/sessions', { owner: { kind: 'task', taskId: 't-overdue' }, prompt: 'Start #scenario:slow' })
+      expect(created.status).toBe(201)
+      const { sessionId } = (await created.json()) as { sessionId: string }
+      expect((await post(`/api/sessions/${sessionId}/send`, { text: 'queued behind it' })).status).toBe(200)
+      const before = closed.queries
+
+      await app.close()
+
+      // Its query was closed, so its process is gone: nothing alive is recorded, and the session says it stopped.
+      expect(closed.queries).toBe(before + 1)
+      expect(app.liveProcesses()).toBe(0)
+      const saved = JSON.parse(readFileSync(path.join(dataDir, 'cc-store.json'), 'utf8')) as { sessions: { id: string; state: string; pid?: number }[] }
+      expect(saved.sessions.find((s) => s.id === sessionId)).toMatchObject({ state: 'stopped' })
+      expect(saved.sessions.find((s) => s.id === sessionId)).not.toHaveProperty('pid')
+      // Only the first prompt reached Claude: the queued message waited (paused) instead of starting a turn.
+      const transcripts = readdirSync(path.join(claudeHome, 'projects'), { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.jsonl'))
+      const text = transcripts.map((f) => readFileSync(path.join(claudeHome, 'projects', f), 'utf8')).join('')
+      expect(text).toContain('Start #scenario:slow')
+      expect(text).not.toContain('queued behind it')
+    } finally {
+      await new Promise((resolve) => server.close(resolve))
+      rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 })
+      rmSync(claudeHome, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 })
+    }
+  })
+
+  it('T15.07 close resolves at once when no session was ever started (negative)', async () => {
+    const dataDir = path.join(appRoot, 'close-idle-data')
+    const server = await start({ appRoot, dataDir, port: 0 })
+    await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/api/health`)
+    await new Promise((resolve) => server.close(resolve))
   })
 })

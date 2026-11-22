@@ -8,11 +8,12 @@
  * turn Paused (T15.10): they are held here, in memory, and go to Claude only when Juan sends, resumes or starts a
  * turn himself (which lifts the pause). A permission or question request is held by the prompt registry until Juan answers; the session is
  * `waiting` meanwhile. What the session does to its task's status (T15.06) goes through `taskTransition` and the
- * follower's write path, and the events that tell Juan leave through `publishEvent`. The routes (T15.07) are not here.
+ * follower's write path, and the events that tell Juan leave through `publishEvent`. The routes (T15.07) and the stream are `server/routes/sessions.ts`
+ * and `server/http/sse.ts`; this file tells them what changed through `onItem`, `onLive` and `onPrompts`.
  */
 import type { Options, Query } from '@anthropic-ai/claude-agent-sdk'
 import type { ChatItem } from '../../../shared/chat.ts'
-import type { LiveEntry, SessionEvent } from '../../../shared/live.ts'
+import type { LiveEntry, SessionEvent, SessionLive } from '../../../shared/live.ts'
 import type { ClaudeSession } from '../../../shared/model.ts'
 import { resolveFolder } from '../../host/folders.ts'
 import { claudeBin } from '../../host/locate.ts'
@@ -62,6 +63,10 @@ export interface ManagerDeps {
   host?: HostEnv
   /** Every item a session shows, new or replaced (same `id`). */
   onItem?: (sessionId: string, item: ChatItem) => void
+  /** What the session is doing changed: a turn started or moved on, or ended (`none`). */
+  onLive?: (sessionId: string, live: SessionLive) => void
+  /** The requests waiting for Juan changed: the whole list now, oldest first. */
+  onPrompts?: (sessionId: string, prompts: PendingPrompt[]) => void
   /** A request or a finish worth a toast or a notification: once per request, once per finish (R-CL-24, R-CL-25). */
   publishEvent?: (event: SessionEvent) => void
   now?: () => number
@@ -89,6 +94,10 @@ export interface ChatManager {
   isOpen(sessionId: string): boolean
   /** The items shown so far by the open session (empty when it is not open), for a view that connects late. */
   items(sessionId: string): ChatItem[]
+  /** What the open session's turn is doing now; undefined when no turn runs. */
+  liveOf(sessionId: string): LiveEntry | undefined
+  /** Tells the open process a new permission mode or model (`model: undefined` is the default). False when it refused; true when it took it or there is no process. Records nothing. */
+  retune(sessionId: string, change: { permissionMode?: ClaudeSession['permissionMode']; model?: string | undefined }): Promise<boolean>
   /** The session's paused messages, oldest first, for a view that connects late. */
   paused(sessionId: string): YouItem[]
   /** Paused messages of sessions that still exist, archived projects' included: the helper does not idle out while any is held. */
@@ -147,7 +156,7 @@ const GONE: Refusal = { ok: false, status: 409, error: 'That message was already
 const OK = { ok: true } as const
 
 export function createChatManager(deps: ManagerDeps): ChatManager {
-  const { store, lock, owned, live, onItem, publishEvent, log = () => {} } = deps
+  const { store, lock, owned, live, onItem, onLive, onPrompts, publishEvent, log = () => {} } = deps
   const host = deps.host ?? hostEnv()
   const now = deps.now ?? Date.now
   const idleMs = deps.idleMs ?? IDLE_CLOSE_MS
@@ -166,6 +175,7 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
 
   /** A request came or went: the session is waiting while one is pending, and shows the oldest one's line. */
   function promptsChanged(sessionId: string, pending: PendingPrompt[], line: string | undefined) {
+    onPrompts?.(sessionId, pending)
     const rt = runtimes.get(sessionId)
     if (!rt || rt.closing || rt.dead) return
     const raised = pending.length > rt.promptCount
@@ -230,9 +240,16 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
   }
 
   function setLive(rt: Runtime) {
+    const entry = liveEntry(rt)
+    onLive?.(rt.session.id, entry)
     const taskId = taskOf(rt)
-    if (!live || !taskId) return
-    live.set(taskId, liveEntry(rt))
+    if (live && taskId) live.set(taskId, entry)
+  }
+
+  function clearLive(rt: Runtime) {
+    onLive?.(rt.session.id, { state: 'none' })
+    const taskId = taskOf(rt)
+    if (taskId) live?.set(taskId, undefined)
   }
 
   /** Moves the session's task to the lane the session's state means, and tells Juan what that raises. */
@@ -337,8 +354,7 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
       error: ended.isError ? ended.error : undefined,
       ...(stopped ? {} : { finalText: ended.text }),
     })
-    const taskId = taskOf(rt)
-    if (taskId) live?.set(taskId, undefined)
+    clearLive(rt)
     if (stopped) pauseQueue(rt)
     if (next) {
       // A queued message starts its turn at once: the task stays in progress and nothing is announced in between.
@@ -419,8 +435,7 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
     rt.inbox.end()
     owned.release(rt.session.id)
     lock.release(rt.session.claudeSessionId, 'chat')
-    const taskId = taskOf(rt)
-    if (taskId) live?.set(taskId, undefined)
+    clearLive(rt)
     if (runtimes.get(rt.session.id) === rt) runtimes.delete(rt.session.id)
   }
 
@@ -674,6 +689,24 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
       const removed = takePaused(sessionId)
       for (const { item } of removed) show(sessionId, { kind: 'removed', id: item.id, at: now() })
       return { ok: true, removed: removed.length }
+    },
+
+    liveOf(sessionId) {
+      const rt = runtimes.get(sessionId)
+      return rt?.turnRunning ? liveEntry(rt) : undefined
+    },
+
+    async retune(sessionId, change) {
+      const rt = runtimes.get(sessionId)
+      if (!rt || rt.closing || rt.dead) return true
+      try {
+        if (change.permissionMode !== undefined) await rt.query.setPermissionMode(change.permissionMode)
+        if ('model' in change) await rt.query.setModel(change.model)
+        return true
+      } catch (error) {
+        log(`Claude did not take a change for session ${sessionId}: ${error instanceof Error ? error.message : String(error)}`)
+        return false
+      }
     },
 
     async closeAll() {

@@ -82,6 +82,7 @@ function createCache() {
   const liveListeners = new Set<(message: Record<string, unknown>) => void>()
   const eventListeners = new Set<(message: Record<string, unknown>) => void>()
   const repliedListeners = new Set<(message: Record<string, unknown>) => void>()
+  const chatListeners = new Set<(message: Record<string, unknown>) => void>()
   const derived = new Map<string, unknown>()
   const recentDone = new WeakMap<readonly Task[], { minute: number; result: readonly Task[] }>()
 
@@ -320,6 +321,10 @@ function createCache() {
       watchSilence()
       repliedListeners.forEach((listener) => listener(parse(event)))
     })
+    stream.addEventListener('chat', (event) => {
+      watchSilence()
+      chatListeners.forEach((listener) => listener(parse(event)))
+    })
     stream.addEventListener('error', () => {
       if (source === stream) lost()
     })
@@ -461,6 +466,11 @@ function createCache() {
     onReplied(listener: (message: Record<string, unknown>) => void) {
       repliedListeners.add(listener)
       return () => void repliedListeners.delete(listener)
+    },
+    /** What a chat session changed in the last 50 ms (`chat`, `{sessionId, items?, live?, prompts?}`, T15.07). */
+    onChat(listener: (message: Record<string, unknown>) => void) {
+      chatListeners.add(listener)
+      return () => void chatListeners.delete(listener)
     },
     /** Closes the stream and forgets everything, as at first load. For tests. */
     stop() {

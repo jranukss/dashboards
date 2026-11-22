@@ -25,6 +25,9 @@ export interface LiveEntry {
  */
 export type LiveMessage = ({ taskId: string; snapshot?: true } & LiveEntry) | { taskId: string; state: 'none' }
 
+/** What a chat session is doing now (`chat` events, `GET /api/sessions/:id/live`): a task's entry shape, or `none` when no turn runs. */
+export type SessionLive = LiveEntry | { state: 'none' }
+
 /** Who a session without a task belongs to. */
 export type SessionOwner = { kind: 'project'; projectId: string } | { kind: 'general' }
 
