@@ -773,6 +773,8 @@ Format:
 - Actual: no markers (list-style none from the app's CSS reset); `.cc-prose ul, ol` in bundle.css sets only margin and padding. The engineer and reviewer noted it.
 - Evidence: command-center/test-results/qa/T16.01/atoms-light.png in the T16.01 worktree.
 - Suggested severity: minor; fix in T16.02 (markdown rendering) with `list-style: disc` and `decimal` on `.cc-prose ul/ol`, after checking with the designer.
+- Status: merged into T16.02 round 3 (QA16.02-06: `.cc-prose` list markers; the canvas has no list reset, so markers are the design intent) · tech-lead 2026-11-22
+
 
 ### BUG-084 · Note toggle "Tell Claude what to do instead" is 28px tall, under the 44px target
 - Found on: T16.08 (QA round 1).
@@ -898,7 +900,7 @@ Format:
 - Actual: two `h1` (`Markdown check` and `Heading one`); `getByRole('heading', {level:1})` is ambiguous (a Playwright strict-mode error), and a screen-reader heading list shows Claude's text as a page title.
 - Evidence: C:\Users\Juan Ramirez\Documents\dashboards-wt\T16.02\command-center\test-results\qa\T16.02\md-dark.png.
 - Suggested severity: minor (map `#` to `h2` or lower in the react-markdown components).
-- Status: open
+- Status: merged into T16.02 round 3 (headings one level down, capped at h6; AC 10m) · tech-lead 2026-11-22
 
 ### BUG-099 · T16.02: after a reload, a turn Juan stopped reads as "You said: [Request interrupted by user]"
 - Found on: T16.02 (QA round 1), commit 01fea9e.
@@ -907,7 +909,7 @@ Format:
 - Actual: the log ends with a right-aligned "You · 17:15 said: [Request interrupted by user]" bubble, as if Juan had typed it; the stopped row is gone. Real Claude transcripts write the same marker line, so this will show in daily use; also the interrupted tool shows as a red "2 steps, 1 failed" group.
 - Evidence: observed in the browser on session 5e8e236f-… (no screenshot saved; the text came from `document.querySelector('[role=log]').innerText` after reload).
 - Suggested severity: minor (map the marker in the history reader, T15.07, or in `ChatItems`).
-- Status: open
+- Status: merged into T16.19 (interrupt marker read back as the stopped row; AC 6) · tech-lead 2026-11-22
 
 ### BUG-100 · T16.02: after Stop on a task's app session the task still reads "Claude is working ... in the background"
 - Found on: T16.02 (QA round 1), commit 01fea9e; same family as BUG-097; AC 4's clause "the task shows Stopped by you (T15.06)" cannot hold because T15.06 says "An interrupted turn changes no lane (Stop is T18.01)".
@@ -916,4 +918,4 @@ Format:
 - Actual: the task stays In progress with its Claude tag; the drawer banner says "Claude is working, started just now in the background" with an "Open a copy in Claude" button; the task record has no `session.stopped` and no History row.
 - Evidence: C:\Users\Juan Ramirez\Documents\dashboards-wt\T16.02\command-center\test-results\qa\T16.02\4-task-stopped-board-light.png.
 - Suggested severity: minor (T18.01 owns Stop's effect on tasks; the tech lead should drop the clause from T16.02's AC 4 or fold this into T18.01).
-- Status: open
+- Status: merged into T18.01 (Stop's task effect is server-side from any surface, AC 4a); clause removed from T16.02 AC 4 · tech-lead 2026-11-22

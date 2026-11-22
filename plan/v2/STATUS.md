@@ -2,6 +2,7 @@
 
 2026-11-21 · 60 tickets in 7 epics · todo 39 · blocked 1 · in-progress 0 · in-code-review 1 · in-qa 0 · in-review 0 · done 19 (counts from the ticket files)
 
+2026-11-22 (tech lead, targeted edit): T16.02 QA round 1 ruled, round 3 list ready; BUG-083, BUG-098 → T16.02, BUG-099 → T16.19, BUG-100 → T18.01.
 2026-11-22 (code reviewer): T16.02 round 2 passed, now in-qa (no blocking finding; 3 non-blocking).
 2026-11-22 (code reviewer): T16.02 round 1, changes requested (CR16.02-01 focus return on Close untested, CR16.02-02 permission pill does nothing).
 2026-11-22 (tech lead, targeted edit): T16.02 back to in-progress with its questions answered; new T16.18 (61 tickets); counts above not rebuilt.
@@ -31,7 +32,7 @@ Then, in order:
 5. E18 (T18.01 to T18.05), then E19 with Juan.
 
 ## In progress (senior-engineer)
-- **T16.02** The session page (branch ticket/T16.02, QA failed 2026-11-22, rounds 2): 6 blocking (focus lost to body after Stop, Remove queued and New messages; no focus ring from Ctrl+]/Ctrl+[; page scrolls with a long log; markdown lists without bullets or numbers); minor BUG-098 to BUG-100; AC 4's "task shows Stopped by you" needs a tech-lead ruling (T15.06 says Stop changes no lane).
+- **T16.02** The session page (branch ticket/T16.02, QA failed 2026-11-22, rounds 2, round 3 is the last before blocking): ruled; "Round 3 fixes" in the ticket list QA16.02-01..06 plus BUG-098 (headings one level down) and BUG-083; AC 4's task clause removed (BUG-100 → T18.01); BUG-099 → T16.19.
 
 ## In code review (code-reviewer)
 - None.
