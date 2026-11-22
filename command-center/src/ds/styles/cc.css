@@ -782,3 +782,4 @@ a.cc-side__statusline:hover { color: var(--ink); text-decoration: underline; }
 .cc-session__dock { display: flex; flex-direction: column; gap: var(--space-2); }
 .cc-session__term { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 @media (max-width: 767px) { .cc-session { height: calc(100vh - 56px - var(--space-5) - var(--space-8)); } }
+.cc-session__older { margin: 0; text-align: center; color: var(--muted); }

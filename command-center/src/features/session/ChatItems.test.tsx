@@ -3,7 +3,7 @@ import { axe } from 'vitest-axe'
 import { describe, expect, test } from 'vitest'
 import type { ChatItem } from '../../../shared/chat.ts'
 import { ChatItems as Items, type ChatItemsProps } from './ChatItems'
-import { durationText } from './durationText'
+import { durationText } from './chatText'
 
 const at = new Date('2026-11-22T14:02:00').getTime()
 const ChatItems = (props: Omit<ChatItemsProps, 'now'>) => <Items now={at} {...props} />

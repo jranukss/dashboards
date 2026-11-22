@@ -7,7 +7,7 @@ import { ChatMessage } from '../../ds/molecules/ChatMessage'
 import { CodeBlock } from '../../ds/molecules/CodeBlock'
 import { SessionNote } from '../../ds/molecules/SessionNote'
 import { entryTime } from '../drawer/entryTime'
-import { durationText } from './durationText'
+import { durationText, errorLine } from './chatText'
 
 const KIND: Record<string, NonNullable<ActivityItem['kind']>> = {
   Bash: 'run',
@@ -20,18 +20,6 @@ const KIND: Record<string, NonNullable<ActivityItem['kind']>> = {
   Glob: 'search',
   WebFetch: 'web',
   WebSearch: 'web',
-}
-
-const LIMIT = /usage limit|rate limit|limit reached|hit your limit/i
-
-const GENERIC = 'Claude stopped with an error.'
-
-/** C-CHAT-6, or C-CHAT-7 when the reason is a usage limit (Claude's own limit text, and no promise to retry). */
-function errorLine(reason: string): string {
-  const bare = reason.trim().replace(/\.+$/, '')
-  if (LIMIT.test(bare)) return `Claude stopped: ${bare}. It doesn't retry on its own.`
-  if (`${bare}.` === GENERIC) return `${GENERIC} Send a message to continue.`
-  return `Claude stopped with an error: ${bare}. Send a message to continue.`
 }
 
 const SAFE_LINK =/^(https?:|mailto:)/i
@@ -117,7 +105,7 @@ export function ChatItems({ items, now, earlierCount = 0 }: ChatItemsProps) {
         break
       case 'result':
         if (item.interrupted) rows.push(<SessionNote key={item.id} kind="stopped">Stopped by you. Send a message to continue.</SessionNote>)
-        else if (item.isError) rows.push(<SessionNote key={item.id} kind="error">{errorLine(item.error ?? GENERIC)}</SessionNote>)
+        else if (item.isError) rows.push(<SessionNote key={item.id} kind="error">{errorLine(item.error)}</SessionNote>)
         else rows.push(<SessionNote key={item.id} kind="result">{`Worked for ${durationText(item.durationMs)}`}</SessionNote>)
         break
       case 'error':

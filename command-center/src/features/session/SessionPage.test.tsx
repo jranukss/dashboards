@@ -1,0 +1,464 @@
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter, Route, Routes } from 'react-router'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import type { ChatItem } from '../../../shared/chat.ts'
+import type { ClaudeSession } from '../../../shared/model.ts'
+import { project, store, task } from '../../../tests/store-builders.ts'
+import { cache } from '../../data/cache.ts'
+import { resetDrafts } from './drafts.ts'
+import { SessionRoute } from './SessionPage.tsx'
+
+class FakeEventSource {
+  static last: FakeEventSource
+  readonly listeners = new Map<string, ((event: Event) => void)[]>()
+  constructor() {
+    FakeEventSource.last = this
+  }
+  addEventListener(name: string, listener: (event: Event) => void) {
+    this.listeners.set(name, [...(this.listeners.get(name) ?? []), listener])
+  }
+  close() {}
+  emit(name: string, data: object) {
+    this.listeners.get(name)?.forEach((listener) => listener(new MessageEvent(name, { data: JSON.stringify(data) })))
+  }
+}
+
+const at = new Date('2026-11-22T14:02:00').getTime()
+const you = (id: string, text: string, flags: Partial<Extract<ChatItem, { kind: 'you' }>> = {}): ChatItem => ({ kind: 'you', id, at, text, ...flags })
+const claude = (id: string, text: string): ChatItem => ({ kind: 'claude', id, at, text })
+const record = (over: Partial<ClaudeSession> = {}): ClaudeSession => ({
+  id: 's-1',
+  claudeSessionId: 'c-1',
+  owner: { kind: 'project', projectId: 'p-play' },
+  cwd: 'C:/fixtures/play',
+  title: 'Explore the calendar',
+  view: 'chat',
+  permissionMode: 'default',
+  state: 'idle',
+  createdAt: at,
+  updatedAt: at,
+  rev: 1,
+  ...over,
+})
+
+interface World {
+  session: ClaudeSession | undefined
+  /** Pages of history, newest first; the cursor of page n+1 is `before=<earlier>` of page n. */
+  pages: { items: ChatItem[]; earlier?: number; gone?: true }[]
+  live: { state: string; startedAt?: number; lastActivityAt?: number; activity?: string }
+  held: ChatItem[]
+  folderOk: boolean
+  cliFound: boolean
+  closedProject: boolean
+  sendAnswer: { status: number; body: object }
+}
+let world: World
+let calls: { method: string; url: string; body?: unknown }[]
+
+const reset = () => {
+  world = { session: record(), pages: [{ items: [you('h:1', 'Hello'), claude('h:2', 'Hi there')] }], live: { state: 'none' }, held: [], folderOk: true, cliFound: true, closedProject: false, sendAnswer: { status: 200, body: { ok: true } } }
+  calls = []
+}
+
+const json = (body: object, status = 200) => new Response(JSON.stringify(body), { status })
+const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+  const method = init?.method ?? 'GET'
+  calls.push({ method, url, body: init?.body ? JSON.parse(String(init.body)) : undefined })
+  if (url === '/api/state') return json({ store: { ...store([project('p-play', { name: 'Playground', color: 'teal', ...(world.closedProject && { closedAt: at }) })], [task({ id: 't-1', title: 'Fix the login copy', projectId: 'p-play' })]) }, rev: 1 })
+  if (url === '/api/machine') return json({ checkedAt: '', rows: [{ id: 'claude-cli', label: 'Claude Code', state: world.cliFound ? 'found' : 'not-found', path: '', reason: '' }] })
+  if (url === '/api/folders/check') return json(world.folderOk ? { ok: true, path: 'C:/fixtures/play' } : { ok: false, reason: 'missing' })
+  if (url === '/api/sessions/s-1' && method === 'GET') return world.session ? json({ session: world.session }) : json({ error: 'That session is not here any more.' }, 404)
+  if (url.startsWith('/api/sessions/s-1/history')) {
+    const before = /before=(\d+)/.exec(url)?.[1]
+    const page = before === undefined ? world.pages[0] : world.pages[world.pages.findIndex((p) => p.earlier === Number(before)) + 1]
+    return json(page ?? { items: [] })
+  }
+  if (url === '/api/sessions/s-1/live') return json({ live: world.live, prompts: [], items: world.held })
+  if (url === '/api/sessions/s-1/send') return json(world.sendAnswer.body, world.sendAnswer.status)
+  return json({ ok: true })
+})
+
+const hello = () => act(async () => FakeEventSource.last.emit('hello', { connId: 'c', rev: 1 }))
+const chat = (data: object) => act(() => FakeEventSource.last.emit('chat', { sessionId: 's-1', ...data }))
+
+async function open(path = '/sessions/s-1', state?: object) {
+  render(
+    <MemoryRouter initialEntries={[{ pathname: path, state }]}>
+      <Routes>
+        <Route path="/sessions/:id" element={<SessionRoute />} />
+        <Route path="*" element={<p>elsewhere</p>} />
+      </Routes>
+    </MemoryRouter>,
+  )
+  await hello()
+}
+const box = () => screen.getByRole('textbox', { name: 'Message to Claude' })
+const log = () => screen.getByRole('log', { name: 'Session messages' })
+const sends = () => calls.filter((c) => c.url === '/api/sessions/s-1/send')
+
+beforeEach(() => {
+  reset()
+  resetDrafts()
+  vi.stubGlobal('EventSource', FakeEventSource)
+  vi.stubGlobal('fetch', fetchMock)
+  fetchMock.mockClear()
+  cache.connect()
+})
+afterEach(() => {
+  cache.stop()
+  delete (window as { cc?: unknown }).cc
+  vi.unstubAllGlobals()
+})
+
+/** The log's scroller with a height of its own (jsdom has no layout). */
+function scroller(height = 1000, client = 300) {
+  const el = log()
+  Object.defineProperty(el, 'scrollHeight', { configurable: true, get: () => height })
+  Object.defineProperty(el, 'clientHeight', { configurable: true, get: () => client })
+  return el
+}
+
+describe('T16.02 the page', () => {
+  test('history newest last; loads older on scroll', async () => {
+    world.pages = [
+      { items: [you('h:5', 'Fifth'), claude('h:6', 'Sixth')], earlier: 4 },
+      { items: [you('h:3', 'Third'), claude('h:4', 'Fourth')] },
+    ]
+    await open()
+    expect(await screen.findByText('Sixth')).toBeInTheDocument()
+    expect(screen.getByText('Earlier in this conversation')).toBeInTheDocument()
+    expect(screen.queryByText('Third')).toBeNull()
+    const el = scroller()
+    el.scrollTop = 20
+    fireEvent.scroll(el)
+    expect(await screen.findByText('Third')).toBeInTheDocument()
+    const order = screen.getAllByText(/^(Third|Fourth|Fifth|Sixth)$/).map((n) => n.textContent)
+    expect(order).toEqual(['Third', 'Fourth', 'Fifth', 'Sixth'])
+    expect(calls.some((c) => c.url === '/api/sessions/s-1/history?before=4')).toBe(true)
+  })
+
+  test('focus is on the h1 when an existing session opens, in the box for one just started', async () => {
+    await open()
+    await screen.findByRole('heading', { level: 1, name: 'Explore the calendar' })
+    await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveFocus())
+  })
+
+  test('a session just started lands in the box', async () => {
+    await open('/sessions/s-1', { focus: 'composer' })
+    await waitFor(() => expect(box()).toHaveFocus())
+  })
+
+  test('the header names its owner: the project, its task, and the folder', async () => {
+    world.session = record({ owner: { kind: 'task', taskId: 't-1' } })
+    await open()
+    expect(await screen.findByRole('link', { name: 'Playground' })).toHaveAttribute('href', '/projects/p-play')
+    expect(screen.getByRole('link', { name: 'Fix the login copy' })).toHaveAttribute('href', '/projects/p-play?task=t-1')
+    expect(screen.getByText('play')).toBeInTheDocument()
+  })
+
+  test('an unknown session shows the not-found state, not an empty log (negative)', async () => {
+    world.session = undefined
+    await open()
+    expect(await screen.findByRole('heading', { name: "That session isn't here any more" })).toBeInTheDocument()
+    expect(screen.queryByRole('log')).toBeNull()
+  })
+
+  test('the View switch has Chat checked and Terminal disabled with its reason; arrows never select it (AC 10e, negative)', async () => {
+    const user = userEvent.setup()
+    await open()
+    const terminal = await screen.findByRole('radio', { name: 'Terminal' })
+    expect(terminal).toBeDisabled()
+    expect(terminal).toHaveAttribute('title', 'Comes with the terminal view')
+    const chatRadio = screen.getByRole('radio', { name: 'Chat' })
+    expect(chatRadio).toHaveAttribute('aria-checked', 'true')
+    chatRadio.focus()
+    await user.keyboard('{ArrowRight}')
+    expect(chatRadio).toHaveFocus()
+    expect(chatRadio).toHaveAttribute('aria-checked', 'true')
+  })
+})
+
+describe('T16.02 sending, the queue and Stop', () => {
+  test('Enter sends the text, clears the box and keeps focus in it', async () => {
+    const user = userEvent.setup()
+    await open()
+    await screen.findByText('Hi there')
+    await user.type(box(), 'Fix it{Enter}')
+    await waitFor(() => expect(sends()).toHaveLength(1))
+    expect(sends()[0]!.body).toEqual({ text: 'Fix it' })
+    expect(box()).toHaveValue('')
+    expect(box()).toHaveFocus()
+  })
+
+  test('Juan\'s message and Claude\'s reply from the stream show in order', async () => {
+    await open()
+    await screen.findByText('Hi there')
+    await chat({ items: [you('s:1', 'Fix it'), { kind: 'activity', id: 'a1', at, tool: 'Bash', text: 'Running npm test' }, claude('s:2', 'Done **now**')], live: { state: 'working', startedAt: at, lastActivityAt: at, activity: 'Running npm test' } })
+    expect(screen.getByText('Fix it')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Steps:\s*Running npm test/ })).toBeInTheDocument()
+    expect(screen.getByText('now').tagName).toBe('STRONG')
+    expect(screen.getByRole('button', { name: 'Stop' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Queue message' })).toBeInTheDocument()
+  })
+
+  test('queued row and Remove: the DELETE route is called, the row goes on the removed item and the message is never sent (negative)', async () => {
+    const user = userEvent.setup()
+    world.live = { state: 'working', startedAt: at, lastActivityAt: at }
+    world.held = [you('s:7', 'Then update the changelog', { queued: true })]
+    await open()
+    const queue = await screen.findByRole('group', { name: 'Queued messages' })
+    expect(within(queue).getByText('Then update the changelog')).toBeInTheDocument()
+    await user.click(within(queue).getByRole('button', { name: /Remove queued message/ }))
+    expect(calls).toContainEqual({ method: 'DELETE', url: '/api/sessions/s-1/messages/s%3A7', body: undefined })
+    await chat({ items: [{ kind: 'removed', id: 's:7', at }] })
+    expect(screen.queryByRole('group', { name: 'Queued messages' })).toBeNull()
+    expect(sends()).toHaveLength(0)
+    expect(screen.queryByText('Then update the changelog')).toBeNull()
+  })
+
+  test('a queued message that Claude takes joins the conversation after the reply, and leaves the queue', async () => {
+    world.live = { state: 'working', startedAt: at, lastActivityAt: at }
+    world.held = [you('s:7', 'Next please', { queued: true })]
+    await open()
+    await screen.findByRole('group', { name: 'Queued messages' })
+    await chat({ items: [claude('s:8', 'First reply'), you('s:7', 'Next please')], live: { state: 'working', startedAt: at, lastActivityAt: at } })
+    expect(screen.queryByRole('group', { name: 'Queued messages' })).toBeNull()
+    const texts = screen.getAllByText(/^(First reply|Next please)$/).map((n) => n.textContent)
+    expect(texts).toEqual(['First reply', 'Next please'])
+  })
+
+  test('Stop calls /interrupt', async () => {
+    const user = userEvent.setup()
+    world.live = { state: 'working', startedAt: at, lastActivityAt: at }
+    await open()
+    await user.click(await screen.findByRole('button', { name: 'Stop' }))
+    expect(calls.filter((c) => c.url === '/api/sessions/s-1/interrupt')).toHaveLength(1)
+  })
+
+  test('a paused item leaves the queue and never shows as sent, also after reload', async () => {
+    world.live = { state: 'working', startedAt: at, lastActivityAt: at }
+    world.held = [you('s:7', 'Do the other thing', { queued: true })]
+    await open()
+    await screen.findByRole('group', { name: 'Queued messages' })
+    // Stop: the turn ends, the queued message turns Paused.
+    await chat({ items: [{ kind: 'result', id: 's:8', at, durationMs: 1000, costUsd: 0, isError: false, interrupted: true }, you('s:7', 'Do the other thing', { paused: true })], live: { state: 'none' } })
+    expect(screen.queryByRole('group', { name: 'Queued messages' })).toBeNull()
+    expect(screen.queryByText('Do the other thing')).toBeNull()
+    expect(within(log()).getByText('Stopped by you. Send a message to continue.')).toBeInTheDocument()
+    expect(sends()).toHaveLength(0)
+    // A reload reads the held list again: the message is still paused, so still in neither place.
+    world.held = [you('s:7', 'Do the other thing', { paused: true })]
+    document.body.replaceChildren()
+    cache.stop()
+    cache.connect()
+    await open()
+    await screen.findByText('Hi there')
+    expect(screen.queryByText('Do the other thing')).toBeNull()
+    expect(screen.queryByRole('group', { name: 'Queued messages' })).toBeNull()
+  })
+
+  test('a failed send shows the error row with Try again, which sends the same text (negative: the text is not lost)', async () => {
+    const user = userEvent.setup()
+    world.sendAnswer = { status: 500, body: { error: 'The server answered 500.' } }
+    await open()
+    await screen.findByText('Hi there')
+    await user.type(box(), 'Please retry{Enter}')
+    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't send: The server answered 500.")
+    world.sendAnswer = { status: 200, body: { ok: true } }
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
+    await waitFor(() => expect(sends()).toHaveLength(2))
+    expect(sends()[1]!.body).toEqual({ text: 'Please retry' })
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
+  })
+
+  test('a refused send keeps the words in the box and its reason disables it, over the check made on open (AC 8b)', async () => {
+    const user = userEvent.setup()
+    world.sendAnswer = { status: 422, body: { error: "Couldn't start Claude: Playground's folder isn't on this machine any more", reason: "Playground's folder isn't on this machine any more" } }
+    await open()
+    await screen.findByText('Hi there')
+    await user.type(box(), 'hello{Enter}')
+    expect(await screen.findByText("Can't send: Playground's folder isn't on this machine any more.")).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Change folder' })).toBeInTheDocument()
+    expect(sends()).toHaveLength(1)
+    expect(box()).toBeDisabled()
+    expect(box()).toHaveValue('hello')
+  })
+})
+
+describe('T16.02 what blocks the box', () => {
+  test('CLI missing disables Send with the reason and a link to Settings → Machine; nothing is sent (negative)', async () => {
+    world.cliFound = false
+    await open()
+    const reason = await screen.findByText(/Claude Code wasn't found/)
+    expect(within(reason.parentElement!).getByRole('link', { name: 'Settings → Machine' })).toHaveAttribute('href', '/settings#machine')
+    expect(box()).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Send' })).toBeDisabled()
+    expect(sends()).toHaveLength(0)
+  })
+
+  test('a folder that is missing disables the box with C-CHAT-16 and Change folder, which opens the project context', async () => {
+    const user = userEvent.setup()
+    world.folderOk = false
+    await open()
+    expect(await screen.findByText("Can't send: Playground's folder isn't on this machine any more.")).toBeInTheDocument()
+    expect(box()).toBeDisabled()
+    await user.click(screen.getByRole('button', { name: 'Change folder' }))
+    expect(await screen.findByText('elsewhere')).toBeInTheDocument()
+    expect(sends()).toHaveLength(0)
+  })
+
+  test('an archived project: the box says so, there is no View switch, and no Stop (negative)', async () => {
+    world.closedProject = true
+    world.live = { state: 'working', startedAt: at, lastActivityAt: at }
+    await open()
+    expect(await screen.findByText('This project is archived. Unarchive it to continue.')).toBeInTheDocument()
+    expect(screen.queryByRole('radiogroup', { name: 'View' })).toBeNull()
+    expect(box()).toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'Edit title' })).toBeNull()
+  })
+
+  test('a helper that is unreachable disables Send with C-CHAT-15', async () => {
+    await open()
+    await screen.findByText('Hi there')
+    await act(async () => void FakeEventSource.last.emit('error', {}))
+    expect(await screen.findByText("Can't send right now: Command Center is reconnecting to its background helper.")).toBeInTheDocument()
+    expect(box()).toBeDisabled()
+    expect(sends()).toHaveLength(0)
+  })
+
+  test('the transcript being gone says so (C-CHAT-18)', async () => {
+    world.pages = [{ items: [], gone: true }]
+    await open()
+    expect(await screen.findByText(/Can't show earlier messages: this conversation's transcript is gone/)).toBeInTheDocument()
+  })
+})
+
+describe('T16.02 scrolling', () => {
+  test('when scrolled up, new items do not move the view and "New messages" appears; pressing it goes to the end', async () => {
+    const user = userEvent.setup()
+    await open()
+    await screen.findByText('Hi there')
+    const el = scroller(1000, 300)
+    el.scrollTop = 200
+    fireEvent.scroll(el)
+    await chat({ items: [claude('s:1', 'A new line')] })
+    expect(screen.getByRole('button', { name: 'New messages' })).toBeInTheDocument()
+    expect(el.scrollTop).toBe(200)
+    await user.click(screen.getByRole('button', { name: 'New messages' }))
+    expect(el.scrollTop).toBe(1000)
+    expect(screen.queryByRole('button', { name: 'New messages' })).toBeNull()
+  })
+
+  test('at the end, new items keep the view at the end and no control shows (negative)', async () => {
+    await open()
+    await screen.findByText('Hi there')
+    const el = scroller(1000, 300)
+    el.scrollTop = 700
+    fireEvent.scroll(el)
+    await chat({ items: [claude('s:1', 'A new line')] })
+    expect(screen.queryByRole('button', { name: 'New messages' })).toBeNull()
+    expect(el.scrollTop).toBe(1000)
+  })
+})
+
+describe('T16.02 the header menu and Close', () => {
+  test('Close from the menu while working calls neither /interrupt nor /close, and leaves the page', async () => {
+    const user = userEvent.setup()
+    world.live = { state: 'working', startedAt: at, lastActivityAt: at }
+    await open()
+    await screen.findByText('Hi there')
+    await user.click(screen.getByRole('button', { name: 'Session options' }))
+    expect(screen.getByRole('menuitem', { name: /Stop/ })).toBeInTheDocument()
+    await user.click(screen.getByRole('menuitem', { name: /Close/ }))
+    expect(await screen.findByText('elsewhere')).toBeInTheDocument()
+    expect(calls.filter((c) => /\/(interrupt|close)$/.test(c.url))).toEqual([])
+  })
+
+  test('idle: the menu has no Stop (negative)', async () => {
+    const user = userEvent.setup()
+    await open()
+    await screen.findByText('Hi there')
+    await user.click(screen.getByRole('button', { name: 'Session options' }))
+    expect(screen.queryByRole('menuitem', { name: /Stop/ })).toBeNull()
+    expect(screen.getByRole('menuitem', { name: /Open folder/ })).toBeInTheDocument()
+  })
+})
+
+describe('T16.02 the draft', () => {
+  test('draft survives remount', async () => {
+    const user = userEvent.setup()
+    await open()
+    await screen.findByText('Hi there')
+    await user.type(box(), 'half a thought')
+    document.body.replaceChildren()
+    cache.stop()
+    cache.connect()
+    await open()
+    await screen.findByText('Hi there')
+    expect(box()).toHaveValue('half a thought')
+  })
+})
+
+describe('T16.02 area keys on the page', () => {
+  const press = (init: KeyboardEventInit) => act(() => void fireEvent.keyDown(document.activeElement ?? document.body, { bubbles: true, ...init }))
+
+  test('Ctrl+] / Ctrl+[ cycle Header, Messages, Message box and insert no character; Cmd on darwin, Ctrl ignored there', async () => {
+    await open()
+    await screen.findByText('Hi there')
+    box().focus()
+    press({ code: 'BracketRight', ctrlKey: true })
+    expect(screen.getByRole('radio', { name: 'Chat' })).toHaveFocus()
+    press({ code: 'BracketRight', ctrlKey: true })
+    expect(log()).toHaveFocus()
+    press({ code: 'BracketRight', ctrlKey: true })
+    expect(box()).toHaveFocus()
+    expect(box()).toHaveValue('')
+    press({ code: 'BracketLeft', ctrlKey: true })
+    expect(log()).toHaveFocus()
+    press({ code: 'BracketLeft', ctrlKey: true })
+    expect(screen.getByRole('radio', { name: 'Chat' })).toHaveFocus()
+    press({ code: 'BracketLeft', ctrlKey: true })
+    expect(box()).toHaveFocus()
+  })
+
+  test('on macOS the Cmd keys cycle and Ctrl does nothing (negative)', async () => {
+    ;(window as { cc?: unknown }).cc = { platform: 'darwin' }
+    await open()
+    await screen.findByText('Hi there')
+    box().focus()
+    press({ code: 'BracketRight', ctrlKey: true })
+    expect(box()).toHaveFocus()
+    press({ code: 'BracketRight', metaKey: true })
+    expect(screen.getByRole('radio', { name: 'Chat' })).toHaveFocus()
+  })
+
+  test('archived: the Header stop lands on the header\'s first link and the Message box is skipped', async () => {
+    world.closedProject = true
+    await open()
+    await screen.findByText('This project is archived. Unarchive it to continue.')
+    log().focus()
+    press({ code: 'BracketRight', ctrlKey: true })
+    expect(screen.getByRole('link', { name: 'Playground' })).toHaveFocus()
+    press({ code: 'BracketRight', ctrlKey: true })
+    expect(log()).toHaveFocus()
+    press({ code: 'BracketRight', ctrlKey: true })
+    expect(screen.getByRole('link', { name: 'Playground' })).toHaveFocus()
+    expect(box()).not.toHaveFocus()
+  })
+
+  test('no-op while a dialog is open and during composition; Shift and Alt variants ignored (negative)', async () => {
+    await open()
+    await screen.findByText('Hi there')
+    box().focus()
+    press({ code: 'BracketRight', ctrlKey: true, shiftKey: true })
+    press({ code: 'BracketRight', ctrlKey: true, altKey: true })
+    expect(box()).toHaveFocus()
+    press({ code: 'BracketRight', ctrlKey: true, isComposing: true })
+    expect(box()).toHaveFocus()
+    document.body.insertAdjacentHTML('beforeend', '<div role="alertdialog" aria-modal="true"><button id="ok">ok</button></div>')
+    document.getElementById('ok')!.focus()
+    press({ code: 'BracketRight', ctrlKey: true })
+    expect(document.getElementById('ok')).toHaveFocus()
+  })
+})

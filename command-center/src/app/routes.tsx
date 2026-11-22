@@ -8,6 +8,7 @@ import { ProjectBoard } from '../pages/ProjectBoard.tsx'
 import { ProjectContext } from '../pages/ProjectContext.tsx'
 import { Settings } from '../pages/Settings.tsx'
 import { WeeklySync } from '../pages/WeeklySync.tsx'
+import { SessionRoute } from '../features/session/SessionPage.tsx'
 import { AppLayout } from './AppLayout.tsx'
 
 // The design system gallery is dev only (its AppShell specimens are frames of the same route, ?shell=): in a build `import.meta.env.DEV` is false, so Vite drops it.
@@ -25,6 +26,7 @@ export const createAppRouter = () =>
           <Route path="general" element={<GeneralTasks />} />
           <Route path="due" element={<DueDates />} />
           <Route path="notebooks/weekly-sync" element={<WeeklySync />} />
+          <Route path="sessions/:id" element={<SessionRoute />} />
           <Route path="settings" element={<Settings />} />
           <Route path="*" element={<Placeholder title="Page not found" note="There is nothing at this address." />} />
         </Route>

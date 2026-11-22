@@ -1,0 +1,73 @@
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import type { ChatItem } from '../../../shared/chat.ts'
+import { fetchHistory, useSessionStream } from '../../data/sessions.ts'
+
+type YouItem = Extract<ChatItem, { kind: 'you' }>
+
+interface History {
+  status: 'loading' | 'ready' | 'failed'
+  items: readonly ChatItem[]
+  /** The cursor of the page before the oldest one shown; undefined when the conversation starts there. */
+  earlier: number | undefined
+  /** Claude has worked in this session and its transcript is gone (C-CHAT-18). */
+  gone: boolean
+}
+
+/**
+ * Everything the page shows of one conversation: the last page of history (older pages on request), then what the stream carries.
+ * Juan's messages Claude has not taken are kept apart: `queued` shows above the box, `paused` waits for T16.16; neither is in `items`.
+ */
+export function useConversation(sessionId: string) {
+  const stream = useSessionStream(sessionId)
+  const [history, setHistory] = useState<History>({ status: 'loading', items: [], earlier: undefined, gone: false })
+  const [loadingOlder, setLoadingOlder] = useState(false)
+
+  useEffect(() => {
+    let current = true
+    void fetchHistory(sessionId).then((got) => {
+      if (!current) return
+      setHistory(got.ok ? { status: 'ready', items: got.items, earlier: got.earlier, gone: !!got.gone } : { status: 'failed', items: [], earlier: undefined, gone: false })
+    })
+    return () => {
+      current = false
+    }
+  }, [sessionId])
+
+  const earlier = history.earlier
+  const loadOlder = useCallback(async () => {
+    if (earlier === undefined || loadingOlder) return
+    setLoadingOlder(true)
+    const got = await fetchHistory(sessionId, earlier)
+    if (got.ok) setHistory((before) => ({ ...before, items: [...got.items, ...before.items], earlier: got.earlier }))
+    setLoadingOlder(false)
+  }, [sessionId, earlier, loadingOlder])
+
+  const { items, queued, paused } = useMemo(() => {
+    const queued: YouItem[] = []
+    const paused: YouItem[] = []
+    const shown: ChatItem[] = []
+    for (const item of stream.items) {
+      if (item.kind === 'you' && item.queued) queued.push(item)
+      else if (item.kind === 'you' && item.paused) paused.push(item)
+      else shown.push(item)
+    }
+    return { items: [...history.items, ...shown], queued, paused }
+  }, [history.items, stream.items])
+
+  return {
+    items,
+    /** How many of the first `items` came from the transcript. */
+    earlierCount: history.items.length,
+    queued,
+    paused,
+    live: stream.live,
+    prompts: stream.prompts,
+    /** The history and the first read of the live state are both in. */
+    loaded: history.status !== 'loading' && stream.live !== undefined,
+    historyFailed: history.status === 'failed',
+    transcriptGone: history.gone,
+    hasOlder: earlier !== undefined,
+    loadingOlder,
+    loadOlder,
+  }
+}
