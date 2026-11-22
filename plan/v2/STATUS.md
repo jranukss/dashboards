@@ -94,7 +94,7 @@ Then, in order:
 | T15.10 | The queue pauses after Stop, an error or a crash, and Juan's next turn lifts it (Paused messages in the manager) | in-code-review | T15.06, T20.01 | 2026-11-21 |
 | T15.07 | Sessions API, chat events and history (with the paused-message routes; close ends app sessions) | in-qa | T15.10 | 2026-11-22 |
 | T15.11 | The edit hold on a queued message (the queue waits at it; lapses 2 minutes after the page closes) | in-review | T15.07 | 2026-11-22 |
-| T15.08 | Archiving or deleting stops the Claude sessions it owns | todo | T15.07 | 2026-11-19 |
+| T15.08 | Archiving or deleting stops the Claude sessions it owns | in-progress | T15.07 | 2026-11-22 |
 | T15.09 | What Juan approves is complete and clean (prompt summaries, sanitising, every question answered) | done | T15.05 | 2026-11-21 |
 | T15.12 | An answer of only invisible characters is refused, and a long tool name cannot stretch the summary | in-qa | T15.09 | 2026-11-21 |
 
