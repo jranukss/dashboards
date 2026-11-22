@@ -39,9 +39,10 @@ Session UI (needs E15's API):
 | [T16.03](T16.03-permission-and-question-cards.md) | Docked permission, question and plan cards, and Respond opens them | T16.02, T16.08, T15.09, T15.12 | agent | M | no |
 | [T16.04](T16.04-start-in-claude-in-app.md) | Start in Claude opens an in-app session | T16.02 | agent | M | no |
 | [T16.06](T16.06-mode-and-model-controls.md) | Permission-mode and model pills in the composer | T16.02 | agent | S | yes |
-| [T16.05](T16.05-project-and-general-sessions.md) | The project's Claude sessions tab and New session | T16.02 | agent | M | no |
-| [T16.12](T16.12-general-conversations.md) | General conversations page and New conversation | T16.05 | agent | M | no |
-| [T16.13](T16.13-rename-and-delete-session.md) | Rename a session and delete project or general sessions with Undo | T16.05 | agent | S | yes |
-| [T16.14](T16.14-sessions-on-home.md) | Sessions on Home: Waiting rows with tags, owner lines and counts | T16.03, T16.05, T16.11 | agent | S | no |
+| [T16.18](T16.18-sessions-in-client-cache.md) | Session records in the client cache (lists, Home and the session page read live records) | T16.02 | agent | S | no |
+| [T16.05](T16.05-project-and-general-sessions.md) | The project's Claude sessions tab and New session | T16.02, T16.18 | agent | M | no |
+| [T16.12](T16.12-general-conversations.md) | General conversations page and New conversation | T16.05, T16.18 | agent | M | no |
+| [T16.13](T16.13-rename-and-delete-session.md) | Rename a session and delete project or general sessions with Undo | T16.05, T16.18 | agent | S | yes |
+| [T16.14](T16.14-sessions-on-home.md) | Sessions on Home: Waiting rows with tags, owner lines and counts | T16.03, T16.05, T16.11, T16.18 | agent | S | no |
 | [T16.16](T16.16-paused-messages-on-the-page.md) | Paused messages on the session page (Send, Remove, Resume, Remove all; Juan's next turn sends them) | T16.02, T16.15, T15.07 | agent | M | no |
 | [T16.17](T16.17-edit-a-paused-message.md) | Edit a paused or queued message in place (the queue waits while a queued one is edited) | T16.16, T15.11 | agent | M | no |

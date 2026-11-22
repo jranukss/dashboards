@@ -2,6 +2,8 @@
 
 2026-11-21 · 60 tickets in 7 epics · todo 39 · blocked 1 · in-progress 0 · in-code-review 1 · in-qa 0 · in-review 0 · done 19 (counts from the ticket files)
 
+2026-11-22 (tech lead, targeted edit): T16.02 back to in-progress with its questions answered; new T16.18 (61 tickets); counts above not rebuilt.
+
 Pipeline and rules: `README.md` (same as v1's `plan/README.md`). Juan approved starting v2 before v1's T13.05 (2026-11-19). Ticket worktrees branch from `v2` (made from `v1` at 48d28af); this board and the plan files are committed on `v2` (worktree `dashboards-wt\v2-main`).
 
 History: rebuilt 2026-11-18 (TQ-009 to TQ-018), 2026-11-19 (T14.01 spike, TR-035 and TR-036 answers, Juan's v2 answers incl. TQ-019 C tray, Q-062 A, DQ-012 Ctrl+] / Ctrl+[, TR-037 answers), 2026-11-20 (merges of T14.04, T15.04, T16.09, T15.05; T15.09 from BUG-087 to BUG-089; paused messages Q-067 D, Q-068 A, Q-069 C: T15.10, T16.15 to T16.17). Details in `decisions.md`.
@@ -21,12 +23,12 @@ Rebuilt 2026-11-21 from the ticket files after the merges of **T15.06 (b7b27da),
 Then, in order:
 1. T14.07 → T20.03 → T20.06 → T20.08 → T20.09 (also T16.14) → T20.10 (also T14.05); T20.02 → T20.05.
 2. **manager.ts, one at a time: T15.10 → T15.07 → T15.11**; T15.07 → T15.08, T20.07 (also T20.02), T16.02.
-3. T16.02 → T16.03 (also T15.12), T16.04, T16.05, T16.06 → T16.12, T16.13, T16.14; T16.02 + T16.15 (after TR-041) → T16.16 → T16.17 (also T15.11).
+3. T16.02 → T16.03 (also T15.12), T16.04, T16.06, T16.18 → T16.05 → T16.12, T16.13, T16.14; T16.02 + T16.15 (after TR-041) → T16.16 → T16.17 (also T15.11).
 4. T14.07 → T17.01 → T17.03 (also T14.06), T17.02 → T17.04; T20.04 (after T20.02, T15.07, T17.01).
 5. E18 (T18.01 to T18.05), then E19 with Juan.
 
 ## In progress (senior-engineer)
-- None.
+- **T16.02** The session page (branch ticket/T16.02, commit 5ee68b8 so far): resumed 2026-11-22 after the tech lead answered its four questions (adds `GET /api/sessions/:id`, `window.cc.platform`, per-option disabled on Segmented / SessionHeader; new T16.18 follows).
 
 ## In code review (code-reviewer)
 - None.
@@ -102,22 +104,23 @@ Then, in order:
 | Ticket | Title | Status | Depends on | Updated |
 | --- | --- | --- | --- | --- |
 | T16.01 | v2 tokens, icons and the session atoms (Choice, SessionBadge, Prose, CodeBlock) | done | none | 2026-11-19 |
-| T16.02 | The session page: history, streaming, send, queue, stop | blocked | T16.07, T16.09, T15.07 | 2026-11-22 |
+| T16.02 | The session page: history, streaming, send, queue, stop | in-progress | T16.07, T16.09, T15.07 | 2026-11-22 |
 | T16.03 | Docked permission, question and plan cards, and Respond opens them | todo | T16.02, T16.08, T15.09, T15.12 | 2026-11-21 |
 | T16.04 | Start in Claude opens an in-app session | todo | T16.02 | 2026-11-19 |
-| T16.05 | The project's Claude sessions tab and New session | todo | T16.02 | 2026-11-19 |
+| T16.05 | The project's Claude sessions tab and New session | todo | T16.02, T16.18 | 2026-11-22 |
 | T16.06 | Permission-mode and model pills in the composer | todo | T16.02 | 2026-11-19 |
 | T16.07 | Port ActivityGroup, SessionNote, SessionRow and the ChatMessage plain variant | done | T16.01 | 2026-11-19 |
 | T16.08 | Port PermissionCard (with the plan card) and QuestionCard | done | T16.01 | 2026-11-19 |
 | T16.09 | Port Composer, SessionHeader and SessionLog | done | T16.01, T16.10 | 2026-11-20 |
 | T16.10 | Menu: radio items, second lines, open upwards, and the v2 focus pattern (re-check the Move menu) | done | none | 2026-11-19 |
 | T16.11 | Port TerminalPane, StartupNotice and the AttentionPanel request tags | done | T16.01 | 2026-11-19 |
-| T16.12 | General conversations page and New conversation | todo | T16.05 | 2026-11-19 |
-| T16.13 | Rename a session and delete project or general sessions with Undo | todo | T16.05 | 2026-11-19 |
-| T16.14 | Sessions on Home: Waiting rows with tags, owner lines and counts | todo | T16.03, T16.05, T16.11 | 2026-11-19 |
+| T16.12 | General conversations page and New conversation | todo | T16.05, T16.18 | 2026-11-22 |
+| T16.13 | Rename a session and delete project or general sessions with Undo | todo | T16.05, T16.18 | 2026-11-22 |
+| T16.14 | Sessions on Home: Waiting rows with tags, owner lines and counts | todo | T16.03, T16.05, T16.11, T16.18 | 2026-11-22 |
 | T16.15 | Port the Composer's paused rows (Paused tag, Send, Edit, Remove, Resume, Remove all, edit in place on paused and queued rows) | blocked | T16.09 (and TR-041) | 2026-11-21 |
 | T16.16 | Paused messages on the session page (Send, Remove, Resume, Remove all; Juan's next turn sends them) | todo | T16.02, T16.15, T15.07 | 2026-11-21 |
 | T16.17 | Edit a paused or queued message in place (the queue waits while a queued message is edited) | todo | T16.16, T15.11 | 2026-11-21 |
+| T16.18 | Session records in the client cache (lists, Home and the session page read live records) | todo | T16.02 | 2026-11-22 |
 
 ## E17 · Terminal view
 | Ticket | Title | Status | Depends on | Updated |

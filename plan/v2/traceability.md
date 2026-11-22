@@ -124,7 +124,7 @@ Juan answered Q-055 to Q-066, DQ-010 to DQ-013 (the designer's v2 questions, num
 | --- | --- |
 | start-in-claude.md (one click, More options, Don't open, Add task, command bar) | T16.04, T18.01 |
 | answer-claude.md (permission, question, plan; Respond; toasts and notifications) | T15.05, T15.06, T16.03, T16.14 |
-| project-and-general-sessions.md (project tab, general conversations, rename, delete) | T16.05, T16.12, T16.13, T18.02 |
+| project-and-general-sessions.md (project tab, general conversations, rename, delete) | T16.05, T16.12, T16.13, T16.18, T18.02 |
 | switch-view.md | T17.04 |
 | background-helper.md (quit and reopen, Machine row, Stop, failures, updates, Quit and stop Claude, tray) | T20.01 to T20.10 |
 | sessions.md rules 21 to 23 (archive, delete) | T15.08 |
