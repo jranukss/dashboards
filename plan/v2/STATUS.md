@@ -12,7 +12,7 @@ Rebuilt 2026-11-21 from the ticket files after the merges of **T15.06 (b7b27da),
 1. **T15.10** (QA passed, waiting for Juan) The queue pauses and Juan's next turn lifts it (manager.ts, `host/idle.ts`; one line each in `server/app.ts`, `host/main.ts`). Test-first.
 2. **T15.07** right after T15.10 (same file, manager.ts), then T15.11.
 3. Ready now, in parallel with T15.10 (max 3 agents):
-   - **T14.05** (in code review) Native folder dialog, opener and notification click (`electron/main.ts`, `window.ts`).
+   - **T14.05** (in QA) Native folder dialog, opener and notification click (`electron/main.ts`, `window.ts`).
    - **T14.06** Claude hooks through the app's executable (`host/main.ts`, `server/app.ts`): overlaps T15.10's one-line edits there; run after T15.10 or rebase.
    - **T20.02** Helper crash recovery and orphan cleanup (`host/main.ts`, `electron/helper.ts`, `server/app.ts` `liveProcesses`): same overlap; after T15.10.
 
@@ -61,7 +61,7 @@ Then, in order:
 | T14.02 | The app opens in an Electron window, served by the v1 server in a helper process | done | T14.01 | 2026-11-19 |
 | T14.03 | Playwright runs the Electron app on fixture data | done | T14.02 | 2026-11-19 |
 | T14.04 | Data in the app's folder, with a one-time copy of v1's store | done | T14.02 | 2026-11-20 |
-| T14.05 | Native folder dialog, opener and notification click | in-code-review | T14.03 | 2026-11-22 |
+| T14.05 | Native folder dialog, opener and notification click | in-qa | T14.03 | 2026-11-22 |
 | T14.06 | Claude hooks run through the app's executable | todo | T14.03 | 2026-11-18 |
 | T14.07 | Windows package builds and the unpacked app starts | in-qa | T14.03 | 2026-11-22 |
 | T14.08 | Host code ready for macOS (PATH, process groups, menu, folders) | done | T14.02 | 2026-11-19 |
