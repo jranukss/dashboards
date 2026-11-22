@@ -31,7 +31,7 @@ Then, in order:
 5. E18 (T18.01 to T18.05), then E19 with Juan.
 
 ## In progress (senior-engineer)
-- **T16.02** The session page (branch ticket/T16.02, code review passed in round 2, rounds 1): in QA.
+- **T16.02** The session page (branch ticket/T16.02, QA failed 2026-11-22, rounds 2): 6 blocking (focus lost to body after Stop, Remove queued and New messages; no focus ring from Ctrl+]/Ctrl+[; page scrolls with a long log; markdown lists without bullets or numbers); minor BUG-098 to BUG-100; AC 4's "task shows Stopped by you" needs a tech-lead ruling (T15.06 says Stop changes no lane).
 
 ## In code review (code-reviewer)
 - None.
@@ -109,7 +109,7 @@ Then, in order:
 | Ticket | Title | Status | Depends on | Updated |
 | --- | --- | --- | --- | --- |
 | T16.01 | v2 tokens, icons and the session atoms (Choice, SessionBadge, Prose, CodeBlock) | done | none | 2026-11-19 |
-| T16.02 | The session page: history, streaming, send, queue, stop | in-qa | T16.07, T16.09, T15.07 | 2026-11-22 |
+| T16.02 | The session page: history, streaming, send, queue, stop | in-progress | T16.07, T16.09, T15.07 | 2026-11-22 |
 | T16.03 | Docked permission, question and plan cards, and Respond opens them | todo | T16.02, T16.08, T15.09, T15.12 | 2026-11-21 |
 | T16.04 | Start in Claude opens an in-app session | todo | T16.02 | 2026-11-19 |
 | T16.05 | The project's Claude sessions tab and New session | todo | T16.02, T16.18 | 2026-11-22 |

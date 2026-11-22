@@ -890,3 +890,30 @@ Format:
 - Evidence: C:\Users\Juan Ramirez\Documents\dashboards-wt\T15.08\command-center\test-results\qa\T15.08\undo-restored-light.png, undo-restored-drawer-light.png.
 - Suggested severity: minor (probably folded into T16.x when the session view replaces the drawer's run strip; tech lead to decide).
 - Status: open
+
+### BUG-098 · T16.02: a markdown heading in Claude's reply is a second `h1` on the session page
+- Found on: T16.02 (QA round 1), commit 01fea9e.
+- Steps: 1. `npm run dev:fixtures -- --port 5286 --store default`. 2. Create an idle session (`POST /api/sessions` {owner:{kind:'project',projectId:'p-playground'},title:'Markdown check'}) and put a transcript line whose Claude text starts with `# Heading one` in the fixture Claude home. 3. Open `/sessions/<id>` and run `document.querySelectorAll('h1')`.
+- Expected: one `h1` per page (the session title); Claude's headings sit lower in the outline or are styled headings without changing the page outline.
+- Actual: two `h1` (`Markdown check` and `Heading one`); `getByRole('heading', {level:1})` is ambiguous (a Playwright strict-mode error), and a screen-reader heading list shows Claude's text as a page title.
+- Evidence: C:\Users\Juan Ramirez\Documents\dashboards-wt\T16.02\command-center\test-results\qa\T16.02\md-dark.png.
+- Suggested severity: minor (map `#` to `h2` or lower in the react-markdown components).
+- Status: open
+
+### BUG-099 · T16.02: after a reload, a turn Juan stopped reads as "You said: [Request interrupted by user]"
+- Found on: T16.02 (QA round 1), commit 01fea9e.
+- Steps: 1. Create a session with prompt `#scenario:slow` (fixture server, Origin header). 2. Open `/sessions/<id>`, press Stop (the page shows "Stopped by you. Send a message to continue."). 3. Reload the page.
+- Expected: the history shows the stopped turn as the stopped row (or hides Claude's own marker line).
+- Actual: the log ends with a right-aligned "You · 17:15 said: [Request interrupted by user]" bubble, as if Juan had typed it; the stopped row is gone. Real Claude transcripts write the same marker line, so this will show in daily use; also the interrupted tool shows as a red "2 steps, 1 failed" group.
+- Evidence: observed in the browser on session 5e8e236f-… (no screenshot saved; the text came from `document.querySelector('[role=log]').innerText` after reload).
+- Suggested severity: minor (map the marker in the history reader, T15.07, or in `ChatItems`).
+- Status: open
+
+### BUG-100 · T16.02: after Stop on a task's app session the task still reads "Claude is working ... in the background"
+- Found on: T16.02 (QA round 1), commit 01fea9e; same family as BUG-097; AC 4's clause "the task shows Stopped by you (T15.06)" cannot hold because T15.06 says "An interrupted turn changes no lane (Stop is T18.01)".
+- Steps: 1. `POST /api/sessions` {owner:{kind:'task',taskId:'t-onboarding'}, prompt:'task run #scenario:slow'}. 2. Open `/sessions/<id>`, press Stop (POST /interrupt 200, live state none). 3. Open `/projects/p-playground?task=t-onboarding`.
+- Expected: the task shows Stopped by you (or at least no longer "working").
+- Actual: the task stays In progress with its Claude tag; the drawer banner says "Claude is working, started just now in the background" with an "Open a copy in Claude" button; the task record has no `session.stopped` and no History row.
+- Evidence: C:\Users\Juan Ramirez\Documents\dashboards-wt\T16.02\command-center\test-results\qa\T16.02\4-task-stopped-board-light.png.
+- Suggested severity: minor (T18.01 owns Stop's effect on tasks; the tech lead should drop the clause from T16.02's AC 4 or fold this into T18.01).
+- Status: open
