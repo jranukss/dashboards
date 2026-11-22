@@ -46,6 +46,9 @@ import type { ClaudeSpawner } from './spawn.ts'
 /** A chat process with no turn running and no prompt pending is closed after this long (architecture §5.1). */
 export const IDLE_CLOSE_MS = 10 * 60 * 1000
 
+/** A queued message being edited is held for this long; the page renews it while the edit box is open (T15.11, Q-075 A). */
+export const HOLD_MS = 120_000
+
 /** What a general conversation may use (R-CL-41), plus the tool Claude asks its questions with. */
 export const READ_ONLY_TOOLS = ['Read', 'Glob', 'Grep', 'WebSearch', 'WebFetch', 'AskUserQuestion']
 
@@ -53,6 +56,9 @@ export type OpenResult = { ok: true } | Refusal
 
 /** The answer of an operation on a queued or paused message. */
 export type MessageResult = { ok: true } | Refusal
+
+/** The answer of `holdMessage`: until when the hold lasts unless renewed, or why there is none. */
+export type HoldResult = { ok: true; until: number } | Refusal
 
 export interface ManagerDeps {
   store: Store
@@ -108,6 +114,10 @@ export interface ChatManager {
   resume(sessionId: string): Promise<MessageResult>
   /** Replaces the text of a paused or queued message, in place. It is never sent by this. */
   editMessage(sessionId: string, messageId: string, text: string): Promise<MessageResult>
+  /** Holds a queued message while Juan edits it: the queue waits at it. Calling it again renews the hold; it lapses after `HOLD_MS` unrenewed. A paused message needs no hold. */
+  holdMessage(sessionId: string, messageId: string): Promise<HoldResult>
+  /** Ends the hold (Cancel); the queue goes on, delivering the message now when it is next and Claude is idle. */
+  releaseHold(sessionId: string, messageId: string): Promise<MessageResult>
   /** Drops a paused or queued message. */
   removeMessage(sessionId: string, messageId: string): Promise<MessageResult>
   /** Drops every paused message of the session (queued ones stay). */
@@ -144,6 +154,8 @@ interface Runtime {
   waiting: Held[]
   /** How the last turn ended when a queued message followed it and so the task was not settled yet (CR15.06-02). */
   deferred?: TurnEnd
+  /** The queued message Juan is editing: the queue waits at it. One per session. */
+  hold?: { id: string; timer: NodeJS.Timeout }
   idle?: NodeJS.Timeout
   closing?: Promise<void>
   /** The process ended on its own; nothing about the session changes from the prompts now. */
@@ -153,6 +165,7 @@ interface Runtime {
 const NOT_HERE: Refusal = { ok: false, status: 404, error: 'That session is not here any more.' }
 const ARCHIVED: Refusal = { ok: false, status: 409, error: 'This project is archived. Unarchive it to continue.' }
 const GONE: Refusal = { ok: false, status: 409, error: 'That message was already sent or removed.' }
+const TAKEN: Refusal = { ok: false, status: 409, error: 'Claude already has this message.', code: 'taken' }
 const OK = { ok: true } as const
 
 export function createChatManager(deps: ManagerDeps): ChatManager {
@@ -289,8 +302,17 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
     syncTask(rt)
   }
 
+  function dropHold(rt: Runtime) {
+    if (rt.hold) clearTimeout(rt.hold.timer)
+    rt.hold = undefined
+  }
+
+  /** The queue waits at a message Juan is editing: nothing is delivered while it is next. */
+  const heldAtHead = (rt: Runtime) => rt.hold !== undefined && rt.waiting[0]?.item.id === rt.hold.id
+
   /** The messages still queued turn Paused: held here for Juan, never sent by themselves. The first carries `sendError` when given. */
   function pauseQueue(rt: Runtime, sendError?: string) {
+    dropHold(rt)
     if (!rt.waiting.length) return
     const held = heldBy.get(rt.session.id) ?? []
     heldBy.set(rt.session.id, held)
@@ -347,7 +369,8 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
     rt.deferred = undefined
     // Stop, an error and a usage limit hold the queue (Juan decides); only a normal end hands Claude the next message.
     const stopped = ended.isError || ended.interrupted
-    const next = stopped ? undefined : rt.waiting.shift()
+    const waitsAtHold = !stopped && heldAtHead(rt)
+    const next = stopped || waitsAtHold ? undefined : rt.waiting.shift()
     patch(rt.session.id, {
       lastActivityAt: now(),
       state: next ? 'working' : ended.isError ? 'failed' : 'idle',
@@ -356,24 +379,49 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
     })
     clearLive(rt)
     if (stopped) pauseQueue(rt)
+    if (waitsAtHold) {
+      // Juan is editing the next message: Claude stays idle and the task is not settled until the hold ends.
+      rt.deferred = ended
+      return
+    }
     if (next) {
       // A queued message starts its turn at once: the task stays in progress and nothing is announced in between.
       rt.deferred = ended
-      const failure = deliver(rt, next.text)
-      if (failure === undefined) {
-        emit(rt, { kind: 'you', id: next.item.id, at: next.item.at, text: next.text })
-        return
-      }
-      rt.waiting.unshift(next)
-      pauseQueue(rt, failure)
-      patch(rt.session.id, { state: 'idle' })
-      const skipped = rt.deferred
-      rt.deferred = undefined
-      settle(rt, skipped)
-    } else {
-      settle(rt, ended)
+      handOn(rt, next, ended)
+      return
     }
+    settle(rt, ended)
     armIdle(rt)
+  }
+
+  /** Hands `next` to Claude after the turn that `ended`; when that fails the queue pauses with the reason and the turn settles. */
+  function handOn(rt: Runtime, next: Held, ended: TurnEnd) {
+    const failure = deliver(rt, next.text)
+    if (failure === undefined) {
+      emit(rt, { kind: 'you', id: next.item.id, at: next.item.at, text: next.text })
+      return
+    }
+    rt.waiting.unshift(next)
+    pauseQueue(rt, failure)
+    patch(rt.session.id, { state: 'idle' })
+    rt.deferred = undefined
+    settle(rt, ended)
+    armIdle(rt)
+  }
+
+  /** The queue was waiting at a hold that ended or moved: it goes on with the next message, or settles the turn when none is left. */
+  function goOn(rt: Runtime) {
+    const ended = rt.deferred
+    if (!ended || rt.turnRunning || rt.closing || rt.dead || heldAtHead(rt)) return
+    const next = rt.waiting.shift()
+    if (!next) {
+      rt.deferred = undefined
+      settle(rt, ended)
+      armIdle(rt)
+      return
+    }
+    patch(rt.session.id, { state: 'working' })
+    handOn(rt, next, ended)
   }
 
   /** A turn ended with nothing queued behind it: the task moves, and a session without a task announces it. */
@@ -432,6 +480,7 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
 
   function release(rt: Runtime) {
     clearTimeout(rt.idle)
+    dropHold(rt)
     rt.inbox.end()
     owned.release(rt.session.id)
     lock.release(rt.session.claudeSessionId, 'chat')
@@ -669,6 +718,46 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
       message.item = { kind: 'you', id, at, text, ...(paused ? { paused: true as const } : { queued: true as const }) }
       message.text = text
       show(sessionId, message.item)
+      // Save: the edit box closes and the queue goes on from this message, with the new text.
+      const rt = runtimes.get(sessionId)
+      if (rt?.hold?.id === messageId) {
+        dropHold(rt)
+        goOn(rt)
+      }
+      return OK
+    },
+
+    async holdMessage(sessionId, messageId) {
+      const refusal = refusalFor(sessionId)
+      if (refusal) return refusal
+      const rt = runtimes.get(sessionId)
+      if (!rt?.waiting.some(({ item }) => item.id === messageId)) {
+        if (heldBy.get(sessionId)?.some(({ item }) => item.id === messageId)) return { ok: true, until: now() + HOLD_MS }
+        // Claude has it when its row is still shown, no longer queued or paused.
+        return rt?.items.some((item) => item.kind === 'you' && item.id === messageId && !item.queued && !item.paused) ? TAKEN : GONE
+      }
+      const moved = rt.hold !== undefined && rt.hold.id !== messageId
+      dropHold(rt)
+      const timer = setTimeout(() => {
+        if (rt.hold?.timer !== timer) return
+        dropHold(rt)
+        goOn(rt)
+      }, HOLD_MS)
+      timer.unref?.()
+      rt.hold = { id: messageId, timer }
+      // The hold left the message the queue may have been waiting at.
+      if (moved) goOn(rt)
+      return { ok: true, until: now() + HOLD_MS }
+    },
+
+    async releaseHold(sessionId, messageId) {
+      const refusal = refusalFor(sessionId)
+      if (refusal) return refusal
+      const rt = runtimes.get(sessionId)
+      if (rt?.hold?.id === messageId) {
+        dropHold(rt)
+        goOn(rt)
+      }
       return OK
     },
 
@@ -680,6 +769,11 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
       if (!list) return GONE
       list.splice(list.findIndex(({ item }) => item.id === messageId), 1)
       show(sessionId, { kind: 'removed', id: messageId, at: now() })
+      const rt = runtimes.get(sessionId)
+      if (rt?.hold?.id === messageId) {
+        dropHold(rt)
+        goOn(rt)
+      }
       return OK
     },
 

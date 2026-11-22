@@ -11,7 +11,7 @@ import type { ClaudeSession } from '../../shared/model.ts'
 import { PROMPT_LIMIT } from '../../shared/prompt.ts'
 import { findTranscript } from '../claude/transcript.ts'
 import { readHistory } from '../claude/sdk/history.ts'
-import type { ChatManager, MessageResult } from '../claude/sdk/manager.ts'
+import type { ChatManager, HoldResult, MessageResult } from '../claude/sdk/manager.ts'
 import { MISSING_REASON, startable } from '../claude/start.ts'
 import type { Refusal } from '../claude/start.ts'
 import { resolveFolder } from '../host/folders.ts'
@@ -39,7 +39,7 @@ export interface SessionRoutesDeps {
 
 type Body = Record<string, unknown>
 const objectOf = (body: unknown): Body => (typeof body === 'object' && body !== null && !Array.isArray(body) ? (body as Body) : {})
-const refusal = (res: Parameters<typeof send>[0], r: Refusal) => send(res, r.status, { error: r.error, ...(r.reason !== undefined && { reason: r.reason }) })
+const refusal = (res: Parameters<typeof send>[0], r: Refusal) => send(res, r.status, { error: r.error, ...(r.reason !== undefined && { reason: r.reason }), ...(r.code !== undefined && { code: r.code }) })
 const answer = (res: Parameters<typeof send>[0], r: MessageResult) => (r.ok ? send(res, 200, { ok: true }) : refusal(res, r))
 
 /** The page's earlier items: the queued and paused `you` items of the live items and the paused list together, once each, oldest first. */
@@ -236,6 +236,21 @@ export function sessionRoutes({ store, manager, home, conversations }: SessionRo
       method: 'DELETE',
       path: '/api/sessions/:id/messages/:messageId',
       handler: async ({ res, params }) => answer(res, await (await manager).removeMessage(params.id!, params.messageId!)),
+    },
+
+    {
+      method: 'POST',
+      path: '/api/sessions/:id/messages/:messageId/hold',
+      handler: async ({ res, params }) => {
+        const held: HoldResult = await (await manager).holdMessage(params.id!, params.messageId!)
+        return held.ok ? send(res, 200, held) : refusal(res, held)
+      },
+    },
+
+    {
+      method: 'DELETE',
+      path: '/api/sessions/:id/messages/:messageId/hold',
+      handler: async ({ res, params }) => answer(res, await (await manager).releaseHold(params.id!, params.messageId!)),
     },
 
     { method: 'POST', path: '/api/sessions/:id/resume', handler: async ({ res, params }) => answer(res, await (await manager).resume(params.id!)) },

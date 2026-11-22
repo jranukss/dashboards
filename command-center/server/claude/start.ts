@@ -18,7 +18,7 @@ import type { Store } from '../store/store.ts'
 import { handlerRegistered, newSessionUrl } from './deeplinks.ts'
 
 /** A refusal: `error` is written for Juan; `reason` is the part after "Couldn't start Claude: " when there is one. */
-export type Refusal = { ok: false; status: 400 | 404 | 409 | 422 | 500; error: string; reason?: string }
+export type Refusal = { ok: false; status: 400 | 404 | 409 | 422 | 500; error: string; reason?: string; code?: 'taken' }
 export type StartResult = { ok: true; cut: boolean } | Refusal
 
 export interface Starter {

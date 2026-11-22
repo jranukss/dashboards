@@ -255,6 +255,8 @@ describe('session routes', () => {
       expect((await call('PATCH', '/api/sessions/s-play-1/messages/x', { text: 'x' }, origin)).status).toBe(403)
       expect((await call('DELETE', '/api/sessions/s-play-1/messages/x', undefined, origin)).status).toBe(403)
       expect((await call('DELETE', '/api/sessions/s-play-1/paused', undefined, origin)).status).toBe(403)
+      expect((await post('/api/sessions/s-play-1/messages/x/hold', {}, origin)).status).toBe(403)
+      expect((await call('DELETE', '/api/sessions/s-play-1/messages/x/hold', undefined, origin)).status).toBe(403)
     }
     expect((await call('GET', '/api/sessions/s-play-1/live', undefined, 'http://evil.example')).status).toBe(403)
     expect((await state()).sessions).toHaveLength(before)
@@ -327,6 +329,39 @@ describe('session routes', () => {
     ]
     for (const answer of answers) expect(answer, JSON.stringify(answer)).toMatchObject({ status: 409, body: { error: expect.stringContaining('archived') } })
     expect(await pausedOf(id)).toHaveLength(2)
+  })
+
+  it('T15.11 hold routes map to the manager; archived 409; guard 403 (AC 7)', async () => {
+    const id = await slowSession()
+    expect((await post(`/api/sessions/${id}/send`, { text: 'queued one' })).status).toBe(200)
+    await vi.waitFor(async () => expect((await liveOf(id)).items).toHaveLength(1))
+    const [queued] = (await liveOf(id)).items as Extract<ChatItem, { kind: 'you' }>[]
+    const hold = `/api/sessions/${id}/messages/${queued!.id}/hold`
+
+    const held = await post(hold)
+    expect(held.status, JSON.stringify(held.body)).toBe(200)
+    expect(held.body).toEqual({ ok: true, until: expect.any(Number) })
+    expect((await call('DELETE', hold)).body).toEqual({ ok: true })
+    expect((await post(`/api/sessions/${id}/messages/nope/hold`)).body).toEqual({ error: 'That message was already sent or removed.' })
+    expect((await post('/api/sessions/nope/messages/x/hold')).status).toBe(404)
+    expect((await post(hold, {}, 'http://evil.example')).status).toBe(403)
+    expect((await call('DELETE', hold, undefined, null)).status).toBe(403)
+
+    const rev = (await state()).projects.find((p) => p.id === 'p-playground')!.rev
+    await post(`/api/sessions/${id}/interrupt`)
+    await vi.waitFor(async () => expect(await pausedOf(id)).toHaveLength(1))
+    const [paused] = await pausedOf(id)
+    expect((await post('/api/commands', { type: 'project.archive', payload: { id: 'p-playground' }, expect: { rev } })).status).toBe(200)
+    for (const answer of [await post(`/api/sessions/${id}/messages/${paused!.id}/hold`), await call('DELETE', `/api/sessions/${id}/messages/${paused!.id}/hold`)]) {
+      expect(answer, JSON.stringify(answer)).toMatchObject({ status: 409, body: { error: expect.stringContaining('archived') } })
+    }
+  })
+
+  it('T15.11 a hold on a message Claude already took answers taken', async () => {
+    const id = await pausedMessages(['second'])
+    const [paused] = await pausedOf(id)
+    expect((await post(`/api/sessions/${id}/messages/${paused!.id}/send`)).status).toBe(200)
+    expect(await post(`/api/sessions/${id}/messages/${paused!.id}/hold`)).toMatchObject({ status: 409, body: { code: 'taken', error: 'Claude already has this message.' } })
   })
 
   it('T15.07 remove all paused removes once and streams the removals; a send from the box lifts the pause (AC 11)', async () => {

@@ -1220,3 +1220,177 @@ describe('what the routes need from the manager (T15.07)', () => {
     expect(h.delivered).toEqual(['go #scenario:slow'])
   })
 })
+
+describe('edit hold (T15.11)', () => {
+  const idOf = (h: Harness, text: string) => youOf(h.shown()).find((i) => i.text === text)!.id
+  const settled = () => new Promise((resolve) => setTimeout(resolve, 30))
+  const taskHarness = async (extra: Partial<ManagerDeps> = {}) => {
+    const h = await harness([session({ owner: { kind: 'task', taskId: 't1' } })], extra)
+    h.store.apply((d) => void (d.tasks[0] = taskOf({ id: 't1', projectId: 'p1', status: 'pending', session: { kind: 'app', folder: '/work', prompt: 'Go', startedAt: 1, appSessionId: 'a' } })))
+    return h
+  }
+
+  it('a hold makes the queue wait; Save sends the new text now (AC 1)', async () => {
+    const h = await taskHarness()
+    await running(h, ['A', 'B'])
+    const a = idOf(h, 'A')
+    expect(await h.manager.holdMessage('a', a)).toMatchObject({ ok: true, until: expect.any(Number) })
+    await answerFirst(h)
+    await vi.waitFor(() => expect(ended(h.shown())).toBe(1))
+    await settled()
+    expect(h.delivered).toEqual(['first #scenario:permission'])
+    expect(youOf(h.shown()).filter((i) => i.queued).map((i) => i.text)).toEqual(['A', 'B'])
+    expect(h.store.get().tasks[0]!.status).toBe('progress')
+    expect(h.manager.liveOf('a')).toBeUndefined()
+
+    expect(await h.manager.editMessage('a', a, 'new')).toEqual({ ok: true })
+    await vi.waitFor(() => expect(h.delivered).toEqual(['first #scenario:permission', 'new']))
+    expect(youOf(h.shown()).find((i) => i.id === a)).toMatchObject({ text: 'new' })
+    expect(youOf(h.shown()).find((i) => i.id === a)).not.toHaveProperty('queued')
+    expect(youOf(h.shown()).find((i) => i.text === 'B')).toMatchObject({ queued: true })
+  })
+
+  it('messages ahead of a hold still go; Cancel lets it go (AC 2)', async () => {
+    const h = await harness()
+    await running(h, ['A', 'B'])
+    const b = idOf(h, 'B')
+    expect((await h.manager.holdMessage('a', b)).ok).toBe(true)
+    await answerFirst(h)
+    await vi.waitFor(() => expect(h.delivered).toEqual(['first #scenario:permission', 'A']))
+    await vi.waitFor(() => expect(ended(h.shown())).toBe(2))
+    await settled()
+    expect(h.delivered).toEqual(['first #scenario:permission', 'A'])
+    expect(youOf(h.shown()).find((i) => i.id === b)).toMatchObject({ queued: true })
+
+    expect(await h.manager.releaseHold('a', b)).toEqual({ ok: true })
+    await vi.waitFor(() => expect(h.delivered).toEqual(['first #scenario:permission', 'A', 'B']))
+  })
+
+  it('Stop drops the hold and pauses the message (AC 3, negative)', async () => {
+    const fake = gated()
+    const h = await harness([session()], { queryImpl: fake.queryImpl })
+    await running(h, ['A', 'B'])
+    const a = idOf(h, 'A')
+    expect((await h.manager.holdMessage('a', a)).ok).toBe(true)
+    await h.manager.interrupt('a')
+    await vi.waitFor(() => expect(h.manager.paused('a')).toHaveLength(2))
+    expect(h.manager.paused('a').map((i) => i.text)).toEqual(['A', 'B'])
+    expect(await h.manager.editMessage('a', a, 'new')).toEqual({ ok: true })
+    await settled()
+    expect(fake.delivered).toEqual(['first #scenario:permission'])
+    expect(h.manager.paused('a').map((i) => i.text)).toEqual(['new', 'B'])
+  })
+
+  it('hold after Claude took it answers taken, and sets nothing (AC 4, negative)', async () => {
+    const h = await harness()
+    await running(h, ['A'])
+    const a = idOf(h, 'A')
+    await answerFirst(h)
+    await vi.waitFor(() => expect(h.delivered).toEqual(['first #scenario:permission', 'A']))
+    expect(await h.manager.holdMessage('a', a)).toEqual({ ok: false, status: 409, code: 'taken', error: 'Claude already has this message.' })
+    expect(await h.manager.holdMessage('a', 'a:you:99')).toEqual({ ok: false, status: 409, error: 'That message was already sent or removed.' })
+    expect(await h.manager.holdMessage('nope', a)).toMatchObject({ ok: false, status: 404 })
+  })
+
+  it('a hold on a paused message answers ok and changes nothing', async () => {
+    const fake = gated()
+    const h = await harness([session()], { queryImpl: fake.queryImpl })
+    await running(h, ['A'])
+    await h.manager.interrupt('a')
+    await vi.waitFor(() => expect(h.manager.paused('a')).toHaveLength(1))
+    const a = h.manager.paused('a')[0]!.id
+    expect((await h.manager.holdMessage('a', a)).ok).toBe(true)
+    expect(await h.manager.releaseHold('a', a)).toEqual({ ok: true })
+    await settled()
+    expect(h.manager.paused('a').map((i) => i.text)).toEqual(['A'])
+    expect(fake.delivered).toEqual(['first #scenario:permission'])
+  })
+
+  it('an unrenewed hold lapses after 120 s (AC 5)', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const h = await harness()
+    await running(h, ['A'])
+    await h.manager.holdMessage('a', idOf(h, 'A'))
+    await answerFirst(h)
+    await vi.waitFor(() => expect(ended(h.shown())).toBe(1))
+    await vi.advanceTimersByTimeAsync(119_000)
+    expect(h.delivered).toEqual(['first #scenario:permission'])
+    await vi.advanceTimersByTimeAsync(1000)
+    await vi.waitFor(() => expect(h.delivered).toEqual(['first #scenario:permission', 'A']))
+  })
+
+  it('renews every 30 s keep the hold past 5 minutes (AC 5, negative)', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const h = await harness()
+    await running(h, ['A'])
+    const a = idOf(h, 'A')
+    await h.manager.holdMessage('a', a)
+    await answerFirst(h)
+    await vi.waitFor(() => expect(ended(h.shown())).toBe(1))
+    for (let i = 0; i < 12; i++) {
+      await vi.advanceTimersByTimeAsync(30_000)
+      expect((await h.manager.holdMessage('a', a)).ok).toBe(true)
+    }
+    expect(h.delivered).toEqual(['first #scenario:permission'])
+    expect(h.manager.isOpen('a')).toBe(true)
+  })
+
+  it('a hold keeps the 10-minute close away and the helper count unchanged (AC 6, negative)', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const h = await harness()
+    await running(h, ['A'])
+    const a = idOf(h, 'A')
+    const before = h.manager.heldMessages()
+    await h.manager.holdMessage('a', a)
+    expect(h.manager.heldMessages()).toBe(before)
+    await answerFirst(h)
+    await vi.waitFor(() => expect(ended(h.shown())).toBe(1))
+    // Renewed, so the hold itself does not lapse before the close would have run.
+    for (let i = 0; i < 25; i++) {
+      await vi.advanceTimersByTimeAsync(30_000)
+      await h.manager.holdMessage('a', a)
+    }
+    expect(h.manager.isOpen('a')).toBe(true)
+    expect(h.spawner.stop).not.toHaveBeenCalled()
+  })
+
+  it('removing the held message lets the next one go', async () => {
+    const h = await harness()
+    await running(h, ['A', 'B'])
+    const a = idOf(h, 'A')
+    await h.manager.holdMessage('a', a)
+    await answerFirst(h)
+    await vi.waitFor(() => expect(ended(h.shown())).toBe(1))
+    expect(await h.manager.removeMessage('a', a)).toEqual({ ok: true })
+    await vi.waitFor(() => expect(h.delivered).toEqual(['first #scenario:permission', 'B']))
+  })
+
+  it('holding another message moves the hold; the first goes on', async () => {
+    const h = await harness()
+    await running(h, ['A', 'B'])
+    const [a, b] = [idOf(h, 'A'), idOf(h, 'B')]
+    await h.manager.holdMessage('a', a)
+    await answerFirst(h)
+    await vi.waitFor(() => expect(ended(h.shown())).toBe(1))
+    await h.manager.holdMessage('a', b)
+    await vi.waitFor(() => expect(h.delivered).toEqual(['first #scenario:permission', 'A']))
+    await vi.waitFor(() => expect(ended(h.shown())).toBe(2))
+    await settled()
+    expect(h.delivered).toHaveLength(2)
+  })
+
+  it('closing the process drops the hold timer and pauses the message', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const open = async (hold: boolean) => {
+      const h = await harness()
+      await running(h, ['A'])
+      if (hold) await h.manager.holdMessage('a', idOf(h, 'A'))
+      await h.manager.close('a')
+      expect(h.manager.paused('a').map((i) => i.text)).toEqual(['A'])
+      return vi.getTimerCount()
+    }
+    const without = await open(false)
+    vi.clearAllTimers()
+    expect(await open(true)).toBe(without)
+  })
+})
