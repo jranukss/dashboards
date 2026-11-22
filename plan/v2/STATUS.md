@@ -4,6 +4,7 @@
 
 2026-11-22 (code reviewer): T16.02 round 1, changes requested (CR16.02-01 focus return on Close untested, CR16.02-02 permission pill does nothing).
 2026-11-22 (tech lead, targeted edit): T16.02 back to in-progress with its questions answered; new T16.18 (61 tickets); counts above not rebuilt.
+2026-11-22 (tech lead, targeted edit): T16.02 round-1 questions answered (mode shown as a plain tag until T16.06, `gone` only for sessions not open, CR16.02-03/-05/-06 taken); ready for the engineer's round 2. New T16.19 (reload mid-turn shows each item once; 62 tickets).
 
 Pipeline and rules: `README.md` (same as v1's `plan/README.md`). Juan approved starting v2 before v1's T13.05 (2026-11-19). Ticket worktrees branch from `v2` (made from `v1` at 48d28af); this board and the plan files are committed on `v2` (worktree `dashboards-wt\v2-main`).
 
@@ -24,12 +25,12 @@ Rebuilt 2026-11-21 from the ticket files after the merges of **T15.06 (b7b27da),
 Then, in order:
 1. T14.07 → T20.03 → T20.06 → T20.08 → T20.09 (also T16.14) → T20.10 (also T14.05); T20.02 → T20.05.
 2. **manager.ts, one at a time: T15.10 → T15.07 → T15.11**; T15.07 → T15.08, T20.07 (also T20.02), T16.02.
-3. T16.02 → T16.03 (also T15.12), T16.04, T16.06, T16.18 → T16.05 → T16.12, T16.13, T16.14; T16.02 + T16.15 (after TR-041) → T16.16 → T16.17 (also T15.11).
+3. T16.02 → T16.03 (also T15.12), T16.04, T16.06, T16.19, T16.18 → T16.05 → T16.12, T16.13, T16.14; T16.02 + T16.15 (after TR-041) → T16.16 → T16.17 (also T15.11).
 4. T14.07 → T17.01 → T17.03 (also T14.06), T17.02 → T17.04; T20.04 (after T20.02, T15.07, T17.01).
 5. E18 (T18.01 to T18.05), then E19 with Juan.
 
 ## In progress (senior-engineer)
-- **T16.02** The session page (branch ticket/T16.02, commit 5ee68b8 so far): resumed 2026-11-22 after the tech lead answered its four questions (adds `GET /api/sessions/:id`, `window.cc.platform`, per-option disabled on Segmented / SessionHeader; new T16.18 follows).
+- **T16.02** The session page (branch ticket/T16.02, round 1 sent back by code review, rounds 1): round 2 fixes listed in the ticket's Scope (focus-return test on Close, read-only mode tag, no pen without `onRename`, `gone` rule, refusal clears, style).
 
 ## In code review (code-reviewer)
 - None.
@@ -111,7 +112,7 @@ Then, in order:
 | T16.03 | Docked permission, question and plan cards, and Respond opens them | todo | T16.02, T16.08, T15.09, T15.12 | 2026-11-21 |
 | T16.04 | Start in Claude opens an in-app session | todo | T16.02 | 2026-11-19 |
 | T16.05 | The project's Claude sessions tab and New session | todo | T16.02, T16.18 | 2026-11-22 |
-| T16.06 | Permission-mode and model pills in the composer | todo | T16.02 | 2026-11-19 |
+| T16.06 | Permission-mode and model pills in the composer | todo | T16.02 | 2026-11-22 |
 | T16.07 | Port ActivityGroup, SessionNote, SessionRow and the ChatMessage plain variant | done | T16.01 | 2026-11-19 |
 | T16.08 | Port PermissionCard (with the plan card) and QuestionCard | done | T16.01 | 2026-11-19 |
 | T16.09 | Port Composer, SessionHeader and SessionLog | done | T16.01, T16.10 | 2026-11-20 |
@@ -124,6 +125,7 @@ Then, in order:
 | T16.16 | Paused messages on the session page (Send, Remove, Resume, Remove all; Juan's next turn sends them) | todo | T16.02, T16.15, T15.07 | 2026-11-21 |
 | T16.17 | Edit a paused or queued message in place (the queue waits while a queued message is edited) | todo | T16.16, T15.11 | 2026-11-21 |
 | T16.18 | Session records in the client cache (lists, Home and the session page read live records) | todo | T16.02 | 2026-11-22 |
+| T16.19 | Reload mid-turn shows each item once (transcript and stream do not overlap) | todo | T16.02 | 2026-11-22 |
 
 ## E17 · Terminal view
 | Ticket | Title | Status | Depends on | Updated |

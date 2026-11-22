@@ -31,7 +31,7 @@
 | R-CL-27 | hooks | unchanged events; used for terminal status | ADR-015 | T14.06, T17.03 |
 | R-CL-30 | Open conversation / Respond | opens the session page `/sessions/:id`; Respond focuses the oldest docked card's heading | Juan; product/v2/flows/answer-claude.md | T16.03, T16.14 |
 | R-CL-31 | Open in Claude (desktop or terminal) | Removed (TQ-009 = A, TQ-014 = A); replaced by the chat and terminal views | ADR-018 | T18.03, T18.04 |
-| R-CL-33 | conversation from the transcript in the drawer | the chat view's history (same reader) | ADR-014 | T15.07, T16.02 |
+| R-CL-33 | conversation from the transcript in the drawer | the chat view's history (same reader) | ADR-014 | T15.07, T16.02, T16.19 |
 | R-CL-34 | stop a background run | Stop interrupts the turn ("Stopped by you", Waiting for you); **closing a view never stops Claude**; quitting the app does not (TQ-012 = B); archive and delete stop working or waiting sessions; Stop and switch records no "Stopped by you". Corrected 2026-11-19: the earlier "closing stops the process" contradicted product rule 12 | ADR-014; product/v2/sessions.md rules 12, 13, 21, 23 | T15.04, T15.08, T16.02, T17.04, T18.01 |
 | R-CL-40 | explicit permission mode for background runs | every session has an explicit mode (Ask, Accept edits, Auto, Plan; no bypass: TQ-016 = A); default = the project's (Accept edits, or Auto when turned on, renamed "Start Claude in Auto mode") | ADR-014; product/v2/sessions.md rule 26 | T15.04, T16.04, T16.06, T18.05 |
 | R-CL-41 | general conversations read-only | unchanged rule, run as chat sessions | ADR-014 | T15.04, T18.02 |
