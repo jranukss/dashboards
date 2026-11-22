@@ -89,7 +89,7 @@ Then, in order:
 | T15.05 | Permission and question prompts held until Juan answers | done | T15.04 | 2026-11-20 |
 | T15.06 | An app session drives its task's status, toasts and notifications | done | T15.05 | 2026-11-21 |
 | T15.10 | The queue pauses after Stop, an error or a crash, and Juan's next turn lifts it (Paused messages in the manager) | in-code-review | T15.06, T20.01 | 2026-11-21 |
-| T15.07 | Sessions API, chat events and history (with the paused-message routes; close ends app sessions) | in-code-review | T15.10 | 2026-11-21 |
+| T15.07 | Sessions API, chat events and history (with the paused-message routes; close ends app sessions) | in-qa | T15.10 | 2026-11-22 |
 | T15.11 | The edit hold on a queued message (the queue waits at it; lapses 2 minutes after the page closes) | todo | T15.07 | 2026-11-21 |
 | T15.08 | Archiving or deleting stops the Claude sessions it owns | todo | T15.07 | 2026-11-19 |
 | T15.09 | What Juan approves is complete and clean (prompt summaries, sanitising, every question answered) | done | T15.05 | 2026-11-21 |
