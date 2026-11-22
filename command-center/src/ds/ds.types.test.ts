@@ -138,7 +138,8 @@ same<Same<QuestionCardProps, DS.QuestionCardProps>>()
 same<Same<PermissionMode, DS.PermissionMode>>()
 same<Same<ComposerProps, DS.ComposerProps>>()
 // SessionHeader adds `onCancel` (Escape in the title field, AC 8 of T16.09): the bundle leaves Escape to the app and has no prop for it.
-same<Same<Omit<SessionHeaderProps, 'onCancel'>, DS.SessionHeaderProps>>()
+// TR-042: SessionHeader gained `disabledViews` and `hideView` (T16.02) before design/system index.d.ts has it; drop the Omit once it does.
+same<Same<Omit<SessionHeaderProps, 'onCancel' | 'disabledViews' | 'hideView'>, DS.SessionHeaderProps>>()
 same<Same<SessionLogProps, DS.SessionLogProps>>()
 same<Same<ActivityItem, DS.ActivityItem>>()
 same<Same<ActivityGroupProps, DS.ActivityGroupProps>>()

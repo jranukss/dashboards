@@ -567,6 +567,40 @@
    "updatedAt": "{{NOW-1d}}",
    "lastActivityAt": "{{NOW-1d}}",
    "rev": 1
+  },
+  {
+   "id": "s-acme-1",
+   "claudeSessionId": "5e0c7a13-94b2-4d6f-a1c8-3b7e2f9d4a05",
+   "owner": {
+    "kind": "project",
+    "projectId": "p-acme"
+   },
+   "cwd": "{{SANDBOX_MISSING}}/Fixture Acme Portal",
+   "title": "Check the login page",
+   "view": "chat",
+   "permissionMode": "default",
+   "state": "idle",
+   "createdAt": "{{NOW-2d}}",
+   "updatedAt": "{{NOW-2d}}",
+   "lastActivityAt": "{{NOW-2d}}",
+   "rev": 1
+  },
+  {
+   "id": "s-oldsite-1",
+   "claudeSessionId": "a8d3f6b1-0e27-4c95-b4a2-7c1e9d5f3b68",
+   "owner": {
+    "kind": "project",
+    "projectId": "p-oldsite"
+   },
+   "cwd": "{{SANDBOX}}/Fixture Old Site",
+   "title": "Tidy the footer links",
+   "view": "chat",
+   "permissionMode": "default",
+   "state": "idle",
+   "createdAt": "{{NOW-45d}}",
+   "updatedAt": "{{NOW-45d}}",
+   "lastActivityAt": "{{NOW-45d}}",
+   "rev": 1
   }
  ],
  "notebooks": [

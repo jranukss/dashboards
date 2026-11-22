@@ -19,6 +19,10 @@ export interface SessionHeaderProps {
   view?: 'chat' | 'terminal'
   onViewChange?: (view: 'chat' | 'terminal') => void
   viewDisabled?: boolean
+  /** No View switch at all (an archived project's session, which can only be read). */
+  hideView?: boolean
+  /** Views that cannot be chosen yet, each with the reason shown as its title (the page passes Terminal until it exists). */
+  disabledViews?: Partial<Record<'chat' | 'terminal', string>>
   menu?: MenuItem[]
   editing?: boolean
   draft?: string
@@ -102,7 +106,18 @@ export function SessionHeader(p: SessionHeaderProps) {
         {p.editing || p.readOnly ? null : <IconButton icon="pen" label="Edit title" variant="ghost" onClick={p.onRename} />}
       </div>
       <div className="cc-shead__actions">
-        <Segmented label="View" options={VIEWS} value={p.view ?? 'chat'} onChange={(v) => p.onViewChange?.(v as 'chat' | 'terminal')} disabled={p.viewDisabled || p.readOnly} />
+        {p.hideView ? null : (
+          <Segmented
+            label="View"
+            options={VIEWS.map((v) => {
+              const reason = p.disabledViews?.[v.value as 'chat' | 'terminal']
+              return reason === undefined ? v : { ...v, disabled: true, title: reason }
+            })}
+            value={p.view ?? 'chat'}
+            onChange={(v) => p.onViewChange?.(v as 'chat' | 'terminal')}
+            disabled={p.viewDisabled || p.readOnly}
+          />
+        )}
         {p.menu?.length ? <Menu icon="dots" label="Session options" variant="ghost" align="end" items={p.menu} /> : null}
       </div>
       <div className="cc-shead__meta small">

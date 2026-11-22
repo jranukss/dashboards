@@ -4,7 +4,8 @@ import { Icon } from '../atoms/Icon'
 import { moveRadio } from './roving'
 
 export interface SegmentedProps {
-  options: Array<{ value: string; label: string }>
+  /** A `disabled` option stays in the group, is skipped by the arrows, and says why in its `title`. */
+  options: Array<{ value: string; label: string; disabled?: boolean; title?: string }>
   value?: string
   defaultValue?: string
   onChange?: (value: string) => void
@@ -38,9 +39,10 @@ export function Segmented({ options, value, defaultValue, onChange, label, disab
             className="cc-seg__opt cc-focus"
             aria-checked={on ? 'true' : 'false'}
             tabIndex={i === stop ? 0 : -1}
-            disabled={disabled}
+            title={o.title}
+            disabled={disabled || o.disabled}
             onClick={() => select(o.value)}
-            onKeyDown={(e) => moveRadio(e, i, options.length, (n) => select(options[n].value))}
+            onKeyDown={(e) => moveRadio(e, i, options.length, (n) => select(options[n].value), (n) => !!options[n].disabled)}
           >
             {on ? <Icon name="check" size={12} strokeWidth={3} className="cc-seg__check" /> : null}
             {o.label}
