@@ -881,3 +881,12 @@ Format:
 - Actual: it sits above `median`, so it describes the wrong function.
 - Evidence: the file at commit c8af356.
 - Suggested severity: minor (comment only; move `median` above the comment).
+
+### BUG-097 · T15.08: a task whose app session Juan stopped (or Undo restored) shows "Stopped by you" only in the drawer History row
+- Found on: T15.08 (QA round 1, commit a08ebc8).
+- Steps: 1. `npm run dev:fixtures -- --port 5286 --store default`. 2. `POST /api/sessions` {owner:{kind:'task',taskId:'t-login-copy'}, prompt:'Fix the copy #scenario:slow'} (Origin header). 3. Open http://127.0.0.1:5286/projects/p-playground, open Fix login copy, Delete task, then Undo in the toast. 4. Look at the card in Waiting for you, then open it.
+- Expected: the task reads as Stopped by you (the v1 banner "Stopped by you. The conversation is kept." exists for background runs in `TaskStart.tsx` lines 119 to 128).
+- Actual: the card shows only "Claude" and Respond; the drawer has no stopped banner (the banner only runs for `session.kind === 'background'`); "Stopped by you" appears only as a History row, and the Session block says "Runs in: The background", "Model: Not known yet" for an app session.
+- Evidence: C:\Users\Juan Ramirez\Documents\dashboards-wt\T15.08\command-center\test-results\qa\T15.08\undo-restored-light.png, undo-restored-drawer-light.png.
+- Suggested severity: minor (probably folded into T16.x when the session view replaces the drawer's run strip; tech lead to decide).
+- Status: open

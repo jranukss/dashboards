@@ -37,6 +37,7 @@ Then, in order:
 - None.
 
 ## Waiting for Juan
+- **T15.08** (QA passed 2026-11-22, round 1, commit a08ebc8, branch ticket/T15.08): archiving or deleting a project, or deleting a task, stops its working and waiting Claude sessions (46 ms; idle left alone), the dialogs say "2 Claude sessions stop now; their conversations are kept." and "... 2 Claude sessions stop." (light, dark, 360 px), unarchive and Undo bring the task back resumable on the same Claude session, transcripts unchanged. The C-PERM-15 receipt cannot be seen until T16.03 (unit-tested). New minor bug BUG-097.
 - **T14.06** (QA passed 2026-11-22, round 1, commit c8af356, branch ticket/T14.06): in the app the hook command is `ELECTRON_RUN_AS_NODE=1 "<app exe>" …`; real restarts on a fixture Claude home: a stale executable is replaced in place (user hook kept, no duplicate, backup written), Remove hooks stays removed across two restarts, the command exits 0 in under 115 ms with and without the helper (10 runs each). Harness hooks row unchanged. New minor bug BUG-096 (comment placement, CR14.06-04). Evidence: C:\Users\Juan Ramirez\Documents\dashboards-wt\T14.06\command-center\test-results\qa\T14.06\.
 - **T14.05** (QA passed 2026-11-22, round 1, commit 93d5680, branch ticket/T14.05): Browse uses the native folder dialog in the app (main, origin-checked; foreign origin refused), Open folder opens Explorer (checked for real), a notification click restores a minimised window and opens the drawer; the harness keeps the v1 picker. Needs Juan's hands: the real folder dialog and a real Windows toast click (two short lists in the ticket). New minor bug BUG-095 (notification permission already granted in the app). CR14.05-01: add focusWindow to architecture §2.3 and ADR-013.
 - **T14.07** (QA passed 2026-11-22, round 1, commit a4a2ba2, branch ticket/T14.07): `npm run dist:win` builds a 119.2 MiB unsigned NSIS installer and `win-unpacked/`; the packaged exe starts on fixture data (smoke 3/3), light and dark Home checked; asar has no tests, orca, data or SDK platform binary; 8 tray files identical. New minor bug BUG-094.
@@ -57,7 +58,7 @@ Then, in order:
 - T16.15 Port the Composer's paused rows: waits for TR-041 (the designer draws paused rows, Remove all and Edit on queued rows in the Composer). Unblocks T16.16 and T16.17.
 
 ## Bugs
-- Open for v2: BUG-085 (minor; T15.06/T15.07 read model and transcript from the record), BUG-086 (minor, also in v1). BUG-090 triaged into T15.12 (2026-11-21). BUG-087 to BUG-089 fixed by T15.09 (merged). BUG-077 is closed by T18.03 (TQ-009 = A).
+- Open for v2: BUG-097 (minor; T15.08 "Stopped by you" only in History), BUG-085 (minor; T15.06/T15.07 read model and transcript from the record), BUG-086 (minor, also in v1). BUG-090 triaged into T15.12 (2026-11-21). BUG-087 to BUG-089 fixed by T15.09 (merged). BUG-077 is closed by T18.03 (TQ-009 = A).
 
 ## E14 · Electron foundation
 | Ticket | Title | Status | Depends on | Updated |
@@ -97,7 +98,7 @@ Then, in order:
 | T15.10 | The queue pauses after Stop, an error or a crash, and Juan's next turn lifts it (Paused messages in the manager) | in-code-review | T15.06, T20.01 | 2026-11-21 |
 | T15.07 | Sessions API, chat events and history (with the paused-message routes; close ends app sessions) | in-qa | T15.10 | 2026-11-22 |
 | T15.11 | The edit hold on a queued message (the queue waits at it; lapses 2 minutes after the page closes) | in-review | T15.07 | 2026-11-22 |
-| T15.08 | Archiving or deleting stops the Claude sessions it owns | in-qa | T15.07 | 2026-11-22 |
+| T15.08 | Archiving or deleting stops the Claude sessions it owns | in-review | T15.07 | 2026-11-22 |
 | T15.09 | What Juan approves is complete and clean (prompt summaries, sanitising, every question answered) | done | T15.05 | 2026-11-21 |
 | T15.12 | An answer of only invisible characters is refused, and a long tool name cannot stretch the summary | in-qa | T15.09 | 2026-11-21 |
 
