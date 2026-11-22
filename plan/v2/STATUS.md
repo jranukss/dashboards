@@ -2,6 +2,7 @@
 
 2026-11-21 · 60 tickets in 7 epics · todo 39 · blocked 1 · in-progress 0 · in-code-review 1 · in-qa 0 · in-review 0 · done 19 (counts from the ticket files)
 
+2026-11-22 (code reviewer): T16.02 round 2 passed, now in-qa (no blocking finding; 3 non-blocking).
 2026-11-22 (code reviewer): T16.02 round 1, changes requested (CR16.02-01 focus return on Close untested, CR16.02-02 permission pill does nothing).
 2026-11-22 (tech lead, targeted edit): T16.02 back to in-progress with its questions answered; new T16.18 (61 tickets); counts above not rebuilt.
 2026-11-22 (tech lead, targeted edit): T16.02 round-1 questions answered (mode shown as a plain tag until T16.06, `gone` only for sessions not open, CR16.02-03/-05/-06 taken); ready for the engineer's round 2. New T16.19 (reload mid-turn shows each item once; 62 tickets).
@@ -30,7 +31,7 @@ Then, in order:
 5. E18 (T18.01 to T18.05), then E19 with Juan.
 
 ## In progress (senior-engineer)
-- **T16.02** The session page (branch ticket/T16.02, round 1 sent back by code review, rounds 1): round 2 fixes listed in the ticket's Scope (focus-return test on Close, read-only mode tag, no pen without `onRename`, `gone` rule, refusal clears, style).
+- **T16.02** The session page (branch ticket/T16.02, code review passed in round 2, rounds 1): in QA.
 
 ## In code review (code-reviewer)
 - None.
@@ -108,7 +109,7 @@ Then, in order:
 | Ticket | Title | Status | Depends on | Updated |
 | --- | --- | --- | --- | --- |
 | T16.01 | v2 tokens, icons and the session atoms (Choice, SessionBadge, Prose, CodeBlock) | done | none | 2026-11-19 |
-| T16.02 | The session page: history, streaming, send, queue, stop | in-code-review | T16.07, T16.09, T15.07 | 2026-11-22 |
+| T16.02 | The session page: history, streaming, send, queue, stop | in-qa | T16.07, T16.09, T15.07 | 2026-11-22 |
 | T16.03 | Docked permission, question and plan cards, and Respond opens them | todo | T16.02, T16.08, T15.09, T15.12 | 2026-11-21 |
 | T16.04 | Start in Claude opens an in-app session | todo | T16.02 | 2026-11-19 |
 | T16.05 | The project's Claude sessions tab and New session | todo | T16.02, T16.18 | 2026-11-22 |
