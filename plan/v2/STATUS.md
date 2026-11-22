@@ -29,12 +29,13 @@ Then, in order:
 - None.
 
 ## In code review (code-reviewer)
-- **T14.05** Native folder dialog, opener and notification click (branch ticket/T14.05, commit 93d5680; adds `focusWindow` to the preload, so architecture §2.3 and ADR-013 need it listed).
+- None.
 
 ## In QA (qa-engineer)
 - None.
 
 ## Waiting for Juan
+- **T14.05** (QA passed 2026-11-22, round 1, commit 93d5680, branch ticket/T14.05): Browse uses the native folder dialog in the app (main, origin-checked; foreign origin refused), Open folder opens Explorer (checked for real), a notification click restores a minimised window and opens the drawer; the harness keeps the v1 picker. Needs Juan's hands: the real folder dialog and a real Windows toast click (two short lists in the ticket). New minor bug BUG-095 (notification permission already granted in the app). CR14.05-01: add focusWindow to architecture §2.3 and ADR-013.
 - **T14.07** (QA passed 2026-11-22, round 1, commit a4a2ba2, branch ticket/T14.07): `npm run dist:win` builds a 119.2 MiB unsigned NSIS installer and `win-unpacked/`; the packaged exe starts on fixture data (smoke 3/3), light and dark Home checked; asar has no tests, orca, data or SDK platform binary; 8 tray files identical. New minor bug BUG-094.
 - **T15.07** (QA passed 2026-11-22, round 1, commit f58b9d7, branch ticket/T15.07): the sessions API (create, send, interrupt, prompts, mode, history, paused and queued message routes, Remove all, chat stream) and the close that ends app sessions. Backend only. New minor bug BUG-093 (archived project's session still takes Send).
 - **T15.10** (QA passed 2026-11-21, round 1, commit ce03b24, branch ticket/T15.10): the queue pauses after Stop, an error or a crash; Juan's next turn lifts it. Backend only. No new bugs.
@@ -61,7 +62,7 @@ Then, in order:
 | T14.02 | The app opens in an Electron window, served by the v1 server in a helper process | done | T14.01 | 2026-11-19 |
 | T14.03 | Playwright runs the Electron app on fixture data | done | T14.02 | 2026-11-19 |
 | T14.04 | Data in the app's folder, with a one-time copy of v1's store | done | T14.02 | 2026-11-20 |
-| T14.05 | Native folder dialog, opener and notification click | in-qa | T14.03 | 2026-11-22 |
+| T14.05 | Native folder dialog, opener and notification click | in-review | T14.03 | 2026-11-22 |
 | T14.06 | Claude hooks run through the app's executable | todo | T14.03 | 2026-11-18 |
 | T14.07 | Windows package builds and the unpacked app starts | in-qa | T14.03 | 2026-11-22 |
 | T14.08 | Host code ready for macOS (PATH, process groups, menu, folders) | done | T14.02 | 2026-11-19 |

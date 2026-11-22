@@ -865,3 +865,11 @@ Format:
 - Actual: `README.md` ships too (`extraResources` takes the whole folder); electron-builder warns "description is missed in the package.json" and "author is missed" on each build.
 - Evidence: QA round 1 listing of `release/win-unpacked/resources/tray/` (9 entries) and the dist:win log.
 - Suggested severity: minor (harmless; add `filter: ['!README.md']` and `description`/`author` to package.json).
+
+### BUG-095 · In the app, notifications are already allowed on first launch, so Settings never offers Turn on notifications
+- Found on: T14.05 (QA round 1), commit 93d5680; the cause is probably in E14 (T14.03 window and session setup), not in T14.05.
+- Steps: launch the built app on a fresh data folder (`npm run app` with a temp `CC_DATA`, or the e2e-app launcher), open Settings, and in the page run `Notification.permission`.
+- Expected: `default` at first, with the Windows notifications row offering Turn on notifications (R-CL-25, TR-002: the permission is asked only from that click).
+- Actual: `granted` from the first launch; the row has no Turn on notifications button, and a question event would show an OS notification without Juan opting in. The ticket's QA step 4 ("Settings → Turn on notifications") cannot be done as written for that reason.
+- Evidence: C:\Users\Juan Ramirez\Documents\dashboards-wt\T14.05\command-center\test-results\qa\T14.05\4a-settings-light.png (Settings); the `NOTIF_PERM_INIT granted` and `TURNON_VISIBLE false` lines of the scratch run (C:\Users\Juan Ramirez\Documents\dashboards-wt\T14.05\command-center\test-results\qa\T14.05\qa.spec.ts).
+- Suggested severity: minor (needs a tech-lead call: either Electron's permission handler should answer `default`/prompt until the click, or the row should read as On in the app).
