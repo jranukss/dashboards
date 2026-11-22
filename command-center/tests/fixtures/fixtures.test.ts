@@ -27,7 +27,7 @@ const lastLine = (id: string) => lines(id).at(-1)
 describe('fixture transcripts', () => {
   it('every line of every transcript parses, except the half-written last line', () => {
     const files = filesUnder(path.join(FIXTURES_DIR, 'claude-home', 'projects')).filter((f) => f.endsWith('.jsonl'))
-    expect(files.map((f) => path.basename(f, '.jsonl')).sort()).toEqual(['fx-asked', 'fx-desktop-stalled', 'fx-finished', 'fx-half-written', 'fx-needs-input', 'fx-working'])
+    expect(files.map((f) => path.basename(f, '.jsonl')).sort()).toEqual(['7b1d2f64-3c0a-4e8b-9a51-2d6f0c4e8a11', 'fx-asked', 'fx-desktop-stalled', 'fx-finished', 'fx-half-written', 'fx-needs-input', 'fx-working'])
     for (const file of files) {
       const text = readFileSync(file, 'utf8')
       const half = path.basename(file) === 'fx-half-written.jsonl'

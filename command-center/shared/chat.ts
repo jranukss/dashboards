@@ -3,6 +3,7 @@
  * and what the chat view renders. An item with the same `id` as an earlier one replaces it (streaming text becoming
  * final text, an activity finishing, a queued message being delivered).
  */
+import type { SessionLive } from './live.ts'
 
 export type ChatItem =
   /**
@@ -43,4 +44,12 @@ export interface ChatPrompt {
   decisionReason?: string
   blockedPath?: string
   at: number
+}
+
+/** The `chat` message on the event stream: what one session changed in the last 50 ms. `live` and `prompts` come when they changed. */
+export interface ChatMessage {
+  sessionId: string
+  items?: ChatItem[]
+  live?: SessionLive
+  prompts?: ChatPrompt[]
 }

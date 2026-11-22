@@ -1,0 +1,166 @@
+/**
+ * Chat sessions from the page (T15.07): one call per session route, and `useSessionStream`, which follows one session's
+ * `chat` events (no UI). The calls never reject: they answer `{ ok: true, … }` or `{ ok: false, status?, error }` with
+ * the server's own words. See `server/routes/sessions.ts` for what each route does.
+ */
+import { useEffect, useReducer } from 'react'
+import type { ChatItem, ChatMessage, ChatPrompt } from '../../shared/chat.ts'
+import type { SessionFields } from '../../shared/commands.ts'
+import type { SessionLive } from '../../shared/live.ts'
+import type { ClaudeSession } from '../../shared/model.ts'
+import { cache } from './cache.ts'
+
+export type SessionCall<T = object> = ({ ok: true } & T) | { ok: false; status?: number; error: string }
+
+async function call<T>(method: 'GET' | 'POST' | 'PATCH' | 'DELETE', path: string, payload?: object): Promise<SessionCall<T>> {
+  let res: Response
+  try {
+    const init = method === 'GET' ? undefined : { method, ...(method !== 'DELETE' && { headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload ?? {}) }) }
+    res = init ? await fetch(path, init) : await fetch(path)
+  } catch {
+    return { ok: false, error: "Command Center's server isn't reachable." }
+  }
+  const body = await res.json().catch(() => undefined)
+  if (res.ok) return { ok: true, ...body } as SessionCall<T>
+  return { ok: false, status: res.status, error: String(body?.error ?? `The server answered ${res.status}.`) }
+}
+
+const route = (id: string, tail = '') => `/api/sessions/${encodeURIComponent(id)}${tail}`
+
+export interface NewSession {
+  owner: { kind: 'task'; taskId: string } | { kind: 'project'; projectId: string } | { kind: 'general' }
+  title?: string
+  prompt?: string
+  permissionMode?: ClaudeSession['permissionMode']
+  model?: string
+  view?: ClaudeSession['view']
+}
+
+/** `POST /api/sessions`: makes the session, and sends `prompt` as its first message when given. */
+export const createSession = (session: NewSession) => call<{ sessionId: string; session: ClaudeSession }>('POST', '/api/sessions', session)
+
+export const sendMessage = (sessionId: string, text: string) => call('POST', route(sessionId, '/send'), { text })
+
+/** `interrupted` is false when no turn was running. */
+export const interruptSession = (sessionId: string) => call<{ interrupted: boolean }>('POST', route(sessionId, '/interrupt'))
+
+export const closeSession = (sessionId: string) => call('POST', route(sessionId, '/close'))
+
+export type PromptReply = { allow: 'once' | 'always' } | { deny: string } | { answers: Record<string, string | string[]>; response?: string } | { plan: 'acceptEdits' | 'default' }
+
+export const answerPrompt = (sessionId: string, promptId: string, reply: PromptReply) => call('POST', route(sessionId, `/prompts/${encodeURIComponent(promptId)}`), { reply })
+
+/** Changes the title, the permission mode or the model (`null` for the default model). */
+export const patchSession = (sessionId: string, change: Partial<Pick<SessionFields, 'title' | 'permissionMode'>> & { model?: string | null }) => call<{ session: ClaudeSession }>('PATCH', route(sessionId), change)
+
+/** `before` is the `earlier` of the page after it; without it, the newest page. */
+export const fetchHistory = (sessionId: string, before?: number) => call<{ items: ChatItem[]; earlier?: number }>('GET', route(sessionId, before === undefined ? '/history' : `/history?before=${before}`))
+
+export interface SessionNow {
+  live: SessionLive
+  prompts: ChatPrompt[]
+  /** The queued and paused messages, oldest first. */
+  items: ChatItem[]
+}
+
+export const fetchSessionNow = (sessionId: string) => call<SessionNow>('GET', route(sessionId, '/live'))
+
+export const sendPausedMessage = (sessionId: string, messageId: string) => call('POST', route(sessionId, `/messages/${encodeURIComponent(messageId)}/send`))
+export const editMessage = (sessionId: string, messageId: string, text: string) => call('PATCH', route(sessionId, `/messages/${encodeURIComponent(messageId)}`), { text })
+export const removeMessage = (sessionId: string, messageId: string) => call('DELETE', route(sessionId, `/messages/${encodeURIComponent(messageId)}`))
+export const resumeSession = (sessionId: string) => call('POST', route(sessionId, '/resume'))
+export const removeAllPaused = (sessionId: string) => call<{ removed: number }>('DELETE', route(sessionId, '/paused'))
+
+type Lift = Extract<ChatItem, { kind: 'pauseLifted' }>
+
+export interface SessionStream {
+  /** What the stream showed, in order of first appearance: a later item with the same id replaces its row, a removed one drops it. */
+  items: readonly ChatItem[]
+  live: SessionLive | undefined
+  prompts: readonly ChatPrompt[]
+  /** The last time Juan's turn made paused messages queue again, until `takeLift` (the page announces it once). */
+  lift: Lift | undefined
+  takeLift(): void
+}
+
+interface State {
+  items: readonly ChatItem[]
+  live: SessionLive | undefined
+  prompts: readonly ChatPrompt[]
+  lift: Lift | undefined
+}
+
+type Action = { type: 'reset' } | { type: 'chat'; message: ChatMessage } | { type: 'now'; now: SessionNow } | { type: 'take' }
+
+const EMPTY: State = { items: [], live: undefined, prompts: [], lift: undefined }
+
+function applyItems(rows: readonly ChatItem[], incoming: readonly ChatItem[]): { items: readonly ChatItem[]; lift: Lift | undefined } {
+  const next = [...rows]
+  let lift: Lift | undefined
+  for (const item of incoming) {
+    const at = next.findIndex((row) => row.id === item.id)
+    if (item.kind === 'pauseLifted') lift = item
+    else if (item.kind === 'removed') {
+      if (at >= 0) next.splice(at, 1)
+    } else if (at >= 0) next[at] = item
+    else next.push(item)
+  }
+  return { items: next, lift }
+}
+
+function reduce(state: State, action: Action): State {
+  switch (action.type) {
+    case 'reset':
+      return EMPTY
+    case 'take':
+      return state.lift ? { ...state, lift: undefined } : state
+    case 'chat': {
+      const { items, lift } = action.message.items?.length ? applyItems(state.items, action.message.items) : { items: state.items, lift: undefined }
+      return { items, live: action.message.live ?? state.live, prompts: action.message.prompts ?? state.prompts, lift: lift ?? state.lift }
+    }
+    case 'now': {
+      // A queued or paused row the server no longer holds was sent or removed while the stream was away.
+      const held = new Set(action.now.items.map((item) => item.id))
+      const kept = state.items.filter((row) => row.kind !== 'you' || !(row.queued || row.paused) || held.has(row.id))
+      return { ...state, items: applyItems(kept, action.now.items).items, live: action.now.live, prompts: action.now.prompts }
+    }
+  }
+}
+
+const isChatMessage = (message: Record<string, unknown>): message is Record<string, unknown> & ChatMessage => typeof message.sessionId === 'string'
+
+/**
+ * Follows the `chat` events of one session. It reads `GET /live` when it starts and again whenever the event stream
+ * comes back after being lost, so the queued and paused rows, the pending requests and the live state are right even
+ * after items were missed; the earlier turns come from `fetchHistory`.
+ */
+export function useSessionStream(sessionId: string | undefined): SessionStream {
+  const [state, dispatch] = useReducer(reduce, EMPTY)
+
+  useEffect(() => {
+    dispatch({ type: 'reset' })
+    if (!sessionId) return
+    let current = true
+    const fill = async () => {
+      const got = await fetchSessionNow(sessionId)
+      if (current && got.ok) dispatch({ type: 'now', now: got })
+    }
+    const stopChat = cache.onChat((message) => {
+      if (isChatMessage(message) && message.sessionId === sessionId) dispatch({ type: 'chat', message })
+    })
+    let before = cache.connection()
+    const stopConnection = cache.subscribe(() => {
+      const now = cache.connection()
+      if (before === 'unreachable' && now === 'connected') void fill()
+      before = now
+    })
+    void fill()
+    return () => {
+      current = false
+      stopChat()
+      stopConnection()
+    }
+  }, [sessionId])
+
+  return { items: state.items, live: state.live, prompts: state.prompts, lift: state.lift, takeLift: () => dispatch({ type: 'take' }) }
+}

@@ -22,8 +22,8 @@
  */
 import { randomUUID } from 'node:crypto'
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import type { ChatItem, ChatPrompt } from '../../shared/chat.ts'
-import type { LiveEntry, SessionLive } from '../../shared/live.ts'
+import type { ChatItem, ChatMessage } from '../../shared/chat.ts'
+import type { LiveEntry } from '../../shared/live.ts'
 import type { Store, StoreChange } from '../store/store.ts'
 import { finalizeAllPending } from '../store/pending.ts'
 
@@ -51,11 +51,7 @@ export interface Sse {
 }
 
 /** What one session changed: `live` and `prompts` replace the batch's earlier value, `items` join it in order. */
-export interface ChatChange {
-  items?: ChatItem[]
-  live?: SessionLive
-  prompts?: ChatPrompt[]
-}
+export type ChatChange = Omit<ChatMessage, 'sessionId'>
 
 /** An item that stands for a row: a later one with the same kind and id replaces it where it is. A removal or a lift is a signal and always stays. */
 const replaces = (earlier: ChatItem, item: ChatItem) => earlier.kind === item.kind && earlier.id === item.id && item.kind !== 'removed' && item.kind !== 'pauseLifted'
