@@ -13,6 +13,7 @@ import { DeleteProjectDialog } from './DeleteProjectDialog.tsx'
 
 const project: Project = { id: 'p-1', name: 'Playground', color: 'cobalt', folder: 'C:\\work\\playground', createdAt: 1, rev: 4 }
 let tasks: Task[] = []
+let running = 0
 
 let canSave = true
 const sent: Command[] = []
@@ -24,6 +25,7 @@ vi.mock('../../data/cache.ts', () => ({
   useConnection: () => 'connected',
   cache: { project: () => project },
 }))
+vi.mock('../archive/useRunningSessions.ts', () => ({ useRunningSessions: () => running }))
 vi.mock('../../data/commands.ts', () => ({
   send: vi.fn(async (command: Command) => {
     sent.push(command)
@@ -41,6 +43,7 @@ beforeEach(() => {
   hold = undefined
   answer = { changed: [], pendingDeleteId: 'pd-1' }
   tasks = []
+  running = 0
   toastStore.reset()
 })
 
@@ -122,13 +125,13 @@ describe('T05.08 DeleteProjectDialog', () => {
     expect(sent).toEqual([])
   })
 
-  it('adds the background runs line only when there are runs, and words one task and no tasks', () => {
+  it('adds the sessions line only when sessions run, and words one task and no tasks', () => {
     tasks = [background('a'), background('b')]
     const view = render(dialog())
-    expect(screen.getByRole('alertdialog')).toHaveAccessibleDescription('Playground and its 2 tasks are removed from Command Center. The folder and its files stay on disk. 2 background runs stop.')
+    expect(screen.getByRole('alertdialog')).toHaveAccessibleDescription('Playground and its 2 tasks are removed from Command Center. The folder and its files stay on disk. 2 Claude sessions stop.')
     tasks = [background('a')]
     view.rerender(dialog())
-    expect(screen.getByRole('alertdialog')).toHaveAccessibleDescription('Playground and its 1 task is removed from Command Center. The folder and its files stay on disk. 1 background run stops.')
+    expect(screen.getByRole('alertdialog')).toHaveAccessibleDescription('Playground and its 1 task is removed from Command Center. The folder and its files stay on disk. 1 Claude session stops.')
     tasks = []
     view.rerender(dialog())
     expect(screen.getByRole('alertdialog')).toHaveAccessibleDescription('Playground is removed from Command Center. The folder and its files stay on disk.')
@@ -182,12 +185,24 @@ describe('T05.08 DeleteProjectDialog', () => {
     expect(toastStore.getState().current).toBeNull()
   })
 
+  it('T15.08 the line counts the Claude sessions the app runs and adds a live v1 run (AC 6)', () => {
+    running = 2
+    tasks = [background('a')]
+    render(dialog())
+    expect(screen.getByRole('alertdialog')).toHaveAccessibleDescription('Playground and its 1 task is removed from Command Center. The folder and its files stay on disk. 3 Claude sessions stop.')
+  })
+
+  it('T15.08 no sessions line when nothing is working or waiting (AC 4, negative)', () => {
+    render(dialog())
+    expect(screen.getByRole('alertdialog')).not.toHaveAccessibleDescription(/Claude sessions? stops?/)
+  })
+
   it('T07.09 Escape sends nothing, and a run with no live process is not counted (AC 9, 11)', async () => {
     const user = userEvent.setup()
     const onClose = vi.fn()
     tasks = [background('a'), task({ id: 'dead', status: 'progress', session: { kind: 'background', folder: 'f', prompt: 'p', startedAt: 1 } })]
     render(dialog(onClose))
-    expect(screen.getByRole('alertdialog')).toHaveAccessibleDescription(/ 1 background run stops\.$/)
+    expect(screen.getByRole('alertdialog')).toHaveAccessibleDescription(/ 1 Claude session stops\.$/)
     await user.keyboard('{Escape}')
     expect(onClose).toHaveBeenCalled()
     expect(sent).toEqual([])

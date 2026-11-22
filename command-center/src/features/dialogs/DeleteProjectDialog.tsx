@@ -8,6 +8,7 @@ import { Button } from '../../ds/atoms/Button'
 import { Dialog } from '../../ds/organisms/Dialog'
 import { archiveFacts } from '../archive/archiveFacts.ts'
 import { useProjectTasks } from '../archive/useProjectTasks.ts'
+import { useRunningSessions } from '../archive/useRunningSessions.ts'
 import { deleteProject } from '../projectContext/projectDelete.ts'
 
 const WAIT_REASON = 'Waiting for the background runs to stop.'
@@ -20,14 +21,14 @@ export function DeleteProjectDialog({ project, onClose }: { project: Project; on
   const navigate = useNavigate()
   const gate = useSaveGate()
   const tasks = useProjectTasks(project.id)
-  const runs = archiveFacts(tasks, new Date(`${useToday()}T00:00:00`)).runs
+  const sessions = archiveFacts(tasks, new Date(`${useToday()}T00:00:00`), useRunningSessions(project.id)).sessions
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string>()
 
   const removed = tasks.length === 0
     ? `${project.name} is removed from Command Center.`
     : `${project.name} and its ${tasks.length === 1 ? '1 task is' : `${tasks.length} tasks are`} removed from Command Center.`
-  const description = `${removed} The folder and its files stay on disk.${runs > 0 ? ` ${runs === 1 ? '1 background run stops.' : `${runs} background runs stop.`}` : ''}`
+  const description = `${removed} The folder and its files stay on disk.${sessions > 0 ? ` ${sessions === 1 ? '1 Claude session stops.' : `${sessions} Claude sessions stop.`}` : ''}`
 
   async function confirm() {
     setBusy(true)

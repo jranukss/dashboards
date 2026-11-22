@@ -9,6 +9,7 @@ export interface Applied {
   pendingDeleteId?: string
   /** For the hook points; runCommand calls them after the change is kept and leaves this out of the reply. */
   project?: { event: 'archive' | 'delete'; id: string }
+  task?: { event: 'delete'; id: string }
 }
 
 /** A command: runs on the draft `store.apply` hands it. */

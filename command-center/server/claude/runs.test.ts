@@ -320,7 +320,7 @@ describe('adopt', () => {
     }
     expect(get('t-live').session!.pid).toBe(pid)
     // The list the dialogs count and the hooks stop: the one live run.
-    expect(archiveFacts(store.get().tasks, new Date()).runs).toBe(1)
+    expect(archiveFacts(store.get().tasks, new Date()).sessions).toBe(1)
     const stop = vi.fn(runs.stop)
     const outcome = runCommand(store, { type: 'project.archive', payload: { id: 'p-play' }, expect: { rev: 1 } }, NOW, projectHooks(store, stop, log))
     expect(outcome.status === 200 && (await outcome.stops)).toEqual([])

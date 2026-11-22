@@ -2,9 +2,11 @@
  * The project routes. `GET /api/projects/:id/claude-md` says whether the project's folder is still on this
  * machine and holds a CLAUDE.md, and gives its text, line ending and mtime (R-OS-11, R-PROJ-6).
  * `PUT` creates the file and never replaces one; with `expectMtime` it overwrites the file when it has not changed
- * on disk since it was read (T05.03, T05.05). Nothing here runs git.
+ * on disk since it was read (T05.03, T05.05). `GET /api/projects/:id/running-sessions` counts the Claude sessions that
+ * archiving or deleting the project would stop (T15.08). Nothing here runs git.
  */
 import type { ServerResponse } from 'node:http'
+import { runningSessions } from '../../shared/sessions.ts'
 import { resolveFolder } from '../host/folders.ts'
 import { open } from '../host/opener.ts'
 import type { HostEnv } from '../host/paths.ts'
@@ -47,6 +49,16 @@ export async function openProjectFolder(opened: Promise<Store>, res: ServerRespo
 
 export function projectRoutes(opened: Promise<Store>): Route[] {
   return [
+    {
+      method: 'GET',
+      path: '/api/projects/:id/running-sessions',
+      handler: async ({ res, params }) => {
+        const { projects, sessions, tasks } = (await opened).get()
+        if (!projects.some((p) => p.id === params.id)) return send(res, 404, NOT_HERE)
+        return send(res, 200, { count: runningSessions(sessions, tasks, params.id!).length })
+      },
+    },
+
     {
       method: 'GET',
       path: '/api/projects/:id/claude-md',

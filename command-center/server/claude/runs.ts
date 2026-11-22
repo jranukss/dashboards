@@ -45,7 +45,8 @@ const REPLY_FAILED = "Couldn't send your reply: "
 export type StoppedBy = 'you' | 'archive' | 'delete'
 export type StopResult = { ok: true } | Refusal
 
-const STOPPED_TEXT: Record<StoppedBy, string> = {
+/** What the task's history says when its run or session was stopped. */
+export const STOPPED_TEXT: Record<StoppedBy, string> = {
   you: 'Stopped by you',
   archive: 'Stopped when the project was archived',
   delete: 'Stopped when the project was deleted',

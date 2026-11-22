@@ -12,7 +12,7 @@
  * and `server/http/sse.ts`; this file tells them what changed through `onItem`, `onLive` and `onPrompts`.
  */
 import type { Options, Query } from '@anthropic-ai/claude-agent-sdk'
-import type { ChatItem } from '../../../shared/chat.ts'
+import type { CancelReason, ChatItem } from '../../../shared/chat.ts'
 import type { LiveEntry, SessionEvent, SessionLive } from '../../../shared/live.ts'
 import type { ClaudeSession } from '../../../shared/model.ts'
 import { resolveFolder } from '../../host/folders.ts'
@@ -91,8 +91,8 @@ export interface ChatManager {
   send(sessionId: string, text: string): Promise<OpenResult>
   /** Ends the running turn; the process stays open. False when no turn is running. */
   interrupt(sessionId: string): Promise<boolean>
-  /** Ends the inbox, stops the process (its tree after 3 s) and gives the lock back. */
-  close(sessionId: string): Promise<void>
+  /** Ends the inbox, stops the process (its tree after 3 s) and gives the lock back. Pending requests are cancelled; with `reason` each one leaves a `cancelled` item saying why. */
+  close(sessionId: string, options?: { reason?: CancelReason }): Promise<void>
   /** Passes Juan's reply to the request Claude is waiting on. */
   answer(sessionId: string, promptId: string, reply: PromptReply): Promise<AnswerResult>
   /** The requests waiting for Juan, oldest first. Memory only: they are gone when the process is. */
@@ -293,6 +293,7 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
       return error instanceof Error && error.message ? error.message : "Claude isn't taking messages"
     }
     clearTimeout(rt.idle)
+    clearStopped(rt)
     rt.turnRunning = true
     rt.turnStartedAt = now()
     rt.activity = undefined
@@ -300,6 +301,18 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
     patch(rt.session.id, { state: 'working', lastActivityAt: rt.turnStartedAt, error: undefined })
     setLive(rt)
     syncTask(rt)
+  }
+
+  /** Juan's message continues a task that an archive, a delete or Stop had stopped: its status is followed again from here. */
+  function clearStopped(rt: Runtime) {
+    const taskId = taskOf(rt)
+    if (!taskId) return
+    store.apply((draft) => {
+      const linked = draft.tasks.find((t) => t.id === taskId)?.session
+      if (linked?.appSessionId !== rt.session.id || !linked.stopped) return false
+      delete linked.stopped
+      return true
+    })
   }
 
   function dropHold(rt: Runtime) {
@@ -488,11 +501,13 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
     if (runtimes.get(rt.session.id) === rt) runtimes.delete(rt.session.id)
   }
 
-  function closeRuntime(rt: Runtime, why: 'user' | 'idle'): Promise<void> {
+  function closeRuntime(rt: Runtime, why: 'user' | 'idle', reason?: CancelReason): Promise<void> {
     rt.closing ??= (async () => {
       clearTimeout(rt.idle)
       pauseQueue(rt)
-      prompts.cancelAll(rt.session.id)
+      for (const prompt of prompts.cancelAll(rt.session.id)) {
+        if (reason) emit(rt, { kind: 'cancelled', id: prompt.promptId, at: now(), promptKind: prompt.kind, reason })
+      }
       rt.inbox.end()
       await rt.spawner.stop().catch(() => false)
       try {
@@ -666,10 +681,10 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
       return true
     },
 
-    async close(sessionId) {
+    async close(sessionId, options) {
       await opening.get(sessionId)?.catch(() => undefined)
       const rt = runtimes.get(sessionId)
-      if (rt) await closeRuntime(rt, 'user')
+      if (rt) await closeRuntime(rt, 'user', options?.reason)
     },
 
     async sendPaused(sessionId, messageId) {

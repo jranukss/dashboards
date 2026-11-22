@@ -6,8 +6,8 @@ import { liveRuns } from '../../../shared/runs.ts'
 export interface ArchiveFacts {
   /** Open tasks (not Done): they stay as they are. */
   open: number
-  /** Background runs alive now: archiving stops them (Q-008). The same list the server stops, so the count is the stops. */
-  runs: number
+  /** Claude sessions that archiving stops now (Q-008, Q-059 A): background runs alive and sessions the app runs that are working or waiting. The same lists the server stops, so the count is the stops. */
+  sessions: number
   /** Conversations in the Claude desktop app that keep running there. */
   desktop: number
   /** Tasks due today or within the next 7 days: they leave Due dates (Q-015). */
@@ -19,12 +19,12 @@ export interface ArchiveFacts {
 /** Conversations in the Claude desktop app that are running (working or asking), and so keep running when the project is archived. */
 export const desktopRunning = (tasks: readonly Task[]): number => tasks.filter((t) => t.session?.kind === 'desktop' && !t.session.stopped && ['progress', 'waiting'].includes(t.status)).length
 
-/** Counts for the Archive dialog. `today` is a local date (YYYY-MM-DD). */
-export function archiveFacts(tasks: readonly Task[], today: Date): ArchiveFacts {
+/** Counts for the Archive dialog. `today` is a local date (YYYY-MM-DD); `appSessions` is what the server says the project's app sessions are running. */
+export function archiveFacts(tasks: readonly Task[], today: Date, appSessions = 0): ArchiveFacts {
   const open = tasks.filter((t) => t.status !== 'done')
   return {
     open: open.length,
-    runs: liveRuns(tasks).length,
+    sessions: liveRuns(tasks).length + appSessions,
     desktop: desktopRunning(open),
     due: open.filter((t) => t.due && ['today', 'tomorrow', 'next7'].includes(dueGroup(t.due, today))).length,
     questions: open.filter((t) => t.status === 'waiting' && t.session?.question).length,
@@ -40,7 +40,7 @@ const many = (n: number, one: string, other: string) => (n === 1 ? `1 ${one}` : 
 export function archiveLines(f: ArchiveFacts): string[] {
   return [
     f.open > 0 && `${f.open} open ${f.open === 1 ? 'task stays' : 'tasks stay'} as ${f.open === 1 ? 'it is' : 'they are'}`,
-    f.runs > 0 && (f.runs === 1 ? '1 background run stops now; its conversation is kept.' : `${f.runs} background runs stop now; their conversations are kept.`),
+    f.sessions > 0 && (f.sessions === 1 ? '1 Claude session stops now; its conversation is kept.' : `${f.sessions} Claude sessions stop now; their conversations are kept.`),
     f.desktop > 0 && `${many(f.desktop, 'conversation', 'conversations')} in the Claude desktop app ${f.desktop === 1 ? 'keeps' : 'keep'} running there.`,
     f.due > 0 && `${many(f.due, 'task is', 'tasks are')} due in the next 7 days and ${f.due === 1 ? 'leaves' : 'leave'} Due dates.`,
     f.questions > 0 && `${many(f.questions, 'question', 'questions')} from Claude ${f.questions === 1 ? 'stops' : 'stop'} showing in Waiting for you`,

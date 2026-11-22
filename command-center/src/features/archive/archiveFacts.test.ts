@@ -8,7 +8,7 @@ const task = (fields: Partial<Task>): Task => ({ id: 't', title: 't', details: '
 const session = (kind: 'background' | 'desktop', extra: Partial<NonNullable<Task['session']>> = {}) => ({ kind, folder: 'C:/work', prompt: 'p', startedAt: 1, ...extra })
 
 describe('T05.07 archiveFacts', () => {
-  it('counts open tasks, live runs, desktop conversations, tasks due within 7 days and questions', () => {
+  it('counts open tasks, live runs, desktop conversations, tasks due within 7 days and questions; the sessions the app runs add to the runs', () => {
     const facts = archiveFacts(
       [
         task({ id: 'a', due: '2026-10-21' }),
@@ -22,22 +22,23 @@ describe('T05.07 archiveFacts', () => {
         task({ id: 'h', status: 'waiting', session: session('background', { stopped: { by: 'archive', at: 1 } }) }),
       ],
       today,
+      2,
     )
-    expect(facts).toEqual({ open: 8, runs: 1, desktop: 1, due: 2, questions: 1 })
+    expect(facts).toEqual({ open: 8, sessions: 3, desktop: 1, due: 2, questions: 1 })
   })
 
   it('writes only the lines that apply, in singular and plural, and never says paused', () => {
-    expect(archiveLines({ open: 0, runs: 0, desktop: 0, due: 0, questions: 0 })).toEqual([])
-    expect(archiveLines({ open: 1, runs: 1, desktop: 1, due: 1, questions: 1 })).toEqual([
+    expect(archiveLines({ open: 0, sessions: 0, desktop: 0, due: 0, questions: 0 })).toEqual([])
+    expect(archiveLines({ open: 1, sessions: 1, desktop: 1, due: 1, questions: 1 })).toEqual([
       '1 open task stays as it is',
-      '1 background run stops now; its conversation is kept.',
+      '1 Claude session stops now; its conversation is kept.',
       '1 conversation in the Claude desktop app keeps running there.',
       '1 task is due in the next 7 days and leaves Due dates.',
       '1 question from Claude stops showing in Waiting for you',
     ])
-    const plural = archiveLines({ open: 5, runs: 2, desktop: 2, due: 3, questions: 2 }).join('\n')
+    const plural = archiveLines({ open: 5, sessions: 2, desktop: 2, due: 3, questions: 2 }).join('\n')
     expect(plural).toContain('5 open tasks stay as they are')
-    expect(plural).toContain('2 background runs stop now; their conversations are kept.')
+    expect(plural).toContain('2 Claude sessions stop now; their conversations are kept.')
     expect(plural).toContain('2 conversations in the Claude desktop app keep running there.')
     expect(plural).toContain('3 tasks are due in the next 7 days and leave Due dates.')
     expect(plural).toContain('2 questions from Claude stop showing in Waiting for you')
@@ -64,7 +65,7 @@ describe('T05.07 archiveFacts', () => {
       task({ id: 'desktop', status: 'progress', session: session('desktop', { pid: 5 }) }),
     ]
     const tasks = [...others, ...live]
-    expect(archiveFacts(tasks, today).runs).toBe(n)
+    expect(archiveFacts(tasks, today).sessions).toBe(n)
     expect(liveRuns(tasks).map((t) => t.id)).toEqual(live.map((t) => t.id))
   })
 })

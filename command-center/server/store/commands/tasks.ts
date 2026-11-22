@@ -220,7 +220,7 @@ export const deleteTask: Handler = (draft, payload, expect, now) => {
   draft.tasks = draft.tasks.filter((t) => t !== task)
   draft.sessions = draft.sessions.filter((s) => !sessions.includes(s))
   draft.pendingDeletes.push(pending)
-  return { pendingDeleteId: pending.id }
+  return { pendingDeleteId: pending.id, task: { event: 'delete', id: task.id } }
 }
 
 /** The pending task delete, or a 409 with no records once it was finalized. */
