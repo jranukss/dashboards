@@ -13,7 +13,7 @@ Rebuilt 2026-11-21 from the ticket files after the merges of **T15.06 (b7b27da),
 2. **T15.07** right after T15.10 (same file, manager.ts), then T15.11.
 3. Ready now, in parallel with T15.10 (max 3 agents):
    - **T14.05** (in progress) Native folder dialog, opener and notification click (`electron/main.ts`, `window.ts`).
-   - **T14.07** (in code review) Windows package builds and the unpacked app starts (`tests/e2e-app/launch.ts`, builder config).
+   - **T14.07** (in QA) Windows package builds and the unpacked app starts (`tests/e2e-app/launch.ts`, builder config).
    - **T14.06** Claude hooks through the app's executable (`host/main.ts`, `server/app.ts`): overlaps T15.10's one-line edits there; run after T15.10 or rebase.
    - **T20.02** Helper crash recovery and orphan cleanup (`host/main.ts`, `electron/helper.ts`, `server/app.ts` `liveProcesses`): same overlap; after T15.10.
 
@@ -30,10 +30,10 @@ Then, in order:
 - **T14.05** Native folder dialog, opener and notification click (started 2026-11-22, branch ticket/T14.05).
 
 ## In code review (code-reviewer)
-- **T14.07** Windows package builds and the unpacked app starts (ready 2026-11-22, branch ticket/T14.07, commit a4a2ba2).
+- None.
 
 ## In QA (qa-engineer)
-- None.
+- **T14.07** Windows package builds and the unpacked app starts (code review passed 2026-11-22, branch ticket/T14.07, commit a4a2ba2).
 
 ## Waiting for Juan
 - **T15.07** (QA passed 2026-11-22, round 1, commit f58b9d7, branch ticket/T15.07): the sessions API (create, send, interrupt, prompts, mode, history, paused and queued message routes, Remove all, chat stream) and the close that ends app sessions. Backend only. New minor bug BUG-093 (archived project's session still takes Send).
@@ -63,7 +63,7 @@ Then, in order:
 | T14.04 | Data in the app's folder, with a one-time copy of v1's store | done | T14.02 | 2026-11-20 |
 | T14.05 | Native folder dialog, opener and notification click | in-progress | T14.03 | 2026-11-22 |
 | T14.06 | Claude hooks run through the app's executable | todo | T14.03 | 2026-11-18 |
-| T14.07 | Windows package builds and the unpacked app starts | in-code-review | T14.03 | 2026-11-22 |
+| T14.07 | Windows package builds and the unpacked app starts | in-qa | T14.03 | 2026-11-22 |
 | T14.08 | Host code ready for macOS (PATH, process groups, menu, folders) | done | T14.02 | 2026-11-19 |
 
 ## E20 · Background helper
