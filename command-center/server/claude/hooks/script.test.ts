@@ -44,6 +44,13 @@ describe('hook script', () => {
     expect(run).toMatchObject({ code: 0, stdout: '', stderr: '' })
   })
 
+  it('T14.06 script exits 0 quickly when nothing listens, with the app form of the environment', async () => {
+    const dataDir = await dataFolder('nothing-listens', await freePort())
+    const run = await runScript(dataDir, JSON.stringify({ hook_event_name: 'SessionStart', session_id: 'fx-working', cwd: 'C:/x' }), { ELECTRON_RUN_AS_NODE: '1' })
+    expect(run).toMatchObject({ code: 0, stdout: '', stderr: '' })
+    expect(run.ms).toBeLessThan(1000)
+  })
+
   it('T12.04 script sends only the picked fields', async () => {
     const { port, seen, server } = await listen()
     try {
