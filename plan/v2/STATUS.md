@@ -2,6 +2,7 @@
 
 2026-11-21 · 60 tickets in 7 epics · todo 39 · blocked 1 · in-progress 0 · in-code-review 1 · in-qa 0 · in-review 0 · done 19 (counts from the ticket files)
 
+2026-11-22 (code reviewer): T16.02 round 1, changes requested (CR16.02-01 focus return on Close untested, CR16.02-02 permission pill does nothing).
 2026-11-22 (tech lead, targeted edit): T16.02 back to in-progress with its questions answered; new T16.18 (61 tickets); counts above not rebuilt.
 
 Pipeline and rules: `README.md` (same as v1's `plan/README.md`). Juan approved starting v2 before v1's T13.05 (2026-11-19). Ticket worktrees branch from `v2` (made from `v1` at 48d28af); this board and the plan files are committed on `v2` (worktree `dashboards-wt\v2-main`).
@@ -106,7 +107,7 @@ Then, in order:
 | Ticket | Title | Status | Depends on | Updated |
 | --- | --- | --- | --- | --- |
 | T16.01 | v2 tokens, icons and the session atoms (Choice, SessionBadge, Prose, CodeBlock) | done | none | 2026-11-19 |
-| T16.02 | The session page: history, streaming, send, queue, stop | in-code-review | T16.07, T16.09, T15.07 | 2026-11-22 |
+| T16.02 | The session page: history, streaming, send, queue, stop | in-progress | T16.07, T16.09, T15.07 | 2026-11-22 |
 | T16.03 | Docked permission, question and plan cards, and Respond opens them | todo | T16.02, T16.08, T15.09, T15.12 | 2026-11-21 |
 | T16.04 | Start in Claude opens an in-app session | todo | T16.02 | 2026-11-19 |
 | T16.05 | The project's Claude sessions tab and New session | todo | T16.02, T16.18 | 2026-11-22 |
