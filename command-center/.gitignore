@@ -12,6 +12,7 @@ dist
 dist-ssr
 dist-server
 out
+release/
 *.local
 
 # Editor directories and files

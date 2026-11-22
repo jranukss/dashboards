@@ -72,6 +72,20 @@ export function buildLaunchEnv(store: StoreName | 'none', parent: NodeJS.Process
   return { fixture, env, pipe, ptyLogPath, userDataDir: path.join(fixture.root, 'user-data') }
 }
 
+export interface LaunchTarget {
+  /** The packaged executable; absent when the built app (`out/`) runs under Electron's own binary. */
+  executablePath?: string
+  args: string[]
+  cwd: string
+}
+
+/** What Playwright starts: the built app, or the packaged executable that `CC_APP_PATH` names (T14.07; a relative path is read from `appRoot`). */
+export function launchTarget(appRoot: string, parent: NodeJS.ProcessEnv, userDataDir: string): LaunchTarget {
+  const args = [`--user-data-dir=${userDataDir}`]
+  if (!parent.CC_APP_PATH) return { args: [...args, appRoot], cwd: appRoot }
+  return { executablePath: path.resolve(appRoot, parent.CC_APP_PATH), args, cwd: appRoot }
+}
+
 /** The PTY output log's text; an empty string while the file does not exist. */
 export function readPtyLog(file: string): string {
   try {
