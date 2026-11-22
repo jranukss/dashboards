@@ -36,6 +36,7 @@ Then, in order:
 - None.
 
 ## Waiting for Juan
+- **T15.07** (QA passed 2026-11-22, round 1, commit f58b9d7, branch ticket/T15.07): the sessions API (create, send, interrupt, prompts, mode, history, paused and queued message routes, Remove all, chat stream) and the close that ends app sessions. Backend only. New minor bug BUG-093 (archived project's session still takes Send).
 - **T15.10** (QA passed 2026-11-21, round 1, commit ce03b24, branch ticket/T15.10): the queue pauses after Stop, an error or a crash; Juan's next turn lifts it. Backend only. No new bugs.
 - **T15.12** (QA passed 2026-11-21, round 1, commit 352a432, branch ticket/T15.12): invisible-only answers refused, long tool name capped. Backend only. New minor bugs BUG-091, BUG-092.
 - No ticket in review. Merged into v2 2026-11-20: T15.06 (b7b27da), T15.09 (0770d0a), T20.01 (8fa29a9), T14.04 (3db0dc5), T15.04 (53dbbd8), T16.09 (2a270a1), T15.05 (28424d0). Their worktrees `dashboards-wt\T15.06`, `T15.09`, `T20.01` still exist (remove when convenient).

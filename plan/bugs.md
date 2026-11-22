@@ -849,3 +849,11 @@ Format:
 - Actual: `drawer.spec.ts:261` (T06.05 delete and Undo keep position; `expect(before).toContain('Fix login copy')` failed) and `settings.spec.ts:57` (T15.02 Machine CLI version; `locator.click` 30 s timeout). Both pass when run alone.
 - Evidence: `test-results/qa/T15.12/verify.txt`, `rerun-2.txt`.
 - Suggested severity: minor (flake under load, unrelated to the ticket).
+
+### BUG-093 · A session of an archived project still takes Send, Stop and PATCH (and reopens after close)
+- Found on: T15.07 (QA round 1), commit f58b9d7.
+- Steps: `npm run dev:fixtures -- --port 5286 --store default`. `POST /api/sessions` `{"owner":{"kind":"project","projectId":"p-dashboards"},"prompt":"hold #scenario:slow"}`; `POST /api/commands` `project.archive` for `p-dashboards`; then `POST /api/sessions/<id>/send` `{"text":"y"}`; then `POST /api/sessions/<id>/close`, `POST .../send` `{"text":"z"}`, `PATCH /api/sessions/<id>` `{"permissionMode":"plan"}`.
+- Expected: 409 "This project is archived. Unarchive it to continue." (C-SES-11; sessions.md rule 22: no Start, Send, Stop, switch for an archived project's sessions). The five message routes do answer 409 (AC 10).
+- Actual: `/send` answers `{"ok":true}` at 200 both while the runtime is open (message queued) and after close (runtime reopens, "z" is delivered and Claude replies, visible in `/history`); PATCH answers 200 and saves. `manager.send`/`open` have no archived check; only `refusalFor` (used by the paused-message routes) has one. Archiving also leaves the open app session running.
+- Evidence: curl output in the T15.07 QA session; `test-results/qa/T15.07/` in the T15.07 worktree.
+- Suggested severity: minor now (the composer is disabled in the UI by E16 and AC 10 names only the five message routes), but a server-side backstop for send/interrupt/patch/open is worth a ticket before T16 ships.
