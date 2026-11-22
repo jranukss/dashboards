@@ -857,3 +857,11 @@ Format:
 - Actual: `/send` answers `{"ok":true}` at 200 both while the runtime is open (message queued) and after close (runtime reopens, "z" is delivered and Claude replies, visible in `/history`); PATCH answers 200 and saves. `manager.send`/`open` have no archived check; only `refusalFor` (used by the paused-message routes) has one. Archiving also leaves the open app session running.
 - Evidence: curl output in the T15.07 QA session; `test-results/qa/T15.07/` in the T15.07 worktree.
 - Suggested severity: minor now (the composer is disabled in the UI by E16 and AC 10 names only the five message routes), but a server-side backstop for send/interrupt/patch/open is worth a ticket before T16 ships.
+
+### BUG-094 · The packaged tray folder carries the README, and every build warns about the missing description and author
+- Found on: T14.07 (code review notes CR14.07-02 and CR14.07-04).
+- Steps: `npm run dist:win` in `command-center/`; list `release/win-unpacked/resources/tray/`.
+- Expected: only the 8 tray images in `resources/tray/`; a build without warnings.
+- Actual: `README.md` ships too (`extraResources` takes the whole folder); electron-builder warns "description is missed in the package.json" and "author is missed" on each build.
+- Evidence: QA round 1 listing of `release/win-unpacked/resources/tray/` (9 entries) and the dist:win log.
+- Suggested severity: minor (harmless; add `filter: ['!README.md']` and `description`/`author` to package.json).

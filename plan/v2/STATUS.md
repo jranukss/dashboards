@@ -13,7 +13,6 @@ Rebuilt 2026-11-21 from the ticket files after the merges of **T15.06 (b7b27da),
 2. **T15.07** right after T15.10 (same file, manager.ts), then T15.11.
 3. Ready now, in parallel with T15.10 (max 3 agents):
    - **T14.05** (in progress) Native folder dialog, opener and notification click (`electron/main.ts`, `window.ts`).
-   - **T14.07** (in QA) Windows package builds and the unpacked app starts (`tests/e2e-app/launch.ts`, builder config).
    - **T14.06** Claude hooks through the app's executable (`host/main.ts`, `server/app.ts`): overlaps T15.10's one-line edits there; run after T15.10 or rebase.
    - **T20.02** Helper crash recovery and orphan cleanup (`host/main.ts`, `electron/helper.ts`, `server/app.ts` `liveProcesses`): same overlap; after T15.10.
 
@@ -33,9 +32,10 @@ Then, in order:
 - None.
 
 ## In QA (qa-engineer)
-- **T14.07** Windows package builds and the unpacked app starts (code review passed 2026-11-22, branch ticket/T14.07, commit a4a2ba2).
+- None.
 
 ## Waiting for Juan
+- **T14.07** (QA passed 2026-11-22, round 1, commit a4a2ba2, branch ticket/T14.07): `npm run dist:win` builds a 119.2 MiB unsigned NSIS installer and `win-unpacked/`; the packaged exe starts on fixture data (smoke 3/3), light and dark Home checked; asar has no tests, orca, data or SDK platform binary; 8 tray files identical. New minor bug BUG-094.
 - **T15.07** (QA passed 2026-11-22, round 1, commit f58b9d7, branch ticket/T15.07): the sessions API (create, send, interrupt, prompts, mode, history, paused and queued message routes, Remove all, chat stream) and the close that ends app sessions. Backend only. New minor bug BUG-093 (archived project's session still takes Send).
 - **T15.10** (QA passed 2026-11-21, round 1, commit ce03b24, branch ticket/T15.10): the queue pauses after Stop, an error or a crash; Juan's next turn lifts it. Backend only. No new bugs.
 - **T15.12** (QA passed 2026-11-21, round 1, commit 352a432, branch ticket/T15.12): invisible-only answers refused, long tool name capped. Backend only. New minor bugs BUG-091, BUG-092.
