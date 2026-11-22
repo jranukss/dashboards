@@ -6,7 +6,7 @@
  * T20.01: the helper is detached and outlives the app. Every launch adopts the one that runs, or starts one,
  * and quitting leaves it running (ADR-020).
  */
-import { app, BrowserWindow, Menu, shell } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, Menu, shell } from 'electron'
 import { mkdir, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -17,6 +17,8 @@ import { HOST_LOG_NAME } from '../server/host/hostLog.ts'
 import { helperEnv } from '../server/host/shellEnv.ts'
 import { ensureHelper, HelperError } from './helper.ts'
 import type { Helper } from './helper.ts'
+import { registerFocusWindow } from './ipc/focusWindow.ts'
+import { registerPickFolder } from './ipc/pickFolder.ts'
 import { menuTemplate } from './menu.ts'
 import { allowOnlyNotifications, focusWindow, keepOnOrigin, noticePage, windowOptions } from './window.ts'
 
@@ -24,6 +26,8 @@ import { allowOnlyNotifications, focusWindow, keepOnOrigin, noticePage, windowOp
 const here = path.dirname(fileURLToPath(import.meta.url))
 
 let win: BrowserWindow | undefined
+/** The helper's origin once it is known; the page's calls to main are refused until then (architecture §2.3). */
+let helperOrigin: string | undefined
 
 /** Shows the minimal helper notice in the window, as a local file in the user-data folder. */
 async function showNotice(window: BrowserWindow, kind: Parameters<typeof noticePage>[0], reason: string, logPath: string) {
@@ -38,6 +42,8 @@ async function open() {
   Menu.setApplicationMenu(Menu.buildFromTemplate(menuTemplate({ platform: process.platform, dev: !app.isPackaged })))
   win = new BrowserWindow(windowOptions(path.join(here, '..', 'preload', 'preload.cjs'), APP_VERSION))
   allowOnlyNotifications(win.webContents.session)
+  registerPickFolder({ ipc: ipcMain, dialog, window: () => win, origin: () => helperOrigin, env: process.env })
+  registerFocusWindow({ ipc: ipcMain, window: () => win, origin: () => helperOrigin })
   // Where the helper's log is, in case the settings below cannot even be read.
   let logPath = path.join(app.getPath('userData'), 'data', 'logs', HOST_LOG_NAME)
   let helper: Helper
@@ -54,6 +60,7 @@ async function open() {
     return showNotice(win, kind, (e as Error).message, logPath)
   }
   const origin = `http://127.0.0.1:${helper.hello.port}`
+  helperOrigin = origin
   keepOnOrigin(win.webContents, origin, (url) => shell.openExternal(url))
   await win.loadURL(`${origin}/`)
 }

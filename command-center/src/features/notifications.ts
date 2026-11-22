@@ -83,7 +83,7 @@ export function listenForClaims(): BroadcastChannel | undefined {
 
 /**
  * Shows "Claude needs an answer" for this question if notifications are allowed and this tab wins among the tabs that
- * heard it. `onClick` runs when Juan clicks the notification, after the window is focused.
+ * heard it. `onClick` runs when Juan clicks the notification, after the window is brought forward.
  */
 export function notifyQuestion(notice: QuestionNotice, onClick: () => void): void {
   if (permission() !== 'granted') return
@@ -93,6 +93,8 @@ export function notifyQuestion(notice: QuestionNotice, onClick: () => void): voi
     const shown = new Notification('Claude needs an answer', { body: notice.project ? `${notice.title} · ${notice.project}` : notice.title, tag: key })
     shown.onclick = () => {
       window.focus()
+      // The app's window.focus() leaves a minimised window minimised; main restores it (T14.05). The harness has no `window.cc`.
+      void (window as { cc?: { focusWindow?: () => Promise<void> } }).cc?.focusWindow?.().catch(() => {})
       shown.close()
       onClick()
     }

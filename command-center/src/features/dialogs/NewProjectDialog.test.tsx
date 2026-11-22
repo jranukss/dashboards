@@ -15,6 +15,8 @@ let suggestions: { folder: string; name: string; lastActivityAt: number }[]
 let pick: () => Promise<Response>
 let calls: { url: string; method: string; body?: unknown }[]
 
+/** What the preload gives the page inside the app (T14.05); `undefined` is the browser harness. */
+const setCc = (value: unknown) => ((window as unknown as { cc?: unknown }).cc = value)
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
 
 beforeEach(() => {
@@ -39,7 +41,10 @@ beforeEach(() => {
     }),
   )
 })
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  setCc(undefined)
+  vi.unstubAllGlobals()
+})
 
 const writes = () => calls.filter((c) => c.url !== '/api/folders/suggestions' && c.url !== '/api/folders/check' && c.url !== '/api/folders/pick' && c.url !== '/api/state')
 
@@ -152,6 +157,37 @@ describe('T05.03 NewProjectDialog', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Browse' })).toHaveFocus())
     expect(folderField()).toHaveValue('C:\\typed')
     expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('T14.05 Browse uses window.cc.pickFolder when it exists, and checks the path it returns (AC 1)', async () => {
+    const pickFolder = vi.fn(async () => ({ path: 'C:\\SHORT~1\\app' }))
+    setCc({ version: '2', pickFolder })
+    checks['C:\\SHORT~1\\app'] = { ok: true, path: 'C:\\Long Name\\app', claudeMd: false }
+    const { user } = open()
+    await user.click(screen.getByRole('button', { name: 'Browse' }))
+    await waitFor(() => expect(folderField()).toHaveValue('C:\\Long Name\\app'))
+    expect(pickFolder).toHaveBeenCalledTimes(1)
+    expect(calls.some((c) => c.url === '/api/folders/pick')).toBe(false)
+    expect(calls.some((c) => c.url === '/api/folders/check' && (c.body as { folder: string }).folder === 'C:\\SHORT~1\\app')).toBe(true)
+  })
+
+  it('T14.05 a cancelled native dialog keeps what was typed (AC 2)', async () => {
+    setCc({ pickFolder: async () => ({ cancelled: true }) })
+    checks['C:\\typed'] = { ok: true, path: 'C:\\typed', claudeMd: false }
+    const { user } = open()
+    await user.type(folderField(), 'C:\\typed')
+    await user.click(screen.getByRole('button', { name: 'Browse' }))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Browse' })).toHaveFocus())
+    expect(folderField()).toHaveValue('C:\\typed')
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('T14.05 without window.cc, Browse asks the API (AC 5)', async () => {
+    pick = async () => json({ path: 'C:\\api' })
+    checks['C:\\api'] = { ok: true, path: 'C:\\api', claudeMd: false }
+    const { user } = open()
+    await user.click(screen.getByRole('button', { name: 'Browse' }))
+    await waitFor(() => expect(folderField()).toHaveValue('C:\\api'))
   })
 
   it('T05.03 a failed pick shows the Field error, typing clears it, and focus is on Browse (AC 5)', async () => {

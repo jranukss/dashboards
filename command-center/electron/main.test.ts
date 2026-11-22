@@ -7,6 +7,7 @@ const menu = vi.hoisted(() => ({ buildFromTemplate: vi.fn((template: unknown) =>
 
 const electron = vi.hoisted(() => {
   const handlers = new Map<string, Handler>()
+  const ipcHandlers = new Map<string, Handler>()
   const windows: Array<Record<string, ReturnType<typeof vi.fn> | unknown>> = []
   const state = { lock: true }
   class FakeWindow {
@@ -23,6 +24,7 @@ const electron = vi.hoisted(() => {
   }
   return {
     handlers,
+    ipcHandlers,
     windows,
     state,
     module: {
@@ -36,6 +38,8 @@ const electron = vi.hoisted(() => {
       },
       BrowserWindow: FakeWindow,
       shell: { openExternal: vi.fn() },
+      ipcMain: { handle: vi.fn((name: string, handler: Handler) => ipcHandlers.set(name, handler)) },
+      dialog: { showOpenDialog: vi.fn(() => Promise.resolve({ canceled: false, filePaths: ['C:\\Picked'] })) },
       Menu: menu,
     },
   }
@@ -53,6 +57,7 @@ const flush = () => new Promise((resolve) => setTimeout(resolve, 10))
 beforeEach(() => {
   vi.resetModules()
   electron.handlers.clear()
+  electron.ipcHandlers.clear()
   electron.windows.length = 0
   electron.state.lock = true
   helper.ensureHelper.mockReset()
@@ -72,6 +77,22 @@ describe('main', () => {
     expect((electron.windows[0].loadURL as ReturnType<typeof vi.fn>).mock.calls[0][0]).toBe('http://127.0.0.1:5555/')
     // Nothing in main stops the helper: it outlives the app (ADR-020).
     expect(electron.handlers.has('before-quit')).toBe(false)
+  })
+
+  it('T14.05 answers cc:pick-folder from the helper origin with the window as the dialog owner, and refuses another origin', async () => {
+    await import('./main.ts')
+    await flush()
+    const pick = electron.ipcHandlers.get('cc:pick-folder')!
+    expect(await pick({ senderFrame: { url: 'http://127.0.0.1:5555/projects' } })).toEqual({ path: 'C:\\Picked' })
+    expect(electron.module.dialog.showOpenDialog).toHaveBeenCalledWith(electron.windows[0], { properties: ['openDirectory'] })
+    await expect(pick({ senderFrame: { url: 'http://127.0.0.1:9999/' } })).rejects.toThrow('refused')
+  })
+
+  it('T14.05 refuses cc:pick-folder when the helper did not start (the notice page is a file)', async () => {
+    helper.ensureHelper.mockRejectedValue(new Error('no helper'))
+    await import('./main.ts')
+    await flush()
+    await expect(electron.ipcHandlers.get('cc:pick-folder')!({ senderFrame: { url: 'http://127.0.0.1:5555/' } })).rejects.toThrow('refused')
   })
 
   it('T14.04 gives the helper the user-data folder as CC_DATA, and CC_DATA wins when it is set', async () => {

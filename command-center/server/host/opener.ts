@@ -34,7 +34,7 @@ export async function open(target: string, options: OpenOptions = {}): Promise<O
       return { ok: false, reason: `Couldn't write the opener log: ${(error as Error).message}` }
     }
   }
-  const [exe, args] = command(target, host, options.opener)
+  const [exe, args] = openCommand(target, host, options.opener)
   return new Promise((resolve) => {
     let child
     try {
@@ -53,7 +53,8 @@ export async function open(target: string, options: OpenOptions = {}): Promise<O
   })
 }
 
-function command(target: string, host: HostEnv, opener?: string): [string, string[]] {
+/** The program and arguments that open `target`: `rundll32` on Windows, `open` on macOS, `xdg-open` elsewhere. */
+export function openCommand(target: string, host: HostEnv, opener?: string): [string, string[]] {
   if (host.platform === 'win32') {
     const root = envVar(host, 'SystemRoot') ?? 'C:\\Windows'
     return [opener ?? path.win32.join(root, 'System32', 'rundll32.exe'), ['url.dll,FileProtocolHandler', target]]

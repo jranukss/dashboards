@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
-import { open } from './opener.ts'
+import { open, openCommand } from './opener.ts'
 import { hostEnv } from './paths.ts'
 
 const root = mkdtempSync(path.join(os.tmpdir(), 'cc-opener-'))
@@ -39,5 +39,20 @@ describe('open', () => {
   it('reports an unwritable log', async () => {
     const result = await open('x', { host: hostEnv({ CC_OPENER_LOG: path.join(root, 'no', 'such', 'dir.log') }) })
     expect(result).toMatchObject({ ok: false })
+  })
+
+  it('T14.05 darwin opens a folder with open, win32 with rundll32, and the target stays one argument', () => {
+    const folder = '/Users/me/My Project'
+    expect(openCommand(folder, hostEnv({}, 'darwin'))).toEqual(['open', [folder]])
+    expect(openCommand(folder, hostEnv({}, 'linux'))).toEqual(['xdg-open', [folder]])
+    const windowsFolder = String.raw`C:\Users\Juan Ramirez\My Folder`
+    const winRoot = String.raw`C:\Windows`
+    expect(openCommand(windowsFolder, hostEnv({ SystemRoot: winRoot }, 'win32'))).toEqual([`${winRoot}\\System32\\rundll32.exe`, ['url.dll,FileProtocolHandler', windowsFolder]])
+  })
+
+  it.skipIf(process.platform === 'win32')('T14.05 a missing opener on darwin maps to a reason, not a crash', async () => {
+    const result = await open('/Users/me/x', { host: hostEnv({}, 'darwin'), opener: path.join(root, 'no-open') })
+    expect(result).toMatchObject({ ok: false })
+    expect(result.ok === false && result.reason).toContain('no-open was not found')
   })
 })
