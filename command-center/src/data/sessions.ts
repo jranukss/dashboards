@@ -68,6 +68,10 @@ export const fetchSessionNow = (sessionId: string) => call<SessionNow>('GET', ro
 export const sendPausedMessage = (sessionId: string, messageId: string) => call('POST', route(sessionId, `/messages/${encodeURIComponent(messageId)}/send`))
 export const editMessage = (sessionId: string, messageId: string, text: string) => call('PATCH', route(sessionId, `/messages/${encodeURIComponent(messageId)}`), { text })
 export const removeMessage = (sessionId: string, messageId: string) => call('DELETE', route(sessionId, `/messages/${encodeURIComponent(messageId)}`))
+/** Starts or renews the hold on a queued message (every 30 s while the edit box is open); answers 409 "Claude already has this message." when Claude took it first. */
+export const holdMessage = (sessionId: string, messageId: string) => call<{ until: number }>('POST', route(sessionId, `/messages/${encodeURIComponent(messageId)}/hold`))
+/** Cancel: ends the hold. */
+export const releaseHold = (sessionId: string, messageId: string) => call('DELETE', route(sessionId, `/messages/${encodeURIComponent(messageId)}/hold`))
 export const resumeSession = (sessionId: string) => call('POST', route(sessionId, '/resume'))
 export const removeAllPaused = (sessionId: string) => call<{ removed: number }>('DELETE', route(sessionId, '/paused'))
 

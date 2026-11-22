@@ -2,7 +2,7 @@ import { act, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import type { ChatItem } from '../../shared/chat.ts'
 import { cache } from './cache.ts'
-import { answerPrompt, createSession, editMessage, fetchHistory, removeAllPaused, removeMessage, resumeSession, sendMessage, sendPausedMessage, useSessionStream } from './sessions.ts'
+import { answerPrompt, createSession, editMessage, fetchHistory, holdMessage, releaseHold, removeAllPaused, removeMessage, resumeSession, sendMessage, sendPausedMessage, useSessionStream } from './sessions.ts'
 
 /** The browser's EventSource, driven by the test. */
 class FakeEventSource {
@@ -141,4 +141,21 @@ test('T15.07 the client calls name their route and method, answer with the refus
     throw new TypeError('network')
   })
   expect(await sendMessage('s-1', 'x')).toEqual({ ok: false, error: "Command Center's server isn't reachable." })
+})
+
+test('T15.11 the hold calls name their route and method and answer with the server words', async () => {
+  const calls: [string, string][] = []
+  fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
+    calls.push([init?.method ?? 'GET', url])
+    if (url.includes('/messages/late/')) return new Response(JSON.stringify({ error: 'Claude already has this message.', code: 'taken' }), { status: 409 })
+    return new Response(JSON.stringify({ ok: true, until: 5 }))
+  })
+  expect(await holdMessage('s-1', 'm 1')).toEqual({ ok: true, until: 5 })
+  expect(await releaseHold('s-1', 'm 1')).toMatchObject({ ok: true })
+  expect(await holdMessage('s-1', 'late')).toEqual({ ok: false, status: 409, error: 'Claude already has this message.' })
+  expect(calls).toEqual([
+    ['POST', '/api/sessions/s-1/messages/m%201/hold'],
+    ['DELETE', '/api/sessions/s-1/messages/m%201/hold'],
+    ['POST', '/api/sessions/s-1/messages/late/hold'],
+  ])
 })
