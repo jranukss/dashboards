@@ -100,6 +100,8 @@ export interface ChatManager {
   isOpen(sessionId: string): boolean
   /** The items shown so far by the open session (empty when it is not open), for a view that connects late. */
   items(sessionId: string): ChatItem[]
+  /** The items of the running turn only (its `you` item on, queued and paused messages left out); empty when no turn runs. A page that connects mid-turn shows these in place of the transcript's lines of the same turn (T16.19). */
+  turnItems(sessionId: string): ChatItem[]
   /** What the open session's turn is doing now; undefined when no turn runs. */
   liveOf(sessionId: string): LiveEntry | undefined
   /** Tells the open process a new permission mode or model (`model: undefined` is the default). False when it refused; true when it took it or there is no process. Records nothing. */
@@ -145,6 +147,9 @@ interface Runtime {
   items: ChatItem[]
   turnRunning: boolean
   turnStartedAt: number
+  /** The `you` item that started the running turn, and the ids of what the turn showed since (T16.19). */
+  turnYou?: string
+  turnIds: Set<string>
   activity?: string
   /** How the last turn ended, until the next one starts. */
   lastResult?: TurnEnd
@@ -235,6 +240,7 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
         if (at >= 0) rt.items.splice(at, 1)
       } else if (at >= 0) rt.items[at] = item
       else rt.items.push(item)
+      if (rt.turnRunning && item.kind !== 'you' && item.kind !== 'removed') rt.turnIds.add(item.id)
     }
     onItem?.(rt.session.id, item)
   }
@@ -244,6 +250,12 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
     const rt = runtimes.get(sessionId)
     if (rt) emit(rt, item)
     else onItem?.(sessionId, item)
+  }
+
+  /** Juan's message as Claude takes it: the first item of the turn `deliver` started. */
+  function emitYou(rt: Runtime, item: ChatItem) {
+    rt.turnYou = item.id
+    emit(rt, item)
   }
 
   function liveEntry(rt: Runtime): LiveEntry {
@@ -296,6 +308,8 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
     clearStopped(rt)
     rt.turnRunning = true
     rt.turnStartedAt = now()
+    rt.turnYou = undefined
+    rt.turnIds.clear()
     rt.activity = undefined
     rt.lastResult = undefined
     patch(rt.session.id, { state: 'working', lastActivityAt: rt.turnStartedAt, error: undefined })
@@ -411,7 +425,7 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
   function handOn(rt: Runtime, next: Held, ended: TurnEnd) {
     const failure = deliver(rt, next.text)
     if (failure === undefined) {
-      emit(rt, { kind: 'you', id: next.item.id, at: next.item.at, text: next.text })
+      emitYou(rt, { kind: 'you', id: next.item.id, at: next.item.at, text: next.text })
       return
     }
     rt.waiting.unshift(next)
@@ -581,7 +595,7 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
       const transcript = await findTranscript(session.claudeSessionId, claudeHome(host).path)
       const inbox = createInbox()
       query = (await queryImpl())({ prompt: inbox, options: optionsFor(session, folder.path, bin.path, spawner, transcript !== undefined) })
-      const rt: Runtime = { session, query, inbox, spawner, normalizer: createNormalizer({ sessionId, now, after: idsAfter(sessionId) }), items: [], turnRunning: false, turnStartedAt: 0, promptCount: 0, waiting: [] }
+      const rt: Runtime = { session, query, inbox, spawner, normalizer: createNormalizer({ sessionId, now, after: idsAfter(sessionId) }), items: [], turnRunning: false, turnStartedAt: 0, turnIds: new Set(), promptCount: 0, waiting: [] }
       runtimes.set(sessionId, rt)
       patch(sessionId, { view: 'chat', state: 'idle' })
       if (spawner.pid !== undefined) await owned.register(sessionId, spawner.pid)
@@ -642,7 +656,7 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
       if (rt.turnRunning || rt.waiting.length) return { ok: true, rt, started: false }
       const failure = deliver(rt, message.text)
       if (failure !== undefined) return { ok: false, refusal: { ok: false, status: 422, error: failure, reason: failure } }
-      emit(rt, { kind: 'you', id: message.item.id, at: message.item.at, text: message.text })
+      emitYou(rt, { kind: 'you', id: message.item.id, at: message.item.at, text: message.text })
       return { ok: true, rt, started: true }
     }
   }
@@ -666,7 +680,7 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
         }
         const failure = deliver(rt, text)
         if (failure !== undefined) return { ok: false, status: 422, error: failure, reason: failure }
-        emit(rt, rt.normalizer.you(text))
+        emitYou(rt, rt.normalizer.you(text))
         // Juan's own turn started: whatever was paused queues again behind it (Q-070 A).
         const others = takePaused(sessionId)
         lift(rt, others, 'message')
@@ -826,6 +840,10 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
     prompts: (sessionId) => prompts.pending(sessionId),
     isOpen: (sessionId) => runtimes.has(sessionId),
     items: (sessionId) => [...(runtimes.get(sessionId)?.items ?? [])],
+    turnItems(sessionId) {
+      const rt = runtimes.get(sessionId)
+      return rt?.turnRunning ? rt.items.filter((item) => item.id === rt.turnYou || rt.turnIds.has(item.id)) : []
+    },
     paused: (sessionId) => (heldBy.get(sessionId) ?? []).map(({ item }) => item),
 
     heldMessages() {

@@ -135,6 +135,55 @@ test('T16.02 reload mid-turn keeps streaming', async ({ page, request }) => {
   await expect(log(page).getByText(/^Worked for/)).toBeVisible({ timeout: 20_000 })
 })
 
+test('T16.19 reload mid-tools shows each step once and it finishes in place', async ({ page, request }) => {
+  const id = await newSession(request)
+  await page.goto(`${url}/sessions/${id}`)
+  await say(page, 'Fix it #scenario:tools #step-ms:4000')
+  await expect(log(page).getByText('Reading README.md').first()).toBeVisible()
+  await page.reload()
+  const steps = log(page).getByRole('button', { name: /^Steps/ })
+  await expect(steps).toBeVisible()
+  await steps.click()
+  // The step that was running is in the log once (negative: no second row from the transcript), as is Juan's message.
+  await expect(log(page).getByRole('listitem')).toHaveCount(1)
+  await expect(log(page).getByText('Fix it #scenario:tools #step-ms:4000')).toHaveCount(1)
+  await expect(log(page).getByText(/^Worked for/)).toBeVisible({ timeout: 20_000 })
+  await expect(log(page).getByRole('listitem')).toHaveCount(3)
+  await expect(log(page).getByText('Running', { exact: true })).toHaveCount(0)
+  await expect(log(page).getByText('Fix it #scenario:tools #step-ms:4000')).toHaveCount(1)
+  await expect(log(page).getByText('Done. I updated the checklist, added the two missing steps and ran the tests; they pass.')).toHaveCount(1)
+})
+
+test('T16.19 reload mid-long keeps one growing reply', async ({ page, request }) => {
+  const id = await newSession(request)
+  await page.goto(`${url}/sessions/${id}`)
+  await say(page, 'Write a lot #scenario:long')
+  await expect(log(page).getByText(/^word1 /)).toBeVisible()
+  await page.reload()
+  await expect(log(page).getByText(/^word1 /)).toBeVisible()
+  // One reply that grows (negative: no frozen copy above it), and Juan's message once.
+  await expect(log(page).getByText(/^word1 /)).toHaveCount(1)
+  await expect(log(page).getByText('Write a lot #scenario:long')).toHaveCount(1)
+  await expect(log(page).getByText(/^Worked for/)).toBeVisible({ timeout: 20_000 })
+  await expect(log(page).getByText(/^word1 .* word200$/)).toHaveCount(1)
+  await expect(log(page).getByText(/^word1 /)).toHaveCount(1)
+})
+
+test('T16.19 a stopped turn reads as stopped after reload', async ({ page, request }) => {
+  const id = await newSession(request)
+  await page.goto(`${url}/sessions/${id}`)
+  await say(page, 'Go slowly #scenario:slow')
+  await page.getByRole('button', { name: 'Stop' }).click()
+  await expect(log(page).getByText('Stopped by you. Send a message to continue.')).toBeVisible({ timeout: 2000 })
+  await page.reload()
+  await expect(log(page).getByText('Go slowly #scenario:slow')).toBeVisible()
+  await expect(log(page).getByText('Stopped by you. Send a message to continue.')).toBeVisible()
+  // Claude's own marker is never shown as something Juan said, and the step the Stop cut is not failed (negative; BUG-099).
+  await expect(log(page).getByText(/Request interrupted/)).toHaveCount(0)
+  await expect(log(page).getByText(/failed/i)).toHaveCount(0)
+  expect(await log(page).innerText()).toMatch(/Stopped by you\. Send a message to continue\.\s*$/)
+})
+
 test('T16.02 area keys from the composer cycle and wrap', async ({ page }) => {
   await page.goto(`${url}/sessions/s-play-1`)
   await box(page).click()

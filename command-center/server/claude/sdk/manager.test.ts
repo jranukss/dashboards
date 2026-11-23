@@ -446,6 +446,40 @@ describe('chat session manager', () => {
     await h.manager.close('a')
     expect(h.manager.items('a')).toEqual([])
   })
+
+  it('T16.19 turnItems: only the running turn\'s items; empty when idle', async () => {
+    const h = await harness()
+    expect(h.manager.turnItems('a')).toEqual([])
+    await h.manager.send('a', 'first #scenario:reply')
+    await vi.waitFor(() => expect(ended(h.shown())).toBe(1))
+    expect(h.manager.turnItems('a')).toEqual([])
+
+    await h.manager.send('a', 'second #scenario:permission')
+    await vi.waitFor(() => expect(h.manager.prompts('a')).toHaveLength(1))
+    const turn = h.manager.turnItems('a')
+    expect(kinds(turn)).toEqual(['you', 'activity'])
+    expect(turn[0]).toMatchObject({ text: 'second #scenario:permission' })
+    expect(kinds(h.manager.items('a'))).toEqual(['you', 'claude', 'result', 'you', 'activity'])
+    expect(h.manager.liveOf('a')!.startedAt).toBeLessThanOrEqual(turn[0]!.at)
+
+    await h.manager.answer('a', h.manager.prompts('a')[0]!.promptId, { allow: 'once' })
+    await vi.waitFor(() => expect(ended(h.shown())).toBe(2))
+    expect(h.manager.turnItems('a')).toEqual([])
+  })
+
+  it('T16.19 turnItems: a queued message that Claude takes starts the turn, and the turn before it is left out', async () => {
+    const h = await harness()
+    await h.manager.send('a', 'first #scenario:permission')
+    await vi.waitFor(() => expect(h.manager.prompts('a')).toHaveLength(1))
+    await h.manager.send('a', 'third #scenario:permission')
+    expect(h.manager.turnItems('a').map((i) => i.kind)).toEqual(['you', 'activity'])
+    await h.manager.answer('a', h.manager.prompts('a')[0]!.promptId, { allow: 'once' })
+    await vi.waitFor(() => expect(h.manager.turnItems('a')[0]).toMatchObject({ text: 'third #scenario:permission' }))
+    const turn = h.manager.turnItems('a')
+    expect(kinds(turn)).toEqual(['you', 'activity'])
+    expect(turn[0]).not.toHaveProperty('queued')
+    expect(turn.some((i) => i.kind === 'claude' || i.kind === 'result')).toBe(false)
+  })
 })
 
 /** The fake SDK, with a way to kill its process and to count how often each query was closed. */

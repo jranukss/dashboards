@@ -23,7 +23,7 @@ class FakeEventSource {
 const you = (id: string, text: string, flags: Partial<Extract<ChatItem, { kind: 'you' }>> = {}): ChatItem => ({ kind: 'you', id, at: 1, text, ...flags })
 
 /** What `GET /api/sessions/s-1/live` answers next. */
-let liveAnswer: { live: object; prompts: object[]; items: ChatItem[] }
+let liveAnswer: { live: object; prompts: object[]; items: ChatItem[]; turn?: { startedAt: number; items: ChatItem[] } }
 const fetchMock = vi.fn(async (url: string) => {
   if (url === '/api/state') return new Response(JSON.stringify({ store: { projects: [], tasks: [], sessions: [] }, rev: 1 }))
   if (url === '/api/sessions/s-1/live') return new Response(JSON.stringify(liveAnswer))
@@ -39,6 +39,7 @@ function Probe() {
       <p data-testid="items">{JSON.stringify(stream.items.map((i) => [i.kind, i.id, 'text' in i ? i.text : '', 'queued' in i && i.queued ? 'q' : 'paused' in i && i.paused ? 'p' : '']))}</p>
       <p data-testid="live">{stream.live?.state ?? 'unknown'}</p>
       <p data-testid="prompts">{stream.prompts.length}</p>
+      <p data-testid="turn">{stream.turnStartedAt ?? 'none'}</p>
       <p data-testid="lift">{stream.lift ? `${stream.lift.by}:${stream.lift.count}` : 'none'}</p>
       <button onClick={stream.takeLift}>take</button>
     </div>
@@ -180,4 +181,36 @@ test('T16.02 fetchSession reads GET /api/sessions/:id, and a refusal keeps its s
   expect(await fetchSession('s-1')).toMatchObject({ ok: true, session: { id: 's-1' } })
   expect(await fetchSession('nope')).toEqual({ ok: false, status: 404, error: 'That session is not here any more.' })
   expect(await sendMessage('s-1', 'x')).toMatchObject({ ok: false, status: 422, reason: "Acme's folder isn't on this machine any more" })
+})
+
+test('T16.19 /live turn items join the stream and its start time is kept; later chat items replace them by id (AC 1, AC 2)', async () => {
+  fetchMock.mockImplementation(async (url: string) => new Response(JSON.stringify(url === '/api/sessions/s-1/live' ? liveAnswer : url === '/api/state' ? { store: { projects: [], tasks: [] }, rev: 1 } : { ok: true })))
+  liveAnswer = {
+    live: { state: 'working', startedAt: 500, lastActivityAt: 600 },
+    prompts: [],
+    items: [you('q1', 'next', { queued: true })],
+    turn: { startedAt: 500, items: [you('s:1', 'Fix it'), { kind: 'activity', id: 'tu1', at: 510, tool: 'Read', text: 'Reading a.ts' }] },
+  }
+  render(<Probe />)
+  await waitFor(() => expect(screen.getByTestId('turn').textContent).toBe('500'))
+  expect(items().map((row) => row[1])).toEqual(['q1', 's:1', 'tu1'])
+
+  await emit({ sessionId: 's-1', items: [{ kind: 'activity', id: 'tu1', at: 510, tool: 'Read', text: 'Reading a.ts', done: true }, { kind: 'claude', id: 's:2', at: 520, text: 'Done' }] })
+  expect(items().map((row) => row[1])).toEqual(['q1', 's:1', 'tu1', 's:2'])
+
+  // The turn ends and the next /live (an event stream that came back) has none: the start time stays, so the transcript's lines of that turn stay out.
+  liveAnswer = { live: { state: 'none' }, prompts: [], items: [] }
+  act(() => FakeEventSource.last.emit('error'))
+  await waitFor(() => expect(cache.connection()).toBe('unreachable'))
+  act(() => void window.dispatchEvent(new Event('focus')))
+  await act(async () => FakeEventSource.last.emit('hello', { connId: 'c1', rev: 1 }))
+  await waitFor(() => expect(screen.getByTestId('live')).toHaveTextContent('none'))
+  expect(screen.getByTestId('turn').textContent).toBe('500')
+})
+
+test('T16.19 without a turn on /live there is no start time (AC 3)', async () => {
+  fetchMock.mockImplementation(async (url: string) => new Response(JSON.stringify(url === '/api/sessions/s-1/live' ? liveAnswer : url === '/api/state' ? { store: { projects: [], tasks: [] }, rev: 1 } : { ok: true })))
+  render(<Probe />)
+  await waitFor(() => expect(screen.getByTestId('live').textContent).toBe('none'))
+  expect(screen.getByTestId('turn').textContent).toBe('none')
 })

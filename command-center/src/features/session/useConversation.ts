@@ -42,7 +42,7 @@ export function useConversation(sessionId: string) {
     setLoadingOlder(false)
   }, [sessionId, earlier, loadingOlder])
 
-  const { items, queued, paused } = useMemo(() => {
+  const { items, earlierCount, queued, paused } = useMemo(() => {
     const queued: YouItem[] = []
     const paused: YouItem[] = []
     const shown: ChatItem[] = []
@@ -51,13 +51,16 @@ export function useConversation(sessionId: string) {
       else if (item.kind === 'you' && item.paused) paused.push(item)
       else shown.push(item)
     }
-    return { items: [...history.items, ...shown], queued, paused }
-  }, [history.items, stream.items])
+    // The turn running when the page opened is the stream's: the transcript's lines of it would show each of its items twice (T16.19).
+    const turnStart = stream.turnStartedAt
+    const before = turnStart === undefined ? history.items : history.items.filter((item) => item.at < turnStart)
+    return { items: [...before, ...shown], earlierCount: before.length, queued, paused }
+  }, [history.items, stream.items, stream.turnStartedAt])
 
   return {
     items,
     /** How many of the first `items` came from the transcript. */
-    earlierCount: history.items.length,
+    earlierCount,
     queued,
     paused,
     live: stream.live,

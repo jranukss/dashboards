@@ -3,6 +3,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { CanUseTool, Options, PermissionResult, Query, SDKMessage, SDKUserMessage } from '@anthropic-ai/claude-agent-sdk'
+import { readHistory } from '../../server/claude/sdk/history.ts'
 import { readConversation, readTranscriptTail } from '../../server/claude/transcript.ts'
 import { findTranscript as findTranscriptSync } from './claude-lines.mjs'
 import { fakeQuery, USAGE_LIMIT } from './fake-sdk.ts'
@@ -227,6 +228,32 @@ describe('fake SDK transcripts', () => {
     const said = await readConversation(file)
     expect(said[0]).toMatchObject({ from: 'you' })
     if (name !== 'slow') expect(said.some((s) => s.from === 'claude')).toBe(true)
+  })
+
+  it('T16.19 writes transcript lines that readHistory reads back, and the interrupt marker as a stopped result', async () => {
+    await collect(start('Fix it #scenario:tools'))
+    const first = await readHistory(findTranscriptNow() as string)
+    expect(first.items.map((i) => i.kind)).toEqual(['you', 'activity', 'activity', 'activity', 'claude'])
+    expect(first.items[0]).toMatchObject({ text: 'Fix it #scenario:tools' })
+
+    const q = start('Go slowly #scenario:slow', { resume: 'fake-1', sessionId: undefined })
+    const reading = collect(q)
+    await vi.waitFor(async () => expect((await readHistory(findTranscriptNow() as string)).items).toHaveLength(7))
+    await q.interrupt()
+    await reading
+    const { items } = await readHistory(findTranscriptNow() as string)
+    expect(items.slice(5).map((i) => i.kind)).toEqual(['you', 'activity', 'result'])
+    expect(items.at(-1)).toMatchObject({ kind: 'result', interrupted: true })
+  })
+
+  it('T16.19 #step-ms:<n> holds each tool step for n ms (a step the page can be reloaded during); without it the steps are instant', async () => {
+    const started = Date.now()
+    await collect(start('go #scenario:tools #step-ms:60'))
+    expect(Date.now() - started).toBeGreaterThanOrEqual(150)
+
+    const quick = Date.now()
+    await collect(start('go #scenario:tools', { resume: 'fake-1', sessionId: undefined }))
+    expect(Date.now() - quick).toBeLessThan(150)
   })
 
   it('T15.03 a second query that resumes the session continues the same transcript chain', async () => {

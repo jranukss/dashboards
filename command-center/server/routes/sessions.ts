@@ -228,7 +228,10 @@ export function sessionRoutes({ store, manager, home, conversations }: SessionRo
         if (!(await find(params.id))) return send(res, 404, NOT_HERE)
         const chat = await manager
         const id = params.id!
-        return send(res, 200, { live: chat.liveOf(id) ?? { state: 'none' }, prompts: chat.prompts(id), items: heldItems(chat.items(id), chat.paused(id)) })
+        const live = chat.liveOf(id)
+        // While a turn runs it belongs to the stream: the page shows these items in place of the transcript's lines of the same turn (T16.19).
+        const turn = live ? { turn: { startedAt: live.startedAt, items: chat.turnItems(id) } } : {}
+        return send(res, 200, { live: live ?? { state: 'none' }, prompts: chat.prompts(id), items: heldItems(chat.items(id), chat.paused(id)), ...turn })
       },
     },
 

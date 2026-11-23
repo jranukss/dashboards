@@ -13,8 +13,13 @@ export interface HistoryPage {
   earlier?: number
 }
 
+/** The user lines the CLI writes when Juan stops a turn (BUG-099): Claude's marker, never something Juan typed. */
+const INTERRUPT_MARKERS = new Set(['[Request interrupted by user]', '[Request interrupted by user for tool use]'])
+
 function itemOf(line: Line): ChatItem {
   const base = { id: `h:${line.i}`, at: line.at }
+  // The same item the live path makes for a stopped turn, so the page shows the stopped row (C-CHAT-8).
+  if (line.from === 'you' && INTERRUPT_MARKERS.has(line.text)) return { kind: 'result', ...base, durationMs: 0, costUsd: 0, isError: false, interrupted: true }
   if (line.from === 'you') return { kind: 'you', ...base, text: line.text }
   if (line.from === 'claude') return { kind: 'claude', ...base, text: line.text }
   return { kind: 'activity', ...base, tool: line.tool ?? 'tool', text: line.text, done: true }
