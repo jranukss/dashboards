@@ -40,9 +40,10 @@ Then, in order:
 - None.
 
 ## In QA (qa-engineer)
-- **T16.18** Session records in the client cache (code review passed 2026-11-23, round 1, commit 8abc0ca, branch ticket/T16.18): three non-blocking notes (CR16.18-01 to 03).
+- None.
 
 ## Waiting for Juan
+- **T16.18** Session records in the client cache (QA passed 2026-11-23, round 1, commit 8abc0ca, branch ticket/T16.18): a PATCH on the server changes the open session page header in both tabs with no record fetch; state follows; delete shows not-found; board, drawer edit and Home unchanged; e2e 723 of 724 (one load flake, passed on re-run), @drag 53, e2e:app 13. New minor bug BUG-101 (pre-existing).
 - **T16.02** The session page (QA passed 2026-11-22, round 3, commit c0d004d, branch ticket/T16.02): history, streaming, queue, Remove, Stop, Close, area keys, blocking states and markdown all work; the round-1 failures are fixed and walked in a browser (focus after Stop, Remove and "New messages" is never the page body; Ctrl+] and Ctrl+[ show the same ring as Tab; a long log scrolls inside, the page stays at the window height; bullets, circles and numbers show; one `h1`). Light, dark, 360 px. No new bugs; non-blocking CR16.02-09, -10. Screenshots in `dashboards-wt\T16.02\command-center\test-results\qa\T16.02\r3\`.
 - **T15.08** (QA passed 2026-11-22, round 1, commit a08ebc8, branch ticket/T15.08): archiving or deleting a project, or deleting a task, stops its working and waiting Claude sessions (46 ms; idle left alone), the dialogs say "2 Claude sessions stop now; their conversations are kept." and "... 2 Claude sessions stop." (light, dark, 360 px), unarchive and Undo bring the task back resumable on the same Claude session, transcripts unchanged. The C-PERM-15 receipt cannot be seen until T16.03 (unit-tested). New minor bug BUG-097.
 - **T14.06** (QA passed 2026-11-22, round 1, commit c8af356, branch ticket/T14.06): in the app the hook command is `ELECTRON_RUN_AS_NODE=1 "<app exe>" …`; real restarts on a fixture Claude home: a stale executable is replaced in place (user hook kept, no duplicate, backup written), Remove hooks stays removed across two restarts, the command exits 0 in under 115 ms with and without the helper (10 runs each). Harness hooks row unchanged. New minor bug BUG-096 (comment placement, CR14.06-04). Evidence: C:\Users\Juan Ramirez\Documents\dashboards-wt\T14.06\command-center\test-results\qa\T14.06\.
@@ -129,7 +130,7 @@ Then, in order:
 | T16.15 | Port the Composer's paused rows (Paused tag, Send, Edit, Remove, Resume, Remove all, edit in place on paused and queued rows) | blocked | T16.09 (and TR-041) | 2026-11-21 |
 | T16.16 | Paused messages on the session page (Send, Remove, Resume, Remove all; Juan's next turn sends them) | todo | T16.02, T16.15, T15.07 | 2026-11-21 |
 | T16.17 | Edit a paused or queued message in place (the queue waits while a queued message is edited) | todo | T16.16, T15.11 | 2026-11-21 |
-| T16.18 | Session records in the client cache (lists, Home and the session page read live records) | in-qa | T16.02 | 2026-11-23 |
+| T16.18 | Session records in the client cache (lists, Home and the session page read live records) | in-review | T16.02 | 2026-11-23 |
 | T16.19 | Reload mid-turn shows each item once (transcript and stream do not overlap) | in-code-review | T16.02 | 2026-11-22 |
 
 ## E17 · Terminal view

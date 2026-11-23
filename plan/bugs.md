@@ -920,3 +920,11 @@ Format:
 - Evidence: C:\Users\Juan Ramirez\Documents\dashboards-wt\T16.02\command-center\test-results\qa\T16.02\4-task-stopped-board-light.png.
 - Suggested severity: minor (T18.01 owns Stop's effect on tasks; the tech lead should drop the clause from T16.02's AC 4 or fold this into T18.01).
 - Status: merged into T18.01 (Stop's task effect is server-side from any surface, AC 4a); clause removed from T16.02 AC 4 · tech-lead 2026-11-22
+
+### BUG-101 · T16.18: every change event re-runs every board card's layout effect (all Move grips get title and aria-describedby rewritten), even a session change the board does not read
+- Found on: T16.18 (QA round 1), commit 8abc0ca. Not a regression of T16.18: the v2 base (7c8c9065) does the same, so this is an R-Q-4 gap that already existed.
+- Steps: 1. Open `/projects/p-playground` on fixtures. 2. In the console attach a `MutationObserver` on `document.body` (attributes, subtree), then `fetch('/api/sessions/s-acme-1', {method:'PATCH', headers:{'Content-Type':'application/json'}, body: JSON.stringify({title:'x'})})`. 3. Read the records after 2 s.
+- Expected: no board mutation (no card reads that session; the baseline without a change is 0 mutations in 4 s).
+- Actual: 22 attribute mutations, `title` and `aria-describedby` on each of the 11 `Move ...` grip buttons (`DragBoard.tsx` `useLayoutEffect` without dependencies re-runs when `DragBoardItem` re-renders, so the cards re-render on any `changes` event). No visible flicker; the values written are identical.
+- Evidence: observed values above (same 22 on v2 base and on ticket/T16.18); no screenshot (no visual change).
+- Suggested severity: minor (render cost only; give the effect dependencies or memoise the items if R-Q-4 is to hold for the board).
