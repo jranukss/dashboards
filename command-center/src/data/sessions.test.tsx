@@ -184,7 +184,7 @@ test('T16.02 fetchSession reads GET /api/sessions/:id, and a refusal keeps its s
 })
 
 test('T16.19 /live turn items join the stream and its start time is kept; later chat items replace them by id (AC 1, AC 2)', async () => {
-  fetchMock.mockImplementation(async (url: string) => new Response(JSON.stringify(url === '/api/sessions/s-1/live' ? liveAnswer : url === '/api/state' ? { store: { projects: [], tasks: [] }, rev: 1 } : { ok: true })))
+  fetchMock.mockImplementation(async (url: string) => new Response(JSON.stringify(url === '/api/sessions/s-1/live' ? liveAnswer : url === '/api/state' ? { store: { projects: [], tasks: [], sessions: [] }, rev: 1 } : { ok: true })))
   liveAnswer = {
     live: { state: 'working', startedAt: 500, lastActivityAt: 600 },
     prompts: [],
@@ -209,7 +209,7 @@ test('T16.19 /live turn items join the stream and its start time is kept; later 
 })
 
 test('T16.19 without a turn on /live there is no start time (AC 3)', async () => {
-  fetchMock.mockImplementation(async (url: string) => new Response(JSON.stringify(url === '/api/sessions/s-1/live' ? liveAnswer : url === '/api/state' ? { store: { projects: [], tasks: [] }, rev: 1 } : { ok: true })))
+  fetchMock.mockImplementation(async (url: string) => new Response(JSON.stringify(url === '/api/sessions/s-1/live' ? liveAnswer : url === '/api/state' ? { store: { projects: [], tasks: [], sessions: [] }, rev: 1 } : { ok: true })))
   render(<Probe />)
   await waitFor(() => expect(screen.getByTestId('live').textContent).toBe('none'))
   expect(screen.getByTestId('turn').textContent).toBe('none')
