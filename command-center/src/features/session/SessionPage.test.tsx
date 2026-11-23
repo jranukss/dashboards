@@ -52,12 +52,14 @@ interface World {
   cliFound: boolean
   closedProject: boolean
   sendAnswer: { status: number; body: object }
+  /** The newest rev the server has told the page about. */
+  rev: number
 }
 let world: World
 let calls: { method: string; url: string; body?: unknown }[]
 
 const reset = () => {
-  world = { session: record(), pages: [{ items: [you('h:1', 'Hello'), claude('h:2', 'Hi there')] }], live: { state: 'none' }, held: [], folderOk: true, cliFound: true, closedProject: false, sendAnswer: { status: 200, body: { ok: true } } }
+  world = { session: record(), pages: [{ items: [you('h:1', 'Hello'), claude('h:2', 'Hi there')] }], live: { state: 'none' }, held: [], folderOk: true, cliFound: true, closedProject: false, sendAnswer: { status: 200, body: { ok: true } }, rev: 1 }
   calls = []
 }
 
@@ -65,10 +67,9 @@ const json = (body: object, status = 200) => new Response(JSON.stringify(body), 
 const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
   const method = init?.method ?? 'GET'
   calls.push({ method, url, body: init?.body ? JSON.parse(String(init.body)) : undefined })
-  if (url === '/api/state') return json({ store: { ...store([project('p-play', { name: 'Playground', color: 'teal', ...(world.closedProject && { closedAt: at }) })], [task({ id: 't-1', title: 'Fix the login copy', projectId: 'p-play' })]) }, rev: 1 })
+  if (url === '/api/state') return json({ store: { ...store([project('p-play', { name: 'Playground', color: 'teal', ...(world.closedProject && { closedAt: at }) })], [task({ id: 't-1', title: 'Fix the login copy', projectId: 'p-play' })]), sessions: world.session ? [world.session] : [] }, rev: world.rev })
   if (url === '/api/machine') return json({ checkedAt: '', rows: [{ id: 'claude-cli', label: 'Claude Code', state: world.cliFound ? 'found' : 'not-found', path: '', reason: '' }] })
   if (url === '/api/folders/check') return json(world.folderOk ? { ok: true, path: 'C:/fixtures/play' } : { ok: false, reason: 'missing' })
-  if (url === '/api/sessions/s-1' && method === 'GET') return world.session ? json({ session: world.session }) : json({ error: 'That session is not here any more.' }, 404)
   if (url.startsWith('/api/sessions/s-1/history')) {
     const before = /before=(\d+)/.exec(url)?.[1]
     const page = before === undefined ? world.pages[0] : world.pages[world.pages.findIndex((p) => p.earlier === Number(before)) + 1]
@@ -78,6 +79,13 @@ const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
   if (url === '/api/sessions/s-1/send') return json(world.sendAnswer.body, world.sendAnswer.status)
   return json({ ok: true })
 })
+
+/** The server tells the page the session changed (a `changes` event at the next rev), the way a rename or a state change arrives. */
+const serverChanges = (session: ClaudeSession) => {
+  world.session = session
+  return act(() => FakeEventSource.last.emit('changes', { rev: ++world.rev, tasks: [], projects: [], sessions: [session], deleted: { projects: [], tasks: [], sessions: [] }, fields: {} }))
+}
+const serverDeletes = (id: string) => act(() => FakeEventSource.last.emit('changes', { rev: ++world.rev, tasks: [], projects: [], sessions: [], deleted: { projects: [], tasks: [], sessions: [id] }, fields: {} }))
 
 const hello = () => act(async () => FakeEventSource.last.emit('hello', { connId: 'c', rev: 1 }))
 const chat = (data: object) => act(() => FakeEventSource.last.emit('chat', { sessionId: 's-1', ...data }))
@@ -157,6 +165,22 @@ describe('T16.02 the page', () => {
     expect(await screen.findByRole('link', { name: 'Playground' })).toHaveAttribute('href', '/projects/p-play')
     expect(screen.getByRole('link', { name: 'Fix the login copy' })).toHaveAttribute('href', '/projects/p-play?task=t-1')
     expect(screen.getByText('play')).toBeInTheDocument()
+  })
+
+  test('title follows a server change without a record fetch (T16.18 AC 5, negative: no GET /api/sessions/:id)', async () => {
+    await open()
+    await screen.findByText('Hi there')
+    expect(screen.getByRole('heading', { name: 'Explore the calendar' })).toBeInTheDocument()
+    await serverChanges(record({ title: 'Renamed from curl', rev: 2 }))
+    expect(screen.getByRole('heading', { name: 'Renamed from curl' })).toBeInTheDocument()
+    expect(calls.filter((c) => c.method === 'GET' && c.url === '/api/sessions/s-1')).toEqual([])
+  })
+
+  test('a session deleted on the server shows the not-found state (T16.18 AC 3)', async () => {
+    await open()
+    await screen.findByText('Hi there')
+    await serverDeletes('s-1')
+    expect(await screen.findByRole('heading', { name: "That session isn't here any more" })).toBeInTheDocument()
   })
 
   test('an unknown session shows the not-found state, not an empty log (negative)', async () => {
@@ -503,10 +527,8 @@ describe('T16.02 Close and the stale refusal (round 2)', () => {
     await user.type(box(), 'hello{Enter}')
     await screen.findByText("Can't send: Playground's folder isn't on this machine any more.")
     expect(box()).toBeDisabled()
-    // The folder is restored elsewhere: the record now names a folder that exists, and the page reads it again.
-    world.session = record({ cwd: 'C:/fixtures/play-restored' })
-    await chat({ live: { state: 'working', startedAt: at, lastActivityAt: at } })
-    await chat({ live: { state: 'none' } })
+    // The folder is restored elsewhere: the record now names a folder that exists, and the server says so.
+    await serverChanges(record({ cwd: 'C:/fixtures/play-restored', rev: 2 }))
     await waitFor(() => expect(box()).toBeEnabled())
     expect(screen.queryByText(/Can't send: Playground's folder/)).toBeNull()
   })
@@ -620,9 +642,7 @@ describe('T16.02 more of what the page shows and drops (round 3)', () => {
     await screen.findByText("Can't send: Playground's folder isn't on this machine any more.")
     // The check made on open already blocks; a refused send is stored too, then the folder comes back and the record's folder changes.
     world.folderOk = true
-    world.session = record({ cwd: 'C:/fixtures/play-back' })
-    await chat({ live: { state: 'working', startedAt: at, lastActivityAt: at } })
-    await chat({ live: { state: 'none' } })
+    await serverChanges(record({ cwd: 'C:/fixtures/play-back', rev: 2 }))
     await waitFor(() => expect(box()).toBeEnabled())
     expect(sends()).toHaveLength(0)
     await user.type(box(), 'back again{Enter}')

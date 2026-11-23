@@ -21,7 +21,7 @@ class FakeEventSource {
 }
 
 vi.stubGlobal('EventSource', FakeEventSource)
-vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ store: { projects: [], tasks: [] }, rev: 1 }))))
+vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ store: { projects: [], tasks: [], sessions: [] }, rev: 1 }))))
 
 function Probe() {
   return <button disabled={!useCanSave()} title={useCanSave() ? undefined : CANNOT_SAVE_REASON}>Add task</button>

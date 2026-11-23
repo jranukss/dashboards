@@ -25,7 +25,7 @@ const you = (id: string, text: string, flags: Partial<Extract<ChatItem, { kind: 
 /** What `GET /api/sessions/s-1/live` answers next. */
 let liveAnswer: { live: object; prompts: object[]; items: ChatItem[] }
 const fetchMock = vi.fn(async (url: string) => {
-  if (url === '/api/state') return new Response(JSON.stringify({ store: { projects: [], tasks: [] }, rev: 1 }))
+  if (url === '/api/state') return new Response(JSON.stringify({ store: { projects: [], tasks: [], sessions: [] }, rev: 1 }))
   if (url === '/api/sessions/s-1/live') return new Response(JSON.stringify(liveAnswer))
   return new Response(JSON.stringify({ ok: true }))
 })
@@ -161,7 +161,7 @@ test('T15.11 the hold calls name their route and method and answer with the serv
 })
 
 test('T16.02 a queued message that Claude takes moves to the end, where the turn starts; a paused one that is queued again keeps its place', async () => {
-  fetchMock.mockImplementation(async (url: string) => new Response(JSON.stringify(url === '/api/sessions/s-1/live' ? liveAnswer : url === '/api/state' ? { store: { projects: [], tasks: [] }, rev: 1 } : { ok: true })))
+  fetchMock.mockImplementation(async (url: string) => new Response(JSON.stringify(url === '/api/sessions/s-1/live' ? liveAnswer : url === '/api/state' ? { store: { projects: [], tasks: [], sessions: [] }, rev: 1 } : { ok: true })))
   render(<Probe />)
   await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/sessions/s-1/live'))
   emit({ sessionId: 's-1', items: [you('a', 'first'), you('q', 'later', { queued: true }), { kind: 'claude', id: 'c', at: 2, text: 'Done' }, you('p', 'held', { paused: true })] })

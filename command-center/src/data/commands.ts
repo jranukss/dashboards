@@ -37,9 +37,10 @@ export function onUnreachable(listener: (event: UnreachableEvent) => void) {
 }
 
 /** What the server says about the records after a command that removes one; the reply lists only what was added or changed. */
-function removed(command: Command): Pick<Records, 'deletedTasks' | 'deletedProjects'> {
+function removed(command: Command): Pick<Records, 'deletedTasks' | 'deletedProjects' | 'deletedSessions'> {
   if (command.type === 'task.delete') return { deletedTasks: [command.payload.id] }
   if (command.type === 'project.delete') return { deletedProjects: [command.payload.id] }
+  if (command.type === 'session.delete') return { deletedSessions: [command.payload.id] }
   return {}
 }
 
@@ -54,15 +55,15 @@ export async function send(command: Command, options?: { keepalive?: boolean }):
   const reply = await postCommand(sent, cache.connId(), options?.keepalive)
   switch (reply.kind) {
     case 'ok': {
-      const { changed, projects, fields } = reply.result
-      cache.settle(handle, { tasks: changed, projects, fields, ...removed(sent) })
+      const { changed, projects, sessions, fields } = reply.result
+      cache.settle(handle, { tasks: changed, projects, sessions, fields, ...removed(sent) })
       break
     }
     case 'conflict': {
-      const { current, projects, fields } = reply.conflict
-      cache.settle(handle, { tasks: current, projects, fields })
+      const { current, projects, sessions, fields } = reply.conflict
+      cache.settle(handle, { tasks: current, projects, sessions, fields })
       // Nothing came back: the record is gone, or was never ours. The state says which.
-      if (!current.length && !projects?.length) void cache.refetch()
+      if (!current.length && !projects?.length && !sessions?.length) void cache.refetch()
       conflictListeners.forEach((listener) => listener({ command: sent, conflict: reply.conflict }))
       break
     }
