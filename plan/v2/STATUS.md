@@ -11,7 +11,7 @@ History: rebuilt 2026-11-18 (TQ-009 to TQ-018), 2026-11-19 (T14.01 spike, TR-035
 ## Next up (dependencies all done; max 3 agents)
 1. **T20.02 round 2** (in-progress, rounds 1) Helper crash recovery: the "Round 2 fixes" list in the ticket (CR20.02-01 blocking: `ClaudeSession.stopped` and the C-CHAT-10 row; -03 drawer reason; -04 `ours` cache). Holds the `manager.ts` slot (one line). Rebase on `v2` first.
 2. **T16.05** The project's Claude sessions tab and New session. Adds `cache.settleSession`, deletes `fetchSession`. Unblocks T16.12, T16.13, T16.14.
-3. **T16.20** (in-qa) The board stays still when only a session changes (BUG-101; S, board files only, no overlap).
+3. **T16.20** (in-review, QA passed) The board stays still when only a session changes (BUG-101; S, board files only, no overlap).
 
 Then, as slots free up:
 - **T16.06** mode and model pills (client; small overlap with `SessionPage.tsx`, rebase).
@@ -36,6 +36,7 @@ Order after that:
 - None.
 
 ## Waiting for Juan
+- **T16.20** (in-review, not merged; QA passed 2026-11-23, c723043) The board stays still on session-only changes (BUG-101): 0 DOM mutations on rename, was 22. Optional look: `dashboards-wt\T16.20\command-center\test-results\qa\T16.20\`. Merge after the T16.05 / T20.02 slots allow (it touches `cache.ts` `applyRecords`, near T16.05's `settleSession`).
 - **T20.02** (in-review, not merged) Helper crash recovery: QA passed 2026-11-23 on commit 683aed1, in the real app. Hand check for you: kill the helper in Task Manager during a real working Claude session (real data); the session page should say "Stopped because the background helper restarted." and no claude.exe tree of it should remain. Screenshots in `C:\Users\Juan Ramirez\Documents\dashboards-wt\T20.02\command-center\test-results\qa\T20.02\`. Bugs BUG-102, BUG-103 (minor). Merge after your approval.
 - **T14.05** (in-review, not merged) Native folder dialog, opener and notification click: two hand checks in the app, the real folder picker (Browse) and a real Windows toast click that restores the window and opens the drawer (lists in the ticket). Merge only after both.
 - **T16.19** (merged, done) real-CLI reload check: in a real session run a long Bash step (`sleep 60`) and reload mid-step: each item shows once and the step finishes in place; then Stop and reload: the log shows "Stopped by you" and no "You said: [Request interrupted by user]".
