@@ -27,10 +27,10 @@ Order after that:
 5. E19 with Juan.
 
 ## In progress (senior-engineer)
-- **T16.05** The project's Claude sessions tab and New session. Branch `ticket/T16.05`, worktree `dashboards-wt\T16.05`.
+- None.
 
 ## In code review (code-reviewer)
-- None.
+- **T16.05** The project's Claude sessions tab and New session. Ready 2026-11-23, rebased on v2 e233845. Branch `ticket/T16.05`, worktree `dashboards-wt\T16.05`.
 
 ## In QA (qa-engineer)
 - None.
@@ -100,7 +100,7 @@ Order after that:
 | T16.02 | The session page: history, streaming, send, queue, stop | done | T16.07, T16.09, T15.07 | 2026-11-23 |
 | T16.03 | Docked permission, question and plan cards, and Respond opens them | todo | T16.02, T16.08, T15.09, T15.12, T20.02 | 2026-11-23 |
 | T16.04 | Start in Claude opens an in-app session | todo | T16.02, T16.18 | 2026-11-23 |
-| T16.05 | The project's Claude sessions tab and New session | in-progress | T16.02, T16.18 | 2026-11-23 |
+| T16.05 | The project's Claude sessions tab and New session | in-code-review | T16.02, T16.18 | 2026-11-23 |
 | T16.06 | Permission-mode and model pills in the composer | todo | T16.02 | 2026-11-22 |
 | T16.07 | Port ActivityGroup, SessionNote, SessionRow and the ChatMessage plain variant | done | T16.01 | 2026-11-19 |
 | T16.08 | Port PermissionCard (with the plan card) and QuestionCard | done | T16.01 | 2026-11-19 |
