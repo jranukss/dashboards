@@ -11,7 +11,7 @@ History: rebuilt 2026-11-18 (TQ-009 to TQ-018), 2026-11-19 (T14.01 spike, TR-035
 ## Next up (dependencies all done; max 3 agents)
 1. **T20.02 round 2** (in-progress, rounds 1) Helper crash recovery: the "Round 2 fixes" list in the ticket (CR20.02-01 blocking: `ClaudeSession.stopped` and the C-CHAT-10 row; -03 drawer reason; -04 `ours` cache). Holds the `manager.ts` slot (one line). Rebase on `v2` first.
 2. **T16.05** The project's Claude sessions tab and New session. Adds `cache.settleSession`, deletes `fetchSession`. Unblocks T16.12, T16.13, T16.14.
-3. **T16.20** (in-progress) The board stays still when only a session changes (BUG-101; S, board files only, no overlap).
+3. **T16.20** (in-code-review) The board stays still when only a session changes (BUG-101; S, board files only, no overlap).
 
 Then, as slots free up:
 - **T16.06** mode and model pills (client; small overlap with `SessionPage.tsx`, rebase).
@@ -114,7 +114,7 @@ Order after that:
 | T16.17 | Edit a paused or queued message in place | todo | T16.16, T15.11 | 2026-11-21 |
 | T16.18 | Session records in the client cache | done | T16.02 | 2026-11-23 |
 | T16.19 | Reload mid-turn shows each item once | done | T16.02 | 2026-11-23 |
-| T16.20 | The board stays still when only a session changes (BUG-101) | in-progress | T16.18 | 2026-11-23 |
+| T16.20 | The board stays still when only a session changes (BUG-101) | in-code-review | T16.18 | 2026-11-23 |
 
 ## E17 · Terminal view
 | Ticket | Title | Status | Depends on | Updated |
