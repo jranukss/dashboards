@@ -136,7 +136,8 @@ same<Same<CodeBlockProps, DS.CodeBlockProps>>()
 same<Same<PermissionCardProps, DS.PermissionCardProps>>()
 same<Same<QuestionCardProps, DS.QuestionCardProps>>()
 same<Same<PermissionMode, DS.PermissionMode>>()
-same<Same<ComposerProps, DS.ComposerProps>>()
+// TR-041: the design Composer has paused rows (paused, onSendPaused, onRemovePaused, onResume, onRemoveAllPaused, pausedBusy, pausedDisabled, note, editing, onEdit, onEditChange, onEditSave, onEditCancel) the app does not port yet; drop the Omit once a ticket ports them.
+same<Same<ComposerProps, Omit<DS.ComposerProps, 'paused' | 'onSendPaused' | 'onRemovePaused' | 'onResume' | 'onRemoveAllPaused' | 'pausedBusy' | 'pausedDisabled' | 'note' | 'editing' | 'onEdit' | 'onEditChange' | 'onEditSave' | 'onEditCancel'>>>()
 // SessionHeader adds `onCancel` (Escape in the title field, AC 8 of T16.09): the bundle leaves Escape to the app and has no prop for it.
 // TR-042: SessionHeader gained `disabledViews` and `hideView` (T16.02) before design/system index.d.ts has it; drop the Omit once it does.
 same<Same<Omit<SessionHeaderProps, 'onCancel' | 'disabledViews' | 'hideView'>, DS.SessionHeaderProps>>()
@@ -145,8 +146,7 @@ same<Same<ActivityItem, DS.ActivityItem>>()
 same<Same<ActivityGroupProps, DS.ActivityGroupProps>>()
 same<Same<SessionNoteProps, DS.SessionNoteProps>>()
 same<Same<SessionRowProps, DS.SessionRowProps>>()
-// TR-038: TerminalPane gained `keysDescription` (C-TERM-5) before design/system index.d.ts has it; drop the Omit once it does.
-same<Same<Omit<TerminalPaneProps, 'keysDescription'>, DS.TerminalPaneProps>>()
+same<Same<TerminalPaneProps, DS.TerminalPaneProps>>()
 same<Same<StartupNoticeProps, DS.StartupNoticeProps>>()
 
 const samples = {
@@ -356,9 +356,9 @@ test('T03.09 the sample props from index.d.ts render through the ported panels',
   }
 })
 
-test('T03.02 and T16.01 the icon set is the 36 names of CC.icons', () => {
-  expect(icons).toHaveLength(36)
-  expect(icons).toEqual(expect.arrayContaining(['settings', 'stop', 'alert', 'chevronDown', 'spark', 'lock', 'file', 'arrowDown', 'question']))
+test('T03.02 and T16.01 the icon set is the 37 names of CC.icons', () => {
+  expect(icons).toHaveLength(37)
+  expect(icons).toEqual(expect.arrayContaining(['settings', 'stop', 'alert', 'chevronDown', 'spark', 'lock', 'file', 'arrowDown', 'question', 'pause']))
 })
 
 test('T16.01 the sample props from index.d.ts render through Choice, SessionBadge, Prose and CodeBlock', () => {

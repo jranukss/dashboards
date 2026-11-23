@@ -48,6 +48,7 @@
 .cc-tag--claude { background: var(--claude); color: var(--on-claude); }
 .cc-tag--outline { border: 1px solid var(--line-control); color: var(--ink-2); }
 .cc-tag--accent { background: var(--accent-soft); color: var(--accent-ink); }
+.cc-tag--warning { background: var(--status-waiting-soft); color: var(--status-waiting-ink); }
 .cc-tag--mono { font-family: var(--font-mono); font-weight: 500; }
 
 .cc-dot { display: inline-block; flex: none; border-radius: var(--radius-xs); }

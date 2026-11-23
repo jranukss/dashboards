@@ -4,7 +4,7 @@ import { cx } from '../model'
 import { Icon } from './Icon'
 
 export interface TagProps {
-  tone?: 'neutral' | 'claude' | 'outline' | 'accent'
+  tone?: 'neutral' | 'claude' | 'outline' | 'accent' | 'warning'
   /** Mono text, for file names such as CLAUDE.md. */
   mono?: boolean
   icon?: IconName

@@ -1,8 +1,9 @@
-/** The 36 CC stroke icons (32 from v1, lock, file, arrowDown and question from v2) (24 grid, drawn in currentColor), from bundle.js PATHS (1792460871-f248). */
+/** The 37 CC stroke icons (32 from v1, pause, lock, file, arrowDown and question from v2) (24 grid, drawn in currentColor), from bundle.js PATHS (1792460871-f248). */
 export const iconPaths = {
   home: 'M3 10.5 12 3l9 7.5V21H3z',
   notes: 'M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8zM14 3v5h5M9 13h6M9 17h6',
   plus: 'M12 5v14M5 12h14',
+  pause: 'M8 5v14M16 5v14',
   pen: 'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z',
   play: 'm6 4 14 8-14 8z',
   spark: 'M12 3v4M12 17v4M3 12h4M17 12h4M6.3 6.3l2.5 2.5M15.2 15.2l2.5 2.5M6.3 17.7l2.5-2.5M15.2 8.8l2.5-2.5',
