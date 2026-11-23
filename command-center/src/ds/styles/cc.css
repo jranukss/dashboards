@@ -571,9 +571,12 @@ a.cc-side__statusline:hover { color: var(--ink); text-decoration: underline; }
 .cc-prose > :first-child { margin-top: 0; }
 .cc-prose > :last-child { margin-bottom: 0; }
 .cc-prose p { margin: 0 0 var(--space-3); }
-.cc-prose h1, .cc-prose h2, .cc-prose h3, .cc-prose h4 { margin: var(--space-4) 0 var(--space-2); font-family: var(--font-sans); font-size: var(--font-size-body); line-height: 21px; font-weight: 600; color: var(--ink); }
+.cc-prose h1, .cc-prose h2, .cc-prose h3, .cc-prose h4, .cc-prose h5, .cc-prose h6 { margin: var(--space-4) 0 var(--space-2); font-family: var(--font-sans); font-size: var(--font-size-body); line-height: 21px; font-weight: 600; color: var(--ink); }
 .cc-prose h1, .cc-prose h2 { font-size: 16px; line-height: 22px; }
 .cc-prose ul, .cc-prose ol { margin: 0 0 var(--space-3); padding-left: var(--space-5); }
+.cc-prose ul { list-style: disc; }
+.cc-prose ol { list-style: decimal; }
+.cc-prose ul ul { list-style: circle; }
 .cc-prose li { margin: var(--space-0-5) 0; }
 .cc-prose a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
 .cc-prose a:hover { color: var(--accent-hover); }
@@ -767,10 +770,21 @@ a.cc-side__statusline:hover { color: var(--ink); text-decoration: underline; }
 
 /* SessionLog */
 .cc-slog { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.cc-slog__scroll { flex: 1; min-height: 0; overflow-y: auto; padding: var(--space-4) 0 var(--space-4); scroll-padding-bottom: var(--space-4); border-radius: var(--radius-md); }
+.cc-slog__scroll { position: relative; flex: 1; min-height: 0; overflow-y: auto; padding: var(--space-4) 0 var(--space-4); scroll-padding-bottom: var(--space-4); border-radius: var(--radius-md); }
 .cc-slog__inner { display: flex; flex-direction: column; gap: var(--space-4); width: 100%; max-width: var(--chat-width); margin-inline: auto; padding-inline: var(--space-1); }
 .cc-slog__work { display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--space-2); margin: 0; color: var(--ink-2); }
 .cc-slog__work--waiting { color: var(--status-waiting-ink); font-weight: 600; }
 .cc-slog__time { color: var(--muted); margin-left: var(--space-1); }
 .cc-slog__jump { position: absolute; left: 50%; bottom: var(--space-3); transform: translateX(-50%); box-shadow: var(--shadow-raised); }
 @media (max-width: 479px) { .cc-composer__send { width: 100%; } .cc-composer__send .cc-btn { flex: 1 1 auto; } }
+
+/* v2 (T16.02): the session page frame, from design/system/project/components/bundle.css */
+.cc-session { display: flex; flex-direction: column; gap: var(--space-4); height: calc(100vh - var(--space-8) - var(--space-10)); min-height: 520px; min-width: 0; }
+.cc-session__body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: var(--space-3); }
+.cc-session__col { width: 100%; max-width: var(--chat-width); margin-inline: auto; display: flex; flex-direction: column; gap: var(--space-3); }
+.cc-session__dock { display: flex; flex-direction: column; gap: var(--space-2); }
+.cc-session__term { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+@media (max-width: 767px) { .cc-session { height: calc(100vh - 56px - var(--space-5) - var(--space-8)); } }
+.cc-session__older { margin: 0; text-align: center; color: var(--muted); }
+/* The area keys (Ctrl+] and Ctrl+[) mark what they focus: the same ring as :focus-visible, which Chromium does not apply to that script focus. */
+[data-area-focus]:focus { outline: 2px solid var(--focus); outline-offset: 2px; }

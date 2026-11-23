@@ -160,3 +160,30 @@ test('T16.09 every state has no axe violations', async () => {
     unmount()
   }
 })
+
+test('T16.02 disabledViews disables just that view with its reason as the title; the switch stays focusable', async () => {
+  const user = userEvent.setup()
+  const onViewChange = vi.fn()
+  render(<SessionHeader title="Fix the login copy" crumbs={crumbs} onViewChange={onViewChange} disabledViews={{ terminal: 'Comes with the terminal view' }} />)
+  expect(screen.getByRole('radio', { name: 'Terminal' })).toBeDisabled()
+  expect(screen.getByRole('radio', { name: 'Terminal' })).toHaveAttribute('title', 'Comes with the terminal view')
+  expect(screen.getByRole('radio', { name: 'Chat' })).toBeEnabled()
+  screen.getByRole('radio', { name: 'Chat' }).focus()
+  await user.keyboard('{ArrowRight}')
+  expect(onViewChange).not.toHaveBeenCalled()
+  expect(screen.getByRole('radio', { name: 'Chat' })).toHaveFocus()
+})
+
+test('T16.02 hideView leaves the View switch out (an archived project has no switch); the menu and links stay', () => {
+  render(<SessionHeader title="Old" crumbs={crumbs} hideView readOnly menu={menu(false)} />)
+  expect(screen.queryByRole('radiogroup', { name: 'View' })).toBeNull()
+  expect(screen.getByRole('button', { name: 'Session options' })).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Playground' })).toBeInTheDocument()
+})
+
+test('T16.02 the rename pen is there only when the page can rename (negative: no dead button)', () => {
+  const { rerender } = render(<SessionHeader title="Fix" crumbs={crumbs} />)
+  expect(screen.queryByRole('button', { name: 'Edit title' })).toBeNull()
+  rerender(<SessionHeader title="Fix" crumbs={crumbs} onRename={() => {}} />)
+  expect(screen.getByRole('button', { name: 'Edit title' })).toBeInTheDocument()
+})

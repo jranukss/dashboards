@@ -1,5 +1,5 @@
 /**
- * The chat session routes (T15.07, ADR-013, v2 architecture §2): make a session for a task, a project or nothing, send,
+ * The chat session routes (T15.07, ADR-013, v2 architecture §2): make a session for a task, a project or nothing, read its record, send,
  * interrupt, answer a request, change mode, model or title, close, read the earlier turns, read what is going on now,
  * and act on queued and paused messages. What a session shows streams as `chat` events (`server/http/sse.ts`); these
  * routes answer once the manager has done what was asked. Every route passes the localhost guard in the router.
@@ -198,6 +198,15 @@ export function sessionRoutes({ store, manager, home, conversations }: SessionRo
 
     {
       method: 'GET',
+      path: '/api/sessions/:id',
+      handler: async ({ res, params }) => {
+        const record = await find(params.id)
+        return record ? send(res, 200, { session: record }) : send(res, 404, NOT_HERE)
+      },
+    },
+
+    {
+      method: 'GET',
       path: '/api/sessions/:id/history',
       handler: async ({ res, params, url }) => {
         const record = await find(params.id)
@@ -205,7 +214,10 @@ export function sessionRoutes({ store, manager, home, conversations }: SessionRo
         const cursor = url.searchParams.get('before')
         if (cursor !== null && !/^\d{1,9}$/.test(cursor)) return send(res, 400, { error: 'before must be a whole number.' })
         const file = await findTranscript(record.claudeSessionId, home())
-        return send(res, 200, file ? await readHistory(file, cursor === null ? undefined : Number(cursor)) : { items: [] })
+        if (file) return send(res, 200, await readHistory(file, cursor === null ? undefined : Number(cursor)))
+        // Claude has worked here (so there was a transcript), the process is closed and the file is not there: the page says so (C-CHAT-18).
+        // A session open in this run may be ahead of its transcript (Claude writes it a moment after a turn starts), so it is never gone.
+        return send(res, 200, { items: [], ...(record.lastActivityAt !== undefined && !(await manager).isOpen(record.id) && { gone: true }) })
       },
     },
 

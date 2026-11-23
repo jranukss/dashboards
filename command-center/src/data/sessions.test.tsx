@@ -2,7 +2,7 @@ import { act, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import type { ChatItem } from '../../shared/chat.ts'
 import { cache } from './cache.ts'
-import { answerPrompt, createSession, editMessage, fetchHistory, holdMessage, releaseHold, removeAllPaused, removeMessage, resumeSession, sendMessage, sendPausedMessage, useSessionStream } from './sessions.ts'
+import { answerPrompt, createSession, editMessage, fetchHistory, fetchSession, holdMessage, releaseHold, removeAllPaused, removeMessage, resumeSession, sendMessage, sendPausedMessage, useSessionStream } from './sessions.ts'
 
 /** The browser's EventSource, driven by the test. */
 class FakeEventSource {
@@ -158,4 +158,26 @@ test('T15.11 the hold calls name their route and method and answer with the serv
     ['DELETE', '/api/sessions/s-1/messages/m%201/hold'],
     ['POST', '/api/sessions/s-1/messages/late/hold'],
   ])
+})
+
+test('T16.02 a queued message that Claude takes moves to the end, where the turn starts; a paused one that is queued again keeps its place', async () => {
+  fetchMock.mockImplementation(async (url: string) => new Response(JSON.stringify(url === '/api/sessions/s-1/live' ? liveAnswer : url === '/api/state' ? { store: { projects: [], tasks: [] }, rev: 1 } : { ok: true })))
+  render(<Probe />)
+  await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/sessions/s-1/live'))
+  emit({ sessionId: 's-1', items: [you('a', 'first'), you('q', 'later', { queued: true }), { kind: 'claude', id: 'c', at: 2, text: 'Done' }, you('p', 'held', { paused: true })] })
+  emit({ sessionId: 's-1', items: [you('p', 'held', { queued: true })] })
+  expect(items().map((i) => i[1])).toEqual(['a', 'q', 'c', 'p'])
+  emit({ sessionId: 's-1', items: [you('q', 'later')] })
+  expect(items().map((i) => i[1])).toEqual(['a', 'c', 'p', 'q'])
+})
+
+test('T16.02 fetchSession reads GET /api/sessions/:id, and a refusal keeps its status and reason (negative: never rejects)', async () => {
+  fetchMock.mockImplementation(async (url: string) => {
+    if (url === '/api/sessions/s-1') return new Response(JSON.stringify({ session: { id: 's-1', title: 'T' } }))
+    if (url === '/api/sessions/nope') return new Response(JSON.stringify({ error: 'That session is not here any more.' }), { status: 404 })
+    return new Response(JSON.stringify({ error: "Couldn't start Claude: Acme's folder isn't on this machine any more", reason: "Acme's folder isn't on this machine any more" }), { status: 422 })
+  })
+  expect(await fetchSession('s-1')).toMatchObject({ ok: true, session: { id: 's-1' } })
+  expect(await fetchSession('nope')).toEqual({ ok: false, status: 404, error: 'That session is not here any more.' })
+  expect(await sendMessage('s-1', 'x')).toMatchObject({ ok: false, status: 422, reason: "Acme's folder isn't on this machine any more" })
 })

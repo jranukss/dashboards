@@ -122,6 +122,37 @@ async function pausedMessages(texts = ['second', 'third']) {
 }
 
 describe('session routes', () => {
+  it('T16.02 history says `gone` only when Claude has worked in the session and its transcript is not there (C-CHAT-18)', async () => {
+    const worked = await call('GET', '/api/sessions/s-acme-1/history')
+    expect(worked.body).toEqual({ items: [], gone: true })
+    const fresh = await post('/api/sessions', { owner: { kind: 'project', projectId: 'p-playground' } })
+    expect((await call('GET', `/api/sessions/${fresh.body.sessionId}/history`)).body).toEqual({ items: [] })
+  })
+
+  it('T16.02 a session that is open in this run is never gone, even when its transcript file is not there (negative; CR16.02-04)', async () => {
+    const id = await slowSession()
+    const dir = path.join(claudeHome, 'projects')
+    rmSync(dir, { recursive: true, force: true })
+    const open = await call('GET', `/api/sessions/${id}/history`)
+    expect(open.body).toEqual({ items: [] })
+    // The same record once the process is closed (and with activity recorded) is gone.
+    expect((await post(`/api/sessions/${id}/interrupt`)).status).toBe(200)
+    expect((await post(`/api/sessions/${id}/close`)).status).toBe(200)
+    expect((await call('GET', `/api/sessions/${id}/history`)).body).toEqual({ items: [], gone: true })
+  })
+
+  it('T16.02 GET /api/sessions/:id answers the stored record, and 404 for an unknown id (AC 8a)', async () => {
+    const found = await call('GET', '/api/sessions/s-play-1')
+    expect(found.status).toBe(200)
+    expect(found.body.session).toMatchObject({ id: 's-play-1', owner: { kind: 'project', projectId: 'p-playground' }, permissionMode: expect.any(String) })
+    expect(typeof found.body.session.title).toBe('string')
+    expect(typeof found.body.session.cwd).toBe('string')
+    const missing = await call('GET', '/api/sessions/nope')
+    expect(missing.status).toBe(404)
+    expect(missing.body.error).toMatch(/not here/)
+    expect((await call('GET', '/api/sessions/s-play-1', undefined, 'http://evil.example')).status).toBe(403)
+  })
+
   it('T15.07 create for a task, a project and nothing (AC 1, AC 2)', async () => {
     const chat = await watch()
     const task = await post('/api/sessions', { owner: { kind: 'task', taskId: 't-login-copy' }, prompt: 'Fix it #scenario:tools' })
@@ -236,7 +267,7 @@ describe('session routes', () => {
   })
 
   it('T15.07 history of a session with no transcript is empty; a bad cursor or an unknown session is refused (negative)', async () => {
-    expect((await call('GET', '/api/sessions/s-general-1/history')).body).toEqual({ items: [] })
+    expect((await call('GET', '/api/sessions/s-general-1/history')).body).toEqual({ items: [], gone: true })
     expect((await call('GET', '/api/sessions/s-play-1/history?before=abc')).status).toBe(400)
     expect((await call('GET', '/api/sessions/nope/history')).status).toBe(404)
     expect((await call('GET', '/api/sessions/nope/live')).status).toBe(404)

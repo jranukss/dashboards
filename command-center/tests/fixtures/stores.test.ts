@@ -112,7 +112,7 @@ describe('named fixture stores (T02.08)', () => {
     expect(task('t-review-2').session).toBeUndefined()
     expect(task('t-review-3').session).toBeUndefined()
     expect(task('t-old-stopped')).toMatchObject({ projectId: 'p-oldsite', status: 'waiting', session: { kind: 'background', stopped: { by: 'archive' } } })
-    expect(store.sessions.map((s) => [s.id, s.owner.kind])).toEqual(expect.arrayContaining([['s-play-1', 'project'], ['s-general-1', 'general']]))
+    expect(store.sessions.map((s) => [s.id, s.owner.kind])).toEqual(expect.arrayContaining([['s-play-1', 'project'], ['s-general-1', 'general'], ['s-acme-1', 'project'], ['s-oldsite-1', 'project']]))
     expect(task('t-kevin')).toMatchObject({ title: 'Give Kevin feedback about undocumented Jira tickets', status: 'pending' })
     expect(task('t-kevin').projectId).toBeUndefined()
     expect(task('t-steven')).toMatchObject({ status: 'progress', chat: { sessionId: 'fx-chat' } })

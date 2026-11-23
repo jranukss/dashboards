@@ -10,7 +10,8 @@ import type { SessionLive } from '../../shared/live.ts'
 import type { ClaudeSession } from '../../shared/model.ts'
 import { cache } from './cache.ts'
 
-export type SessionCall<T = object> = ({ ok: true } & T) | { ok: false; status?: number; error: string }
+/** A refusal keeps the server's `reason` (a folder that is gone, a CLI that is missing) when it sent one. */
+export type SessionCall<T = object> = ({ ok: true } & T) | { ok: false; status?: number; error: string; reason?: string }
 
 async function call<T>(method: 'GET' | 'POST' | 'PATCH' | 'DELETE', path: string, payload?: object): Promise<SessionCall<T>> {
   let res: Response
@@ -22,7 +23,12 @@ async function call<T>(method: 'GET' | 'POST' | 'PATCH' | 'DELETE', path: string
   }
   const body = await res.json().catch(() => undefined)
   if (res.ok) return { ok: true, ...body } as SessionCall<T>
-  return { ok: false, status: res.status, error: String(body?.error ?? `The server answered ${res.status}.`) }
+  return {
+    ok: false,
+    status: res.status,
+    error: String(body?.error ?? `The server answered ${res.status}.`),
+    ...(typeof body?.reason === 'string' && { reason: body.reason }),
+  }
 }
 
 const route = (id: string, tail = '') => `/api/sessions/${encodeURIComponent(id)}${tail}`
@@ -42,6 +48,9 @@ export const createSession = (session: NewSession) => call<{ sessionId: string; 
 /** `GET /api/projects/:id/running-sessions`: how many Claude sessions archiving or deleting the project stops now. */
 export const fetchRunningSessions = (projectId: string) => call<{ count: number }>('GET', `/api/projects/${encodeURIComponent(projectId)}/running-sessions`)
 
+/** `GET /api/sessions/:id`: the stored record (title, owner, folder, mode, model). */
+export const fetchSession = (sessionId: string) => call<{ session: ClaudeSession }>('GET', route(sessionId))
+
 export const sendMessage = (sessionId: string, text: string) => call('POST', route(sessionId, '/send'), { text })
 
 /** `interrupted` is false when no turn was running. */
@@ -57,7 +66,7 @@ export const answerPrompt = (sessionId: string, promptId: string, reply: PromptR
 export const patchSession = (sessionId: string, change: Partial<Pick<SessionFields, 'title' | 'permissionMode'>> & { model?: string | null }) => call<{ session: ClaudeSession }>('PATCH', route(sessionId), change)
 
 /** `before` is the `earlier` of the page after it; without it, the newest page. */
-export const fetchHistory = (sessionId: string, before?: number) => call<{ items: ChatItem[]; earlier?: number }>('GET', route(sessionId, before === undefined ? '/history' : `/history?before=${before}`))
+export const fetchHistory = (sessionId: string, before?: number) => call<{ items: ChatItem[]; earlier?: number; gone?: true }>('GET', route(sessionId, before === undefined ? '/history' : `/history?before=${before}`))
 
 export interface SessionNow {
   live: SessionLive
@@ -77,6 +86,8 @@ export const holdMessage = (sessionId: string, messageId: string) => call<{ unti
 export const releaseHold = (sessionId: string, messageId: string) => call('DELETE', route(sessionId, `/messages/${encodeURIComponent(messageId)}/hold`))
 export const resumeSession = (sessionId: string) => call('POST', route(sessionId, '/resume'))
 export const removeAllPaused = (sessionId: string) => call<{ removed: number }>('DELETE', route(sessionId, '/paused'))
+
+const isHeld = (item: ChatItem) => item.kind === 'you' && !!(item.queued || item.paused)
 
 type Lift = Extract<ChatItem, { kind: 'pauseLifted' }>
 
@@ -109,8 +120,14 @@ function applyItems(rows: readonly ChatItem[], incoming: readonly ChatItem[]): {
     if (item.kind === 'pauseLifted') lift = item
     else if (item.kind === 'removed') {
       if (at >= 0) next.splice(at, 1)
-    } else if (at >= 0) next[at] = item
-    else next.push(item)
+    } else if (at >= 0) {
+      // A queued or paused message that Claude took joins the conversation where its turn starts, not where Juan typed it.
+      const taken = item.kind === 'you' && isHeld(next[at]!) && !isHeld(item)
+      if (taken) {
+        next.splice(at, 1)
+        next.push(item)
+      } else next[at] = item
+    } else next.push(item)
   }
   return { items: next, lift }
 }

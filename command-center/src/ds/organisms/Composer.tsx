@@ -141,7 +141,7 @@ export function Composer(p: ComposerProps) {
             <Tag tone="outline" icon="lock" title={p.lockedMode.description}>
               {p.lockedMode.label}
             </Tag>
-          ) : (
+          ) : p.onModeChange ? (
             <Menu
               label={mode.label}
               icon="lock"
@@ -157,8 +157,14 @@ export function Composer(p: ComposerProps) {
                 ...MODES.map((m) => ({ label: m.label, desc: m.desc, checked: m.value === mode.value, onSelect: () => p.onModeChange?.(m.value) })),
               ]}
             />
-          )}
-          {model ? (
+          ) : p.mode !== undefined ? (
+            // Nothing here changes the mode (a page that has not wired it yet): show it as text, never as a control that does nothing.
+            <Tag tone="outline" icon="lock" title={mode.desc}>
+              {mode.label}
+              <span className="cc-sr">, permission mode</span>
+            </Tag>
+          ) : null}
+          {model && p.onModelChange ? (
             <Menu
               label={model.label}
               triggerLabel={`${model.label}, model`}

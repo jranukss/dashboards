@@ -87,3 +87,31 @@ test('T03.13 a disabled Segmented keeps the selected option with its check (AC 6
   expect(screen.getByRole('radio', { name: 'High' }).querySelector('svg')).toBeNull()
   expect(screen.getByRole('radiogroup')).toHaveAttribute('aria-disabled', 'true')
 })
+
+test('T16.02 a disabled option keeps its title, stays in the group and is skipped by the arrows (negative: never selected)', async () => {
+  const user = userEvent.setup()
+  const onChange = vi.fn()
+  render(
+    <Segmented
+      label="View"
+      value="chat"
+      onChange={onChange}
+      options={[
+        { value: 'chat', label: 'Chat' },
+        { value: 'terminal', label: 'Terminal', disabled: true, title: 'Comes with the terminal view' },
+      ]}
+    />,
+  )
+  const terminal = screen.getByRole('radio', { name: 'Terminal' })
+  expect(terminal).toBeDisabled()
+  expect(terminal).toHaveAttribute('title', 'Comes with the terminal view')
+  const chat = screen.getByRole('radio', { name: 'Chat' })
+  expect(chat).toBeEnabled()
+  await user.tab()
+  expect(chat).toHaveFocus()
+  await user.keyboard('{ArrowRight}{ArrowDown}{ArrowLeft}')
+  expect(chat).toHaveFocus()
+  expect(onChange).not.toHaveBeenCalled()
+  await user.click(terminal)
+  expect(onChange).not.toHaveBeenCalled()
+})

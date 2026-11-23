@@ -91,8 +91,17 @@ export function ConversationPartsGallery() {
             <p>The redirect dropped the <code>?next=</code> query string. I kept it and added a test.</p>
             <ul>
               <li>Changed <code>src/auth/redirect.ts</code></li>
-              <li>Added <code>redirect.test.ts</code></li>
+              <li>
+                Added <code>redirect.test.ts</code>
+                <ul>
+                  <li>Covers the query string</li>
+                </ul>
+              </li>
             </ul>
+            <ol>
+              <li>Run the tests</li>
+              <li>Review the diff</li>
+            </ol>
           </ChatMessage>
           <ChatMessage from="claude" variant="plain" streaming time="10:43">
             <p>Now checking the other callers of the redirect helper</p>
