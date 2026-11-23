@@ -28,7 +28,6 @@ Order after that:
 
 ## In progress (senior-engineer)
 - **T16.05** The project's Claude sessions tab and New session. Branch `ticket/T16.05`, worktree `dashboards-wt\T16.05`.
-- **T20.02** Helper crash recovery and orphan cleanup: round 2 code review passed 2026-11-23, in QA. Branch `ticket/T20.02`, worktree `dashboards-wt\T20.02`.
 
 ## In code review (code-reviewer)
 - None.
@@ -37,6 +36,7 @@ Order after that:
 - None.
 
 ## Waiting for Juan
+- **T20.02** (in-review, not merged) Helper crash recovery: QA passed 2026-11-23 on commit 683aed1, in the real app. Hand check for you: kill the helper in Task Manager during a real working Claude session (real data); the session page should say "Stopped because the background helper restarted." and no claude.exe tree of it should remain. Screenshots in `C:\Users\Juan Ramirez\Documents\dashboards-wt\T20.02\command-center\test-results\qa\T20.02\`. Bugs BUG-102, BUG-103 (minor). Merge after your approval.
 - **T14.05** (in-review, not merged) Native folder dialog, opener and notification click: two hand checks in the app, the real folder picker (Browse) and a real Windows toast click that restores the window and opens the drawer (lists in the ticket). Merge only after both.
 - **T16.19** (merged, done) real-CLI reload check: in a real session run a long Bash step (`sleep 60`) and reload mid-step: each item shows once and the step finishes in place; then Stop and reload: the log shows "Stopped by you" and no "You said: [Request interrupted by user]".
 - **T16.02** (merged, done) the session page's visual look, if you want to see it (screenshots in `dashboards-wt\T16.02\command-center\test-results\qa\T16.02\r3\`).
@@ -66,7 +66,7 @@ Order after that:
 | Ticket | Title | Status | Depends on | Updated |
 | --- | --- | --- | --- | --- |
 | T20.01 | The helper runs detached, is adopted on app start and survives quitting | done | T14.03 | 2026-11-21 |
-| T20.02 | Helper crash recovery and orphan cleanup | in-qa | T20.01, T15.02 | 2026-11-23 |
+| T20.02 | Helper crash recovery and orphan cleanup | in-review | T20.01, T15.02 | 2026-11-23 |
 | T20.03 | Stop the helper, version changes and installers | todo | T20.01, T14.07, T20.02 | 2026-11-23 |
 | T20.04 | Sessions keep running after quit and reconnect on reopen | todo | T20.02, T15.07, T17.01 | 2026-11-18 |
 | T20.05 | Whole-window helper pages: couldn't start, keeps stopping, can't tell | todo | T20.02, T16.11 | 2026-11-19 |

@@ -929,3 +929,19 @@ Format:
 - Evidence: observed values above (same 22 on v2 base and on ticket/T16.18); no screenshot (no visual change).
 - Suggested severity: minor (render cost only; give the effect dependencies or memoise the items if R-Q-4 is to hold for the board).
 - Triage (2026-11-23, tech-lead): ticket **T16.20** (no-op attribute writes in `SortableCard`'s layout effect, and stop the board re-render where a cache selector changes identity on a session-only change); size S, parallel. Kept as a ticket because v2 sends session changes on every turn.
+
+### BUG-102 · T20.02: an archived project's stopped session shows two stopped rows, the first saying "Stopped by you."
+- Found on: T20.02 (QA round 1), commit 683aed1.
+- Steps: 1. Real app or fixture server: start a project session on Playground with `#scenario:slow`. 2. Archive the project (Archive project, confirm). 3. Open `/sessions/<id>`.
+- Expected: one row, "Stopped when the project was archived. Send a message to continue." (C-CHAT-11).
+- Actual: the last two log rows are "Stopped by you. Send a message to continue." and then the C-CHAT-11 row; the first is wrong (Juan did not press Stop). Not shown after a helper restart.
+- Evidence: C:\Users\Juan Ramirez\Documents\dashboards-wt\T20.02\command-center\test-results\qa\T20.02\S3-archive-session-light.png and qa-notes.log in that folder ("S3 archived page last row").
+- Suggested severity: minor (the interrupted result item is read as "Stopped by you"; skip it when the record's `stopped.by` is archive or delete).
+
+### BUG-103 · T20.02: at 360 px the session page shows a horizontal scrollbar above the composer
+- Found on: T20.02 (QA round 1), commit 683aed1 (probably older than this ticket; seen on a stopped project session with a "1 step" row).
+- Steps: 1. Open a stopped session page in a 360 px wide window. 2. Look above the composer.
+- Expected: no horizontal scrollbar; the log fits.
+- Actual: a full-width horizontal scrollbar track with a thumb sits between the log and the composer (document scrollWidth is 360, so an inner scroller overflows).
+- Evidence: C:\Users\Juan Ramirez\Documents\dashboards-wt\T20.02\command-center\test-results\qa\T20.02\S1-session-project-light-360.png.
+- Suggested severity: minor (T16.02 area; find the inner element wider than the log).
