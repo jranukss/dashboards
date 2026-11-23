@@ -756,6 +756,7 @@ Format:
 - Cause: not investigated (design source changed under the v1 app; outside T13.11). Needs the tech lead: either sync the v1 `src/ds` types and tokens to the new design system, or pin the test to the v1 design files.
 - Suggested severity: major for T13.05: v1 `verify` is red at 7f363e5 regardless of e2e flakes. T13.11 ran its verify runs on its branch rebased onto 21783ac.
 - Status: fixed on ticket/T13.11 (2026-11-19): came from the designer's 6952e48 (v2 design system). Ported T16.01's `Omit` lines in ds.types.test.ts and its 4 icons in `src/ds/icons.ts`; typecheck, lint and `vitest run src/ds` pass. Merges with v1 when T13.11 does.
+- Status (v2, 2026-11-22): fixed on bug/BUG-081-v2 (19 errors at f2f19ec). Causes: the port lacked the design's `pause` icon (it cascaded into every `icon` prop) and the Tag `warning` tone (both ported, with the `.cc-tag--warning` rule); the design Composer has TR-041 paused-row props the app does not port yet (Omit on the design side, comment names TR-041); the TR-038 `keysDescription` Omit is dropped because index.d.ts now has it. `typecheck`, `lint`, `vitest run src/ds` pass.
 
 ### BUG-082 · A reply that fails after Claude took the prompt still moves the card to In progress a few seconds later
 - Found on: ticket T13.11 (2026-11-19), while finding why "T07.06 a reply that fails keeps the text and shows the reason" failed 12 of 30 under load.
