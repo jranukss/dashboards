@@ -87,7 +87,7 @@ export interface TaskSession {
   /** When the process now recorded in `pid` was started, once it is not the first run: a reply starts a new process (T07.06). */
   runStartedAt?: number
   /** R-CL-34, Q-008, Q-038 */
-  stopped?: { by: 'you' | 'archive' | 'delete'; at: number }
+  stopped?: { by: 'you' | 'archive' | 'delete' | 'helper-restart'; at: number }
   /** Q-004: a manual move sticks until activity after this. */
   manualMoveAt?: number
   lastActivityAt?: number
@@ -120,6 +120,11 @@ export interface ClaudeSession {
   error?: string
   pid?: number
   pidStartedAt?: number
+  /**
+   * Why Command Center stopped this session while it was working or waiting, until Juan's next message starts a turn.
+   * `request` is the line of the request that was pending (C-PERM-13 is drawn from it). T20.03 writes `helper-stop`.
+   */
+  stopped?: { by: 'archive' | 'delete' | 'helper-restart' | 'helper-stop'; at: number; request?: string }
   createdAt: number
   updatedAt: number
   lastActivityAt?: number

@@ -15,6 +15,10 @@
  * - `slow`: starts a Bash call and keeps working until `interrupt()` (or `close()`).
  * - `plan`: asks `canUseTool('ExitPlanMode', {plan})`; on allow Claude starts, on deny Claude answers the message.
  *
+ * With `CC_FAKE_SDK_PROCESS=<path of stub-claude.mjs>` in the session's environment, creating the query also starts that stub
+ * through `options.spawnClaudeCodeProcess` (a long-running `claude` the app owns: its pid is recorded on the session, so a test can
+ * see what happens to a process tree when the helper dies, T20.02). The stub is not talked to; it only has to exist.
+ *
  * Every turn is also written as a transcript under `CC_CLAUDE_HOME` (a temp folder, as for the stub), so the history
  * readers see the session. The message shapes follow the pinned SDK types; the transcript lines follow `claude-lines.mjs`.
  */
@@ -300,6 +304,11 @@ export function fakeQuery({ prompt, options = {} }: FakeQueryParams): Query {
   let model: string = options.model ?? FAKE_MODEL
   let closed = false
   let current: AbortController | undefined
+  const stub = (options.env ?? process.env).CC_FAKE_SDK_PROCESS
+  if (stub && options.spawnClaudeCodeProcess) {
+    // Run as Node whatever executable this process is (the helper is Electron's binary under ELECTRON_RUN_AS_NODE).
+    options.spawnClaudeCodeProcess({ command: process.execPath, args: [stub, 'work #scenario:slow', '--session-id', randomUUID()], cwd, env: { ...(options.env ?? process.env), ELECTRON_RUN_AS_NODE: '1' }, signal: new AbortController().signal })
+  }
 
   async function* run(): AsyncGenerator<SDKMessage, void> {
     for await (const message of messagesOf(prompt)) {

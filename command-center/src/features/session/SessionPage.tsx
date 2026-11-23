@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router'
+import type { ClaudeSession } from '../../../shared/model.ts'
 import { useMachineReport } from '../../app/useMachineReport.ts'
 import { useNow } from '../../app/now.ts'
 import { useConnection, useProject, useTask } from '../../data/cache.ts'
@@ -26,6 +27,11 @@ import { useTurnStatus } from './useTurnStatus.ts'
 
 const INPUT_ID = 'cc-session-input'
 const STOPPED = 'Stopped by you. Send a message to continue.'
+/** Why Command Center stopped a session (`record.stopped.by`): C-CHAT-10 and C-CHAT-11. `delete` has no copy, and T20.03 adds C-CHAT-9 for `helper-stop`. */
+const STOPPED_BY: Partial<Record<NonNullable<ClaudeSession['stopped']>['by'], string>> = {
+  'helper-restart': 'Stopped because the background helper restarted. Send a message to continue.',
+  archive: 'Stopped when the project was archived. Send a message to continue.',
+}
 const ARCHIVED = 'This project is archived. Unarchive it to continue.'
 const READ_ONLY = { label: 'Read-only', description: "Claude can read files and search the web. It can't change anything." }
 const TERMINAL_LATER = { terminal: 'Comes with the terminal view' }
@@ -108,7 +114,9 @@ export function SessionPage({ id }: { id: string }) {
   const activity = conversation.live?.state === 'working' ? conversation.live.activity : undefined
   const waiting = liveState === 'waiting'
   const lastResult = conversation.items.findLast((item) => item.kind === 'result')
-  const finished = lastResult?.kind === 'result' ? (lastResult.interrupted ? STOPPED : lastResult.isError ? errorLine(lastResult.error) : 'Claude finished') : 'Claude finished'
+  const stoppedText = session?.state === 'stopped' && session.stopped ? STOPPED_BY[session.stopped.by] : undefined
+  const finishedLine = lastResult?.kind === 'result' ? (lastResult.interrupted ? STOPPED : lastResult.isError ? errorLine(lastResult.error) : 'Claude finished') : 'Claude finished'
+  const finished = stoppedText ?? finishedLine
   const turn = useTurnStatus(liveState, finished)
   const elapsed = useElapsed(conversation.live?.state === 'working' ? conversation.live.startedAt : undefined)
 
@@ -284,6 +292,7 @@ export function SessionPage({ id }: { id: string }) {
               ) : null}
               {conversation.historyFailed ? <SessionNote kind="error">Couldn't load the earlier messages.</SessionNote> : null}
               <ChatItems items={conversation.items} now={now} earlierCount={conversation.earlierCount} />
+              {stoppedText ? <SessionNote kind="stopped">{stoppedText}</SessionNote> : null}
               {sendError ? (
                 <SessionNote
                   kind="error"

@@ -8,6 +8,8 @@
  * a second helper exits at once, before it touches the store. The helper outlives the app and exits when
  * it is told to `stop`, when it has been idle for ten minutes (host/idle.ts), or on a fatal error. It has
  * no console, so it writes `data/logs/host.log`.
+ *
+ * T20.02: before it serves anything it sweeps what a dead helper left (host/sweep.ts).
  */
 import { createServer } from 'node:http'
 import path from 'node:path'
@@ -16,10 +18,12 @@ import { loadConfig } from '../server/config.ts'
 import { controlPath, newToken, PROTOCOL, startControl } from '../server/host/control.ts'
 import type { Hello } from '../server/host/control.ts'
 import { logHost, startLine } from '../server/host/hostLog.ts'
+import { hostEnv } from '../server/host/paths.ts'
 import { guardUpgrades, wsEchoRoute } from '../server/http/wsGuard.ts'
 import { serveStatic } from '../server/http/static.ts'
 import { rendererUrl, withDevProxy } from './devProxy.ts'
 import { idleMsFromEnv, watchIdle } from './idle.ts'
+import { sweepAtStart } from './sweep.ts'
 import { APP_VERSION } from './version.ts'
 
 const HOST = '127.0.0.1'
@@ -69,10 +73,26 @@ async function main() {
 
   let clients = 0
   // hooks: Claude's hook command runs through this executable as Node (T14.06), and the helper owns the endpoint and config (ADR-020).
-  const app = createApp({ dataDir, v1Dir, port: () => listeningPort(server), hooks: true, calendar: true, onConnections: (open) => (clients = open) })
+  const app = createApp({
+    dataDir,
+    v1Dir,
+    port: () => listeningPort(server),
+    hooks: true,
+    calendar: true,
+    onConnections: (open) => (clients = open),
+    helper: { version: APP_VERSION, pid: process.pid, startedAt },
+    // Before anything is served: what a helper that died left running is stopped, and its working sessions say so (T20.02). A sweep that fails is logged and never keeps the helper from starting.
+    onOpen: (store) =>
+      sweepAtStart({ store, host: hostEnv(), log: (message) => void logHost(dataDir, message) }).then(
+        ({ killed, stopped }) => (killed || stopped ? logHost(dataDir, `sweep: stopped ${killed} Claude process tree(s) and ${stopped} session(s) left by an earlier helper`) : undefined),
+        (e: Error) => logHost(dataDir, `sweep failed: ${e.stack ?? e.message}`),
+      ),
+  })
   closeApp = () => app.close()
   const fallback = withDevProxy(rendererUrl(process.env.ELECTRON_RENDERER_URL), (req, res) => void serveStatic(dataDir, distDir, NOT_BUILT, req, res))
   server.on('request', (req, res) => app(req, res, () => fallback(req, res)))
+  // Nothing is answered, not even hello, before the sweep is done (T20.02).
+  await app.whenOpen
   guardUpgrades(server, () => ({ port: listeningPort(server), token }), process.env.CC_TEST_ROUTES === '1' ? { '/api/_ws-echo': wsEchoRoute } : {})
   await new Promise<void>((resolve, reject) => {
     server.once('error', reject)

@@ -44,7 +44,13 @@ beforeEach(() => {
   machine = report([cli, terminal])
   toastStore.reset()
   costs = { days: 7, totalCostUsd: 1.844, calls: 212, kinds: { assistant: 31, 'command-bar': 40, calendar: 141, conversation: 0 } }
-  vi.stubGlobal('fetch', vi.fn(async (url: string) => (String(url).startsWith('/api/claude/costs') ? new Response(JSON.stringify(costs)) : new Response(JSON.stringify(machine)))))
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string) => {
+      if (String(url) === '/api/host') return new Response('{}', { status: 404 })
+      return String(url).startsWith('/api/claude/costs') ? new Response(JSON.stringify(costs)) : new Response(JSON.stringify(machine))
+    }),
+  )
 })
 afterEach(() => vi.unstubAllGlobals())
 

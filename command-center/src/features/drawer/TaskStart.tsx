@@ -116,10 +116,16 @@ export function LiveBanner({ task, readOnly }: { task: Task; readOnly: boolean }
     holding.current = null
     if (drawer && (!document.activeElement || document.activeElement === document.body)) drawer.querySelector<HTMLElement>('h2')?.focus()
   }, [live, task.id])
-  if (session?.kind === 'background' && session.stopped) {
+  if ((session?.kind === 'background' || session?.kind === 'app') && session.stopped) {
     const { by } = session.stopped
     // Archiving or deleting stopped it (Q-008, Q-038): read-only it says the conversation is kept, once the project is live again how to go on.
-    const text = by === 'you' ? 'Stopped by you. The conversation is kept.' : `Stopped when the project was ${by === 'archive' ? 'archived' : 'deleted'}. ${readOnly ? 'The conversation is kept.' : 'Respond to continue.'}`
+    // A helper restart stopped it under Juan (C-HLP-11).
+    const text =
+      by === 'you'
+        ? 'Stopped by you. The conversation is kept.'
+        : by === 'helper-restart'
+          ? 'Stopped because the background helper restarted. Respond to continue.'
+          : `Stopped when the project was ${by === 'archive' ? 'archived' : 'deleted'}. ${readOnly ? 'The conversation is kept.' : 'Respond to continue.'}`
     return (
       <p className="small rounded-md bg-surface-2 px-4 py-3 text-ink-2" role="status">
         {text}

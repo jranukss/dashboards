@@ -3,8 +3,11 @@
  * the app, so on every launch `ensureHelper` first asks `hello` on the control pipe and adopts a helper that
  * answers. Only when nothing listens does it start one. "Can't tell" (a timeout, a permission error) is never
  * treated as "not running": it is reported and no second helper is started.
+ *
+ * T20.02: `superviseHelper` keeps a connection on the control pipe while the app runs and brings a helper that dies back.
  */
 import { spawn } from 'node:child_process'
+import { createConnection } from 'node:net'
 import { askHello, askStop, PROTOCOL, ProbeError } from '../server/host/control.ts'
 import type { Hello } from '../server/host/control.ts'
 
@@ -133,5 +136,104 @@ async function launch({ execPath, hostEntry, pipe, env, timeoutMs = HELLO_TIMEOU
   } catch (e) {
     child.kill()
     throw new HelperError('start-failed', (e as Error).message)
+  }
+}
+
+/** The pipe connection main keeps while the app runs: it closes when the helper's process ends, by a crash or on purpose. */
+export interface Watch {
+  close(): void
+}
+
+/** Connects to `pipe` and calls `onClose` once when the connection ends, also when nothing listens. `close()` ends it without a call. */
+export function openWatch(pipe: string, onClose: () => void): Watch {
+  const socket = createConnection(pipe)
+  let wanted = true
+  socket.on('error', () => {})
+  socket.once('close', () => wanted && onClose())
+  return {
+    close() {
+      wanted = false
+      socket.destroy()
+    },
+  }
+}
+
+/** How long the app waits after the helper died before it starts another, how many restarts it allows in `RESTART_WINDOW_MS`. */
+export const RESTART_DELAY_MS = 500
+export const MAX_RESTARTS = 3
+export const RESTART_WINDOW_MS = 60_000
+
+export type GiveUp = HelperFailure | 'keeps-stopping'
+
+export interface SuperviseOptions {
+  pipe: string
+  /** Adopts or starts a helper: `ensureHelper` with the app's options. */
+  ensure: () => Promise<Helper>
+  watch?: (pipe: string, onClose: () => void) => Watch
+  /** A new helper is running (it has a new port and token). */
+  onRestarted: (helper: Helper) => void
+  /** The helper will not be restarted: it kept dying, or the restart itself failed, with the reason in words. */
+  onGiveUp: (kind: GiveUp, reason: string) => void
+  restartDelayMs?: number
+  maxRestarts?: number
+  windowMs?: number
+}
+
+export interface Supervisor {
+  /** The next close of the pipe is on purpose (main asked the helper to stop): not a crash. */
+  expectExit(): void
+  /** Stops watching. */
+  stop(): void
+}
+
+/**
+ * While the app runs, a helper that dies is started again, at most `maxRestarts` times in `windowMs`; the next death
+ * after that is reported instead (ADR-020 Crashes). Nothing here needs a window: on macOS the app keeps running with
+ * none, and a crash then is handled the same way (ADR-021). Call it once the helper is up.
+ */
+export function superviseHelper({ pipe, ensure, watch = openWatch, onRestarted, onGiveUp, restartDelayMs = RESTART_DELAY_MS, maxRestarts = MAX_RESTARTS, windowMs = RESTART_WINDOW_MS }: SuperviseOptions): Supervisor {
+  let deaths: number[] = []
+  let current: Watch | undefined
+  let expected = false
+  let stopped = false
+  let timer: NodeJS.Timeout | undefined
+
+  async function restart() {
+    timer = undefined
+    try {
+      const helper = await ensure()
+      if (stopped) return
+      attach()
+      onRestarted(helper)
+    } catch (e) {
+      if (!stopped) onGiveUp(e instanceof HelperError ? e.kind : 'start-failed', (e as Error).message)
+    }
+  }
+
+  function died() {
+    if (stopped) return
+    if (expected) {
+      expected = false
+      return
+    }
+    const now = Date.now()
+    deaths = [...deaths.filter((at) => now - at < windowMs), now]
+    if (deaths.length > maxRestarts) return onGiveUp('keeps-stopping', `It stopped ${maxRestarts} times in a minute, so Command Center stopped restarting it.`)
+    timer = setTimeout(() => void restart(), restartDelayMs)
+  }
+
+  function attach() {
+    current = watch(pipe, died)
+  }
+  attach()
+  return {
+    expectExit() {
+      expected = true
+    },
+    stop() {
+      stopped = true
+      clearTimeout(timer)
+      current?.close()
+    },
   }
 }

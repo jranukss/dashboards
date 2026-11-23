@@ -14,6 +14,7 @@
  * v1 routes:
  *
  * - GET  /api/machine        the machine report (R-OS-5, R-OS-6)
+ * - GET  /api/host           the helper: version, pid, start time, log path and the sessions working or waiting (T20.02)
  * - POST /api/machine/check  check again (Settings → Machine)
  * - POST /api/hooks/install, /api/hooks/remove  Settings → Install hooks and Remove hooks, `{record}` (server/routes/hooks.ts, T12.05)
  * - POST /api/hooks          one Claude Code hook event from the hook script, token instead of Origin (server/claude/hooks/endpoint.ts, T12.04)
@@ -57,6 +58,7 @@ import { createFollower } from './claude/follower.ts'
 import { hookRoute, hookToken } from './claude/hooks/endpoint.ts'
 import { createHookFeed } from './claude/hooks/events.ts'
 import { startHooks } from './claude/hooks/start.ts'
+import { createLiveCount } from './claude/liveProcesses.ts'
 import { wireSessions } from './claude/sdk/wire.ts'
 import { createRuns, projectHooks } from './claude/runs.ts'
 import { createOwnerStop, withSessions } from './claude/sessions/ownerStop.ts'
@@ -71,7 +73,10 @@ import { logServer } from './host/log.ts'
 import { createMachine, importNote } from './host/machine.ts'
 import type { ImportFailure } from './host/machine.ts'
 import { claudeHome, desktopData, hostEnv } from './host/paths.ts'
-import { isAlive } from './host/processes.ts'
+import { APP_VERSION } from '../host/version.ts'
+import { hostLogPath } from './host/hostLog.ts'
+import type { HostInfo } from '../shared/host.ts'
+import { isRunning } from '../shared/sessions.ts'
 import { createRouter, send } from './http/router.ts'
 import type { RequestHandler, Route } from './http/router.ts'
 import { createSse } from './http/sse.ts'
@@ -364,6 +369,10 @@ export interface AppConfig {
   calendar?: boolean
   /** An event stream opened or closed; `open` is how many are open now. The helper watches it for its idle exit (T20.01). */
   onConnections?: (open: number, change: 'opened' | 'closed') => void
+  /** Runs on the open store before anything is served: the helper's sweep of what a dead helper left (T20.02). A rejection is reported like a store that would not open. */
+  onOpen?: (store: Store) => Promise<void>
+  /** Which helper this is, for `GET /api/host`. The default is this process, as in the browser harness. */
+  helper?: { version: string; pid: number; startedAt: number }
 }
 
 /** The port a listening server is bound to. */
@@ -385,8 +394,8 @@ async function whenListening(port: () => number): Promise<number> {
   }
 }
 
-/** The request handler, `close()` to stop watching the store and save what is pending, and how many Claude processes the records say are alive. */
-export type App = RequestHandler & { close(): Promise<void>; liveProcesses(): number; heldMessages(): number }
+/** The request handler, `close()` to stop watching the store and save what is pending, how many Claude processes the records say are alive, and `whenOpen`: the store is open and `onOpen` is done (it also resolves when the store could not be opened; the routes say why). */
+export type App = RequestHandler & { close(): Promise<void>; liveProcesses(): Promise<number>; heldMessages(): number; whenOpen: Promise<void> }
 
 export function createApp(config: AppConfig): App {
   const { dataDir } = config
@@ -397,8 +406,10 @@ export function createApp(config: AppConfig): App {
   const opened = openStore(backend).then((store) => {
     // A process that died mid-Undo left rows that would hide records for good (T02.06 AC 6).
     finalizeAllPending(store)
-    current = store
-    return store
+    return (config.onOpen?.(store) ?? Promise.resolve()).then(() => {
+      current = store
+      return store
+    })
   })
   opened.catch((e: Error) => console.error(`Command Center could not open its data: ${e.message}`))
   const host = hostEnv(config.env)
@@ -510,12 +521,23 @@ export function createApp(config: AppConfig): App {
     opened.then((store) => whenListening(config.port).then((port) => startHooks({ store, port, dataDir, claudeHome: claudeHome(host).path, log: hooksLog }))).catch(() => undefined)
   }
 
+  const helper = config.helper ?? { version: APP_VERSION, pid: process.pid, startedAt: Date.now() }
   const routes: Route[] = [
     { method: 'GET', path: '/api/health', handler: ({ res }) => send(res, 200, { ok: true }) },
 
     hookRoute({ feed: hookFeed, token: () => hookToken(dataDir), store: opened, follower: following, log: (message) => void logServer(dataDir, 'hooks', message) }),
 
     { method: 'GET', path: '/api/machine', handler: ({ res }) => send(res, 200, machine.machineReport()) },
+
+    {
+      method: 'GET',
+      path: '/api/host',
+      handler: async ({ res }) => {
+        const { sessions } = (await opened).get()
+        const info: HostInfo = { ...helper, logPath: hostLogPath(dataDir), dataPath: dataDir, activeSessions: sessions.filter(isRunning).length }
+        return send(res, 200, info)
+      },
+    },
 
     { method: 'POST', path: '/api/machine/check', handler: async ({ res }) => (await checkVersion().catch(() => {}), send(res, 200, machine.recheck())) },
 
@@ -657,11 +679,6 @@ export function createApp(config: AppConfig): App {
       .then(() => ready.then(({ importer }) => importer.stop(), () => undefined))
       .then(() => opened.then((store) => store.close(), () => undefined))
   }
-  // Task runs and chat sessions record the pid of the `claude` they started (T07.03, T15.02).
-  const liveProcesses = () => {
-    const { tasks, sessions } = current?.get() ?? { tasks: [], sessions: [] }
-    const pids = [...tasks.map((task) => task.session?.pid), ...sessions.map((session) => session.pid)]
-    return pids.filter((pid) => pid !== undefined && isAlive(pid)).length
-  }
-  return Object.assign(createRouter(routes, { port: config.port }), { close, liveProcesses, heldMessages: sessions.held })
+  const liveProcesses = createLiveCount({ data: () => current?.get(), host })
+  return Object.assign(createRouter(routes, { port: config.port }), { close, liveProcesses, heldMessages: sessions.held, whenOpen: opened.then(() => undefined, () => undefined) })
 }

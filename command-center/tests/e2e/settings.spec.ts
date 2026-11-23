@@ -163,3 +163,30 @@ test('T13.08 sidebar CLI line pressed twice focuses Machine (AC 3)', async ({ pa
   await expect(machine).toBeFocused()
   await expect(page.locator('#cc-main')).not.toBeFocused()
 })
+
+test('T20.02 Machine shows the helper row: since when, sessions working, process, log and Copy path (AC 7)', async ({ page, context }) => {
+  test.setTimeout(120_000)
+  run = await startFixtureServer('default')
+  const post = (route: string, body: object) => fetch(`${run.url}${route}`, { method: 'POST', headers: { origin: run.url, 'content-type': 'application/json' }, body: JSON.stringify(body) })
+  const start = async (owner: object, prompt?: string) => {
+    const res = await post('/api/sessions', { owner, ...(prompt && { prompt }) })
+    expect(res.status, await res.clone().text()).toBe(201)
+    return ((await res.json()) as { sessionId: string }).sessionId
+  }
+  // Two sessions working or waiting on Juan, and one that finished its turn: only the first two count.
+  await start({ kind: 'task', taskId: 't-login-copy' }, 'Fix the copy #scenario:slow')
+  await start({ kind: 'project', projectId: 'p-playground' }, 'Run the tests #scenario:permission')
+  await start({ kind: 'project', projectId: 'p-playground' })
+  await expect
+    .poll(async () => (await run.state()).sessions.filter((s) => s.state === 'working' || s.state === 'waiting').length)
+    .toBe(2)
+
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.goto(`${run.url}/settings#machine`)
+  const helper = page.getByRole('region', { name: 'Machine' }).locator('dt', { hasText: 'Background helper' }).locator('xpath=..')
+  await expect(helper).toContainText(/Running since \d\d:\d\d · 2 Claude sessions working/)
+  await expect(helper).toContainText(/Process \d+ · Log: .*host\.log/)
+  await helper.getByRole('button', { name: 'Copy path' }).click()
+  await expect(page.getByText('Copied path')).toBeVisible()
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/host\.log$/)
+})

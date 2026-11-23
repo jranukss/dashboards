@@ -5,8 +5,8 @@ import path from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { controlPath, PROTOCOL, ProbeError, startControl } from '../server/host/control.ts'
 import type { Hello } from '../server/host/control.ts'
-import { ensureHelper, HelperError, readHello } from './helper.ts'
-import type { EnsureOptions, HelperExit } from './helper.ts'
+import { ensureHelper, HelperError, openWatch, readHello, superviseHelper } from './helper.ts'
+import type { EnsureOptions, Helper, HelperExit, SuperviseOptions } from './helper.ts'
 
 const dirs: string[] = []
 const closers: Array<() => Promise<void>> = []
@@ -166,5 +166,131 @@ describe('ensureHelper', () => {
     await new Promise((resolve) => setTimeout(resolve, 50))
     child.emit('error', new Error('spawn electron.exe ENOENT'))
     expect(await started).toMatchObject({ kind: 'start-failed', message: 'it could not be started: spawn electron.exe ENOENT' })
+  })
+})
+
+describe('superviseHelper (T20.02)', () => {
+  const found: Helper = { hello, adopted: false }
+
+  /** A supervisor on fake timers whose pipe watches the test closes by hand. */
+  function supervised(over: Partial<SuperviseOptions> = {}) {
+    vi.useFakeTimers()
+    const closes: Array<() => void> = []
+    const ensure = vi.fn(async () => found)
+    const onRestarted = vi.fn()
+    const onGiveUp = vi.fn()
+    const supervisor = superviseHelper({ pipe: 'p', ensure, watch: (_pipe, onClose) => (closes.push(onClose), { close: vi.fn() }), onRestarted, onGiveUp, ...over })
+    /** The helper dies: the pipe closes. */
+    const die = () => closes.at(-1)!()
+    return { supervisor, ensure, onRestarted, onGiveUp, die, watches: () => closes.length }
+  }
+  afterEach(() => vi.useRealTimers())
+
+  it('restarts on pipe close, at most 3 times in 60 s, then reports (AC 1, AC 5)', async () => {
+    const { ensure, onRestarted, onGiveUp, die, watches } = supervised()
+    expect(watches()).toBe(1)
+
+    // The first death: nothing before 500 ms, a restart at 500 ms, and the new helper is watched.
+    die()
+    await vi.advanceTimersByTimeAsync(499)
+    expect(ensure).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(1)
+    expect(ensure).toHaveBeenCalledTimes(1)
+    expect(onRestarted).toHaveBeenCalledWith(found)
+    expect(watches()).toBe(2)
+
+    for (const restarts of [2, 3]) {
+      await vi.advanceTimersByTimeAsync(5000)
+      die()
+      await vi.advanceTimersByTimeAsync(500)
+      expect(ensure).toHaveBeenCalledTimes(restarts)
+    }
+
+    // The fourth death inside the minute: no restart, and the reason is given once.
+    await vi.advanceTimersByTimeAsync(5000)
+    die()
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(ensure).toHaveBeenCalledTimes(3)
+    expect(onGiveUp).toHaveBeenCalledTimes(1)
+    expect(onGiveUp).toHaveBeenCalledWith('keeps-stopping', expect.stringContaining('3'))
+    expect(watches()).toBe(4)
+  })
+
+  it('deaths more than 60 s apart do not add up (negative: no false give-up)', async () => {
+    const { ensure, onGiveUp, die } = supervised()
+    for (let n = 1; n <= 6; n++) {
+      die()
+      await vi.advanceTimersByTimeAsync(500)
+      expect(ensure).toHaveBeenCalledTimes(n)
+      await vi.advanceTimersByTimeAsync(61_000)
+    }
+    expect(onGiveUp).not.toHaveBeenCalled()
+  })
+
+  it('a close that main asked for is not a crash', async () => {
+    const { supervisor, ensure, onGiveUp, die } = supervised()
+    supervisor.expectExit()
+    die()
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(ensure).not.toHaveBeenCalled()
+    expect(onGiveUp).not.toHaveBeenCalled()
+  })
+
+  it('stop() ends the watch: a later close restarts nothing', async () => {
+    const { supervisor, ensure, die } = supervised()
+    supervisor.stop()
+    die()
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(ensure).not.toHaveBeenCalled()
+  })
+
+  it('a restart that fails gives up with the reason it gave', async () => {
+    const ensure = vi.fn().mockRejectedValue(new HelperError('start-failed', 'it exited with code 1'))
+    const { onGiveUp, onRestarted, die } = supervised({ ensure })
+    die()
+    await vi.advanceTimersByTimeAsync(500)
+    expect(onGiveUp).toHaveBeenCalledWith('start-failed', 'it exited with code 1')
+    expect(onRestarted).not.toHaveBeenCalled()
+  })
+
+  it('works with no window: nothing here asks for one (macOS keeps running windowless)', async () => {
+    const { ensure, onRestarted, die } = supervised()
+    die()
+    await vi.advanceTimersByTimeAsync(500)
+    expect(ensure).toHaveBeenCalled()
+    expect(onRestarted).toHaveBeenCalled()
+  })
+})
+
+describe('openWatch (T20.02)', () => {
+  it('calls back when the helper closes the pipe, once', async () => {
+    const pipe = pipeFor('watch')
+    const control = await startControl(pipe, { hello: () => hello, stop: () => {} })
+    if (!control.listening) throw new Error('the pipe was taken')
+    const closed = vi.fn()
+    const watch = openWatch(pipe, closed)
+    await new Promise((resolve) => setTimeout(resolve, 150))
+    expect(closed).not.toHaveBeenCalled()
+    await control.close()
+    await vi.waitFor(() => expect(closed).toHaveBeenCalledTimes(1))
+    watch.close()
+    expect(closed).toHaveBeenCalledTimes(1)
+  })
+
+  it('calls back when nothing listens at all', async () => {
+    const closed = vi.fn()
+    openWatch(pipeFor('nobody'), closed)
+    await vi.waitFor(() => expect(closed).toHaveBeenCalledTimes(1))
+  })
+
+  it('close() ends the watch without a callback', async () => {
+    const pipe = pipeFor('quiet')
+    await own(pipe)
+    const closed = vi.fn()
+    const watch = openWatch(pipe, closed)
+    await new Promise((resolve) => setTimeout(resolve, 150))
+    watch.close()
+    await new Promise((resolve) => setTimeout(resolve, 150))
+    expect(closed).not.toHaveBeenCalled()
   })
 })

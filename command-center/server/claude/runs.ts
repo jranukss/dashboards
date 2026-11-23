@@ -42,7 +42,7 @@ export const REPLY_GRACE_MS = 1500
 const OUTPUT_CAP = 16_384
 const REPLY_FAILED = "Couldn't send your reply: "
 
-export type StoppedBy = 'you' | 'archive' | 'delete'
+export type StoppedBy = 'you' | 'archive' | 'delete' | 'helper-restart'
 export type StopResult = { ok: true } | Refusal
 
 /** What the task's history says when its run or session was stopped. */
@@ -50,6 +50,7 @@ export const STOPPED_TEXT: Record<StoppedBy, string> = {
   you: 'Stopped by you',
   archive: 'Stopped when the project was archived',
   delete: 'Stopped when the project was deleted',
+  'helper-restart': 'Stopped because the background helper restarted',
 }
 
 export interface Runs {

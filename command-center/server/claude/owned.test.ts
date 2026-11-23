@@ -45,6 +45,15 @@ describe('owned processes', () => {
     expect(byId(store, 'a').pidStartedAt).toBeUndefined()
   })
 
+  it('T20.02 register resolves only once the pid is on disk, so a helper that dies at once still leaves it to be found', async () => {
+    const saved: Array<number | undefined> = []
+    const backend: StoreBackend = { load: async () => ({ ...emptyStore(), sessions: [session('a')] }), save: async (data) => void saved.push(data.sessions[0].pid), watch: () => () => {} }
+    const store = await openStore(backend)
+    stores.push(store)
+    await createOwned({ store, startTime: async () => 1234 }).register('a', 77)
+    expect(saved).toContain(77)
+  })
+
   it('T15.02 stopAll stops every owned tree (AC 4)', async () => {
     const store = await storeWith(session('a'), session('b'))
     const killTree = vi.fn(async (_pid: number) => true)

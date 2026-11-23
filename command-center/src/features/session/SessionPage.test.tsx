@@ -649,3 +649,46 @@ describe('T16.02 more of what the page shows and drops (round 3)', () => {
     await waitFor(() => expect(sends()).toHaveLength(1))
   })
 })
+
+describe('T20.02 why Command Center stopped the session (AC 2b, AC 2d)', () => {
+  const C_CHAT_10 = 'Stopped because the background helper restarted. Send a message to continue.'
+  const C_CHAT_11 = 'Stopped when the project was archived. Send a message to continue.'
+
+  test('a session the helper restart stopped ends its log with C-CHAT-10, after the messages', async () => {
+    world.session = record({ state: 'stopped', stopped: { by: 'helper-restart', at } })
+    await open()
+    const row = await within(log()).findByText(C_CHAT_10)
+    const last = within(log()).getByText('Hi there')
+    expect(last.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  test('archive says C-CHAT-11; delete has no copy and shows no row (negative)', async () => {
+    world.session = record({ state: 'stopped', stopped: { by: 'archive', at } })
+    await open()
+    expect(await within(log()).findByText(C_CHAT_11)).toBeInTheDocument()
+    await serverChanges(record({ state: 'stopped', stopped: { by: 'delete', at }, rev: 2 }))
+    expect(within(log()).queryByText(C_CHAT_11)).toBeNull()
+    expect(within(log()).queryByText(/^Stopped/)).toBeNull()
+  })
+
+  test('the row never shows on a session that is not stopped, and goes when the next turn removes `stopped` (negative)', async () => {
+    world.session = record({ state: 'idle', stopped: { by: 'helper-restart', at } })
+    await open()
+    await screen.findByText('Hi there')
+    expect(within(log()).queryByText(C_CHAT_10)).toBeNull()
+    await serverChanges(record({ state: 'stopped', stopped: { by: 'helper-restart', at }, rev: 2 }))
+    expect(await within(log()).findByText(C_CHAT_10)).toBeInTheDocument()
+    await serverChanges(record({ state: 'working', rev: 3 }))
+    expect(within(log()).queryByText(C_CHAT_10)).toBeNull()
+  })
+
+  test('the status line says the same when a working session is stopped under the open page', async () => {
+    world.session = record({ state: 'working' })
+    world.live = { state: 'working', startedAt: at, lastActivityAt: at }
+    await open()
+    await screen.findByText('Hi there')
+    await serverChanges(record({ state: 'stopped', stopped: { by: 'helper-restart', at }, rev: 2 }))
+    await chat({ live: { state: 'none' } })
+    expect(screen.getAllByRole('status').some((el) => el.textContent === C_CHAT_10)).toBe(true)
+  })
+})

@@ -64,9 +64,13 @@ export function cardAction(task: Task, now: number): Pick<TaskCardProps, 'claude
   return task.projectId !== undefined && task.status !== 'done' ? { action: 'start' } : {}
 }
 
-/** What a run that archiving or deleting stopped says on its card: plain on the read-only board, with the way on once it is live again (Q-038, CR-014). */
+/** C-HLP-11: the card's reason when the background helper restarted under a working or waiting session (T20.02). */
+const HELPER_RESTARTED = 'Stopped because the background helper restarted. Respond to continue.'
+
+/** What a run that archiving or deleting stopped says on its card: plain on the read-only board, with the way on once it is live again (Q-038, CR-014). A helper restart says C-HLP-11 either way. */
 const stoppedLine = (task: Task, archived: boolean): string | undefined => {
   const by = task.session?.stopped?.by
+  if (task.status === 'waiting' && by === 'helper-restart') return HELPER_RESTARTED
   if (task.status !== 'waiting' || (by !== 'archive' && by !== 'delete')) return undefined
   return `Stopped when the project was ${by === 'archive' ? 'archived' : 'deleted'}${archived ? '' : '. Respond to continue.'}`
 }
