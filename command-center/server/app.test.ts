@@ -8,6 +8,7 @@ import { STUB_CLAUDE, tempFolder } from '../tests/fixtures/sandbox.ts'
 import { installFixtureStore } from '../tests/fixtures/stores.ts'
 import { freePort } from '../tests/port.ts'
 import { rawRequest } from '../tests/request.ts'
+import { processStartTime } from './host/processes.ts'
 import { createApp } from './app.ts'
 import type { AppConfig } from './app.ts'
 import { start } from './main.ts'
@@ -274,7 +275,7 @@ describe('close (T15.07, CR15.06-01)', () => {
 
       // Its query was closed, so its process is gone: nothing alive is recorded, and the session says it stopped.
       expect(closed.queries).toBe(before + 1)
-      expect(app.liveProcesses()).toBe(0)
+      expect(await app.liveProcesses()).toBe(0)
       const saved = JSON.parse(readFileSync(path.join(dataDir, 'cc-store.json'), 'utf8')) as { sessions: { id: string; state: string; pid?: number }[] }
       expect(saved.sessions.find((s) => s.id === sessionId)).toMatchObject({ state: 'stopped' })
       expect(saved.sessions.find((s) => s.id === sessionId)).not.toHaveProperty('pid')
@@ -295,5 +296,123 @@ describe('close (T15.07, CR15.06-01)', () => {
     const server = await start({ appRoot, dataDir, port: 0 })
     await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/api/health`)
     await new Promise((resolve) => server.close(resolve))
+  })
+})
+
+describe('what the helper reports about itself (T20.02)', () => {
+  const claudeSession = (id: string, over: Record<string, unknown>) => ({
+    id,
+    claudeSessionId: `claude-${id}`,
+    owner: { kind: 'general' },
+    cwd: appRoot,
+    title: id,
+    view: 'chat',
+    permissionMode: 'default',
+    state: 'idle',
+    createdAt: 1,
+    updatedAt: 1,
+    rev: 1,
+    ...over,
+  })
+
+  /** A data folder holding the empty store with these sessions in it. */
+  function dataWith(name: string, sessions: unknown[]): string {
+    const dataDir = path.join(appRoot, name)
+    mkdirSync(dataDir, { recursive: true })
+    installFixtureStore('empty', dataDir, path.join(appRoot, `${name}-sandbox`))
+    const file = path.join(dataDir, 'cc-store.json')
+    writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, 'utf8')), sessions }))
+    return dataDir
+  }
+
+  it('T20.02 liveProcesses leaves out a pid that now belongs to an unrelated program (AC 4a, negative)', async () => {
+    const mine = (await processStartTime(process.pid))!
+    const dataDir = dataWith('live-data', [
+      claudeSession('ours', { state: 'working', pid: process.pid, pidStartedAt: mine }),
+      claudeSession('reused', { state: 'working', pid: process.pid, pidStartedAt: mine - 3_600_000 }),
+    ])
+    let app!: ReturnType<typeof createApp>
+    const server = await start({ appRoot, dataDir, port: 0 }, (config) => (app = createApp(config)))
+    try {
+      await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/api/state`)
+      // Both records name a live pid; only the one with the right start time is a process Command Center started.
+      expect(await app.liveProcesses()).toBe(1)
+    } finally {
+      await new Promise((resolve) => server.close(resolve))
+    }
+  })
+
+  it('T20.02 onOpen runs on the open store before anything is served', async () => {
+    const dataDir = dataWith('open-data', [claudeSession('a', { state: 'working' })])
+    const server = await start({ appRoot, dataDir, port: 0 }, (config) =>
+      createApp({
+        ...config,
+        onOpen: async (store) => {
+          store.apply((draft) => void (draft.sessions[0].state = 'stopped'))
+        },
+      }),
+    )
+    try {
+      const res = await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/api/state`)
+      const { store } = (await res.json()) as { store: { sessions: { state: string }[] } }
+      expect(store.sessions[0].state).toBe('stopped')
+    } finally {
+      await new Promise((resolve) => server.close(resolve))
+    }
+  })
+
+  it('T20.02 whenOpen resolves once onOpen is done, and also when the store cannot be opened', async () => {
+    const order: string[] = []
+    const dataDir = dataWith('when-open-data', [])
+    const app = createApp({
+      dataDir,
+      port: () => 0,
+      onOpen: async () => {
+        await new Promise((resolve) => setTimeout(resolve, 50))
+        order.push('onOpen done')
+      },
+    })
+    await app.whenOpen
+    order.push('whenOpen')
+    expect(order).toEqual(['onOpen done', 'whenOpen'])
+    await app.close()
+
+    const broken = path.join(appRoot, 'when-open-broken')
+    mkdirSync(broken, { recursive: true })
+    writeFileSync(path.join(broken, 'cc-store.json'), '{ not json')
+    const failing = createApp({ dataDir: broken, port: () => 0 })
+    await expect(failing.whenOpen).resolves.toBeUndefined()
+  })
+
+  it('T20.02 GET /api/host reports the helper, with the sessions working or waiting but not the idle ones (AC 7)', async () => {
+    const dataDir = dataWith('host-data', [claudeSession('w1', { state: 'working' }), claudeSession('w2', { state: 'waiting' }), claudeSession('i', { state: 'idle' }), claudeSession('s', { state: 'stopped' })])
+    const server = await start({ appRoot, dataDir, port: 0 }, (config) => createApp({ ...config, helper: { version: '9.8.7', pid: 4242, startedAt: 1_700_000_000_000 } }))
+    try {
+      const res = await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/api/host`)
+      expect(res.status).toBe(200)
+      expect(await res.json()).toEqual({
+        version: '9.8.7',
+        pid: 4242,
+        startedAt: 1_700_000_000_000,
+        logPath: path.join(dataDir, 'logs', 'host.log'),
+        dataPath: dataDir,
+        activeSessions: 2,
+      })
+    } finally {
+      await new Promise((resolve) => server.close(resolve))
+    }
+  })
+
+  it('T20.02 GET /api/host answers for the browser harness too, with this process', async () => {
+    const dataDir = dataWith('host-default-data', [])
+    const server = await start({ appRoot, dataDir, port: 0 })
+    try {
+      const body = (await (await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/api/host`)).json()) as Record<string, unknown>
+      expect(body).toMatchObject({ pid: process.pid, activeSessions: 0, dataPath: dataDir })
+      expect(typeof body.version).toBe('string')
+      expect(typeof body.startedAt).toBe('number')
+    } finally {
+      await new Promise((resolve) => server.close(resolve))
+    }
   })
 })

@@ -81,3 +81,27 @@ describe('ConnectionBanner (T04.03)', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(/^Can't reach Command Center's server\.$/)
   })
 })
+
+describe('ConnectionBanner in the app (T20.02, C-HLP-15)', () => {
+  afterEach(() => void delete (window as { cc?: unknown }).cc)
+
+  it('says it is reconnecting to the background helper, with the time of the last data', async () => {
+    ;(window as { cc?: unknown }).cc = { version: '1.0.0', platform: 'win32' }
+    render(<ConnectionBanner />)
+    await act(async () => {
+      FakeEventSource.last.emit('hello', { connId: 'c' })
+      await vi.advanceTimersByTimeAsync(0)
+    })
+    vi.setSystemTime(new Date(2026, 9, 26, 14, 9))
+    await act(async () => void FakeEventSource.last.emit('error'))
+    expect(screen.getByRole('alert')).toHaveTextContent('Reconnecting to the background helper… Showing the last data loaded at 14:02.')
+    expect(screen.getByRole('alert')).not.toHaveTextContent("Can't reach")
+  })
+
+  it('leaves the time out when nothing was ever loaded', async () => {
+    ;(window as { cc?: unknown }).cc = { version: '1.0.0', platform: 'win32' }
+    render(<ConnectionBanner />)
+    await act(async () => void FakeEventSource.last.emit('error'))
+    expect(screen.getByRole('alert')).toHaveTextContent(/^Reconnecting to the background helper…$/)
+  })
+})

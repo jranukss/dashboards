@@ -32,35 +32,35 @@ const pendingOf = (data: Readonly<StoreData>, kind: PendingDelete['kind'], recor
 const tasksHeld = (draft: StoreData): Task[] => [...draft.tasks, ...draft.pendingDeletes.flatMap((d) => [...(d.tasks ?? []), ...(d.record ? [d.record] : [])])]
 const sessionsHeld = (draft: StoreData): ClaudeSession[] => [...draft.sessions, ...draft.pendingDeletes.flatMap((d) => d.sessions ?? [])]
 
-export function createOwnerStop({ store, manager, log }: OwnerStopDeps): OwnerStop {
-  /** The sessions are stopped and recorded where they are held: the board, or a pending delete that Undo restores them from. */
-  function record(stopped: readonly string[], by: StoppedBy) {
-    const at = Date.now()
-    store.apply((draft) => {
-      for (const id of stopped) {
-        const session = sessionsHeld(draft).find((s) => s.id === id)
-        if (session) {
-          session.state = 'stopped'
-          delete session.question
-          session.updatedAt = at
-        }
-        const task = tasksHeld(draft).find((t) => t.session?.kind === 'app' && t.session.appSessionId === id)
-        if (!task?.session) continue
-        if (task.status !== 'waiting') {
-          if (draft.tasks.includes(task)) task.order = topOf(draft.tasks.filter((t) => t.projectId === task.projectId && t.status === 'waiting' && t !== task).map((t) => t.order))
-          task.status = 'waiting'
-        }
-        task.history.push({ at, status: 'waiting', text: STOPPED_TEXT[by] })
-        delete task.doneAt
-        delete task.session.manualMoveAt
-        delete task.session.question
-        delete task.session.askedAt
-        task.session.stopped = { by, at }
-        task.updatedAt = at
+/** The sessions are stopped and recorded where they are held: the board, or a pending delete that Undo restores them from. Their tasks go to Waiting for you with the reason. */
+export function markStopped(store: Store, stopped: readonly string[], by: StoppedBy) {
+  const at = Date.now()
+  store.apply((draft) => {
+    for (const id of stopped) {
+      const session = sessionsHeld(draft).find((s) => s.id === id)
+      if (session) {
+        session.state = 'stopped'
+        delete session.question
+        session.updatedAt = at
       }
-    })
-  }
+      const task = tasksHeld(draft).find((t) => t.session?.kind === 'app' && t.session.appSessionId === id)
+      if (!task?.session) continue
+      if (task.status !== 'waiting') {
+        if (draft.tasks.includes(task)) task.order = topOf(draft.tasks.filter((t) => t.projectId === task.projectId && t.status === 'waiting' && t !== task).map((t) => t.order))
+        task.status = 'waiting'
+      }
+      task.history.push({ at, status: 'waiting', text: STOPPED_TEXT[by] })
+      delete task.doneAt
+      delete task.session.manualMoveAt
+      delete task.session.question
+      delete task.session.askedAt
+      task.session.stopped = { by, at }
+      task.updatedAt = at
+    }
+  })
+}
 
+export function createOwnerStop({ store, manager, log }: OwnerStopDeps): OwnerStop {
   async function stop(targets: readonly ClaudeSession[], by: StoppedBy): Promise<string[]> {
     const chat = await manager
     const failures: string[] = []
@@ -77,7 +77,7 @@ export function createOwnerStop({ store, manager, log }: OwnerStopDeps): OwnerSt
         }
       }),
     )
-    record(stopped, by)
+    markStopped(store, stopped, by)
     return failures
   }
 

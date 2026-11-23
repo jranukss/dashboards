@@ -10,8 +10,11 @@ const electron = vi.hoisted(() => {
   const windows: Array<Record<string, ReturnType<typeof vi.fn> | unknown>> = []
   const state = { lock: true }
   class FakeWindow {
-    webContents = { session: { setPermissionRequestHandler: vi.fn() }, on: vi.fn(), setWindowOpenHandler: vi.fn() }
     loadURL = vi.fn(() => Promise.resolve())
+    destroyed = false
+    isDestroyed = () => this.destroyed
+    currentUrl = 'http://127.0.0.1:5555/'
+    webContents = { session: { setPermissionRequestHandler: vi.fn() }, on: vi.fn(), setWindowOpenHandler: vi.fn(), getURL: () => this.currentUrl }
     loadFile = vi.fn(() => Promise.resolve())
     isMinimized = vi.fn(() => false)
     restore = vi.fn()
@@ -41,11 +44,11 @@ const electron = vi.hoisted(() => {
   }
 })
 
-const helper = vi.hoisted(() => ({ ensureHelper: vi.fn(), HelperError: class HelperError extends Error {} as new (message: string) => Error & { kind?: string } }))
+const helper = vi.hoisted(() => ({ ensureHelper: vi.fn(), superviseHelper: vi.fn(), HelperError: class HelperError extends Error {} as new (message: string) => Error & { kind?: string } }))
 const files = vi.hoisted(() => ({ mkdir: vi.fn(() => Promise.resolve()), writeFile: vi.fn(() => Promise.resolve()) }))
 
 vi.mock('electron', () => electron.module)
-vi.mock('./helper.ts', () => ({ ensureHelper: helper.ensureHelper, HelperError: helper.HelperError }))
+vi.mock('./helper.ts', () => ({ ensureHelper: helper.ensureHelper, superviseHelper: helper.superviseHelper, HelperError: helper.HelperError }))
 vi.mock('node:fs/promises', () => files)
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 10))
@@ -56,6 +59,8 @@ beforeEach(() => {
   electron.windows.length = 0
   electron.state.lock = true
   helper.ensureHelper.mockReset()
+  helper.superviseHelper.mockReset()
+  helper.superviseHelper.mockReturnValue({ expectExit: vi.fn(), stop: vi.fn() })
   helper.ensureHelper.mockResolvedValue({ hello: { port: 5555 }, adopted: false })
   files.writeFile.mockClear()
   electron.module.app.quit.mockReset()
@@ -146,5 +151,69 @@ describe('main', () => {
     const [, html] = files.writeFile.mock.calls[0] as unknown as [string, string]
     expect(html).toContain('can’t reach its background helper')
     expect(html).toContain('didn’t start a second one')
+  })
+
+  describe('T20.02 crash recovery', () => {
+    type Supervision = { pipe: string; ensure: () => Promise<unknown>; onRestarted: (h: unknown) => void; onGiveUp: (kind: string, reason: string) => void }
+    type FakeWin = { currentUrl: string; destroyed: boolean; loadURL: ReturnType<typeof vi.fn>; loadFile: ReturnType<typeof vi.fn> }
+    const supervision = () => helper.superviseHelper.mock.calls[0][0] as Supervision
+    const windowOne = () => electron.windows[0] as unknown as FakeWin
+
+    it('watches the helper it started, and a restart asks ensureHelper the same question again', async () => {
+      await import('./main.ts')
+      await flush()
+      expect(helper.superviseHelper).toHaveBeenCalledTimes(1)
+      const given = helper.ensureHelper.mock.calls[0][0]
+      expect(supervision().pipe).toBe(given.pipe)
+      await supervision().ensure()
+      expect(helper.ensureHelper).toHaveBeenCalledTimes(2)
+      expect(helper.ensureHelper.mock.calls[1][0]).toEqual(given)
+    })
+
+    it('starts no watch when there is no helper to watch (negative)', async () => {
+      helper.ensureHelper.mockRejectedValue(Object.assign(new helper.HelperError('no'), { kind: 'start-failed' }))
+      await import('./main.ts')
+      await flush()
+      expect(helper.superviseHelper).not.toHaveBeenCalled()
+    })
+
+    it('loads the window on the new helper origin and keeps the page it was on (AC 1)', async () => {
+      await import('./main.ts')
+      await flush()
+      windowOne().currentUrl = 'http://127.0.0.1:5555/projects/p1?tab=sessions#top'
+      supervision().onRestarted({ hello: { port: 6666 }, adopted: false })
+      await flush()
+      expect(windowOne().loadURL).toHaveBeenLastCalledWith('http://127.0.0.1:6666/projects/p1?tab=sessions#top')
+    })
+
+    it('opens the start page when the window shows a notice, not the notice path', async () => {
+      await import('./main.ts')
+      await flush()
+      windowOne().currentUrl = 'file:///C:/Users/me/helper-notice.html'
+      supervision().onRestarted({ hello: { port: 6666 }, adopted: false })
+      await flush()
+      expect(windowOne().loadURL).toHaveBeenLastCalledWith('http://127.0.0.1:6666/')
+    })
+
+    it('restarts with no window at all: nothing is loaded and nothing throws (macOS windowless)', async () => {
+      await import('./main.ts')
+      await flush()
+      windowOne().destroyed = true
+      windowOne().loadURL.mockClear()
+      expect(() => supervision().onRestarted({ hello: { port: 6666 }, adopted: false })).not.toThrow()
+      await flush()
+      expect(windowOne().loadURL).not.toHaveBeenCalled()
+    })
+
+    it('shows C-HLP-13 with the log path when the helper keeps stopping (AC 5)', async () => {
+      await import('./main.ts')
+      await flush()
+      supervision().onGiveUp('keeps-stopping', 'It stopped 3 times in a minute, so Command Center stopped restarting it.')
+      await flush()
+      const [file, html] = files.writeFile.mock.calls.at(-1) as unknown as [string, string]
+      expect(windowOne().loadFile).toHaveBeenLastCalledWith(file)
+      expect(html).toContain('The background helper keeps stopping')
+      expect(html).toContain(path.join('C:/Users/me/AppData/Roaming/Command Center', 'data', 'logs', 'host.log'))
+    })
   })
 })

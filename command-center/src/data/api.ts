@@ -2,6 +2,7 @@
 import type { ParseResult } from '../../shared/commandBar.ts'
 import type { Command, CommandConflict, CommandResult } from '../../shared/commands.ts'
 import type { CostSummary } from '../../shared/costs.ts'
+import type { HostInfo } from '../../shared/host.ts'
 import type { MachineReport } from '../../shared/machine.ts'
 import type { HooksRecord, Store, TaskChat } from '../../shared/model.ts'
 import type { FolderReason } from './folderReasons.ts'
@@ -66,6 +67,13 @@ export async function parseCommandText(text: string, currentProjectId: string | 
 /** `GET /api/machine`: what Command Center found on this computer (the sidebar's status lines). */
 export async function fetchMachine(): Promise<MachineReport> {
   const res = await fetch('/api/machine')
+  if (!res.ok) throw new Error(`The server answered ${res.status}`)
+  return res.json()
+}
+
+/** `GET /api/host`: the background helper, for Settings → Machine (T20.02). */
+export async function fetchHost(): Promise<HostInfo> {
+  const res = await fetch('/api/host')
   if (!res.ok) throw new Error(`The server answered ${res.status}`)
   return res.json()
 }

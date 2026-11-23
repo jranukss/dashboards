@@ -9,8 +9,8 @@ export interface IdleOptions {
   idleMs: number
   /** Event streams open now. */
   clients: () => number
-  /** Claude processes alive now. */
-  processes: () => number
+  /** Claude processes alive now. Reading their start times takes a moment, so it may answer late; checks never overlap. */
+  processes: () => number | Promise<number>
   /** Paused messages Juan has not dealt with: they live as long as the helper, so it stays up for them (T15.10). */
   held: () => number
   onIdle: () => void
@@ -21,15 +21,29 @@ export interface IdleOptions {
 /** Starts watching; the returned function stops it. */
 export function watchIdle({ idleMs, clients, processes, held, onIdle, checkMs = Math.min(1000, idleMs / 4) }: IdleOptions): () => void {
   let idleSince = Date.now()
-  const timer = setInterval(() => {
-    if (clients() > 0 || processes() > 0 || held() > 0) idleSince = Date.now()
+  let checking = false
+  let stopped = false
+  async function check() {
+    // The cheap facts first: the count of processes is only read when nothing else says the helper is busy.
+    const busy = clients() > 0 || held() > 0 || (await processes()) > 0
+    if (stopped) return
+    if (busy) idleSince = Date.now()
     else if (Date.now() - idleSince >= idleMs) {
+      stopped = true
       clearInterval(timer)
       onIdle()
     }
+  }
+  const timer = setInterval(() => {
+    if (checking) return
+    checking = true
+    void check().finally(() => (checking = false))
   }, checkMs)
   timer.unref()
-  return () => clearInterval(timer)
+  return () => {
+    stopped = true
+    clearInterval(timer)
+  }
 }
 
 /** `CC_HOST_IDLE_MS` (tests and QA), else ten minutes. */

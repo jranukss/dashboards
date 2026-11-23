@@ -5,12 +5,10 @@
  */
 import type { Store } from '../store/store.ts'
 import { hostEnv } from '../host/paths.ts'
-import { isAlive, processStartTime } from '../host/processes.ts'
+import { isAlive, processStartTime, sameStart } from '../host/processes.ts'
 import type { HostEnv } from '../host/paths.ts'
 import { killProcessTree } from './sdk/spawn.ts'
 
-/** How far apart two readings of one process's start time may be and still be the same process. */
-const START_TOLERANCE_MS = 2000
 /** `stopAll` gives up on a tree after this long. */
 const STOP_ALL_MS = 5000
 
@@ -56,6 +54,8 @@ export function createOwned({ store, host = hostEnv(), killTree = killProcessTre
     async register(sessionId, pid) {
       owned.set(sessionId, pid)
       setPid(sessionId, pid, await startTime(pid, host))
+      // The record is how a later helper finds this process if this one dies: it must be on disk before anything else happens.
+      await store.flush()
     },
     release(sessionId) {
       owned.delete(sessionId)
@@ -77,18 +77,18 @@ export function createOwned({ store, host = hostEnv(), killTree = killProcessTre
     async sweepOrphans() {
       let stopped = 0
       const recorded = store.get().sessions.filter((s) => s.pid !== undefined && !owned.has(s.id))
-      for (const session of recorded) {
-        const pid = session.pid!
-        if (alive(pid) && session.pidStartedAt !== undefined) {
-          const started = await startTime(pid, host)
-          if (started !== undefined && Math.abs(started - session.pidStartedAt) <= START_TOLERANCE_MS) {
+      // Side by side: reading a start time takes a moment, and the app waits for the sweep to be done.
+      await Promise.all(
+        recorded.map(async (session) => {
+          const pid = session.pid!
+          if (alive(pid) && session.pidStartedAt !== undefined && sameStart(session.pidStartedAt, await startTime(pid, host))) {
             await killTree(pid, host).catch(() => false)
             stopped++
             log(`Stopped a Claude process left by an earlier run (session ${session.id})`)
           }
-        }
-        setPid(session.id, undefined)
-      }
+          setPid(session.id, undefined)
+        }),
+      )
       return stopped
     },
   }

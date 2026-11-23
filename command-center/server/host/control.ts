@@ -97,11 +97,13 @@ function ask(pipe: string, line: string, timeoutMs: number): Promise<unknown> {
   return new Promise((resolve, reject) => {
     const socket = createConnection(pipe)
     socket.setEncoding('utf8')
+    // Not `socket.setTimeout`: it does not fire while a Windows pipe is still connecting, and a pipe whose server just died can stay busy for 30 s.
+    const timer = setTimeout(() => fail(new ProbeError('cannot-tell', 'The helper did not answer in time')), timeoutMs)
     const fail = (error: ProbeError) => {
+      clearTimeout(timer)
       socket.destroy()
       reject(error)
     }
-    socket.setTimeout(timeoutMs, () => fail(new ProbeError('cannot-tell', 'The helper did not answer in time')))
     socket.once('error', (e: NodeJS.ErrnoException) => {
       // Nothing listens: a Windows pipe that is gone, a socket file with no file or no listener.
       if (e.code === 'ENOENT' || e.code === 'ECONNREFUSED') fail(new ProbeError('absent', 'No helper is listening'))
@@ -113,6 +115,7 @@ function ask(pipe: string, line: string, timeoutMs: number): Promise<unknown> {
       pending += chunk
       const end = pending.indexOf('\n')
       if (end === -1) return
+      clearTimeout(timer)
       socket.destroy()
       try {
         resolve(JSON.parse(pending.slice(0, end)))

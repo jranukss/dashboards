@@ -51,6 +51,15 @@ function answering(answer: PermissionResult) {
 }
 
 describe('fake SDK scenarios', () => {
+  it('T20.02 with CC_FAKE_SDK_PROCESS it also starts that stub through spawnClaudeCodeProcess, and only then', () => {
+    const spawn = vi.fn()
+    start('hello', { spawnClaudeCodeProcess: spawn })
+    expect(spawn).not.toHaveBeenCalled()
+    start('hello', { env: { CC_CLAUDE_HOME: home, CC_FAKE_SDK_PROCESS: 'C:/stub/stub-claude.mjs' }, spawnClaudeCodeProcess: spawn })
+    expect(spawn).toHaveBeenCalledTimes(1)
+    expect(spawn.mock.calls[0][0]).toMatchObject({ command: process.execPath, args: ['C:/stub/stub-claude.mjs', 'work #scenario:slow', '--session-id', expect.any(String)], env: { ELECTRON_RUN_AS_NODE: '1' } })
+  })
+
   it('T15.03 reply: init, an answer and a success result (the default scenario)', async () => {
     const all = await collect(start('Hello'))
     expect(all.map((m) => m.type)).toEqual(['system', 'assistant', 'result'])

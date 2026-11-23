@@ -72,6 +72,24 @@ describe('window options and permissions', () => {
   })
 })
 
+describe('keepOnOrigin follows a new helper (T20.02)', () => {
+  it('judges navigation by the origin it is given now', () => {
+    const handlers: Record<string, (event: { preventDefault: () => void }, url: string) => void> = {}
+    let origin = 'http://127.0.0.1:5555'
+    keepOnOrigin({ on: ((name: string, handler: never) => (handlers[name] = handler)) as never, setWindowOpenHandler: vi.fn() }, () => origin, vi.fn())
+    const refused = (url: string) => {
+      const event = { preventDefault: vi.fn() }
+      handlers['will-navigate'](event, url)
+      return event.preventDefault.mock.calls.length > 0
+    }
+    expect(refused('http://127.0.0.1:5555/projects')).toBe(false)
+    expect(refused('http://127.0.0.1:6666/projects')).toBe(true)
+    origin = 'http://127.0.0.1:6666'
+    expect(refused('http://127.0.0.1:6666/projects')).toBe(false)
+    expect(refused('http://127.0.0.1:5555/projects')).toBe(true)
+  })
+})
+
 describe('focusWindow and noticePage', () => {
   it('restores a minimised window before showing it', () => {
     const win = { isMinimized: () => true, restore: vi.fn(), show: vi.fn(), focus: vi.fn() }
@@ -91,5 +109,11 @@ describe('focusWindow and noticePage', () => {
     const html = noticePage('cannot-tell', 'The helper did not answer in time', 'C:/data/logs/host.log')
     expect(html).toContain('Command Center can’t reach its background helper')
     expect(html).toContain('<p>The helper did not answer in time. Command Center didn’t start a second one, so nothing runs twice. Details are in C:/data/logs/host.log.</p>')
+  })
+
+  it('T20.02 C-HLP-13 says the helper keeps stopping, with the log path', () => {
+    const html = noticePage('keeps-stopping', 'It stopped 3 times in a minute, so Command Center stopped restarting it.', 'C:/data/logs/host.log')
+    expect(html).toContain('<h1 style="font-size:1.25rem">The background helper keeps stopping</h1>')
+    expect(html).toContain('<p>It stopped 3 times in a minute, so Command Center stopped restarting it. Details are in C:/data/logs/host.log.</p>')
   })
 })

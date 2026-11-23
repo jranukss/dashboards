@@ -105,6 +105,12 @@ async function killGroup(pid: number, { kill = (target, signal) => process.kill(
   return true
 }
 
+/** How far apart two readings of one process's start time may be and still be the same process. */
+const START_TOLERANCE_MS = 2000
+
+/** Whether the start time now read for a pid is the one recorded when Command Center started that process; a pid that cannot be read is not. */
+export const sameStart = (recorded: number, actual: number | undefined): boolean => actual !== undefined && Math.abs(actual - recorded) <= START_TOLERANCE_MS
+
 /** Whether a process with this id exists. */
 export function isAlive(pid: number): boolean {
   if (!Number.isInteger(pid) || pid <= 0) return false

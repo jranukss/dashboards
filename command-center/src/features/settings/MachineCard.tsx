@@ -1,8 +1,10 @@
-import { useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+import type { HostInfo } from '../../../shared/host.ts'
 import type { MachineReport, MachineRow } from '../../../shared/machine.ts'
 import { Button } from '../../ds/atoms/Button'
 import { Skeleton } from '../../ds/atoms/Skeleton'
 import { recheckMachine } from '../../app/useMachineReport.ts'
+import { fetchHost } from '../../data/api.ts'
 import { toast } from '../toasts/useToast.ts'
 
 const WORDS: Record<MachineRow['state'], string> = { found: 'Found', 'not-found': 'Not found', 'cant-read': "Can't read", 'not-installed': 'Not installed', pending: 'Not checked yet' }
@@ -47,13 +49,59 @@ function Row({ row }: { row: MachineRow }) {
   )
 }
 
+/** HH:MM on the 24-hour clock, in the computer's time zone. */
+const clock = (ms: number) => new Date(ms).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false })
+
+/** C-HLP-2: how many Claude sessions work or wait on Juan. */
+const working = (n: number) => (n === 0 ? 'no Claude sessions working' : n === 1 ? '1 Claude session working' : `${n} Claude sessions working`)
+
+/** The helper's facts, read when the card opens and again on Check again; undefined until it answers, and for good when it does not. */
+function useHostInfo(): [HostInfo | undefined, () => Promise<void>] {
+  const [info, setInfo] = useState<HostInfo>()
+  const refresh = useCallback(() => fetchHost().then(setInfo, () => {}), [])
+  useEffect(() => void refresh(), [refresh])
+  return [info, refresh]
+}
+
+/** The Background helper row (flows/background-helper.md §2, C-HLP-1 to C-HLP-4): since when it runs, what it holds, its pid and log. */
+function HelperRow({ info }: { info: HostInfo }) {
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(info.logPath)
+      toast({ tone: 'success', text: 'Copied path' })
+    } catch {
+      toast({ tone: 'warning', text: "Couldn't copy the path. Select it and copy it by hand." })
+    }
+  }
+  return (
+    <div className="grid grid-cols-[minmax(0,12rem)_minmax(0,1fr)] gap-x-4 gap-y-1 max-sm:grid-cols-1">
+      <dt className="small font-semibold">Background helper</dt>
+      <dd className="m-0 flex min-w-0 flex-col gap-0.5">
+        <span className="small inline-flex items-center gap-2">
+          <span className={`inline-block size-2 flex-none rounded-full ${DOTS.found}`} aria-hidden="true" />
+          <span>
+            <b>Running since {clock(info.startedAt)}</b>
+            <span className="text-ink-2"> · {working(info.activeSessions)}</span>
+          </span>
+        </span>
+        <span className="cc-mono caption break-all text-muted">{`Process ${info.pid} · Log: ${info.logPath}`}</span>
+        <span className="caption text-ink-2">Keeps Claude working after you close Command Center. It stops by itself 10 minutes after the last Claude session finishes.</span>
+        <span className="mt-1">
+          <Button variant="ghost" size="sm" icon="copy" onClick={() => void copy()}>Copy path</Button>
+        </span>
+      </dd>
+    </div>
+  )
+}
+
 /** The Machine card (R-OS-5, R-OS-6): what was found on this computer, read-only, and Check again. */
 export function MachineCard({ report }: { report: MachineReport | undefined }) {
   const [checking, setChecking] = useState(false)
+  const [host, refreshHost] = useHostInfo()
   async function check() {
     setChecking(true)
     try {
-      await recheckMachine()
+      await Promise.all([recheckMachine(), refreshHost()])
     } catch {
       toast({ tone: 'warning', text: "Couldn't check again: Command Center's server isn't reachable." })
     } finally {
@@ -68,6 +116,7 @@ export function MachineCard({ report }: { report: MachineReport | undefined }) {
       </div>
       {report ? (
         <dl className="m-0 flex flex-col gap-3">
+          {host && <HelperRow info={host} />}
           {report.rows.map((row) => (
             <Row key={row.id} row={row} />
           ))}
