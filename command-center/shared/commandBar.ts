@@ -1,7 +1,7 @@
 /** What the command bar's parser answers (R-CMD-1, Q-020): the server builds it (server/command/), the bar in the browser shows it. */
 import type { Status } from './model.ts'
 
-export const ACTIONS = ['add_task', 'start_in_claude', 'note', 'talk_about', 'open', 'move'] as const
+export const ACTIONS = ['add_task', 'start_in_claude', 'note', 'talk_about', 'open', 'move', 'new_session'] as const
 export type CommandAction = (typeof ACTIONS)[number]
 
 export const PAGES = ['home', 'general', 'due', 'weekly', 'settings'] as const

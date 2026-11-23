@@ -13,6 +13,7 @@ import { send } from '../../data/commands.ts'
 import { CANNOT_SAVE_REASON } from '../../data/useCanSave.ts'
 import { unarchiveProject } from '../archive/projectArchive.ts'
 import { startClaude } from '../claude/startClaude.ts'
+import { checkNewSession, newSessionPath } from '../projectSessions/newSession.ts'
 import { toast } from '../toasts/useToast.ts'
 import { watchForQuestion } from './assistantQuestion.ts'
 import { GONE, pathFor } from './commandBarView.ts'
@@ -91,6 +92,15 @@ async function talkAbout(proposal: Proposal, env: Env): Promise<Outcome> {
   return done
 }
 
+async function newSession(proposal: Proposal, env: Env): Promise<Outcome> {
+  const project = proposal.projectId ? cache.project(proposal.projectId) : undefined
+  if (!project || project.closedAt !== undefined) return { ok: false, error: GONE }
+  const checked = await checkNewSession(project)
+  if (!checked.ok) return checked
+  env.navigate(newSessionPath(project.id))
+  return done
+}
+
 async function move(proposal: Proposal, task: Task | undefined): Promise<Outcome> {
   const current = task && cache.task(task.id)
   if (!current || !proposal.status) return { ok: false, error: GONE }
@@ -119,6 +129,8 @@ export async function perform(proposal: Proposal, task: Task | undefined, env: E
       return done
     case 'move':
       return move(proposal, task)
+    case 'new_session':
+      return newSession(proposal, env)
   }
 }
 

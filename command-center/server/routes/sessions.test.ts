@@ -181,6 +181,20 @@ describe('session routes', () => {
     expect(made.cwd).toBe(realpathSync.native(path.join(dataDir, 'conversations')))
   })
 
+  it('T16.05 a project session or conversation is titled from the first line of its first message, unless a title is given (AC 1)', async () => {
+    const long = 'Please read every file in the source folder and tell me which of them are unused'
+    const project = await post('/api/sessions', { owner: { kind: 'project', projectId: 'p-playground' }, prompt: ['', `  ${long}`, 'then stop'].join('\n') })
+    expect(project.status).toBe(201)
+    expect((await sessionOf(project.body.sessionId)).title).toBe('Please read every file in the source folder and tell me…')
+    const general = await post('/api/sessions', { owner: { kind: 'general' }, prompt: 'Plan my week #scenario:reply' })
+    expect((await sessionOf(general.body.sessionId)).title).toBe('Plan my week #scenario:reply')
+    const named = await post('/api/sessions', { owner: { kind: 'project', projectId: 'p-playground' }, title: 'Explore', prompt: 'Something else' })
+    expect((await sessionOf(named.body.sessionId)).title).toBe('Explore')
+    // Without a first message the placeholder stays (C-SES-7); a task session keeps the task's title.
+    const empty = await post('/api/sessions', { owner: { kind: 'project', projectId: 'p-playground' } })
+    expect((await sessionOf(empty.body.sessionId)).title).toBe('New session')
+  })
+
   it('T15.07 a create that cannot be made says why and makes nothing (AC 7, negative)', async () => {
     const before = (await state()).sessions.length
     const missing = await post('/api/sessions', { owner: { kind: 'project', projectId: 'p-acme' }, prompt: 'Hi' })

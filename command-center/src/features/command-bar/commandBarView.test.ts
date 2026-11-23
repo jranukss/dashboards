@@ -31,6 +31,15 @@ describe('T11.02 command bar wording', () => {
     expect(previewOf({ action: 'move', taskIds: ['t-x'], status: 'done' }, lookup, undefined)).toBeUndefined()
   })
 
+  it('T16.05 a new_session proposal shows its project, and has no preview once the project is gone or archived', () => {
+    const preview = previewOf({ action: 'new_session', projectId: 'p-dash' }, lookup)
+    expect(preview?.primary).toBe('New session')
+    expect(preview?.rows).toEqual([{ term: 'Project', kind: 'project', text: 'Dashboards', color: 'cobalt' }])
+    expect(previewOf({ action: 'new_session', projectId: 'p-gone' }, lookup)).toBeUndefined()
+    const archived: Lookup = { ...lookup, project: () => ({ ...dash, closedAt: 1 }) }
+    expect(previewOf({ action: 'new_session', projectId: 'p-dash' }, archived)).toBeUndefined()
+  })
+
   it('T11.02 labels for each action', () => {
     expect(previewOf({ action: 'move', taskIds: ['t-1'], status: 'done' }, lookup, fix)?.primary).toBe('Move to Done')
     expect(previewOf({ action: 'start_in_claude', taskIds: ['t-1'] }, lookup, fix)?.primary).toBe('Start in Claude')

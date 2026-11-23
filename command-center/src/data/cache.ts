@@ -472,6 +472,14 @@ function createCache() {
       applyRecords(records, op)
     },
 
+    /**
+     * Adopts the record a create answered with, so the page it opens can read it before the `changes` event arrives. The same
+     * rule as an event's records: a record that is not newer than the one held (the event came first) changes nothing.
+     */
+    settleSession(session: ClaudeSession) {
+      applyRecords({ sessions: [session] })
+    },
+
     // ---- life cycle ----
     /** Opens the event stream and loads the state. Safe to call again; the first hook subscription calls it. */
     connect() {
