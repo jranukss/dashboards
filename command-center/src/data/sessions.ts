@@ -73,6 +73,8 @@ export interface SessionNow {
   prompts: ChatPrompt[]
   /** The queued and paused messages, oldest first. */
   items: ChatItem[]
+  /** While a turn runs: when it started and what it has shown, in place of the transcript's lines of the same turn (T16.19). */
+  turn?: { startedAt: number; items: ChatItem[] }
 }
 
 export const fetchSessionNow = (sessionId: string) => call<SessionNow>('GET', route(sessionId, '/live'))
@@ -96,6 +98,8 @@ export interface SessionStream {
   items: readonly ChatItem[]
   live: SessionLive | undefined
   prompts: readonly ChatPrompt[]
+  /** When the turn running at the first read of `GET /live` started: the transcript's lines from then on are the stream's (T16.19). */
+  turnStartedAt: number | undefined
   /** The last time Juan's turn made paused messages queue again, until `takeLift` (the page announces it once). */
   lift: Lift | undefined
   takeLift(): void
@@ -105,12 +109,13 @@ interface State {
   items: readonly ChatItem[]
   live: SessionLive | undefined
   prompts: readonly ChatPrompt[]
+  turnStartedAt: number | undefined
   lift: Lift | undefined
 }
 
 type Action = { type: 'reset' } | { type: 'chat'; message: ChatMessage } | { type: 'now'; now: SessionNow } | { type: 'take' }
 
-const EMPTY: State = { items: [], live: undefined, prompts: [], lift: undefined }
+const EMPTY: State = { items: [], live: undefined, prompts: [], turnStartedAt: undefined, lift: undefined }
 
 function applyItems(rows: readonly ChatItem[], incoming: readonly ChatItem[]): { items: readonly ChatItem[]; lift: Lift | undefined } {
   const next = [...rows]
@@ -140,13 +145,15 @@ function reduce(state: State, action: Action): State {
       return state.lift ? { ...state, lift: undefined } : state
     case 'chat': {
       const { items, lift } = action.message.items?.length ? applyItems(state.items, action.message.items) : { items: state.items, lift: undefined }
-      return { items, live: action.message.live ?? state.live, prompts: action.message.prompts ?? state.prompts, lift: lift ?? state.lift }
+      return { items, live: action.message.live ?? state.live, prompts: action.message.prompts ?? state.prompts, turnStartedAt: state.turnStartedAt, lift: lift ?? state.lift }
     }
     case 'now': {
       // A queued or paused row the server no longer holds was sent or removed while the stream was away.
       const held = new Set(action.now.items.map((item) => item.id))
       const kept = state.items.filter((row) => row.kind !== 'you' || !(row.queued || row.paused) || held.has(row.id))
-      return { ...state, items: applyItems(kept, action.now.items).items, live: action.now.live, prompts: action.now.prompts }
+      // The turn that was running stays the stream's after it ends: the transcript's lines of it are not shown again.
+      const items = applyItems(kept, [...action.now.items, ...(action.now.turn?.items ?? [])]).items
+      return { ...state, items, live: action.now.live, prompts: action.now.prompts, turnStartedAt: state.turnStartedAt ?? action.now.turn?.startedAt }
     }
   }
 }
@@ -186,5 +193,5 @@ export function useSessionStream(sessionId: string | undefined): SessionStream {
     }
   }, [sessionId])
 
-  return { items: state.items, live: state.live, prompts: state.prompts, lift: state.lift, takeLift: () => dispatch({ type: 'take' }) }
+  return { items: state.items, live: state.live, prompts: state.prompts, turnStartedAt: state.turnStartedAt, lift: state.lift, takeLift: () => dispatch({ type: 'take' }) }
 }

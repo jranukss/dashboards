@@ -5,7 +5,8 @@
  * last `#scenario:<name>` in a message picks the script:
  *
  * - `reply` (the default): a short answer.
- * - `tools`: Read, Edit and Bash calls with their results, then a summary.
+ * - `tools`: Read, Edit and Bash calls with their results, then a summary. `#step-ms:<n>` in the message holds each call for n ms
+ *   before its result (a step a page can be reloaded during); without it the steps are instant.
  * - `permission`: asks `canUseTool('Bash', {command: 'npm test'})`; on allow the tool runs, on deny Claude answers the denial.
  * - `question`: asks `canUseTool('AskUserQuestion', …)` with two questions (the second is multi-select); the answers come back in Claude's next text.
  * - `ask-text`: ends the turn with a question in plain text.
@@ -42,6 +43,8 @@ interface Turn {
   signal: AbortSignal
   options: Options
   partial: boolean
+  /** How long a tool call runs before its result (`tools` scenario). */
+  stepMs: number
   /** Appends lines to this session's transcript. */
   log(...lines: TranscriptLine[]): void
   w: Transcript
@@ -172,10 +175,13 @@ const SCRIPTS: Record<string, Script> = {
 
   async *tools(turn) {
     const read = yield* callTool(turn, 'Read', { file_path: path.join(FIXTURE_CWD, 'README.md') })
+    if (turn.stepMs && (await pause(turn.stepMs, turn.signal))) return yield* interrupted(turn, 'aborted_tools')
     yield toolResult(turn, read, 'Read', '# Playground\n\nA sandbox project.')
     const edit = yield* callTool(turn, 'Edit', { file_path: path.join(FIXTURE_CWD, 'README.md'), old_string: 'A sandbox project.', new_string: 'A sandbox project for tests.' })
+    if (turn.stepMs && (await pause(turn.stepMs, turn.signal))) return yield* interrupted(turn, 'aborted_tools')
     yield toolResult(turn, edit, 'Edit', 'The file README.md has been updated.')
     const bash = yield* callTool(turn, 'Bash', { command: 'npm test', description: 'Run the tests' })
+    if (turn.stepMs && (await pause(turn.stepMs, turn.signal))) return yield* interrupted(turn, 'aborted_tools')
     yield toolResult(turn, bash, 'Bash', 'Tests: 12 passed')
     yield* say(turn, REPLIES.finish)
     yield result(turn, REPLIES.finish)
@@ -307,6 +313,7 @@ export function fakeQuery({ prompt, options = {} }: FakeQueryParams): Query {
         signal: control.signal,
         options,
         partial: options.includePartialMessages === true,
+        stepMs: Number(/#step-ms:(\d+)/.exec(text)?.[1] ?? 0),
         log: (...lines) => appendLines(file, lines),
         w,
         model: () => model,

@@ -109,7 +109,7 @@ async function slowSession() {
   await vi.waitFor(async () => expect((await call('GET', `/api/sessions/${id}/live`)).body.live.state).toBe('working'))
   return id
 }
-const liveOf = async (id: string) => (await call('GET', `/api/sessions/${id}/live`)).body as { live: { state: string }; prompts: { promptId: string }[]; items: ChatItem[] }
+const liveOf = async (id: string) => (await call('GET', `/api/sessions/${id}/live`)).body as { live: { state: string }; prompts: { promptId: string }[]; items: ChatItem[]; turn?: { startedAt: number; items: ChatItem[] } }
 const pausedOf = async (id: string) => (await liveOf(id)).items.filter((i) => i.kind === 'you' && i.paused) as Extract<ChatItem, { kind: 'you' }>[]
 
 /** Two (or `texts`) messages sent during a slow turn that was then stopped: they are Paused. */
@@ -218,6 +218,25 @@ describe('session routes', () => {
     expect((await liveOf(id)).prompts).toEqual([])
     expect(chat.events.filter((e) => e.sessionId === id && e.prompts).at(-1)!.prompts).toEqual([])
     expect((await sessionOf(id)).state).toBe('idle')
+  })
+
+  it('T16.19 /live carries turn while a turn runs; none when idle (AC 3, AC 4)', async () => {
+    const created = await post('/api/sessions', { owner: { kind: 'project', projectId: 'p-playground' }, prompt: 'Before #scenario:reply' })
+    const id = created.body.sessionId as string
+    await vi.waitFor(async () => expect((await liveOf(id)).live.state).toBe('none'))
+    expect(await liveOf(id)).not.toHaveProperty('turn')
+
+    expect((await post(`/api/sessions/${id}/send`, { text: 'Run the tests #scenario:permission' })).status).toBe(200)
+    await vi.waitFor(async () => expect((await liveOf(id)).prompts).toHaveLength(1))
+    const now = await liveOf(id)
+    expect(now.turn).toEqual({ startedAt: (now.live as unknown as { startedAt: number }).startedAt, items: expect.any(Array) })
+    expect(now.turn!.items.map((i) => i.kind)).toEqual(['you', 'activity'])
+    expect(youTexts(now.turn!.items)).toEqual(['Run the tests #scenario:permission'])
+
+    const [prompt] = now.prompts
+    await post(`/api/sessions/${id}/prompts/${prompt!.promptId}`, { reply: { allow: 'once' } })
+    await vi.waitFor(async () => expect((await liveOf(id)).live.state).toBe('none'))
+    expect(await liveOf(id)).not.toHaveProperty('turn')
   })
 
   it('T15.07 patch the mode, the model and the title; refuse what is not valid (AC 4)', async () => {
