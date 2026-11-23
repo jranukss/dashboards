@@ -98,3 +98,40 @@ test('T07.04 saving controls are disabled with the reason while the server is un
   fireEvent.click(retry)
   expect(act).toHaveBeenCalledWith(expect.objectContaining({ id: 't1', action: 'retry' }))
 })
+
+test('T16.20 an unrelated re-render writes no grip or action attribute', async () => {
+  const lanes = columns.map((lane) => (lane.status === 'pending' ? { ...lane, tasks: [{ id: 't1', title: 'Write', action: 'start' as const }] } : lane))
+  for (const reachable of [true, false]) {
+    canSave.value = reachable
+    const { rerender, unmount } = render(<DragBoard scope={{ projectId: 'p' }} columns={lanes} />)
+    const observer = new MutationObserver(() => {})
+    observer.observe(document.body, { attributes: true, subtree: true })
+    rerender(<DragBoard scope={{ projectId: 'p' }} columns={lanes} />)
+    rerender(<DragBoard scope={{ projectId: 'p' }} columns={lanes.map((l) => ({ ...l }))} />)
+    const records = observer.takeRecords().map((r) => `${r.attributeName} on ${(r.target as Element).className}`)
+    observer.disconnect()
+    expect(records).toEqual([])
+    unmount()
+  }
+})
+
+test('T16.20 cannot save: grip title and describedby set, actions aria-disabled; back to normal when it can save', () => {
+  const lanes = columns.map((lane) => (lane.status === 'pending' ? { ...lane, tasks: [{ id: 't1', title: 'Write', action: 'start' as const }] } : lane))
+  const tree = () => <DragBoard scope={{ projectId: 'p' }} columns={lanes} />
+  const { rerender } = render(tree())
+  const grip = screen.getByRole('button', { name: 'Move Write' })
+  const ownTitle = grip.getAttribute('title')
+  canSave.value = false
+  rerender(tree())
+  expect(grip).toHaveAttribute('title', CANNOT_SAVE_REASON)
+  expect(grip).toHaveAccessibleDescription(CANNOT_SAVE_REASON)
+  expect(screen.getByRole('button', { name: 'Start in Claude: Write' })).toHaveAttribute('aria-disabled', 'true')
+  canSave.value = true
+  rerender(tree())
+  expect(grip.getAttribute('title')).toBe(ownTitle)
+  expect(grip.getAttribute('aria-describedby')).not.toBe('cannot-save')
+  expect(grip).not.toHaveAccessibleDescription(CANNOT_SAVE_REASON)
+  const start = screen.getByRole('button', { name: 'Start in Claude: Write' })
+  expect(start).not.toHaveAttribute('aria-disabled')
+  expect(start).not.toHaveAttribute('title')
+})

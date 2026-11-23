@@ -81,6 +81,13 @@ const gripTitles = new WeakMap<HTMLElement, string>()
 /** The one hidden sentence that describes every grip and saving action while the server is unreachable. */
 const REASON_ID = 'cc-board-cannot-save'
 
+/** Sets an attribute (null removes it) only when it differs: a write of the same value is still a DOM mutation, and every render runs the effect below. */
+function setAttr(el: HTMLElement, name: string, value: string | null) {
+  if (el.getAttribute(name) === value) return
+  if (value === null) el.removeAttribute(name)
+  else el.setAttribute(name, value)
+}
+
 /** One card: a wrapper the sensors listen on around the design system's TaskCard. */
 function SortableCard({ task, status, readOnly, canSave, moveMenu, refocus, onOpenTask, onTaskAction }: {
   task: TaskCardProps
@@ -110,21 +117,20 @@ function SortableCard({ task, status, readOnly, canSave, moveMenu, refocus, onOp
     setActivatorNodeRef(grip ?? null)
     if (!grip) return
     if (!gripTitles.has(grip)) gripTitles.set(grip, grip.title)
-    grip.title = canSave ? gripTitles.get(grip)! : CANNOT_SAVE_REASON
-    if (draggable) grip.setAttribute('aria-describedby', attributes['aria-describedby'])
-    else if (!canSave && !readOnly) grip.setAttribute('aria-describedby', REASON_ID)
-    else grip.removeAttribute('aria-describedby')
+    setAttr(grip, 'title', canSave ? gripTitles.get(grip)! : CANNOT_SAVE_REASON)
+    if (draggable) setAttr(grip, 'aria-describedby', attributes['aria-describedby'])
+    else setAttr(grip, 'aria-describedby', !canSave && !readOnly ? REASON_ID : null)
 
     const action = node.current?.querySelector<HTMLButtonElement>('.cc-task__actions button')
     if (!action) return
     if (savesTask) {
-      action.setAttribute('aria-disabled', 'true')
-      action.setAttribute('aria-describedby', REASON_ID)
-      action.title = CANNOT_SAVE_REASON
+      setAttr(action, 'aria-disabled', 'true')
+      setAttr(action, 'aria-describedby', REASON_ID)
+      setAttr(action, 'title', CANNOT_SAVE_REASON)
     } else if (action.title === CANNOT_SAVE_REASON) {
-      action.removeAttribute('aria-disabled')
-      action.removeAttribute('aria-describedby')
-      action.removeAttribute('title')
+      setAttr(action, 'aria-disabled', null)
+      setAttr(action, 'aria-describedby', null)
+      setAttr(action, 'title', null)
     }
   })
 

@@ -5,7 +5,7 @@ import type { CommandConflict, CommandResult } from '../../shared/commands.ts'
 import { dueBadge, openCount, statusCounts } from '../../shared/counts.ts'
 import type { ClaudeSession, Project, Status, Store, Task } from '../../shared/model.ts'
 import { DAY, NOW, project, store as makeStore, task } from '../../tests/store-builders.ts'
-import { BACKOFF_MS, SILENCE_MS, cache, useConnection, useCounts, useDueBadge, useLane, useLoaded, useOpenCounts, useProject, useProjects, useSession, useSessions, useTask } from './cache.ts'
+import { BACKOFF_MS, SILENCE_MS, cache, useConnection, useCounts, useDueBadge, useFields, useLane, useLoaded, useOpenCounts, useProject, useProjects, useSession, useSessions, useTask } from './cache.ts'
 import { onConflict, onUnreachable, send } from './commands.ts'
 
 /** The browser's EventSource, driven by the test. */
@@ -889,6 +889,28 @@ describe('T16.18 Claude sessions live in the cache', () => {
     expect(count('session')).toBe(after.session)
     expect(count('list')).toBe(after.list)
     expect(lists[lists.length - 1]).toBe(list)
+  })
+
+  it('T16.20 a session change with no field change keeps the fields object, so field readers do not re-render (BUG-101)', async () => {
+    const s = session('s')
+    const seen: object[] = []
+    function FieldsProbe() {
+      seen.push(useFields())
+      return null
+    }
+    render(<FieldsProbe />)
+    await connect(withSessions([s]))
+    const before = seen.length
+    const fields = seen[seen.length - 1]
+
+    await message('changes', sessionChange(2, [{ ...s, title: 'Renamed', rev: 2 }]))
+    expect(seen.length).toBe(before)
+    expect(cache.fields()).toBe(fields)
+
+    // A real field change still goes through.
+    await message('changes', { ...changes(3), fields: { settings: { openIn: 'browser' } } })
+    expect(seen.length).toBe(before + 1)
+    expect(cache.fields()).toMatchObject({ settings: { openIn: 'browser' } })
   })
 
   it('tasks keep working when an event has no sessions at all (AC 6, negative)', async () => {

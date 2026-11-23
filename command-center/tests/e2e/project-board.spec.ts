@@ -134,3 +134,20 @@ test('T03.17 Tab goes crumb, Add task, Archive project, the CLAUDE.md link, then
   await next(/CLAUDE\.md/, 'link')
   await next(/^Board/, 'link')
 })
+
+test('T16.20 renaming a session causes no board mutation (BUG-101)', async ({ page }) => {
+  await page.goto(`${url}/projects/p-playground`)
+  await expect(page.locator('.cc-task__grip').first()).toBeVisible()
+  await page.evaluate(() => {
+    const w = window as unknown as { records: MutationRecord[] }
+    w.records = []
+    new MutationObserver((list) => w.records.push(...list)).observe(document.body, { attributes: true, subtree: true, childList: true, characterData: true })
+  })
+  const status = await page.evaluate(
+    async () => (await fetch('/api/sessions/s-acme-1', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: 'Renamed in T16.20' }) })).status,
+  )
+  expect(status).toBe(200)
+  await page.waitForTimeout(2000)
+  const written = await page.evaluate(() => (window as unknown as { records: MutationRecord[] }).records.map((r) => `${r.type} ${r.attributeName ?? ''} ${(r.target as Element).className ?? ''}`))
+  expect(written).toEqual([])
+})

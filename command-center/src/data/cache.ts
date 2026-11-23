@@ -202,8 +202,10 @@ function createCache() {
       sessionsChanged = true
     }
     for (const id of records.deletedSessions ?? []) sessionsChanged = confirmedSessions.delete(id) || sessionsChanged
-    if (records.fields) fields = { ...fields, ...records.fields }
-    touch(taskIds, projectIds, !!records.fields, sessionsChanged)
+    // The server sends `fields: {}` with every change: that is no change, and a new object would re-render every field reader.
+    const fieldsChanged = !!records.fields && Object.keys(records.fields).length > 0
+    if (fieldsChanged) fields = { ...fields, ...records.fields }
+    touch(taskIds, projectIds, fieldsChanged, sessionsChanged)
   }
 
   /** Replaces everything with the server's state. A record that did not change keeps its object, so it does not re-render. */
