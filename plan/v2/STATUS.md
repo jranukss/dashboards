@@ -83,7 +83,7 @@ Then, in order:
 | Ticket | Title | Status | Depends on | Updated |
 | --- | --- | --- | --- | --- |
 | T20.01 | The helper runs detached, is adopted on app start and survives quitting | done | T14.03 | 2026-11-21 |
-| T20.02 | Helper crash recovery and orphan cleanup | todo | T20.01, T15.02 | 2026-11-21 |
+| T20.02 | Helper crash recovery and orphan cleanup | in-progress | T20.01, T15.02 | 2026-11-23 |
 | T20.03 | Stop the helper, version changes and installers | todo | T20.01, T14.07 | 2026-11-21 |
 | T20.04 | Sessions keep running after quit and reconnect on reopen | todo | T20.02, T15.07, T17.01 | 2026-11-18 |
 | T20.05 | Whole-window helper pages: couldn't start, keeps stopping, can't tell | todo | T20.02, T16.11 | 2026-11-19 |
