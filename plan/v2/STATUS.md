@@ -3,6 +3,7 @@
 2026-11-21 · 60 tickets in 7 epics · todo 39 · blocked 1 · in-progress 0 · in-code-review 1 · in-qa 0 · in-review 0 · done 19 (counts from the ticket files)
 
 2026-11-22 (tech lead, targeted edit): T16.02 QA round 1 ruled, round 3 list ready; BUG-083, BUG-098 → T16.02, BUG-099 → T16.19, BUG-100 → T18.01.
+2026-11-22 (qa engineer): T16.02 QA round 3 passed, now in-review (waiting for Juan).
 2026-11-22 (code reviewer): T16.02 round 3 passed, now in-qa (no blocking finding; 2 non-blocking).
 2026-11-22 (code reviewer): T16.02 round 2 passed, now in-qa (no blocking finding; 3 non-blocking).
 2026-11-22 (code reviewer): T16.02 round 1, changes requested (CR16.02-01 focus return on Close untested, CR16.02-02 permission pill does nothing).
@@ -33,7 +34,7 @@ Then, in order:
 5. E18 (T18.01 to T18.05), then E19 with Juan.
 
 ## In progress (senior-engineer)
-- **T16.02** The session page (branch ticket/T16.02, QA failed 2026-11-22, rounds 2, round 3 is the last before blocking): ruled; "Round 3 fixes" in the ticket list QA16.02-01..06 plus BUG-098 (headings one level down) and BUG-083; AC 4's task clause removed (BUG-100 → T18.01); BUG-099 → T16.19.
+- None.
 
 ## In code review (code-reviewer)
 - None.
@@ -42,6 +43,7 @@ Then, in order:
 - None.
 
 ## Waiting for Juan
+- **T16.02** The session page (QA passed 2026-11-22, round 3, commit c0d004d, branch ticket/T16.02): history, streaming, queue, Remove, Stop, Close, area keys, blocking states and markdown all work; the round-1 failures are fixed and walked in a browser (focus after Stop, Remove and "New messages" is never the page body; Ctrl+] and Ctrl+[ show the same ring as Tab; a long log scrolls inside, the page stays at the window height; bullets, circles and numbers show; one `h1`). Light, dark, 360 px. No new bugs; non-blocking CR16.02-09, -10. Screenshots in `dashboards-wt\T16.02\command-center\test-results\qa\T16.02\r3\`.
 - **T15.08** (QA passed 2026-11-22, round 1, commit a08ebc8, branch ticket/T15.08): archiving or deleting a project, or deleting a task, stops its working and waiting Claude sessions (46 ms; idle left alone), the dialogs say "2 Claude sessions stop now; their conversations are kept." and "... 2 Claude sessions stop." (light, dark, 360 px), unarchive and Undo bring the task back resumable on the same Claude session, transcripts unchanged. The C-PERM-15 receipt cannot be seen until T16.03 (unit-tested). New minor bug BUG-097.
 - **T14.06** (QA passed 2026-11-22, round 1, commit c8af356, branch ticket/T14.06): in the app the hook command is `ELECTRON_RUN_AS_NODE=1 "<app exe>" …`; real restarts on a fixture Claude home: a stale executable is replaced in place (user hook kept, no duplicate, backup written), Remove hooks stays removed across two restarts, the command exits 0 in under 115 ms with and without the helper (10 runs each). Harness hooks row unchanged. New minor bug BUG-096 (comment placement, CR14.06-04). Evidence: C:\Users\Juan Ramirez\Documents\dashboards-wt\T14.06\command-center\test-results\qa\T14.06\.
 - **T14.05** (QA passed 2026-11-22, round 1, commit 93d5680, branch ticket/T14.05): Browse uses the native folder dialog in the app (main, origin-checked; foreign origin refused), Open folder opens Explorer (checked for real), a notification click restores a minimised window and opens the drawer; the harness keeps the v1 picker. Needs Juan's hands: the real folder dialog and a real Windows toast click (two short lists in the ticket). New minor bug BUG-095 (notification permission already granted in the app). CR14.05-01: add focusWindow to architecture §2.3 and ADR-013.
@@ -111,7 +113,7 @@ Then, in order:
 | Ticket | Title | Status | Depends on | Updated |
 | --- | --- | --- | --- | --- |
 | T16.01 | v2 tokens, icons and the session atoms (Choice, SessionBadge, Prose, CodeBlock) | done | none | 2026-11-19 |
-| T16.02 | The session page: history, streaming, send, queue, stop | in-qa | T16.07, T16.09, T15.07 | 2026-11-22 |
+| T16.02 | The session page: history, streaming, send, queue, stop | in-review | T16.07, T16.09, T15.07 | 2026-11-22 |
 | T16.03 | Docked permission, question and plan cards, and Respond opens them | todo | T16.02, T16.08, T15.09, T15.12 | 2026-11-21 |
 | T16.04 | Start in Claude opens an in-app session | todo | T16.02 | 2026-11-19 |
 | T16.05 | The project's Claude sessions tab and New session | todo | T16.02, T16.18 | 2026-11-22 |
