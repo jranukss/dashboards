@@ -131,7 +131,7 @@ Then, in order:
 | T16.16 | Paused messages on the session page (Send, Remove, Resume, Remove all; Juan's next turn sends them) | todo | T16.02, T16.15, T15.07 | 2026-11-21 |
 | T16.17 | Edit a paused or queued message in place (the queue waits while a queued message is edited) | todo | T16.16, T15.11 | 2026-11-21 |
 | T16.18 | Session records in the client cache (lists, Home and the session page read live records) | in-review | T16.02 | 2026-11-23 |
-| T16.19 | Reload mid-turn shows each item once (transcript and stream do not overlap) | in-code-review | T16.02 | 2026-11-22 |
+| T16.19 | Reload mid-turn shows each item once (transcript and stream do not overlap) | in-qa | T16.02 | 2026-11-23 |
 
 ## E17 · Terminal view
 | Ticket | Title | Status | Depends on | Updated |
