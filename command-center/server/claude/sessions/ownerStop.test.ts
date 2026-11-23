@@ -110,9 +110,12 @@ describe('stopping the sessions an owner has (T15.08)', () => {
     const project = h.store.get().projects[0]!
     const { failures } = await h.command('project.archive', { id: 'p1' }, { rev: project.rev })
     expect(failures).toEqual([])
-    expect(h.record('a')).toMatchObject({ state: 'stopped' })
-    expect(h.record('b')).toMatchObject({ state: 'stopped' })
+    expect(h.record('a')).toMatchObject({ state: 'stopped', stopped: { by: 'archive', at: expect.any(Number) } })
+    expect(h.record('b')).toMatchObject({ state: 'stopped', stopped: { by: 'archive', at: expect.any(Number) } })
     expect(h.record('b')).not.toHaveProperty('question')
+    // The manager already cancelled the prompts with their own receipt (C-PERM-15), so there is no request line to keep.
+    expect(h.record('b')!.stopped).not.toHaveProperty('request')
+    expect(h.record('d')).not.toHaveProperty('stopped')
     expect(h.manager.isOpen('a')).toBe(false)
     expect(h.manager.isOpen('b')).toBe(false)
     // The idle session was not running: it is left as it is (negative).
@@ -141,6 +144,8 @@ describe('stopping the sessions an owner has (T15.08)', () => {
     await vi.waitFor(() => expect(t1().status).toBe('review'))
     expect(t1().session).not.toHaveProperty('stopped')
     expect(h.record('a')!.claudeSessionId).toBe('claude-a')
+    // The next turn removes the reason (T20.02 AC 2d).
+    expect(h.record('a')).not.toHaveProperty('stopped')
     await h.manager.close('z')
   })
 
@@ -159,7 +164,7 @@ describe('stopping the sessions an owner has (T15.08)', () => {
     const back = h.store.get().tasks.find((t) => t.id === 't1')!
     expect(back).toMatchObject({ status: 'waiting', session: { appSessionId: 'a', stopped: { by: 'you' } } })
     expect(back.history.at(-1)!.text).toBe('Stopped by you')
-    expect(h.record('a')).toMatchObject({ state: 'stopped' })
+    expect(h.record('a')).toMatchObject({ state: 'stopped', stopped: { by: 'delete' } })
 
     expect(await h.manager.send('a', 'go on #scenario:reply')).toEqual({ ok: true })
     await vi.waitFor(() => expect(h.store.get().tasks.find((t) => t.id === 't1')!.status).toBe('review'))

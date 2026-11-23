@@ -101,6 +101,17 @@ test('T07.07 a start failure is announced once: the line under the banner, no to
   expect(screen.queryByRole('alert')).toBeNull()
 })
 
+test('T20.02 a session the helper restart stopped shows C-HLP-11 in the drawer, as the card does (AC 2e); a session stopped by archive keeps its text', () => {
+  const appTask = (by: 'helper-restart' | 'archive') => task({ status: 'waiting', session: { kind: 'app', folder: 'C:/p', prompt: 'p', startedAt: 1, appSessionId: 's-1', stopped: { by, at: 2 } } })
+  const { rerender } = render(<LiveBanner task={appTask('helper-restart')} readOnly={false} />)
+  expect(screen.getByRole('status')).toHaveTextContent('Stopped because the background helper restarted. Respond to continue.')
+  rerender(<LiveBanner task={appTask('archive')} readOnly />)
+  expect(screen.getByRole('status')).toHaveTextContent('Stopped when the project was archived. The conversation is kept.')
+  // A task whose session is not stopped says nothing (negative).
+  rerender(<LiveBanner task={task({ status: 'review', session: { kind: 'app', folder: 'C:/p', prompt: 'p', startedAt: 1, appSessionId: 's-1' } })} readOnly={false} />)
+  expect(screen.queryByRole('status')).toBeNull()
+})
+
 test('T07.09 a run that archiving or deleting stopped says so: kept while read-only, Respond to continue once live again', () => {
   const stopped = (by: 'archive' | 'delete') => task({ status: 'waiting', session: { kind: 'background', folder: 'C:/p', prompt: 'p', startedAt: 1, stopped: { by, at: 2 } } })
   const { rerender } = render(<LiveBanner task={stopped('archive')} readOnly />)

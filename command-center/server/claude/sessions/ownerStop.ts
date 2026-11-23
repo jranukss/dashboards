@@ -32,15 +32,19 @@ const pendingOf = (data: Readonly<StoreData>, kind: PendingDelete['kind'], recor
 const tasksHeld = (draft: StoreData): Task[] => [...draft.tasks, ...draft.pendingDeletes.flatMap((d) => [...(d.tasks ?? []), ...(d.record ? [d.record] : [])])]
 const sessionsHeld = (draft: StoreData): ClaudeSession[] => [...draft.sessions, ...draft.pendingDeletes.flatMap((d) => d.sessions ?? [])]
 
-/** The sessions are stopped and recorded where they are held: the board, or a pending delete that Undo restores them from. Their tasks go to Waiting for you with the reason. */
+/** The sessions are stopped and recorded where they are held: the board, or a pending delete that Undo restores them from. Each session says why (`stopped`), and its task goes to Waiting for you with the reason. */
 export function markStopped(store: Store, stopped: readonly string[], by: StoppedBy) {
   const at = Date.now()
   store.apply((draft) => {
     for (const id of stopped) {
       const session = sessionsHeld(draft).find((s) => s.id === id)
       if (session) {
+        // The pending request's line is kept, so the receipt for it can be drawn after the question is gone (C-PERM-13).
+        const request = session.state === 'waiting' ? session.question : undefined
         session.state = 'stopped'
         delete session.question
+        // A deleted task's session is stopped as the task is deleted ('you' on the task's own record).
+        session.stopped = { by: by === 'you' ? 'delete' : by, at, ...(request ? { request } : {}) }
         session.updatedAt = at
       }
       const task = tasksHeld(draft).find((t) => t.session?.kind === 'app' && t.session.appSessionId === id)

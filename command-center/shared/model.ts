@@ -120,6 +120,11 @@ export interface ClaudeSession {
   error?: string
   pid?: number
   pidStartedAt?: number
+  /**
+   * Why Command Center stopped this session while it was working or waiting, until Juan's next message starts a turn.
+   * `request` is the line of the request that was pending (C-PERM-13 is drawn from it). T20.03 writes `helper-stop`.
+   */
+  stopped?: { by: 'archive' | 'delete' | 'helper-restart' | 'helper-stop'; at: number; request?: string }
   createdAt: number
   updatedAt: number
   lastActivityAt?: number

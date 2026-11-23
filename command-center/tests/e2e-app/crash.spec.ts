@@ -123,6 +123,45 @@ test('T20.02 killing the helper during a slow session: helper back, stub gone, t
   }
 })
 
+test('T20.02 project and general sessions say C-CHAT-10 after the restart, the task drawer says C-HLP-11, and the next message clears the reason (AC 2b to AC 2e)', async () => {
+  const { app, spare } = await launchWithStub()
+  try {
+    const make = async (owner: object) => {
+      const created = await call(app.helperPort, '/api/sessions', { method: 'POST', body: { owner, prompt: 'Work on it #scenario:slow' } })
+      expect(created.status, await created.clone().text()).toBe(201)
+      return ((await created.json()) as { sessionId: string }).sessionId
+    }
+    const project = await make({ kind: 'project', projectId: 'p-playground' })
+    const general = await make({ kind: 'general' })
+    const task = await make({ kind: 'task', taskId: 't-login-copy' })
+    await expect.poll(() => [project, general, task].every((id) => sessionIn(savedStore(app), id).state === 'working' && sessionIn(savedStore(app), id).pid !== undefined)).toBe(true)
+
+    process.kill(app.helperPid)
+    const next = await newHelper(app, app.helperPid, 10_000)
+
+    const store = await stateOf(next.port)
+    for (const id of [project, general, task]) expect(sessionIn(store, id)).toMatchObject({ state: 'stopped', stopped: { by: 'helper-restart' } })
+    const origin = `http://127.0.0.1:${next.port}`
+    const C_CHAT_10 = 'Stopped because the background helper restarted. Send a message to continue.'
+    for (const id of [project, general]) {
+      await app.page.goto(`${origin}/sessions/${id}`)
+      await expect(app.page.getByRole('log', { name: 'Session messages' }).getByText(C_CHAT_10)).toBeVisible()
+    }
+    await app.page.goto(`${origin}/projects/p-playground?task=t-login-copy`)
+    await expect(app.page.getByRole('dialog').getByText('Stopped because the background helper restarted. Respond to continue.')).toBeVisible()
+
+    // The next message starts a turn and the reason goes (AC 2d).
+    expect((await call(next.port, `/api/sessions/${project}/send`, { method: 'POST', body: { text: 'go on #scenario:reply' } })).status).toBe(200)
+    await expect.poll(async () => sessionIn(await stateOf(next.port), project).stopped).toBeUndefined()
+    await app.page.goto(`${origin}/sessions/${project}`)
+    await expect(app.page.getByText('Stopped because the background helper restarted.')).toHaveCount(0)
+  } finally {
+    await stopCurrentHelper(app)
+    await app.stop()
+    rmSync(spare, { recursive: true, force: true })
+  }
+})
+
 test('T20.02 an idle session with a recorded pid keeps its status when the helper restarts (AC 2a, negative)', async () => {
   const { app, spare } = await launchWithStub()
   try {

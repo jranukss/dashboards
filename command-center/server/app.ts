@@ -58,6 +58,7 @@ import { createFollower } from './claude/follower.ts'
 import { hookRoute, hookToken } from './claude/hooks/endpoint.ts'
 import { createHookFeed } from './claude/hooks/events.ts'
 import { startHooks } from './claude/hooks/start.ts'
+import { createLiveCount } from './claude/liveProcesses.ts'
 import { wireSessions } from './claude/sdk/wire.ts'
 import { createRuns, projectHooks } from './claude/runs.ts'
 import { createOwnerStop, withSessions } from './claude/sessions/ownerStop.ts'
@@ -74,7 +75,6 @@ import type { ImportFailure } from './host/machine.ts'
 import { claudeHome, desktopData, hostEnv } from './host/paths.ts'
 import { APP_VERSION } from '../host/version.ts'
 import { hostLogPath } from './host/hostLog.ts'
-import { isAlive, processStartTime, sameStart } from './host/processes.ts'
 import type { HostInfo } from '../shared/host.ts'
 import { isRunning } from '../shared/sessions.ts'
 import { createRouter, send } from './http/router.ts'
@@ -679,27 +679,6 @@ export function createApp(config: AppConfig): App {
       .then(() => ready.then(({ importer }) => importer.stop(), () => undefined))
       .then(() => opened.then((store) => store.close(), () => undefined))
   }
-  // Task runs and chat sessions record the pid of the `claude` they started (T07.03, T15.02).
-  // A pid alone is no identity: one the system gave to another program after ours ended must not keep the helper up (CR20.01-01).
-  // The start time of a live process does not change, so each pid is read once, and forgotten when the process is gone.
-  const ours = new Map<string, boolean>()
-  const isOurs = async (pid: number, startedAt: number): Promise<boolean> => {
-    const key = `${pid}:${startedAt}`
-    if (!isAlive(pid)) {
-      ours.delete(key)
-      return false
-    }
-    const known = ours.get(key)
-    if (known !== undefined) return known
-    const same = sameStart(startedAt, await processStartTime(pid, host))
-    ours.set(key, same)
-    return same
-  }
-  const liveProcesses = async () => {
-    const { tasks, sessions } = current?.get() ?? { tasks: [], sessions: [] }
-    const runs = tasks.filter((task) => task.session?.pid !== undefined && isAlive(task.session.pid)).length
-    const chats = await Promise.all(sessions.map(async (s) => s.pid !== undefined && (s.pidStartedAt === undefined ? isAlive(s.pid) : await isOurs(s.pid, s.pidStartedAt))))
-    return runs + chats.filter(Boolean).length
-  }
+  const liveProcesses = createLiveCount({ data: () => current?.get(), host })
   return Object.assign(createRouter(routes, { port: config.port }), { close, liveProcesses, heldMessages: sessions.held, whenOpen: opened.then(() => undefined, () => undefined) })
 }

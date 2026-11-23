@@ -86,6 +86,22 @@ describe('T20.02 sweep at helper start', () => {
     expect(sessionOf(store, 'd').state).toBe('stopped')
   })
 
+  it('project and general sessions get stopped.by helper-restart; the question of a waiting session becomes stopped.request; a working one has none (AC 2b, AC 2c)', async () => {
+    const store = await harness([
+      session({ id: 'p', owner: { kind: 'project', projectId: 'p1' }, state: 'working' }),
+      session({ id: 'g', owner: { kind: 'general' }, state: 'waiting', question: 'Run `npm test`?' }),
+      session({ id: 'i', state: 'idle' }),
+    ])
+
+    await sweepAtStart({ store, ...system({}) })
+
+    expect(sessionOf(store, 'p').stopped).toEqual({ by: 'helper-restart', at: expect.any(Number) })
+    expect(sessionOf(store, 'p').stopped).not.toHaveProperty('request')
+    expect(sessionOf(store, 'g').stopped).toEqual({ by: 'helper-restart', at: expect.any(Number), request: 'Run `npm test`?' })
+    expect(sessionOf(store, 'g')).not.toHaveProperty('question')
+    expect(sessionOf(store, 'i')).not.toHaveProperty('stopped')
+  })
+
   it('a reused pid is left alone (AC 4)', async () => {
     const store = await harness([session({ id: 'a', state: 'working', pid: 44, pidStartedAt: 1000 })])
     // The system now has a process 44 that started an hour later: another program.

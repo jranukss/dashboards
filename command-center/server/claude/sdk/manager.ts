@@ -312,7 +312,7 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
     rt.turnIds.clear()
     rt.activity = undefined
     rt.lastResult = undefined
-    patch(rt.session.id, { state: 'working', lastActivityAt: rt.turnStartedAt, error: undefined })
+    patch(rt.session.id, { state: 'working', lastActivityAt: rt.turnStartedAt, error: undefined, stopped: undefined })
     setLive(rt)
     syncTask(rt)
   }
