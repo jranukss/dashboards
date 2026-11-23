@@ -20,7 +20,7 @@ ADR-020; `plan/v2/architecture.md` §2.1. Orca's `src/main/daemon/` was read as 
 | --- | --- | --- | --- | --- | --- |
 | [T20.01](T20.01-helper-lifecycle.md) | The helper runs detached, is adopted on app start and survives quitting | T14.03 | agent | M | no |
 | [T20.02](T20.02-helper-crash-and-orphans.md) | Helper crash recovery and orphan cleanup | T20.01, T15.02 | agent | M | no |
-| [T20.03](T20.03-stop-helper-and-updates.md) | Stop the helper, version changes and installers | T20.01, T14.07 | agent | M | yes |
+| [T20.03](T20.03-stop-helper-and-updates.md) | Stop the helper, version changes and installers | T20.01, T14.07, T20.02 | agent | M | yes |
 | [T20.04](T20.04-sessions-survive-quit.md) | Sessions keep running after quit and reconnect on reopen | T20.02, T15.07, T17.01 | agent | M | no |
 | [T20.05](T20.05-helper-startup-pages.md) | Whole-window helper pages: couldn't start, keeps stopping, can't tell | T20.02, T16.11 | agent | M | yes |
 | [T20.06](T20.06-quit-and-stop-claude.md) | Quit and stop Claude | T20.03, T20.02 | agent | M | yes |

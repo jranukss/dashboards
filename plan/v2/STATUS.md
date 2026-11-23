@@ -1,41 +1,33 @@
-- **T16.19** Reload mid-turn shows each item once (QA passed 2026-11-23, round 1, commit 12c63f5, branch ticket/T16.19): reload mid tools (#step-ms), mid long and after Stop shows each item once, the running step finishes in place, `/live` carries `turn` only while a turn runs, a stopped turn reads back as the stopped row; typecheck, lint, 2612 unit, session-page e2e 21, @drag 53 green; no bugs. At merge into v2 one test needs `sessions: []` in its `/api/state` mock (T16.18 cache); your step: reload mid-tool on a real session with the real CLI.
 # v2 status
 
-2026-11-21 · 60 tickets in 7 epics · todo 39 · blocked 1 · in-progress 0 · in-code-review 1 · in-qa 0 · in-review 0 · done 19 (counts from the ticket files)
+2026-11-23 · 63 tickets in 7 epics · todo 31 · blocked 1 · in-progress 1 · in-code-review 0 · in-qa 0 · in-review 1 · done 29 (counts from the ticket files)
 
-2026-11-22 (tech lead, targeted edit): T16.02 QA round 1 ruled, round 3 list ready; BUG-083, BUG-098 → T16.02, BUG-099 → T16.19, BUG-100 → T18.01.
-2026-11-22 (qa engineer): T16.02 QA round 3 passed, now in-review (waiting for Juan).
-2026-11-22 (code reviewer): T16.02 round 3 passed, now in-qa (no blocking finding; 2 non-blocking).
-2026-11-22 (code reviewer): T16.02 round 2 passed, now in-qa (no blocking finding; 3 non-blocking).
-2026-11-22 (code reviewer): T16.02 round 1, changes requested (CR16.02-01 focus return on Close untested, CR16.02-02 permission pill does nothing).
-2026-11-22 (tech lead, targeted edit): T16.02 back to in-progress with its questions answered; new T16.18 (61 tickets); counts above not rebuilt.
-2026-11-22 (tech lead, targeted edit): T16.02 round-1 questions answered (mode shown as a plain tag until T16.06, `gone` only for sessions not open, CR16.02-03/-05/-06 taken); ready for the engineer's round 2. New T16.19 (reload mid-turn shows each item once; 62 tickets).
+Rebuilt 2026-11-23 (tech lead) from the ticket files: T14.06, T14.07, T15.07, T15.08, T15.10, T15.11, T15.12, T16.02, T16.18, T16.19 marked done (merged into v2); T20.02 code review round 1 ruled (stopped reason on `ClaudeSession.stopped`, receipts from `stopped.request`), round 2 list in the ticket; T16.18 questions ruled into T16.04, T16.05, T16.12; BUG-101 → new T16.20. Details in `decisions.md` 2026-11-23.
 
-Pipeline and rules: `README.md` (same as v1's `plan/README.md`). Juan approved starting v2 before v1's T13.05 (2026-11-19). Ticket worktrees branch from `v2` (made from `v1` at 48d28af); this board and the plan files are committed on `v2` (worktree `dashboards-wt\v2-main`).
+Pipeline and rules: `README.md` (same as v1's `plan/README.md`). Ticket worktrees branch from `v2`; this board and the plan files are committed on `v2` (worktree `dashboards-wt\v2-main`). Up to three agents at a time; `manager.ts` one ticket at a time.
 
-History: rebuilt 2026-11-18 (TQ-009 to TQ-018), 2026-11-19 (T14.01 spike, TR-035 and TR-036 answers, Juan's v2 answers incl. TQ-019 C tray, Q-062 A, DQ-012 Ctrl+] / Ctrl+[, TR-037 answers), 2026-11-20 (merges of T14.04, T15.04, T16.09, T15.05; T15.09 from BUG-087 to BUG-089; paused messages Q-067 D, Q-068 A, Q-069 C: T15.10, T16.15 to T16.17). Details in `decisions.md`.
+History: rebuilt 2026-11-18 (TQ-009 to TQ-018), 2026-11-19 (T14.01 spike, TR-035/TR-036 answers, Juan's v2 answers), 2026-11-20 (paused messages Q-067 D, Q-068 A, Q-069 C), 2026-11-21 (Q-070 to Q-073, TR-040), 2026-11-22 (T16.02 rounds, T16.18, T16.19), 2026-11-23 (this rebuild). Details in `decisions.md`.
 
-Rebuilt 2026-11-21 from the ticket files after the merges of **T15.06 (b7b27da), T15.09 (0770d0a), T20.01 (8fa29a9)**, and with Juan's Q-070 A, Q-071 B, Q-072 A, Q-073 B and the product owner's TR-040 answer (product 9ff95db) folded in: T15.07 (Remove all route, `removed` / `pauseLifted` items, CR15.06-01 close ends app sessions), new **T15.11** (queued edit hold, Q-075 A assumed), T16.02, T16.15 to T16.17, T17.04 (C-SW-6, Q-074 A assumed). TR-040 closed; TR-041 updated (Remove all, Edit on queued rows). BUG-090 and CR15.09-01 → new **T15.12**; CR20.01-01 → T20.02, CR20.01-02 → T20.03 (and ADR-020), CR20.01-03 → T17.01. Details in `decisions.md` 2026-11-21.
+## Next up (dependencies all done; max 3 agents)
+1. **T20.02 round 2** (in-progress, rounds 1) Helper crash recovery: the "Round 2 fixes" list in the ticket (CR20.02-01 blocking: `ClaudeSession.stopped` and the C-CHAT-10 row; -03 drawer reason; -04 `ours` cache). Holds the `manager.ts` slot (one line). Rebase on `v2` first.
+2. **T16.05** The project's Claude sessions tab and New session. Adds `cache.settleSession`, deletes `fetchSession`. Unblocks T16.12, T16.13, T16.14.
+3. **T16.20** The board stays still when only a session changes (BUG-101; S, board files only, no overlap).
 
-## Next up (dependencies all done)
-1. **T15.10** (QA passed, waiting for Juan) The queue pauses and Juan's next turn lifts it (manager.ts, `host/idle.ts`; one line each in `server/app.ts`, `host/main.ts`). Test-first.
-2. **T15.07** right after T15.10 (same file, manager.ts), then T15.11.
-3. Ready now, in parallel with T15.10 (max 3 agents):
-   - **T14.05** (in QA) Native folder dialog, opener and notification click (`electron/main.ts`, `window.ts`).
-   - **T14.06** (in review) Claude hooks through the app's executable (`host/main.ts`, `server/app.ts`): overlaps T15.10's one-line edits there; run after T15.10 or rebase.
-   - **T20.02** Helper crash recovery and orphan cleanup (`host/main.ts`, `electron/helper.ts`, `server/app.ts` `liveProcesses`): same overlap; after T15.10.
+Then, as slots free up:
+- **T16.06** mode and model pills (client; small overlap with `SessionPage.tsx`, rebase).
+- **T16.04** Start in Claude in-app, **after T16.05** (not at the same time: both touch `cache.ts` and `src/data/sessions.ts`). Unblocks T18.01.
+- **T17.01** PTY manager, **after T20.02 merges** (both touch the helper's `host/main.ts` / `server/app.ts`). Unblocks T17.02, T17.03, T20.04.
+- After T20.02 merges: T16.03 (receipts from `stopped.request`), T20.03, T20.05, T20.07.
 
-**Full verify owed on v2:** run `npm run verify` on `v2` (after T15.06, T15.09 and T20.01 merged; T14.04's merge ran only unit, e2e:app and @drag; T16.11 had targeted checks) before or with the next batch.
-
-Then, in order:
-1. T14.07 → T20.03 → T20.06 → T20.08 → T20.09 (also T16.14) → T20.10 (also T14.05); T20.02 → T20.05.
-2. **manager.ts, one at a time: T15.10 → T15.07 → T15.11**; T15.07 → T15.08, T20.07 (also T20.02), T16.02.
-3. T16.02 → T16.03 (also T15.12), T16.04, T16.06, T16.19, T16.18 → T16.05 → T16.12, T16.13, T16.14; T16.02 + T16.15 (after TR-041) → T16.16 → T16.17 (also T15.11).
-4. T14.07 → T17.01 → T17.03 (also T14.06), T17.02 → T17.04; T20.04 (after T20.02, T15.07, T17.01).
-5. E18 (T18.01 to T18.05), then E19 with Juan.
+Order after that:
+1. T20.02 → T20.03 → T20.06 → T20.08 → T20.09 (also T16.14) → T20.10 (also T14.05); T20.02 → T20.05, T20.07; T20.04 (after T20.02, T17.01).
+2. T16.05 → T16.12 → T18.02; T16.05 → T16.13; T16.03 + T16.05 → T16.14; T16.04 → T18.01.
+3. T16.15 (after TR-041) → T16.16 → T16.17.
+4. T17.01 → T17.02, T17.03 → T17.04 → T18.03, T18.04 → T18.05.
+5. E19 with Juan.
 
 ## In progress (senior-engineer)
-- None.
+- **T20.02** Helper crash recovery and orphan cleanup: round 2 ready (tech lead ruled 2026-11-23). Branch `ticket/T20.02`, worktree `dashboards-wt\T20.02`.
 
 ## In code review (code-reviewer)
 - None.
@@ -44,30 +36,18 @@ Then, in order:
 - None.
 
 ## Waiting for Juan
-- **T16.18** Session records in the client cache (QA passed 2026-11-23, round 1, commit 8abc0ca, branch ticket/T16.18): a PATCH on the server changes the open session page header in both tabs with no record fetch; state follows; delete shows not-found; board, drawer edit and Home unchanged; e2e 723 of 724 (one load flake, passed on re-run), @drag 53, e2e:app 13. New minor bug BUG-101 (pre-existing).
-- **T16.02** The session page (QA passed 2026-11-22, round 3, commit c0d004d, branch ticket/T16.02): history, streaming, queue, Remove, Stop, Close, area keys, blocking states and markdown all work; the round-1 failures are fixed and walked in a browser (focus after Stop, Remove and "New messages" is never the page body; Ctrl+] and Ctrl+[ show the same ring as Tab; a long log scrolls inside, the page stays at the window height; bullets, circles and numbers show; one `h1`). Light, dark, 360 px. No new bugs; non-blocking CR16.02-09, -10. Screenshots in `dashboards-wt\T16.02\command-center\test-results\qa\T16.02\r3\`.
-- **T15.08** (QA passed 2026-11-22, round 1, commit a08ebc8, branch ticket/T15.08): archiving or deleting a project, or deleting a task, stops its working and waiting Claude sessions (46 ms; idle left alone), the dialogs say "2 Claude sessions stop now; their conversations are kept." and "... 2 Claude sessions stop." (light, dark, 360 px), unarchive and Undo bring the task back resumable on the same Claude session, transcripts unchanged. The C-PERM-15 receipt cannot be seen until T16.03 (unit-tested). New minor bug BUG-097.
-- **T14.06** (QA passed 2026-11-22, round 1, commit c8af356, branch ticket/T14.06): in the app the hook command is `ELECTRON_RUN_AS_NODE=1 "<app exe>" …`; real restarts on a fixture Claude home: a stale executable is replaced in place (user hook kept, no duplicate, backup written), Remove hooks stays removed across two restarts, the command exits 0 in under 115 ms with and without the helper (10 runs each). Harness hooks row unchanged. New minor bug BUG-096 (comment placement, CR14.06-04). Evidence: C:\Users\Juan Ramirez\Documents\dashboards-wt\T14.06\command-center\test-results\qa\T14.06\.
-- **T14.05** (QA passed 2026-11-22, round 1, commit 93d5680, branch ticket/T14.05): Browse uses the native folder dialog in the app (main, origin-checked; foreign origin refused), Open folder opens Explorer (checked for real), a notification click restores a minimised window and opens the drawer; the harness keeps the v1 picker. Needs Juan's hands: the real folder dialog and a real Windows toast click (two short lists in the ticket). New minor bug BUG-095 (notification permission already granted in the app). CR14.05-01: add focusWindow to architecture §2.3 and ADR-013.
-- **T14.07** (QA passed 2026-11-22, round 1, commit a4a2ba2, branch ticket/T14.07): `npm run dist:win` builds a 119.2 MiB unsigned NSIS installer and `win-unpacked/`; the packaged exe starts on fixture data (smoke 3/3), light and dark Home checked; asar has no tests, orca, data or SDK platform binary; 8 tray files identical. New minor bug BUG-094.
-- **T15.07** (QA passed 2026-11-22, round 1, commit f58b9d7, branch ticket/T15.07): the sessions API (create, send, interrupt, prompts, mode, history, paused and queued message routes, Remove all, chat stream) and the close that ends app sessions. Backend only. New minor bug BUG-093 (archived project's session still takes Send).
-- **T15.11** (QA passed 2026-11-22, round 1, commit 31f8da4, branch ticket/T15.11): the edit hold on a queued message (hold, renew, release, Save, lapse after 120 s, Stop drops it, "Claude already has this message." 409, archived 409, guard 403). Backend only. No new bugs; CR15.11-01 (client drops `code`) is for T16.17's wording.
-- **T15.10** (QA passed 2026-11-21, round 1, commit ce03b24, branch ticket/T15.10): the queue pauses after Stop, an error or a crash; Juan's next turn lifts it. Backend only. No new bugs.
-- **T15.12** (QA passed 2026-11-21, round 1, commit 352a432, branch ticket/T15.12): invisible-only answers refused, long tool name capped. Backend only. New minor bugs BUG-091, BUG-092.
-- No ticket in review. Merged into v2 2026-11-20: T15.06 (b7b27da), T15.09 (0770d0a), T20.01 (8fa29a9), T14.04 (3db0dc5), T15.04 (53dbbd8), T16.09 (2a270a1), T15.05 (28424d0). Their worktrees `dashboards-wt\T15.06`, `T15.09`, `T20.01` still exist (remove when convenient).
-- Product questions open with assumed answers (product owner's, 9ff95db): **Q-074 A** (a turn typed in the terminal does not send paused messages; T17.04 AC 15), **Q-075 A** (a queued message's edit hold lapses within 2 minutes of the page closing; T15.11 AC 5, T16.17 AC 8).
-- Quit and stop Claude: T20.06 follows Orca (force-kill at once, 6.5 s; `decisions.md` 2026-11-20). Orca always asks first, unlike DQ-015 A (assumed): still Juan's call.
-- **Not sent** (agents unreachable; the main thread relays them): TR-038 (TerminalPane name and description, ux-designer, non-blocking), **TR-041** (Composer paused rows, updated 2026-11-21 with Remove all and Edit on queued rows; ux-designer; blocks T16.15).
-- Assumed pending Juan (designer's): DQ-014 B, DQ-015 A, DQ-016 A, DQ-017 A (`open-questions.md`).
-- The design system and canvas working copies are not yet republished to claude.ai (permission prompt in the designer's run); the port uses the working copy.
-- T14.08 is done; its POSIX-only tests skip on Windows, the real check is T19.02.
-- Answered 2026-11-20: Q-067 D, Q-068 A, Q-069 C, Q-070 A, Q-071 B, Q-072 A, Q-073 B (paused messages; TR-039 and TR-040 closed). Answered 2026-11-19: Q-055 C, Q-056 to Q-061 A, Q-062 A (changed), Q-063 B, Q-064 A, Q-065 A, Q-066 C; DQ-010, DQ-011, DQ-013 A; DQ-012 Ctrl+] / Ctrl+[ (changed); TQ-019 C (changed), TQ-020 A, TQ-021 A, TQ-022 B (changed). Answered 2026-11-18: TQ-009 to TQ-016; TQ-017, TQ-018 applied with the recommendation.
+- **T14.05** (in-review, not merged) Native folder dialog, opener and notification click: two hand checks in the app, the real folder picker (Browse) and a real Windows toast click that restores the window and opens the drawer (lists in the ticket). Merge only after both.
+- **T16.19** (merged, done) real-CLI reload check: in a real session run a long Bash step (`sleep 60`) and reload mid-step: each item shows once and the step finishes in place; then Stop and reload: the log shows "Stopped by you" and no "You said: [Request interrupted by user]".
+- **T16.02** (merged, done) the session page's visual look, if you want to see it (screenshots in `dashboards-wt\T16.02\command-center\test-results\qa\T16.02\r3\`).
+- Product questions open with assumed answers: Q-074 A (terminal turns do not send paused messages; T17.04), Q-075 A (queued edit hold lapses within 2 minutes; T16.17). Designer's DQ-014 B, DQ-015 A, DQ-016 A, DQ-017 A (`open-questions.md`). Quit and stop Claude follows Orca (force-kill, 6.5 s); Orca always asks first, unlike DQ-015 A: your call.
+- **Not sent** (agents unreachable; the main thread relays them): TR-038 (TerminalPane name, ux-designer, non-blocking), **TR-041** (Composer paused rows; blocks T16.15).
 
 ## Blocked
-- T16.15 Port the Composer's paused rows: waits for TR-041 (the designer draws paused rows, Remove all and Edit on queued rows in the Composer). Unblocks T16.16 and T16.17.
+- **T16.15** Port the Composer's paused rows: waits for TR-041 (the designer draws paused rows, Remove all and Edit on queued rows). Unblocks T16.16 and T16.17.
 
 ## Bugs
-- Open for v2: BUG-097 (minor; T15.08 "Stopped by you" only in History), BUG-085 (minor; T15.06/T15.07 read model and transcript from the record), BUG-086 (minor, also in v1). BUG-090 triaged into T15.12 (2026-11-21). BUG-087 to BUG-089 fixed by T15.09 (merged). BUG-077 is closed by T18.03 (TQ-009 = A).
+- Triaged 2026-11-23: BUG-101 → T16.20. Earlier: BUG-098 → T16.02, BUG-099 → T16.19, BUG-100 → T18.01, BUG-090 → T15.12, BUG-087 to BUG-089 → T15.09.
+- Open, not yet triaged (all minor): BUG-085, BUG-086, BUG-091 to BUG-097.
 
 ## E14 · Electron foundation
 | Ticket | Title | Status | Depends on | Updated |
@@ -77,8 +57,8 @@ Then, in order:
 | T14.03 | Playwright runs the Electron app on fixture data | done | T14.02 | 2026-11-19 |
 | T14.04 | Data in the app's folder, with a one-time copy of v1's store | done | T14.02 | 2026-11-20 |
 | T14.05 | Native folder dialog, opener and notification click | in-review | T14.03 | 2026-11-22 |
-| T14.06 | Claude hooks run through the app's executable | in-review | T14.03 | 2026-11-22 |
-| T14.07 | Windows package builds and the unpacked app starts | in-qa | T14.03 | 2026-11-22 |
+| T14.06 | Claude hooks run through the app's executable | done | T14.03 | 2026-11-23 |
+| T14.07 | Windows package builds and the unpacked app starts | done | T14.03 | 2026-11-23 |
 | T14.08 | Host code ready for macOS (PATH, process groups, menu, folders) | done | T14.02 | 2026-11-19 |
 
 ## E20 · Background helper
@@ -86,7 +66,7 @@ Then, in order:
 | --- | --- | --- | --- | --- |
 | T20.01 | The helper runs detached, is adopted on app start and survives quitting | done | T14.03 | 2026-11-21 |
 | T20.02 | Helper crash recovery and orphan cleanup | in-progress | T20.01, T15.02 | 2026-11-23 |
-| T20.03 | Stop the helper, version changes and installers | todo | T20.01, T14.07 | 2026-11-21 |
+| T20.03 | Stop the helper, version changes and installers | todo | T20.01, T14.07, T20.02 | 2026-11-23 |
 | T20.04 | Sessions keep running after quit and reconnect on reopen | todo | T20.02, T15.07, T17.01 | 2026-11-18 |
 | T20.05 | Whole-window helper pages: couldn't start, keeps stopping, can't tell | todo | T20.02, T16.11 | 2026-11-19 |
 | T20.06 | Quit and stop Claude | todo | T20.03, T20.02 | 2026-11-20 |
@@ -104,35 +84,36 @@ Then, in order:
 | T15.04 | Chat session manager: start, resume, stream, interrupt, close | done | T15.01, T15.02, T15.03 | 2026-11-20 |
 | T15.05 | Permission and question prompts held until Juan answers | done | T15.04 | 2026-11-20 |
 | T15.06 | An app session drives its task's status, toasts and notifications | done | T15.05 | 2026-11-21 |
-| T15.10 | The queue pauses after Stop, an error or a crash, and Juan's next turn lifts it (Paused messages in the manager) | in-code-review | T15.06, T20.01 | 2026-11-21 |
-| T15.07 | Sessions API, chat events and history (with the paused-message routes; close ends app sessions) | in-qa | T15.10 | 2026-11-22 |
-| T15.11 | The edit hold on a queued message (the queue waits at it; lapses 2 minutes after the page closes) | in-review | T15.07 | 2026-11-22 |
-| T15.08 | Archiving or deleting stops the Claude sessions it owns | in-review | T15.07 | 2026-11-22 |
-| T15.09 | What Juan approves is complete and clean (prompt summaries, sanitising, every question answered) | done | T15.05 | 2026-11-21 |
-| T15.12 | An answer of only invisible characters is refused, and a long tool name cannot stretch the summary | in-qa | T15.09 | 2026-11-21 |
+| T15.10 | The queue pauses after Stop, an error or a crash, and Juan's next turn lifts it | done | T15.06, T20.01 | 2026-11-23 |
+| T15.07 | Sessions API, chat events and history (with the paused-message routes; close ends app sessions) | done | T15.10 | 2026-11-23 |
+| T15.11 | The edit hold on a queued message | done | T15.07 | 2026-11-23 |
+| T15.08 | Archiving or deleting stops the Claude sessions it owns | done | T15.07 | 2026-11-23 |
+| T15.09 | What Juan approves is complete and clean | done | T15.05 | 2026-11-21 |
+| T15.12 | An answer of only invisible characters is refused, and a long tool name cannot stretch the summary | done | T15.09 | 2026-11-23 |
 
 ## E16 · Chat view
 | Ticket | Title | Status | Depends on | Updated |
 | --- | --- | --- | --- | --- |
 | T16.01 | v2 tokens, icons and the session atoms (Choice, SessionBadge, Prose, CodeBlock) | done | none | 2026-11-19 |
-| T16.02 | The session page: history, streaming, send, queue, stop | in-review | T16.07, T16.09, T15.07 | 2026-11-22 |
-| T16.03 | Docked permission, question and plan cards, and Respond opens them | todo | T16.02, T16.08, T15.09, T15.12 | 2026-11-21 |
-| T16.04 | Start in Claude opens an in-app session | todo | T16.02 | 2026-11-19 |
-| T16.05 | The project's Claude sessions tab and New session | todo | T16.02, T16.18 | 2026-11-22 |
+| T16.02 | The session page: history, streaming, send, queue, stop | done | T16.07, T16.09, T15.07 | 2026-11-23 |
+| T16.03 | Docked permission, question and plan cards, and Respond opens them | todo | T16.02, T16.08, T15.09, T15.12, T20.02 | 2026-11-23 |
+| T16.04 | Start in Claude opens an in-app session | todo | T16.02, T16.18 | 2026-11-23 |
+| T16.05 | The project's Claude sessions tab and New session | todo | T16.02, T16.18 | 2026-11-23 |
 | T16.06 | Permission-mode and model pills in the composer | todo | T16.02 | 2026-11-22 |
 | T16.07 | Port ActivityGroup, SessionNote, SessionRow and the ChatMessage plain variant | done | T16.01 | 2026-11-19 |
 | T16.08 | Port PermissionCard (with the plan card) and QuestionCard | done | T16.01 | 2026-11-19 |
 | T16.09 | Port Composer, SessionHeader and SessionLog | done | T16.01, T16.10 | 2026-11-20 |
-| T16.10 | Menu: radio items, second lines, open upwards, and the v2 focus pattern (re-check the Move menu) | done | none | 2026-11-19 |
+| T16.10 | Menu: radio items, second lines, open upwards, and the v2 focus pattern | done | none | 2026-11-19 |
 | T16.11 | Port TerminalPane, StartupNotice and the AttentionPanel request tags | done | T16.01 | 2026-11-19 |
-| T16.12 | General conversations page and New conversation | todo | T16.05, T16.18 | 2026-11-22 |
+| T16.12 | General conversations page and New conversation | todo | T16.05, T16.18 | 2026-11-23 |
 | T16.13 | Rename a session and delete project or general sessions with Undo | todo | T16.05, T16.18 | 2026-11-22 |
 | T16.14 | Sessions on Home: Waiting rows with tags, owner lines and counts | todo | T16.03, T16.05, T16.11, T16.18 | 2026-11-22 |
-| T16.15 | Port the Composer's paused rows (Paused tag, Send, Edit, Remove, Resume, Remove all, edit in place on paused and queued rows) | blocked | T16.09 (and TR-041) | 2026-11-21 |
-| T16.16 | Paused messages on the session page (Send, Remove, Resume, Remove all; Juan's next turn sends them) | todo | T16.02, T16.15, T15.07 | 2026-11-21 |
-| T16.17 | Edit a paused or queued message in place (the queue waits while a queued message is edited) | todo | T16.16, T15.11 | 2026-11-21 |
-| T16.18 | Session records in the client cache (lists, Home and the session page read live records) | in-review | T16.02 | 2026-11-23 |
-| T16.19 | Reload mid-turn shows each item once (transcript and stream do not overlap) | in-qa | T16.02 | 2026-11-23 |
+| T16.15 | Port the Composer's paused rows | blocked | T16.09 (and TR-041) | 2026-11-21 |
+| T16.16 | Paused messages on the session page | todo | T16.02, T16.15, T15.07 | 2026-11-21 |
+| T16.17 | Edit a paused or queued message in place | todo | T16.16, T15.11 | 2026-11-21 |
+| T16.18 | Session records in the client cache | done | T16.02 | 2026-11-23 |
+| T16.19 | Reload mid-turn shows each item once | done | T16.02 | 2026-11-23 |
+| T16.20 | The board stays still when only a session changes (BUG-101) | todo | T16.18 | 2026-11-23 |
 
 ## E17 · Terminal view
 | Ticket | Title | Status | Depends on | Updated |

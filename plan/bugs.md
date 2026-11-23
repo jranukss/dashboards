@@ -928,3 +928,4 @@ Format:
 - Actual: 22 attribute mutations, `title` and `aria-describedby` on each of the 11 `Move ...` grip buttons (`DragBoard.tsx` `useLayoutEffect` without dependencies re-runs when `DragBoardItem` re-renders, so the cards re-render on any `changes` event). No visible flicker; the values written are identical.
 - Evidence: observed values above (same 22 on v2 base and on ticket/T16.18); no screenshot (no visual change).
 - Suggested severity: minor (render cost only; give the effect dependencies or memoise the items if R-Q-4 is to hold for the board).
+- Triage (2026-11-23, tech-lead): ticket **T16.20** (no-op attribute writes in `SortableCard`'s layout effect, and stop the board re-render where a cache selector changes identity on a session-only change); size S, parallel. Kept as a ticket because v2 sends session changes on every turn.
