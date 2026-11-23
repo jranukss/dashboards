@@ -3,9 +3,9 @@ import { useEffect } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { CommandConflict, CommandResult } from '../../shared/commands.ts'
 import { dueBadge, openCount, statusCounts } from '../../shared/counts.ts'
-import type { Project, Status, Store, Task } from '../../shared/model.ts'
+import type { ClaudeSession, Project, Status, Store, Task } from '../../shared/model.ts'
 import { DAY, NOW, project, store as makeStore, task } from '../../tests/store-builders.ts'
-import { BACKOFF_MS, SILENCE_MS, cache, useConnection, useCounts, useDueBadge, useLane, useLoaded, useOpenCounts, useProject, useProjects, useTask } from './cache.ts'
+import { BACKOFF_MS, SILENCE_MS, cache, useConnection, useCounts, useDueBadge, useLane, useLoaded, useOpenCounts, useProject, useProjects, useSession, useSessions, useTask } from './cache.ts'
 import { onConflict, onUnreachable, send } from './commands.ts'
 
 /** The browser's EventSource, driven by the test. */
@@ -716,5 +716,187 @@ describe('what the cache does not touch', () => {
     expect(get).not.toHaveBeenCalled()
     expect(set).not.toHaveBeenCalled()
     expect(server.calls.some((c) => c.url === '/api/data')).toBe(false)
+  })
+})
+
+describe('T16.18 Claude sessions live in the cache', () => {
+  const session = (id: string, over: Partial<ClaudeSession> = {}): ClaudeSession => ({
+    id,
+    claudeSessionId: `c-${id}`,
+    owner: { kind: 'general' },
+    cwd: 'C:/fixtures/talk',
+    title: `Session ${id}`,
+    view: 'chat',
+    permissionMode: 'default',
+    state: 'idle',
+    createdAt: NOW,
+    updatedAt: NOW,
+    rev: 1,
+    ...over,
+  })
+  const withSessions = (sessions: ClaudeSession[], tasks: Task[] = []): Store => ({ ...makeStore([], tasks), sessions })
+  const sessionChange = (rev: number, sessions: ClaudeSession[], deleted: string[] = []) => ({
+    ...changes(rev),
+    sessions,
+    deleted: { projects: [], tasks: [], sessions: deleted },
+  })
+
+  function Reader({ id }: { id: string }) {
+    const found = useSession(id)
+    return <p data-testid={`session-${id}`}>{found ? `${found.title} / ${found.state} (rev ${found.rev})` : 'gone'}</p>
+  }
+
+  it('sessions load from state and follow change events (AC 1, AC 2)', async () => {
+    const a = session('a')
+    const b = session('b')
+    const seen: (readonly ClaudeSession[])[] = []
+    function List() {
+      seen.push(useSessions())
+      return null
+    }
+    render(
+      <>
+        <Reader id="a" />
+        <List />
+      </>,
+    )
+    await connect(withSessions([a, b]))
+    expect(screen.getByTestId('session-a')).toHaveTextContent('Session a / idle (rev 1)')
+    expect(seen[seen.length - 1].map((s) => s.id)).toEqual(['a', 'b'])
+
+    await message('changes', sessionChange(2, [{ ...a, title: 'Renamed', state: 'working', rev: 2 }]))
+    expect(screen.getByTestId('session-a')).toHaveTextContent('Renamed / working (rev 2)')
+    expect(seen[seen.length - 1].map((s) => s.title)).toEqual(['Renamed', 'Session b'])
+  })
+
+  it('a command result and a conflict carry sessions into the cache', async () => {
+    const a = session('a')
+    render(<Reader id="a" />)
+    await connect(withSessions([a]))
+    server.commands = () => ({ body: { rev: 2, changed: [], projects: [], sessions: [{ ...a, title: 'From reply', rev: 2 }], fields: {} } satisfies CommandResult })
+    await act(async () => void (await send({ type: 'session.patch', payload: { id: 'a', set: { title: 'From reply' } }, expect: { title: 'Session a' } })))
+    expect(screen.getByTestId('session-a')).toHaveTextContent('From reply / idle (rev 2)')
+
+    server.commands = () => ({ status: 409, body: { current: [], sessions: [{ ...a, title: 'Theirs', rev: 3 }] } satisfies CommandConflict })
+    await act(async () => void (await send({ type: 'session.patch', payload: { id: 'a', set: { title: 'Mine' } }, expect: { title: 'From reply' } })))
+    expect(screen.getByTestId('session-a')).toHaveTextContent('Theirs / idle (rev 3)')
+    // The conflict carried the record, so the cache did not need to fetch the state again.
+    expect(stateCalls()).toBe(1)
+  })
+
+  it('deleted sessions leave the cache, in an event and in the delete command reply (AC 3)', async () => {
+    const a = session('a')
+    const b = session('b')
+    render(
+      <>
+        <Reader id="a" />
+        <Reader id="b" />
+      </>,
+    )
+    await connect(withSessions([a, b]))
+    await message('changes', sessionChange(2, [], ['a']))
+    expect(screen.getByTestId('session-a')).toHaveTextContent('gone')
+    expect(screen.getByTestId('session-b')).toHaveTextContent('Session b')
+
+    server.commands = () => ({ body: { rev: 3, changed: [], projects: [], sessions: [], fields: {} } satisfies CommandResult })
+    await act(async () => void (await send({ type: 'session.delete', payload: { id: 'b' }, expect: { rev: 1 } })))
+    expect(screen.getByTestId('session-b')).toHaveTextContent('gone')
+  })
+
+  it('old revs are ignored for sessions (AC 4, negative)', async () => {
+    const a = session('a', { rev: 5 })
+    render(<Reader id="a" />)
+    server.rev = 5
+    await connect(withSessions([a]))
+    await message('changes', sessionChange(5, [{ ...a, title: 'Same event rev', rev: 6 }], ['a']))
+    await message('changes', sessionChange(4, [{ ...a, title: 'Older', rev: 6 }]))
+    expect(screen.getByTestId('session-a')).toHaveTextContent('Session a / idle (rev 5)')
+    // A newer event whose record is not newer than ours changes nothing either.
+    await message('changes', sessionChange(6, [{ ...a, title: 'Stale record', rev: 4 }]))
+    expect(screen.getByTestId('session-a')).toHaveTextContent('Session a / idle (rev 5)')
+  })
+
+  it('a reload with sessions added and removed swaps them, and keeps the object of one that did not change', async () => {
+    const a = session('a')
+    const b = session('b')
+    const seen: (ClaudeSession | undefined)[] = []
+    function Probe() {
+      seen.push(useSession('a'))
+      return null
+    }
+    render(
+      <>
+        <Probe />
+        <Reader id="b" />
+      </>,
+    )
+    await connect(withSessions([a, b]))
+    const first = seen[seen.length - 1]
+    server.data = withSessions([a, session('c')])
+    await message('reload', {})
+    await settle()
+    expect(screen.getByTestId('session-b')).toHaveTextContent('gone')
+    expect(seen[seen.length - 1]).toBe(first)
+    expect(cache.session('c')).toMatchObject({ id: 'c' })
+  })
+
+  it('a session change does not re-render lane readers, and a task change does not re-render the session list (AC 2, R-Q-4, negative)', async () => {
+    const a = task({ id: 'a', status: 'pending' })
+    const s = session('s')
+    const renders: Record<'lane' | 'task' | 'session' | 'list', number[]> = { lane: [], task: [], session: [], list: [] }
+    const count = (k: keyof typeof renders) => renders[k].length
+    const lists: (readonly ClaudeSession[])[] = []
+    function LaneProbe() {
+      useLane('general', 'pending')
+      renders.lane.push(1)
+      return null
+    }
+    function TaskProbe() {
+      useTask('a')
+      renders.task.push(1)
+      return null
+    }
+    function SessionProbe() {
+      useSession('s')
+      renders.session.push(1)
+      return null
+    }
+    function ListProbe() {
+      lists.push(useSessions())
+      renders.list.push(1)
+      return null
+    }
+    render(
+      <>
+        <LaneProbe />
+        <TaskProbe />
+        <SessionProbe />
+        <ListProbe />
+      </>,
+    )
+    await connect(withSessions([s], [a]))
+    const base = { lane: count('lane'), task: count('task'), session: count('session'), list: count('list') }
+
+    await message('changes', sessionChange(2, [{ ...s, title: 'New title', rev: 2 }]))
+    expect(count('lane')).toBe(base.lane)
+    expect(count('task')).toBe(base.task)
+    expect(count('session')).toBe(base.session + 1)
+    expect(count('list')).toBe(base.list + 1)
+
+    const after = { session: count('session'), list: count('list') }
+    const list = lists[lists.length - 1]
+    await message('changes', changes(3, [{ ...a, title: 'Changed', rev: 2 }]))
+    expect(count('session')).toBe(after.session)
+    expect(count('list')).toBe(after.list)
+    expect(lists[lists.length - 1]).toBe(list)
+  })
+
+  it('tasks keep working when an event has no sessions at all (AC 6, negative)', async () => {
+    const a = task({ id: 'a', title: 'Old' })
+    render(<Title id="a" />)
+    await connect(makeStore([], [a]))
+    await message('changes', changes(2, [{ ...a, title: 'New', rev: 2 }]))
+    expect(screen.getByTestId('title-a')).toHaveTextContent('New (rev 2)')
+    expect(cache.sessions()).toEqual([])
   })
 })

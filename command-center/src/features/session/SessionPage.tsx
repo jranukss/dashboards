@@ -67,7 +67,7 @@ export function SessionPage({ id }: { id: string }) {
   const root = useRef<HTMLDivElement>(null)
   const conversation = useConversation(id)
   const liveState = conversation.live?.state
-  const record = useSessionRecord(id, liveState)
+  const record = useSessionRecord(id)
   const session = record.status === 'ready' ? record.session : undefined
   const now = useNow()
 
@@ -203,7 +203,6 @@ export function SessionPage({ id }: { id: string }) {
     const sent = await sendMessage(id, text)
     if (sent.ok) {
       setRefusal(undefined)
-      record.refresh()
       return
     }
     if (sent.status === 409 && /archived/i.test(sent.error)) setRefusal({ text: ARCHIVED, folder: false, cause })

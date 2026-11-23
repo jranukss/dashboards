@@ -52,6 +52,20 @@ test('T16.02 history loads newest last, focus is on the title, and Terminal is d
   await expect(page.getByRole('radio', { name: 'Chat' })).toHaveAttribute('aria-checked', 'true')
 })
 
+test('T16.18 a title changed on the server shows in the open page without a record fetch (negative: no GET /api/sessions/:id)', async ({ page, request }) => {
+  const id = await newSession(request, 'Before the rename')
+  const fetched: string[] = []
+  page.on('request', (made) => {
+    if (made.method() === 'GET' && new URL(made.url()).pathname === `/api/sessions/${id}`) fetched.push(made.url())
+  })
+  await page.goto(`${url}/sessions/${id}`)
+  await expect(page.getByRole('heading', { level: 1, name: 'Before the rename' })).toBeVisible()
+  const renamed = await request.patch(`${url}/api/sessions/${id}`, { headers: origin(), data: { title: 'Renamed from curl' } })
+  expect(renamed.status()).toBe(200)
+  await expect(page.getByRole('heading', { level: 1, name: 'Renamed from curl' })).toBeVisible()
+  expect(fetched).toEqual([])
+})
+
 test('T16.02 send streams tools and a reply', async ({ page, request }) => {
   await page.goto(`${url}/sessions/${await newSession(request)}`)
   await say(page, 'Fix it #scenario:tools')

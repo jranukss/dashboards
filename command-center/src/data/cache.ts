@@ -13,7 +13,7 @@ import { useSyncExternalStore } from 'react'
 import type { StoreFields } from '../../shared/commands.ts'
 import { isRecentDone } from '../../shared/counts.ts'
 import type { Scope } from '../../shared/counts.ts'
-import type { Project, Status, Store, Task } from '../../shared/model.ts'
+import type { ClaudeSession, Project, Status, Store, Task } from '../../shared/model.ts'
 import { STATUSES } from '../../shared/status.ts'
 import { fetchState } from './api.ts'
 
@@ -28,6 +28,8 @@ export interface Records {
   projects?: readonly Project[]
   deletedTasks?: readonly string[]
   deletedProjects?: readonly string[]
+  sessions?: readonly ClaudeSession[]
+  deletedSessions?: readonly string[]
   fields?: StoreFields
 }
 
@@ -36,7 +38,8 @@ interface Change {
   rev: number
   projects: Project[]
   tasks: Task[]
-  deleted: { projects: string[]; tasks: string[] }
+  sessions?: ClaudeSession[]
+  deleted: { projects: string[]; tasks: string[]; sessions?: string[] }
   fields: StoreFields
 }
 
@@ -76,6 +79,8 @@ function createCache() {
   const confirmedProjects = new Map<string, Project>()
   const viewTasks = new Map<string, Task>()
   const viewProjects = new Map<string, Project>()
+  // Sessions have no optimistic layer: the server is the only writer, so what it said is what shows.
+  const confirmedSessions = new Map<string, ClaudeSession>()
   const lanes = new Map<string, readonly Task[]>()
   const ops = new Map<number, Op>()
   const listeners = new Set<() => void>()
@@ -88,6 +93,7 @@ function createCache() {
 
   let fields: Partial<Omit<Store, 'projects' | 'tasks'>> = {}
   let projectLists: ProjectLists = { active: EMPTY, archived: EMPTY }
+  let sessionList: readonly ClaudeSession[] = EMPTY
   let nextOp = 1
   let serverRev = -1
   let loaded = false
@@ -158,14 +164,15 @@ function createCache() {
   }
 
   /** Re-syncs the views of these records and tells subscribers once, if anything changed. */
-  function touch(taskIds: Iterable<string>, projectIds: Iterable<string> = [], fieldsChanged = false) {
+  function touch(taskIds: Iterable<string>, projectIds: Iterable<string> = [], fieldsChanged = false, sessionsChanged = false) {
     let tasks = false
     let projects = false
     for (const id of taskIds) tasks = syncTask(id) || tasks
     for (const id of projectIds) projects = syncProject(id) || projects
     if (projects) rebuildProjectLists()
+    if (sessionsChanged) sessionList = [...confirmedSessions.values()]
     if (tasks || projects) derived.clear()
-    if (tasks || projects || fieldsChanged) emit()
+    if (tasks || projects || fieldsChanged || sessionsChanged) emit()
   }
 
   /** True when a record from the server is newer than ours (a record's `rev` only goes up). */
@@ -188,14 +195,22 @@ function createCache() {
     }
     for (const id of records.deletedTasks ?? []) if (confirmedTasks.delete(id)) taskIds.add(id)
     for (const id of records.deletedProjects ?? []) if (confirmedProjects.delete(id)) projectIds.add(id)
+    let sessionsChanged = false
+    for (const session of records.sessions ?? []) {
+      if (!newer(confirmedSessions.get(session.id), session)) continue
+      confirmedSessions.set(session.id, session)
+      sessionsChanged = true
+    }
+    for (const id of records.deletedSessions ?? []) sessionsChanged = confirmedSessions.delete(id) || sessionsChanged
     if (records.fields) fields = { ...fields, ...records.fields }
-    touch(taskIds, projectIds, !!records.fields)
+    touch(taskIds, projectIds, !!records.fields, sessionsChanged)
   }
 
   /** Replaces everything with the server's state. A record that did not change keeps its object, so it does not re-render. */
   function replaceAll(store: Store) {
     const taskIds = new Set<string>()
     const projectIds = new Set<string>()
+    const sessionIds = new Set<string>()
     const swap = <T extends { id: string }>(confirmed: Map<string, T>, incoming: readonly T[], changed: Set<string>) => {
       const ids = new Set(incoming.map((r) => r.id))
       for (const id of [...confirmed.keys()]) {
@@ -212,9 +227,10 @@ function createCache() {
     }
     swap(confirmedTasks, store.tasks, taskIds)
     swap(confirmedProjects, store.projects, projectIds)
+    swap(confirmedSessions, store.sessions, sessionIds)
     const { projects: _projects, tasks: _tasks, sessions: _sessions, ...rest } = store
     fields = rest
-    touch(taskIds, projectIds, true)
+    touch(taskIds, projectIds, true, sessionIds.size > 0)
   }
 
   // ---- changes from the event stream ----
@@ -223,7 +239,15 @@ function createCache() {
     if (change.rev <= serverRev) return
     serverRev = change.rev
     loadedAt = Date.now()
-    applyRecords({ tasks: change.tasks, projects: change.projects, deletedTasks: change.deleted.tasks, deletedProjects: change.deleted.projects, fields: change.fields })
+    applyRecords({
+      tasks: change.tasks,
+      projects: change.projects,
+      sessions: change.sessions,
+      deletedTasks: change.deleted.tasks,
+      deletedProjects: change.deleted.projects,
+      deletedSessions: change.deleted.sessions,
+      fields: change.fields,
+    })
   }
 
   // ---- loading the state ----
@@ -410,6 +434,9 @@ function createCache() {
     projects: () => projectLists,
     project: (id: string) => viewProjects.get(id),
     task: (id: string) => viewTasks.get(id),
+    session: (id: string) => confirmedSessions.get(id),
+    /** Every Claude session, in the order the server first sent them; the array changes only when a session does. */
+    sessions: () => sessionList,
     lane: (scope: LaneScope, status: Status, showOlder: boolean) => {
       const lane = lanes.get(laneKey(scope === 'general' ? undefined : scope.projectId, status)) ?? EMPTY
       return status === 'done' && !showOlder ? recentOnly(lane) : lane
@@ -485,6 +512,8 @@ function createCache() {
       confirmedProjects.clear()
       viewTasks.clear()
       viewProjects.clear()
+      confirmedSessions.clear()
+      sessionList = EMPTY
       lanes.clear()
       ops.clear()
       derived.clear()
@@ -514,6 +543,12 @@ export const useProjects = () => useRead(cache.projects)
 export const useProject = (id: string | undefined): Project | undefined => useRead(() => (id === undefined ? undefined : cache.project(id)))
 
 export const useTask = (id: string | undefined): Task | undefined => useRead(() => (id === undefined ? undefined : cache.task(id)))
+
+/** One Claude session's record, or undefined when the page does not know it (not loaded yet, or deleted). */
+export const useSession = (id: string): ClaudeSession | undefined => useRead(() => cache.session(id))
+
+/** Every Claude session, for the lists and Home counts; the array keeps its identity until a session changes. */
+export const useSessions = (): readonly ClaudeSession[] => useRead(cache.sessions)
 
 /** One board lane, top to bottom. Done holds only the last 7 days unless `showOlder` (Q-005). */
 export const useLane = (scope: LaneScope, status: Status, { showOlder = false } = {}): readonly Task[] =>
