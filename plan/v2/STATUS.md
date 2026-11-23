@@ -40,7 +40,7 @@ Then, in order:
 - None.
 
 ## In QA (qa-engineer)
-- None.
+- **T16.18** Session records in the client cache (code review passed 2026-11-23, round 1, commit 8abc0ca, branch ticket/T16.18): three non-blocking notes (CR16.18-01 to 03).
 
 ## Waiting for Juan
 - **T16.02** The session page (QA passed 2026-11-22, round 3, commit c0d004d, branch ticket/T16.02): history, streaming, queue, Remove, Stop, Close, area keys, blocking states and markdown all work; the round-1 failures are fixed and walked in a browser (focus after Stop, Remove and "New messages" is never the page body; Ctrl+] and Ctrl+[ show the same ring as Tab; a long log scrolls inside, the page stays at the window height; bullets, circles and numbers show; one `h1`). Light, dark, 360 px. No new bugs; non-blocking CR16.02-09, -10. Screenshots in `dashboards-wt\T16.02\command-center\test-results\qa\T16.02\r3\`.
@@ -129,7 +129,7 @@ Then, in order:
 | T16.15 | Port the Composer's paused rows (Paused tag, Send, Edit, Remove, Resume, Remove all, edit in place on paused and queued rows) | blocked | T16.09 (and TR-041) | 2026-11-21 |
 | T16.16 | Paused messages on the session page (Send, Remove, Resume, Remove all; Juan's next turn sends them) | todo | T16.02, T16.15, T15.07 | 2026-11-21 |
 | T16.17 | Edit a paused or queued message in place (the queue waits while a queued message is edited) | todo | T16.16, T15.11 | 2026-11-21 |
-| T16.18 | Session records in the client cache (lists, Home and the session page read live records) | in-code-review | T16.02 | 2026-11-23 |
+| T16.18 | Session records in the client cache (lists, Home and the session page read live records) | in-qa | T16.02 | 2026-11-23 |
 | T16.19 | Reload mid-turn shows each item once (transcript and stream do not overlap) | in-progress | T16.02 | 2026-11-22 |
 
 ## E17 · Terminal view
