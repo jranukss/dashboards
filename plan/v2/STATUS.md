@@ -1,3 +1,4 @@
+- **T16.19** Reload mid-turn shows each item once (QA passed 2026-11-23, round 1, commit 12c63f5, branch ticket/T16.19): reload mid tools (#step-ms), mid long and after Stop shows each item once, the running step finishes in place, `/live` carries `turn` only while a turn runs, a stopped turn reads back as the stopped row; typecheck, lint, 2612 unit, session-page e2e 21, @drag 53 green; no bugs. At merge into v2 one test needs `sessions: []` in its `/api/state` mock (T16.18 cache); your step: reload mid-tool on a real session with the real CLI.
 # v2 status
 
 2026-11-21 · 60 tickets in 7 epics · todo 39 · blocked 1 · in-progress 0 · in-code-review 1 · in-qa 0 · in-review 0 · done 19 (counts from the ticket files)
