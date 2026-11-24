@@ -16,7 +16,9 @@
  *
  * Started in a terminal (stdin is a TTY) with no prompt argument, it shows an interactive screen instead (T17.01): a banner,
  * a `> ` prompt, each line echoed as `echo: <line>` and written to the transcript, `/exit` to end it, `count <n>` to print
- * a number a second (for reconnect tests), two Ctrl+C to end it. It takes the same `--session-id` and `--resume` flags.
+ * a number a second (for reconnect tests), `link` to print a line with a web address, two Ctrl+C to end it, and "got Escape" for a
+ * lone Escape key. It takes the same `--session-id` and `--resume` flags. With `CC_STUB_INPUT_LOG=<file>` every chunk it reads is
+ * appended there as hex, one line per chunk (T17.02: a terminal key must reach it, or not).
  *
  * `--version` prints `CC_STUB_VERSION` (default 2.1.328) like the real CLI does (T15.02).
  * A calendar call (the `calendar` preset: `--allowedTools` names the Google Calendar `list_events` tool, T09.04) never needs
@@ -231,6 +233,10 @@ function interactive() {
 
   function submit(text) {
     if (text === '/exit') process.exit(0)
+    if (text === 'link') {
+      out('See https://example.com/stub-link for details\r\n')
+      return prompt()
+    }
     const n = /^count (\d{1,4})$/.exec(text)?.[1]
     if (n) return count(Number(n))
     const reply = `echo: ${text}`
@@ -242,6 +248,11 @@ function interactive() {
   process.stdin.setRawMode(true)
   process.stdin.setEncoding('utf8')
   process.stdin.on('data', (chunk) => {
+    if (process.env.CC_STUB_INPUT_LOG) appendFileSync(process.env.CC_STUB_INPUT_LOG, `${Buffer.from(chunk).toString('hex')}\n`)
+    if (chunk === '\x1b') {
+      out('got Escape\r\n')
+      return prompt()
+    }
     for (const ch of chunk) {
       if (ch === '\x03') {
         const now = Date.now()

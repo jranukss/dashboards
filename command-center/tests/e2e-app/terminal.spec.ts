@@ -1,0 +1,363 @@
+import { readFileSync, rmSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import path from 'node:path'
+import { expect, test } from '@playwright/test'
+import { askHello, controlPath } from '../../server/host/control.ts'
+import { tempFolder } from '../fixtures/sandbox.ts'
+import { launchApp } from './launch.ts'
+import type { App } from './launch.ts'
+import { descendants } from './launchEnv.ts'
+
+// T17.02: the terminal pane in the app window, on the stub `claude` in a real pseudo-terminal (T17.01). A session saved in the terminal
+// view opens the pane. The pane is drawn by the WebGL renderer, so its text is not in the page: the tests read it by selecting a row
+// (triple click) and copying (Ctrl+Shift+C) into the clipboard, which also tests the copy path, or read the bytes the stub received
+// (`CC_STUB_INPUT_LOG`). ConPTY clears and moves the screen when a command starts, so no test relies on a row number.
+test.setTimeout(120_000)
+
+const AXE_SOURCE = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8')
+
+const frame = (app: App) => app.page.getByRole('region', { name: 'Claude terminal' })
+const textarea = (app: App) => frame(app).locator('.xterm-helper-textarea')
+const status = (app: App) => frame(app).getByRole('status')
+
+/** Creates a session saved in the terminal view and opens its page. */
+async function openTerminalSession(app: App, title = 'Terminal session') {
+  const { page } = app
+  await expect(page.getByRole('main')).toBeVisible()
+  const id = await page.evaluate(async (name) => {
+    const res = await fetch('/api/sessions', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ owner: { kind: 'project', projectId: 'p-playground' }, title: name, view: 'terminal' }) })
+    return ((await res.json()) as { sessionId: string }).sessionId
+  }, title)
+  await page.goto(`${new URL(page.url()).origin}/sessions/${id}`)
+  await expect(frame(app)).toBeVisible()
+  return id
+}
+
+/** The pane's geometry: the screen's box and one cell. xterm gives its textarea the size of a cell. */
+const geometry = async (app: App) => {
+  await app.page.locator('.xterm-screen').waitFor()
+  return app.page.evaluate(() => {
+    const box = document.querySelector('.xterm-screen')!.getBoundingClientRect()
+    const cell = document.querySelector<HTMLTextAreaElement>('.xterm-helper-textarea')!
+    return { x: box.x, y: box.y, width: box.width, height: box.height, cellWidth: parseFloat(cell.style.width), cellHeight: parseFloat(cell.style.height) }
+  })
+}
+
+const clipboard = (app: App) => app.electron.evaluate(({ clipboard: board }) => board.readText())
+const setClipboard = (app: App, text: string) => app.electron.evaluate(({ clipboard: board }, value) => board.writeText(value), text)
+
+/** Selects row `row` with a triple click. */
+async function selectRow(app: App, row: number) {
+  const g = await geometry(app)
+  await app.page.mouse.click(g.x + 8, g.y + (row + 0.5) * g.cellHeight, { clickCount: 3 })
+}
+
+/** The row of the screen that holds `text`, found by selecting each row with a triple click and copying it with Ctrl+Shift+C; undefined when none does. */
+async function rowWith(app: App, text: string): Promise<number | undefined> {
+  const g = await geometry(app)
+  for (let row = 0; (row + 1) * g.cellHeight <= g.height + 1; row++) {
+    await app.electron.evaluate(({ clipboard: board }) => board.clear())
+    await selectRow(app, row)
+    await app.page.keyboard.press('Control+Shift+C')
+    if ((await clipboard(app)).includes(text)) return row
+  }
+  return undefined
+}
+
+/** Waits until a row of the screen contains `text`; resolves to its row. */
+async function screenHas(app: App, text: string): Promise<number> {
+  let found: number | undefined
+  await expect
+    .poll(async () => (found = await rowWith(app, text)), { timeout: 20_000, message: `the screen shows "${text}"` })
+    .toBeDefined()
+  return found!
+}
+
+/** Types into the pane: a click puts focus in it. */
+async function typeLine(app: App, text: string) {
+  await textarea(app).focus()
+  await app.page.keyboard.type(text)
+  await app.page.keyboard.press('Enter')
+}
+
+/** Every chunk the stub read, as hex, one per element. */
+const received = (file: string) => {
+  try {
+    return readFileSync(file, 'utf8').split('\n').filter(Boolean)
+  } catch {
+    return []
+  }
+}
+
+test('T17.02 type and see output; resize; reopen keeps output and the process; exit and Start again (AC 1, 3, 4)', async () => {
+  const folder = tempFolder('cc-term-args-')
+  const argsLog = path.join(folder, 'args.jsonl')
+  const app = await launchApp({ store: 'default', env: { CC_CLAUDE_ARGS_LOG: argsLog } })
+  try {
+    const { page } = app
+    await openTerminalSession(app)
+    await expect.poll(() => app.ptyLog()).toContain('Stub Claude Code')
+    await expect(status(app)).toBeHidden()
+    await screenHas(app, 'Stub Claude Code')
+
+    await typeLine(app, 'hello')
+    await screenHas(app, 'echo: hello')
+
+    // The window gets narrower: the screen follows it and the text stays whole.
+    const wide = await geometry(app)
+    await app.electron.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.setSize(1000, 700))
+    await expect.poll(async () => (await geometry(app)).width).toBeLessThan(wide.width)
+    await screenHas(app, 'echo: hello')
+
+    // The pane closes and opens again: the earlier output is there and the same process runs.
+    const before = await descendants(app.helperPid)
+    await page.goto(`${new URL(page.url()).origin}/`)
+    await expect(frame(app)).toBeHidden()
+    await page.goBack()
+    await expect(frame(app)).toBeVisible()
+    await screenHas(app, 'echo: hello')
+    await screenHas(app, 'Stub Claude Code')
+    expect(await descendants(app.helperPid)).toEqual(before)
+
+    // The process ends: C-TERM-2 with Start again, which resumes the same conversation.
+    await typeLine(app, '/exit')
+    await expect(status(app)).toContainText('Claude Code exited (code 0). Start again continues this conversation.')
+    await frame(app).getByRole('button', { name: 'Start again' }).click()
+    await expect(status(app)).toBeHidden()
+    await screenHas(app, 'Stub Claude Code')
+    const calls = readFileSync(argsLog, 'utf8').trim().split('\n').map((line) => JSON.parse(line) as { args: string[] })
+    expect(calls).toHaveLength(2)
+    expect(calls[1]!.args[0]).toBe('--resume')
+    expect(calls[1]!.args[1]).toBe(calls[0]!.args[1])
+  } finally {
+    await app.stop()
+    rmSync(folder, { recursive: true, force: true })
+  }
+})
+
+test('T17.02 the colours follow the theme without reopening (AC 2)', async () => {
+  const app = await launchApp({ store: 'default' })
+  try {
+    const { page } = app
+    await page.emulateMedia({ colorScheme: 'light' })
+    await openTerminalSession(app)
+    await expect.poll(() => app.ptyLog()).toContain('Stub Claude Code')
+    const running = await descendants(app.helperPid)
+    const background = () => page.locator('.xterm-scrollable-element').evaluate((el) => (el as HTMLElement).style.backgroundColor)
+    // What the --term-bg token paints, asked of the browser.
+    const token = () => page.evaluate(() => {
+      const probe = document.createElement('div')
+      probe.style.background = 'var(--term-bg)'
+      document.querySelector('.cc-xterm')!.append(probe)
+      const painted = getComputedStyle(probe).backgroundColor
+      probe.remove()
+      return painted
+    })
+    expect(await background()).toBe(await token())
+    const light = await background()
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await expect.poll(background).not.toBe(light)
+    expect(await background()).toBe(await token())
+    expect(await background()).not.toBe('rgb(255, 255, 255)')
+    // The same pane and process: nothing reopened.
+    expect(await descendants(app.helperPid)).toEqual(running)
+  } finally {
+    await app.stop()
+  }
+})
+
+test('T17.02 area keys and Escape: Ctrl+] and Ctrl+[ move focus and reach no process; Escape and Tab do; Shift and Alt variants are not taken (AC 5, 5a)', async () => {
+  const folder = tempFolder('cc-term-keys-')
+  const log = path.join(folder, 'input.log')
+  const app = await launchApp({ store: 'default', env: { CC_STUB_INPUT_LOG: log } })
+  try {
+    const { page } = app
+    await openTerminalSession(app)
+    await expect.poll(() => app.ptyLog()).toContain('Stub Claude Code')
+    const viewSwitch = page.getByRole('radio', { name: 'Terminal' })
+    await textarea(app).focus()
+    await page.keyboard.type('a')
+    await expect.poll(() => received(log)).toContain('61')
+
+    await page.keyboard.press('Control+BracketRight')
+    await expect(viewSwitch).toBeFocused()
+    await page.keyboard.press('Control+BracketLeft')
+    await expect(textarea(app)).toBeFocused()
+    await page.keyboard.press('Control+BracketLeft')
+    await expect(viewSwitch).toBeFocused()
+    await page.keyboard.press('Control+BracketRight')
+    await expect(textarea(app)).toBeFocused()
+
+    // Escape and Tab are Claude's; so is a Ctrl key that is not an area key.
+    await page.keyboard.press('Escape')
+    await expect.poll(() => received(log).join('')).toContain('1b')
+    await expect.poll(() => app.ptyLog()).toContain('got Escape')
+    await page.keyboard.press('Tab')
+    await expect(textarea(app)).toBeFocused()
+    await expect.poll(() => received(log).join('')).toContain('09')
+
+    // Shift or Alt with a bracket is not an area key: focus stays in the terminal.
+    await page.keyboard.press('Control+Shift+BracketRight')
+    await page.keyboard.press('Control+Alt+BracketLeft')
+    await expect(textarea(app)).toBeFocused()
+
+    // Neither area key reached the stub: no 0x1D, and no 0x1B other than the one Escape sent.
+    const bytes = received(log).join('')
+    expect(bytes).not.toContain('1d')
+    expect(bytes.split('1b')).toHaveLength(2)
+  } finally {
+    await app.stop()
+    rmSync(folder, { recursive: true, force: true })
+  }
+})
+
+test('T17.02 a dialog over the terminal view keeps Ctrl+] from moving focus (AC 11)', async () => {
+  const folder = tempFolder('cc-term-dialog-')
+  const log = path.join(folder, 'input.log')
+  const app = await launchApp({ store: 'default', env: { CC_STUB_INPUT_LOG: log } })
+  try {
+    const { page } = app
+    await openTerminalSession(app)
+    await expect.poll(() => app.ptyLog()).toContain('Stub Claude Code')
+    // Inside the terminal Ctrl+K goes to Claude Code, so the command bar opens from the View switch.
+    await page.getByRole('radio', { name: 'Terminal' }).focus()
+    await page.keyboard.press('Control+k')
+    const dialog = page.getByRole('dialog')
+    await expect(dialog).toBeVisible()
+    const focused = await page.evaluate(() => document.activeElement?.outerHTML.slice(0, 120))
+    await page.keyboard.press('Control+BracketRight')
+    expect(await page.evaluate(() => document.activeElement?.outerHTML.slice(0, 120))).toBe(focused)
+    await expect(textarea(app)).not.toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(dialog).toBeHidden()
+    expect(received(log)).toEqual([])
+  } finally {
+    await app.stop()
+    rmSync(folder, { recursive: true, force: true })
+  }
+})
+
+test('T17.02 a web address in the output opens in the default browser (AC 6)', async () => {
+  const app = await launchApp({ store: 'default' })
+  try {
+    const { page } = app
+    // The app's own `shell.openExternal` is replaced in the main process by a log: nothing opens on the machine.
+    await app.electron.evaluate(({ shell }) => {
+      const opened: string[] = []
+      ;(globalThis as { __opened?: string[] }).__opened = opened
+      shell.openExternal = async (url: string) => void opened.push(url)
+    })
+    await openTerminalSession(app)
+    await expect.poll(() => app.ptyLog()).toContain('Stub Claude Code')
+    await typeLine(app, 'link')
+    const row = await screenHas(app, 'https://example.com/stub-link')
+    const g = await geometry(app)
+    // The address starts at column 4 of its row: hovering inside it makes xterm show its link cursor, and a click there opens it.
+    const point = { x: g.x + g.cellWidth * 10, y: g.y + (row + 0.5) * g.cellHeight }
+    await page.mouse.move(point.x - 20, point.y)
+    await page.mouse.move(point.x, point.y)
+    await expect(page.locator('.xterm-screen.xterm-cursor-pointer')).toHaveCount(1)
+    await page.mouse.click(point.x, point.y)
+    await expect.poll(() => app.electron.evaluate(() => (globalThis as { __opened?: string[] }).__opened)).toEqual(['https://example.com/stub-link'])
+    // The page itself did not navigate.
+    await expect(frame(app)).toBeVisible()
+  } finally {
+    await app.stop()
+  }
+})
+
+test('T17.02 copy and paste: Ctrl+Shift+C and the Copy selection button copy, Ctrl+Shift+V pastes into Claude (AC 7)', async () => {
+  const app = await launchApp({ store: 'default' })
+  try {
+    const { page } = app
+    await openTerminalSession(app)
+    await expect.poll(() => app.ptyLog()).toContain('Stub Claude Code')
+    await typeLine(app, 'hello')
+    await expect.poll(() => app.ptyLog()).toContain('echo: hello')
+
+    const copyButton = frame(app).getByRole('button', { name: /Copy selection/ })
+    // The button waits for a selection.
+    await expect(copyButton).toHaveAttribute('aria-disabled', 'true')
+    const row = await screenHas(app, 'echo: hello')
+    // xterm counts clicks that come quickly on one spot: let the last triple click go by.
+    await page.waitForTimeout(600)
+    await selectRow(app, row)
+    await expect(copyButton).not.toHaveAttribute('aria-disabled', 'true')
+    await app.electron.evaluate(({ clipboard: board }) => board.clear())
+    await copyButton.click()
+    await expect.poll(() => clipboard(app)).toBe('echo: hello')
+
+    // Paste: the text lands in Claude's input, and Enter sends it.
+    await setClipboard(app, 'pasted words')
+    await textarea(app).focus()
+    await page.keyboard.press('Control+Shift+V')
+    await page.keyboard.press('Enter')
+    await screenHas(app, 'echo: pasted words')
+  } finally {
+    await app.stop()
+  }
+})
+
+test('T17.02 the helper dies: the pane says reconnecting, then the terminal is back (AC 8)', async () => {
+  const app = await launchApp({ store: 'default' })
+  try {
+    const { page } = app
+    await openTerminalSession(app)
+    await expect.poll(() => app.ptyLog()).toContain('Stub Claude Code')
+    const old = app.helperPid
+    process.kill(old)
+    await expect(status(app)).toContainText('Reconnecting to Claude…', { timeout: 15_000 })
+    // The supervisor starts a new helper and the window loads the same page from it.
+    await expect.poll(async () => (await askHello(controlPath(app.dataDir, app.env), 1000).catch(() => undefined))?.pid, { timeout: 30_000 }).not.toBe(old)
+    await expect(status(app)).toBeHidden({ timeout: 30_000 })
+    await screenHas(app, 'Stub Claude Code')
+    expect(page.url()).toContain('/sessions/')
+  } finally {
+    await app.stop()
+  }
+})
+
+test('T17.02 the frame has no axe violations, light and dark, and the bar and description read the Windows way (AC 10)', async () => {
+  test.skip(process.platform === 'darwin', 'the macOS wording is checked in the component tests with an injected platform')
+  const app = await launchApp({ store: 'default' })
+  try {
+    const { page } = app
+    await openTerminalSession(app)
+    await expect.poll(() => app.ptyLog()).toContain('Stub Claude Code')
+    await expect(frame(app).locator('.cc-term__leave')).toHaveText('Ctrl+] or Ctrl+[ moves focus out of the terminal')
+    const group = frame(app).getByRole('group', { name: 'Terminal input and output' })
+    await expect(group).toHaveAccessibleDescription('Press Control plus right bracket or Control plus left bracket to leave.')
+    // Axe's own runner opens a second page, which the app's window cannot, so the library runs inside the page.
+    await page.evaluate(AXE_SOURCE)
+    for (const scheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: scheme })
+      await expect.poll(() => page.evaluate(() => document.documentElement.dataset.theme)).toBe(scheme)
+      const violations = await page.evaluate(async () => {
+        const axe = (window as unknown as { axe: { run(context: string, options: object): Promise<{ violations: { id: string }[] }> } }).axe
+        return (await axe.run('.cc-term', { rules: { 'target-size': { enabled: true } } })).violations.map((violation) => violation.id)
+      })
+      expect(violations, scheme).toEqual([])
+    }
+  } finally {
+    await app.stop()
+  }
+})
+
+test('T17.02 at 360 px the page never scrolls sideways; the terminal scrolls inside its frame (AC 10)', async () => {
+  const app = await launchApp({ store: 'default' })
+  try {
+    const { page } = app
+    await openTerminalSession(app)
+    await expect.poll(() => app.ptyLog()).toContain('Stub Claude Code')
+    await app.electron.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.setSize(360, 760))
+    await expect.poll(() => page.evaluate(() => window.innerWidth)).toBeLessThanOrEqual(360)
+    const sizes = await page.evaluate(() => {
+      const screenBox = document.querySelector('.cc-term__screen')!
+      return { page: document.documentElement.scrollWidth - document.documentElement.clientWidth, inner: screenBox.scrollWidth - screenBox.clientWidth }
+    })
+    expect(sizes.page).toBeLessThanOrEqual(0)
+    expect(sizes.inner).toBeGreaterThan(0)
+  } finally {
+    await app.stop()
+  }
+})

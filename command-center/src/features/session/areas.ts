@@ -62,6 +62,14 @@ export function moveToArea(areas: readonly Area[], direction: Direction): boolea
 
 const MODAL = '[role="dialog"][aria-modal="true"], [role="alertdialog"][aria-modal="true"]'
 
+/** Moves focus like the area keys do: nothing happens while a modal dialog is open (its focus trap holds focus). The terminal's key handler calls it too. */
+export function focusArea(areas: readonly Area[], direction: Direction): boolean {
+  return !document.querySelector(MODAL) && moveToArea(areas, direction)
+}
+
+/** Where xterm's own key handler takes the area keys (T17.02): the page's listener leaves them to it, or one key press would move focus twice and land back where it started. */
+const OWN_KEYS = '.xterm'
+
 /** Listens for the area keys on the whole page while it is mounted (capture phase, so the message box never types the bracket). Nothing moves under a modal dialog or during IME composition. */
 export function useAreaKeys(areas: readonly Area[], platform: string = currentPlatform()) {
   const latest = useRef(areas)
@@ -71,7 +79,7 @@ export function useAreaKeys(areas: readonly Area[], platform: string = currentPl
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       const direction = areaKeyDirection(event, platform)
-      if (!direction || event.isComposing || document.querySelector(MODAL)) return
+      if (!direction || event.isComposing || document.querySelector(MODAL) || (event.target instanceof Element && event.target.closest(OWN_KEYS))) return
       event.preventDefault()
       moveToArea(latest.current, direction)
     }
