@@ -10,7 +10,8 @@ import { Button } from '../../ds/atoms/Button'
 import { Icon } from '../../ds/atoms/Icon'
 import { TextArea } from '../../ds/atoms/TextArea'
 import { Field } from '../../ds/molecules/Field'
-import { openInClaude, openLabel, sendReply } from '../claude/respondClaude.ts'
+import { appSessionOf, openInClaude, openLabel, sendReply } from '../claude/respondClaude.ts'
+import { useOpenAppSession } from '../claude/useOpenAppSession.ts'
 
 const REPLY_HINT = 'Enter sends · Shift+Enter for a new line'
 
@@ -64,17 +65,19 @@ function ReplyBox({ task, focus }: { task: Task; focus: boolean }) {
 
 /**
  * The Waiting banner of the drawer (handoff/screens/task-drawer.md): the whole question, and how to answer it. A desktop
- * conversation is answered in the desktop app (Respond); a background run has the reply box. A background run Juan or an archive
+ * conversation is answered in the desktop app (Respond), a session the app runs on its own page (Respond); a background run has the reply box. A background run Juan or an archive
  * stopped has the box too, without a question, so he can go on (R-CL-30, Q-038).
  */
 export function WaitingBanner({ task, readOnly, focusReply }: { task: Task; readOnly: boolean; focusReply: boolean }) {
   const { session } = task
   const gate = useSaveGate()
   const openIn = useFields().settings?.openIn ?? 'desktop'
+  const openApp = useOpenAppSession()
   const now = useNow()
   const [opening, setOpening] = useState(false)
   const desktop = session?.kind === 'desktop'
-  const shown = !readOnly && !!session && !session.launch && task.status === 'waiting' && (desktop || canReply(task))
+  const app = appSessionOf(task)
+  const shown = !readOnly && !!session && !session.launch && task.status === 'waiting' && (desktop || !!app || canReply(task))
   const banner = useRef<HTMLElement>(null)
   /** The drawer that focus was in while it was in the banner, so it can be given back when the banner goes away (QA07.06-01). */
   const holding = useRef<Element | null>(null)
@@ -126,6 +129,13 @@ export function WaitingBanner({ task, readOnly, focusReply }: { task: Task; read
             Respond
           </Button>
           <p className="caption">Opens this conversation in the Claude desktop app. Answer there.</p>
+        </>
+      ) : app ? (
+        <>
+          <Button variant="primary" icon="chat" onClick={() => openApp(app)}>
+            Respond
+          </Button>
+          <p className="caption">Opens this session. Answer on its page.</p>
         </>
       ) : (
         <ReplyBox task={task} focus={focusReply} />

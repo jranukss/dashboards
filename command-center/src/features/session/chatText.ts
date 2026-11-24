@@ -20,3 +20,6 @@ export function errorLine(reason: string | undefined): string {
   if (`${bare}.` === GENERIC) return `${GENERIC} Send a message to continue.`
   return `Claude stopped with an error: ${bare}. Send a message to continue.`
 }
+
+/** C-CHAT-15: why the box and the cards cannot send while the helper is out of reach. */
+export const HELPER_UNREACHABLE = "Can't send right now: Command Center is reconnecting to its background helper."

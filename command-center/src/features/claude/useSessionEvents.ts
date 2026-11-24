@@ -6,7 +6,9 @@ import { useOpenTask } from '../drawer/useOpenTask.ts'
 import { listenForClaims, notifyQuestion } from '../notifications.ts'
 import { questionCount, toast, toastStore } from '../toasts/useToast.ts'
 import { waitingTasks } from '../../pages/homePanels.ts'
-import { respondTo } from './respondClaude.ts'
+import { lookingAtNow } from '../session/noise.ts'
+import { appSessionOf, respondTo } from './respondClaude.ts'
+import { useOpenAppSession } from './useOpenAppSession.ts'
 
 /** Tasks in Waiting for you: the ones Home counts, so archived projects leave out. */
 const waitingNow = () => waitingTasks(cache.tasks(), cache.projects().active)
@@ -22,16 +24,17 @@ const projectName = (task: Task) => (task.projectId === undefined ? undefined : 
  */
 export function useSessionEvents() {
   const openTask = useOpenTask()
+  const openApp = useOpenAppSession()
   const navigate = useNavigate()
-  const latest = useRef({ openTask, navigate })
+  const latest = useRef({ openTask, openApp, navigate })
   useEffect(() => {
-    latest.current = { openTask, navigate }
+    latest.current = { openTask, openApp, navigate }
   })
 
   useEffect(() => {
     listenForClaims()
 
-    const respond = (task: Task) => respondTo(task, cache.fields().settings?.openIn ?? 'desktop', latest.current.openTask)
+    const respond = (task: Task) => respondTo(task, cache.fields().settings?.openIn ?? 'desktop', latest.current.openTask, latest.current.openApp)
 
     /** The toast's Respond: that task when one waits, else Home at Waiting for you. */
     const respondToToast = () => {
@@ -53,6 +56,8 @@ export function useSessionEvents() {
       const task = cache.task(taskId)
       // A task whose project is missing from the cache counts as archived on purpose: no notification for it.
       if (!task || isArchived(task)) return
+      // Juan is looking at that session's page in this window: its card is right there, and its status still changes (sessions.md rule 19).
+      if (lookingAtNow(appSessionOf(task))) return
       if (kind === 'question' && typeof message.askedAt === 'number') {
         tell(message.askedAt)
         notifyQuestion({ taskId, askedAt: message.askedAt, title: task.title, project: projectName(task) }, () => respond(task))

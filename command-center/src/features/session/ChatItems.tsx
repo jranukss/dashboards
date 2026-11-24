@@ -8,6 +8,7 @@ import { CodeBlock } from '../../ds/molecules/CodeBlock'
 import { SessionNote } from '../../ds/molecules/SessionNote'
 import { entryTime } from '../drawer/entryTime'
 import { durationText, errorLine } from './chatText'
+import { RequestReceipt } from './Receipts.tsx'
 
 const KIND: Record<string, NonNullable<ActivityItem['kind']>> = {
   Bash: 'run',
@@ -59,7 +60,7 @@ const components: Components = {
   },
 }
 
-function Markdowned({ text }: { text: string }) {
+export function Markdowned({ text }: { text: string }) {
   return (
     <Markdown remarkPlugins={[remarkGfm]} components={components}>
       {text}
@@ -122,6 +123,11 @@ export function ChatItems({ items, now, earlierCount = 0 }: ChatItemsProps) {
         break
       case 'error':
         rows.push(<SessionNote key={item.id} kind="error">{errorLine(item.text)}</SessionNote>)
+        break
+      case 'answered':
+      case 'withdrawn':
+      case 'cancelled':
+        rows.push(<RequestReceipt key={item.id} item={item} time={entryTime(item.at, now)} />)
         break
       default:
         // `removed` and `pauseLifted` are signals for the page, never rows.

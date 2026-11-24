@@ -25,9 +25,17 @@ export async function openInClaude(task: Task, openIn: 'desktop' | 'terminal'): 
   return result.ok
 }
 
-/** What Respond does for a task: a desktop conversation is answered in the app, a background run in the drawer's reply box. */
-export function respondTo(task: Task, openIn: 'desktop' | 'terminal', openTask: (id: string, options: { atReply: true }) => void): void {
-  if (task.session?.kind === 'desktop') void openInClaude(task, openIn)
+/** The session the app runs for this task, when it has one: Respond opens its page. */
+export const appSessionOf = (task: Task): string | undefined => (task.session?.kind === 'app' ? task.session.appSessionId : undefined)
+
+/**
+ * What Respond does for a task: a session the app runs is answered on its page, a desktop conversation in the desktop app, a background run in
+ * the drawer's reply box.
+ */
+export function respondTo(task: Task, openIn: 'desktop' | 'terminal', openTask: (id: string, options: { atReply: true }) => void, openApp: (sessionId: string) => void): void {
+  const app = appSessionOf(task)
+  if (app) openApp(app)
+  else if (task.session?.kind === 'desktop') void openInClaude(task, openIn)
   else openTask(task.id, { atReply: true })
 }
 

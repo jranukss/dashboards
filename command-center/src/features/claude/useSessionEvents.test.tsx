@@ -108,3 +108,51 @@ it('T07.10 nothing for an archived project or an unknown task (negative)', () =>
   expect(shown(toastStore.getState())).toBeNull()
   expect(notifications.notifyQuestion).not.toHaveBeenCalled()
 })
+
+const appTask = () => ({ ...task('t-app', 'Fix the footer', 'p-play'), session: { kind: 'app', appSessionId: 's-9' } })
+
+it('T16.03 the toast Respond for a session the app runs opens its page with focus on the card heading', () => {
+  tasks.push(appTask())
+  tasks[0]!.status = 'progress'
+  const view = mount()
+  act(() => hear!({ kind: 'question', taskId: 't-app', askedAt: 5 }))
+  act(() => shown(toastStore.getState())!.action!.run())
+  expect(view.result.current.location.pathname).toBe('/sessions/s-9')
+  expect(view.result.current.location.state).toEqual({ focus: 'card' })
+  // The notification's click does the same.
+  act(() => (notifications.notifyQuestion as ReturnType<typeof vi.fn>).mock.calls[0]![1]())
+  expect(view.result.current.location.pathname).toBe('/sessions/s-9')
+})
+
+it('T16.03 AC 9: no toast and no notification for the session page in the focused window; the same page in a window without focus still tells', () => {
+  tasks.push(appTask())
+  window.history.pushState({}, '', '/sessions/s-9')
+  const focus = vi.spyOn(document, 'hasFocus').mockReturnValue(true)
+  try {
+    mount()
+    act(() => hear!({ kind: 'question', taskId: 't-app', askedAt: 5 }))
+    act(() => hear!({ kind: 'finished', taskId: 't-app', at: 6 }))
+    expect(shown(toastStore.getState())).toBeNull()
+    expect(notifications.notifyQuestion).not.toHaveBeenCalled()
+
+    focus.mockReturnValue(false)
+    act(() => hear!({ kind: 'question', taskId: 't-app', askedAt: 7 }))
+    expect(shown(toastStore.getState())?.text).toContain('Claude needs')
+    expect(notifications.notifyQuestion).toHaveBeenCalledTimes(1)
+  } finally {
+    window.history.pushState({}, '', '/')
+  }
+})
+
+it('T16.03 a request in another session still tells while Juan reads a session page (negative)', () => {
+  tasks.push(appTask())
+  window.history.pushState({}, '', '/sessions/s-other')
+  vi.spyOn(document, 'hasFocus').mockReturnValue(true)
+  try {
+    mount()
+    act(() => hear!({ kind: 'question', taskId: 't-app', askedAt: 5 }))
+    expect(shown(toastStore.getState())).not.toBeNull()
+  } finally {
+    window.history.pushState({}, '', '/')
+  }
+})
