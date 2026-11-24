@@ -32,10 +32,10 @@ Order after that:
 5. E19 with Juan.
 
 ## In progress (senior-engineer)
+- **T16.04** Start in Claude opens an in-app session (branch `ticket/T16.04`, commit b93e676; QA round 1 failed 2026-11-24: QA16.04-01, focus drops to `<main>` and Escape no longer closes the drawer after Start with Don't open; every AC otherwise passes; full verify and e2e:app still to run in round 2; CR16.04-03 open for the tech lead). Not with T16.21.
 
 ## In code review (code-reviewer)
 - **T17.02** The terminal pane (branch `ticket/T17.02`, commit 2b31ad2; rebase on v2 before the merge, T16.04 and T16.14 touch near `SessionPage.tsx`).
-- **T16.04** Start in Claude opens an in-app session (branch `ticket/T16.04`, in QA, commit b93e676: round 2 code review passed; CR16.04-03 left open for the tech lead). Not with T16.21.
 - **T17.05** Child env and terminal input cap (branch `ticket/T17.05`, round 2 code review passed, QA passed, waiting for Juan, commit e0efabd).
 
 ## In QA (qa-engineer)
@@ -109,7 +109,7 @@ Order after that:
 | T16.01 | v2 tokens, icons and the session atoms (Choice, SessionBadge, Prose, CodeBlock) | done | none | 2026-11-19 |
 | T16.02 | The session page: history, streaming, send, queue, stop | done | T16.07, T16.09, T15.07 | 2026-11-23 |
 | T16.03 | Docked permission, question and plan cards, and Respond opens them | done | T16.02, T16.08, T15.09, T15.12, T20.02 | 2026-11-24 |
-| T16.04 | Start in Claude opens an in-app session | in-qa | T16.02, T16.18 | 2026-11-24 |
+| T16.04 | Start in Claude opens an in-app session | in-progress | T16.02, T16.18 | 2026-11-24 |
 | T16.05 | The project's Claude sessions tab and New session | done | T16.02, T16.18 | 2026-11-24 |
 | T16.06 | Permission-mode and model pills in the composer | done | T16.02 | 2026-11-24 |
 | T16.07 | Port ActivityGroup, SessionNote, SessionRow and the ChatMessage plain variant | done | T16.01 | 2026-11-19 |
