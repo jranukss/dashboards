@@ -9,7 +9,7 @@ Pipeline and rules: `README.md` (same as v1's `plan/README.md`). Ticket worktree
 History: rebuilt 2026-11-18 (TQ-009 to TQ-018), 2026-11-19 (T14.01 spike, TR-035/TR-036 answers, Juan's v2 answers), 2026-11-20 (paused messages Q-067 D, Q-068 A, Q-069 C), 2026-11-21 (Q-070 to Q-073, TR-040), 2026-11-22 (T16.02 rounds, T16.18, T16.19), 2026-11-23 (this rebuild). Details in `decisions.md`.
 
 ## Next up (dependencies all done; max 3 agents)
-0. **T20.03** (in-progress, senior-engineer, branch `ticket/T20.03`) Stop the helper, version changes and installers.
+0. **T20.03** (in-code-review, branch `ticket/T20.03`) Stop the helper, version changes and installers.
 1. **T20.02 round 2** (in-progress, rounds 1) Helper crash recovery: the "Round 2 fixes" list in the ticket (CR20.02-01 blocking: `ClaudeSession.stopped` and the C-CHAT-10 row; -03 drawer reason; -04 `ours` cache). Holds the `manager.ts` slot (one line). Rebase on `v2` first.
 2. **T16.05** The project's Claude sessions tab and New session. Adds `cache.settleSession`, deletes `fetchSession`. Unblocks T16.12, T16.13, T16.14.
 3. **T16.20** (in-review, QA passed) The board stays still when only a session changes (BUG-101; S, board files only, no overlap).
@@ -70,7 +70,7 @@ Order after that:
 | --- | --- | --- | --- | --- |
 | T20.01 | The helper runs detached, is adopted on app start and survives quitting | done | T14.03 | 2026-11-21 |
 | T20.02 | Helper crash recovery and orphan cleanup | in-review | T20.01, T15.02 | 2026-11-23 |
-| T20.03 | Stop the helper, version changes and installers | in-progress | T20.01, T14.07, T20.02 | 2026-11-23 |
+| T20.03 | Stop the helper, version changes and installers | in-code-review | T20.01, T14.07, T20.02 | 2026-11-24 |
 | T20.04 | Sessions keep running after quit and reconnect on reopen | todo | T20.02, T15.07, T17.01 | 2026-11-18 |
 | T20.05 | Whole-window helper pages: couldn't start, keeps stopping, can't tell | todo | T20.02, T16.11 | 2026-11-19 |
 | T20.06 | Quit and stop Claude | todo | T20.03, T20.02 | 2026-11-20 |
