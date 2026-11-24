@@ -128,7 +128,7 @@ Order after that:
 | T16.20 | The board stays still when only a session changes (BUG-101) | done | T16.18 | 2026-11-24 |
 | T16.21 | A turn that ends before the session page loads shows once (BUG-104) | todo | T16.05 | 2026-11-24 |
 | T16.22 | A docked card keeps its buttons in view while its body scrolls (assumed pending TR-044) | todo | T16.03 | 2026-11-24 |
-| T16.23 | Project sessions and general conversations raise the "needs an answer" toast and notification | in-progress | T16.03, T16.14 | 2026-11-24 |
+| T16.23 | Project sessions and general conversations raise the "needs an answer" toast and notification | in-code-review | T16.03, T16.14 | 2026-11-24 |
 
 ## E17 · Terminal view
 | Ticket | Title | Status | Depends on | Updated |
