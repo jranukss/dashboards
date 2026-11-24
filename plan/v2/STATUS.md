@@ -28,6 +28,7 @@ Order after that:
 5. E19 with Juan.
 
 ## In progress (senior-engineer)
+- **T16.03** (branch `ticket/T16.03`) Docked permission, question and plan cards.
 - **T17.01** (branch `ticket/T17.01`) PTY manager in the helper and the terminal WebSocket.
 - **T20.03** (branch `ticket/T20.03`, round 1) code review asked for one change: drop the wall-clock assertion in `electron/cli.test.ts` (CR20.03-01); two non-blocking notes. Tech lead's two rulings stand.
 
@@ -99,7 +100,7 @@ Order after that:
 | --- | --- | --- | --- | --- |
 | T16.01 | v2 tokens, icons and the session atoms (Choice, SessionBadge, Prose, CodeBlock) | done | none | 2026-11-19 |
 | T16.02 | The session page: history, streaming, send, queue, stop | done | T16.07, T16.09, T15.07 | 2026-11-23 |
-| T16.03 | Docked permission, question and plan cards, and Respond opens them | todo | T16.02, T16.08, T15.09, T15.12, T20.02 | 2026-11-23 |
+| T16.03 | Docked permission, question and plan cards, and Respond opens them | in-progress | T16.02, T16.08, T15.09, T15.12, T20.02 | 2026-11-24 |
 | T16.04 | Start in Claude opens an in-app session | todo | T16.02, T16.18 | 2026-11-23 |
 | T16.05 | The project's Claude sessions tab and New session | done | T16.02, T16.18 | 2026-11-24 |
 | T16.06 | Permission-mode and model pills in the composer | done | T16.02 | 2026-11-24 |
