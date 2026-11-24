@@ -9,10 +9,9 @@ Pipeline and rules: `README.md` (same as v1's `plan/README.md`). Ticket worktree
 History: rebuilt 2026-11-18 (TQ-009 to TQ-018), 2026-11-19 (T14.01 spike, TR-035/TR-036 answers, Juan's v2 answers), 2026-11-20 (paused messages Q-067 D, Q-068 A, Q-069 C), 2026-11-21 (Q-070 to Q-073, TR-040), 2026-11-22 (T16.02 rounds, T16.18, T16.19), 2026-11-23 (T20.02 rulings, T16.20), 2026-11-24 (this rebuild). Details in `decisions.md`.
 
 ## Next up (dependencies all done; max 3 agents; T16.06 and T20.03 hold two review slots)
-1. **T17.01** PTY manager in the helper and the terminal WebSocket. Unblocks T17.02, T17.03, T20.04. Touches `host/main.ts` / `server/app.ts` like T20.03: start from `v2` after T20.03 merges, or rebase on it.
-2. **T16.03** Docked permission, question and plan cards (receipts from `stopped.request`). Unblocks T16.14.
-3. **T20.05** Whole-window helper pages, **after T20.03 merges** (both touch `electron/helper.ts`).
-4. **T20.07** The sidebar's helper line (S; rebase on T20.03's `GET /api/host` `waitingSessions`).
+1. **T16.03** Docked permission, question and plan cards (receipts from `stopped.request`). Unblocks T16.14.
+2. **T20.05** Whole-window helper pages, **after T20.03 merges** (both touch `electron/helper.ts`).
+3. **T20.07** The sidebar's helper line (S; rebase on T20.03's `GET /api/host` `waitingSessions`).
 
 Waiting on a merge first:
 - After **T16.05** merges (Juan): T16.21 (BUG-104; not with T16.04), T16.12, T16.13, then T16.04 (shares `cache.ts` and `src/data/sessions.ts`; unblocks T18.01).
@@ -26,7 +25,7 @@ Order after that:
 5. E19 with Juan.
 
 ## In progress (senior-engineer)
-- None.
+- **T17.01** (branch `ticket/T17.01`) PTY manager in the helper and the terminal WebSocket.
 
 ## In code review (code-reviewer)
 - **T20.03** (branch `ticket/T20.03`, commit 4578b4c) Stop the helper, version changes and installers. Tech lead ruled the engineer's two questions 2026-11-24 (no code change asked); AC 7's interactive uninstall may end as a hand check for Juan.
@@ -122,7 +121,7 @@ Order after that:
 ## E17 · Terminal view
 | Ticket | Title | Status | Depends on | Updated |
 | --- | --- | --- | --- | --- |
-| T17.01 | PTY manager in the helper and the terminal WebSocket | todo | T15.02, T15.04, T14.07 | 2026-11-21 |
+| T17.01 | PTY manager in the helper and the terminal WebSocket | in-progress | T15.02, T15.04, T14.07 | 2026-11-21 |
 | T17.02 | The terminal pane (xterm.js in our design) | todo | T17.01, T16.11, T16.02 | 2026-11-19 |
 | T17.03 | Terminal sessions drive task status through hooks | todo | T17.01, T14.06, T15.06 | 2026-11-19 |
 | T17.04 | Switch a session between chat and terminal | todo | T17.02, T17.03, T16.02 | 2026-11-21 |
