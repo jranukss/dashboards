@@ -138,7 +138,7 @@ describe('parseCommand', () => {
     const { args, stdin } = recorded(bin)
     expect(args).toEqual(expect.arrayContaining(['--strict-mcp-config', '--disable-slash-commands', '--json-schema', '--system-prompt-file']))
     expect(args[args.indexOf('--model') + 1]).toBe('haiku')
-    expect(JSON.parse(args[args.indexOf('--json-schema') + 1]!).properties.action.enum).toHaveLength(6)
+    expect(JSON.parse(args[args.indexOf('--json-schema') + 1]!).properties.action.enum).toHaveLength(7)
     expect(args[args.indexOf('--tools') + 1]).toBe('')
     expect(stdin).toContain('Today is Saturday 2026-10-17')
     expect(stdin).toContain('"id":"p-dashboards","name":"Dashboards"')
@@ -173,6 +173,13 @@ describe('parseCommand', () => {
     expect(await reply({ action: 'open', target: 'nowhere' })).toEqual({ result: 'not-understood' })
     expect(await reply({ action: 'add_task' })).toEqual({ result: 'not-understood' })
     expect(await reply({ action: 'delete_everything', title: 'x' })).toEqual({ result: 'not-understood' })
+  })
+
+  it('T16.05 new_session needs an active project from the list, and offers an archived one as archived', async () => {
+    expect(await reply({ action: 'new_session', projectId: 'p-dashboards' })).toEqual({ result: 'proposal', proposal: { action: 'new_session', projectId: 'p-dashboards' } })
+    expect(await reply({ action: 'new_session' })).toEqual({ result: 'not-understood' })
+    expect(await reply({ action: 'new_session', projectId: 'p-ghost' })).toEqual({ result: 'not-understood' })
+    expect(await reply({ action: 'new_session', projectId: 'p-oldsite' })).toMatchObject({ result: 'archived', projectId: 'p-oldsite' })
   })
 
   it('T11.01 drops a due date that is not a real day', async () => {

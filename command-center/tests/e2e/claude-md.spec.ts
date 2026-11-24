@@ -202,6 +202,9 @@ test('T05.05 switching tabs keeps focus on the active tab (AC 9)', async ({ page
     await expect(tabLink(page, /^Context/)).toHaveAttribute('aria-current', 'page')
     // The file is read after the page shows, so wait for the editor before tabbing into it.
     await expect(editor(page)).toBeVisible()
+    // The Claude sessions tab (T16.05) comes after Context, then the editor.
+    await page.keyboard.press('Tab')
+    await expect(tabLink(page, /^Claude sessions/)).toBeFocused()
     await page.keyboard.press('Tab')
     await expect(editor(page)).toBeFocused()
 
@@ -211,9 +214,11 @@ test('T05.05 switching tabs keeps focus on the active tab (AC 9)', async ({ page
     await expect(page).toHaveURL(/\/projects\/p-dashboards$/)
     await expect(tabLink(page, /^Board/)).toBeFocused()
     await expect(tabLink(page, /^Board/)).toHaveAttribute('aria-current', 'page')
-    // The Context tab comes next, then the first card.
+    // The Context and Claude sessions tabs come next, then the first card.
     await page.keyboard.press('Tab')
     await expect(tabLink(page, /^Context/)).toBeFocused()
+    await page.keyboard.press('Tab')
+    await expect(tabLink(page, /^Claude sessions/)).toBeFocused()
     await expect(page.locator('.cc-board .cc-task').first()).toBeVisible()
     await page.keyboard.press('Tab')
     await expect(page.locator('.cc-board :focus')).toHaveCount(1)

@@ -9,6 +9,7 @@ it.each([
   ['/settings', 'settings'],
   ['/projects/p-playground', 'p-playground'],
   ['/projects/p-playground/context', 'p-playground'],
+  ['/projects/p-playground/sessions', 'p-playground'],
   ['/projects/p-playground/', 'p-playground'],
   ['/due/', 'due'],
 ])('%s is the %s row', (path, id) => {

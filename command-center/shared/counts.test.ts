@@ -234,4 +234,30 @@ describe('Claude sessions never change counts or lanes (T15.01 AC 6, negative)',
     expect(waitingCount(withSessions)).toBe(waitingCount(plain))
     expect(laneTasks(withSessions, { projectId: 'playground' }, 'waiting').map((t) => t.id)).toEqual(laneTasks(plain, { projectId: 'playground' }, 'waiting').map((t) => t.id))
   })
+
+  test('project sessions never change board, sidebar or project-card counts (T16.05 AC 3)', () => {
+    const projects = [project('playground'), project('acme')]
+    const tasks = [task({ projectId: 'playground', status: 'waiting' }), task({ projectId: 'playground', status: 'pending', due: '2026-10-19' }), task({ projectId: 'acme', status: 'progress' })]
+    const plain = store(projects, tasks)
+    const asking = (id: string, projectId: string): Store['sessions'][number] => ({
+      id,
+      claudeSessionId: `c-${id}`,
+      owner: { kind: 'project', projectId },
+      cwd: '/x',
+      title: id,
+      view: 'chat',
+      permissionMode: 'default',
+      state: 'waiting',
+      question: 'Run `npm test`?',
+      createdAt: NOW,
+      updatedAt: NOW,
+      rev: 1,
+    })
+    const withSessions: Store = { ...plain, sessions: [asking('s-1', 'playground'), asking('s-2', 'playground'), asking('s-3', 'acme')] }
+    for (const scope of ['all', 'general', { projectId: 'playground' }, { projectId: 'acme' }] as const) expect(statusCounts(withSessions, scope, NOW)).toEqual(statusCounts(plain, scope, NOW))
+    for (const id of ['playground', 'acme']) expect(openCount(withSessions, id)).toBe(openCount(plain, id))
+    expect(waitingCount(withSessions)).toBe(1)
+    expect(dueBadge(withSessions, TODAY)).toEqual(dueBadge(plain, TODAY))
+    expect(projectsAlphabetical(withSessions)).toEqual(projectsAlphabetical(plain))
+  })
 })

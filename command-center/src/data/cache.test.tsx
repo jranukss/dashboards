@@ -816,6 +816,29 @@ describe('T16.18 Claude sessions live in the cache', () => {
     expect(screen.getByTestId('session-a')).toHaveTextContent('Session a / idle (rev 5)')
   })
 
+  it('settleSession adds a new record; an older rev never replaces a newer one (T16.05 AC 1a)', async () => {
+    const a = session('a', { rev: 3 })
+    render(
+      <>
+        <Reader id="a" />
+        <Reader id="b" />
+      </>,
+    )
+    await connect(withSessions([a]))
+    expect(screen.getByTestId('session-b')).toHaveTextContent('gone')
+    // The create reply arrives before the change event: the page can read the record at once.
+    act(() => cache.settleSession(session('b', { rev: 1 })))
+    expect(screen.getByTestId('session-b')).toHaveTextContent('Session b / idle (rev 1)')
+    expect(cache.sessions().map((s) => s.id)).toEqual(['a', 'b'])
+    // The change event came first and carries a newer record: the late reply does not replace it, and nobody is told.
+    await message('changes', sessionChange(2, [{ ...a, title: 'Newer', rev: 4 }]))
+    const before = cache.sessions()
+    act(() => cache.settleSession({ ...a, title: 'Older', rev: 3 }))
+    act(() => cache.settleSession({ ...a, title: 'Older still', rev: 2 }))
+    expect(screen.getByTestId('session-a')).toHaveTextContent('Newer / idle (rev 4)')
+    expect(cache.sessions()).toBe(before)
+  })
+
   it('a reload with sessions added and removed swaps them, and keeps the object of one that did not change', async () => {
     const a = session('a')
     const b = session('b')

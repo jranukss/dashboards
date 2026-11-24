@@ -29,6 +29,7 @@ Actions:
 - talk_about: start a conversation with Claude about a topic. title is the topic.
 - open: go to a page or project. target is one of ${PAGES.join(', ')}, or a project id.
 - move: move an existing task to a status. taskIds as for start_in_claude; status is one of ${STATUSES.join(', ')}.
+- new_session: start a Claude session in a project's folder without making a task ("new session in Playground"). projectId.
 
 Rules:
 - Use only project ids and task ids from the lists. Never invent one. Archived projects are not in the list; never offer them.
@@ -178,6 +179,12 @@ function check(answer: unknown, store: Store): ParseResult {
     const text = str(a.text)
     if (!text) return { result: 'not-understood' }
     proposal.text = text
+  }
+  if (action === 'new_session') {
+    const project = projectRef(a.projectId, store)
+    if ('result' in project) return project
+    if (!project.id) return { result: 'not-understood' }
+    proposal.projectId = project.id
   }
   if (action === 'open') {
     const page = PAGES.find((p) => p === a.target)

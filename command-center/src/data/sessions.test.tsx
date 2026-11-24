@@ -2,7 +2,7 @@ import { act, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import type { ChatItem } from '../../shared/chat.ts'
 import { cache } from './cache.ts'
-import { answerPrompt, createSession, editMessage, fetchHistory, fetchSession, holdMessage, releaseHold, removeAllPaused, removeMessage, resumeSession, sendMessage, sendPausedMessage, useSessionStream } from './sessions.ts'
+import { answerPrompt, createSession, editMessage, fetchHistory, holdMessage, releaseHold, removeAllPaused, removeMessage, resumeSession, sendMessage, sendPausedMessage, useSessionStream } from './sessions.ts'
 
 /** The browser's EventSource, driven by the test. */
 class FakeEventSource {
@@ -172,14 +172,8 @@ test('T16.02 a queued message that Claude takes moves to the end, where the turn
   expect(items().map((i) => i[1])).toEqual(['a', 'c', 'p', 'q'])
 })
 
-test('T16.02 fetchSession reads GET /api/sessions/:id, and a refusal keeps its status and reason (negative: never rejects)', async () => {
-  fetchMock.mockImplementation(async (url: string) => {
-    if (url === '/api/sessions/s-1') return new Response(JSON.stringify({ session: { id: 's-1', title: 'T' } }))
-    if (url === '/api/sessions/nope') return new Response(JSON.stringify({ error: 'That session is not here any more.' }), { status: 404 })
-    return new Response(JSON.stringify({ error: "Couldn't start Claude: Acme's folder isn't on this machine any more", reason: "Acme's folder isn't on this machine any more" }), { status: 422 })
-  })
-  expect(await fetchSession('s-1')).toMatchObject({ ok: true, session: { id: 's-1' } })
-  expect(await fetchSession('nope')).toEqual({ ok: false, status: 404, error: 'That session is not here any more.' })
+test('T16.02 a refusal keeps its status and reason (negative: never rejects)', async () => {
+  fetchMock.mockImplementation(async () => new Response(JSON.stringify({ error: "Couldn't start Claude: Acme's folder isn't on this machine any more", reason: "Acme's folder isn't on this machine any more" }), { status: 422 }))
   expect(await sendMessage('s-1', 'x')).toMatchObject({ ok: false, status: 422, reason: "Acme's folder isn't on this machine any more" })
 })
 

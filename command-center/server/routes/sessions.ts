@@ -9,6 +9,7 @@ import type { ChatItem } from '../../shared/chat.ts'
 import type { SessionFields } from '../../shared/commands.ts'
 import type { ClaudeSession } from '../../shared/model.ts'
 import { PROMPT_LIMIT } from '../../shared/prompt.ts'
+import { sessionTitle } from '../../shared/sessionTitle.ts'
 import { findTranscript } from '../claude/transcript.ts'
 import { readHistory } from '../claude/sdk/history.ts'
 import type { ChatManager, HoldResult, MessageResult } from '../claude/sdk/manager.ts'
@@ -91,11 +92,13 @@ export function sessionRoutes({ store, manager, home, conversations }: SessionRo
       return send(res, 400, { error: `Couldn't start Claude: ${reason}`, reason })
     }
 
+    // A project session or conversation is named by its first message (sessions.md rule 29); a task's keeps the task's title.
+    const fromMessage = who.kind !== 'task' && typeof prompt === 'string' ? sessionTitle(prompt) : undefined
     const now = Date.now()
     let id: string
     try {
       id = data.apply((draft) => {
-        const payload = { owner, cwd: resolved.path, title: body.title ?? title, view: body.view, permissionMode: body.permissionMode, model: body.model, ...(who.kind === 'general' && { readOnly: true }) }
+        const payload = { owner, cwd: resolved.path, title: body.title ?? fromMessage ?? title, view: body.view, permissionMode: body.permissionMode, model: body.model, ...(who.kind === 'general' && { readOnly: true }) }
         createSession(draft, payload, {}, now)
         const created = draft.sessions.at(-1)!
         const task = taskId === undefined ? undefined : draft.tasks.find((t) => t.id === taskId)

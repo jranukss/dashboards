@@ -14,6 +14,7 @@ vi.mock('../data/cache.ts', () => ({
   useLane: () => [],
   useOpenCounts: () => ({ byProject: { 'p-1': 3 }, general: 0 }),
   useConnection: () => 'connected',
+  useSessions: () => [],
 }))
 
 let file: { exists: boolean; text?: string; eol?: string; mtime?: number }

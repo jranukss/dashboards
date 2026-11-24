@@ -76,6 +76,11 @@ export function previewOf(proposal: Proposal, lookup: Lookup, task?: Task): Prev
       const to = STATUS_LABEL[proposal.status as Status]
       return { command: `Move to ${to}`, icon: 'chevron', primary: `Move to ${to}`, rows: taskRows }
     }
+    case 'new_session': {
+      const project = proposal.projectId ? lookup.project(proposal.projectId) : undefined
+      if (!project || project.closedAt !== undefined) return undefined
+      return { command: 'New session', icon: 'chat', primary: 'New session', rows: [projectRow(project)] }
+    }
     case 'note':
       return { command: 'Send to the Assistant', icon: 'notes', primary: 'Send to the Assistant', rows: [{ term: 'Note', kind: 'text', text: proposal.text ?? '' }] }
     case 'talk_about':

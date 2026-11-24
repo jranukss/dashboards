@@ -34,6 +34,7 @@ let data: Store
 let parses: { text: string; currentProjectId?: string }[]
 let commands: { type: string; payload: Record<string, unknown> }[]
 let answer: (signal?: AbortSignal | null) => Promise<Response>
+let folderCheck: object
 
 const proposal = (result: ParseResult) => async () => json(result)
 
@@ -41,6 +42,7 @@ beforeEach(() => {
   canSave = true
   parses = []
   commands = []
+  folderCheck = { ok: true, path: 'C:/fixtures/dash' }
   answer = proposal({ result: 'proposal', proposal: { action: 'add_task', title: 'Hook up calendar', projectId: 'p-dash', due: '2026-11-13' } })
   data = makeStore([project('p-dash', { name: 'Dashboards' })], [task({ id: 't-1', title: 'Fix login copy', projectId: 'p-dash' })])
   toastStore.reset()
@@ -52,6 +54,7 @@ beforeEach(() => {
         parses.push(JSON.parse(String(init?.body)))
         return answer(init?.signal)
       }
+      if (url === '/api/folders/check') return json(folderCheck)
       if (url === '/api/commands') {
         commands.push(JSON.parse(String(init?.body)))
         return json({ rev: 2, changed: [], fields: {} })
@@ -177,6 +180,22 @@ describe('T11.02 CommandBar', () => {
     await user.click(screen.getByRole('button', { name: 'Move to Done' }))
     await waitFor(() => expect(commands).toHaveLength(1))
     expect(commands[0]).toMatchObject({ type: 'task.move', payload: { id: 't-b', status: 'done' } })
+  })
+
+  it('T16.05 new session in a project shows the project, and a missing folder keeps the bar open with C-START-19 (AC 7, AC 8)', async () => {
+    answer = proposal({ result: 'proposal', proposal: { action: 'new_session', projectId: 'p-dash' } })
+    folderCheck = { ok: false, reason: 'missing' }
+    const { user, onClose } = await open()
+    await user.type(input(), 'new session in Dashboards{Enter}')
+    expect(await screen.findByText('Claude understood')).toBeInTheDocument()
+    expect(screen.getByText('Dashboards')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'New session' }))
+    expect(await screen.findByText("Couldn't start Claude: Dashboards's folder isn't on this machine any more.")).toBeInTheDocument()
+    expect(onClose).not.toHaveBeenCalled()
+    folderCheck = { ok: true, path: 'C:/fixtures/dash' }
+    await user.click(screen.getByRole('button', { name: 'New session' }))
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(commands).toEqual([])
   })
 
   it('T11.02 not understood shows the example and Edit in form, and the reason of an unreachable answer is never shown', async () => {

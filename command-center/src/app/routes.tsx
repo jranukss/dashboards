@@ -6,8 +6,10 @@ import { Home } from '../pages/Home.tsx'
 import { Placeholder } from '../pages/Placeholder.tsx'
 import { ProjectBoard } from '../pages/ProjectBoard.tsx'
 import { ProjectContext } from '../pages/ProjectContext.tsx'
+import { ProjectSessionsPage } from '../pages/ProjectSessionsPage.tsx'
 import { Settings } from '../pages/Settings.tsx'
 import { WeeklySync } from '../pages/WeeklySync.tsx'
+import { NewSessionRoute } from '../features/session/NewSessionPage.tsx'
 import { SessionRoute } from '../features/session/SessionPage.tsx'
 import { AppLayout } from './AppLayout.tsx'
 
@@ -23,9 +25,11 @@ export const createAppRouter = () =>
           <Route index element={<Home />} />
           <Route path="projects/:id" element={<ProjectBoard />} />
           <Route path="projects/:id/context" element={<ProjectContext />} />
+          <Route path="projects/:id/sessions" element={<ProjectSessionsPage />} />
           <Route path="general" element={<GeneralTasks />} />
           <Route path="due" element={<DueDates />} />
           <Route path="notebooks/weekly-sync" element={<WeeklySync />} />
+          <Route path="sessions/new" element={<NewSessionRoute />} />
           <Route path="sessions/:id" element={<SessionRoute />} />
           <Route path="settings" element={<Settings />} />
           <Route path="*" element={<Placeholder title="Page not found" note="There is nothing at this address." />} />
