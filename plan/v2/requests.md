@@ -294,4 +294,10 @@ Not sent (2026-11-22). Non-blocking.
 - Date: 2026-11-24. Source: Juan's answer to TQ-023 = A (keep the shared Tabs wording).
 - Ask: `product/v2/copy.md` C-SES-13 accessible name "Claude sessions, ‹n› waiting for you" → "Claude sessions ‹n› waiting for you"; `product/v2/flows/project-and-general-sessions.md` AC 10 "Claude sessions, 2 waiting for you" → "Claude sessions 2 waiting for you"; record TQ-023 A in `product/decisions.md`.
 - Why: the shared `Tabs` Count reads every tab the same way ("Board 10 open tasks"); Juan chose that over a separator. No code change: T16.05 (merged ddf3f15) already ships this name.
-- Status: not sent (product-owner not reachable 2026-11-24); the main thread relays it. Non-blocking; the decision is Juan's, so this is a record update.
+- Status: not sent (product-owner not reachable 2026-11-24, tried twice); the main thread relays it. Non-blocking; the decision is Juan's, so this is a record update.
+
+## TR-044 · Docked card footer pinned while the body scrolls (to the ux-designer) · status: not sent
+- Date: 2026-11-24. Source: CR16.03-05 (T16.03 code review).
+- Ask: `handoff/v2/design-spec.md` says docked cards "scroll inside themselves and keep their buttons in their own footer". As built (T16.03) the whole card scrolls, so on a two-question card Send answers and "Answer every question to send." sit below the fold. Options: **A** (recommended, assumed) the footer is pinned: `position: sticky; bottom: 0` on `.cc-prompt__foot` inside the dock's scroller, card surface behind it, top border token, `scroll-padding-bottom` so a focused option is never under it (WCAG 2.4.11); **B** keep as built; **C** the designer's variant.
+- Planned as T16.22 (assumed A). Non-blocking; T16.03 is not held.
+- Status: not sent (ux-designer not reachable 2026-11-24); the main thread relays it.

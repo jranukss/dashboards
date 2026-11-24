@@ -28,6 +28,8 @@ ADR-020; `plan/v2/architecture.md` §2.1. Orca's `src/main/daemon/` was read as 
 | [T20.08](T20.08-tray-and-close-to-tray.md) | A tray icon while the app runs, and Orca's close behaviour per platform | T20.06, T20.02, T14.08, T14.07 | agent | M | no |
 | [T20.09](T20.09-tray-attention.md) | The tray shows when Claude needs Juan (attention icon, tooltip, Dock badge) | T20.08, T15.06, T16.14 | agent | M | no |
 | [T20.10](T20.10-notifications-while-closed.md) | macOS notifications while the app runs with no window | T20.09, T14.05 | agent | S | no |
+| [T20.11](T20.11-one-stopped-row.md) | A session stopped by the app shows one stopped row, never "Stopped by you" (BUG-108) | T20.03 | agent | S | yes (not with T16.21 or T20.06) |
+| [T20.12](T20.12-crash-spec-flake.md) | crash.spec waits for the new helper's origin before navigating (BUG-109) | T20.02 | agent | S | yes |
 
 Copy and design come from `product/v2/flows/background-helper.md`, `product/v2/copy.md` (C-HLP-*) and `handoff/v2/screens/background-helper.md` (answered 2026-11-19). Product rule (2026-11-18): only sessions that were working or waiting get a stopped reason and count in the helper's number.
 

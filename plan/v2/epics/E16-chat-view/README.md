@@ -49,3 +49,5 @@ Session UI (needs E15's API):
 | [T16.17](T16.17-edit-a-paused-message.md) | Edit a paused or queued message in place (the queue waits while a queued one is edited) | T16.16, T15.11 | agent | M | no |
 | [T16.20](T16.20-board-quiet-on-session-changes.md) | The board stays still when only a session changes (BUG-101) | T16.18 | agent | S | yes |
 | [T16.21](T16.21-quick-reply-shows-once.md) | A turn that ends before the session page loads shows once (BUG-104) | T16.05 | agent | M | yes (not with T16.04) |
+| [T16.22](T16.22-docked-card-footer-pinned.md) | A docked card keeps its buttons in view while its body scrolls (CR16.03-05; assumed pending TR-044) | T16.03 | agent | S | yes |
+| [T16.23](T16.23-session-toasts-and-notifications.md) | Project sessions and general conversations raise the "needs an answer" toast and notification (CR16.03-02) | T16.03, T16.14 | agent | S | no |
