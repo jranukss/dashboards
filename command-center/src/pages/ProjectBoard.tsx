@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useParams } from 'react-router'
+import { useNavigate, useParams } from 'react-router'
 import { useNow } from '../app/now.ts'
 import { useToday } from '../app/today.ts'
 import { useCounts, useFields, useLane, useLoaded, useOpenCounts, useProject } from '../data/cache.ts'
@@ -13,7 +13,7 @@ import { StatusBar } from '../ds/molecules/StatusBar'
 import type { BoardLane } from '../ds/organisms/Board'
 import { useAddTaskDialog } from '../features/dialogs/useAddTaskDialog.ts'
 import { appSessionOf, openInClaude } from '../features/claude/respondClaude.ts'
-import { useOpenAppSession } from '../features/claude/useOpenAppSession.ts'
+import { useOpenAppSession, useOpenConversation } from '../features/claude/useOpenAppSession.ts'
 import { retryClaude, startClaude, useStartState } from '../features/claude/startClaude.ts'
 import { useOpenTask } from '../features/drawer/useOpenTask.ts'
 import { DragBoard } from '../features/board/DragBoard.tsx'
@@ -33,6 +33,8 @@ export function ProjectBoard() {
   const { openAddTask } = useAddTaskDialog()
   const openTask = useOpenTask()
   const openApp = useOpenAppSession()
+  const openConversation = useOpenConversation()
+  const navigate = useNavigate()
   const loaded = useLoaded()
   const project = useProject(id)
   const { facts } = useFolderFacts(project?.id)
@@ -120,7 +122,7 @@ export function ProjectBoard() {
               if (task.action === 'retry') return void retryClaude(task.id)
               const id = task.id
               refocus.current = id
-              void startClaude(id).then((started) => {
+              void startClaude(id, { navigate }).then((started) => {
                 if (!started && refocus.current === id) refocus.current = undefined
               })
             } else if (task.action === 'respond' && !canSave) {
@@ -129,7 +131,7 @@ export function ProjectBoard() {
               // A desktop conversation is answered and read in the desktop app; a background run in the drawer (flows/answer-claude.md).
               const target = tasks.find((t) => t.id === task.id)
               const app = target && appSessionOf(target)
-              if (app && task.action === 'respond') openApp(app)
+              if (app) (task.action === 'respond' ? openApp : openConversation)(app)
               else if (target?.session?.kind === 'desktop') void openInClaude(target, openIn)
               else if (task.action === 'respond') openTask(task.id, { atReply: true })
               else openTask(task.id, { atConversation: true })

@@ -12,6 +12,7 @@ import { cache } from '../../data/cache.ts'
 import { send } from '../../data/commands.ts'
 import { CANNOT_SAVE_REASON } from '../../data/useCanSave.ts'
 import { unarchiveProject } from '../archive/projectArchive.ts'
+import { appSessionOf } from '../claude/respondClaude.ts'
 import { startClaude } from '../claude/startClaude.ts'
 import { checkNewSession, newSessionPath } from '../projectSessions/newSession.ts'
 import { toast } from '../toasts/useToast.ts'
@@ -110,6 +111,13 @@ async function move(proposal: Proposal, task: Task | undefined): Promise<Outcome
   return done
 }
 
+/** A task that already has its session opens it; a start says how it went on a toast, as everywhere Start in Claude is pressed. */
+async function startTask(task: Task, env: Env) {
+  const app = appSessionOf(cache.task(task.id) ?? task)
+  if (app) env.navigate(`/sessions/${encodeURIComponent(app)}`)
+  else await startClaude(task.id, { navigate: env.navigate })
+}
+
 /** Runs the proposal. `task` is the one Juan picked when the proposal named several. */
 export async function perform(proposal: Proposal, task: Task | undefined, env: Env): Promise<Outcome> {
   switch (proposal.action) {
@@ -117,8 +125,7 @@ export async function perform(proposal: Proposal, task: Task | undefined, env: E
       return addTask(proposal, env)
     case 'start_in_claude':
       if (!task) return { ok: false, error: GONE }
-      // The toast says how it went, as everywhere Start in Claude is pressed.
-      await startClaude(task.id)
+      await startTask(task, env)
       return done
     case 'note':
       return note(proposal, env)

@@ -97,6 +97,11 @@ export function cardLive(task: Task, entry: LiveEntry | undefined, now: number, 
     return { state: 'none', liveTone: 'idle', live: now >= launch.at + LAUNCH_WAIT_MS ? 'Not started yet? Press send in Claude desktop, or try again.' : 'Opened in Claude desktop · confirm the folder and press send' }
   }
   const question = task.status === 'waiting' ? task.session?.question : undefined
+  // C-START-24: a session the app just made, before Claude has shown any activity.
+  const session = task.session
+  if (!entry && session?.kind === 'app' && session.lastActivityAt === undefined && !session.stopped && !session.failed && (task.status === 'progress' || task.status === 'pending')) {
+    return { state: 'none', live: 'Starting Claude…', liveTone: 'progress' }
+  }
   if (!entry || entry.quiet) return question ? { state: 'none', question } : none
   if (entry.replying) return { state: 'working', live: 'Claude is replying…', liveTone: 'progress' }
   if (entry.state === 'working' && task.status === 'progress') {

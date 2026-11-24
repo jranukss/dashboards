@@ -97,7 +97,7 @@ export function AddTaskDialog({ preset, onClose }: { preset: AddTaskPreset; onCl
       ...(pathname !== board && { action: { label: 'View', run: () => navigate(board) } }),
     })
     onClose()
-    if (starting) void startClaude(id)
+    if (starting) void startClaude(id, { navigate })
   }
 
   return (
@@ -156,7 +156,7 @@ export function AddTaskDialog({ preset, onClose }: { preset: AddTaskPreset; onCl
               {START_LABEL}
             </label>
             <span id={startHintId} className="caption break-all text-muted">
-              {folderGone ? FOLDER_GONE : `Opens Claude desktop in the ${chosen.folder} folder.`}
+              {folderGone ? FOLDER_GONE : `Starts Claude in the ${chosen.folder} folder.`}
             </span>
           </div>
         </div>

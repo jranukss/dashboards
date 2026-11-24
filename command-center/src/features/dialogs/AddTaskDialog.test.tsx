@@ -12,6 +12,8 @@ import { AddTaskDialog, CONFLICT_TEXT, NO_PROJECT } from './AddTaskDialog.tsx'
 import type { AddTaskPreset } from './useAddTaskDialog.ts'
 
 let canSave = true
+const sessions = vi.hoisted(() => ({ createSession: vi.fn() }))
+vi.mock('../../data/sessions.ts', async (original) => ({ ...(await original<typeof import('../../data/sessions.ts')>()), ...sessions }))
 vi.mock('../../data/useCanSave.ts', async (original) => ({ ...(await original<typeof import('../../data/useCanSave.ts')>()), useCanSave: () => canSave }))
 
 class FakeEventSource {
@@ -33,14 +35,14 @@ let data: Store
 let commands: { type: string; payload: Record<string, unknown> }[]
 let reply: () => Response
 let folderMissing = false
-let starts: Record<string, unknown>[]
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
 
 beforeEach(() => {
   canSave = true
   commands = []
-  starts = []
+  sessions.createSession.mockReset()
+  sessions.createSession.mockResolvedValue({ ok: false, error: 'not in this test' })
   folderMissing = false
   data = makeStore([], [])
   reply = () => json({ rev: 2, changed: [], fields: {} })
@@ -54,10 +56,6 @@ beforeEach(() => {
         return reply()
       }
       if (url.endsWith('/claude-md')) return json({ exists: false, folderMissing })
-      if (url === '/api/claude/start') {
-        starts.push(JSON.parse(String(init?.body)))
-        return json({ cut: false })
-      }
       return json({ store: structuredClone(data), rev: 1 })
     }),
   )
@@ -214,18 +212,22 @@ describe('T07.04 the Start a Claude conversation checkbox', () => {
     expect(screen.queryByRole('checkbox')).toBeNull()
     await user.selectOptions(projectField(), 'p-live')
     expect(checkbox()).not.toBeChecked()
-    expect(checkbox()).toHaveAccessibleDescription('Opens Claude desktop in the C:/Work/Live folder.')
+    expect(checkbox()).toHaveAccessibleDescription('Starts Claude in the C:/Work/Live folder.')
   })
 
-  it('turns the primary into "Add and start in Claude", which adds the task and then starts it with the id it was added with', async () => {
+  it('turns the primary into "Add and start in Claude", which adds the task and then starts a session for it with the id it was added with (T16.04 AC 9)', async () => {
+    reply = () => {
+      const made = commands.at(-1)!.payload
+      return json({ rev: 2, changed: [{ id: made.id, projectId: 'p-live', title: made.title, details: '', status: 'pending', priority: 'none', order: 1, createdAt: 1, updatedAt: 1, history: [], rev: 1 }], fields: {} })
+    }
     const { user, onClose } = await open(live(), { projectId: 'p-live' })
     await user.click(checkbox())
     expect(screen.queryByRole('button', { name: 'Add task' })).toBeNull()
     await user.type(titleField(), 'Ship it')
     await user.click(screen.getByRole('button', { name: 'Add and start in Claude' }))
     await waitFor(() => expect(onClose).toHaveBeenCalled())
-    await waitFor(() => expect(starts).toHaveLength(1))
-    expect(starts[0]).toEqual({ taskId: creates()[0].payload.id, mode: 'desktop' })
+    await waitFor(() => expect(sessions.createSession).toHaveBeenCalledTimes(1))
+    expect(sessions.createSession).toHaveBeenCalledWith({ owner: { kind: 'task', taskId: creates()[0].payload.id }, prompt: 'Ship it', permissionMode: 'acceptEdits', view: 'chat' })
   })
 
   it('starts nothing when it is off, and nothing when the add is refused (negative)', async () => {
@@ -233,7 +235,7 @@ describe('T07.04 the Start a Claude conversation checkbox', () => {
     await user.type(titleField(), 'Plain')
     await user.click(addButton())
     await waitFor(() => expect(creates()).toHaveLength(1))
-    expect(starts).toEqual([])
+    expect(sessions.createSession).not.toHaveBeenCalled()
   })
 
   it('is disabled with the reason when the folder is missing, and the primary stays "Add task" (negative)', async () => {
@@ -244,6 +246,6 @@ describe('T07.04 the Start a Claude conversation checkbox', () => {
     await user.type(titleField(), 'Plain')
     await user.click(addButton())
     await waitFor(() => expect(creates()).toHaveLength(1))
-    expect(starts).toEqual([])
+    expect(sessions.createSession).not.toHaveBeenCalled()
   })
 })

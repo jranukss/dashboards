@@ -12,7 +12,6 @@ import { startFixtureServer } from '../fixture-server.ts'
 test.use({ viewport: { width: 1280, height: 900 } })
 let run: Awaited<ReturnType<typeof startFixtureServer>>
 
-const TITLE = 'Write onboarding checklist'
 const SESSION = 'fx-hooked-1'
 const port = () => Number(new URL(run.url).port)
 /** A path the fixture server printed at start, by its label. */
@@ -27,10 +26,11 @@ test.afterEach(async () => {
   await run?.stop().catch(() => {})
 })
 
-/** Press Start in Claude on the Playground task: the launch is pending until a session shows up. */
+/** A desktop launch of the Playground task, made through the old route (the UI starts app sessions now, T16.04): pending until a session shows up. */
 async function pressStart(page: Page) {
   await page.goto(`${run.url}/projects/p-playground`)
-  await page.getByRole('button', { name: `Start in Claude: ${TITLE}` }).click()
+  const made = await page.request.post(`${run.url}/api/claude/start`, { headers: { origin: run.url }, data: { taskId: 't-onboarding', mode: 'desktop' } })
+  expect(made.status()).toBe(200)
   await expect.poll(async () => (await taskOf('t-onboarding')).session?.launch).toBeTruthy()
 }
 
