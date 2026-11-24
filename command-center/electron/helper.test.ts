@@ -1,11 +1,13 @@
 import { EventEmitter } from 'node:events'
+import { createServer } from 'node:http'
+import type { AddressInfo } from 'node:net'
 import { mkdtempSync, rmSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { controlPath, PROTOCOL, ProbeError, startControl } from '../server/host/control.ts'
 import type { Hello } from '../server/host/control.ts'
-import { ensureHelper, HelperError, openWatch, readHello, superviseHelper } from './helper.ts'
+import { ensureHelper, HelperError, openWatch, readActivity, readHello, stopAndWait, superviseHelper, watchOutdated } from './helper.ts'
 import type { EnsureOptions, Helper, HelperExit, SuperviseOptions } from './helper.ts'
 
 const dirs: string[] = []
@@ -21,7 +23,7 @@ function pipeFor(label: string) {
   return controlPath(dir, { CC_HOST_PIPE: `test-${process.pid}-${label}-${path.basename(dir)}` })
 }
 
-const hello: Hello = { version: '0.0.0', protocol: PROTOCOL, pid: 4242, startedAt: 1, port: 5555, token: 'f'.repeat(64) }
+const hello: Hello = { version: '0.0.0', protocol: PROTOCOL, pid: 4242, startedAt: 1, port: 5555 }
 const never = new Promise<HelperExit>(() => {})
 
 async function own(pipe: string, answer: Hello | undefined = hello) {
@@ -73,7 +75,7 @@ describe('ensureHelper', () => {
     expect(spawn).not.toHaveBeenCalled()
   })
 
-  it('adopts a real helper on the pipe (same pid, token included)', async () => {
+  it('adopts a real helper on the pipe (same pid)', async () => {
     const pipe = pipeFor('adopt')
     await own(pipe)
     const { spawn, start } = fakeChild()
@@ -169,6 +171,187 @@ describe('ensureHelper', () => {
   })
 })
 
+describe('ensureHelper: a helper of another version (T20.03)', () => {
+  const absent = () => new ProbeError('absent', 'No helper is listening')
+  const old: Hello = { ...hello, version: '1.0.0' }
+  const fresh: Hello = { ...hello, version: '2.0.0', pid: 5151 }
+
+  function fakeChild() {
+    const child = Object.assign(new EventEmitter(), { unref: vi.fn(), kill: vi.fn(() => true) })
+    const spawn = vi.fn(() => child)
+    return { spawn, start: spawn as unknown as NonNullable<EnsureOptions['start']> }
+  }
+
+  /** The old helper answers until it has been told to stop; then the pipe is free for two asks, then the new helper answers. */
+  function pipeOf(helpers: { old: Hello; fresh: Hello }) {
+    let stopped = false
+    let freeAsks = 0
+    const stop = vi.fn(async () => void (stopped = true))
+    const ask = vi.fn(async () => {
+      if (!stopped) return helpers.old
+      if (freeAsks++ < 2) throw absent()
+      return helpers.fresh
+    })
+    return { ask, stop }
+  }
+
+  const options = (over: Partial<EnsureOptions>): EnsureOptions => ({ execPath: 'C:/app/electron.exe', hostEntry: 'C:/app/out/main/host.js', pipe: 'fake', env: {}, timeoutMs: 2000, stopWaitMs: 1000, version: '2.0.0', ...over })
+
+  it('the same version is adopted without looking at what it is doing', async () => {
+    const { spawn, start } = fakeChild()
+    const activity = vi.fn(async () => 0)
+    const helper = await ensureHelper(options({ ask: () => Promise.resolve({ ...hello, version: '2.0.0' }), activity, start }))
+    expect(helper).toEqual({ hello: { ...hello, version: '2.0.0' }, adopted: true })
+    expect(activity).not.toHaveBeenCalled()
+    expect(spawn).not.toHaveBeenCalled()
+  })
+
+  it('an idle helper of another version is stopped and replaced silently (AC 3)', async () => {
+    const { spawn, start } = fakeChild()
+    const { ask, stop } = pipeOf({ old, fresh })
+    const helper = await ensureHelper(options({ ask, stop, start, activity: async () => 0 }))
+    expect(stop).toHaveBeenCalledTimes(1)
+    expect(spawn).toHaveBeenCalledTimes(1)
+    expect(helper).toEqual({ hello: fresh, adopted: false })
+    expect(helper.outdated).toBeUndefined()
+  })
+
+  it('a busy helper of another version is adopted and flagged, and nothing is stopped (AC 4)', async () => {
+    const { spawn, start } = fakeChild()
+    const { ask, stop } = pipeOf({ old, fresh })
+    const helper = await ensureHelper(options({ ask, stop, start, activity: async () => 2 }))
+    expect(helper).toEqual({ hello: old, adopted: true, outdated: { sessions: 2 } })
+    expect(stop).not.toHaveBeenCalled()
+    expect(spawn).not.toHaveBeenCalled()
+  })
+
+  it('a helper whose activity cannot be read is treated as busy: it is kept and flagged (negative: nothing is stopped on a guess)', async () => {
+    const { spawn, start } = fakeChild()
+    const { ask, stop } = pipeOf({ old, fresh })
+    const helper = await ensureHelper(options({ ask, stop, start, activity: async () => undefined }))
+    expect(helper).toEqual({ hello: old, adopted: true, outdated: { sessions: 0 } })
+    expect(stop).not.toHaveBeenCalled()
+    expect(spawn).not.toHaveBeenCalled()
+  })
+
+  it('with no version to compare against, any helper of this protocol is adopted', async () => {
+    const { start } = fakeChild()
+    const helper = await ensureHelper(options({ version: undefined, ask: () => Promise.resolve(old), start }))
+    expect(helper).toEqual({ hello: old, adopted: true })
+  })
+})
+
+describe('readActivity (T20.03)', () => {
+  /** A local server that answers `GET /api/host` with `body` and `status`. */
+  async function serving(status: number, body: string): Promise<Hello> {
+    const server = createServer((_req, res) => res.writeHead(status, { 'content-type': 'application/json' }).end(body))
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+    closers.push(() => new Promise((done) => (server.closeAllConnections(), server.close(() => done()))))
+    return { ...hello, port: (server.address() as AddressInfo).port }
+  }
+
+  it('reads how many sessions the helper works or waits on', async () => {
+    expect(await readActivity(await serving(200, '{"activeSessions":3}'))).toBe(3)
+    expect(await readActivity(await serving(200, '{"activeSessions":0}'))).toBe(0)
+  })
+
+  it('answers undefined when the helper has no such route, sends nonsense, or does not answer (negative)', async () => {
+    expect(await readActivity(await serving(404, '{"error":"Not found"}'))).toBeUndefined()
+    expect(await readActivity(await serving(200, '{"activeSessions":"many"}'))).toBeUndefined()
+    expect(await readActivity(await serving(200, 'not json'))).toBeUndefined()
+    expect(await readActivity({ ...hello, port: 1 })).toBeUndefined()
+  })
+})
+
+describe('watchOutdated (T20.03)', () => {
+  afterEach(() => vi.useRealTimers())
+
+  function watching(reads: Array<number | undefined>) {
+    vi.useFakeTimers()
+    const read = vi.fn(async () => reads.shift())
+    const replace = vi.fn(async () => {})
+    const onChange = vi.fn()
+    const watch = watchOutdated({ sessions: 2, read, replace, onChange })
+    return { watch, read, replace, onChange }
+  }
+
+  it('starts with the flag up, re-checks every 30 s, and replaces the helper silently when it has become idle, then clears the flag (AC 4a)', async () => {
+    const { read, replace, onChange } = watching([2, 1, 0])
+    expect(onChange).toHaveBeenLastCalledWith({ pending: true, sessions: 2 })
+    await vi.advanceTimersByTimeAsync(29_999)
+    expect(read).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(1)
+    expect(read).toHaveBeenCalledTimes(1)
+    expect(replace).not.toHaveBeenCalled()
+    // The count shown follows what the old helper is still doing.
+    await vi.advanceTimersByTimeAsync(30_000)
+    expect(onChange).toHaveBeenLastCalledWith({ pending: true, sessions: 1 })
+    await vi.advanceTimersByTimeAsync(30_000)
+    expect(replace).toHaveBeenCalledTimes(1)
+    expect(onChange).toHaveBeenLastCalledWith({ pending: false, sessions: 0 })
+    // It is done: no more reads.
+    await vi.advanceTimersByTimeAsync(120_000)
+    expect(read).toHaveBeenCalledTimes(3)
+  })
+
+  it('a helper that cannot be read is left alone (negative)', async () => {
+    const { read, replace } = watching([undefined, undefined])
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(read).toHaveBeenCalledTimes(2)
+    expect(replace).not.toHaveBeenCalled()
+  })
+
+  it('stop() ends the checks: Restart now was pressed, or the app is closing', async () => {
+    const { watch, read } = watching([0])
+    watch.stop()
+    await vi.advanceTimersByTimeAsync(120_000)
+    expect(read).not.toHaveBeenCalled()
+  })
+
+  it('a replace that fails keeps the flag up and tries again at the next check', async () => {
+    vi.useFakeTimers()
+    const replace = vi.fn().mockRejectedValueOnce(new Error('did not stop')).mockResolvedValue(undefined)
+    const onChange = vi.fn()
+    watchOutdated({ sessions: 1, read: async () => 0, replace, onChange })
+    await vi.advanceTimersByTimeAsync(30_000)
+    expect(replace).toHaveBeenCalledTimes(1)
+    expect(onChange).toHaveBeenLastCalledWith({ pending: true, sessions: 1 })
+    await vi.advanceTimersByTimeAsync(30_000)
+    expect(replace).toHaveBeenCalledTimes(2)
+    expect(onChange).toHaveBeenLastCalledWith({ pending: false, sessions: 0 })
+  })
+})
+
+describe('stopAndWait (T20.03)', () => {
+  const absent = () => new ProbeError('absent', 'No helper is listening')
+
+  it('asks the helper to stop and resolves once the pipe is free', async () => {
+    let polls = 0
+    const stop = vi.fn(async () => {})
+    const ask = vi.fn(async () => {
+      if (polls++ < 2) return hello
+      throw absent()
+    })
+    await stopAndWait('p', { stop, ask, waitMs: 2000 })
+    expect(stop).toHaveBeenCalledTimes(1)
+    expect(polls).toBe(3)
+  })
+
+  it('resolves at once when nothing listens', async () => {
+    const stop = vi.fn().mockRejectedValue(absent())
+    await stopAndWait('p', { stop, ask: () => Promise.reject(absent()), waitMs: 500 })
+  })
+
+  it('says so when the helper is still there after the wait', async () => {
+    await expect(stopAndWait('p', { stop: async () => {}, ask: async () => hello, waitMs: 300 })).rejects.toThrow(/did not stop/)
+  })
+
+  it('a helper that cannot be told is reported, not waited for (negative)', async () => {
+    const stop = vi.fn().mockRejectedValue(new ProbeError('cannot-tell', 'EPERM'))
+    await expect(stopAndWait('p', { stop, ask: async () => hello, waitMs: 300 })).rejects.toThrow('EPERM')
+  })
+})
+
 describe('superviseHelper (T20.02)', () => {
   const found: Helper = { hello, adopted: false }
 
@@ -249,6 +432,32 @@ describe('superviseHelper (T20.02)', () => {
     const { onGiveUp, onRestarted, die } = supervised({ ensure })
     die()
     await vi.advanceTimersByTimeAsync(500)
+    expect(onGiveUp).toHaveBeenCalledWith('start-failed', 'it exited with code 1')
+    expect(onRestarted).not.toHaveBeenCalled()
+  })
+
+  it('T20.03 replace stops the old helper, starts another at once, watches it and tells main; it is not a crash', async () => {
+    const closeOld = vi.fn()
+    const closes: Array<() => void> = []
+    const stopOld = vi.fn(async () => {})
+    const { supervisor, ensure, onRestarted, onGiveUp } = supervised({ watch: (_pipe, onClose) => (closes.push(onClose), { close: closeOld }) })
+    const helper = await supervisor.replace(stopOld)
+    expect(closeOld).toHaveBeenCalledTimes(1)
+    expect(stopOld).toHaveBeenCalledTimes(1)
+    expect(ensure).toHaveBeenCalledTimes(1)
+    expect(helper).toBe(found)
+    expect(onRestarted).toHaveBeenCalledWith(found)
+    // The new helper is watched: its death is a crash like any other.
+    expect(closes).toHaveLength(2)
+    // Five more in a minute never give up: they were asked for.
+    for (let n = 0; n < 5; n++) await supervisor.replace(stopOld)
+    expect(onGiveUp).not.toHaveBeenCalled()
+  })
+
+  it('T20.03 replace that fails gives up with the reason, and rejects', async () => {
+    const ensure = vi.fn().mockRejectedValue(new HelperError('start-failed', 'it exited with code 1'))
+    const { supervisor, onGiveUp, onRestarted } = supervised({ ensure })
+    await expect(supervisor.replace(async () => {})).rejects.toThrow('it exited with code 1')
     expect(onGiveUp).toHaveBeenCalledWith('start-failed', 'it exited with code 1')
     expect(onRestarted).not.toHaveBeenCalled()
   })

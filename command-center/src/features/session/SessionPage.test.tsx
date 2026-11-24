@@ -660,6 +660,14 @@ describe('T20.02 why Command Center stopped the session (AC 2b, AC 2d)', () => {
     expect(last.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
+  test('T20.03 a session the helper stop stopped ends its log with C-CHAT-9, after the messages (AC 1a)', async () => {
+    world.session = record({ state: 'stopped', stopped: { by: 'helper-stop', at, request: 'Run `npm test`?' } })
+    await open()
+    const row = await within(log()).findByText('Stopped when the background helper was stopped. Send a message to continue.')
+    const last = within(log()).getByText('Hi there')
+    expect(last.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
   test('archive says C-CHAT-11; delete has no copy and shows no row (negative)', async () => {
     world.session = record({ state: 'stopped', stopped: { by: 'archive', at } })
     await open()

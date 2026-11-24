@@ -2,7 +2,7 @@
  * `npm run dist:win` and `npm run dist:dir` (T14.07; plan/v2/architecture.md §2.2, ADR-017). The app is
  * what electron-vite built into out/ (main, the helper entry host.js, the preload and the renderer) plus
  * its runtime dependencies. Unsigned, per-user installer. icon.ico and icon.icns are public/favicon.svg
- * rendered at 16 to 1024 px; tray/ holds the designer's tray images (see tray/README.md).
+ * rendered at 16 to 1024 px; installer.nsh stops the background helper before an install or uninstall (T20.03); tray/ holds the designer's tray images (see tray/README.md).
  */
 module.exports = {
   appId: 'local.commandcenter.app',
@@ -21,5 +21,5 @@ module.exports = {
   extraResources: [{ from: 'build/tray', to: 'tray' }],
   npmRebuild: false,
   win: { target: 'nsis' },
-  nsis: { oneClick: false, perMachine: false, allowToChangeInstallationDirectory: true, createDesktopShortcut: true },
+  nsis: { oneClick: false, perMachine: false, allowToChangeInstallationDirectory: true, createDesktopShortcut: true, include: 'build/installer.nsh' },
 }

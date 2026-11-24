@@ -1,12 +1,13 @@
 import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 // @ts-expect-error plain JavaScript script, no types
 import { needsBuild } from '../scripts/app.mjs'
 
 const roots: string[] = []
 afterEach(() => {
+  vi.unstubAllEnvs()
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true })
 })
 
@@ -49,5 +50,16 @@ describe('npm run app: when to build', () => {
     const root = project(10, 100)
     touch(root, 'server/app.test.ts', 1)
     expect(needsBuild(root)).toBe(false)
+  })
+
+  it('builds when the bundle was made without the fake SDK and the app specs want it, and the other way round (CR20.03-02)', () => {
+    const root = project(10, 100)
+    expect(needsBuild(root)).toBe(false)
+    vi.stubEnv('CC_BUNDLE_FAKE_SDK', '1')
+    expect(needsBuild(root)).toBe(true)
+    writeFileSync(path.join(root, 'out', '.flavour'), 'fake-sdk')
+    expect(needsBuild(root)).toBe(false)
+    vi.stubEnv('CC_BUNDLE_FAKE_SDK', '')
+    expect(needsBuild(root)).toBe(true)
   })
 })

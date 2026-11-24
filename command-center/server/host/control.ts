@@ -1,12 +1,12 @@
 /**
  * The helper's control pipe (ADR-020, T14.02, T20.01): a per-user named pipe on Windows, a socket file in
- * the data folder elsewhere. The app asks it `hello` to learn the helper's port and token, and `stop` to end
+ * the data folder elsewhere. The app asks it `hello` to learn the helper's port, and `stop` to end
  * it. One JSON object per line each way. Listening on the pipe is the singleton lock: a second helper finds
  * the pipe taken, asks the owner `hello` and exits when it answers. "Can't tell" (a timeout, a permission
  * error) is never treated as "not running": nothing is stolen then.
  */
 import { randomBytes } from 'node:crypto'
-import { unlink } from 'node:fs/promises'
+import { chmod, readFile, unlink, writeFile } from 'node:fs/promises'
 import { createConnection, createServer } from 'node:net'
 import type { Server, Socket } from 'node:net'
 import os from 'node:os'
@@ -20,12 +20,32 @@ export interface Hello {
   pid: number
   startedAt: number
   port: number
-  /** 32 random bytes (hex), made at each helper start and kept in memory: the WebSocket guard's secret for clients with no Origin. */
-  token: string
 }
 
-/** A new token for `Hello.token`: 32 random bytes as hex. One per helper start; never logged or written to disk. */
+/**
+ * A new WebSocket token: 32 random bytes as hex, one per helper start, never logged. It is the guard's secret for clients with no
+ * Origin. It is not in `hello`: a Windows pipe's default access list lets every local account open it (CR20.01-02, T20.03), so the
+ * helper writes it to `TOKEN_FILE` in the data folder, which is the user's own.
+ */
 export const newToken = (): string => randomBytes(32).toString('hex')
+
+export const TOKEN_FILE = 'helper.token'
+
+/** Writes the token for this helper start, readable by the user only. */
+export async function writeToken(dataDir: string, token: string): Promise<void> {
+  const file = path.join(dataDir, TOKEN_FILE)
+  await writeFile(file, token, { mode: 0o600 })
+  // `mode` only applies to a file that is created: an older token file keeps its own.
+  if (process.platform !== 'win32') await chmod(file, 0o600)
+}
+
+/** The token of the helper that last started, or undefined when there is no file. */
+export async function readToken(dataDir: string): Promise<string | undefined> {
+  return readFile(path.join(dataDir, TOKEN_FILE), 'utf8').then(
+    (text) => text.trim() || undefined,
+    () => undefined,
+  )
+}
 
 /** A line longer than this is not ours: the connection is dropped. */
 const MAX_LINE = 4096
@@ -160,7 +180,10 @@ function listen(pipe: string, handlers: ControlHandlers): Promise<{ close(): Pro
     server.listen(pipe, () => {
       server.off('error', reject)
       // Closing ends the connections too, so a client that is still connected cannot keep the helper from exiting.
-      resolve({ close: () => new Promise((done) => (server.close(() => done()), sockets.forEach((socket) => socket.destroy()))) })
+      const ready = () => resolve({ close: () => new Promise((done) => (server.close(() => done()), sockets.forEach((socket) => socket.destroy()))) })
+      if (process.platform === 'win32') return ready()
+      // A socket file is made with the process's umask: only the user may connect (ADR-020). A Windows pipe has no file mode.
+      chmod(pipe, 0o600).then(ready, (e: Error) => (server.close(), reject(e)))
     })
   })
 }

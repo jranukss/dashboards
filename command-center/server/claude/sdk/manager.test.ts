@@ -1287,6 +1287,22 @@ describe('what the routes need from the manager (T15.07)', () => {
     expect(h.manager.paused('a').map((i) => i.text)).toEqual(['queued'])
     expect(h.delivered).toEqual(['go #scenario:slow'])
   })
+
+  it('T20.03 stopAll ends every open process and every owned tree, and an idle session stays idle', async () => {
+    const h = await harness([session(), session({ id: 'b', claudeSessionId: 'claude-b' })])
+    const stopTrees = vi.spyOn(h.owned, 'stopAll')
+    await h.manager.send('a', 'go #scenario:slow')
+    await h.manager.send('a', 'queued')
+    await h.manager.open('b')
+    await h.manager.stopAll()
+    expect(h.manager.isOpen('a') || h.manager.isOpen('b')).toBe(false)
+    expect(h.record('a').state).toBe('stopped')
+    expect(h.record('b').state).toBe('idle')
+    expect(stopTrees).toHaveBeenCalledWith('helper-stop')
+    // Nothing is written into the conversation about the pending requests: those items die with the helper.
+    expect(h.items.some((item) => item.kind === 'cancelled')).toBe(false)
+    expect(h.manager.paused('a').map((i) => i.text)).toEqual(['queued'])
+  })
 })
 
 describe('edit hold (T15.11)', () => {

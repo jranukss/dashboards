@@ -1,12 +1,12 @@
 import { execFile } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs'
 import { createConnection, createServer } from 'node:net'
 import type { Server, Socket } from 'node:net'
 import os from 'node:os'
 import path from 'node:path'
 import { promisify } from 'node:util'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { askHello, askStop, controlPath, newToken, ProbeError, PROTOCOL, startControl } from './control.ts'
+import { askHello, askStop, controlPath, newToken, ProbeError, PROTOCOL, readToken, startControl, TOKEN_FILE, writeToken } from './control.ts'
 import type { ControlHandlers, ControlStart, Hello } from './control.ts'
 import { logHost, startLine } from './hostLog.ts'
 
@@ -29,7 +29,7 @@ function pipeFor(label: string) {
   return controlPath(dir, { CC_HOST_PIPE: `test-${process.pid}-${label}-${path.basename(dir)}` })
 }
 
-const hello: Hello = { version: '1.2.3', protocol: PROTOCOL, pid: process.pid, startedAt: 1_700_000_000_000, port: 4321, token: 'a'.repeat(64) }
+const hello: Hello = { version: '1.2.3', protocol: PROTOCOL, pid: process.pid, startedAt: 1_700_000_000_000, port: 4321 }
 const handlers = (over: Partial<ControlHandlers> = {}): ControlHandlers => ({ hello: () => hello, stop: () => {}, ...over })
 
 /** Starts the pipe and registers it for cleanup; fails the test when something else owns it. */
@@ -59,7 +59,7 @@ describe('control pipe', () => {
   it('hello reports version, protocol, pid, startedAt and port', async () => {
     const pipe = pipeFor('hello')
     await own(pipe)
-    expect(await askHello(pipe)).toEqual({ version: '1.2.3', protocol: 1, pid: process.pid, startedAt: 1_700_000_000_000, port: 4321, token: 'a'.repeat(64) })
+    expect(await askHello(pipe)).toEqual({ version: '1.2.3', protocol: 1, pid: process.pid, startedAt: 1_700_000_000_000, port: 4321 })
   })
 
   it('answers an unknown command or bad JSON with an error and keeps listening', async () => {
@@ -111,23 +111,35 @@ describe('control pipe', () => {
     await expect(askHello(pipeFor('none'), 500)).rejects.toMatchObject({ kind: 'absent' })
   })
 
-  it('hello returns a new token per start; the token is not in the log', async () => {
+  it('T20.03 hello carries no token: it is a file in the data folder that only the user can read (AC 8, CR20.01-02)', async () => {
     expect(newToken()).toMatch(/^[0-9a-f]{64}$/)
     const first = newToken()
     expect(newToken()).not.toBe(first)
 
     const dir = folder()
     const token = newToken()
-    vi.spyOn(console, 'warn').mockImplementation(() => {})
     const pipe = pipeFor('token')
-    await own(pipe, { hello: () => ({ ...hello, token }) })
-    const given = await askHello(pipe)
-    expect(given.token).toBe(token)
-    await logHost(dir, startLine(given))
-    const log = readFileSync(path.join(dir, 'logs', 'host.log'), 'utf8')
-    expect(log).toMatch(/helper started: version 1\.2\.3, pid \d+, port 4321\n$/)
-    expect(log).not.toContain(token)
-    vi.restoreAllMocks()
+    await own(pipe)
+    expect(await askHello(pipe)).not.toHaveProperty('token')
+    expect(await readToken(dir)).toBeUndefined()
+    await writeToken(dir, token)
+    expect(await readToken(dir)).toBe(token)
+    expect(readFileSync(path.join(dir, TOKEN_FILE), 'utf8')).toBe(token)
+    // A new start replaces the token; the file never holds two.
+    const second = newToken()
+    await writeToken(dir, second)
+    expect(await readToken(dir)).toBe(second)
+    await logHost(dir, startLine({ ...hello, port: 4321 }))
+    expect(readFileSync(path.join(dir, 'logs', 'host.log'), 'utf8')).not.toContain(second)
+  })
+
+  it.skipIf(process.platform === 'win32')('T20.03 the token file and the socket file are mode 0600 (AC 8, macOS)', async () => {
+    const dir = folder()
+    await writeToken(dir, newToken())
+    expect(statSync(path.join(dir, TOKEN_FILE)).mode & 0o777).toBe(0o600)
+    const sock = path.join(dir, 'host.sock')
+    await own(sock)
+    expect(statSync(sock).mode & 0o777).toBe(0o600)
   })
 })
 

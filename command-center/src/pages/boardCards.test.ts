@@ -101,7 +101,7 @@ describe('T07.04 the card of a task started in Claude', () => {
 })
 
 describe('T07.09 cardLive for a run that archiving or deleting stopped', () => {
-  const stopped = (by: 'archive' | 'delete' | 'you' | 'helper-restart', status: Task['status'] = 'waiting') => ({ id: 't1', title: 'Wire', status, session: { kind: 'background', stopped: { by, at: 1 } } }) as Task
+  const stopped = (by: 'archive' | 'delete' | 'you' | 'helper-restart' | 'helper-stop', status: Task['status'] = 'waiting') => ({ id: 't1', title: 'Wire', status, session: { kind: 'background', stopped: { by, at: 1 } } }) as Task
   const entry: LiveEntry = { state: 'working', startedAt: 1, lastActivityAt: 2 }
 
   test('the archived board says it plainly, with no dot and no pulse state; live again it says how to go on (Q-038, CR-014)', () => {
@@ -115,6 +115,13 @@ describe('T07.09 cardLive for a run that archiving or deleting stopped', () => {
     expect(cardLive(stopped('helper-restart'), undefined, 10)).toEqual({ state: 'none', live: line, liveTone: 'idle' })
     expect(cardLive(stopped('helper-restart'), entry, 10, true)).toMatchObject({ live: line })
     expect(cardLive(stopped('helper-restart', 'review'), undefined, 10).live).toBeUndefined()
+  })
+
+  test('T20.03 a session the helper stop stopped says C-HLP-10 on its card, also on an archived board', () => {
+    const line = 'Stopped when the background helper was stopped. Respond to continue.'
+    expect(cardLive(stopped('helper-stop'), undefined, 10)).toEqual({ state: 'none', live: line, liveTone: 'idle' })
+    expect(cardLive(stopped('helper-stop'), entry, 10, true)).toMatchObject({ live: line })
+    expect(cardLive(stopped('helper-stop', 'review'), undefined, 10).live).toBeUndefined()
   })
 
   test('a run Juan stopped, or a card that left Waiting, gets no such line (negative)', () => {

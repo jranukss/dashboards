@@ -28,9 +28,10 @@ import { useTurnStatus } from './useTurnStatus.ts'
 
 const INPUT_ID = 'cc-session-input'
 const STOPPED = 'Stopped by you. Send a message to continue.'
-/** Why Command Center stopped a session (`record.stopped.by`): C-CHAT-10 and C-CHAT-11. `delete` has no copy, and T20.03 adds C-CHAT-9 for `helper-stop`. */
+/** Why Command Center stopped a session (`record.stopped.by`): C-CHAT-10 and C-CHAT-11. `delete` has no copy. C-CHAT-9 is `helper-stop`. */
 const STOPPED_BY: Partial<Record<NonNullable<ClaudeSession['stopped']>['by'], string>> = {
   'helper-restart': 'Stopped because the background helper restarted. Send a message to continue.',
+  'helper-stop': 'Stopped when the background helper was stopped. Send a message to continue.',
   archive: 'Stopped when the project was archived. Send a message to continue.',
 }
 const ARCHIVED = 'This project is archived. Unarchive it to continue.'

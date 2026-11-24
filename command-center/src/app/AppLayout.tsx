@@ -9,6 +9,8 @@ import { CommandBarProvider } from '../features/command-bar/CommandBarProvider.t
 import { AddTaskProvider } from '../features/dialogs/AddTaskProvider.tsx'
 import { NewProjectProvider } from '../features/dialogs/NewProjectProvider.tsx'
 import { ToastRegion } from '../features/toasts/ToastRegion.tsx'
+import { UpdateBanner } from '../features/helper/UpdateBanner.tsx'
+import { useRestartedToast } from '../features/helper/useRestartedToast.ts'
 import { ConnectionBanner } from './ConnectionBanner.tsx'
 import { Providers } from './providers.tsx'
 import { useInAppLinks } from './inAppLinks.ts'
@@ -26,6 +28,7 @@ export function AppLayout() {
   const onPageClick = useInAppLinks()
   useRouteFocus()
   useRepliedToasts()
+  useRestartedToast()
   useSessionEvents()
   const drawerOpen = useSearchParams()[0].has(TASK_PARAM)
   return (
@@ -33,7 +36,12 @@ export function AppLayout() {
       <NewProjectProvider onDone={() => setMenuOpen(false)}>
         <AddTaskProvider>
           <CommandBarProvider>
-            <AppShell banner={<ConnectionBanner />} menuOpen={menuOpen} onMenuToggle={setMenuOpen} sidebar={<SidebarContainer onNavigate={closeMenu} />}>
+            <AppShell banner={
+                <>
+                  <ConnectionBanner />
+                  <UpdateBanner />
+                </>
+              } menuOpen={menuOpen} onMenuToggle={setMenuOpen} sidebar={<SidebarContainer onNavigate={closeMenu} />}>
               {/* `contents` keeps the wrapper out of the shell's column; it only catches the page's links. */}
               <div className="contents" onClick={onPageClick}>
                 <Outlet />
