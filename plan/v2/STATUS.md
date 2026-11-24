@@ -29,13 +29,13 @@ Order after that:
 - None.
 
 ## In code review (code-reviewer)
-- **T16.06** (branch `ticket/T16.06`) Mode and model pills in the composer.
 - **T20.03** (branch `ticket/T20.03`, commit 4578b4c) Stop the helper, version changes and installers. Tech lead ruled the engineer's two questions 2026-11-24 (no code change asked); AC 7's interactive uninstall may end as a hand check for Juan.
 
 ## In QA (qa-engineer)
 - None.
 
 ## Waiting for Juan
+- **T16.06** (in-review, not merged; QA passed 2026-11-24, e174cba) Mode and model pills in the composer. Look at: `dashboards-wt\T16.06\command-center\test-results\qa\T16.06\` (s1-menu-light, s4-readonly-light, s5-menu-dark-360, s7-rollback-light). Note: the docked permission card is T16.03, so "mode change keeps the card" was checked on the pending state.
 - **T16.05** (in-review, not merged; QA passed 2026-11-24, 5dcca56) The project's Claude sessions tab and New session. Look at: `dashboards-wt\T16.05\command-center\test-results\qa\T16.05\` (02-items-light, 03-new-light, 04-waiting-light, 14-many-dark-360). Its bugs: BUG-104 → T16.21 (a quick first reply shows twice until reload; fixed after the merge), BUG-105 → TQ-023 below.
 - **T14.05** (in-review, not merged) Native folder dialog, opener and notification click: two hand checks in the app, the real folder picker (Browse) and a real Windows toast click that restores the window and opens the drawer (lists in the ticket). Merge only after both.
 - **T20.02** (merged, done) optional hand check: kill the helper in Task Manager during a real working Claude session; the page should say "Stopped because the background helper restarted." and no claude.exe tree of it should remain. Screenshots in `C:\Users\Juan Ramirez\Documents\dashboards-wt\T20.02\command-center\test-results\qa\T20.02\`.
@@ -102,7 +102,7 @@ Order after that:
 | T16.03 | Docked permission, question and plan cards, and Respond opens them | todo | T16.02, T16.08, T15.09, T15.12, T20.02 | 2026-11-23 |
 | T16.04 | Start in Claude opens an in-app session | todo | T16.02, T16.18 | 2026-11-23 |
 | T16.05 | The project's Claude sessions tab and New session | in-review | T16.02, T16.18 | 2026-11-24 |
-| T16.06 | Permission-mode and model pills in the composer | in-qa | T16.02 | 2026-11-23 |
+| T16.06 | Permission-mode and model pills in the composer | in-review | T16.02 | 2026-11-23 |
 | T16.07 | Port ActivityGroup, SessionNote, SessionRow and the ChatMessage plain variant | done | T16.01 | 2026-11-19 |
 | T16.08 | Port PermissionCard (with the plan card) and QuestionCard | done | T16.01 | 2026-11-19 |
 | T16.09 | Port Composer, SessionHeader and SessionLog | done | T16.01, T16.10 | 2026-11-20 |
