@@ -973,3 +973,19 @@ Format:
 - Root cause (guess): T16.06 added `fetchModels(sessionId)` to `useSessionControls`; T16.05's test stubs `fetch` with no `/models` branch, so the request falls through to the default `{ store, rev }` answer, which is `ok` but has no `models`, and `answer.models.filter(...)` throws inside the promise. Fix: add a `url.endsWith('/models')` branch returning `{ models: [] }` to the fetch stub; optionally make the hook tolerate a missing `models` (`answer.models ?? []`).
 - Suggested severity: medium (red verify for every ticket until fixed; no user-visible effect).
 - Fix (2026-11-24, senior-engineer): added the `/models` branch returning `{ models: [] }` to the fetch stub in `NewSessionPage.test.tsx`; branch `bug/BUG-106` in `dashboards-wt/BUG-106`, commit f087f26. `npm test` shows no unhandled errors (247 files passed, 2722 tests). The hook is unchanged: `fetchModels` is typed to return `models`, so a malformed reply is a contract break, not something to hide. Status: in code review.
+
+### BUG-107 · T20.03: the window's console logs `net::ERR_INCOMPLETE_CHUNKED_ENCODING` each time the helper it was connected to stops
+- Found on: T20.03 (QA round 1), commit 53b33b7.
+- Steps: 1. Start the app on fixture data (`CC_HOST_PIPE` set). 2. Open `/settings`. 3. Press Stop background helper (with or without sessions working). 4. Read the window's console (`page.on('console')`).
+- Expected: no console error; a helper that exits on purpose is not an error.
+- Actual: one `error: Failed to load resource: net::ERR_INCOMPLETE_CHUNKED_ENCODING` per stop (the open event stream of the old helper is cut), and one more for the banner restart path; nothing visible in the UI.
+- Evidence: `C:\Users\Juan Ramirez\Documents\dashboards-wt\T20.03\command-center\test-results\qa\T20.03\qa-notes.log` (last line "console").
+- Suggested severity: minor (inherent to ending a server with an open stream; the window recovers; could be avoided by closing the stream from the page before `helper.restart()`).
+
+### BUG-108 · T20.03: a working session stopped by Stop background helper shows "Stopped by you." and then "Stopped when the background helper was stopped." on its page
+- Found on: T20.03 (QA round 1), commit 53b33b7.
+- Steps: 1. Start the app on fixture data with the fake SDK. 2. Start a project session with `Go #scenario:slow` (it works). 3. Settings → Machine → Stop background helper → Stop helper. 4. Open the session page (`/sessions/<id>`).
+- Expected: one stopped row, C-CHAT-9 (the stop was not Juan's action on the session).
+- Actual: two rows: "Stopped by you. Send a message to continue." (from the transcript's `[Request interrupted by user]` line, because `stopAll` closes each runtime as `'user'`) and then C-CHAT-9. The last row is C-CHAT-9, so T20.03 AC 1a holds.
+- Evidence: `C:\Users\Juan Ramirez\Documents\dashboards-wt\T20.03\command-center\test-results\qa\T20.03\session-stopped-light.png` and `session-stopped-dark.png`.
+- Suggested severity: minor (copy says Juan stopped it; tech lead to decide whether the interrupt marker should be hidden when `stopped.by` is `helper-stop`).

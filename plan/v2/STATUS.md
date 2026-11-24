@@ -29,7 +29,7 @@ Order after that:
 
 ## In progress (senior-engineer)
 - **T17.01** (branch `ticket/T17.01`) PTY manager in the helper and the terminal WebSocket.
-- **T20.03** (branch `ticket/T20.03`, round 1) code review asked for one change: drop the wall-clock assertion in `electron/cli.test.ts` (CR20.03-01); two non-blocking notes. Tech lead's two rulings stand.
+- **T20.03** (branch `ticket/T20.03`, round 2) QA failed round 1: QAT20.03-01, a quick double click on Stop background helper starts a second helper during the replace and the window ends on the "couldn't start its background helper" page (no button, no recovery); ignore a restart while one is in flight, in the renderer and in main. Every AC passed, AC 6 and AC 7 driven by hand (installer over a running helper, interactive uninstaller with `stop requested` in host.log). Minor: BUG-107, BUG-108.
 
 ## In code review (code-reviewer)
 - **T16.03** (branch `ticket/T16.03`) Docked permission, question and plan cards.
@@ -50,7 +50,7 @@ Order after that:
 
 ## Bugs
 - Triaged 2026-11-24: BUG-104 → T16.21, BUG-105 resolved (TQ-023 A, no code change). Earlier: BUG-101 → T16.20, BUG-098 → T16.02, BUG-099 → T16.19, BUG-100 → T18.01, BUG-090 → T15.12, BUG-087 to BUG-089 → T15.09.
-- Open, not yet triaged (all minor): BUG-085, BUG-086, BUG-091 to BUG-097, BUG-102, BUG-103.
+- Open, not yet triaged (all minor): BUG-085, BUG-086, BUG-091 to BUG-097, BUG-102, BUG-103, BUG-107, BUG-108.
 
 ## E14 · Electron foundation
 | Ticket | Title | Status | Depends on | Updated |
@@ -69,7 +69,7 @@ Order after that:
 | --- | --- | --- | --- | --- |
 | T20.01 | The helper runs detached, is adopted on app start and survives quitting | done | T14.03 | 2026-11-21 |
 | T20.02 | Helper crash recovery and orphan cleanup | done | T20.01, T15.02 | 2026-11-24 |
-| T20.03 | Stop the helper, version changes and installers | in-qa | T20.01, T14.07, T20.02 | 2026-11-24 |
+| T20.03 | Stop the helper, version changes and installers | in-progress | T20.01, T14.07, T20.02 | 2026-11-24 |
 | T20.04 | Sessions keep running after quit and reconnect on reopen | todo | T20.02, T15.07, T17.01 | 2026-11-18 |
 | T20.05 | Whole-window helper pages: couldn't start, keeps stopping, can't tell | todo | T20.02, T16.11 | 2026-11-19 |
 | T20.06 | Quit and stop Claude | todo | T20.03, T20.02 | 2026-11-20 |
