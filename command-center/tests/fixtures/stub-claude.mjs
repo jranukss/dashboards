@@ -14,6 +14,10 @@
  * - `dup-usage`: ends the turn with one message that the transcript carries three times (same `message.id`
  *   and `usage`), the way the real CLI streams it; the result's usage counts it once.
  *
+ * Started in a terminal (stdin is a TTY) with no prompt argument, it shows an interactive screen instead (T17.01): a banner,
+ * a `> ` prompt, each line echoed as `echo: <line>` and written to the transcript, `/exit` to end it, `count <n>` to print
+ * a number a second (for reconnect tests), two Ctrl+C to end it. It takes the same `--session-id` and `--resume` flags.
+ *
  * `--version` prints `CC_STUB_VERSION` (default 2.1.328) like the real CLI does (T15.02).
  * A calendar call (the `calendar` preset: `--allowedTools` names the Google Calendar `list_events` tool, T09.04) never needs
  * `#reply`: `CC_STUB_CALENDAR` picks what happens, `ok` when it is unset. A calendar call whose prompt has `#reply` or `#scenario`,
@@ -36,7 +40,7 @@
  */
 import { randomUUID } from 'node:crypto'
 import { spawn } from 'node:child_process'
-import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { appendLines, findTranscript, lastEntry, projectDirName, REPLIES, requireTempFolder, transcriptWriter, workLines } from './claude-lines.mjs'
 
@@ -96,13 +100,15 @@ if (promptFile && process.env.CC_STUB_REJECT_PROMPT_FILE === '1') {
   process.stderr.write("error: unknown option '--system-prompt-file'\n")
   process.exit(1)
 }
-const prompt = argPrompt || (await readStdin())
 const home = process.env.CC_CLAUDE_HOME
 try {
   requireTempFolder(home)
 } catch (e) {
   fail(e.message)
 }
+// Started in a terminal with no prompt and no print flag: the interactive screen (T17.01).
+if (process.stdin.isTTY && !argPrompt && !flags['-p'] && !flags['--print']) await interactive()
+const prompt = argPrompt || (await readStdin())
 
 const scenario = /#scenario:([a-z-]+)/.exec(prompt)?.[1] ?? 'finish'
 if (!['finish', 'ask', 'needs-input', 'slow', 'error', 'error-midway', 'dup-usage'].includes(scenario)) fail(`unknown scenario ${scenario}`)
@@ -184,6 +190,81 @@ if (scenario === 'slow') {
     appendLines(file, [message, message, message])
   } else appendLines(file, [...workLines(w, cwd), w.text(reply)])
   print({ isError: false, text: reply })
+}
+
+/**
+ * The interactive screen a terminal gets (T17.01): a banner, a `> ` prompt, every line echoed back and written to the
+ * transcript as a user line and an assistant line. `/exit` ends it; `count <n>` prints 1 to n, one a second, while the
+ * prompt stays usable; two Ctrl+C within two seconds end it, like the real CLI. It never resolves: it ends the process.
+ */
+function interactive() {
+  const sessionFlag = flags['--resume'] ?? flags['-r'] ?? flags['--session-id'] ?? randomUUID()
+  let file = findTranscript(home, sessionFlag)
+  if ((flags['--resume'] ?? flags['-r']) && !file) fail(`No conversation found with session ID: ${sessionFlag}`, 1)
+  if (!file) {
+    const dir = path.join(home, 'projects', projectDirName(process.cwd()))
+    mkdirSync(dir, { recursive: true })
+    file = path.join(dir, `${sessionFlag}.jsonl`)
+  }
+  const w = transcriptWriter({ sessionId: sessionFlag, cwd: process.cwd(), entrypoint: 'cli', parentUuid: existsSync(file) ? (lastEntry(file)?.uuid ?? null) : null })
+  const out = (text) => process.stdout.write(text)
+  const prompt = () => out('> ')
+  let line = ''
+  let lastCtrlC = 0
+  let counting
+  out(`Stub Claude Code\r\nsession ${sessionFlag}\r\nmode ${flags['--permission-mode'] ?? 'default'}\r\ncwd ${process.cwd()}\r\n`)
+  prompt()
+
+  function count(n) {
+    let i = 0
+    counting = setInterval(() => {
+      out(`${++i}\r\n`)
+      if (i >= n) {
+        clearInterval(counting)
+        counting = undefined
+        prompt()
+      }
+    }, 1000)
+  }
+
+  function submit(text) {
+    if (text === '/exit') process.exit(0)
+    const n = /^count (\d{1,4})$/.exec(text)?.[1]
+    if (n) return count(Number(n))
+    const reply = `echo: ${text}`
+    appendLines(file, [w.user(text), w.text(reply)])
+    out(`${reply}\r\n`)
+    prompt()
+  }
+
+  process.stdin.setRawMode(true)
+  process.stdin.setEncoding('utf8')
+  process.stdin.on('data', (chunk) => {
+    for (const ch of chunk) {
+      if (ch === '\x03') {
+        const now = Date.now()
+        if (now - lastCtrlC < 2000) process.exit(0)
+        lastCtrlC = now
+        out('\r\n(Press Ctrl-C again to exit)\r\n')
+        line = ''
+        prompt()
+      } else if (ch === '\r' || ch === '\n') {
+        out('\r\n')
+        const text = line.trim()
+        line = ''
+        lastCtrlC = 0
+        if (text) submit(text)
+        else prompt()
+      } else if (ch === '\x7f' || ch === '\b') {
+        line = line.slice(0, -1)
+      } else if (ch >= ' ') {
+        line += ch
+        out(ch)
+      }
+    }
+  })
+  process.stdin.on('end', () => process.exit(0))
+  return new Promise(() => {})
 }
 
 /** Prints the result in the requested output format. */
