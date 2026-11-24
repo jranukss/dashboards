@@ -53,7 +53,7 @@ export function createSessionOpener({ store, host = hostEnv(), handler = handler
   async function inTerminal(session: NonNullable<Task['session']>, id: string): Promise<{ ok: true } | { ok: false; reason: string }> {
     const bin = claudeBin(host)
     if (!bin.found) return { ok: false, reason: NO_CLI }
-    const opened = await openTerminal(session.folder, commandFor(bin.path, id), store.get().settings.terminal, { host })
+    const opened = await openTerminal(session.folder, commandFor(bin.path, id, host), store.get().settings.terminal, { host })
     return opened.ok ? { ok: true } : { ok: false, reason: opened.reason }
   }
 
