@@ -49,6 +49,7 @@ vi.stubGlobal(
     calls.push({ method: init?.method ?? 'GET', url, body: typeof init?.body === 'string' ? JSON.parse(init.body) : undefined })
     const json = (body: object, status = 200) => new Response(JSON.stringify(body), { status })
     if (url === '/api/sessions' && init?.method === 'POST') return json(created.body, created.status)
+    if (url.endsWith('/models')) return json({ models: [] })
     if (url.endsWith('/history')) return json({ items: [] })
     if (url.endsWith('/live')) return json({ live: { state: 'working', startedAt: NOW }, prompts: [], items: [] })
     if (url === '/api/folders/check') return json({ ok: true, path: 'C:/fixtures/alpha' })
