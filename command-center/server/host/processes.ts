@@ -12,11 +12,20 @@ import type { HostEnv } from './paths.ts'
 /** The variables a Claude Code parent sets; a child `claude` that sees them behaves as a nested session. */
 const PARENT_MARKERS = ['CLAUDECODE', 'CLAUDE_CODE_ENTRYPOINT', 'CLAUDE_CODE_SSE_PORT']
 
-/** `env` without the Claude Code markers, whatever their letter case. */
-export function childEnv(env: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv {
+/** The helper's own Node mode (`electron/helper.ts`): a program started from here must run as itself, never as Node (T17.05). */
+const RUN_AS_NODE = 'ELECTRON_RUN_AS_NODE'
+
+/**
+ * `env` without the Claude Code markers, whatever their letter case, and without `ELECTRON_RUN_AS_NODE`, which would make
+ * an Electron program (VS Code) start as Node. The name matches in any letter case on Windows only. A caller that runs the
+ * app's own executable as Node sets the variable itself (the hook command, the helper spawn, `spawnChild`).
+ */
+export function childEnv(env: NodeJS.ProcessEnv = process.env, platform: NodeJS.Platform = process.platform): NodeJS.ProcessEnv {
   const out: NodeJS.ProcessEnv = {}
   for (const [key, value] of Object.entries(env)) {
-    if (!PARENT_MARKERS.includes(key.toUpperCase())) out[key] = value
+    if (PARENT_MARKERS.includes(key.toUpperCase())) continue
+    if (platform === 'win32' ? key.toUpperCase() === RUN_AS_NODE : key === RUN_AS_NODE) continue
+    out[key] = value
   }
   return out
 }
@@ -40,9 +49,11 @@ export interface SpawnOptions {
  */
 export function spawnChild(exe: string, args: readonly string[], options: SpawnOptions = {}): ChildProcess {
   const script = /\.(mjs|js)$/i.test(exe)
+  // The helper's executable is Electron's: it runs the script as Node only with the variable `childEnv` drops.
+  const asNode = script && process.versions.electron !== undefined ? { [RUN_AS_NODE]: '1' } : {}
   const child = spawn(script ? process.execPath : exe, script ? [exe, ...args] : [...args], {
     cwd: options.cwd,
-    env: childEnv(options.env),
+    env: { ...childEnv(options.env), ...asNode },
     stdio: [options.stdin === undefined ? 'ignore' : 'pipe', 'pipe', 'pipe'],
     windowsHide: true,
     // A POSIX child leads its own process group, which killTree signals as a whole.
