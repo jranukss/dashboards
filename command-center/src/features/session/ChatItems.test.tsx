@@ -142,3 +142,59 @@ describe('T16.02 durationText', () => {
     [3_900_000, '1 h 5 min'],
   ])('%d ms is %s', (ms, text) => expect(durationText(ms)).toBe(text))
 })
+
+describe('T16.03 receipts stay in the log where the request was made', () => {
+  const answered = (extra: Partial<Extract<ChatItem, { kind: 'answered' }>> = {}): ChatItem => ({ kind: 'answered', id: 'p1', at, promptKind: 'permission', line: 'Run `npm test`?', result: 'allowed', ...extra })
+  const group = (name: RegExp) => screen.getByRole('group', { name })
+
+  test('oldest first, receipts move into the log: the step, the receipt, then what Claude did next (AC 2)', () => {
+    render(<ChatItems items={[activity('a1', 'Running npm test'), answered(), claude('They pass.')]} />)
+    const rows = [...document.querySelectorAll('.cc-act, .cc-prompt--receipt, .cc-msg')]
+    expect(rows.map((row) => (row.classList.contains('cc-prompt--receipt') ? 'receipt' : row.classList.contains('cc-msg') ? 'claude' : 'steps'))).toEqual(['steps', 'receipt', 'claude'])
+    expect(group(/Run `npm test`\? Allowed once/)).toBeInTheDocument()
+  })
+
+  test('each outcome reads as its copy: always allowed with the rule, denied with the note, plan approved, plan kept', () => {
+    render(
+      <ChatItems
+        items={[
+          answered({ id: 'a', result: 'always', rule: 'npm test' }),
+          answered({ id: 'b', result: 'denied', note: 'Use pnpm' }),
+          answered({ id: 'c', result: 'denied' }),
+          answered({ id: 'd', promptKind: 'plan', line: "Approve Claude's plan?", result: 'allowed' }),
+          answered({ id: 'e', promptKind: 'plan', line: "Approve Claude's plan?", result: 'denied', note: 'More tests' }),
+        ]}
+      />,
+    )
+    expect(group(/Always allowed: npm test/)).toBeInTheDocument()
+    expect(group(/Denied: “Use pnpm”/)).toBeInTheDocument()
+    expect(screen.getByText('Denied')).toBeInTheDocument()
+    expect(group(/Plan approved/)).toBeInTheDocument()
+    expect(group(/Kept planning: “More tests”/)).toBeInTheDocument()
+  })
+
+  test('a question receipt lists his answers (AC 4)', () => {
+    const answers = [{ header: 'Layout', question: 'Which layout?', values: ['Split it'] }, { question: 'Which checks?', values: ['Lint', 'Vitest'] }]
+    render(<ChatItems items={[answered({ promptKind: 'question', line: 'Which layout? (+1 more)', result: 'answered', answers })]} />)
+    const receipt = screen.getByRole('group', { name: /Answered/ })
+    expect(within(receipt).getByText('Layout')).toBeInTheDocument()
+    expect(within(receipt).getByText('Split it')).toBeInTheDocument()
+    expect(within(receipt).getByText('Lint, Vitest')).toBeInTheDocument()
+  })
+
+  test('a request Claude took back reads C-PERM-9 and has no buttons (AC 7, negative)', () => {
+    render(<ChatItems items={[{ kind: 'withdrawn', id: 'p1', at, promptKind: 'permission', line: 'Run `npm test`?' }, { kind: 'withdrawn', id: 'q1', at, promptKind: 'question', line: 'Which layout?' }]} />)
+    expect(screen.getAllByText('Claude no longer needs this.')).toHaveLength(2)
+    expect(screen.queryByRole('button')).toBeNull()
+  })
+
+  test('a request cancelled because the project was archived reads C-PERM-15', () => {
+    render(<ChatItems items={[{ kind: 'cancelled', id: 'p1', at, promptKind: 'permission', reason: 'archive', line: 'Run `npm test`?' }]} />)
+    expect(group(/Run `npm test`\? Cancelled when the project was archived\. Claude asks again when it continues\./)).toBeInTheDocument()
+  })
+
+  test('receipts are axe clean', async () => {
+    const { container } = render(<ChatItems items={[answered(), answered({ id: 'b', result: 'denied', note: 'No' }), { kind: 'cancelled', id: 'c', at, promptKind: 'permission', reason: 'archive', line: 'Edit a.ts?' }]} />)
+    expect((await axe(container)).violations).toEqual([])
+  })
+})

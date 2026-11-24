@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
-import type { ChatItem } from '../../../shared/chat.ts'
+import type { ChatItem, ChatPrompt } from '../../../shared/chat.ts'
 import type { ClaudeSession } from '../../../shared/model.ts'
 import { project, store, task } from '../../../tests/store-builders.ts'
 import { cache } from '../../data/cache.ts'
@@ -49,6 +49,7 @@ interface World {
   pages: { items: ChatItem[]; earlier?: number; gone?: true }[]
   live: { state: string; startedAt?: number; lastActivityAt?: number; activity?: string }
   held: ChatItem[]
+  prompts: ChatPrompt[]
   folderOk: boolean
   cliFound: boolean
   closedProject: boolean
@@ -63,7 +64,7 @@ let world: World
 let calls: { method: string; url: string; body?: unknown }[]
 
 const reset = () => {
-  world = { session: record(), pages: [{ items: [you('h:1', 'Hello'), claude('h:2', 'Hi there')] }], live: { state: 'none' }, held: [], folderOk: true, cliFound: true, closedProject: false, sendAnswer: { status: 200, body: { ok: true } }, models: [], patchAnswer: undefined, rev: 1 }
+  world = { session: record(), pages: [{ items: [you('h:1', 'Hello'), claude('h:2', 'Hi there')] }], live: { state: 'none' }, held: [], prompts: [], folderOk: true, cliFound: true, closedProject: false, sendAnswer: { status: 200, body: { ok: true } }, models: [], patchAnswer: undefined, rev: 1 }
   calls = []
 }
 
@@ -79,7 +80,7 @@ const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
     const page = before === undefined ? world.pages[0] : world.pages[world.pages.findIndex((p) => p.earlier === Number(before)) + 1]
     return json(page ?? { items: [] })
   }
-  if (url === '/api/sessions/s-1/live') return json({ live: world.live, prompts: [], items: world.held })
+  if (url === '/api/sessions/s-1/live') return json({ live: world.live, prompts: world.prompts, items: world.held })
   if (url === '/api/sessions/s-1/send') return json(world.sendAnswer.body, world.sendAnswer.status)
   if (url === '/api/sessions/s-1/models') return json({ models: world.models })
   if (url === '/api/sessions/s-1' && method === 'PATCH') return world.patchAnswer ? json(world.patchAnswer.body, world.patchAnswer.status) : json({ session: world.session })
@@ -806,5 +807,166 @@ describe('T16.06 the mode and model pills', () => {
     await screen.findByText("Can't send right now: Command Center is reconnecting to its background helper.")
     expect(modePill()).toBeDisabled()
     expect(modelPill()).toBeDisabled()
+  })
+})
+
+describe('T16.03 requests on the page', () => {
+  const ask = (over: Partial<ChatPrompt> = {}): ChatPrompt => ({ promptId: 'p1', kind: 'permission', toolName: 'Bash', summary: 'npm test', input: { command: 'npm test' }, suggestions: [], allowAlways: false, line: 'Run `npm test`?', at, ...over })
+  const waiting = () => {
+    world.session = record({ state: 'waiting' })
+    world.live = { state: 'waiting', startedAt: at, lastActivityAt: at }
+  }
+  const heading = (name = 'Claude wants to run a command') => screen.getAllByRole('heading', { name })[0]!
+
+  test('Respond opens the page with focus on the oldest card heading, and Enter approves nothing (AC 8)', async () => {
+    waiting()
+    world.prompts = [ask(), ask({ promptId: 'p2', summary: 'ls', line: 'Run `ls`?' })]
+    const user = userEvent.setup()
+    await open('/sessions/s-1', { focus: 'card' })
+    await waitFor(() => expect(document.querySelectorAll('.cc-session__dock .cc-prompt__title')[0]).toHaveFocus())
+    await user.keyboard('{Enter}')
+    expect(calls.filter((c) => c.url.includes('/prompts/'))).toEqual([])
+  })
+
+  test('Respond with no card waiting (a plain-text question, a stopped session) focuses the message box', async () => {
+    world.session = record({ state: 'stopped', stopped: { by: 'archive', at } })
+    await open('/sessions/s-1', { focus: 'card' })
+    await waitFor(() => expect(box()).toHaveFocus())
+  })
+
+  test('without Respond the page opens on its title and no card takes focus (AC 13)', async () => {
+    waiting()
+    world.prompts = [ask()]
+    await open()
+    await screen.findByRole('heading', { name: 'Claude wants to run a command' })
+    expect(screen.getByRole('heading', { level: 1 })).toHaveFocus()
+  })
+
+  test('the log ends with Waiting for you and the box hint names the request; with two it is plural (C-CHAT-20, C-CHAT-21)', async () => {
+    waiting()
+    world.prompts = [ask()]
+    await open()
+    await screen.findByRole('heading', { name: 'Claude wants to run a command' })
+    expect(within(log()).getByText('Waiting for you')).toBeInTheDocument()
+    expect(screen.getByText('Answer the request above first, or your message waits in the queue.')).toBeInTheDocument()
+    await chat({ prompts: [ask(), ask({ promptId: 'p2', line: 'Run `ls`?' })] })
+    expect(screen.getByText('Answer the requests above first, or your message waits in the queue.')).toBeInTheDocument()
+  })
+
+  test('a card arriving announces its heading once, but not while the message box has focus (AC 13)', async () => {
+    await open()
+    await screen.findByText('Hi there')
+    const status = () => within(screen.getByRole('status')).queryByText(/Claude wants to run a command|Claude has a plan/)
+    await chat({ live: { state: 'waiting', startedAt: at, lastActivityAt: at }, prompts: [ask()] })
+    await waitFor(() => expect(status()).toBeInTheDocument())
+
+    await chat({ prompts: [] })
+    expect(status()).toBeNull()
+    box().focus()
+    await chat({ prompts: [ask({ promptId: 'p3', kind: 'plan', toolName: 'ExitPlanMode', summary: '1. Go', input: { plan: '1. Go' }, line: "Approve Claude's plan?" })] })
+    expect(status()).toBeNull()
+    expect(box()).toHaveFocus()
+  })
+
+  test('answering a card moves focus to the next card, else the message box, never the page (AC 2)', async () => {
+    waiting()
+    world.prompts = [ask(), ask({ promptId: 'p2', summary: 'ls', line: 'Run `ls`?' })]
+    const user = userEvent.setup()
+    await open()
+    await screen.findAllByRole('button', { name: 'Allow once' })
+    await user.click(screen.getAllByRole('button', { name: 'Allow once' })[0]!)
+    await chat({ prompts: [world.prompts[1]!] })
+    await waitFor(() => expect(heading()).toHaveFocus())
+    await user.click(screen.getByRole('button', { name: 'Allow once' }))
+    await chat({ prompts: [] })
+    await waitFor(() => expect(box()).toHaveFocus())
+  })
+
+  test('a card leaving while focus is elsewhere moves nothing (negative)', async () => {
+    waiting()
+    world.prompts = [ask()]
+    await open()
+    await screen.findByRole('heading', { name: 'Claude wants to run a command' })
+    log().focus()
+    await chat({ prompts: [] })
+    expect(log()).toHaveFocus()
+  })
+})
+
+describe('T16.03 the Requests area', () => {
+  const ask = (id: string, line: string): ChatPrompt => ({ promptId: id, kind: 'permission', toolName: 'Bash', summary: line, input: {}, suggestions: [], allowAlways: false, line, at })
+  const next = () => userEvent.keyboard('{Control>}[BracketRight]{/Control}')
+
+  test('Ctrl+] cycles the View switch, the log, the oldest card heading, the message box; Enter on the heading approves nothing (AC 14)', async () => {
+    world.session = record({ state: 'waiting' })
+    world.live = { state: 'waiting', startedAt: at, lastActivityAt: at }
+    world.prompts = [ask('p1', 'one'), ask('p2', 'two')]
+    await open()
+    await screen.findAllByRole('heading', { name: 'Claude wants to run a command' })
+    box().focus()
+    await next()
+    expect(document.activeElement).toHaveAttribute('role', 'radio')
+    await next()
+    expect(log()).toHaveFocus()
+    await next()
+    expect(document.querySelectorAll('.cc-session__dock .cc-prompt__title')[0]).toHaveFocus()
+    await userEvent.keyboard('{Enter}')
+    expect(calls.filter((c) => c.url.includes('/prompts/'))).toEqual([])
+    await next()
+    expect(box()).toHaveFocus()
+  })
+
+  test('the stop is skipped when no card waits (negative)', async () => {
+    await open()
+    await screen.findByText('Hi there')
+    box().focus()
+    await next()
+    await next()
+    expect(log()).toHaveFocus()
+    await next()
+    expect(box()).toHaveFocus()
+  })
+
+  test('from a button inside the card, the next stop is the message box (the card is the area)', async () => {
+    world.session = record({ state: 'waiting' })
+    world.live = { state: 'waiting', startedAt: at, lastActivityAt: at }
+    world.prompts = [ask('p1', 'one')]
+    await open()
+    await screen.findByRole('button', { name: 'Allow once' })
+    screen.getByRole('button', { name: 'Allow once' }).focus()
+    await next()
+    expect(box()).toHaveFocus()
+  })
+})
+
+describe('T16.03 receipts for a request the helper took with it', () => {
+  const stopped = (over: Partial<NonNullable<ClaudeSession['stopped']>>, rev = 1) => record({ state: 'stopped', stopped: { by: 'helper-restart', at, request: 'Run `npm test`?', ...over }, rev })
+  const receipt = (text: RegExp) => screen.queryByRole('group', { name: text })
+
+  test('helper-restart draws C-PERM-13 with the request line, before the stopped row (AC 12a)', async () => {
+    world.session = stopped({})
+    await open()
+    const shown = await screen.findByRole('group', { name: /Run `npm test`\? Cancelled because the background helper restarted\. Claude asks again when it continues\./ })
+    const note = screen.getByText('Stopped because the background helper restarted. Send a message to continue.').closest('.cc-note')!
+    expect(shown.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  test('helper-stop draws C-PERM-12', async () => {
+    world.session = stopped({ by: 'helper-stop' })
+    await open()
+    expect(await screen.findByRole('group', { name: /Run `npm test`\? Cancelled when the background helper stopped\. Claude asks again when it continues\./ })).toBeInTheDocument()
+  })
+
+  test('no request on the record, or a stop by archive, draws no receipt; the next turn removes it (negative)', async () => {
+    world.session = stopped({ request: undefined })
+    await open()
+    await screen.findByText('Hi there')
+    expect(receipt(/Cancelled/)).toBeNull()
+    await serverChanges(stopped({ by: 'archive' }, 2))
+    expect(receipt(/Cancelled/)).toBeNull()
+    await serverChanges(stopped({}, 3))
+    expect(receipt(/Cancelled because the background helper restarted/)).toBeInTheDocument()
+    await serverChanges(record({ state: 'working', rev: 4 }))
+    expect(receipt(/Cancelled/)).toBeNull()
   })
 })

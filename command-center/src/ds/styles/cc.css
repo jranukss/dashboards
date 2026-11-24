@@ -783,7 +783,8 @@ a.cc-side__statusline:hover { color: var(--ink); text-decoration: underline; }
 .cc-session { display: flex; flex-direction: column; gap: var(--space-4); height: calc(100vh - var(--space-8) - var(--space-10)); min-height: 520px; min-width: 0; }
 .cc-session__body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: var(--space-3); }
 .cc-session__col { width: 100%; max-width: var(--chat-width); margin-inline: auto; display: flex; flex-direction: column; gap: var(--space-3); }
-.cc-session__dock { display: flex; flex-direction: column; gap: var(--space-2); }
+/* The dock is a fieldset (a disabled one disables every card inside it): no border or padding, and it never grows past what one card may. */
+.cc-session__dock { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; padding: 0 0 var(--space-1); border: 0; min-width: 0; max-height: min(60vh, 520px); overflow-y: auto; }
 .cc-session__term { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 @media (max-width: 767px) { .cc-session { height: calc(100vh - 56px - var(--space-5) - var(--space-8)); } }
 .cc-session__older { margin: 0; text-align: center; color: var(--muted); }

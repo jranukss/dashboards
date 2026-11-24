@@ -8,6 +8,7 @@ import { useLiveChange } from '../data/useLiveChange.ts'
 import { AttentionPanel } from '../ds/organisms/AttentionPanel'
 import { ClaudeWorkingPanel } from '../ds/organisms/ClaudeWorkingPanel'
 import { respondTo } from '../features/claude/respondClaude.ts'
+import { useOpenAppSession } from '../features/claude/useOpenAppSession.ts'
 import { TASK_PARAM, useOpenTask } from '../features/drawer/useOpenTask.ts'
 import { waitingRows, workingRows, type WaitingRow } from './homePanels.ts'
 
@@ -71,6 +72,7 @@ export function WaitingPanel({ pulse }: { pulse: boolean }) {
   const { active } = useProjects()
   const openIn = useFields().settings?.openIn ?? 'desktop'
   const openTask = useOpenTask()
+  const openApp = useOpenAppSession()
   const now = useNow()
   const { hash, key } = useLocation()
   const root = useRef<HTMLDivElement>(null)
@@ -99,7 +101,7 @@ export function WaitingPanel({ pulse }: { pulse: boolean }) {
       expanded,
       onToggle: () => setOpen((before) => (before.has(row.id!) ? new Set([...before].filter((id) => id !== row.id)) : new Set(before).add(row.id!))),
       onOpen: () => openTask(task.id),
-      onRespond: () => respondTo(task, openIn, openTask),
+      onRespond: () => respondTo(task, openIn, openTask, openApp),
     }
   })
   return (

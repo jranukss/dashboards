@@ -13,7 +13,7 @@ import type { Store } from '../../store/store.ts'
 import { createOwned } from '../owned.ts'
 import { createSessionLock } from '../sessions/lock.ts'
 import { createChatManager } from './manager.ts'
-import { createPromptRegistry, EDIT_TEXT_CAP, sanitise, UNREADABLE } from './prompts.ts'
+import { createPromptRegistry, EDIT_TEXT_CAP, sanitise, UNREADABLE, type Receipt } from './prompts.ts'
 import type { PendingPrompt, PromptRegistry } from './prompts.ts'
 import type { QueryImpl } from './query.ts'
 import type { ClaudeSpawner } from './spawn.ts'
@@ -99,14 +99,16 @@ const text = (item: ChatItem | undefined) => (item && 'text' in item ? item.text
 function registry(cwd = folder) {
   const changes: Array<{ ids: string[]; line: string | undefined }> = []
   const modes: string[] = []
+  const receipts: Receipt[] = []
   const reg: PromptRegistry = createPromptRegistry({
     onChange: (_s, pending, line) => changes.push({ ids: pending.map((p) => p.promptId), line }),
+    onSettled: (_s, receipt) => receipts.push(receipt),
     setMode: async (_s, mode) => void modes.push(mode),
   })
   const ask = (tool: string, input: Record<string, unknown>, extra: Record<string, unknown> = {}, signal = new AbortController().signal) =>
     reg.canUseTool('s', cwd)(tool, input, { signal, toolUseID: 't', ...extra } as Parameters<CanUseTool>[2]) as Promise<PermissionResult | null>
   const only = () => reg.pending('s')[0]!
-  return { reg, ask, only, changes, modes }
+  return { reg, ask, only, changes, modes, receipts }
 }
 
 describe('prompts', () => {
@@ -585,5 +587,82 @@ describe('prompts', () => {
     expect(await r.reg.answer('s', id, { allow: 'once' })).toEqual({ ok: true })
     expect(await r.reg.answer('s', id, { deny: 'late' })).toMatchObject({ ok: false, status: 404 })
     expect(await result).toMatchObject({ behavior: 'allow' })
+  })
+})
+
+describe('T16.03 receipts', () => {
+  it('the session carries the receipt as an item with the prompt id, in the order things happened', async () => {
+    const h = await harness()
+    await h.manager.send('a', 'go #scenario:permission')
+    const prompt = await h.waiting()
+    await h.manager.answer('a', prompt.promptId, { deny: 'Use pnpm' })
+    await vi.waitFor(() => expect(text(h.last('claude'))).toContain('Use pnpm'))
+    const kinds = h.items.map((i) => i.kind)
+    expect(kinds.indexOf('answered')).toBeGreaterThan(kinds.indexOf('activity'))
+    expect(kinds.indexOf('answered')).toBeLessThan(kinds.indexOf('claude'))
+    expect(h.items.find((i) => i.kind === 'answered')).toMatchObject({ id: prompt.promptId, promptKind: 'permission', line: 'Run `npm test`?', result: 'denied', note: 'Use pnpm' })
+  })
+
+  const rule = [{ type: 'addRules', rules: [{ toolName: 'Bash', ruleContent: 'npm test' }], behavior: 'allow', destination: 'localSettings' }]
+
+  it('an answer leaves one receipt with the request line and what Juan chose, before the list changes', async () => {
+    const r = registry()
+    void r.ask('Bash', { command: 'npm test' }, { suggestions: rule })
+    const id = r.only().promptId
+    expect(r.only().line).toBe('Run `npm test`?')
+    await r.reg.answer('s', id, { allow: 'always' })
+    expect(r.receipts).toEqual([{ kind: 'answered', id, at: expect.any(Number), promptKind: 'permission', line: 'Run `npm test`?', result: 'always', rule: 'npm test' }])
+
+    void r.ask('Bash', { command: 'ls' })
+    await r.reg.answer('s', r.only().promptId, { allow: 'once' })
+    expect(r.receipts[1]).toMatchObject({ result: 'allowed', line: 'Run `ls`?' })
+    expect(r.receipts[1]).not.toHaveProperty('rule')
+  })
+
+  it('a denial keeps the note, and a denial with no words has none', async () => {
+    const r = registry()
+    void r.ask('Bash', { command: 'a' })
+    await r.reg.answer('s', r.only().promptId, { deny: '  Use pnpm ' })
+    void r.ask('Bash', { command: 'b' })
+    await r.reg.answer('s', r.only().promptId, { deny: '  ' })
+    expect(r.receipts.map((x) => [x.kind, 'result' in x && x.result, 'note' in x && x.note])).toEqual([['answered', 'denied', 'Use pnpm'], ['answered', 'denied', false]])
+  })
+
+  it('a question receipt lists each question with the answers, and a plan approval and a kept plan are receipts too', async () => {
+    const r = registry()
+    const questions = [
+      { question: 'Which layout?', header: 'Layout', multiSelect: false, options: [{ label: 'Keep it' }] },
+      { question: 'Which checks?', multiSelect: true, options: [{ label: 'Lint' }] },
+    ]
+    void r.ask('AskUserQuestion', { questions })
+    await r.reg.answer('s', r.only().promptId, { answers: { 'Which layout?': 'Keep it', 'Which checks?': ['Lint', 'Vitest'] } })
+    expect(r.receipts[0]).toMatchObject({
+      kind: 'answered',
+      promptKind: 'question',
+      result: 'answered',
+      line: 'Which layout? (+1 more)',
+      answers: [{ header: 'Layout', question: 'Which layout?', values: ['Keep it'] }, { question: 'Which checks?', values: ['Lint', 'Vitest'] }],
+    })
+
+    void r.ask('ExitPlanMode', { plan: '1. Do it' })
+    await r.reg.answer('s', r.only().promptId, { plan: 'acceptEdits' })
+    void r.ask('ExitPlanMode', { plan: '1. Do it' })
+    await r.reg.answer('s', r.only().promptId, { deny: 'More tests' })
+    expect(r.receipts.slice(1)).toMatchObject([{ promptKind: 'plan', result: 'allowed', line: "Approve Claude's plan?" }, { promptKind: 'plan', result: 'denied', note: 'More tests' }])
+  })
+
+  it('a refused answer leaves no receipt, and a request the SDK takes back leaves the withdrawn one (negative)', async () => {
+    const r = registry()
+    void r.ask('Bash', { command: 'x' })
+    expect(await r.reg.answer('s', r.only().promptId, {} as never)).toMatchObject({ ok: false })
+    expect(r.receipts).toEqual([])
+    const control = new AbortController()
+    void r.ask('Bash', { command: 'y' }, {}, control.signal)
+    const taken = r.reg.pending('s')[1]!
+    control.abort()
+    expect(r.receipts).toEqual([{ kind: 'withdrawn', id: taken.promptId, at: expect.any(Number), promptKind: 'permission', line: 'Run `y`?' }])
+    // Cancelled with its process, the request leaves no receipt of its own: the manager writes one when it knows why.
+    r.reg.cancelAll('s')
+    expect(r.receipts).toHaveLength(1)
   })
 })

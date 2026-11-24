@@ -12,7 +12,8 @@ import { EmptyState } from '../ds/molecules/EmptyState'
 import { StatusBar } from '../ds/molecules/StatusBar'
 import type { BoardLane } from '../ds/organisms/Board'
 import { useAddTaskDialog } from '../features/dialogs/useAddTaskDialog.ts'
-import { openInClaude } from '../features/claude/respondClaude.ts'
+import { appSessionOf, openInClaude } from '../features/claude/respondClaude.ts'
+import { useOpenAppSession } from '../features/claude/useOpenAppSession.ts'
 import { retryClaude, startClaude, useStartState } from '../features/claude/startClaude.ts'
 import { useOpenTask } from '../features/drawer/useOpenTask.ts'
 import { DragBoard } from '../features/board/DragBoard.tsx'
@@ -31,6 +32,7 @@ export function ProjectBoard() {
   const { id = '' } = useParams()
   const { openAddTask } = useAddTaskDialog()
   const openTask = useOpenTask()
+  const openApp = useOpenAppSession()
   const loaded = useLoaded()
   const project = useProject(id)
   const { facts } = useFolderFacts(project?.id)
@@ -126,7 +128,9 @@ export function ProjectBoard() {
             } else {
               // A desktop conversation is answered and read in the desktop app; a background run in the drawer (flows/answer-claude.md).
               const target = tasks.find((t) => t.id === task.id)
-              if (target?.session?.kind === 'desktop') void openInClaude(target, openIn)
+              const app = target && appSessionOf(target)
+              if (app && task.action === 'respond') openApp(app)
+              else if (target?.session?.kind === 'desktop') void openInClaude(target, openIn)
               else if (task.action === 'respond') openTask(task.id, { atReply: true })
               else openTask(task.id, { atConversation: true })
             }

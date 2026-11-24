@@ -16,17 +16,24 @@ import { SessionLog } from '../../ds/organisms/SessionLog'
 import { toast } from '../toasts/useToast.ts'
 import { type Area, useAreaKeys } from './areas.ts'
 import { ChatItems } from './ChatItems.tsx'
-import { durationText, errorLine } from './chatText.ts'
+import { durationText, errorLine, HELPER_UNREACHABLE } from './chatText.ts'
 import { readDraft, writeDraft } from './drafts.ts'
 import { headerMenuItems, type HeaderMenuState } from './headerMenu.ts'
+import { DOCK, oldestCardHeading } from './dock.ts'
+import { PromptDock } from './PromptDock.tsx'
+import { CancelledReceipt } from './Receipts.tsx'
+import { respondFocus } from './respondFocus.ts'
 import { describeFocus, restoreFocus } from './restoreFocus.ts'
+import { stoppedReceipt } from './stoppedReceipt.ts'
 import { useConversation } from './useConversation.ts'
+import { useRequestStatus } from './useRequestStatus.ts'
 import { useScrollFollow } from './useScrollFollow.ts'
 import { useSessionControls } from './useSessionControls.ts'
 import { useSessionRecord } from './useSessionRecord.ts'
 import { useTurnStatus } from './useTurnStatus.ts'
 
 const INPUT_ID = 'cc-session-input'
+const MANY_REQUESTS = 'Answer the requests above first, or your message waits in the queue.'
 const STOPPED = 'Stopped by you. Send a message to continue.'
 /** Why Command Center stopped a session (`record.stopped.by`): C-CHAT-10 and C-CHAT-11. `delete` has no copy. C-CHAT-9 is `helper-stop`. */
 const STOPPED_BY: Partial<Record<NonNullable<ClaudeSession['stopped']>['by'], string>> = {
@@ -116,11 +123,14 @@ export function SessionPage({ id }: { id: string }) {
   const working = liveState === 'working'
   const activity = conversation.live?.state === 'working' ? conversation.live.activity : undefined
   const waiting = liveState === 'waiting'
+  const prompts = conversation.prompts
   const lastResult = conversation.items.findLast((item) => item.kind === 'result')
   const stoppedText = session?.state === 'stopped' && session.stopped ? STOPPED_BY[session.stopped.by] : undefined
   const finishedLine = lastResult?.kind === 'result' ? (lastResult.interrupted ? STOPPED : lastResult.isError ? errorLine(lastResult.error) : 'Claude finished') : 'Claude finished'
   const finished = stoppedText ?? finishedLine
+  const receipt = stoppedReceipt(session)
   const turn = useTurnStatus(liveState, finished)
+  const requestStatus = useRequestStatus(prompts, conversation.loaded, INPUT_ID)
   const elapsed = useElapsed(conversation.live?.state === 'working' ? conversation.live.startedAt : undefined)
 
   const last = conversation.items.at(-1)
@@ -143,6 +153,8 @@ export function SessionPage({ id }: { id: string }) {
         },
       },
       { id: 'messages', target: () => root.current?.querySelector<HTMLElement>('.cc-slog__scroll') ?? null },
+      // The oldest card's heading, the element Respond focuses; none while no card waits, so the stop is skipped.
+      { id: 'requests', within: () => root.current?.querySelector(DOCK) ?? null, target: () => oldestCardHeading(root.current) },
       { id: 'box', target: () => document.getElementById(INPUT_ID) },
     ]
   }, [])
@@ -167,14 +179,34 @@ export function SessionPage({ id }: { id: string }) {
     else root.current?.querySelectorAll<HTMLElement>('.cc-composer__qitem button')[to]?.focus()
   }, [queuedCount])
 
-  // Opening an existing session lands on its title; a session just started (router state) lands in the box.
-  const focused = useRef(false)
+  // Opening an existing session lands on its title; Respond on the oldest card's heading (once the requests are read); a session just started in the box.
+  const opened = useRef<string>(undefined)
+  const cardCount = prompts.length
   useEffect(() => {
-    if (!session || focused.current) return
-    focused.current = true
-    if ((location.state as { focus?: string } | null)?.focus === 'composer') document.getElementById(INPUT_ID)?.focus()
+    if (!session || opened.current === location.key) return
+    if ((location.state as { focus?: string } | null)?.focus === 'card' && !conversation.loaded) return
+    opened.current = location.key
+    const where = respondFocus(location.state, cardCount)
+    if (where === 'card') oldestCardHeading(root.current)?.focus()
+    else if (where === 'composer') document.getElementById(INPUT_ID)?.focus()
     else root.current?.querySelector<HTMLElement>('.cc-shead__title')?.focus()
-  }, [session, location.state])
+  }, [session, location.key, location.state, conversation.loaded, cardCount])
+
+  // A card Juan was on is answered and leaves: focus goes to the next card's heading, else the box, never the body.
+  const inDock = useRef(false)
+  useEffect(() => {
+    const el = root.current
+    const track = (event: FocusEvent) => {
+      inDock.current = event.target instanceof Element && !!event.target.closest(DOCK)
+    }
+    el?.addEventListener('focusin', track)
+    return () => el?.removeEventListener('focusin', track)
+  }, [])
+  useEffect(() => {
+    if (!inDock.current || (document.activeElement && document.activeElement !== document.body)) return
+    inDock.current = false
+    ;(oldestCardHeading(root.current) ?? document.getElementById(INPUT_ID))?.focus()
+  }, [cardCount])
 
   if (record.status === 'missing')
     return (
@@ -249,7 +281,7 @@ export function SessionPage({ id }: { id: string }) {
   ) : undefined
   let gate: { reason: ReactNode; action?: ReactNode } | undefined
   if (archived) gate = { reason: ARCHIVED }
-  else if (connection === 'unreachable') gate = { reason: "Can't send right now: Command Center is reconnecting to its background helper." }
+  else if (connection === 'unreachable') gate = { reason: HELPER_UNREACHABLE }
   else if (refusal) gate = { reason: refusal.text, action: refusal.folder ? changeFolder : undefined }
   else if (folderGone) gate = { reason: `Can't send: ${project?.name ?? 'This'}'s folder isn't on this machine any more.`, action: changeFolder }
   else if (cliMissing)
@@ -285,7 +317,7 @@ export function SessionPage({ id }: { id: string }) {
             jumpToEnd()
             root.current?.querySelector<HTMLElement>('.cc-slog__scroll')?.focus()
           }}
-          status={turn.status}
+          status={requestStatus || turn.status}
         >
           {conversation.loaded ? (
             <>
@@ -295,6 +327,7 @@ export function SessionPage({ id }: { id: string }) {
               ) : null}
               {conversation.historyFailed ? <SessionNote kind="error">Couldn't load the earlier messages.</SessionNote> : null}
               <ChatItems items={conversation.items} now={now} earlierCount={conversation.earlierCount} />
+              {receipt ? <CancelledReceipt line={receipt.line} reason={receipt.reason} /> : null}
               {stoppedText ? <SessionNote kind="stopped">{stoppedText}</SessionNote> : null}
               {sendError ? (
                 <SessionNote
@@ -316,6 +349,7 @@ export function SessionPage({ id }: { id: string }) {
           )}
         </SessionLog>
         <div className="cc-session__col">
+          <PromptDock sessionId={id} prompts={prompts} unreachable={connection === 'unreachable'} />
           <Composer
             inputId={INPUT_ID}
             value={draft}
@@ -329,6 +363,7 @@ export function SessionPage({ id }: { id: string }) {
             waiting={waiting}
             disabledReason={gate?.reason}
             disabledAction={gate?.action}
+            hint={prompts.length > 1 && !gate ? MANY_REQUESTS : undefined}
             mode={controls.mode}
             onModeChange={controls.onModeChange}
             models={controls.models}

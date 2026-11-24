@@ -8,10 +8,12 @@ import { OpenInClaude, WaitingBanner } from './TaskRespond.tsx'
 
 const api = vi.hoisted(() => ({ replyToClaude: vi.fn(), openSession: vi.fn() }))
 vi.mock('../../data/api.ts', async (original) => ({ ...(await original<typeof import('../../data/api.ts')>()), ...api }))
+const openApp = vi.hoisted(() => vi.fn())
+vi.mock('../claude/useOpenAppSession.ts', () => ({ useOpenAppSession: () => openApp }))
 const canSave = vi.hoisted(() => ({ value: true }))
 vi.mock('../../data/useCanSave.ts', async (original) => ({ ...(await original<typeof import('../../data/useCanSave.ts')>()), useCanSave: () => canSave.value }))
 
-const task = (kind: 'desktop' | 'background', over: Partial<NonNullable<Task['session']>> = {}): Task => ({
+const task = (kind: 'desktop' | 'background' | 'app', over: Partial<NonNullable<Task['session']>> = {}): Task => ({
   id: 't1', projectId: 'p', title: 'Choose a retry policy', details: '', status: 'waiting', priority: 'none', order: 1, createdAt: 1, updatedAt: 1, history: [], rev: 1,
   session: { kind, folder: 'C:/p', prompt: 'x', startedAt: 1, cliSessionId: 'cli-1', desktopSessionId: kind === 'desktop' ? 'local_1' : undefined, question: 'Retry three times, or fail fast?', askedAt: Date.now() - 120_000, ...over },
 })
@@ -21,6 +23,7 @@ afterEach(() => {
   canSave.value = true
   api.replyToClaude.mockReset()
   api.openSession.mockReset()
+  openApp.mockReset()
 })
 
 test('T07.06 saving controls are disabled with the reason while the server is unreachable', () => {
@@ -118,4 +121,21 @@ test('T07.06 Open in Claude reads by session kind and Settings, and a fallback s
   await userEvent.click(screen.getByRole('button', { name: 'Open a copy in Claude' }))
   expect(api.openSession).toHaveBeenCalledWith('t1', 'copy')
   await waitFor(() => expect(toastStore.getState().current?.text).toBe("Opened in a terminal because Claude desktop didn't respond"))
+})
+
+test('T16.03 a session the app runs has Respond, which opens its page and shows no reply box', async () => {
+  const user = userEvent.setup()
+  render(<WaitingBanner task={task('app', { appSessionId: 's-7' })} readOnly={false} focusReply={false} />)
+  expect(screen.getByText('Retry three times, or fail fast?')).toBeInTheDocument()
+  expect(screen.queryByRole('textbox', { name: 'Your answer' })).toBeNull()
+  await user.click(screen.getByRole('button', { name: 'Respond' }))
+  expect(openApp).toHaveBeenCalledWith('s-7')
+  expect(api.openSession).not.toHaveBeenCalled()
+})
+
+test('T16.03 an app task without its session record, or one that is not waiting, shows no banner (negative)', () => {
+  const { container, rerender } = render(<WaitingBanner task={task('app')} readOnly={false} focusReply={false} />)
+  expect(container).toBeEmptyDOMElement()
+  rerender(<WaitingBanner task={{ ...task('app', { appSessionId: 's-7' }), status: 'progress' }} readOnly={false} focusReply={false} />)
+  expect(container).toBeEmptyDOMElement()
 })
