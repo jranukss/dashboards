@@ -186,7 +186,7 @@ test('T07.07 a start that fails at once from More options is announced once, in 
   await expect(page.locator(`[data-task-id="${report.id}"]`)).not.toContainText("Couldn't start")
 })
 
-test('T16.04 a task whose prompt is over the cap is refused with the server reason and nothing is cut (AC 12)', async ({ page }) => {
+test('T16.04 Add task with Start ticked and a 20,000-character description starts the session (AC 12)', async ({ page }) => {
   await serve()
   await page.goto(`${run.url}/projects/p-playground`)
   await page.getByRole('main').getByRole('button', { name: 'Add task' }).first().click()
@@ -195,9 +195,26 @@ test('T16.04 a task whose prompt is over the cap is refused with the server reas
   await dialog.getByRole('textbox', { name: 'Details' }).fill('x'.repeat(20_000))
   await dialog.getByRole('checkbox', { name: /Start a Claude conversation for this task/ }).check()
   await dialog.getByRole('button', { name: 'Add and start in Claude' }).click()
-  await expect(page.getByText(/The first message must be text of up to 20000 characters/)).toBeVisible()
-  await expect(page.getByText(/Cut to/)).toHaveCount(0)
+  await expect(page).toHaveURL(/\/sessions\/[\w-]+$/)
   const made = (await run.state()).tasks.find((t: Task) => t.title === 'A long one')!
+  expect(made.session).toMatchObject({ kind: 'app' })
+})
+
+test('T16.04 a start from the Add task checkbox that the server refuses is one toast, and the task stays Pending (CR16.04-04)', async ({ page }) => {
+  await serve()
+  await page.goto(`${run.url}/projects/p-playground`)
+  await page.getByRole('main').getByRole('button', { name: 'Add task' }).first().click()
+  const dialog = page.getByRole('dialog', { name: 'Add task' })
+  await dialog.getByRole('textbox', { name: 'Title' }).fill('Too long')
+  // Over title + 2 + 20,000: the first message is refused, whatever the cause of a refusal would be.
+  await dialog.getByRole('textbox', { name: 'Details' }).fill('x'.repeat(20_300))
+  await dialog.getByRole('checkbox', { name: /Start a Claude conversation for this task/ }).check()
+  await dialog.getByRole('button', { name: 'Add and start in Claude' }).click()
+  const reason = page.getByText(/The first message must be text of up to 20202 characters/)
+  await expect(reason).toHaveCount(1)
+  await expect(page.locator('[role="alert"], [role="status"]').filter({ hasText: /first message must be text/ })).toHaveCount(1)
+  await expect(page).toHaveURL(/\/projects\/p-playground$/)
+  const made = (await run.state()).tasks.find((t: Task) => t.title === 'Too long')!
   expect(made).toMatchObject({ status: 'pending' })
   expect(made.session).toBeUndefined()
 })

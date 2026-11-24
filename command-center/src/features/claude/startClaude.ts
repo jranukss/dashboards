@@ -16,6 +16,8 @@ import { toast } from '../toasts/useToast.ts'
 export const OPENING_TOAST = 'Opening Claude desktop with this task. Press send there.'
 export const CUT_NOTE = 'Cut to fit Claude desktop. The full details stay on the task.'
 export const TASK_GONE = 'That task is not here any more.'
+/** C-START-20: what the server's "Claude Code was not found at <path>" reads as. */
+export const CLI_MISSING = "Claude Code wasn't found. See Settings → Machine."
 
 /** Where a start was pressed, which is where its failure shows: the More options dialog, the drawer's banner, or a toast. */
 export type StartSurface = 'dialog' | 'drawer' | 'toast'
@@ -114,9 +116,11 @@ export async function startClaude(taskId: string, { prompt, permissionMode, mode
     return false
   }
   const project = task.projectId === undefined ? undefined : cache.project(task.projectId)
-  const result = await run(taskId, surface, (id) =>
-    createSession({ owner: { kind: 'task', taskId: id }, prompt: prompt ?? taskPrompt(task), permissionMode: permissionMode ?? projectMode(project), ...(model && { model }), view: 'chat' }),
-  )
+  const result = await run(taskId, surface, async (id) => {
+    const made = await createSession({ owner: { kind: 'task', taskId: id }, prompt: prompt ?? taskPrompt(task), permissionMode: permissionMode ?? projectMode(project), ...(model && { model }), view: 'chat' })
+    // The path of the missing binary is no use to Juan: C-START-20 says where to look.
+    return made.ok || remedyFor(made.reason ?? made.error) !== 'settings' ? made : { ...made, error: `Couldn't start Claude: ${CLI_MISSING}`, reason: CLI_MISSING }
+  })
   if (!result) return false
   if (!result.ok) {
     if (surface === 'toast') {

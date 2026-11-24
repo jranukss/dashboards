@@ -5,7 +5,7 @@ import type { ClaudeSession, Project, Task } from '../../../shared/model.ts'
 import { cache } from '../../data/cache.ts'
 import { CANNOT_SAVE_REASON } from '../../data/useCanSave.ts'
 import { HELPER_UNREACHABLE } from '../session/chatText.ts'
-import { CUT_NOTE, resetStartState } from '../claude/startClaude.ts'
+import { CLI_MISSING, CUT_NOTE, resetStartState } from '../claude/startClaude.ts'
 import { toastStore } from '../toasts/useToast.ts'
 import { LiveBanner, NoConversation } from '../drawer/TaskStart.tsx'
 import { EMPTY_PROMPT_REASON, MoreOptionsDialog } from './MoreOptionsDialog.tsx'
@@ -138,13 +138,14 @@ test("T16.04 Don't open opens nothing and toasts C-START-18 with Open (AC 5)", a
   expect(navigate).toHaveBeenCalledWith('/sessions/s-1', PAGE)
 })
 
-test('T16.04 a refused start stays in the dialog with the reason and the prompt as typed; nothing opens', async () => {
+test('T16.04 a refused start stays in the dialog with the reason (C-START-20 for a missing Claude Code) and the prompt as typed; nothing opens', async () => {
   const onClose = vi.fn()
   sessions.createSession.mockResolvedValueOnce({ ok: false, status: 422, error: `Couldn't start Claude: ${NO_CLI}`, reason: NO_CLI })
   render(<MoreOptionsDialog task={task()} project={project()} onClose={onClose} />)
   fireEvent.change(screen.getByRole('textbox', { name: 'Prompt' }), { target: { value: 'Do it' } })
   await userEvent.click(startButton())
-  expect(await screen.findByText(`Couldn't start Claude: ${NO_CLI}`, { selector: '[role="alert"]' })).toBeInTheDocument()
+  expect(await screen.findByText(`Couldn't start Claude: ${CLI_MISSING}`, { selector: '[role="alert"]' })).toBeInTheDocument()
+  expect(screen.queryByText(/C:\/nope/)).toBeNull()
   expect(onClose).not.toHaveBeenCalled()
   expect(navigate).not.toHaveBeenCalled()
   expect(screen.getByRole('textbox', { name: 'Prompt' })).toHaveValue('Do it')
@@ -191,12 +192,12 @@ test('T07.05 a refused Stop says why in a toast', async () => {
 })
 
 test('T07.07 a start failure from More options is announced once: in the dialog, no toast, no drawer line behind it (AC 10)', async () => {
-  sessions.createSession.mockResolvedValue({ ok: false, status: 422, error: `Couldn't start Claude: ${NO_CLI}`, reason: NO_CLI })
+  sessions.createSession.mockResolvedValue({ ok: false, status: 422, error: `Couldn't start Claude: ${CLI_MISSING}`, reason: NO_CLI })
   render(<NoConversation task={task()} project={project()} />)
   await userEvent.click(screen.getByRole('button', { name: 'More options' }))
   const dialog = screen.getByRole('dialog')
   await userEvent.click(within(dialog).getByRole('button', { name: 'Start in Claude' }))
-  const regions = await screen.findAllByText(`Couldn't start Claude: ${NO_CLI}`)
+  const regions = await screen.findAllByText(`Couldn't start Claude: ${CLI_MISSING}`)
   expect(regions).toHaveLength(1)
   expect(regions[0]!.closest('[role="alert"], [role="status"]')).not.toBeNull()
   expect(screen.getByRole('dialog')).toContainElement(regions[0]!)

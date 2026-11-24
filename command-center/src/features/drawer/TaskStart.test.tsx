@@ -158,6 +158,20 @@ test('T16.04 a start that fails with no drawer open is one toast with Change fol
   expect(navigate).toHaveBeenCalledWith('/projects/p/context')
 })
 
+test('T16.04 a missing Claude Code reads as C-START-20, without the path, on one toast with Settings (CR16.04-02)', async () => {
+  vi.useRealTimers()
+  const { startClaude, CLI_MISSING } = await import('../claude/startClaude.ts')
+  const path = 'Claude Code was not found at C:/nope/claude'
+  sessions.createSession.mockResolvedValue({ ok: false, status: 422, error: `Couldn't start Claude: ${path}`, reason: path })
+  expect(await startClaude('t1', { navigate })).toBe(false)
+  const shown = toastStore.getState().current!
+  expect(shown.text).toBe(`Couldn't start Claude: ${CLI_MISSING}`)
+  expect(shown.text).not.toContain('C:/nope')
+  expect(shown.action?.label).toBe('Settings')
+  void shown.action!.run()
+  expect(navigate).toHaveBeenCalledWith('/settings#machine')
+})
+
 test('T16.04 a session the app runs has Open conversation in the working banner, which opens its page (AC 1)', () => {
   const app = task({ status: 'progress', session: { kind: 'app', folder: 'C:/p', prompt: 'p', startedAt: NOW - 5 * 60_000, appSessionId: 's-1' } })
   render(<LiveBanner task={app} readOnly={false} />)

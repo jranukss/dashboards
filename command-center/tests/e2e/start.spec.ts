@@ -264,10 +264,11 @@ test('T16.04 a general task has no Start in Claude and no More options (AC 11)',
   await expect(page.getByRole('button', { name: /^Start in Claude/ })).toHaveCount(0)
 })
 
-test('T16.04 a 20,000-character prompt is sent whole (AC 12)', async ({ page, request }) => {
+test('T16.04 a task with a 20,000-character description starts, and Claude gets all of it (AC 12)', async ({ page, request }) => {
   await open(page)
   const title = 'Long one'
-  await addTask(page, { title, details: 'x'.repeat(20_000 - title.length - 2), projectId: 'p-playground' })
+  const description = 'x'.repeat(20_000)
+  await addTask(page, { title, details: description, projectId: 'p-playground' })
   await expect.poll(async () => (await run.state()).tasks.some((t: Task) => t.title === title)).toBe(true)
   await page.goto(`${run.url}/projects/p-playground`)
   await startButton(page, title).click()
@@ -275,8 +276,8 @@ test('T16.04 a 20,000-character prompt is sent whole (AC 12)', async ({ page, re
   const long = (await run.state()).tasks.find((t: Task) => t.title === title)!
   const session = (await sessionsOf(long.id))[0]!
   const text = await firstMessage(request, session.id)
-  expect(text).toHaveLength(20_000)
-  expect(text).toBe(`${title}\n\n${'x'.repeat(20_000 - title.length - 2)}`)
+  expect(text).toHaveLength(title.length + 2 + 20_000)
+  expect(text).toBe(`${title}\n\n${description}`)
 })
 
 test('T16.04 Enter on Start in Claude on a card opens the page with focus in the composer; a refused start leaves focus on its button', async ({ page }) => {

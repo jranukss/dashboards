@@ -6,6 +6,7 @@
  */
 import fs from 'node:fs/promises'
 import type { ChatItem } from '../../shared/chat.ts'
+import { TITLE_MAX } from '../../shared/commands.ts'
 import type { SessionFields } from '../../shared/commands.ts'
 import type { ClaudeSession } from '../../shared/model.ts'
 import { PROMPT_LIMIT } from '../../shared/prompt.ts'
@@ -24,6 +25,8 @@ import type { Store } from '../store/store.ts'
 
 /** The longest message or first prompt a route takes. */
 export const TEXT_MAX = 20_000
+/** A task session's first prompt is its title, a blank line and its details, so a 20,000-character description fits (T16.04 AC 12). */
+export const TASK_PROMPT_MAX = TITLE_MAX + 2 + TEXT_MAX
 
 const NOT_HERE = { error: 'That session is not here any more.' }
 const OWNERS = ['task', 'project', 'general']
@@ -59,7 +62,8 @@ export function sessionRoutes({ store, manager, home, conversations }: SessionRo
     const { owner, prompt } = body
     if (typeof owner !== 'object' || owner === null || !OWNERS.includes((owner as Body).kind as string)) return send(res, 400, { error: 'A session belongs to a task, a project or nothing.' })
     const who = owner as Body
-    if (prompt !== undefined && (typeof prompt !== 'string' || !prompt.trim() || prompt.length > TEXT_MAX)) return send(res, 400, { error: `The first message must be text of up to ${TEXT_MAX} characters.` })
+    const first = who.kind === 'task' ? TASK_PROMPT_MAX : TEXT_MAX
+    if (prompt !== undefined && (typeof prompt !== 'string' || !prompt.trim() || prompt.length > first)) return send(res, 400, { error: `The first message must be text of up to ${first} characters.` })
 
     let folder: string
     let name = 'Conversations'
