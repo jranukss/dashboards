@@ -1,18 +1,22 @@
 /**
- * Puts the chat session manager into the server (T15.06, T15.07): the lock, the owned-process registry and the manager
- * itself, built once the store is open, what it shows sent to the event stream, and the session routes. `createApp`
- * calls this in one place.
+ * Puts the session managers into the server (T15.06, T15.07, T17.01): the lock and the owned-process registry that the
+ * chat and the terminal managers share, the managers themselves, built once the store is open, what the chat shows sent
+ * to the event stream, the session routes and the terminal's upgrade route. `createApp` calls this in one place.
  */
 import type { ChatItem, ChatPrompt } from '../../../shared/chat.ts'
 import type { SessionEvent, SessionLive } from '../../../shared/live.ts'
 import { claudeHome, hostEnv } from '../../host/paths.ts'
 import type { ChatChange } from '../../http/sse.ts'
 import type { Route } from '../../http/router.ts'
+import type { UpgradeRoute } from '../../http/wsGuard.ts'
 import { sessionRoutes } from '../../routes/sessions.ts'
+import { TERMINAL_PATH, terminalRoute } from '../../routes/terminal.ts'
 import type { Store } from '../../store/store.ts'
 import { createLiveMap } from '../live.ts'
 import type { LiveMap } from '../live.ts'
 import { createOwned } from '../owned.ts'
+import { createPtyManager } from '../pty/manager.ts'
+import type { PtyManager } from '../pty/manager.ts'
 import { createSessionLock } from '../sessions/lock.ts'
 import { createChatManager } from './manager.ts'
 import type { ChatManager } from './manager.ts'
@@ -37,20 +41,25 @@ export interface SessionWiring {
   manages(appSessionId: string): boolean
   /** Paused messages held now: the helper does not idle out while there are any. */
   held(): number
-  /** Closes every open session so no `claude` outlives the server (CR15.06-01); resolves at once when the manager never started. */
+  /** Closes every open session and terminal so no `claude` outlives the server (CR15.06-01); resolves at once when the managers never started. */
   closeAll(): Promise<void>
   routes: Route[]
+  /** The terminal manager, for the helper's WebSocket. */
+  terminals: Promise<PtyManager>
+  /** The WebSocket routes the helper serves, by path (`guardUpgrades`). */
+  upgrades: Record<string, UpgradeRoute>
 }
 
 export function wireSessions({ store, env, publishLive, publishEvent, publishChat, conversations, log }: SessionWiringDeps): SessionWiring {
   const host = hostEnv(env)
   const live = createLiveMap(publishLive)
   let running: ChatManager | undefined
-  const manager = store.then((opened) => {
+  let terminalsRunning: PtyManager | undefined
+  // One lock and one owned registry for both managers: a session is open in the chat or in a terminal, never both.
+  const shared = store.then((opened) => ({ store: opened, lock: createSessionLock(), owned: createOwned({ store: opened, host, log }) }))
+  const manager = shared.then((deps) => {
     running = createChatManager({
-      store: opened,
-      lock: createSessionLock(),
-      owned: createOwned({ store: opened, host, log }),
+      ...deps,
       live,
       host,
       publishEvent,
@@ -61,8 +70,11 @@ export function wireSessions({ store, env, publishLive, publishEvent, publishCha
     })
     return running
   })
+  const terminals = shared.then((deps) => (terminalsRunning = createPtyManager({ ...deps, host, log })))
+  terminals.catch(() => {}) // the store reported why; the upgrade is refused from it
   manager.catch(() => {}) // the store reported why; the routes answer 500 from it
 
   const routes = sessionRoutes({ store, manager, home: () => claudeHome(host).path, conversations })
-  return { live, manager, manages: (id) => running?.isOpen(id) ?? false, held: () => running?.heldMessages() ?? 0, closeAll: () => running?.closeAll() ?? Promise.resolve(), routes }
+  const closeAll = () => Promise.all([running?.closeAll(), terminalsRunning?.closeAll()]).then(() => undefined)
+  return { live, manager, manages: (id) => running?.isOpen(id) ?? false, held: () => running?.heldMessages() ?? 0, closeAll, routes, terminals, upgrades: { [TERMINAL_PATH]: terminalRoute(terminals) } }
 }
