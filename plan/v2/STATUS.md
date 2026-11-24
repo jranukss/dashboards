@@ -1,6 +1,6 @@
 # v2 status
 
-2026-11-24 · 64 tickets in 7 epics · todo 27 · blocked 1 · in-progress 1 · in-code-review 0 · in-qa 1 · in-review 1 · done 33 (counts from the ticket files)
+2026-11-24 · 64 tickets in 7 epics · todo 27 · blocked 1 · in-progress 1 · in-code-review 0 · in-qa 0 · in-review 2 · done 33 (counts from the ticket files)
 
 Rebuilt 2026-11-24 (tech lead) from the ticket files: T16.05 (merge ddf3f15) and T16.06 (merge b175719) marked done; TQ-023 answered by Juan (A: no comma), T16.05 AC 6 updated, BUG-105 resolved, TR-043 to the product owner for C-SES-13 (not sent); T20.03 back in progress (code review round 1). Details in `decisions.md` 2026-11-24.
 
@@ -28,7 +28,6 @@ Order after that:
 5. E19 with Juan.
 
 ## In progress (senior-engineer)
-- **T20.03** (branch `ticket/T20.03`, commit d31326c, code review passed round 3, in QA: re-run the double-click scenario and e2e-app) QAT20.03-01 fixed (a restart request while one runs is ignored in the renderer and joined in main; e2e-app test added). Was: QA failed round 1: QAT20.03-01, a quick double click on Stop background helper starts a second helper during the replace and the window ends on the "couldn't start its background helper" page (no button, no recovery); ignore a restart while one is in flight, in the renderer and in main. Every AC passed, AC 6 and AC 7 driven by hand (installer over a running helper, interactive uninstaller with `stop requested` in host.log). Minor: BUG-107, BUG-108.
 
 ## In code review (code-reviewer)
 - **T17.01** (branch `ticket/T17.01`, commit 13b5efb) PTY manager in the helper and the terminal WebSocket. Conflicts textually with T20.03 in `host/main.ts` and `server/app.ts`: rebase after T20.03 merges. Evidence lists a trap with `dist:dir` and `out/`.
@@ -38,6 +37,7 @@ Order after that:
 - None.
 
 ## Waiting for Juan
+- **T20.03** (in-review, branch `ticket/T20.03`, commit d31326c, not merged) QA passed round 2: the double click on Stop background helper restarts once and stays on Settings, the banner Restart now too; e2e-app 22 passed, npm test 2789 passed, e2e failures were load only and passed alone. Optional: double click the button by hand. Round 1 screenshots (confirm-*, banner-*, machine-row-*) in `C:\Users\Juan Ramirez\Documents\dashboards-wt\T20.03\command-center\test-results\qa\T20.03\`.
 - **T14.05** (in-review, not merged) Native folder dialog, opener and notification click: two hand checks in the app, the real folder picker (Browse) and a real Windows toast click that restores the window and opens the drawer (lists in the ticket). Merge only after both.
 - **T20.02** (merged, done) optional hand check: kill the helper in Task Manager during a real working Claude session; the page should say "Stopped because the background helper restarted." and no claude.exe tree of it should remain. Screenshots in `C:\Users\Juan Ramirez\Documents\dashboards-wt\T20.02\command-center\test-results\qa\T20.02\`.
 - **T16.19** (merged, done) real-CLI reload check: in a real session run a long Bash step (`sleep 60`) and reload mid-step: each item shows once and the step finishes in place; then Stop and reload: the log shows "Stopped by you" and no "You said: [Request interrupted by user]".
@@ -69,7 +69,7 @@ Order after that:
 | --- | --- | --- | --- | --- |
 | T20.01 | The helper runs detached, is adopted on app start and survives quitting | done | T14.03 | 2026-11-21 |
 | T20.02 | Helper crash recovery and orphan cleanup | done | T20.01, T15.02 | 2026-11-24 |
-| T20.03 | Stop the helper, version changes and installers | in-qa | T20.01, T14.07, T20.02 | 2026-11-24 |
+| T20.03 | Stop the helper, version changes and installers | in-review | T20.01, T14.07, T20.02 | 2026-11-24 |
 | T20.04 | Sessions keep running after quit and reconnect on reopen | todo | T20.02, T15.07, T17.01 | 2026-11-18 |
 | T20.05 | Whole-window helper pages: couldn't start, keeps stopping, can't tell | todo | T20.02, T16.11 | 2026-11-19 |
 | T20.06 | Quit and stop Claude | todo | T20.03, T20.02 | 2026-11-20 |
