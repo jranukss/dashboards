@@ -30,13 +30,13 @@ Order after that:
 ## In progress (senior-engineer)
 
 ## In code review (code-reviewer)
-- **T17.01** (branch `ticket/T17.01`, commit 13b5efb) PTY manager in the helper and the terminal WebSocket. Conflicts textually with T20.03 in `host/main.ts` and `server/app.ts`: rebase after T20.03 merges. Evidence lists a trap with `dist:dir` and `out/`.
 - **T16.03** (branch `ticket/T16.03`) Docked permission, question and plan cards.
 
 ## In QA (qa-engineer)
 - None.
 
 ## Waiting for Juan
+- **T17.01** (in-review, branch `ticket/T17.01`, commit 13b5efb, not merged) QA passed round 1: all ACs and the guard checks pass, packaged build opens a PTY. No UI to look at. Needs a rebase on v2 (T20.03 conflicts in `host/main.ts`, `server/app.ts`) and a verify before the merge.
 - **T20.03** (in-review, branch `ticket/T20.03`, commit d31326c, not merged) QA passed round 2: the double click on Stop background helper restarts once and stays on Settings, the banner Restart now too; e2e-app 22 passed, npm test 2789 passed, e2e failures were load only and passed alone. Optional: double click the button by hand. Round 1 screenshots (confirm-*, banner-*, machine-row-*) in `C:\Users\Juan Ramirez\Documents\dashboards-wt\T20.03\command-center\test-results\qa\T20.03\`.
 - **T14.05** (in-review, not merged) Native folder dialog, opener and notification click: two hand checks in the app, the real folder picker (Browse) and a real Windows toast click that restores the window and opens the drawer (lists in the ticket). Merge only after both.
 - **T20.02** (merged, done) optional hand check: kill the helper in Task Manager during a real working Claude session; the page should say "Stopped because the background helper restarted." and no claude.exe tree of it should remain. Screenshots in `C:\Users\Juan Ramirez\Documents\dashboards-wt\T20.02\command-center\test-results\qa\T20.02\`.
