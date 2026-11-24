@@ -28,10 +28,10 @@ Order after that:
 5. E19 with Juan.
 
 ## In progress (senior-engineer)
-- **T17.01** (branch `ticket/T17.01`) PTY manager in the helper and the terminal WebSocket.
 - **T20.03** (branch `ticket/T20.03`, round 2) QA failed round 1: QAT20.03-01, a quick double click on Stop background helper starts a second helper during the replace and the window ends on the "couldn't start its background helper" page (no button, no recovery); ignore a restart while one is in flight, in the renderer and in main. Every AC passed, AC 6 and AC 7 driven by hand (installer over a running helper, interactive uninstaller with `stop requested` in host.log). Minor: BUG-107, BUG-108.
 
 ## In code review (code-reviewer)
+- **T17.01** (branch `ticket/T17.01`, commit 13b5efb) PTY manager in the helper and the terminal WebSocket. Conflicts textually with T20.03 in `host/main.ts` and `server/app.ts`: rebase after T20.03 merges. Evidence lists a trap with `dist:dir` and `out/`.
 - **T16.03** (branch `ticket/T16.03`) Docked permission, question and plan cards.
 
 ## In QA (qa-engineer)
@@ -122,7 +122,7 @@ Order after that:
 ## E17 · Terminal view
 | Ticket | Title | Status | Depends on | Updated |
 | --- | --- | --- | --- | --- |
-| T17.01 | PTY manager in the helper and the terminal WebSocket | in-progress | T15.02, T15.04, T14.07 | 2026-11-21 |
+| T17.01 | PTY manager in the helper and the terminal WebSocket | in-code-review | T15.02, T15.04, T14.07 | 2026-11-21 |
 | T17.02 | The terminal pane (xterm.js in our design) | todo | T17.01, T16.11, T16.02 | 2026-11-19 |
 | T17.03 | Terminal sessions drive task status through hooks | todo | T17.01, T14.06, T15.06 | 2026-11-19 |
 | T17.04 | Switch a session between chat and terminal | todo | T17.02, T17.03, T16.02 | 2026-11-21 |
