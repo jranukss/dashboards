@@ -964,3 +964,11 @@ Format:
 - Suggested severity: minor (screen readers read it clearly; fix the copy line and AC or give `Tabs` a separator).
 - Triage (2026-11-24, tech-lead): question for Juan, **TQ-023** (`plan/v2/open-questions.md`); recommendation A: the copy line and T16.05 AC 6 follow the shared `Tabs` Count (no comma, like "Board 10 open tasks"). Pending; T16.05 is not held for it.
 - Resolved (2026-11-24, tech-lead): Juan answered TQ-023 = A. The comma-less name is the intended wording; T16.05 AC 6 updated, C-SES-13 to follow via TR-043. No code change.
+
+### BUG-106 · v2: NewSessionPage.test.tsx raises 3 unhandled rejections (`reading 'filter'` at useSessionControls.ts:42), so `npm test` exits 1 although every test passes
+- Found on: T20.03 (code review round 2), commit e4daded; the same 3 errors on a clean `v2` checkout (`dashboards-wt/v2-main`), so not from T20.03. Introduced by the T16.05 plus T16.06 merge interaction.
+- Steps: 1. `npx vitest run src/features/session/NewSessionPage.test.tsx` in `command-center/`. 2. Read the end of the output.
+- Expected: 8 passed, no errors, exit 0.
+- Actual: 8 passed, `Errors 3 errors`: "TypeError: Cannot read properties of undefined (reading 'filter') at src/features/session/useSessionControls.ts:42:58"; in the full `npm test` the run ends with exit code 1 and `npm run verify` stops there.
+- Root cause (guess): T16.06 added `fetchModels(sessionId)` to `useSessionControls`; T16.05's test stubs `fetch` with no `/models` branch, so the request falls through to the default `{ store, rev }` answer, which is `ok` but has no `models`, and `answer.models.filter(...)` throws inside the promise. Fix: add a `url.endsWith('/models')` branch returning `{ models: [] }` to the fetch stub; optionally make the hook tolerate a missing `models` (`answer.models ?? []`).
+- Suggested severity: medium (red verify for every ticket until fixed; no user-visible effect).
