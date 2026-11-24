@@ -126,7 +126,7 @@ describe('stopping the sessions an owner has (T15.08)', () => {
     expect(h.record('z')).toMatchObject({ state: 'working' })
     expect(h.manager.isOpen('z')).toBe(true)
     const cancelled = h.items.filter((i) => i.kind === 'cancelled')
-    expect(cancelled).toEqual([{ kind: 'cancelled', id: expect.any(String), at: expect.any(Number), promptKind: 'permission', reason: 'archive' }])
+    expect(cancelled).toEqual([{ kind: 'cancelled', id: expect.any(String), at: expect.any(Number), promptKind: 'permission', reason: 'archive', line: 'Run `npm test`?' }])
     expect(h.manager.prompts('b')).toEqual([])
     await h.manager.close('z')
   })

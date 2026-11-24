@@ -15,7 +15,9 @@ import { randomUUID } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import path from 'node:path'
 import type { CanUseTool, PermissionResult, PermissionUpdate } from '@anthropic-ai/claude-agent-sdk'
+import type { AnsweredQuestion, ChatItem } from '../../../shared/chat.ts'
 import type { ClaudeSession } from '../../../shared/model.ts'
+import { ruleWords } from '../../../shared/promptRule.ts'
 import { describeTool } from '../transcript.ts'
 
 export type PermissionModeName = ClaudeSession['permissionMode']
@@ -36,8 +38,13 @@ export interface PendingPrompt {
   description?: string
   decisionReason?: string
   blockedPath?: string
+  /** The question line (C-ASK-1 to C-ASK-6) the board, notifications and receipts show. */
+  line: string
   at: number
 }
+
+/** What a request leaves in the log when it is answered or taken back: the receipt the helper keeps (architecture §5.6). */
+export type Receipt = Extract<ChatItem, { kind: 'answered' | 'withdrawn' }>
 
 export type PromptReply =
   | { allow: 'once' | 'always' }
@@ -83,6 +90,7 @@ const str = (value: unknown) => (typeof value === 'string' ? value : undefined)
 
 interface Question {
   question: string
+  header?: string
   multiSelect: boolean
 }
 
@@ -94,7 +102,7 @@ function questionsOf(input: Record<string, unknown>): Question[] | undefined {
   for (const q of raw) {
     const text = q && typeof q === 'object' ? str((q as Record<string, unknown>).question) : undefined
     if (!text) return undefined
-    questions.push({ question: text, multiSelect: (q as Record<string, unknown>).multiSelect === true })
+    questions.push({ question: text, header: str((q as Record<string, unknown>).header), multiSelect: (q as Record<string, unknown>).multiSelect === true })
   }
   return questions
 }
@@ -175,7 +183,6 @@ function lineOf(kind: PromptKind, tool: string, input: Record<string, unknown>, 
 
 interface Entry {
   prompt: PendingPrompt
-  line: string
   /** The input as Claude sent it: the answer echoes it back. */
   input: Record<string, unknown>
   /** The suggestions as the SDK sent them: "always" echoes them back byte for byte. */
@@ -187,6 +194,8 @@ interface Entry {
 export interface PromptRegistryDeps {
   /** The prompts now pending for `sessionId`, oldest first, after every change (a new one, an answer, a cancel). */
   onChange: (sessionId: string, pending: PendingPrompt[], line: string | undefined) => void
+  /** A request was answered or taken back by the SDK (not one cancelled with its process): its receipt, before `onChange` tells the new list. */
+  onSettled?: (sessionId: string, receipt: Receipt) => void
   /** Puts the running session in `mode` (after a plan is accepted). */
   setMode: (sessionId: string, mode: PermissionModeName) => Promise<void>
   now?: () => number
@@ -215,7 +224,7 @@ export function createPromptRegistry(deps: PromptRegistryDeps): PromptRegistry {
   /** The line of the oldest prompt, with how many others wait (C-ASK-7). */
   function lineFor(entries: Entry[]): string | undefined {
     if (!entries.length) return undefined
-    return entries.length > 1 ? `${entries[0].line} (+${entries.length - 1} more)` : entries[0].line
+    return entries.length > 1 ? `${entries[0].prompt.line} (+${entries.length - 1} more)` : entries[0].prompt.line
   }
 
   function changed(sessionId: string) {
@@ -258,11 +267,11 @@ export function createPromptRegistry(deps: PromptRegistryDeps): PromptRegistry {
           ...(options.description !== undefined ? { description: text(options.description) } : {}),
           ...(options.decisionReason !== undefined ? { decisionReason: text(options.decisionReason) } : {}),
           ...(options.blockedPath !== undefined ? { blockedPath: text(options.blockedPath) } : {}),
+          line: lineOf(kind, toolName, input, cwd, label),
           at: now(),
         }
         const entry: Entry = {
           prompt,
-          line: lineOf(kind, toolName, input, cwd, label),
           input,
           suggestions,
           questions: questions ?? [],
@@ -274,6 +283,7 @@ export function createPromptRegistry(deps: PromptRegistryDeps): PromptRegistry {
         const onAbort = () => {
           if (forget(sessionId, promptId)) {
             entry.settle(null)
+            deps.onSettled?.(sessionId, { kind: 'withdrawn', id: promptId, at: now(), promptKind: kind, line: prompt.line })
             changed(sessionId)
           }
         }
@@ -312,21 +322,27 @@ export function createPromptRegistry(deps: PromptRegistryDeps): PromptRegistry {
 
     let result: PermissionResult
     let mode: PermissionModeName | undefined
+    let outcome: Pick<Extract<Receipt, { kind: 'answered' }>, 'result' | 'rule' | 'note' | 'answers'>
     if (typeof r.deny === 'string') {
       result = { behavior: 'deny', message: r.deny.trim() ? r.deny : DENIED }
+      outcome = { result: 'denied', ...(r.deny.trim() ? { note: r.deny.trim() } : {}) }
     } else if (r.allow === 'once' || r.allow === 'always') {
       if (kind !== 'permission') return refusal('This request is answered another way.')
       if (r.allow === 'always' && !allowAlways) return refusal('Always allow is not available for this request.')
       result = { behavior: 'allow', updatedInput: entry.input, ...(r.allow === 'always' ? { updatedPermissions: entry.suggestions } : {}) }
+      const rule = r.allow === 'always' ? ruleWords(entry.prompt.suggestions)?.rule : undefined
+      outcome = { result: r.allow === 'always' ? 'always' : 'allowed', ...(rule ? { rule } : {}) }
     } else if (r.answers && typeof r.answers === 'object' && !Array.isArray(r.answers)) {
       if (kind !== 'question') return refusal('This request is not a question.')
       const answers = readAnswers(entry, r.answers as Record<string, string | string[]>)
       if (typeof answers === 'string') return refusal(answers)
       if (r.response !== undefined && typeof r.response !== 'string') return refusal('The response must be text.')
       result = { behavior: 'allow', updatedInput: { ...entry.input, answers, ...(r.response ? { response: r.response } : {}) } }
+      outcome = { result: 'answered', answers: entry.questions.map((q): AnsweredQuestion => ({ ...(q.header ? { header: sanitise(q.header) } : {}), question: sanitise(q.question), values: [answers[q.question]!].flat() })) }
     } else if (r.plan === 'acceptEdits' || r.plan === 'default') {
       if (kind !== 'plan') return refusal('This request is not a plan.')
       result = { behavior: 'allow', updatedInput: entry.input }
+      outcome = { result: 'allowed' }
       mode = r.plan
     } else {
       return refusal('Choose allow, deny or an answer.')
@@ -334,6 +350,7 @@ export function createPromptRegistry(deps: PromptRegistryDeps): PromptRegistry {
 
     forget(sessionId, promptId)
     entry.settle(result)
+    deps.onSettled?.(sessionId, { kind: 'answered', id: promptId, at: now(), promptKind: kind, line: entry.prompt.line, ...outcome })
     changed(sessionId)
     if (mode) await deps.setMode(sessionId, mode)
     return { ok: true }

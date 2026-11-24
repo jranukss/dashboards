@@ -25,9 +25,24 @@ export type ChatItem =
   /** A signal, never a row: Juan's turn made `count` paused messages queue again. `by` says which turn did (T16.16 announces it unless 'resume'). */
   | { kind: 'pauseLifted'; id: string; at: number; count: number; by: 'message' | 'send-one' | 'resume' }
   /** The request `id` (its prompt id) was cancelled because of `reason`, not answered: the view turns its card into the receipt for that reason (C-PERM-15 for 'archive'). */
-  | { kind: 'cancelled'; id: string; at: number; promptKind: ChatPromptKind; reason: CancelReason }
+  | { kind: 'cancelled'; id: string; at: number; promptKind: ChatPromptKind; reason: CancelReason; line: string }
+  /**
+   * The request `id` was answered, here or in another window: the receipt that stays in the log (C-PERM-8, C-Q-3, C-PLAN-4). `line` is its question
+   * line (C-ASK). `result`: 'allowed' (Allow once, or a plan started), 'always' (with `rule`), 'denied' (with Juan's `note`, or a plan kept),
+   * 'answered' (a question, with `answers`).
+   */
+  | { kind: 'answered'; id: string; at: number; promptKind: ChatPromptKind; line: string; result: 'allowed' | 'always' | 'denied' | 'answered'; rule?: string; note?: string; answers?: AnsweredQuestion[] }
+  /** Claude took the request back (the SDK aborted it, e.g. after Stop): the receipt says it is no longer needed (C-PERM-9). */
+  | { kind: 'withdrawn'; id: string; at: number; promptKind: ChatPromptKind; line: string }
 
 export type ChatItemKind = ChatItem['kind']
+
+/** One question of an answered question card, with what Juan chose (his own text last). */
+export interface AnsweredQuestion {
+  header?: string
+  question: string
+  values: string[]
+}
 
 /** Why a pending request was cancelled; each reason has its own receipt wording (product/v2/copy.md C-PERM-12 to C-PERM-15). */
 export type CancelReason = 'archive'
@@ -48,6 +63,8 @@ export interface ChatPrompt {
   description?: string
   decisionReason?: string
   blockedPath?: string
+  /** The question line of the request (C-ASK-1 to C-ASK-6), for the board, notifications and receipts. */
+  line: string
   at: number
 }
 

@@ -216,6 +216,7 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
 
   const prompts = createPromptRegistry({
     onChange: promptsChanged,
+    onSettled: show,
     now,
     setMode: async (sessionId, mode) => {
       const rt = runtimes.get(sessionId)
@@ -529,7 +530,7 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
       clearTimeout(rt.idle)
       pauseQueue(rt)
       for (const prompt of prompts.cancelAll(rt.session.id)) {
-        if (reason) emit(rt, { kind: 'cancelled', id: prompt.promptId, at: now(), promptKind: prompt.kind, reason })
+        if (reason) emit(rt, { kind: 'cancelled', id: prompt.promptId, at: now(), promptKind: prompt.kind, reason, line: prompt.line })
       }
       rt.inbox.end()
       await rt.spawner.stop().catch(() => false)
