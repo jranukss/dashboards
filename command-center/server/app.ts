@@ -82,6 +82,7 @@ import { createRouter, send } from './http/router.ts'
 import type { RequestHandler, Route } from './http/router.ts'
 import { createSse } from './http/sse.ts'
 import type { Sse } from './http/sse.ts'
+import type { UpgradeRoute } from './http/wsGuard.ts'
 import { createImporter } from './projects/import.ts'
 import type { Classify } from './projects/import.ts'
 import { appFolders } from './host/folders.ts'
@@ -395,8 +396,8 @@ async function whenListening(port: () => number): Promise<number> {
   }
 }
 
-/** The request handler, `close()` to stop watching the store and save what is pending, how many Claude processes the records say are alive, `stopSessions()` for the helper's stop (T20.03), and `whenOpen`: the store is open and `onOpen` is done (it also resolves when the store could not be opened; the routes say why). */
-export type App = RequestHandler & { close(): Promise<void>; liveProcesses(): Promise<number>; heldMessages(): number; stopSessions(): Promise<number>; whenOpen: Promise<void> }
+/** The request handler, `close()` to stop watching the store and save what is pending, how many Claude processes the records say are alive, `upgrades`, the WebSocket routes by path for `guardUpgrades` (the terminal, T17.01), `stopSessions()` for the helper's stop (T20.03), and `whenOpen`: the store is open and `onOpen` is done (it also resolves when the store could not be opened; the routes say why). */
+export type App = RequestHandler & { close(): Promise<void>; liveProcesses(): Promise<number>; heldMessages(): number; upgrades: Record<string, UpgradeRoute>; stopSessions(): Promise<number>; whenOpen: Promise<void> }
 
 export function createApp(config: AppConfig): App {
   const { dataDir } = config
@@ -681,5 +682,5 @@ export function createApp(config: AppConfig): App {
       .then(() => opened.then((store) => store.close(), () => undefined))
   }
   const liveProcesses = createLiveCount({ data: () => current?.get(), host })
-  return Object.assign(createRouter(routes, { port: config.port }), { close, liveProcesses, heldMessages: sessions.held, stopSessions: async () => stopSessions({ store: await opened, chat: await sessions.manager }), whenOpen: opened.then(() => undefined, () => undefined) })
+  return Object.assign(createRouter(routes, { port: config.port }), { close, liveProcesses, heldMessages: sessions.held, upgrades: sessions.upgrades, stopSessions: async () => stopSessions({ store: await opened, chat: await sessions.manager }), whenOpen: opened.then(() => undefined, () => undefined) })
 }

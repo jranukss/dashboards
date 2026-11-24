@@ -104,7 +104,7 @@ export async function launchApp({ store, root, v1, pipe: sharedPipe, env: extra 
   }
 }
 
-/** Asks the helper to stop and gives it EXIT_WAIT_MS to exit, ends it (and what it started) when it does not, and returns the pids that were still alive. */
+/** Asks the helper to stop and gives it, and then each process it started, EXIT_WAIT_MS to exit; ends what is left, and returns the pids that were still alive. */
 async function stopHelper(pipe: string, helperPid: number, children: number[]): Promise<number[]> {
   await askStop(pipe, 1000).catch(() => undefined)
   const left: number[] = []
@@ -113,10 +113,15 @@ async function stopHelper(pipe: string, helperPid: number, children: number[]): 
     process.kill(helperPid)
     await waitForExit(helperPid, EXIT_WAIT_MS)
   }
+  // What the helper started (a terminal's pseudo-console host, its `claude`) goes a moment after the helper does: it gets the same time.
   for (const pid of children) {
-    if (!isAlive(pid)) continue
+    if (await waitForExit(pid, EXIT_WAIT_MS)) continue
     left.push(pid)
-    process.kill(pid)
+    try {
+      process.kill(pid)
+    } catch {
+      // Gone since the look, or not ours (the system reused the pid): it is reported above, not fatal here.
+    }
   }
   return left
 }

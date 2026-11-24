@@ -96,10 +96,10 @@ function shimScript(shim: string): string | undefined {
   return existsSync(script) ? script : undefined
 }
 
-type Launch = { command: string; args: string[] } | { refused: string }
+export type Launch = { command: string; args: string[] } | { refused: string }
 
 /** What to run for `command` and `args`: a `.cmd` shim becomes `node <script>`, never a shell (CVE-2024-27980). */
-function launchFor(command: string, args: readonly string[], host: HostEnv): Launch {
+export function launchFor(command: string, args: readonly string[], host: HostEnv): Launch {
   const index = /\.(cmd|bat)$/i.test(command) ? -1 : /\.(cmd|bat)$/i.test(args[0] ?? '') ? 0 : undefined
   if (index === undefined) return { command, args: [...args] }
   const shim = index === -1 ? command : args[0]!

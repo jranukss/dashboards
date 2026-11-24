@@ -12,6 +12,7 @@
  * T20.02: before it serves anything it sweeps what a dead helper left (host/sweep.ts).
  *
  * T20.03: `stop` ends every Claude process tree and records the sessions it stopped (host/stop.ts) before the helper exits.
+ * T17.01: the terminal WebSocket (`/api/terminal/:sessionId`) is served here, behind the upgrade guard.
  */
 import { createServer } from 'node:http'
 import path from 'node:path'
@@ -110,7 +111,7 @@ async function main() {
   server.on('request', (req, res) => app(req, res, () => fallback(req, res)))
   // Nothing is answered, not even hello, before the sweep is done (T20.02).
   await app.whenOpen
-  guardUpgrades(server, () => ({ port: listeningPort(server), token }), process.env.CC_TEST_ROUTES === '1' ? { '/api/_ws-echo': wsEchoRoute } : {})
+  guardUpgrades(server, () => ({ port: listeningPort(server), token }), { ...app.upgrades, ...(process.env.CC_TEST_ROUTES === '1' ? { '/api/_ws-echo': wsEchoRoute } : {}) })
   await new Promise<void>((resolve, reject) => {
     server.once('error', reject)
     server.listen(0, HOST, resolve)
