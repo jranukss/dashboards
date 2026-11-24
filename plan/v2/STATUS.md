@@ -32,9 +32,9 @@ Order after that:
 5. E19 with Juan.
 
 ## In progress (senior-engineer)
-- **T17.02** The terminal pane (branch `ticket/T17.02`).
 
 ## In code review (code-reviewer)
+- **T17.02** The terminal pane (branch `ticket/T17.02`, commit 2b31ad2; rebase on v2 before the merge, T16.04 and T16.14 touch near `SessionPage.tsx`).
 - **T16.04** Start in Claude opens an in-app session (branch `ticket/T16.04`, in QA, commit b93e676: round 2 code review passed; CR16.04-03 left open for the tech lead). Not with T16.21.
 - **T17.05** Child env and terminal input cap (branch `ticket/T17.05`, round 2 code review passed, QA passed, waiting for Juan, commit e0efabd).
 
@@ -134,7 +134,7 @@ Order after that:
 | Ticket | Title | Status | Depends on | Updated |
 | --- | --- | --- | --- | --- |
 | T17.01 | PTY manager in the helper and the terminal WebSocket | in-review | T15.02, T15.04, T14.07 | 2026-11-24 |
-| T17.02 | The terminal pane (xterm.js in our design) | in-progress | T17.01, T17.05, T16.11, T16.02 | 2026-11-24 |
+| T17.02 | The terminal pane (xterm.js in our design) | in-code-review | T17.01, T17.05, T16.11, T16.02 | 2026-11-24 |
 | T17.03 | Terminal sessions drive task status through hooks | todo | T17.01, T14.06, T15.06 | 2026-11-19 |
 | T17.04 | Switch a session between chat and terminal | todo | T17.02, T17.03, T16.02 | 2026-11-21 |
 | T17.05 | Programs started by the app do not inherit ELECTRON_RUN_AS_NODE; the terminal input cap counts bytes | in-review | T17.01 | 2026-11-24 |
