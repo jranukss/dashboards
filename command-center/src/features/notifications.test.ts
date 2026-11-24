@@ -134,3 +134,33 @@ it('T07.10 requestPermission asks the browser; watchPermission reports a change 
   await expect(one.requestPermission()).resolves.toBe('denied')
   expect(FakeNotification.requestPermission).toHaveBeenCalledOnce()
 })
+
+it('T16.23 session keys follow the once-per-request claim across tabs, with the C-NOTE-2 body', async () => {
+  const a = await tab()
+  a.listenForClaims()
+  const b = await tab()
+  b.listenForClaims()
+  const ask = { sessionId: 's-1', askedAt: 5, title: 'Tidy the footer', project: 'Playground', line: 'Run `npm test`?' }
+  a.notifyQuestion(ask, () => {})
+  b.notifyQuestion(ask, () => {})
+  await vi.advanceTimersByTimeAsync(a.CLAIM_WINDOW_MS + 10)
+  expect(shown).toHaveLength(1)
+  expect(shown[0]).toMatchObject({ title: 'Claude needs an answer', body: 'Tidy the footer · Playground — Run `npm test`?', tag: 'session:s-1|5' })
+  // A later request of the same session is a new one; a task and a session with the same id never share a key.
+  a.notifyQuestion({ ...ask, askedAt: 6 }, () => {})
+  a.notifyQuestion({ taskId: 's-1', askedAt: 6, title: 'A task' }, () => {})
+  await vi.advanceTimersByTimeAsync(a.CLAIM_WINDOW_MS + 10)
+  expect(shown).toHaveLength(3)
+})
+
+it('T16.23 a general conversation names General in the body, and a click runs onClick after focusing the window', async () => {
+  const one = await tab()
+  const focus = vi.spyOn(window, 'focus').mockImplementation(() => {})
+  const onClick = vi.fn()
+  one.notifyQuestion({ sessionId: 's-2', askedAt: 1, title: 'Plan the week', line: 'Which day?' }, onClick)
+  await vi.advanceTimersByTimeAsync(one.CLAIM_WINDOW_MS + 10)
+  expect(shown[0]?.body).toBe('Plan the week · General — Which day?')
+  shown[0]!.onclick!()
+  expect(focus).toHaveBeenCalled()
+  expect(onClick).toHaveBeenCalled()
+})

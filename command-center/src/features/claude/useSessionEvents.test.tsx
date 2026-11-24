@@ -13,12 +13,14 @@ let hear: ((message: Message) => void) | undefined
 let tasks: Record<string, unknown>[]
 let archived: string[]
 let storeChanged: (() => void) | undefined
+let sessions: Record<string, unknown>[]
 
 const task = (id: string, title: string, projectId: string | undefined, status = 'waiting', kind = 'sdk') => ({ id, title, projectId, status, session: { kind } })
 
 beforeEach(() => {
   toastStore.reset()
   archived = []
+  sessions = []
   tasks = [task('t-login', 'Fix login copy', 'p-play'), task('t-readme', 'Tidy the README', 'p-play', 'review', 'desktop')]
   vi.spyOn(cache, 'onEvent').mockImplementation((listener) => {
     hear = listener
@@ -29,6 +31,8 @@ beforeEach(() => {
     return () => {}
   })
   vi.spyOn(cache, 'tasks').mockImplementation(() => tasks as never)
+  vi.spyOn(cache, 'sessions').mockImplementation(() => sessions as never)
+  vi.spyOn(cache, 'session').mockImplementation((id) => sessions.find((x) => x.id === id) as never)
   vi.spyOn(cache, 'task').mockImplementation((id) => tasks.find((t) => t.id === id) as never)
   vi.spyOn(cache, 'projects').mockImplementation(() => ({ active: ['p-play', 'p-acme'].filter((id) => !archived.includes(id)).map((id) => ({ id })), archived: [] }) as never)
   vi.spyOn(cache, 'project').mockImplementation((id) => ({ id, name: id === 'p-play' ? 'Playground' : 'Acme' }) as never)
@@ -155,4 +159,111 @@ it('T16.03 a request in another session still tells while Juan reads a session p
   } finally {
     window.history.pushState({}, '', '/')
   }
+})
+
+const session = (id: string, title: string, owner: object, extra: object = {}) => ({ id, title, owner, state: 'waiting', asking: 'permission', question: 'Run `npm test`?', updatedAt: 1, ...extra })
+const heardSession = (id: string, owner: object, askedAt = 5) => hear!({ kind: 'question', sessionId: id, owner, askedAt })
+const ownerPlay = { kind: 'project', projectId: 'p-play' }
+/** The default task already waits; these tests start from only the sessions waiting. */
+const nothingElseWaits = () => void (tasks[0]!.status = 'progress')
+
+it('T16.23 AC 1: a project session question raises C-TOAST-2 and notifies with the C-NOTE-2 body parts', () => {
+  nothingElseWaits()
+  sessions.push(session('s-1', 'Tidy the footer', ownerPlay))
+  mount()
+  act(() => heardSession('s-1', ownerPlay))
+  const toast = shown(toastStore.getState())!
+  expect(toast.text).toBe('Claude needs an answer in Playground · Tidy the footer')
+  expect(toast.tone).toBe('warning')
+  expect(notifications.notifyQuestion).toHaveBeenCalledWith({ sessionId: 's-1', askedAt: 5, title: 'Tidy the footer', project: 'Playground', line: 'Run `npm test`?' }, expect.any(Function))
+})
+
+it('T16.23 AC 2: a general conversation raises C-TOAST-3 and the notification has no project (General)', () => {
+  nothingElseWaits()
+  const owner = { kind: 'general' }
+  sessions.push(session('s-2', 'Plan the week', owner, { asking: 'question', question: 'Which day?' }))
+  mount()
+  act(() => heardSession('s-2', owner))
+  expect(shown(toastStore.getState())?.text).toBe('Claude needs an answer in “Plan the week”')
+  expect(notifications.notifyQuestion).toHaveBeenCalledWith({ sessionId: 's-2', askedAt: 5, title: 'Plan the week', line: 'Which day?' }, expect.any(Function))
+})
+
+it('T16.23 AC 3: Respond on the toast opens /sessions/:id with focus card', () => {
+  nothingElseWaits()
+  sessions.push(session('s-1', 'Tidy the footer', ownerPlay))
+  const view = mount()
+  act(() => heardSession('s-1', ownerPlay))
+  act(() => shown(toastStore.getState())!.action!.run())
+  expect(view.result.current.location.pathname).toBe('/sessions/s-1')
+  expect(view.result.current.location.state).toEqual({ focus: 'card' })
+})
+
+it('T16.23 AC 3: a click on the notification opens the session page on its card too', () => {
+  nothingElseWaits()
+  sessions.push(session('s-1', 'Tidy the footer', ownerPlay))
+  const view = mount()
+  act(() => heardSession('s-1', ownerPlay))
+  act(() => (notifications.notifyQuestion as ReturnType<typeof vi.fn>).mock.calls[0]![1]())
+  expect(view.result.current.location.pathname).toBe('/sessions/s-1')
+  expect(view.result.current.location.state).toEqual({ focus: 'card' })
+})
+
+it('T16.23 AC 4: a task and a session merge into "in 2 places" and Respond goes to Home at Waiting for you', () => {
+  sessions.push(session('s-1', 'Tidy the footer', ownerPlay))
+  const view = mount()
+  act(() => hear!({ kind: 'question', taskId: 't-login', askedAt: 4 }))
+  act(() => heardSession('s-1', ownerPlay, 5))
+  const merged = shown(toastStore.getState())!
+  expect(merged.text).toBe('Claude needs answers in 2 places')
+  act(() => merged.action!.run())
+  expect(view.result.current.location.pathname).toBe('/')
+  expect(view.result.current.location.hash).toBe('#waiting')
+})
+
+it('T16.23 two sessions without a task say places, and the count follows the store as one is answered', () => {
+  nothingElseWaits()
+  sessions.push(session('s-1', 'Tidy the footer', ownerPlay), session('s-2', 'Plan the week', { kind: 'general' }))
+  mount()
+  act(() => heardSession('s-1', ownerPlay, 5))
+  act(() => heardSession('s-2', { kind: 'general' }, 6))
+  expect(shown(toastStore.getState())?.text).toBe('Claude needs answers in 2 places')
+  sessions[0]!.state = 'working'
+  act(() => storeChanged!())
+  expect(shown(toastStore.getState())?.text).toBe('Claude needs an answer in “Plan the week”')
+})
+
+it('T16.23 AC 5: nothing while Juan looks at that session in the focused window; another window still tells (negative)', () => {
+  nothingElseWaits()
+  sessions.push(session('s-1', 'Tidy the footer', ownerPlay))
+  window.history.pushState({}, '', '/sessions/s-1')
+  const focus = vi.spyOn(document, 'hasFocus').mockReturnValue(true)
+  try {
+    mount()
+    act(() => heardSession('s-1', ownerPlay))
+    expect(shown(toastStore.getState())).toBeNull()
+    expect(notifications.notifyQuestion).not.toHaveBeenCalled()
+    focus.mockReturnValue(false)
+    act(() => heardSession('s-1', ownerPlay, 6))
+    expect(shown(toastStore.getState())).not.toBeNull()
+  } finally {
+    window.history.pushState({}, '', '/')
+  }
+})
+
+it('T16.23 AC 6: nothing for a session of an archived project or of an unknown session (negative)', () => {
+  nothingElseWaits()
+  sessions.push(session('s-1', 'Tidy the footer', ownerPlay))
+  archived = ['p-play']
+  mount()
+  act(() => heardSession('s-1', ownerPlay))
+  act(() => heardSession('s-ghost', ownerPlay))
+  expect(shown(toastStore.getState())).toBeNull()
+  expect(notifications.notifyQuestion).not.toHaveBeenCalled()
+})
+
+it('T16.23 a session finishing raises no toast (negative: C-TOAST-5 names a task)', () => {
+  sessions.push(session('s-1', 'Tidy the footer', ownerPlay, { state: 'idle' }))
+  mount()
+  act(() => hear!({ kind: 'finished', sessionId: 's-1', owner: ownerPlay, at: 9 }))
+  expect(shown(toastStore.getState())).toBeNull()
 })

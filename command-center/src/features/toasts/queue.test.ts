@@ -72,6 +72,14 @@ describe('T04.02 toast queue (Toast.md acceptance criteria)', () => {
     expect(questionText({ count: 1, respond: () => undefined })).toBe('Claude needs an answer')
   })
 
+  it('T16.23 the question text names a project session, a general title, and says places when a session is among several', () => {
+    const respond = () => undefined
+    expect(questionText({ count: 1, project: 'Playground', session: 'Tidy the footer', respond })).toBe('Claude needs an answer in Playground · Tidy the footer')
+    expect(questionText({ count: 1, title: 'Plan the week', respond })).toBe('Claude needs an answer in “Plan the week”')
+    expect(questionText({ count: 2, places: true, respond })).toBe('Claude needs answers in 2 places')
+    expect(questionText({ count: 2, respond })).toBe('Claude needs answers in 2 tasks')
+  })
+
   it('AC 7: Respond is the question toast action and runs what the caller gave', () => {
     const respond = vi.fn()
     shown(run([ask(3, respond)]))!.action!.run()
