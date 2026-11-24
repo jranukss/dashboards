@@ -138,10 +138,11 @@ export function sessionRoutes({ store, manager, home, conversations }: SessionRo
     }
     const saved = (await find(record.id))!
     const change = { ...(keys.includes('permissionMode') && { permissionMode: saved.permissionMode }), ...(keys.includes('model') && { model: saved.model }) }
-    if (Object.keys(change).length && !(await (await manager).retune(record.id, change))) {
+    const retuned = Object.keys(change).length ? await (await manager).retune(record.id, change) : undefined
+    if (retuned && !retuned.ok) {
       const before = Object.fromEntries(Object.keys(change).map((k) => [k, record[k as keyof SessionFields] ?? null]))
       data.apply((draft) => void patchSession(draft, { id: record.id, set: before }, Object.fromEntries(Object.keys(before).map((k) => [k, saved[k as keyof SessionFields]])), Date.now()))
-      return send(res, 422, { error: "Claude didn't take that change." })
+      return send(res, 422, { error: "Claude didn't take that change.", reason: retuned.reason })
     }
     return send(res, 200, { session: await find(record.id) })
   }
@@ -184,6 +185,15 @@ export function sessionRoutes({ store, manager, home, conversations }: SessionRo
       handler: async ({ res, params, body }) => {
         const answered = await (await manager).answer(params.id!, params.promptId!, objectOf(body).reply as never)
         return answered.ok ? send(res, 200, { ok: true }) : send(res, answered.status, { error: answered.error })
+      },
+    },
+
+    {
+      method: 'GET',
+      path: '/api/sessions/:id/models',
+      handler: async ({ res, params }) => {
+        if (!(await find(params.id))) return send(res, 404, NOT_HERE)
+        return send(res, 200, { models: await (await manager).models(params.id!) })
       },
     },
 

@@ -6,6 +6,7 @@ import type { ChatItem } from '../../../shared/chat.ts'
 import type { ClaudeSession } from '../../../shared/model.ts'
 import { project, store, task } from '../../../tests/store-builders.ts'
 import { cache } from '../../data/cache.ts'
+import { toastStore } from '../toasts/useToast.ts'
 import { resetDrafts } from './drafts.ts'
 import { SessionRoute } from './SessionPage.tsx'
 
@@ -52,6 +53,9 @@ interface World {
   cliFound: boolean
   closedProject: boolean
   sendAnswer: { status: number; body: object }
+  /** What `GET /models` lists (nothing while the session has no process) and how `PATCH` answers. */
+  models: { value: string; label: string; desc: string }[]
+  patchAnswer: { status: number; body: object } | undefined
   /** The newest rev the server has told the page about. */
   rev: number
 }
@@ -59,7 +63,7 @@ let world: World
 let calls: { method: string; url: string; body?: unknown }[]
 
 const reset = () => {
-  world = { session: record(), pages: [{ items: [you('h:1', 'Hello'), claude('h:2', 'Hi there')] }], live: { state: 'none' }, held: [], folderOk: true, cliFound: true, closedProject: false, sendAnswer: { status: 200, body: { ok: true } }, rev: 1 }
+  world = { session: record(), pages: [{ items: [you('h:1', 'Hello'), claude('h:2', 'Hi there')] }], live: { state: 'none' }, held: [], folderOk: true, cliFound: true, closedProject: false, sendAnswer: { status: 200, body: { ok: true } }, models: [], patchAnswer: undefined, rev: 1 }
   calls = []
 }
 
@@ -77,6 +81,8 @@ const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
   }
   if (url === '/api/sessions/s-1/live') return json({ live: world.live, prompts: [], items: world.held })
   if (url === '/api/sessions/s-1/send') return json(world.sendAnswer.body, world.sendAnswer.status)
+  if (url === '/api/sessions/s-1/models') return json({ models: world.models })
+  if (url === '/api/sessions/s-1' && method === 'PATCH') return world.patchAnswer ? json(world.patchAnswer.body, world.patchAnswer.status) : json({ session: world.session })
   return json({ ok: true })
 })
 
@@ -608,14 +614,6 @@ describe('T16.02 where focus goes when what had it goes away (round 3)', () => {
 })
 
 describe('T16.02 more of what the page shows and drops (round 3)', () => {
-  test('the mode shows read-only: a plain tag with the record\'s mode, no control (AC 10f)', async () => {
-    world.session = record({ permissionMode: 'plan' })
-    await open()
-    await screen.findByText('Hi there')
-    expect(screen.getByText('Plan').closest('.cc-tag')).toHaveAttribute('title', expect.stringContaining('only reads and plans'))
-    expect(screen.queryByRole('button', { name: /permission mode|, model/ })).toBeNull()
-  })
-
   test('a refusal stops blocking the box once the project is unarchived (CR16.02-05)', async () => {
     const user = userEvent.setup()
     world.closedProject = false
@@ -690,5 +688,115 @@ describe('T20.02 why Command Center stopped the session (AC 2b, AC 2d)', () => {
     await serverChanges(record({ state: 'stopped', stopped: { by: 'helper-restart', at }, rev: 2 }))
     await chat({ live: { state: 'none' } })
     expect(screen.getAllByRole('status').some((el) => el.textContent === C_CHAT_10)).toBe(true)
+  })
+})
+
+describe('T16.06 the mode and model pills', () => {
+  const modePill = (name = 'Ask') => screen.getByRole('button', { name: `${name}, permission mode` })
+  const modelPill = (name = "Claude Code's default") => screen.getByRole('button', { name: `${name}, model` })
+  const names = () => screen.getAllByRole('menuitemradio').map((i) => i.querySelector('.cc-menu__label')?.textContent)
+  const patches = () => calls.filter((c) => c.method === 'PATCH' && c.url === '/api/sessions/s-1')
+
+  test('exactly four modes, none that skips permissions (AC 3)', async () => {
+    const user = userEvent.setup()
+    await open()
+    await screen.findByText('Hi there')
+    await user.click(modePill())
+    expect(names()).toEqual(['Ask', 'Accept edits', 'Auto', 'Plan'])
+    expect(screen.queryByText(/bypass|skip|dangerous/i)).toBeNull()
+  })
+
+  test('picking Plan shows it at once, sends the change, and keeps it once the record catches up (AC 1)', async () => {
+    const user = userEvent.setup()
+    world.session = record({ permissionMode: 'acceptEdits' })
+    await open()
+    await screen.findByText('Hi there')
+    await user.click(modePill('Accept edits'))
+    await user.click(screen.getByRole('menuitemradio', { name: /^Plan/ }))
+    expect(modePill('Plan')).toBeInTheDocument()
+    await waitFor(() => expect(patches().map((c) => c.body)).toEqual([{ permissionMode: 'plan' }]))
+    await serverChanges(record({ permissionMode: 'plan', rev: 2 }))
+    expect(modePill('Plan')).toBeInTheDocument()
+    await serverChanges(record({ permissionMode: 'auto', rev: 3 }))
+    expect(modePill('Auto')).toBeInTheDocument()
+  })
+
+  test('a change during a turn is sent and leaves the turn running (AC 4)', async () => {
+    const user = userEvent.setup()
+    world.live = { state: 'working', startedAt: at, activity: 'Running a command' }
+    await open()
+    await chat({ live: { state: 'working', startedAt: at, activity: 'Running a command' } })
+    await user.click(modelPill())
+    await user.click(screen.getByRole('menuitemradio', { name: /^Opus/ }))
+    await waitFor(() => expect(patches()).toHaveLength(1))
+    expect(screen.getByRole('button', { name: 'Stop' })).toBeInTheDocument()
+    expect(calls.some((c) => c.url.endsWith('/interrupt'))).toBe(false)
+  })
+
+  test("the models: Claude Code's default first, then the aliases while closed, and the default sends null (AC 2)", async () => {
+    const user = userEvent.setup()
+    world.session = record({ model: 'opus' })
+    await open()
+    await screen.findByText('Hi there')
+    await user.click(modelPill('Opus'))
+    expect(names()).toEqual(["Claude Code's default", 'Opus', 'Sonnet', 'Haiku'])
+    expect(screen.getByRole('menuitemradio', { name: /^Opus/ })).toHaveAttribute('aria-checked', 'true')
+    await user.click(screen.getByRole('menuitemradio', { name: /^Claude Code's default/ }))
+    await waitFor(() => expect(patches().map((c) => c.body)).toEqual([{ model: null }]))
+    expect(modelPill()).toBeInTheDocument()
+  })
+
+  test('an open session lists its own models, without the SDK default row, and an unlisted model of the record stays selectable', async () => {
+    const user = userEvent.setup()
+    world.session = record({ model: 'claude-x-1' })
+    world.models = [
+      { value: 'default', label: 'Default (recommended)', desc: 'Use the default model' },
+      { value: 'sonnet', label: 'Sonnet 5', desc: 'Everyday tasks' },
+    ]
+    await open()
+    await screen.findByText('Hi there')
+    await user.click(modelPill('claude-x-1'))
+    expect(names()).toEqual(["Claude Code's default", 'Sonnet 5', 'claude-x-1'])
+    expect(screen.getByRole('menuitemradio', { name: /^claude-x-1/ })).toHaveAttribute('aria-checked', 'true')
+  })
+
+  test('the CLI refuses a model: the pill goes back and a toast gives the reason (AC 7, negative)', async () => {
+    const user = userEvent.setup()
+    world.session = record({ model: 'sonnet' })
+    world.patchAnswer = { status: 422, body: { error: "Claude didn't take that change.", reason: "There's an issue with the selected model (opus)." } }
+    await open()
+    await screen.findByText('Hi there')
+    await user.click(modelPill('Sonnet'))
+    await user.click(screen.getByRole('menuitemradio', { name: /^Opus/ }))
+    await waitFor(() => expect(toastStore.getState().current).toMatchObject({ tone: 'warning', text: "Couldn't change the model: There's an issue with the selected model (opus)." }))
+    expect(modelPill('Sonnet')).toBeInTheDocument()
+  })
+
+  test('a refused mode goes back with the server words when it gave no reason', async () => {
+    const user = userEvent.setup()
+    world.patchAnswer = { status: 409, body: { error: 'The session changed in another window. Try again.' } }
+    await open()
+    await screen.findByText('Hi there')
+    await user.click(modePill())
+    await user.click(screen.getByRole('menuitemradio', { name: /^Auto/ }))
+    await waitFor(() => expect(toastStore.getState().current?.text).toBe("Couldn't change the mode: The session changed in another window. Try again."))
+    expect(modePill('Ask')).toBeInTheDocument()
+  })
+
+  test('a general conversation shows the Read-only tag and no mode pill (AC 6, negative)', async () => {
+    world.session = record({ owner: { kind: 'general' }, readOnly: true, permissionMode: 'default' })
+    await open()
+    await screen.findByText('Hi there')
+    expect(screen.getByText('Read-only').closest('.cc-tag')).toHaveAttribute('title', expect.stringContaining("can't change anything"))
+    expect(screen.queryByRole('button', { name: /permission mode/ })).toBeNull()
+  })
+
+  test('both pills are disabled while the helper is unreachable (C-CHAT-15)', async () => {
+    await open()
+    await screen.findByText('Hi there')
+    await act(async () => void FakeEventSource.last.emit('error', {}))
+    await screen.findByText("Can't send right now: Command Center is reconnecting to its background helper.")
+    expect(modePill()).toBeDisabled()
+    expect(modelPill()).toBeDisabled()
   })
 })

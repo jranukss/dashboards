@@ -259,6 +259,26 @@ describe('session routes', () => {
     expect(await sessionOf(id)).toMatchObject({ permissionMode: 'plan', title: 'Renamed' })
   })
 
+  it('T16.06 a model the CLI rejects is rolled back, 422 with the CLI reason; the models route lists the open session models (AC 7)', async () => {
+    const created = await post('/api/sessions', { owner: { kind: 'project', projectId: 'p-playground' } })
+    const id = created.body.sessionId as string
+    // Closed: nothing to list (the page falls back to its aliases) and any name is saved for the next open (AC 2).
+    expect(await call('GET', `/api/sessions/${id}/models`)).toMatchObject({ status: 200, body: { models: [] } })
+    expect((await call('PATCH', `/api/sessions/${id}`, { model: 'opus' })).status).toBe(200)
+
+    await post(`/api/sessions/${id}/send`, { text: 'Hi #scenario:reply' })
+    await vi.waitFor(async () => expect((await sessionOf(id)).state).toBe('idle'))
+    const listed = (await call('GET', `/api/sessions/${id}/models`)).body.models as { value: string; label: string; desc: string }[]
+    expect(listed.map((m) => m.value)).toEqual(expect.arrayContaining(['opus', 'sonnet', 'haiku']))
+    expect(listed.every((m) => m.label && typeof m.desc === 'string')).toBe(true)
+
+    const refused = await call('PATCH', `/api/sessions/${id}`, { model: 'bad-model' })
+    expect(refused.status).toBe(422)
+    expect(refused.body).toMatchObject({ error: "Claude didn't take that change.", reason: expect.stringContaining('bad-model') })
+    expect(await sessionOf(id)).toMatchObject({ model: 'opus' })
+    expect((await call('GET', '/api/sessions/nope/models')).status).toBe(404)
+  })
+
   it('T15.07 history pages from the end: the last 50, then the 50 before, with a cursor (AC 5)', async () => {
     const claudeSessionId = (await sessionOf('s-play-1')).claudeSessionId
     const dir = path.join(claudeHome, 'projects', 'history')

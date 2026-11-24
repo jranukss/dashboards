@@ -65,6 +65,9 @@ export const answerPrompt = (sessionId: string, promptId: string, reply: PromptR
 /** Changes the title, the permission mode or the model (`null` for the default model). */
 export const patchSession = (sessionId: string, change: Partial<Pick<SessionFields, 'title' | 'permissionMode'>> & { model?: string | null }) => call<{ session: ClaudeSession }>('PATCH', route(sessionId), change)
 
+/** `GET /api/sessions/:id/models`: what the open session's Claude Code offers; none while the session is closed. */
+export const fetchModels = (sessionId: string) => call<{ models: { value: string; label: string; desc: string }[] }>('GET', route(sessionId, '/models'))
+
 /** `before` is the `earlier` of the page after it; without it, the newest page. */
 export const fetchHistory = (sessionId: string, before?: number) => call<{ items: ChatItem[]; earlier?: number; gone?: true }>('GET', route(sessionId, before === undefined ? '/history' : `/history?before=${before}`))
 
