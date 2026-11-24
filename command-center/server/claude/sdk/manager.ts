@@ -209,8 +209,8 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
     if (!rt || rt.closing || rt.dead) return
     const raised = pending.length > rt.promptCount
     rt.promptCount = pending.length
-    if (pending.length) patch(sessionId, { state: 'waiting', question: line })
-    else patch(sessionId, { state: rt.turnRunning ? 'working' : 'idle', question: undefined })
+    if (pending.length) patch(sessionId, { state: 'waiting', question: line, asking: pending[0]!.kind })
+    else patch(sessionId, { state: rt.turnRunning ? 'working' : 'idle', question: undefined, asking: undefined })
     if (rt.turnRunning) setLive(rt)
     syncTask(rt, line === undefined ? undefined : { line, raised })
     if (raised) announce(rt, 'question')
@@ -501,7 +501,7 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
     rt.dead = true
     rt.turnRunning = false
     prompts.cancelAll(rt.session.id)
-    patch(rt.session.id, { state: 'failed', error: reason, question: undefined, lastActivityAt: now() })
+    patch(rt.session.id, { state: 'failed', error: reason, question: undefined, asking: undefined, lastActivityAt: now() })
     pauseQueue(rt)
     try {
       rt.query.close()
@@ -542,7 +542,7 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
         // Already closed.
       }
       release(rt)
-      patch(rt.session.id, { state: why === 'idle' ? 'idle' : 'stopped', question: undefined })
+      patch(rt.session.id, { state: why === 'idle' ? 'idle' : 'stopped', question: undefined, asking: undefined })
     })()
     return rt.closing
   }

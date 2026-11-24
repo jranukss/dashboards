@@ -1,5 +1,5 @@
 /** Selectors over `Store.sessions` (v2 architecture §4). Sessions never count as tasks, so lanes and counts ignore them. */
-import type { ClaudeSession, Store, Task } from './model.ts'
+import type { ClaudeSession, Task } from './model.ts'
 
 type Owner = ClaudeSession['owner']
 
@@ -14,7 +14,7 @@ export const sessionsByOwner = (sessions: readonly ClaudeSession[], owner: Owner
   sessions.filter((s) => sameOwner(s.owner, owner)).sort((a, b) => a.createdAt - b.createdAt)
 
 /** The session the task points at, or the newest one it owns when it points at none. */
-export function sessionForTask(store: Pick<Store, 'sessions'>, task: Pick<Task, 'id' | 'session'>): ClaudeSession | undefined {
+export function sessionForTask(store: { sessions: readonly ClaudeSession[] }, task: Pick<Task, 'id' | 'session'>): ClaudeSession | undefined {
   const appSessionId = task.session?.appSessionId
   const linked = appSessionId === undefined ? undefined : store.sessions.find((s) => s.id === appSessionId)
   return linked ?? sessionsByOwner(store.sessions, { kind: 'task', taskId: task.id }).at(-1)

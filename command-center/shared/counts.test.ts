@@ -9,10 +9,11 @@ import {
   projectsAlphabetical,
   statusCounts,
   waitingCount,
+  waitingForJuan,
 } from './counts.ts'
 import type { Priority, Status, Store, Task } from './model.ts'
 import { STATUSES } from './status.ts'
-import { DAY, NOW, project, store, task, TODAY } from '../tests/store-builders.ts'
+import { claudeSession, DAY, NOW, project, store, task, TODAY } from '../tests/store-builders.ts'
 
 const many = (n: number, over: Partial<Task>) => Array.from({ length: n }, () => task(over))
 
@@ -259,5 +260,74 @@ describe('Claude sessions never change counts or lanes (T15.01 AC 6, negative)',
     expect(waitingCount(withSessions)).toBe(1)
     expect(dueBadge(withSessions, TODAY)).toEqual(dueBadge(plain, TODAY))
     expect(projectsAlphabetical(withSessions)).toEqual(projectsAlphabetical(plain))
+  })
+})
+
+describe('waitingForJuan (T16.14: one count rule for Home, toasts and the tray)', () => {
+  const MIN = 60_000
+  const appTask = (id: string, over: Partial<Task> = {}) =>
+    task({ projectId: 'playground', status: 'waiting', session: { kind: 'app', appSessionId: id, folder: '/x', prompt: 'p', startedAt: 0 }, ...over })
+  const asking = (over: Partial<Store['sessions'][number]> = {}) =>
+    claudeSession({ owner: { kind: 'project', projectId: 'playground' }, state: 'waiting', question: 'Run `npm test`?', asking: 'permission', ...over })
+
+  test('AC 1 waiting tasks plus waiting sessions without a task, each once; the tile counts tasks only', () => {
+    const s: Store = { ...store([project('playground')], [task({ projectId: 'playground', status: 'waiting' })]), sessions: [asking(), claudeSession({ state: 'waiting', asking: 'question' }), claudeSession({ state: 'idle' })] }
+    expect(waitingForJuan(s).count).toBe(3)
+    expect(waitingForJuan(s).items).toHaveLength(3)
+    expect(waitingCount(s)).toBe(1)
+  })
+
+  test('AC 2 a task whose session has two requests pending counts once, not as task plus session', () => {
+    const session = claudeSession({ owner: { kind: 'task', taskId: 'tt' }, state: 'waiting', question: 'Run `ls`? (+1 more)', asking: 'permission' })
+    const s: Store = { ...store([project('playground')], [appTask(session.id, { id: 'tt' })]), sessions: [session] }
+    const { count, items } = waitingForJuan(s)
+    expect(count).toBe(1)
+    expect(items[0]).toMatchObject({ kind: 'task', reason: 'permission' })
+  })
+
+  test('the reason: permission or plan is Permission, a question card and a plain question are Question, a helper stop and an error are Stopped', () => {
+    const reasons = (sessions: Store['sessions']) => waitingForJuan({ ...store([project('playground')], []), sessions }).items.map((i) => i.reason)
+    expect(reasons([asking({ asking: 'permission' })])).toEqual(['permission'])
+    expect(reasons([asking({ asking: 'plan' })])).toEqual(['permission'])
+    expect(reasons([asking({ asking: 'question' })])).toEqual(['question'])
+    expect(reasons([asking({ asking: undefined })])).toEqual(['question'])
+    expect(reasons([claudeSession({ state: 'stopped', stopped: { by: 'helper-stop', at: NOW } })])).toEqual(['stopped'])
+    expect(reasons([claudeSession({ state: 'stopped', stopped: { by: 'helper-restart', at: NOW } })])).toEqual(['stopped'])
+    expect(reasons([claudeSession({ state: 'failed', error: 'limit' })])).toEqual(['stopped'])
+  })
+
+  test('a task row is tagged from its own session: stopped by the helper, a desktop prompt, a plain-text question; no session, no tag', () => {
+    const base = { kind: 'background' as const, folder: '/x', prompt: 'p', startedAt: 0 }
+    const stopped = task({ projectId: 'playground', status: 'waiting', session: { kind: 'app', appSessionId: 'x', folder: '/x', prompt: 'p', startedAt: 0, stopped: { by: 'helper-stop', at: NOW } } })
+    const prompt = task({ projectId: 'playground', status: 'waiting', session: { ...base, question: 'Approve the step in Claude' } })
+    const plain = task({ projectId: 'playground', status: 'waiting', session: { ...base, question: 'Which one?' } })
+    const bare = task({ projectId: 'playground', status: 'waiting' })
+    const reasons = waitingForJuan(store([project('playground')], [stopped, prompt, plain, bare])).items.map((i) => (i.kind === 'task' ? i.reason : 'x'))
+    expect(reasons).toEqual(['stopped', 'permission', 'question', undefined])
+  })
+
+  test('oldest first across tasks and sessions', () => {
+    const old = claudeSession({ state: 'waiting', updatedAt: NOW - 30 * MIN })
+    const mid = task({ projectId: 'playground', status: 'waiting', updatedAt: NOW - 20 * MIN })
+    const recent = claudeSession({ state: 'waiting', updatedAt: NOW - 5 * MIN })
+    const s: Store = { ...store([project('playground')], [mid]), sessions: [recent, old] }
+    expect(waitingForJuan(s).items.map((i) => (i.kind === 'task' ? i.task.id : i.session.id))).toEqual([old.id, mid.id, recent.id])
+  })
+
+  test('AC 5 an archived project\'s waiting task and session are not listed and not counted (negative; Q-039)', () => {
+    const s: Store = {
+      ...store([project('old', { closedAt: 1 }), project('playground')], [task({ projectId: 'old', status: 'waiting' })]),
+      sessions: [asking({ owner: { kind: 'project', projectId: 'old' } }), asking({ owner: { kind: 'project', projectId: 'gone' } })],
+    }
+    expect(waitingForJuan(s)).toEqual({ count: 0, items: [] })
+  })
+
+  test('AC 6 nothing waiting: zero; working, idle and user-stopped sessions raise nothing, nor does a stop by archive (negative)', () => {
+    const s: Store = {
+      ...store([project('playground')], [task({ projectId: 'playground', status: 'progress' })]),
+      sessions: [asking({ state: 'working' }), asking({ state: 'idle' }), asking({ state: 'stopped', stopped: { by: 'archive', at: NOW } }), asking({ state: 'stopped' })],
+    }
+    expect(waitingForJuan(s).count).toBe(0)
+    expect(waitingForJuan(store([], [])).count).toBe(0)
   })
 })

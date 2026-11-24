@@ -1,4 +1,4 @@
-import type { Project, Store, Task } from '../shared/model.ts'
+import type { ClaudeSession, Project, Store, Task } from '../shared/model.ts'
 
 /** Store builders shared by the counts unit tests and their perf test (T02.07, T01.10). */
 export const DAY = 24 * 60 * 60_000
@@ -34,6 +34,26 @@ export const project = (id: string, over: Partial<Project> = {}): Project => ({
   rev: 1,
   ...over,
 })
+
+let sessionSeq = 0
+/** A Claude session record; `owner` and `state` are the fields a test usually sets. */
+export const claudeSession = (over: Partial<ClaudeSession> = {}): ClaudeSession => {
+  sessionSeq++
+  return {
+    id: `s${sessionSeq}`,
+    claudeSessionId: `c${sessionSeq}`,
+    owner: { kind: 'general' },
+    cwd: 'C:/fixtures/x',
+    title: `Session ${sessionSeq}`,
+    view: 'chat',
+    permissionMode: 'default',
+    state: 'idle',
+    createdAt: NOW - DAY,
+    updatedAt: NOW - DAY,
+    rev: 1,
+    ...over,
+  }
+}
 
 export const store = (projects: Project[], tasks: Task[]): Store => ({
   schemaVersion: 5,

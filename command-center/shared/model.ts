@@ -116,6 +116,8 @@ export interface ClaudeSession {
   /** Coarse, and kept across a restart. */
   state: 'idle' | 'working' | 'waiting' | 'stopped' | 'failed'
   question?: string
+  /** What the oldest pending request is while `waiting`, so Home tags it Permission or Question (a plan is a permission); goes with `question`. */
+  asking?: 'permission' | 'question' | 'plan'
   finalText?: string
   error?: string
   pid?: number

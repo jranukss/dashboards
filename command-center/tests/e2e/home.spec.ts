@@ -25,7 +25,7 @@ const tileName = (status: (typeof STATUSES)[number]) => (status === 'done' ? 'Do
 
 test('T09.01 header counts two questions and the Waiting tile agrees', async ({ page }) => {
   await page.goto(`${full.url}/`)
-  await expect(page.getByText('Claude has 2 questions for you')).toBeVisible()
+  await expect(page.getByText('Claude is waiting for you in 2 sessions')).toBeVisible()
   await expect(page.locator('.cc-head__meta .cc-live--waiting')).toHaveCount(1)
   const waiting = page.locator('.cc-stat', { hasText: 'Waiting for you, 2' })
   await expect(waiting.locator('.cc-stat__value')).toHaveText('02')

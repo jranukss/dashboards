@@ -65,7 +65,7 @@ export function cardAction(task: Task, now: number): Pick<TaskCardProps, 'claude
 }
 
 /** C-HLP-11 and C-HLP-10: the card's reason when the background helper restarted (T20.02) or was stopped (T20.03) under a working or waiting session. */
-const HELPER_REASONS = {
+export const HELPER_REASONS = {
   'helper-restart': 'Stopped because the background helper restarted. Respond to continue.',
   'helper-stop': 'Stopped when the background helper was stopped. Respond to continue.',
 } as const
