@@ -953,6 +953,7 @@ Format:
 - Actual: the "You" message and Claude's reply (and the "3 steps" row for `tools`) appear twice, under "Earlier in this conversation" and again below it; it stays until a reload (after reload: once). `#scenario:long` (10 s) is fine, a `#scenario:permission` turn is fine, and a hard load of `/sessions/<id>` after a quick create is fine. Same duplicate with no New session page at all: `fetch('/api/sessions', {method:'POST', body:{owner:{kind:'project',projectId:'p-playground'}, prompt:'x #scenario:reply'}})` then immediately `history.pushState` to `/sessions/<id>` plus a `popstate` event (twice 2 of 2), but not when the navigation waits 300 ms.
 - Evidence: C:\Users\Juan Ramirez\Documents\dashboards-wt\T16.05\command-center\test-results\qa\T16.05\dup-reply-final.png and 03c-sent-light.png (history fetch and live events both carry the finished turn; probably only a reply faster than the page's history load, so likely rare with real Claude, which takes seconds).
 - Suggested severity: medium (wrong-looking conversation in the main New session flow whenever the reply is quick; dedupe the history items against the live log by id/turn when the page mounts after the turn ends).
+- Triage (2026-11-24, tech-lead): ticket **T16.21** (E16). Each turn gets one source, as in T16.19: stream items carry their turn's start time, `GET /history` answers `endedTurns` (the last ended turn's start, read before the transcript), and the page drops stream items of turns the history already holds. Not a T16.05 blocker: the code is the session page's merge, untouched by T16.05.
 
 ### BUG-105 · T16.05: the Claude sessions tab's accessible name has no comma ("Claude sessions 2 waiting for you")
 - Found on: T16.05 (QA round 1), commit 5dcca56 (same as code review CR16.05-01).
@@ -961,3 +962,4 @@ Format:
 - Actual: "Claude sessions 1 waiting for you" (shared `Tabs` Count, same as "Board 10 open tasks"); the e2e asserts the comma-less name.
 - Evidence: observed value from the page (Playwright `innerText` of the tab link); no screenshot.
 - Suggested severity: minor (screen readers read it clearly; fix the copy line and AC or give `Tabs` a separator).
+- Triage (2026-11-24, tech-lead): question for Juan, **TQ-023** (`plan/v2/open-questions.md`); recommendation A: the copy line and T16.05 AC 6 follow the shared `Tabs` Count (no comma, like "Board 10 open tasks"). Pending; T16.05 is not held for it.

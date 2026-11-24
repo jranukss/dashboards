@@ -134,6 +134,16 @@ Numbering continues from v1's `plan/open-questions.md` (TQ-001 to TQ-008); numbe
 - Recommendation: A, because the point of Juan's choice is to be told while the window is closed, and Orca users get the same by turning its setting on.
 - Status: answered 2026-11-19 by Juan: **B, Orca's default** (not the recommendation). On Windows closing the window quits the app; sessions keep running in the helper and nothing alerts Juan until he reopens. On macOS closing the window leaves the app running in the menu bar and the Dock (platform norm, as Orca). The tray and attention icon exist only while the app process runs. Applied: ADR-021 rewritten; T20.08, T20.10 re-planned (T20.10 is macOS only); T20.02, T20.04, T20.06, T20.09, T19.01, T19.02, architecture §2, §2.1, §3, §9 updated; TR-037 item 2 updated.
 
+### TQ-023 · The Claude sessions tab's screen-reader name: keep the shared Tabs wording, or add the comma? [non-blocking]
+- Affects: T16.05 AC 6, `product/v2/copy.md` C-SES-13, the shared `Tabs` molecule (`handoff` components), BUG-105
+- Why it matters: the copy line says "Claude sessions, 1 waiting for you"; the shared `Tabs` component reads every tab's count without a comma ("Board 10 open tasks", now "Claude sessions 1 waiting for you"). Screen readers read both clearly; the comma only adds a short pause. Code review and QA both flagged it as minor.
+- Options:
+  A. Keep the shared Tabs wording: the product owner changes C-SES-13's accessible name to drop the comma and AC 6 follows. No code change; every tab reads the same way.
+  B. Give `Tabs` a separator for every tab ("Board, 10 open tasks", "Claude sessions, 1 waiting for you"): one small change in a shared component (design system port, its tests and the e2e names on every project page).
+  C. Comma only on the Claude sessions tab: matches the copy line, but two tabs side by side read differently.
+- Recommendation: A, because the shared component is the design system's contract and the difference is not audible as a problem (WCAG 2.5.3 holds: the visible label "Claude sessions" starts the name in every option).
+- Status: open; T16.05 ships with A's wording, pending Juan. If A, a TR to the product owner updates C-SES-13; if B, a small ticket in E16.
+
 ## Designer's questions assumed in the plan (pending Juan; owner: ux-designer, `design/open-questions.md`)
 Not tech-lead questions; listed so the plan's assumptions are visible in one place. Each is on Juan's morning list (`overnight-report.md`). If Juan answers otherwise, only the named tickets change.
 

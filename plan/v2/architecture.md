@@ -32,7 +32,7 @@ A port of the v1 app into an Electron desktop app, plus Claude Code running insi
 Command Center helper  (one per user; detached; survives the app quitting)
   = the app's own executable run as Node (ELECTRON_RUN_AS_NODE=1) on out/host/main.js
   ├─ control pipe        \\.\pipe\command-center-host-<user> (Windows) or <userData>/host.sock (macOS)
-  │                      singleton lock + hello {version, protocol, pid, startedAt, port, token} + stop
+  │                      singleton lock + hello {version, protocol, pid, startedAt, port} + stop
   │                      + subscribe → attention / notify / exiting pushes (protocol 2, T20.09)
   ├─ the v1 server       createApp(config) on 127.0.0.1:<random port>
   │                      /api/* (commands, state, SSE events, sessions, folders …), POST /api/hooks,
@@ -276,8 +276,8 @@ Juan confirmed (2026-11-19): DQ-010 = A (a full page), DQ-011 = A (docked cards)
 
 ## 8. Security
 - v1 §8 stands for the helper's HTTP server: 127.0.0.1 only, the guard, the hook token, argument arrays, `resolveFolder` on every path. The WebSocket upgrade goes through the same Host and Origin check.
-- WebSocket upgrades are stricter than the HTTP guard (CR14.01-01, T20.01): a browser always sends `Origin` on a WebSocket, so an upgrade with an `Origin` other than the helper's own is refused, and an upgrade with no `Origin` (a local client: main, tests) must carry the helper's per-start random token, which only `hello` on the per-user pipe hands out. The window's page is same-origin and needs no token.
-- The control pipe is per user (Windows named pipe with the default per-user ACL; macOS socket in the user-data folder, mode 0600). It accepts only `hello` and `stop`.
+- WebSocket upgrades are stricter than the HTTP guard (CR14.01-01, T20.01): a browser always sends `Origin` on a WebSocket, so an upgrade with an `Origin` other than the helper's own is refused, and an upgrade with no `Origin` (a local client: main, tests) must carry the helper's per-start random token, read from `<data>/helper.token` in the user's profile (moved off the pipe 2026-11-24, ADR-020: the pipe is readable by other local accounts). The window's page is same-origin and needs no token.
+- The control pipe is per user by name only on Windows: Node's default named-pipe DACL gives Everyone read (checked 2026-11-24, ADR-020), so it carries no secret; the macOS socket is in the user-data folder, mode 0600. It accepts only `hello` and `stop`; another local account sending `stop` is an accepted v2 risk (ADR-020).
 - The renderer has no Node. The preload exposes only the calls in §2.3, each checked against its sender frame.
 - Claude's own permission system decides what Claude may do; the app only shows the prompts. Skipping all permissions is not offered (TQ-016 = A).
 - The app never reads, stores or forwards Claude credentials. The CLI signs in through Anthropic's own flow.
