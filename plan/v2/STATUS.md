@@ -1,6 +1,6 @@
 # v2 status
 
-2026-11-24 · 69 tickets in 7 epics · todo 30 · blocked 1 · in-progress 1 · in-code-review 0 · in-qa 0 · in-review 2 · done 35 (counts from the ticket files)
+2026-11-24 · 69 tickets in 7 epics · todo 29 · blocked 1 · in-progress 1 · in-code-review 1 · in-qa 0 · in-review 2 · done 35 (counts from the ticket files)
 
 Rebuilt 2026-11-24 (tech lead) from the ticket files: T20.03 done (merge 4df5579); T16.03 done (merge b1db3a7); T17.01 QA passed → in-review (rebase on T20.03, then merge). Review findings ruled: CR16.03-02 → T16.23, CR16.03-05 → T16.22 (assumed pending TR-044), CR16.03-06 and CR17.01-03 recorded in architecture §5.6 and §5.2, CR17.01-01/-02 → T17.05 (T17.02 now depends on it). Bugs: BUG-107 won't fix, BUG-108 → T20.11, BUG-109 → T20.12. Details in `decisions.md` 2026-11-24.
 
@@ -32,11 +32,10 @@ Order after that:
 5. E19 with Juan.
 
 ## In progress (senior-engineer)
-- **T17.05** Child env and terminal input cap (branch `ticket/T17.05`, started 2026-11-24).
 - **T16.04** Start in Claude opens an in-app session (branch `ticket/T16.04`, started 2026-11-24). Not with T16.21.
 
 ## In code review (code-reviewer)
-- None.
+- **T17.05** Child env and terminal input cap (branch `ticket/T17.05`, commit 6ecc551).
 
 ## In QA (qa-engineer)
 - None.
