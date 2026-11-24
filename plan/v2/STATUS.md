@@ -99,7 +99,7 @@ Order after that:
 | --- | --- | --- | --- | --- |
 | T16.01 | v2 tokens, icons and the session atoms (Choice, SessionBadge, Prose, CodeBlock) | done | none | 2026-11-19 |
 | T16.02 | The session page: history, streaming, send, queue, stop | done | T16.07, T16.09, T15.07 | 2026-11-23 |
-| T16.03 | Docked permission, question and plan cards, and Respond opens them | in-code-review | T16.02, T16.08, T15.09, T15.12, T20.02 | 2026-11-24 |
+| T16.03 | Docked permission, question and plan cards, and Respond opens them | in-progress | T16.02, T16.08, T15.09, T15.12, T20.02 | 2026-11-24 |
 | T16.04 | Start in Claude opens an in-app session | todo | T16.02, T16.18 | 2026-11-23 |
 | T16.05 | The project's Claude sessions tab and New session | done | T16.02, T16.18 | 2026-11-24 |
 | T16.06 | Permission-mode and model pills in the composer | done | T16.02 | 2026-11-24 |
