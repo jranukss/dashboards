@@ -1,6 +1,6 @@
 # v2 status
 
-2026-11-24 · 64 tickets in 7 epics · todo 28 · blocked 1 · in-progress 0 · in-code-review 2 · in-qa 0 · in-review 2 · done 31 (counts from the ticket files)
+2026-11-24 · 64 tickets in 7 epics · todo 28 · blocked 1 · in-progress 0 · in-code-review 1 · in-qa 1 · in-review 2 · done 31 (counts from the ticket files)
 
 Rebuilt 2026-11-24 (tech lead) from the ticket files: T16.20 and T20.02 marked done (merged into v2 2026-11-23, e233845 and fae7eb6); BUG-104 → new T16.21; BUG-105 → TQ-023 for Juan; T20.03 questions ruled (pipe DACL recorded in ADR-020, token in `<data>/helper.token`; silent uninstall with a running helper accepted and documented, AC 7 now names the interactive uninstaller). Details in `decisions.md` 2026-11-24.
 
@@ -102,7 +102,7 @@ Order after that:
 | T16.03 | Docked permission, question and plan cards, and Respond opens them | todo | T16.02, T16.08, T15.09, T15.12, T20.02 | 2026-11-23 |
 | T16.04 | Start in Claude opens an in-app session | todo | T16.02, T16.18 | 2026-11-23 |
 | T16.05 | The project's Claude sessions tab and New session | in-review | T16.02, T16.18 | 2026-11-24 |
-| T16.06 | Permission-mode and model pills in the composer | in-code-review | T16.02 | 2026-11-23 |
+| T16.06 | Permission-mode and model pills in the composer | in-qa | T16.02 | 2026-11-23 |
 | T16.07 | Port ActivityGroup, SessionNote, SessionRow and the ChatMessage plain variant | done | T16.01 | 2026-11-19 |
 | T16.08 | Port PermissionCard (with the plan card) and QuestionCard | done | T16.01 | 2026-11-19 |
 | T16.09 | Port Composer, SessionHeader and SessionLog | done | T16.01, T16.10 | 2026-11-20 |
