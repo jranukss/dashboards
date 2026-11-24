@@ -1,6 +1,6 @@
 # v2 status
 
-2026-11-24 · 69 tickets in 7 epics · todo 31 · blocked 1 · in-progress 0 · in-code-review 0 · in-qa 0 · in-review 2 · done 35 (counts from the ticket files)
+2026-11-24 · 69 tickets in 7 epics · todo 30 · blocked 1 · in-progress 1 · in-code-review 0 · in-qa 0 · in-review 2 · done 35 (counts from the ticket files)
 
 Rebuilt 2026-11-24 (tech lead) from the ticket files: T20.03 done (merge 4df5579); T16.03 done (merge b1db3a7); T17.01 QA passed → in-review (rebase on T20.03, then merge). Review findings ruled: CR16.03-02 → T16.23, CR16.03-05 → T16.22 (assumed pending TR-044), CR16.03-06 and CR17.01-03 recorded in architecture §5.6 and §5.2, CR17.01-01/-02 → T17.05 (T17.02 now depends on it). Bugs: BUG-107 won't fix, BUG-108 → T20.11, BUG-109 → T20.12. Details in `decisions.md` 2026-11-24.
 
@@ -10,7 +10,6 @@ History: rebuilt 2026-11-18 (TQ-009 to TQ-018), 2026-11-19 (T14.01 spike, TR-035
 
 ## Next up (dependencies all done; max 3 agents: only T17.01's rebase on T20.03 is pending, so two or three slots are free)
 1. **T16.14** Sessions on Home (T16.03 merged). Unblocks T16.23 and T20.09's count.
-2. **T16.04** Start in Claude opens an in-app session. Unblocks T18.01. **Not at the same time as T16.21** (both touch `src/data/sessions.ts`).
 3. **T20.06** Quit and stop Claude (start of the longest chain: T20.08 → T20.09 → T20.10). **Not at the same time as T20.11** (both touch `stopAll`).
 4. **T16.21** A turn that ends before the session page loads shows once (BUG-104). Not with T16.04 or T20.11.
 5. **T16.12** General conversations page and New conversation. Unblocks T18.02.
@@ -33,7 +32,7 @@ Order after that:
 5. E19 with Juan.
 
 ## In progress (senior-engineer)
-- None.
+- **T16.04** Start in Claude opens an in-app session (branch `ticket/T16.04`, started 2026-11-24). Not with T16.21.
 
 ## In code review (code-reviewer)
 - None.
@@ -108,7 +107,7 @@ Order after that:
 | T16.01 | v2 tokens, icons and the session atoms (Choice, SessionBadge, Prose, CodeBlock) | done | none | 2026-11-19 |
 | T16.02 | The session page: history, streaming, send, queue, stop | done | T16.07, T16.09, T15.07 | 2026-11-23 |
 | T16.03 | Docked permission, question and plan cards, and Respond opens them | done | T16.02, T16.08, T15.09, T15.12, T20.02 | 2026-11-24 |
-| T16.04 | Start in Claude opens an in-app session | todo | T16.02, T16.18 | 2026-11-23 |
+| T16.04 | Start in Claude opens an in-app session | in-progress | T16.02, T16.18 | 2026-11-24 |
 | T16.05 | The project's Claude sessions tab and New session | done | T16.02, T16.18 | 2026-11-24 |
 | T16.06 | Permission-mode and model pills in the composer | done | T16.02 | 2026-11-24 |
 | T16.07 | Port ActivityGroup, SessionNote, SessionRow and the ChatMessage plain variant | done | T16.01 | 2026-11-19 |
