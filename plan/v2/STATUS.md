@@ -1,6 +1,6 @@
 # v2 status
 
-2026-11-24 · 64 tickets in 7 epics · todo 27 · blocked 1 · in-progress 2 · in-code-review 0 · in-qa 0 · in-review 1 · done 33 (counts from the ticket files)
+2026-11-24 · 64 tickets in 7 epics · todo 27 · blocked 1 · in-progress 1 · in-code-review 0 · in-qa 1 · in-review 1 · done 33 (counts from the ticket files)
 
 Rebuilt 2026-11-24 (tech lead) from the ticket files: T16.05 (merge ddf3f15) and T16.06 (merge b175719) marked done; TQ-023 answered by Juan (A: no comma), T16.05 AC 6 updated, BUG-105 resolved, TR-043 to the product owner for C-SES-13 (not sent); T20.03 back in progress (code review round 1). Details in `decisions.md` 2026-11-24.
 
@@ -122,7 +122,7 @@ Order after that:
 ## E17 · Terminal view
 | Ticket | Title | Status | Depends on | Updated |
 | --- | --- | --- | --- | --- |
-| T17.01 | PTY manager in the helper and the terminal WebSocket | in-code-review | T15.02, T15.04, T14.07 | 2026-11-21 |
+| T17.01 | PTY manager in the helper and the terminal WebSocket | in-qa | T15.02, T15.04, T14.07 | 2026-11-21 |
 | T17.02 | The terminal pane (xterm.js in our design) | todo | T17.01, T16.11, T16.02 | 2026-11-19 |
 | T17.03 | Terminal sessions drive task status through hooks | todo | T17.01, T14.06, T15.06 | 2026-11-19 |
 | T17.04 | Switch a session between chat and terminal | todo | T17.02, T17.03, T16.02 | 2026-11-21 |
