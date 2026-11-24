@@ -42,6 +42,7 @@ Order after that:
 - None.
 
 ## Waiting for Juan
+- **T16.14** (in-review, branch `ticket/T16.14`, tested at 919e5ba, not merged) QA passed: verify green (unit 2868, e2e 763, e2e-app 22), every AC walked in a browser, axe clean light/dark/360. Screenshots in `C:UsersJuan RamirezDocumentsdashboards-wtT16.14command-center	est-resultsqaT16.14` (01-mixed-light.png, 10-stopped-dark-360.png).
 - **T17.01** (in-review, branch `ticket/T17.01`, tested at 13b5efb, not merged) QA passed: verify green apart from load-only e2e failures that passed alone, e2e-app 22 passed, the `dist:dir` app runs the PTY. **Before merging:** the engineer rebases on v2 (T20.03 conflicts in `host/main.ts` and `server/app.ts`) and re-runs `npm run verify`. No UI.
 - **T14.05** (in-review, not merged) Native folder dialog, opener and notification click: two hand checks in the app, the real folder picker (Browse) and a real Windows toast click that restores the window and opens the drawer (lists in the ticket). Merge only after both.
 - **T20.03** (merged, done) optional hand check: double click Stop background helper in the real app; it restarts once and stays on Settings. Screenshots in `C:\Users\Juan Ramirez\Documents\dashboards-wt\T20.03\command-center\test-results\qa\T20.03\`.
@@ -118,7 +119,7 @@ Order after that:
 | T16.11 | Port TerminalPane, StartupNotice and the AttentionPanel request tags | done | T16.01 | 2026-11-19 |
 | T16.12 | General conversations page and New conversation | todo | T16.05, T16.18 | 2026-11-23 |
 | T16.13 | Rename a session and delete project or general sessions with Undo | todo | T16.05, T16.18 | 2026-11-22 |
-| T16.14 | Sessions on Home: Waiting rows with tags, owner lines and counts | in-qa | T16.03, T16.05, T16.11, T16.18 | 2026-11-24 |
+| T16.14 | Sessions on Home: Waiting rows with tags, owner lines and counts | in-review | T16.03, T16.05, T16.11, T16.18 | 2026-11-24 |
 | T16.15 | Port the Composer's paused rows | blocked | T16.09 (and TR-041) | 2026-11-21 |
 | T16.16 | Paused messages on the session page | todo | T16.02, T16.15, T15.07 | 2026-11-21 |
 | T16.17 | Edit a paused or queued message in place | todo | T16.16, T15.11 | 2026-11-21 |
