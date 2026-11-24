@@ -135,7 +135,7 @@ Order after that:
 | T17.02 | The terminal pane (xterm.js in our design) | todo | T17.01, T17.05, T16.11, T16.02 | 2026-11-24 |
 | T17.03 | Terminal sessions drive task status through hooks | todo | T17.01, T14.06, T15.06 | 2026-11-19 |
 | T17.04 | Switch a session between chat and terminal | todo | T17.02, T17.03, T16.02 | 2026-11-21 |
-| T17.05 | Programs started by the app do not inherit ELECTRON_RUN_AS_NODE; the terminal input cap counts bytes | in-progress | T17.01 | 2026-11-24 |
+| T17.05 | Programs started by the app do not inherit ELECTRON_RUN_AS_NODE; the terminal input cap counts bytes | in-code-review | T17.01 | 2026-11-24 |
 
 ## E18 · Retire the v1 hand-off paths
 | Ticket | Title | Status | Depends on | Updated |
