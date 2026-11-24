@@ -59,9 +59,9 @@ function Captioned({ label, options, value, disabled, onChange }: { label: strin
 /**
  * The More options dialog (product/v2/flows/start-in-claude.md): start this one task in Claude with an edited prompt, a permission mode,
  * a model and where it opens. Every field starts from its default each time it opens. It closes when the start worked; a failure stays
- * inside it with the reason and the prompt as typed. The whole prompt is sent.
+ * inside it with the reason and the prompt as typed. `onStart` is told as Start is pressed: the task can get its session, and take this dialog with it, before the answer comes back. The whole prompt is sent.
  */
-export function MoreOptionsDialog({ task, project, onClose }: { task: Task; project: Project; onClose: () => void }) {
+export function MoreOptionsDialog({ task, project, onStart, onClose }: { task: Task; project: Project; onStart?: () => void; onClose: () => void }) {
   const base = useId()
   const promptId = `${base}-prompt`
   const modelId = `${base}-model`
@@ -81,6 +81,7 @@ export function MoreOptionsDialog({ task, project, onClose }: { task: Task; proj
 
   async function start() {
     setTried(true)
+    onStart?.()
     const started = await startClaude(task.id, { prompt, permissionMode: mode, ...(model && { model }), opensIn: opens === 'none' ? 'none' : 'chat', surface: 'dialog', navigate })
     if (started) onClose()
   }

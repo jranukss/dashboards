@@ -176,6 +176,24 @@ test("T16.04 Don't open shows the toast with Open, the drawer stays and the card
   await expect(page).toHaveURL(/\/sessions\/[\w-]+$/)
 })
 
+test("T16.04 after Don't open focus stays inside the drawer, and Escape closes it (QA16.04-01)", async ({ page }) => {
+  await open(page, '/projects/p-playground?task=t-login-copy')
+  const drawer = page.getByRole('dialog', { name: 'Fix login copy' })
+  await drawer.getByRole('button', { name: 'More options' }).click()
+  const dialog = page.getByRole('dialog', { name: /^Start “Fix login copy” in Claude$/ })
+  await dialog.getByRole('radio', { name: "Don't open" }).click()
+  await dialog.getByRole('button', { name: 'Start in Claude' }).focus()
+  await page.keyboard.press('Enter')
+  await expect(dialog).toHaveCount(0)
+  await expect(drawer.getByRole('button', { name: 'Open conversation' }).first()).toBeVisible()
+  await expect.poll(() => drawer.evaluate((el) => el.contains(document.activeElement))).toBe(true)
+  // The next Tab stays in the drawer, and Escape closes it.
+  await page.keyboard.press('Tab')
+  expect(await drawer.evaluate((el) => el.contains(document.activeElement))).toBe(true)
+  await page.keyboard.press('Escape')
+  await expect(drawer).toBeHidden()
+})
+
 test('T16.04 a project whose folder is gone starts nothing and says why with Change folder (AC 7)', async ({ page }) => {
   const before = (await run.state()).sessions.length
   await open(page, '/projects/p-acme')

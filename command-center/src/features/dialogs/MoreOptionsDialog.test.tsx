@@ -151,6 +151,18 @@ test('T16.04 a refused start stays in the dialog with the reason (C-START-20 for
   expect(screen.getByRole('textbox', { name: 'Prompt' })).toHaveValue('Do it')
 })
 
+test('T16.04 onStart is told when Start is pressed, before the answer, and not when Start is disabled (QA16.04-01)', async () => {
+  const onStart = vi.fn()
+  sessions.createSession.mockReturnValue(new Promise(() => undefined))
+  render(<MoreOptionsDialog task={task()} project={project()} onStart={onStart} onClose={() => undefined} />)
+  fireEvent.change(screen.getByRole('textbox', { name: 'Prompt' }), { target: { value: ' ' } })
+  await userEvent.click(startButton())
+  expect(onStart).not.toHaveBeenCalled()
+  fireEvent.change(screen.getByRole('textbox', { name: 'Prompt' }), { target: { value: 'Go' } })
+  await userEvent.click(startButton())
+  expect(onStart).toHaveBeenCalledTimes(1)
+})
+
 test('T16.04 Start is disabled with C-CHAT-15 while the helper is unreachable, and sends nothing', async () => {
   canSave.value = false
   render(<MoreOptionsDialog task={task()} project={project()} onClose={() => undefined} />)

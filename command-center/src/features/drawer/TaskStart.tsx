@@ -194,10 +194,21 @@ export function NoConversation({ task, project }: { task: Task; project?: Projec
   const canSave = useCanSave()
   const starting = useStartState().starting.has(task.id)
   const [more, setMore] = useState(false)
+  const card = useRef<HTMLElement>(null)
+  /** The drawer, once a start from More options is under way: the buttons that could take focus back go away with this card. */
+  const startedIn = useRef<Element | null>(null)
+  useEffect(
+    () => () => {
+      const drawer = startedIn.current
+      // Don't open leaves Juan in the drawer, whose More options button is gone: its heading takes focus, never the page behind (QA16.04-01).
+      if (drawer) requestAnimationFrame(() => drawer.isConnected && !drawer.contains(document.activeElement) && drawer.querySelector<HTMLElement>('h2')?.focus())
+    },
+    [],
+  )
   const unreachable = canSave ? undefined : HELPER_UNREACHABLE
   return (
     <>
-      <section className="flex flex-col items-start gap-2 rounded-md border border-dashed border-line-control px-4 py-3" aria-label="Claude">
+      <section ref={card} className="flex flex-col items-start gap-2 rounded-md border border-dashed border-line-control px-4 py-3" aria-label="Claude">
         <p className="caption text-muted">No Claude conversation yet. Start one and Claude gets this task&apos;s title and details; this card then follows it.</p>
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="primary" icon="play" loading={starting} disabledReason={unreachable} onClick={() => void startClaude(task.id, { surface: 'drawer', navigate })}>
@@ -209,7 +220,7 @@ export function NoConversation({ task, project }: { task: Task; project?: Projec
         </div>
         <StartError task={task} />
       </section>
-      {more && project && <MoreOptionsDialog task={task} project={project} onClose={() => setMore(false)} />}
+      {more && project && <MoreOptionsDialog task={task} project={project} onStart={() => void (startedIn.current = card.current?.closest('[role="dialog"]') ?? null)} onClose={() => setMore(false)} />}
     </>
   )
 }
