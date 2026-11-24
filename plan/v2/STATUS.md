@@ -70,7 +70,7 @@ Order after that:
 | --- | --- | --- | --- | --- |
 | T20.01 | The helper runs detached, is adopted on app start and survives quitting | done | T14.03 | 2026-11-21 |
 | T20.02 | Helper crash recovery and orphan cleanup | done | T20.01, T15.02 | 2026-11-24 |
-| T20.03 | Stop the helper, version changes and installers | in-progress | T20.01, T14.07, T20.02 | 2026-11-24 |
+| T20.03 | Stop the helper, version changes and installers | in-code-review | T20.01, T14.07, T20.02 | 2026-11-24 |
 | T20.04 | Sessions keep running after quit and reconnect on reopen | todo | T20.02, T15.07, T17.01 | 2026-11-18 |
 | T20.05 | Whole-window helper pages: couldn't start, keeps stopping, can't tell | todo | T20.02, T16.11 | 2026-11-19 |
 | T20.06 | Quit and stop Claude | todo | T20.03, T20.02 | 2026-11-20 |
