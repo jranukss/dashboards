@@ -35,7 +35,7 @@ Order after that:
 - **T16.04** Start in Claude opens an in-app session (branch `ticket/T16.04`, round 1 changes requested: CR16.04-01, the first-prompt cap refuses a 20,000-character description, AC 12). Not with T16.21.
 
 ## In code review (code-reviewer)
-- **T17.05** Child env and terminal input cap (branch `ticket/T17.05`, round 2 after CR17.05-01 and -02, commit e0efabd).
+- **T17.05** Child env and terminal input cap (branch `ticket/T17.05`, round 2 code review passed, in QA, commit e0efabd).
 
 ## In QA (qa-engineer)
 - None.
@@ -135,7 +135,7 @@ Order after that:
 | T17.02 | The terminal pane (xterm.js in our design) | todo | T17.01, T17.05, T16.11, T16.02 | 2026-11-24 |
 | T17.03 | Terminal sessions drive task status through hooks | todo | T17.01, T14.06, T15.06 | 2026-11-19 |
 | T17.04 | Switch a session between chat and terminal | todo | T17.02, T17.03, T16.02 | 2026-11-21 |
-| T17.05 | Programs started by the app do not inherit ELECTRON_RUN_AS_NODE; the terminal input cap counts bytes | in-code-review | T17.01 | 2026-11-24 |
+| T17.05 | Programs started by the app do not inherit ELECTRON_RUN_AS_NODE; the terminal input cap counts bytes | in-qa | T17.01 | 2026-11-24 |
 
 ## E18 · Retire the v1 hand-off paths
 | Ticket | Title | Status | Depends on | Updated |
