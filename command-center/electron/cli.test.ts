@@ -50,10 +50,13 @@ describe('stopHelperCommand (T20.03, AC 5)', () => {
     await expect(askHello(pipe, 500)).rejects.toBeInstanceOf(ProbeError)
   })
 
-  it('resolves at once, with nothing to stop, when no helper is running', async () => {
-    const started = Date.now()
-    expect(await stopHelperCommand(pipeFor('none'), { waitMs: 5000 })).toBe(true)
-    expect(Date.now() - started).toBeLessThan(3000)
+  it('resolves with nothing to stop, after one look at the pipe, when no helper is running', async () => {
+    const absent = () => Promise.reject(new ProbeError('absent', 'no helper'))
+    const stop = vi.fn(absent)
+    const ask = vi.fn(absent)
+    expect(await stopHelperCommand('unused', { waitMs: 5000, stop, ask })).toBe(true)
+    expect(stop).toHaveBeenCalledTimes(1)
+    expect(ask).toHaveBeenCalledTimes(1)
   })
 
   it('gives up quietly when the helper stays after the wait: the command still ends, so the app exits 0 either way', async () => {

@@ -141,8 +141,10 @@ async function open() {
 
 if (wantsStop(process.argv)) {
   // A command, not a launch (T20.03): no instance lock, no window. The exit code is 0 whether or not a helper was there.
-  const { dataDir } = loadConfig(appRoot, dataEnv(app.getPath('userData'), appRoot))
-  void stopHelperCommand(controlPath(dataDir)).finally(() => app.exit(0))
+  void Promise.resolve()
+    .then(() => stopHelperCommand(controlPath(loadConfig(appRoot, dataEnv(app.getPath('userData'), appRoot)).dataDir)))
+    .catch(() => false)
+    .finally(() => app.exit(0))
 } else if (!app.requestSingleInstanceLock()) {
   // A second launch: the first window comes forward, and this one starts nothing.
   app.quit()
