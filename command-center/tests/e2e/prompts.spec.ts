@@ -94,7 +94,7 @@ test('T16.03 plan approval with Accept edits sets the mode and Claude starts (AC
   await expect.poll(async () => (await run.state()).sessions.find((s) => s.id === id)?.permissionMode).toBe('acceptEdits')
 })
 
-test('T16.03 two pending requests dock oldest first; Respond from Home focuses the oldest heading and Enter approves nothing (AC 8, AC 10)', async ({ page }) => {
+test('T16.03 Respond from Home focuses the waiting card's heading and Enter approves nothing (AC 8)', async ({ page }) => {
   const id = await start('Run the tests #scenario:permission')
   await page.goto(`${run.url}/`)
   const row = page.getByRole('button', { name: 'Respond to Fix login copy' })
