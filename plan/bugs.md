@@ -989,3 +989,11 @@ Format:
 - Actual: two rows: "Stopped by you. Send a message to continue." (from the transcript's `[Request interrupted by user]` line, because `stopAll` closes each runtime as `'user'`) and then C-CHAT-9. The last row is C-CHAT-9, so T20.03 AC 1a holds.
 - Evidence: `C:\Users\Juan Ramirez\Documents\dashboards-wt\T20.03\command-center\test-results\qa\T20.03\session-stopped-light.png` and `session-stopped-dark.png`.
 - Suggested severity: minor (copy says Juan stopped it; tech lead to decide whether the interrupt marker should be hidden when `stopped.by` is `helper-stop`).
+
+### BUG-109 · T20.02: crash.spec.ts:126 ("project and general sessions say C-CHAT-10") flakes: page.goto interrupted while the window navigates to the new helper origin
+- Found on: T20.03 (code review round 3); the engineer also saw it on T17.01 and T20.03 runs, independent of those changes.
+- Steps: 1. `npm run e2e:app` (or only `tests/e2e-app/crash.spec.ts:126`) on a loaded machine. 2. The test restarts the helper, then calls `page.goto` while the app window is still navigating to the new helper origin (new port).
+- Expected: the test passes every run.
+- Actual: sometimes `page.goto` fails as interrupted by the window's own navigation. It passed in my round 3 run (22 of 22).
+- Suggested test fix: after the restart, wait for the window to land on the new origin (for example `await app.page.waitForURL(url => url.port === String(fresh.port))`, using the new helper port) before calling `page.goto`, or navigate to the new origin the window already shows instead of a stale one. Test-only; no product change.
+- Suggested severity: minor (flaky test).

@@ -28,7 +28,7 @@ Order after that:
 5. E19 with Juan.
 
 ## In progress (senior-engineer)
-- **T20.03** (branch `ticket/T20.03`, commit d31326c, in code review, round 3) QAT20.03-01 fixed (a restart request while one runs is ignored in the renderer and joined in main; e2e-app test added). Was: QA failed round 1: QAT20.03-01, a quick double click on Stop background helper starts a second helper during the replace and the window ends on the "couldn't start its background helper" page (no button, no recovery); ignore a restart while one is in flight, in the renderer and in main. Every AC passed, AC 6 and AC 7 driven by hand (installer over a running helper, interactive uninstaller with `stop requested` in host.log). Minor: BUG-107, BUG-108.
+- **T20.03** (branch `ticket/T20.03`, commit d31326c, code review passed round 3, in QA: re-run the double-click scenario and e2e-app) QAT20.03-01 fixed (a restart request while one runs is ignored in the renderer and joined in main; e2e-app test added). Was: QA failed round 1: QAT20.03-01, a quick double click on Stop background helper starts a second helper during the replace and the window ends on the "couldn't start its background helper" page (no button, no recovery); ignore a restart while one is in flight, in the renderer and in main. Every AC passed, AC 6 and AC 7 driven by hand (installer over a running helper, interactive uninstaller with `stop requested` in host.log). Minor: BUG-107, BUG-108.
 
 ## In code review (code-reviewer)
 - **T17.01** (branch `ticket/T17.01`, commit 13b5efb) PTY manager in the helper and the terminal WebSocket. Conflicts textually with T20.03 in `host/main.ts` and `server/app.ts`: rebase after T20.03 merges. Evidence lists a trap with `dist:dir` and `out/`.
@@ -69,7 +69,7 @@ Order after that:
 | --- | --- | --- | --- | --- |
 | T20.01 | The helper runs detached, is adopted on app start and survives quitting | done | T14.03 | 2026-11-21 |
 | T20.02 | Helper crash recovery and orphan cleanup | done | T20.01, T15.02 | 2026-11-24 |
-| T20.03 | Stop the helper, version changes and installers | in-code-review | T20.01, T14.07, T20.02 | 2026-11-24 |
+| T20.03 | Stop the helper, version changes and installers | in-qa | T20.01, T14.07, T20.02 | 2026-11-24 |
 | T20.04 | Sessions keep running after quit and reconnect on reopen | todo | T20.02, T15.07, T17.01 | 2026-11-18 |
 | T20.05 | Whole-window helper pages: couldn't start, keeps stopping, can't tell | todo | T20.02, T16.11 | 2026-11-19 |
 | T20.06 | Quit and stop Claude | todo | T20.03, T20.02 | 2026-11-20 |
