@@ -32,10 +32,10 @@ Order after that:
 5. E19 with Juan.
 
 ## In progress (senior-engineer)
+- **T17.05** Child env and terminal input cap (branch `ticket/T17.05`, review round 1: CR17.05-01, env.spec.ts leaves a process).
 - **T16.04** Start in Claude opens an in-app session (branch `ticket/T16.04`, started 2026-11-24). Not with T16.21.
 
 ## In code review (code-reviewer)
-- **T17.05** Child env and terminal input cap (branch `ticket/T17.05`, commit 6ecc551).
 
 ## In QA (qa-engineer)
 - None.
@@ -135,7 +135,7 @@ Order after that:
 | T17.02 | The terminal pane (xterm.js in our design) | todo | T17.01, T17.05, T16.11, T16.02 | 2026-11-24 |
 | T17.03 | Terminal sessions drive task status through hooks | todo | T17.01, T14.06, T15.06 | 2026-11-19 |
 | T17.04 | Switch a session between chat and terminal | todo | T17.02, T17.03, T16.02 | 2026-11-21 |
-| T17.05 | Programs started by the app do not inherit ELECTRON_RUN_AS_NODE; the terminal input cap counts bytes | in-code-review | T17.01 | 2026-11-24 |
+| T17.05 | Programs started by the app do not inherit ELECTRON_RUN_AS_NODE; the terminal input cap counts bytes | in-progress | T17.01 | 2026-11-24 |
 
 ## E18 · Retire the v1 hand-off paths
 | Ticket | Title | Status | Depends on | Updated |
