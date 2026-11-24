@@ -21,7 +21,7 @@ export interface LaunchEnv {
   env: NodeJS.ProcessEnv
   /** `CC_HOST_PIPE`: unique to this test. */
   pipe: string
-  /** `CC_PTY_LOG`: inside the test's temp folder; nothing writes it until T17.01. */
+  /** `CC_PTY_LOG`: inside the test's temp folder; the helper's terminal manager appends every chunk of terminal output to it (T17.01). */
   ptyLogPath: string
   /**
    * Electron's `--user-data-dir`. Its single-instance lock lives there, so without a folder of its own a test app
