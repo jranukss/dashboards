@@ -10,12 +10,14 @@
  * no console, so it writes `data/logs/host.log`.
  *
  * T20.02: before it serves anything it sweeps what a dead helper left (host/sweep.ts).
+ *
+ * T20.03: `stop` ends every Claude process tree and records the sessions it stopped (host/stop.ts) before the helper exits.
  */
 import { createServer } from 'node:http'
 import path from 'node:path'
 import { createApp, listeningPort } from '../server/app.ts'
 import { loadConfig } from '../server/config.ts'
-import { controlPath, newToken, PROTOCOL, startControl } from '../server/host/control.ts'
+import { controlPath, newToken, PROTOCOL, startControl, writeToken } from '../server/host/control.ts'
 import type { Hello } from '../server/host/control.ts'
 import { logHost, startLine } from '../server/host/hostLog.ts'
 import { hostEnv } from '../server/host/paths.ts'
@@ -24,7 +26,7 @@ import { serveStatic } from '../server/http/static.ts'
 import { rendererUrl, withDevProxy } from './devProxy.ts'
 import { idleMsFromEnv, watchIdle } from './idle.ts'
 import { sweepAtStart } from './sweep.ts'
-import { APP_VERSION } from './version.ts'
+import { helperVersion } from './version.ts'
 
 const HOST = '127.0.0.1'
 const NOT_BUILT = 'The app is not built yet. Run npm run app:build.'
@@ -47,6 +49,8 @@ async function main() {
   let closeControl = async () => {}
   const server = createServer()
   let closeApp = async () => {}
+  let stopSessions = async () => 0
+  let stopAsked = false
 
   const shutdown = async (code: number, reason: string) => {
     if (stopping) return
@@ -60,13 +64,25 @@ async function main() {
     process.exit(code)
   }
 
+  /** `stop` from the control pipe: the sessions are stopped and recorded, then the helper exits. A second `stop` while this runs is the same one. */
+  const stopRequested = async () => {
+    if (stopAsked) return
+    stopAsked = true
+    try {
+      await logHost(dataDir, `stopped ${await stopSessions()} working or waiting session(s)`)
+    } catch (e) {
+      await logHost(dataDir, `stopping the sessions failed: ${e instanceof Error ? (e.stack ?? e.message) : String(e)}`)
+    }
+    await shutdown(0, 'stop requested')
+  }
+
   process.on('uncaughtException', (e) => void exitWith(1, `uncaught error: ${e.stack ?? e.message}`))
   process.on('unhandledRejection', (e) => void exitWith(1, `unhandled rejection: ${e instanceof Error ? (e.stack ?? e.message) : String(e)}`))
   process.on('SIGTERM', () => void shutdown(0, 'SIGTERM'))
 
   // CC_HOST_FAIL=1 (tests only): a helper that never answers hello, to see the app's error page.
   if (process.env.CC_HOST_FAIL !== '1') {
-    const control = await startControl(controlPath(dataDir), { hello: () => hello, stop: () => void shutdown(0, 'stop requested') })
+    const control = await startControl(controlPath(dataDir), { hello: () => hello, stop: () => void stopRequested() })
     if (!control.listening) return exitWith(0, `another helper is running${control.other ? ` (pid ${control.other.pid})` : ''}: this one exits`)
     closeControl = control.close
   }
@@ -80,7 +96,7 @@ async function main() {
     hooks: true,
     calendar: true,
     onConnections: (open) => (clients = open),
-    helper: { version: APP_VERSION, pid: process.pid, startedAt },
+    helper: { version: helperVersion(), pid: process.pid, startedAt },
     // Before anything is served: what a helper that died left running is stopped, and its working sessions say so (T20.02). A sweep that fails is logged and never keeps the helper from starting.
     onOpen: (store) =>
       sweepAtStart({ store, host: hostEnv(), log: (message) => void logHost(dataDir, message) }).then(
@@ -89,6 +105,7 @@ async function main() {
       ),
   })
   closeApp = () => app.close()
+  stopSessions = () => app.stopSessions()
   const fallback = withDevProxy(rendererUrl(process.env.ELECTRON_RENDERER_URL), (req, res) => void serveStatic(dataDir, distDir, NOT_BUILT, req, res))
   server.on('request', (req, res) => app(req, res, () => fallback(req, res)))
   // Nothing is answered, not even hello, before the sweep is done (T20.02).
@@ -99,7 +116,9 @@ async function main() {
     server.listen(0, HOST, resolve)
   })
 
-  hello = { version: APP_VERSION, protocol: PROTOCOL, pid: process.pid, startedAt, port: listeningPort(server), token }
+  // The token is a file only the user can read, not part of `hello` (T20.03, CR20.01-02). It is there before anyone is told the port.
+  await writeToken(dataDir, token)
+  hello = { version: helperVersion(), protocol: PROTOCOL, pid: process.pid, startedAt, port: listeningPort(server) }
   await logHost(dataDir, startLine(hello))
   stopIdle = watchIdle({ idleMs: idleMsFromEnv(), clients: () => clients, processes: () => app.liveProcesses(), held: () => app.heldMessages(), onIdle: () => void shutdown(0, 'idle') })
 }

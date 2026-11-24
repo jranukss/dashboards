@@ -5,6 +5,9 @@
  * treated as "not running": it is reported and no second helper is started.
  *
  * T20.02: `superviseHelper` keeps a connection on the control pipe while the app runs and brings a helper that dies back.
+ *
+ * T20.03: a helper of another app version is replaced when it is idle and adopted, with the update flag up, when it is busy
+ * (`watchOutdated` replaces it later, once it is idle). `stopAndWait` is the stop that Restart, the replacement and `--stop-helper` share.
  */
 import { spawn } from 'node:child_process'
 import { createConnection } from 'node:net'
@@ -64,6 +67,8 @@ export interface Helper {
   hello: Hello
   /** True when the helper was already running. */
   adopted: boolean
+  /** Set when the helper runs another version of the app and is busy: it was kept, and the update banner offers the restart (C-HLP-16). `sessions` is how many it is working or waiting on. */
+  outdated?: { sessions: number }
 }
 
 export interface EnsureOptions {
@@ -77,6 +82,10 @@ export interface EnsureOptions {
   start?: typeof spawn
   ask?: (pipe: string, timeoutMs?: number) => Promise<Hello>
   stop?: (pipe: string) => Promise<void>
+  /** The app's version. A helper of this protocol that reports another one is replaced when idle and kept, flagged, when busy. Left out: no comparison. */
+  version?: string
+  /** How many sessions the helper is working or waiting on; undefined when that cannot be read. */
+  activity?: (hello: Hello) => Promise<number | undefined>
 }
 
 /** The running helper, adopted, or a new one. Rejects with a HelperError whose message is the reason. */
@@ -91,7 +100,12 @@ export async function ensureHelper(options: EnsureOptions): Promise<Helper> {
     // A helper that is still starting is waited for, never replaced.
     if (kind === 'starting') found = await waitFor(() => readHello(pipe, timeoutMs, new Promise(() => undefined), ask))
   }
-  if (found?.protocol === PROTOCOL) return { hello: found, adopted: true }
+  if (found?.protocol === PROTOCOL) {
+    if (!options.version || found.version === options.version) return { hello: found, adopted: true }
+    // Another version of the app: an idle helper is replaced without a word; one that is busy, or whose state cannot be read, is never stopped on a guess.
+    const sessions = await (options.activity ?? readActivity)(found)
+    if (sessions !== 0) return { hello: found, adopted: true, outdated: { sessions: sessions ?? 0 } }
+  }
   if (found) await replace(found, options)
   return { hello: await launch(options), adopted: false }
 }
@@ -104,14 +118,33 @@ async function waitFor(read: () => Promise<Hello>): Promise<Hello> {
   }
 }
 
-/** Asks a helper of another protocol to stop and waits until the pipe is free. */
-async function replace(old: Hello, { pipe, stopWaitMs = STOP_WAIT_MS, stop = askStop, ask = askHello }: EnsureOptions) {
+export interface StopOptions {
+  stop?: (pipe: string) => Promise<void>
+  ask?: (pipe: string, timeoutMs?: number) => Promise<Hello>
+  /** How long the pipe gets to go away after `stop`. */
+  waitMs?: number
+}
+
+/** The helper's own count of what it works or waits on, from `GET /api/host`; undefined when it does not answer (an older helper has no such route). */
+export async function readActivity(hello: Hello, get: typeof fetch = fetch): Promise<number | undefined> {
+  try {
+    const reply = await get(`http://127.0.0.1:${hello.port}/api/host`, { signal: AbortSignal.timeout(PROBE_MS) })
+    if (!reply.ok) return undefined
+    const { activeSessions } = (await reply.json()) as { activeSessions?: unknown }
+    return typeof activeSessions === 'number' && Number.isInteger(activeSessions) && activeSessions >= 0 ? activeSessions : undefined
+  } catch {
+    return undefined
+  }
+}
+
+/** Asks the helper on `pipe` to stop and waits until the pipe is free. Nothing listening counts as stopped. Rejects with a HelperError: `cannot-tell` when it could not be told, `start-failed` when it is still there after `waitMs`. */
+export async function stopAndWait(pipe: string, { stop = askStop, ask = askHello, waitMs = STOP_WAIT_MS }: StopOptions = {}): Promise<void> {
   try {
     await stop(pipe)
   } catch (e) {
     if (!(e instanceof ProbeError) || e.kind !== 'absent') throw new HelperError('cannot-tell', (e as Error).message)
   }
-  const deadline = Date.now() + stopWaitMs
+  const deadline = Date.now() + waitMs
   while (Date.now() < deadline) {
     try {
       await ask(pipe, PROBE_MS)
@@ -120,7 +153,17 @@ async function replace(old: Hello, { pipe, stopWaitMs = STOP_WAIT_MS, stop = ask
     }
     await new Promise((resolve) => setTimeout(resolve, RETRY_MS))
   }
-  throw new HelperError('start-failed', `the helper that was running (version ${old.version}, protocol ${old.protocol}) did not stop`)
+  throw new HelperError('start-failed', 'the helper did not stop')
+}
+
+/** Stops the helper that is running, of another protocol or another version, and waits until the pipe is free. */
+async function replace(old: Hello, { pipe, stopWaitMs, stop, ask }: EnsureOptions) {
+  try {
+    await stopAndWait(pipe, { stop, ask, waitMs: stopWaitMs })
+  } catch (e) {
+    if (e instanceof HelperError && e.kind === 'start-failed') throw new HelperError('start-failed', `the helper that was running (version ${old.version}, protocol ${old.protocol}) did not stop`)
+    throw e
+  }
 }
 
 /** Spawns the detached helper and waits for its `hello`. A helper that never answers is ended: it is ours. */
@@ -158,6 +201,68 @@ export function openWatch(pipe: string, onClose: () => void): Watch {
   }
 }
 
+/** How often the app looks at a busy helper of an old version to see whether it can be replaced. */
+export const OUTDATED_CHECK_MS = 30_000
+
+export interface Outdated {
+  /** True while an old helper is kept (the update banner shows). */
+  pending: boolean
+  /** What it is working or waiting on. */
+  sessions: number
+}
+
+export interface WatchOutdatedOptions {
+  /** How many sessions the old helper works or waits on now; undefined when that cannot be read. */
+  sessions: number
+  read: () => Promise<number | undefined>
+  /** Stops the old helper and starts the new one. */
+  replace: () => Promise<void>
+  onChange: (state: Outdated) => void
+  intervalMs?: number
+}
+
+/**
+ * While an old helper is kept, looks at it every 30 s and replaces it, silently, as soon as it is idle: two versions never run longer
+ * than they need to (flows/background-helper.md section 4). Calls `onChange` at once with the flag up, when the count changes, and once more
+ * with it down after the replacement. A helper that cannot be read, or a replacement that fails, is left for the next look.
+ */
+export function watchOutdated({ sessions, read, replace, onChange, intervalMs = OUTDATED_CHECK_MS }: WatchOutdatedOptions): { stop(): void } {
+  let shown = sessions
+  let checking = false
+  let done = false
+  onChange({ pending: true, sessions })
+  const timer = setInterval(() => {
+    if (checking) return
+    checking = true
+    void look().finally(() => (checking = false))
+  }, intervalMs)
+  timer.unref()
+
+  async function look() {
+    try {
+      const now = await read()
+      if (done || now === undefined) return
+      if (now > 0) {
+        if (now !== shown) onChange({ pending: true, sessions: (shown = now) })
+        return
+      }
+      await replace()
+      if (done) return
+      done = true
+      clearInterval(timer)
+      onChange({ pending: false, sessions: 0 })
+    } catch {
+      // The old helper did not leave this time: the flag stays and the next look tries again.
+    }
+  }
+  return {
+    stop() {
+      done = true
+      clearInterval(timer)
+    },
+  }
+}
+
 /** How long the app waits after the helper died before it starts another, how many restarts it allows in `RESTART_WINDOW_MS`. */
 export const RESTART_DELAY_MS = 500
 export const MAX_RESTARTS = 3
@@ -182,6 +287,8 @@ export interface SuperviseOptions {
 export interface Supervisor {
   /** The next close of the pipe is on purpose (main asked the helper to stop): not a crash. */
   expectExit(): void
+  /** Stops the helper with `stopOld` and starts another at once (Stop background helper, Restart now): not a crash, so it never counts towards giving up. Resolves with the new helper; a failure is reported through `onGiveUp` too. */
+  replace(stopOld: () => Promise<void>): Promise<Helper>
   /** Stops watching. */
   stop(): void
 }
@@ -229,6 +336,20 @@ export function superviseHelper({ pipe, ensure, watch = openWatch, onRestarted, 
   return {
     expectExit() {
       expected = true
+    },
+    async replace(stopOld) {
+      clearTimeout(timer)
+      current?.close()
+      try {
+        await stopOld()
+        const helper = await ensure()
+        attach()
+        onRestarted(helper)
+        return helper
+      } catch (e) {
+        onGiveUp(e instanceof HelperError ? e.kind : 'start-failed', (e as Error).message)
+        throw e
+      }
     },
     stop() {
       stopped = true

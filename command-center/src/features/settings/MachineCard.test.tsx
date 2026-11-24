@@ -12,7 +12,7 @@ let host: HostInfo | undefined
 let hostCalls = 0
 
 beforeEach(() => {
-  host = { version: '1.0.0', pid: 4242, startedAt: started, logPath: 'C:\\Users\\juan\\data\\logs\\host.log', dataPath: 'C:\\Users\\juan\\data', activeSessions: 2 }
+  host = { version: '1.0.0', pid: 4242, startedAt: started, logPath: 'C:\\Users\\juan\\data\\logs\\host.log', dataPath: 'C:\\Users\\juan\\data', activeSessions: 2, waitingSessions: 0 }
   hostCalls = 0
   toastStore.reset()
   vi.stubGlobal(
@@ -85,5 +85,70 @@ describe('Machine card: the helper row (T20.02)', () => {
     await screen.findByText('Claude CLI')
     await waitFor(() => expect(hostCalls).toBe(1))
     expect(screen.queryByText('Background helper')).toBeNull()
+  })
+})
+
+describe('Machine card: Stop background helper (T20.03)', () => {
+  const restart = vi.fn(() => new Promise<undefined>(() => {}))
+  beforeEach(() => {
+    restart.mockClear()
+    ;(window as unknown as { cc: unknown }).cc = { version: '1.0.0', platform: 'win32', helper: { restart, update: async () => ({ pending: false, sessions: 0 }), onUpdate: () => () => {}, takeRestarted: async () => null } }
+  })
+  afterEach(() => void delete (window as { cc?: unknown }).cc)
+
+  it('has no such button in a browser, where nothing can restart a helper (negative)', async () => {
+    delete (window as { cc?: unknown }).cc
+    render(<MachineCard report={report} />)
+    await row()
+    expect(screen.queryByRole('button', { name: 'Stop background helper' })).toBeNull()
+  })
+
+  it('with sessions working it confirms in an alertdialog, focus on Cancel; Cancel stops nothing (AC 1, AC 2)', async () => {
+    host = { ...host!, activeSessions: 2, waitingSessions: 0 }
+    const user = userEvent.setup()
+    render(<MachineCard report={report} />)
+    await user.click(within(await row()).getByRole('button', { name: 'Stop background helper' }))
+    const dialog = await screen.findByRole('alertdialog', { name: 'Stop the background helper?' })
+    expect(dialog).toHaveAccessibleDescription('2 Claude sessions stop now. Their conversations are kept, and each one continues when you send it a message.')
+    expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus()
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    expect(restart).not.toHaveBeenCalled()
+  })
+
+  it('Stop helper restarts the helper and the button is busy meanwhile (AC 1)', async () => {
+    const user = userEvent.setup()
+    render(<MachineCard report={report} />)
+    await user.click(within(await row()).getByRole('button', { name: 'Stop background helper' }))
+    await user.click(await screen.findByRole('button', { name: 'Stop helper' }))
+    expect(restart).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole('button', { name: 'Stop helper' })).toHaveAttribute('aria-busy', 'true')
+  })
+
+  it('names the requests that are waiting for an answer', async () => {
+    host = { ...host!, activeSessions: 3, waitingSessions: 2 }
+    const user = userEvent.setup()
+    render(<MachineCard report={report} />)
+    await user.click(within(await row()).getByRole('button', { name: 'Stop background helper' }))
+    expect(await screen.findByRole('alertdialog')).toHaveAccessibleDescription(/2 requests waiting for your answer are cancelled; Claude asks again when it continues[.]$/)
+  })
+
+  it('with nothing working or waiting there is no confirm and the helper restarts (AC 2a)', async () => {
+    host = { ...host!, activeSessions: 0, waitingSessions: 0 }
+    const user = userEvent.setup()
+    render(<MachineCard report={report} />)
+    await user.click(within(await row()).getByRole('button', { name: 'Stop background helper' }))
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    await waitFor(() => expect(restart).toHaveBeenCalledTimes(1))
+  })
+
+  it('reads the count again when the button is pressed, so the confirm never names a stale number', async () => {
+    host = { ...host!, activeSessions: 2 }
+    const user = userEvent.setup()
+    render(<MachineCard report={report} />)
+    const button = within(await row()).getByRole('button', { name: 'Stop background helper' })
+    host = { ...host!, activeSessions: 4 }
+    await user.click(button)
+    expect(await screen.findByRole('alertdialog')).toHaveAccessibleDescription(/^4 Claude sessions stop now/)
   })
 })

@@ -1,4 +1,6 @@
+import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
+import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 interface BuilderConfig {
@@ -42,7 +44,26 @@ describe('T14.07 electron-builder config', () => {
 
   it('builds an unsigned per-user NSIS installer', () => {
     expect(config.win.target).toBe('nsis')
-    expect(config.nsis).toEqual({ oneClick: false, perMachine: false, allowToChangeInstallationDirectory: true, createDesktopShortcut: true })
+    expect(config.nsis).toEqual({ oneClick: false, perMachine: false, allowToChangeInstallationDirectory: true, createDesktopShortcut: true, include: 'build/installer.nsh' })
     expect(JSON.stringify(config)).not.toMatch(/sign/i)
+  })
+})
+
+describe('T20.03 NSIS include (AC 6, AC 7)', () => {
+  const script = readFileSync(path.join(import.meta.dirname, 'installer.nsh'), 'utf8')
+  const macro = (name: string) => script.split(`!macro ${name}`)[1]?.split('!macroend')[0] ?? ''
+
+  it('the include is the file the config names', () => {
+    expect(config.nsis.include).toBe('build/installer.nsh')
+  })
+
+  it.each(['customInit', 'customUnInit'])('%s runs --stop-helper from the installed exe when it is there, before any file is touched', (name) => {
+    const body = macro(name)
+    expect(body).toContain('IfFileExists "$INSTDIR\\${APP_EXECUTABLE_FILENAME}"')
+    expect(body).toContain("ExecWait '\"$INSTDIR\\${APP_EXECUTABLE_FILENAME}\" --stop-helper'")
+  })
+
+  it('never deletes the data folder or the roaming profile (negative: the uninstaller keeps the data)', () => {
+    expect(script).not.toMatch(/RMDir|Delete|APPDATA/i)
   })
 })

@@ -64,13 +64,16 @@ export function cardAction(task: Task, now: number): Pick<TaskCardProps, 'claude
   return task.projectId !== undefined && task.status !== 'done' ? { action: 'start' } : {}
 }
 
-/** C-HLP-11: the card's reason when the background helper restarted under a working or waiting session (T20.02). */
-const HELPER_RESTARTED = 'Stopped because the background helper restarted. Respond to continue.'
+/** C-HLP-11 and C-HLP-10: the card's reason when the background helper restarted (T20.02) or was stopped (T20.03) under a working or waiting session. */
+const HELPER_REASONS = {
+  'helper-restart': 'Stopped because the background helper restarted. Respond to continue.',
+  'helper-stop': 'Stopped when the background helper was stopped. Respond to continue.',
+} as const
 
-/** What a run that archiving or deleting stopped says on its card: plain on the read-only board, with the way on once it is live again (Q-038, CR-014). A helper restart says C-HLP-11 either way. */
+/** What a run that archiving or deleting stopped says on its card: plain on the read-only board, with the way on once it is live again (Q-038, CR-014). A helper restart or stop says C-HLP-11 or C-HLP-10 either way. */
 const stoppedLine = (task: Task, archived: boolean): string | undefined => {
   const by = task.session?.stopped?.by
-  if (task.status === 'waiting' && by === 'helper-restart') return HELPER_RESTARTED
+  if (task.status === 'waiting' && (by === 'helper-restart' || by === 'helper-stop')) return HELPER_REASONS[by]
   if (task.status !== 'waiting' || (by !== 'archive' && by !== 'delete')) return undefined
   return `Stopped when the project was ${by === 'archive' ? 'archived' : 'deleted'}${archived ? '' : '. Respond to continue.'}`
 }

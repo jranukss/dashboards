@@ -7,6 +7,7 @@ const menu = vi.hoisted(() => ({ buildFromTemplate: vi.fn((template: unknown) =>
 
 const electron = vi.hoisted(() => {
   const handlers = new Map<string, Handler>()
+  const ipc = new Map<string, Handler>()
   const windows: Array<Record<string, ReturnType<typeof vi.fn> | unknown>> = []
   const state = { lock: true }
   class FakeWindow {
@@ -14,7 +15,7 @@ const electron = vi.hoisted(() => {
     destroyed = false
     isDestroyed = () => this.destroyed
     currentUrl = 'http://127.0.0.1:5555/'
-    webContents = { session: { setPermissionRequestHandler: vi.fn() }, on: vi.fn(), setWindowOpenHandler: vi.fn(), getURL: () => this.currentUrl }
+    webContents = { session: { setPermissionRequestHandler: vi.fn() }, on: vi.fn(), setWindowOpenHandler: vi.fn(), send: vi.fn(), getURL: () => this.currentUrl }
     loadFile = vi.fn(() => Promise.resolve())
     isMinimized = vi.fn(() => false)
     restore = vi.fn()
@@ -26,12 +27,14 @@ const electron = vi.hoisted(() => {
   }
   return {
     handlers,
+    ipc,
     windows,
     state,
     module: {
       app: {
         requestSingleInstanceLock: vi.fn(() => state.lock),
         quit: vi.fn(),
+        exit: vi.fn(),
         on: vi.fn((name: string, handler: Handler) => handlers.set(name, handler)),
         whenReady: vi.fn(() => Promise.resolve()),
         getPath: vi.fn(() => 'C:/Users/me/AppData/Roaming/Command Center'),
@@ -39,16 +42,26 @@ const electron = vi.hoisted(() => {
       },
       BrowserWindow: FakeWindow,
       shell: { openExternal: vi.fn() },
+      ipcMain: { handle: vi.fn((channel: string, handler: Handler) => ipc.set(channel, handler)) },
       Menu: menu,
     },
   }
 })
 
-const helper = vi.hoisted(() => ({ ensureHelper: vi.fn(), superviseHelper: vi.fn(), HelperError: class HelperError extends Error {} as new (message: string) => Error & { kind?: string } }))
+const helper = vi.hoisted(() => ({
+  ensureHelper: vi.fn(),
+  superviseHelper: vi.fn(),
+  stopAndWait: vi.fn(),
+  readActivity: vi.fn(),
+  watchOutdated: vi.fn(),
+  HelperError: class HelperError extends Error {} as new (message: string) => Error & { kind?: string },
+}))
+const cli = vi.hoisted(() => ({ stopHelperCommand: vi.fn(() => Promise.resolve(true)), wantsStop: (argv: string[]) => argv.includes('--stop-helper') }))
 const files = vi.hoisted(() => ({ mkdir: vi.fn(() => Promise.resolve()), writeFile: vi.fn(() => Promise.resolve()) }))
 
 vi.mock('electron', () => electron.module)
-vi.mock('./helper.ts', () => ({ ensureHelper: helper.ensureHelper, superviseHelper: helper.superviseHelper, HelperError: helper.HelperError }))
+vi.mock('./helper.ts', () => ({ ensureHelper: helper.ensureHelper, superviseHelper: helper.superviseHelper, stopAndWait: helper.stopAndWait, readActivity: helper.readActivity, watchOutdated: helper.watchOutdated, HelperError: helper.HelperError }))
+vi.mock('./cli.ts', () => cli)
 vi.mock('node:fs/promises', () => files)
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 10))
@@ -56,11 +69,17 @@ const flush = () => new Promise((resolve) => setTimeout(resolve, 10))
 beforeEach(() => {
   vi.resetModules()
   electron.handlers.clear()
+  electron.ipc.clear()
   electron.windows.length = 0
   electron.state.lock = true
   helper.ensureHelper.mockReset()
   helper.superviseHelper.mockReset()
-  helper.superviseHelper.mockReturnValue({ expectExit: vi.fn(), stop: vi.fn() })
+  helper.superviseHelper.mockReturnValue({ expectExit: vi.fn(), stop: vi.fn(), replace: vi.fn(async () => ({ hello: { port: 6666 }, adopted: false })) })
+  helper.watchOutdated.mockReset()
+  helper.watchOutdated.mockReturnValue({ stop: vi.fn() })
+  helper.readActivity.mockReset()
+  helper.stopAndWait.mockReset()
+  cli.stopHelperCommand.mockClear()
   helper.ensureHelper.mockResolvedValue({ hello: { port: 5555 }, adopted: false })
   files.writeFile.mockClear()
   electron.module.app.quit.mockReset()
@@ -214,6 +233,124 @@ describe('main', () => {
       expect(windowOne().loadFile).toHaveBeenLastCalledWith(file)
       expect(html).toContain('The background helper keeps stopping')
       expect(html).toContain(path.join('C:/Users/me/AppData/Roaming/Command Center', 'data', 'logs', 'host.log'))
+    })
+  })
+
+  describe('T20.03 stopping and replacing the helper', () => {
+    type Replacing = { replace: ReturnType<typeof vi.fn> }
+    type Watching = { sessions: number; read: () => Promise<number | undefined>; replace: () => Promise<void>; onChange: (state: unknown) => void }
+    const ourPage = { senderFrame: { url: 'http://127.0.0.1:5555/settings' } }
+    const call = (channel: string, event: unknown = ourPage) => electron.ipc.get(channel)!(event as never)
+    const supervisor = () => helper.superviseHelper.mock.results[0]!.value as Replacing
+    const windowOne = () => electron.windows[0] as unknown as { webContents: { send: ReturnType<typeof vi.fn> } }
+
+    it('gives the helper the app version to compare with', async () => {
+      await import('./main.ts')
+      await flush()
+      expect(helper.ensureHelper.mock.calls[0][0].version).toEqual(expect.any(String))
+    })
+
+    it('--stop-helper stops the helper on its pipe, opens no window and takes no instance lock, then exits 0 (AC 5)', async () => {
+      const argv = process.argv
+      process.argv = [...argv, '--stop-helper']
+      try {
+        await import('./main.ts')
+        await flush()
+        expect(cli.stopHelperCommand).toHaveBeenCalledTimes(1)
+        expect(cli.stopHelperCommand).toHaveBeenCalledWith(expect.stringMatching(/command-center-host-|host\.sock$/))
+        expect(electron.module.app.exit).toHaveBeenCalledWith(0)
+        expect(electron.module.app.requestSingleInstanceLock).not.toHaveBeenCalled()
+        expect(helper.ensureHelper).not.toHaveBeenCalled()
+        expect(electron.windows).toHaveLength(0)
+      } finally {
+        process.argv = argv
+      }
+    })
+
+    it('exits 0 even when the stop could not be done (negative: the installer must not be held up)', async () => {
+      cli.stopHelperCommand.mockResolvedValueOnce(false)
+      const argv = process.argv
+      process.argv = [...argv, '--stop-helper']
+      try {
+        await import('./main.ts')
+        await flush()
+        expect(electron.module.app.exit).toHaveBeenCalledWith(0)
+      } finally {
+        process.argv = argv
+      }
+    })
+
+    it('a normal launch starts no stop command (negative)', async () => {
+      await import('./main.ts')
+      await flush()
+      expect(cli.stopHelperCommand).not.toHaveBeenCalled()
+      expect(electron.module.app.exit).not.toHaveBeenCalled()
+    })
+
+    it('adopting a busy old helper raises the update flag, watches it, and tells the window when it changes (AC 4)', async () => {
+      helper.ensureHelper.mockResolvedValue({ hello: { port: 5555 }, adopted: true, outdated: { sessions: 2 } })
+      await import('./main.ts')
+      await flush()
+      expect(helper.watchOutdated).toHaveBeenCalledTimes(1)
+      const watching = helper.watchOutdated.mock.calls[0][0] as Watching
+      expect(watching.sessions).toBe(2)
+      watching.onChange({ pending: true, sessions: 1 })
+      expect(windowOne().webContents.send).toHaveBeenCalledWith('cc:helper:updated', { pending: true, sessions: 1 })
+      expect(await call('cc:helper:update')).toEqual({ pending: true, sessions: 1 })
+      // Its idle moment: the helper is replaced through the supervisor, with the stop that waits for the pipe.
+      helper.stopAndWait.mockResolvedValue(undefined)
+      await watching.replace()
+      expect(supervisor().replace).toHaveBeenCalledTimes(1)
+      await supervisor().replace.mock.calls[0][0]()
+      expect(helper.stopAndWait).toHaveBeenCalledWith(helper.ensureHelper.mock.calls[0][0].pipe)
+    })
+
+    it('a helper of this version raises no flag and starts no watch (negative)', async () => {
+      await import('./main.ts')
+      await flush()
+      expect(helper.watchOutdated).not.toHaveBeenCalled()
+      expect(await call('cc:helper:update')).toEqual({ pending: false, sessions: 0 })
+    })
+
+    it('the page\'s restart counts what was working, stops the watch, replaces the helper, and leaves the notice for the page that loads (AC 1)', async () => {
+      helper.ensureHelper.mockResolvedValue({ hello: { port: 5555 }, adopted: true, outdated: { sessions: 2 } })
+      const stopWatch = vi.fn()
+      helper.watchOutdated.mockReturnValue({ stop: stopWatch })
+      helper.readActivity.mockResolvedValue(2)
+      await import('./main.ts')
+      await flush()
+      expect(await call('cc:helper:restart')).toBeUndefined()
+      expect(helper.readActivity).toHaveBeenCalledWith({ port: 5555 })
+      expect(stopWatch).toHaveBeenCalled()
+      expect(supervisor().replace).toHaveBeenCalledTimes(1)
+      expect(windowOne().webContents.send).toHaveBeenLastCalledWith('cc:helper:updated', { pending: false, sessions: 0 })
+      expect(await call('cc:helper:restarted')).toEqual({ stopped: 2 })
+      // Told once: the next page has nothing to announce (negative).
+      expect(await call('cc:helper:restarted')).toBeNull()
+    })
+
+    it('a restart that fails answers with the reason and leaves no notice (negative)', async () => {
+      helper.readActivity.mockResolvedValue(1)
+      await import('./main.ts')
+      await flush()
+      supervisor().replace.mockRejectedValueOnce(new Error('the helper did not stop'))
+      expect(await call('cc:helper:restart')).toEqual({ ok: false, error: 'the helper did not stop' })
+      expect(await call('cc:helper:restarted')).toBeNull()
+    })
+
+    it('a helper it cannot read counts as no sessions stopped', async () => {
+      helper.readActivity.mockResolvedValue(undefined)
+      await import('./main.ts')
+      await flush()
+      await call('cc:helper:restart')
+      expect(await call('cc:helper:restarted')).toEqual({ stopped: 0 })
+    })
+
+    it('answers nobody but the app\'s own page (negative)', async () => {
+      await import('./main.ts')
+      await flush()
+      expect(() => call('cc:helper:restart', { senderFrame: { url: 'https://example.com/' } })).toThrow('Not the app')
+      expect(supervisor().replace).not.toHaveBeenCalled()
     })
   })
 })

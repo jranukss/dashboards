@@ -135,6 +135,8 @@ export interface ChatManager {
   removeAllPaused(sessionId: string): Promise<{ ok: true; removed: number } | Refusal>
   /** Closes every open session; their queues pause. */
   closeAll(): Promise<void>
+  /** The helper was told to stop (T20.03): closes every open session, like `closeAll`, except that an idle one stays idle, and ends every tree the helper owns within 5 s. Writes nothing into the conversations. */
+  stopAll(): Promise<void>
 }
 
 export type YouItem = Extract<ChatItem, { kind: 'you' }>
@@ -854,6 +856,12 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
 
     async closeAll() {
       await Promise.all([...runtimes.values()].map((rt) => closeRuntime(rt, 'user')))
+    },
+
+    async stopAll() {
+      const idle = new Set(store.get().sessions.filter((s) => s.state === 'idle').map((s) => s.id))
+      await Promise.all([...runtimes.values()].map((rt) => closeRuntime(rt, idle.has(rt.session.id) ? 'idle' : 'user')))
+      await owned.stopAll('helper-stop')
     },
 
     answer: (sessionId, promptId, reply) => prompts.answer(sessionId, promptId, reply),

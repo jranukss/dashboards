@@ -8,27 +8,38 @@
  *
  * T20.02: while the app runs, a helper that dies is started again (electron/helper.ts `superviseHelper`). The watch
  * does not depend on a window; a new helper has a new port, so a window that exists is loaded on it.
+ *
+ * T20.03: a helper of another app version is replaced when idle and kept, with the update banner, when busy. The page asks main (shared/bridge.ts)
+ * to restart the helper, since the helper cannot restart itself. `--stop-helper` stops the helper and exits with no window.
  */
-import { app, BrowserWindow, Menu, shell } from 'electron'
+import { app, BrowserWindow, ipcMain, Menu, shell } from 'electron'
 import { mkdir, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { APP_VERSION } from '../host/version.ts'
+import { HELPER_CHANNELS } from '../shared/bridge.ts'
+import type { HelperUpdate } from '../shared/bridge.ts'
 import { helperEnv as dataEnv, loadConfig } from '../server/config.ts'
 import { controlPath } from '../server/host/control.ts'
 import { HOST_LOG_NAME } from '../server/host/hostLog.ts'
 import { helperEnv } from '../server/host/shellEnv.ts'
-import { ensureHelper, HelperError, superviseHelper } from './helper.ts'
+import { stopHelperCommand, wantsStop } from './cli.ts'
+import { ensureHelper, HelperError, readActivity, stopAndWait, superviseHelper, watchOutdated } from './helper.ts'
 import type { EnsureOptions, Helper } from './helper.ts'
+import { registerHelperIpc } from './helperIpc.ts'
 import { menuTemplate } from './menu.ts'
 import { allowOnlyNotifications, focusWindow, keepOnOrigin, noticePage, windowOptions } from './window.ts'
 
 // Built to out/main/index.js, next to host.js and out/preload/.
 const here = path.dirname(fileURLToPath(import.meta.url))
+const appRoot = path.resolve(here, '..', '..')
 
 let win: BrowserWindow | undefined
 /** The helper the app is using now: a restart replaces it, and a window made later (macOS) loads it. */
 let current: Helper | undefined
+/** The update flag the page shows (C-HLP-16), and what the restart the page asked for stopped, told once to the page that loads after it (C-HLP-9). */
+let update: HelperUpdate = { pending: false, sessions: 0 }
+let restarted: { stopped: number } | null = null
 
 /** Shows the minimal helper notice in the window, as a local file in the user-data folder. */
 async function showNotice(window: BrowserWindow, kind: Parameters<typeof noticePage>[0], reason: string, logPath: string) {
@@ -53,6 +64,45 @@ async function reload(window: BrowserWindow, helper: Helper) {
   await window.loadURL(`${originOf(helper)}${page}`)
 }
 
+const setUpdate = (state: HelperUpdate) => {
+  update = state
+  if (win && !win.isDestroyed()) win.webContents.send(HELPER_CHANNELS.updated, state)
+}
+
+/** Update banner and restart (T20.03): an old busy helper is watched until it is idle, and the page's restart goes through the supervisor so it is never counted as a crash. */
+function wireUpdates(first: Helper, pipe: string, supervisor: ReturnType<typeof superviseHelper>) {
+  const replaceHelper = async () => void (await supervisor.replace(() => stopAndWait(pipe)))
+  let watch: { stop(): void } | undefined
+  const flag = (sessions: number) => {
+    watch?.stop()
+    watch = watchOutdated({ sessions, read: () => readActivity((current ?? first).hello), replace: replaceHelper, onChange: setUpdate })
+  }
+  if (first.outdated) flag(first.outdated.sessions)
+  registerHelperIpc({
+    ipc: ipcMain,
+    origin: () => originOf(current ?? first),
+    update: () => update,
+    takeRestarted: () => {
+      const told = restarted
+      restarted = null
+      return told
+    },
+    async restart() {
+      const stopped = (await readActivity((current ?? first).hello)) ?? 0
+      watch?.stop()
+      // Set before the swap: the window is loaded on the new helper from inside it, and the page asks for this as it opens.
+      restarted = { stopped }
+      try {
+        await replaceHelper()
+      } catch (e) {
+        restarted = null
+        throw e
+      }
+      setUpdate({ pending: false, sessions: 0 })
+    },
+  })
+}
+
 async function open() {
   Menu.setApplicationMenu(Menu.buildFromTemplate(menuTemplate({ platform: process.platform, dev: !app.isPackaged })))
   win = new BrowserWindow(windowOptions(path.join(here, '..', 'preload', 'preload.cjs'), APP_VERSION))
@@ -62,15 +112,14 @@ async function open() {
   let helper: Helper
   try {
     // The data folder is main's to choose (ADR-020): the helper only reads CC_DATA and never calls Electron.
-    const appRoot = path.resolve(here, '..', '..')
     const dataFolderEnv = dataEnv(app.getPath('userData'), appRoot)
     const { dataDir } = loadConfig(appRoot, dataFolderEnv)
     logPath = path.join(dataDir, 'logs', HOST_LOG_NAME)
     const env = await helperEnv(dataFolderEnv, { packaged: app.isPackaged })
-    const options: EnsureOptions = { execPath: process.execPath, hostEntry: path.join(here, 'host.js'), pipe: controlPath(dataDir), env }
+    const options: EnsureOptions = { execPath: process.execPath, hostEntry: path.join(here, 'host.js'), pipe: controlPath(dataDir), env, version: APP_VERSION }
     helper = await ensureHelper(options)
     current = helper
-    superviseHelper({
+    const supervisor = superviseHelper({
       pipe: options.pipe,
       ensure: () => ensureHelper(options),
       onRestarted: (restarted) => {
@@ -81,6 +130,7 @@ async function open() {
         if (win && !win.isDestroyed()) void showNotice(win, kind, reason, logPath)
       },
     })
+    wireUpdates(helper, options.pipe, supervisor)
   } catch (e) {
     const kind = e instanceof HelperError ? e.kind : 'start-failed'
     return showNotice(win, kind, (e as Error).message, logPath)
@@ -89,7 +139,11 @@ async function open() {
   await win.loadURL(`${originOf(helper)}/`)
 }
 
-if (!app.requestSingleInstanceLock()) {
+if (wantsStop(process.argv)) {
+  // A command, not a launch (T20.03): no instance lock, no window. The exit code is 0 whether or not a helper was there.
+  const { dataDir } = loadConfig(appRoot, dataEnv(app.getPath('userData'), appRoot))
+  void stopHelperCommand(controlPath(dataDir)).finally(() => app.exit(0))
+} else if (!app.requestSingleInstanceLock()) {
   // A second launch: the first window comes forward, and this one starts nothing.
   app.quit()
 } else {

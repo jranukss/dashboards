@@ -119,13 +119,15 @@ export function LiveBanner({ task, readOnly }: { task: Task; readOnly: boolean }
   if ((session?.kind === 'background' || session?.kind === 'app') && session.stopped) {
     const { by } = session.stopped
     // Archiving or deleting stopped it (Q-008, Q-038): read-only it says the conversation is kept, once the project is live again how to go on.
-    // A helper restart stopped it under Juan (C-HLP-11).
+    // A helper restart or stop stopped it under Juan (C-HLP-11, C-HLP-10).
     const text =
       by === 'you'
         ? 'Stopped by you. The conversation is kept.'
         : by === 'helper-restart'
           ? 'Stopped because the background helper restarted. Respond to continue.'
-          : `Stopped when the project was ${by === 'archive' ? 'archived' : 'deleted'}. ${readOnly ? 'The conversation is kept.' : 'Respond to continue.'}`
+          : by === 'helper-stop'
+            ? 'Stopped when the background helper was stopped. Respond to continue.'
+            : `Stopped when the project was ${by === 'archive' ? 'archived' : 'deleted'}. ${readOnly ? 'The conversation is kept.' : 'Respond to continue.'}`
     return (
       <p className="small rounded-md bg-surface-2 px-4 py-3 text-ink-2" role="status">
         {text}

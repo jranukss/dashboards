@@ -291,6 +291,38 @@ describe('close (T15.07, CR15.06-01)', () => {
     }
   })
 
+  it('T20.03 stopSessions ends a working session process and records why, on the task too (AC 1)', async () => {
+    const root = tempFolder('cc-app-stop-')
+    const dataDir = path.join(root, 'data')
+    const claudeHome = tempFolder('cc-app-stop-home-')
+    mkdirSync(dataDir)
+    installFixtureStore('default', dataDir, path.join(root, 'sandbox'))
+    const env = { ...process.env, CC_FAKE_SDK: '1', CC_CLAUDE_BIN: STUB_CLAUDE, CC_CLAUDE_HOME: claudeHome }
+    let app!: ReturnType<typeof createApp>
+    const server = await start({ appRoot, dataDir, port: 0 }, (config) => (app = createApp({ ...config, env })))
+    const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
+    const post = (url: string, body: unknown) => fetch(`${base}${url}`, { method: 'POST', headers: { origin: base, 'content-type': 'application/json' }, body: JSON.stringify(body) })
+    try {
+      const created = await post('/api/sessions', { owner: { kind: 'task', taskId: 't-overdue' }, prompt: 'Start #scenario:slow' })
+      const { sessionId } = (await created.json()) as { sessionId: string }
+      const before = closed.queries
+
+      expect(await app.stopSessions()).toBe(1)
+
+      expect(closed.queries).toBe(before + 1)
+      const saved = JSON.parse(readFileSync(path.join(dataDir, 'cc-store.json'), 'utf8')) as { sessions: { id: string; state: string }[]; tasks: { id: string; status: string; session?: { stopped?: { by: string } } }[] }
+      expect(saved.sessions.find((s) => s.id === sessionId)).toMatchObject({ state: 'stopped', stopped: { by: 'helper-stop' } })
+      expect(saved.tasks.find((t) => t.id === 't-overdue')).toMatchObject({ status: 'waiting', session: { stopped: { by: 'helper-stop' } } })
+      // Nothing is working any more, so a second stop has nothing to record.
+      expect(await app.stopSessions()).toBe(0)
+    } finally {
+      await app.close()
+      await new Promise((resolve) => server.close(resolve))
+      rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 })
+      rmSync(claudeHome, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 })
+    }
+  })
+
   it('T15.07 close resolves at once when no session was ever started (negative)', async () => {
     const dataDir = path.join(appRoot, 'close-idle-data')
     const server = await start({ appRoot, dataDir, port: 0 })
@@ -397,6 +429,7 @@ describe('what the helper reports about itself (T20.02)', () => {
         logPath: path.join(dataDir, 'logs', 'host.log'),
         dataPath: dataDir,
         activeSessions: 2,
+        waitingSessions: 1,
       })
     } finally {
       await new Promise((resolve) => server.close(resolve))
@@ -408,7 +441,7 @@ describe('what the helper reports about itself (T20.02)', () => {
     const server = await start({ appRoot, dataDir, port: 0 })
     try {
       const body = (await (await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/api/host`)).json()) as Record<string, unknown>
-      expect(body).toMatchObject({ pid: process.pid, activeSessions: 0, dataPath: dataDir })
+      expect(body).toMatchObject({ pid: process.pid, activeSessions: 0, waitingSessions: 0, dataPath: dataDir })
       expect(typeof body.version).toBe('string')
       expect(typeof body.startedAt).toBe('number')
     } finally {

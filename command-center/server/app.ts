@@ -60,6 +60,7 @@ import { createHookFeed } from './claude/hooks/events.ts'
 import { startHooks } from './claude/hooks/start.ts'
 import { createLiveCount } from './claude/liveProcesses.ts'
 import { wireSessions } from './claude/sdk/wire.ts'
+import { stopSessions } from '../host/stop.ts'
 import { createRuns, projectHooks } from './claude/runs.ts'
 import { createOwnerStop, withSessions } from './claude/sessions/ownerStop.ts'
 import type { Runs } from './claude/runs.ts'
@@ -394,8 +395,8 @@ async function whenListening(port: () => number): Promise<number> {
   }
 }
 
-/** The request handler, `close()` to stop watching the store and save what is pending, how many Claude processes the records say are alive, and `whenOpen`: the store is open and `onOpen` is done (it also resolves when the store could not be opened; the routes say why). */
-export type App = RequestHandler & { close(): Promise<void>; liveProcesses(): Promise<number>; heldMessages(): number; whenOpen: Promise<void> }
+/** The request handler, `close()` to stop watching the store and save what is pending, how many Claude processes the records say are alive, `stopSessions()` for the helper's stop (T20.03), and `whenOpen`: the store is open and `onOpen` is done (it also resolves when the store could not be opened; the routes say why). */
+export type App = RequestHandler & { close(): Promise<void>; liveProcesses(): Promise<number>; heldMessages(): number; stopSessions(): Promise<number>; whenOpen: Promise<void> }
 
 export function createApp(config: AppConfig): App {
   const { dataDir } = config
@@ -534,7 +535,7 @@ export function createApp(config: AppConfig): App {
       path: '/api/host',
       handler: async ({ res }) => {
         const { sessions } = (await opened).get()
-        const info: HostInfo = { ...helper, logPath: hostLogPath(dataDir), dataPath: dataDir, activeSessions: sessions.filter(isRunning).length }
+        const info: HostInfo = { ...helper, logPath: hostLogPath(dataDir), dataPath: dataDir, activeSessions: sessions.filter(isRunning).length, waitingSessions: sessions.filter((s) => s.state === 'waiting').length }
         return send(res, 200, info)
       },
     },
@@ -680,5 +681,5 @@ export function createApp(config: AppConfig): App {
       .then(() => opened.then((store) => store.close(), () => undefined))
   }
   const liveProcesses = createLiveCount({ data: () => current?.get(), host })
-  return Object.assign(createRouter(routes, { port: config.port }), { close, liveProcesses, heldMessages: sessions.held, whenOpen: opened.then(() => undefined, () => undefined) })
+  return Object.assign(createRouter(routes, { port: config.port }), { close, liveProcesses, heldMessages: sessions.held, stopSessions: async () => stopSessions({ store: await opened, chat: await sessions.manager }), whenOpen: opened.then(() => undefined, () => undefined) })
 }

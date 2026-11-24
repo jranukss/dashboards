@@ -9,4 +9,6 @@ export interface HostInfo {
   dataPath: string
   /** Claude sessions working or waiting on Juan: the number the Machine row, the confirms and the sidebar line all use. Idle ones are not counted. */
   activeSessions: number
+  /** Of those, the ones waiting on Juan's answer: a stop cancels their requests (C-HLP-7). */
+  waitingSessions: number
 }

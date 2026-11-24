@@ -5,6 +5,9 @@ import { Button } from '../../ds/atoms/Button'
 import { Skeleton } from '../../ds/atoms/Skeleton'
 import { recheckMachine } from '../../app/useMachineReport.ts'
 import { fetchHost } from '../../data/api.ts'
+import { helperBridge } from '../helper/bridge.ts'
+import { RestartHelperDialog } from '../helper/RestartHelperDialog.tsx'
+import { useHelperRestart } from '../helper/useHelperRestart.ts'
 import { toast } from '../toasts/useToast.ts'
 
 const WORDS: Record<MachineRow['state'], string> = { found: 'Found', 'not-found': 'Not found', 'cant-read': "Can't read", 'not-installed': 'Not installed', pending: 'Not checked yet' }
@@ -65,6 +68,9 @@ function useHostInfo(): [HostInfo | undefined, () => Promise<void>] {
 
 /** The Background helper row (flows/background-helper.md §2, C-HLP-1 to C-HLP-4): since when it runs, what it holds, its pid and log. */
 function HelperRow({ info }: { info: HostInfo }) {
+  const restart = useHelperRestart()
+  // Only the desktop app has a helper that main can restart.
+  const canRestart = helperBridge() !== undefined
   async function copy() {
     try {
       await navigator.clipboard.writeText(info.logPath)
@@ -86,9 +92,23 @@ function HelperRow({ info }: { info: HostInfo }) {
         </span>
         <span className="cc-mono caption break-all text-muted">{`Process ${info.pid} · Log: ${info.logPath}`}</span>
         <span className="caption text-ink-2">Keeps Claude working after you close Command Center. It stops by itself 10 minutes after the last Claude session finishes.</span>
-        <span className="mt-1">
+        <span className="mt-1 flex flex-wrap gap-2">
+          {canRestart && (
+            <Button variant="secondary" size="sm" loading={restart.busy && !restart.confirming} onClick={() => void restart.ask()}>Stop background helper</Button>
+          )}
           <Button variant="ghost" size="sm" icon="copy" onClick={() => void copy()}>Copy path</Button>
         </span>
+        {restart.confirming && (
+          <RestartHelperDialog
+            title="Stop the background helper?"
+            confirmLabel="Stop helper"
+            active={restart.confirming.active}
+            waiting={restart.confirming.waiting}
+            busy={restart.busy}
+            onCancel={restart.cancel}
+            onConfirm={() => void restart.restart()}
+          />
+        )}
       </dd>
     </div>
   )

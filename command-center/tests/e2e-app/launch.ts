@@ -9,7 +9,7 @@ import { _electron } from '@playwright/test'
 import type { ElectronApplication, Page } from '@playwright/test'
 import path from 'node:path'
 import { readHello } from '../../electron/helper.ts'
-import { askStop, controlPath } from '../../server/host/control.ts'
+import { askStop, controlPath, readToken } from '../../server/host/control.ts'
 import { removeSandbox } from '../fixtures/sandbox.ts'
 import type { StoreName } from '../fixtures/stores.ts'
 import { buildLaunchEnv, descendants, isAlive, launchTarget, readPtyLog, waitForExit } from './launchEnv.ts'
@@ -34,7 +34,7 @@ export interface App {
   env: NodeJS.ProcessEnv
   /** The helper's pid, from `hello`. */
   helperPid: number
-  /** The helper's port and token, from `hello`. */
+  /** The helper's port (from `hello`) and token (from `helper.token` in the data folder, which `hello` does not carry). */
   helperPort: number
   helperToken: string
   /** Closes the app and leaves the helper running. */
@@ -81,7 +81,7 @@ export async function launchApp({ store, root, v1, pipe: sharedPipe, env: extra 
       env,
       helperPid,
       helperPort: hello.port,
-      helperToken: hello.token,
+      helperToken: (await readToken(fixture.dataDir)) ?? '',
       quit,
       ptyLog: () => readPtyLog(ptyLogPath),
       stop: async () => {
