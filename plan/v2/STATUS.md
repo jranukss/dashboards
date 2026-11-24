@@ -15,7 +15,7 @@ History: rebuilt 2026-11-18 (TQ-009 to TQ-018), 2026-11-19 (T14.01 spike, TR-035
 3. **T16.20** (in-review, QA passed) The board stays still when only a session changes (BUG-101; S, board files only, no overlap).
 
 Then, as slots free up:
-- **T16.06** (in-progress, senior-engineer, branch `ticket/T16.06`) mode and model pills (client; small overlap with `SessionPage.tsx`, rebase).
+- **T16.06** (in-code-review, branch `ticket/T16.06`) mode and model pills (client; small overlap with `SessionPage.tsx`, rebase).
 - **T16.04** Start in Claude in-app, **after T16.05** (not at the same time: both touch `cache.ts` and `src/data/sessions.ts`). Unblocks T18.01.
 - **T17.01** PTY manager, **after T20.02 merges** (both touch the helper's `host/main.ts` / `server/app.ts`). Unblocks T17.02, T17.03, T20.04.
 - After T20.02 merges: T16.03 (receipts from `stopped.request`), T20.03, T20.05, T20.07.
@@ -102,7 +102,7 @@ Order after that:
 | T16.03 | Docked permission, question and plan cards, and Respond opens them | todo | T16.02, T16.08, T15.09, T15.12, T20.02 | 2026-11-23 |
 | T16.04 | Start in Claude opens an in-app session | todo | T16.02, T16.18 | 2026-11-23 |
 | T16.05 | The project's Claude sessions tab and New session | in-qa | T16.02, T16.18 | 2026-11-23 |
-| T16.06 | Permission-mode and model pills in the composer | in-progress | T16.02 | 2026-11-23 |
+| T16.06 | Permission-mode and model pills in the composer | in-code-review | T16.02 | 2026-11-23 |
 | T16.07 | Port ActivityGroup, SessionNote, SessionRow and the ChatMessage plain variant | done | T16.01 | 2026-11-19 |
 | T16.08 | Port PermissionCard (with the plan card) and QuestionCard | done | T16.01 | 2026-11-19 |
 | T16.09 | Port Composer, SessionHeader and SessionLog | done | T16.01, T16.10 | 2026-11-20 |
