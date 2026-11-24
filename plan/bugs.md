@@ -945,3 +945,19 @@ Format:
 - Actual: a full-width horizontal scrollbar track with a thumb sits between the log and the composer (document scrollWidth is 360, so an inner scroller overflows).
 - Evidence: C:\Users\Juan Ramirez\Documents\dashboards-wt\T20.02\command-center\test-results\qa\T20.02\S1-session-project-light-360.png.
 - Suggested severity: minor (T16.02 area; find the inner element wider than the log).
+
+### BUG-104 · T16.05: a first message whose reply finishes before the session page loads shows the whole turn twice
+- Found on: T16.05 (QA round 1), commit 5dcca56. The session page code is not changed by T16.05 (`git diff v2...HEAD` has no `SessionPage` or conversation file): New session is the first flow that opens `/sessions/:id` in the same moment as the create reply.
+- Steps: 1. Fixture server (`npm run dev:fixtures -- --port 5286 --store default`). 2. Open `/projects/p-playground/sessions`, press New session, type `Dup check #scenario:reply`, press Enter. (Same with `#scenario:tools`.) 3. Read the log on the session page that opens.
+- Expected: "You" message, Claude reply, one "Worked for" line, once.
+- Actual: the "You" message and Claude's reply (and the "3 steps" row for `tools`) appear twice, under "Earlier in this conversation" and again below it; it stays until a reload (after reload: once). `#scenario:long` (10 s) is fine, a `#scenario:permission` turn is fine, and a hard load of `/sessions/<id>` after a quick create is fine. Same duplicate with no New session page at all: `fetch('/api/sessions', {method:'POST', body:{owner:{kind:'project',projectId:'p-playground'}, prompt:'x #scenario:reply'}})` then immediately `history.pushState` to `/sessions/<id>` plus a `popstate` event (twice 2 of 2), but not when the navigation waits 300 ms.
+- Evidence: C:\Users\Juan Ramirez\Documents\dashboards-wt\T16.05\command-center\test-results\qa\T16.05\dup-reply-final.png and 03c-sent-light.png (history fetch and live events both carry the finished turn; probably only a reply faster than the page's history load, so likely rare with real Claude, which takes seconds).
+- Suggested severity: medium (wrong-looking conversation in the main New session flow whenever the reply is quick; dedupe the history items against the live log by id/turn when the page mounts after the turn ends).
+
+### BUG-105 · T16.05: the Claude sessions tab's accessible name has no comma ("Claude sessions 2 waiting for you")
+- Found on: T16.05 (QA round 1), commit 5dcca56 (same as code review CR16.05-01).
+- Steps: 1. Open `/projects/p-playground/sessions` with one session waiting (send `Ask #scenario:permission` from New session). 2. Read the tab's link text/accessible name.
+- Expected: "Claude sessions, 1 waiting for you" (C-SES-13, AC 6).
+- Actual: "Claude sessions 1 waiting for you" (shared `Tabs` Count, same as "Board 10 open tasks"); the e2e asserts the comma-less name.
+- Evidence: observed value from the page (Playwright `innerText` of the tab link); no screenshot.
+- Suggested severity: minor (screen readers read it clearly; fix the copy line and AC or give `Tabs` a separator).
