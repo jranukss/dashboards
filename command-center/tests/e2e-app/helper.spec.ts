@@ -134,12 +134,12 @@ test.describe('WebSocket upgrade', () => {
 
       expect(await upgrade(port, { Origin: `http://127.0.0.1:${port}` })).toBe(101)
       expect(await upgrade(port, { [WS_TOKEN_HEADER]: token })).toBe(101)
-      expect(await upgrade(port, {}, `?token=${token}`)).toBe(101)
 
       expect(await upgrade(port, { Origin: 'http://evil.example' })).toBe(403)
       expect(await upgrade(port, { Origin: 'http://evil.example', [WS_TOKEN_HEADER]: token }), 'a foreign page is refused even with the token').toBe(403)
       expect(await upgrade(port, {})).toBe(403)
       expect(await upgrade(port, { [WS_TOKEN_HEADER]: 'f'.repeat(64) })).toBe(403)
+      expect(await upgrade(port, {}, `?token=${token}`), 'a token in the URL is not accepted (CR20.01-03)').toBe(403)
     } finally {
       await app.stop()
     }
