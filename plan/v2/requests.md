@@ -289,3 +289,9 @@ Not sent (2026-11-22). Non-blocking.
 - Why: the session page needs the View switch focusable (Header area for Ctrl+], AC 10a of T16.02) with only Terminal disabled and the reason "Comes with the terminal view" (C-START-25, also on Start in Claude's Opens in, T16.04). `Segmented` can only disable the whole group, and `SessionHeader` only has `viewDisabled`.
 - What the code does now (T16.02): `Segmented` options take optional `disabled?: boolean` and `title?: string` (that radio is disabled and shows the title; the group stays focusable; arrow keys skip disabled options); `SessionHeader` takes `disabledViews?: Partial<Record<'chat' | 'terminal', string>>`.
 - Ask: add both to the design system (`index.d.ts`, the Segmented and SessionHeader docs and gallery), with any visual for a disabled option, so ds.types.test can drop the TR-042 Omits.
+
+## TR-043 · C-SES-13 accessible name without the comma (to the product owner) · status: not sent
+- Date: 2026-11-24. Source: Juan's answer to TQ-023 = A (keep the shared Tabs wording).
+- Ask: `product/v2/copy.md` C-SES-13 accessible name "Claude sessions, ‹n› waiting for you" → "Claude sessions ‹n› waiting for you"; `product/v2/flows/project-and-general-sessions.md` AC 10 "Claude sessions, 2 waiting for you" → "Claude sessions 2 waiting for you"; record TQ-023 A in `product/decisions.md`.
+- Why: the shared `Tabs` Count reads every tab the same way ("Board 10 open tasks"); Juan chose that over a separator. No code change: T16.05 (merged ddf3f15) already ships this name.
+- Status: not sent (product-owner not reachable 2026-11-24); the main thread relays it. Non-blocking; the decision is Juan's, so this is a record update.

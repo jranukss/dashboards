@@ -963,3 +963,4 @@ Format:
 - Evidence: observed value from the page (Playwright `innerText` of the tab link); no screenshot.
 - Suggested severity: minor (screen readers read it clearly; fix the copy line and AC or give `Tabs` a separator).
 - Triage (2026-11-24, tech-lead): question for Juan, **TQ-023** (`plan/v2/open-questions.md`); recommendation A: the copy line and T16.05 AC 6 follow the shared `Tabs` Count (no comma, like "Board 10 open tasks"). Pending; T16.05 is not held for it.
+- Resolved (2026-11-24, tech-lead): Juan answered TQ-023 = A. The comma-less name is the intended wording; T16.05 AC 6 updated, C-SES-13 to follow via TR-043. No code change.
