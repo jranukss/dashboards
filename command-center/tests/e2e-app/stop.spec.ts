@@ -1,4 +1,4 @@
-import { rmSync } from 'node:fs'
+import { readFileSync, rmSync } from 'node:fs'
 import path from 'node:path'
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
@@ -108,6 +108,27 @@ test('T20.03 Stop background helper with nothing working asks nothing and restar
     const fresh = await newHelper(app, app.helperPid, 10_000)
     await expect(app.page.getByText('Background helper restarted.', { exact: true })).toBeVisible({ timeout: 15_000 })
     expect(new URL(app.page.url()).port).toBe(String(fresh.port))
+  } finally {
+    await app.stop()
+    rmSync(spare, { recursive: true, force: true })
+  }
+})
+
+test('T20.03 two quick clicks on Stop background helper restart once and the window stays on Settings (QAT20.03-01)', async () => {
+  const { app, spare } = await launchWithStub()
+  try {
+    await openSettings(app.page)
+    await app.page.getByRole('button', { name: 'Stop background helper' }).dblclick({ delay: 0 })
+    const fresh = await newHelper(app, app.helperPid, 10_000)
+    await expect(app.page.getByText('Background helper restarted.', { exact: true })).toBeVisible({ timeout: 15_000 })
+    await expect(app.page.getByRole('button', { name: 'Stop background helper' })).toBeVisible()
+    expect(new URL(app.page.url()).pathname).toBe('/settings')
+    expect(new URL(app.page.url()).port).toBe(String(fresh.port))
+    // One restart: one stop, and no second helper that gave up because the first was still starting.
+    const log = readFileSync(path.join(app.dataDir, 'logs', 'host.log'), 'utf8')
+    expect(log.match(/stop requested/g)).toHaveLength(1)
+    expect(log).not.toContain('another helper is running')
+    expect((await helloNow(app)).pid).toBe(fresh.pid)
   } finally {
     await app.stop()
     rmSync(spare, { recursive: true, force: true })

@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { HelperBridge, HelperUpdate } from '../../../shared/bridge.ts'
@@ -110,6 +110,20 @@ describe('T20.03 UpdateBanner (AC 4)', () => {
     render(<UpdateBanner />)
     await user.click(await screen.findByRole('button', { name: 'Restart now' }))
     expect(screen.queryByRole('alertdialog')).toBeNull()
+    expect(bridge.restart).toHaveBeenCalledTimes(1)
+  })
+
+  it('a second click before the first has answered is ignored: busy from the first click, one restart (QAT20.03-01)', async () => {
+    host = { ...host, activeSessions: 0 }
+    const { bridge } = installBridge({ pending: true, sessions: 2 })
+    render(<UpdateBanner />)
+    const button = await screen.findByRole('button', { name: 'Restart now' })
+    await act(async () => {
+      fireEvent.click(button)
+      fireEvent.click(button)
+    })
+    expect(button).toHaveAttribute('aria-busy', 'true')
+    expect(vi.mocked(fetch)).toHaveBeenCalledTimes(1)
     expect(bridge.restart).toHaveBeenCalledTimes(1)
   })
 

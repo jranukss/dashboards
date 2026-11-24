@@ -30,10 +30,19 @@ export function registerHelperIpc({ ipc, origin, restart, update, takeRestarted 
       if (!ours) throw new Error('Not the app')
       return answer()
     }
+  // A second request while one runs would stop the new helper as it starts (two helpers racing for the pipe): it joins the first.
+  let inFlight: Promise<undefined | { ok: false; error: string }> | undefined
   ipc.handle(HELPER_CHANNELS.update, guarded(update))
   ipc.handle(HELPER_CHANNELS.restarted, guarded(takeRestarted))
   ipc.handle(
     HELPER_CHANNELS.restart,
-    guarded(() => restart().then(() => undefined, (e: Error) => ({ ok: false, error: e.message }))),
+    guarded(() => {
+      inFlight ??= restart()
+        .then(() => undefined, (e: Error) => ({ ok: false as const, error: e.message }))
+        .finally(() => {
+          inFlight = undefined
+        })
+      return inFlight
+    }),
   )
 }

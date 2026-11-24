@@ -35,6 +35,20 @@ describe('registerHelperIpc (T20.03)', () => {
     expect(await call(HELPER_CHANNELS.restart)).toEqual({ ok: false, error: 'the helper did not stop' })
   })
 
+  it('a restart asked while one is running joins it: the helper is restarted once (QAT20.03-01)', async () => {
+    let finish!: () => void
+    const { call, deps } = setup({ restart: vi.fn(() => new Promise<void>((resolve) => (finish = resolve))) })
+    const first = call(HELPER_CHANNELS.restart)
+    const second = call(HELPER_CHANNELS.restart)
+    finish()
+    expect(await Promise.all([first, second])).toEqual([undefined, undefined])
+    expect(deps.restart).toHaveBeenCalledTimes(1)
+    // Once it is over, the next request restarts again.
+    void call(HELPER_CHANNELS.restart)
+    expect(deps.restart).toHaveBeenCalledTimes(2)
+    finish()
+  })
+
   it('refuses a caller that is not the app\'s own page: another origin, a frame with no url, a file (negative)', async () => {
     const { call, deps } = setup()
     for (const event of [{ senderFrame: { url: 'http://127.0.0.1:6666/' } }, { senderFrame: { url: 'https://example.com/' } }, { senderFrame: { url: 'file:///C:/x.html' } }, { senderFrame: null }]) {
