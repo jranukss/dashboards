@@ -1,6 +1,6 @@
 # v2 status
 
-2026-11-24 · 64 tickets in 7 epics · todo 28 · blocked 1 · in-progress 0 · in-code-review 1 · in-qa 1 · in-review 2 · done 31 (counts from the ticket files)
+2026-11-24 · 64 tickets in 7 epics · todo 28 · blocked 1 · in-progress 1 · in-code-review 0 · in-qa 1 · in-review 2 · done 31 (counts from the ticket files)
 
 Rebuilt 2026-11-24 (tech lead) from the ticket files: T16.20 and T20.02 marked done (merged into v2 2026-11-23, e233845 and fae7eb6); BUG-104 → new T16.21; BUG-105 → TQ-023 for Juan; T20.03 questions ruled (pipe DACL recorded in ADR-020, token in `<data>/helper.token`; silent uninstall with a running helper accepted and documented, AC 7 now names the interactive uninstaller). Details in `decisions.md` 2026-11-24.
 
@@ -26,9 +26,10 @@ Order after that:
 
 ## In progress (senior-engineer)
 - **T17.01** (branch `ticket/T17.01`) PTY manager in the helper and the terminal WebSocket.
+- **T20.03** (branch `ticket/T20.03`, round 1) code review asked for one change: drop the wall-clock assertion in `electron/cli.test.ts` (CR20.03-01); two non-blocking notes. Tech lead's two rulings stand.
 
 ## In code review (code-reviewer)
-- **T20.03** (branch `ticket/T20.03`, commit 4578b4c) Stop the helper, version changes and installers. Tech lead ruled the engineer's two questions 2026-11-24 (no code change asked); AC 7's interactive uninstall may end as a hand check for Juan.
+- None.
 
 ## In QA (qa-engineer)
 - None.
@@ -68,7 +69,7 @@ Order after that:
 | --- | --- | --- | --- | --- |
 | T20.01 | The helper runs detached, is adopted on app start and survives quitting | done | T14.03 | 2026-11-21 |
 | T20.02 | Helper crash recovery and orphan cleanup | done | T20.01, T15.02 | 2026-11-24 |
-| T20.03 | Stop the helper, version changes and installers | in-code-review | T20.01, T14.07, T20.02 | 2026-11-24 |
+| T20.03 | Stop the helper, version changes and installers | in-progress | T20.01, T14.07, T20.02 | 2026-11-24 |
 | T20.04 | Sessions keep running after quit and reconnect on reopen | todo | T20.02, T15.07, T17.01 | 2026-11-18 |
 | T20.05 | Whole-window helper pages: couldn't start, keeps stopping, can't tell | todo | T20.02, T16.11 | 2026-11-19 |
 | T20.06 | Quit and stop Claude | todo | T20.03, T20.02 | 2026-11-20 |
