@@ -30,12 +30,12 @@ Order after that:
 ## In progress (senior-engineer)
 
 ## In code review (code-reviewer)
-- **T16.03** (branch `ticket/T16.03`) Docked permission, question and plan cards.
 
 ## In QA (qa-engineer)
 - None.
 
 ## Waiting for Juan
+- **T16.03** (in-review, branch `ticket/T16.03`, commit 6796215, not merged) QA passed round 1: permission, question and plan cards, Respond focus, two cards, stopped receipts. Minor bugs BUG-110 and BUG-111.
 - **T17.01** (in-review, branch `ticket/T17.01`, commit 13b5efb, not merged) QA passed round 1: all ACs and the guard checks pass, packaged build opens a PTY. No UI to look at. Needs a rebase on v2 (T20.03 conflicts in `host/main.ts`, `server/app.ts`) and a verify before the merge.
 - **T20.03** (in-review, branch `ticket/T20.03`, commit d31326c, not merged) QA passed round 2: the double click on Stop background helper restarts once and stays on Settings, the banner Restart now too; e2e-app 22 passed, npm test 2789 passed, e2e failures were load only and passed alone. Optional: double click the button by hand. Round 1 screenshots (confirm-*, banner-*, machine-row-*) in `C:\Users\Juan Ramirez\Documents\dashboards-wt\T20.03\command-center\test-results\qa\T20.03\`.
 - **T14.05** (in-review, not merged) Native folder dialog, opener and notification click: two hand checks in the app, the real folder picker (Browse) and a real Windows toast click that restores the window and opens the drawer (lists in the ticket). Merge only after both.
@@ -99,7 +99,7 @@ Order after that:
 | --- | --- | --- | --- | --- |
 | T16.01 | v2 tokens, icons and the session atoms (Choice, SessionBadge, Prose, CodeBlock) | done | none | 2026-11-19 |
 | T16.02 | The session page: history, streaming, send, queue, stop | done | T16.07, T16.09, T15.07 | 2026-11-23 |
-| T16.03 | Docked permission, question and plan cards, and Respond opens them | in-qa | T16.02, T16.08, T15.09, T15.12, T20.02 |  2026-11-24 |
+| T16.03 | Docked permission, question and plan cards, and Respond opens them | in-review | T16.02, T16.08, T15.09, T15.12, T20.02 |  2026-11-24 |
 | T16.04 | Start in Claude opens an in-app session | todo | T16.02, T16.18 | 2026-11-23 |
 | T16.05 | The project's Claude sessions tab and New session | done | T16.02, T16.18 | 2026-11-24 |
 | T16.06 | Permission-mode and model pills in the composer | done | T16.02 | 2026-11-24 |

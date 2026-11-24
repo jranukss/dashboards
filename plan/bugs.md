@@ -981,6 +981,7 @@ Format:
 - Actual: one `error: Failed to load resource: net::ERR_INCOMPLETE_CHUNKED_ENCODING` per stop (the open event stream of the old helper is cut), and one more for the banner restart path; nothing visible in the UI.
 - Evidence: `C:\Users\Juan Ramirez\Documents\dashboards-wt\T20.03\command-center\test-results\qa\T20.03\qa-notes.log` (last line "console").
 - Suggested severity: minor (inherent to ending a server with an open stream; the window recovers; could be avoided by closing the stream from the page before `helper.restart()`).
+- Triage (2026-11-24, tech-lead): **won't fix** for now. A console line only, no user effect, and the stream is cut by the helper exiting on purpose; closing the page's stream first would add a renderer step to every stop path (Settings, banner, T20.06's Quit and stop Claude) for nothing Juan sees. Specs that assert a clean console after a stop or restart ignore `ERR_INCOMPLETE_CHUNKED_ENCODING`. Reopen if it hides a real error in support logs.
 
 ### BUG-108 · T20.03: a working session stopped by Stop background helper shows "Stopped by you." and then "Stopped when the background helper was stopped." on its page
 - Found on: T20.03 (QA round 1), commit 53b33b7.
@@ -989,6 +990,7 @@ Format:
 - Actual: two rows: "Stopped by you. Send a message to continue." (from the transcript's `[Request interrupted by user]` line, because `stopAll` closes each runtime as `'user'`) and then C-CHAT-9. The last row is C-CHAT-9, so T20.03 AC 1a holds.
 - Evidence: `C:\Users\Juan Ramirez\Documents\dashboards-wt\T20.03\command-center\test-results\qa\T20.03\session-stopped-light.png` and `session-stopped-dark.png`.
 - Suggested severity: minor (copy says Juan stopped it; tech lead to decide whether the interrupt marker should be hidden when `stopped.by` is `helper-stop`).
+- Triage (2026-11-24, tech-lead): ticket **T20.11** (E20). When the record carries `stopped` (any app reason: helper stop or restart, archive, delete), the latest history page drops the trailing interrupt marker of that turn, and the manager's app-initiated closes emit no live "Stopped by you"; Juan's own Stop is unchanged.
 
 ### BUG-109 · T20.02: crash.spec.ts:126 ("project and general sessions say C-CHAT-10") flakes: page.goto interrupted while the window navigates to the new helper origin
 - Found on: T20.03 (code review round 3); the engineer also saw it on T17.01 and T20.03 runs, independent of those changes.
@@ -997,3 +999,20 @@ Format:
 - Actual: sometimes `page.goto` fails as interrupted by the window's own navigation. It passed in my round 3 run (22 of 22).
 - Suggested test fix: after the restart, wait for the window to land on the new origin (for example `await app.page.waitForURL(url => url.port === String(fresh.port))`, using the new helper port) before calling `page.goto`, or navigate to the new origin the window already shows instead of a stale one. Test-only; no product change.
 - Suggested severity: minor (flaky test).
+- Triage (2026-11-24, tech-lead): ticket **T20.12** (E20, test-only, S): wait for the window to land on the new helper origin before `page.goto`, in every e2e-app spec with the pattern; no timeouts or retries raised.
+
+### BUG-110 · T16.03: a question's Other answer made of zero-width characters enables Send answers and the server refuses it
+- Found on: T16.03 (QA round 1), commit 6796215.
+- Steps: 1. `npm run dev:fixtures -- --port 5286 --store default`, open `/sessions/s-play-1`. 2. Send `q #scenario:question`. 3. Choose Other on the first question, type two zero-width spaces (U+200B), answer the rest.
+- Expected: Send answers stays disabled (T15.12 refuses invisible-only answers).
+- Actual: Send answers is enabled; clicking it gets a 400 (one console error) and the card shows "Answer every question to send."
+- Evidence: `C:\Users\Juan Ramirez\Documents\dashboards-wt\T16.03\command-center\test-results\qa\T16.03\g1.out`.
+- Suggested severity: minor.
+
+### BUG-111 · T16.03: a docked card leaves the log 32 px tall, and at 360 px the page scrolls
+- Found on: T16.03 (QA round 1), commit 6796215.
+- Steps: 1. Fixture server as above, `/sessions/s-play-1`. 2. Window 1280x700, send `#scenario:question`: log is 32 px high. 3. Window 360x700, send `#scenario:permission`: log 32 px, composer bottom at 701 px, page scrollHeight 846.
+- Expected: a usable strip of the log above the dock; no page scroll at 360x700 as without a card (baseline scrollHeight 700).
+- Actual: as above; also the "New messages" pill overlaps the Waiting chip at 360.
+- Evidence: `C:\Users\Juan Ramirez\Documents\dashboards-wt\T16.03\command-center\test-results\qa\T16.03\b1.out`, `s9-q4-360-light.png`, `s8-q4-700-light.png`.
+- Suggested severity: minor.
