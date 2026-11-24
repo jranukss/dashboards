@@ -10,7 +10,7 @@ import { descendants } from './launchEnv.ts'
 
 // T17.02: the terminal pane in the app window, on the stub `claude` in a real pseudo-terminal (T17.01). A session saved in the terminal
 // view opens the pane. The pane is drawn by the WebGL renderer, so its text is not in the page: the tests read it by selecting a row
-// (triple click) and copying (Ctrl+Shift+C) into the clipboard, which also tests the copy path, or read the bytes the stub received
+// (a drag) and copying (Ctrl+Shift+C) into the clipboard, which also tests the copy path, or read the bytes the stub received
 // (`CC_STUB_INPUT_LOG`). ConPTY clears and moves the screen when a command starts, so no test relies on a row number.
 test.setTimeout(120_000)
 
@@ -46,13 +46,17 @@ const geometry = async (app: App) => {
 const clipboard = (app: App) => app.electron.evaluate(({ clipboard: board }) => board.readText())
 const setClipboard = (app: App, text: string) => app.electron.evaluate(({ clipboard: board }, value) => board.writeText(value), text)
 
-/** Selects row `row` with a triple click. */
+/** Selects row `row` from its first cell to the end of the line by dragging (a triple click depends on how fast the clicks arrive). */
 async function selectRow(app: App, row: number) {
   const g = await geometry(app)
-  await app.page.mouse.click(g.x + 8, g.y + (row + 0.5) * g.cellHeight, { clickCount: 3 })
+  const y = g.y + (row + 0.5) * g.cellHeight
+  await app.page.mouse.move(g.x + 1, y)
+  await app.page.mouse.down()
+  await app.page.mouse.move(g.x + g.width - 2, y, { steps: 4 })
+  await app.page.mouse.up()
 }
 
-/** The row of the screen that holds `text`, found by selecting each row with a triple click and copying it with Ctrl+Shift+C; undefined when none does. */
+/** The row of the screen that holds `text`, found by selecting each row and copying it with Ctrl+Shift+C; undefined when none does. */
 async function rowWith(app: App, text: string): Promise<number | undefined> {
   const g = await geometry(app)
   for (let row = 0; (row + 1) * g.cellHeight <= g.height + 1; row++) {
@@ -279,8 +283,6 @@ test('T17.02 copy and paste: Ctrl+Shift+C and the Copy selection button copy, Ct
     // The button waits for a selection.
     await expect(copyButton).toHaveAttribute('aria-disabled', 'true')
     const row = await screenHas(app, 'echo: hello')
-    // xterm counts clicks that come quickly on one spot: let the last triple click go by.
-    await page.waitForTimeout(600)
     await selectRow(app, row)
     await expect(copyButton).not.toHaveAttribute('aria-disabled', 'true')
     await app.electron.evaluate(({ clipboard: board }) => board.clear())
