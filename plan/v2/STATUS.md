@@ -34,10 +34,10 @@ Order after that:
 - None.
 
 ## In QA (qa-engineer)
-- **T16.05** The project's Claude sessions tab and New session. Code review passed 2026-11-23 (round 1, 3 non-blocking findings). Branch `ticket/T16.05`, worktree `dashboards-wt\T16.05`.
+- None.
 
 ## Waiting for Juan
-- **T16.05** (in-review, not merged; QA passed 2026-11-24, 5dcca56) The project's Claude sessions tab and New session. Look at: `dashboards-wtT16.05command-center	est-resultsqaT16.05` (02-items-light, 03-new-light, 04-waiting-light, 14-many-dark-360). Minor bugs logged: BUG-104 (turn shown twice after a quick first reply), BUG-105 (tab name has no comma).
+- **T16.05** (in-review, not merged; QA passed 2026-11-24, 5dcca56) The project's Claude sessions tab and New session. Look at: `dashboards-wt\T16.05\command-center\test-results\qa\T16.05\` (02-items-light, 03-new-light, 04-waiting-light, 14-many-dark-360). Minor bugs logged: BUG-104 (turn shown twice after a quick first reply), BUG-105 (tab name has no comma).
 - **T16.20** (in-review, not merged; QA passed 2026-11-23, c723043) The board stays still on session-only changes (BUG-101): 0 DOM mutations on rename, was 22. Optional look: `dashboards-wt\T16.20\command-center\test-results\qa\T16.20\`. Merge after the T16.05 / T20.02 slots allow (it touches `cache.ts` `applyRecords`, near T16.05's `settleSession`).
 - **T20.02** (in-review, not merged) Helper crash recovery: QA passed 2026-11-23 on commit 683aed1, in the real app. Hand check for you: kill the helper in Task Manager during a real working Claude session (real data); the session page should say "Stopped because the background helper restarted." and no claude.exe tree of it should remain. Screenshots in `C:\Users\Juan Ramirez\Documents\dashboards-wt\T20.02\command-center\test-results\qa\T20.02\`. Bugs BUG-102, BUG-103 (minor). Merge after your approval.
 - **T14.05** (in-review, not merged) Native folder dialog, opener and notification click: two hand checks in the app, the real folder picker (Browse) and a real Windows toast click that restores the window and opens the drawer (lists in the ticket). Merge only after both.
