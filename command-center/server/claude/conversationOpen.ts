@@ -4,6 +4,7 @@
  * store holds is ever passed on, never text from the page.
  */
 import fs from 'node:fs/promises'
+import { findExecutable } from '../host/locate.ts'
 import { open } from '../host/opener.ts'
 import { hostEnv } from '../host/paths.ts'
 import type { HostEnv } from '../host/paths.ts'
@@ -32,7 +33,12 @@ export interface OpenConversationOptions {
 }
 
 /** `claude --resume`'s command line: a test stub is a script, which runs with Node. */
-export const commandFor = (bin: string, sessionId: string) => (/\.(mjs|js)$/i.test(bin) ? [process.execPath, bin, '--resume', sessionId] : [bin, '--resume', sessionId])
+export function commandFor(bin: string, sessionId: string, host: HostEnv = hostEnv()): string[] {
+  if (!/\.(mjs|js)$/i.test(bin)) return [bin, '--resume', sessionId]
+  // The Node on PATH, not this process's executable: in the helper that is Electron's binary, which starts as Electron now that
+  // `childEnv` drops ELECTRON_RUN_AS_NODE (T17.05).
+  return [findExecutable('node', host) ?? process.execPath, bin, '--resume', sessionId]
+}
 
 export async function openConversation({ store, home, cwd, bin, host = hostEnv(), focus }: OpenConversationOptions, taskId: string, as: OpenAs): Promise<OpenOutcome> {
   const task = store.get().tasks.find((t) => t.id === taskId)
@@ -43,7 +49,7 @@ export async function openConversation({ store, home, cwd, bin, host = hostEnv()
   if (await focusLive(task.chat.sessionId, { home, host, focus })) return { ok: true }
   const result =
     as === 'terminal'
-      ? await fs.mkdir(cwd, { recursive: true }).then(() => openTerminal(cwd, commandFor(bin(), task.chat!.sessionId), store.get().settings.terminal, { host }))
+      ? await fs.mkdir(cwd, { recursive: true }).then(() => openTerminal(cwd, commandFor(bin(), task.chat!.sessionId, host), store.get().settings.terminal, { host }))
       : await open(`claude://resume?session=${task.chat.sessionId}`, { host })
   return result.ok ? { ok: true } : { ok: false, status: 500, error: result.reason }
 }

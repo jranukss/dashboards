@@ -57,7 +57,7 @@ function parseFrame(raw: RawData, isBinary: boolean): { frame: Frame } | { close
     return { close: CLOSE_BAD_FRAME, reason: 'Not JSON' }
   }
   const frame = (typeof value === 'object' && value !== null ? value : {}) as Record<string, unknown>
-  if (frame.t === 'in' && typeof frame.d === 'string') return frame.d.length > INPUT_CAP ? { close: CLOSE_TOO_BIG, reason: 'Input is limited to 64 KB' } : { frame: { t: 'in', d: frame.d } }
+  if (frame.t === 'in' && typeof frame.d === 'string') return Buffer.byteLength(frame.d, 'utf8') > INPUT_CAP ? { close: CLOSE_TOO_BIG, reason: 'Input is limited to 64 KB' } : { frame: { t: 'in', d: frame.d } }
   if (frame.t === 'resize' && isSide(frame.cols) && isSide(frame.rows)) return { frame: { t: 'resize', cols: frame.cols, rows: frame.rows } }
   if (frame.t === 'open' && (frame.cols === undefined || isSide(frame.cols)) && (frame.rows === undefined || isSide(frame.rows))) {
     return { frame: { t: 'open', cols: (frame.cols as number | undefined) ?? DEFAULT_COLS, rows: (frame.rows as number | undefined) ?? DEFAULT_ROWS } }

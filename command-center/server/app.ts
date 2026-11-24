@@ -71,6 +71,7 @@ import type { LiveMap } from './claude/live.ts'
 import { parseCommand, MAX_TEXT_CHARS } from './command/parse.ts'
 import { claudeBin } from './host/locate.ts'
 import { logServer } from './host/log.ts'
+import { childEnv } from './host/processes.ts'
 import { createMachine, importNote } from './host/machine.ts'
 import type { ImportFailure } from './host/machine.ts'
 import { claudeHome, desktopData, hostEnv } from './host/paths.ts'
@@ -128,15 +129,6 @@ interface Run {
 
 const runs = new Map<string, Run>()
 const transcriptPaths = new Map<string, string>()
-
-/** Child env without the markers of the Claude Code session that may have started this dev server. */
-function childEnv(base: NodeJS.ProcessEnv = process.env) {
-  const env = { ...base }
-  delete env.CLAUDECODE
-  delete env.CLAUDE_CODE_ENTRYPOINT
-  delete env.CLAUDE_CODE_SSE_PORT
-  return env
-}
 
 /** Runs `claude -p` to completion with the prompt on stdin and returns its JSON result. */
 function claudePrint(args: string[], cwd: string, prompt: string): Promise<{ text: string; isError: boolean }> {

@@ -316,8 +316,8 @@ export function fakeQuery({ prompt, options = {} }: FakeQueryParams): Query {
   let current: AbortController | undefined
   const stub = (options.env ?? process.env).CC_FAKE_SDK_PROCESS
   if (stub && options.spawnClaudeCodeProcess) {
-    // Run as Node whatever executable this process is (the helper is Electron's binary under ELECTRON_RUN_AS_NODE).
-    options.spawnClaudeCodeProcess({ command: process.execPath, args: [stub, 'work #scenario:slow', '--session-id', randomUUID()], cwd, env: { ...(options.env ?? process.env), ELECTRON_RUN_AS_NODE: '1' }, signal: new AbortController().signal })
+    // The Node on PATH, not this process's executable (the helper is Electron's binary): the spawner drops ELECTRON_RUN_AS_NODE (T17.05).
+    options.spawnClaudeCodeProcess({ command: 'node', args: [stub, 'work #scenario:slow', '--session-id', randomUUID()], cwd, env: options.env ?? process.env, signal: new AbortController().signal })
   }
 
   async function* run(): AsyncGenerator<SDKMessage, void> {

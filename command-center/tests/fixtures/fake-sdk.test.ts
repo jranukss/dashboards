@@ -57,7 +57,7 @@ describe('fake SDK scenarios', () => {
     expect(spawn).not.toHaveBeenCalled()
     start('hello', { env: { CC_CLAUDE_HOME: home, CC_FAKE_SDK_PROCESS: 'C:/stub/stub-claude.mjs' }, spawnClaudeCodeProcess: spawn })
     expect(spawn).toHaveBeenCalledTimes(1)
-    expect(spawn.mock.calls[0][0]).toMatchObject({ command: process.execPath, args: ['C:/stub/stub-claude.mjs', 'work #scenario:slow', '--session-id', expect.any(String)], env: { ELECTRON_RUN_AS_NODE: '1' } })
+    expect(spawn.mock.calls[0][0]).toMatchObject({ command: 'node', args: ['C:/stub/stub-claude.mjs', 'work #scenario:slow', '--session-id', expect.any(String)] })
   })
 
   it('T15.03 reply: init, an answer and a success result (the default scenario)', async () => {

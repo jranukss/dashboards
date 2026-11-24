@@ -240,6 +240,18 @@ describe('terminal WebSocket route', () => {
     expect(fake.written).toHaveLength(1)
   })
 
+  it('T17.05 the input cap counts UTF-8 bytes: 90,000 bytes of 3-byte characters close 1009; 60,000 ASCII characters pass', async () => {
+    const fake = fakeManager()
+    fake.state.running = true
+    const c = connect(await listening(fake.manager))
+    await c.opened
+    c.send({ t: 'in', d: 'a'.repeat(60_000) })
+    await vi.waitFor(() => expect(fake.written).toHaveLength(1))
+    c.send({ t: 'in', d: '€'.repeat(30_000) })
+    expect(await c.closed).toMatchObject({ code: 1009, reason: 'Input is limited to 64 KB' })
+    expect(fake.written).toHaveLength(1)
+  })
+
   it.each([
     ['not JSON', 'hello'],
     ['an unknown frame', JSON.stringify({ t: 'run', d: 'x' })],

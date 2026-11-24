@@ -22,6 +22,13 @@ describe('childEnv', () => {
     expect(env).toEqual({ PATH: 'p', CLAUDE_CONFIG_DIR: 'c' })
   })
 
+  it('T17.05 childEnv drops ELECTRON_RUN_AS_NODE in any case on win32, exact case elsewhere, and keeps the rest', () => {
+    const base = { ELECTRON_RUN_AS_NODE: '1', electron_run_as_node: '1', ELECTRON_OZONE: 'x', PATH: 'p' }
+    expect(childEnv(base, 'win32')).toEqual({ ELECTRON_OZONE: 'x', PATH: 'p' })
+    expect(childEnv(base, 'linux')).toEqual({ electron_run_as_node: '1', ELECTRON_OZONE: 'x', PATH: 'p' })
+    expect(childEnv(base, 'darwin')).toEqual({ electron_run_as_node: '1', ELECTRON_OZONE: 'x', PATH: 'p' })
+  })
+
   it('T01.06 spawnChild gives its child none of them, even when the server has them', async () => {
     const script = path.join(root, 'env.mjs')
     writeFileSync(script, 'console.log(JSON.stringify([process.env.CLAUDECODE, process.env.CLAUDE_CODE_ENTRYPOINT, process.env.CLAUDE_CODE_SSE_PORT, process.env.KEEP]))')
