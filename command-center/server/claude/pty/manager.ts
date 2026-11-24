@@ -253,7 +253,7 @@ export function createPtyManager(deps: PtyDeps): PtyManager {
         continue
       }
       if (running) {
-        running.pty.resize(cols, rows)
+        resizeTerminal(running, cols, rows)
         return { ok: true }
       }
       const pending = opening.get(sessionId)
@@ -261,6 +261,17 @@ export function createPtyManager(deps: PtyDeps): PtyManager {
       const attempt = start(sessionId, cols, rows).finally(() => opening.delete(sessionId))
       opening.set(sessionId, attempt)
       return attempt
+    }
+  }
+
+  /** False when the terminal has ended (the pseudo-terminal refuses a resize then). */
+  function resizeTerminal(t: Terminal, cols: number, rows: number): boolean {
+    if (t.exited) return false
+    try {
+      t.pty.resize(cols, rows)
+      return true
+    } catch {
+      return false
     }
   }
 
@@ -286,13 +297,7 @@ export function createPtyManager(deps: PtyDeps): PtyManager {
 
     resize(sessionId, cols, rows) {
       const t = terminals.get(sessionId)
-      if (!t || t.exited) return false
-      try {
-        t.pty.resize(cols, rows)
-        return true
-      } catch {
-        return false
-      }
+      return t !== undefined && resizeTerminal(t, cols, rows)
     },
 
     async close(sessionId) {
