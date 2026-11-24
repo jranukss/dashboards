@@ -1198,17 +1198,17 @@ describe('what the routes need from the manager (T15.07)', () => {
   it('retune hands an open process the new mode and model, and a session with no process nothing (AC 4)', async () => {
     const fake = recording()
     const h = await harness([session(), session({ id: 'b', claudeSessionId: 'claude-b' })], { queryImpl: fake.queryImpl })
-    expect(await h.manager.retune('b', { permissionMode: 'plan' })).toBe(true)
+    expect(await h.manager.retune('b', { permissionMode: 'plan' })).toEqual({ ok: true })
     expect(fake.calls).toEqual([])
 
     await h.manager.open('a')
-    expect(await h.manager.retune('a', { permissionMode: 'plan' })).toBe(true)
-    expect(await h.manager.retune('a', { model: 'claude-opus-4-5' })).toBe(true)
-    expect(await h.manager.retune('a', { model: undefined })).toBe(true)
+    expect(await h.manager.retune('a', { permissionMode: 'plan' })).toEqual({ ok: true })
+    expect(await h.manager.retune('a', { model: 'claude-opus-4-5' })).toEqual({ ok: true })
+    expect(await h.manager.retune('a', { model: undefined })).toEqual({ ok: true })
     expect(fake.calls).toEqual(['mode:plan', 'model:claude-opus-4-5', 'model:undefined'])
   })
 
-  it('retune answers false when the process refuses the change (negative)', async () => {
+  it('retune answers with the reason the process gave when it refuses the change (negative, T16.06 AC 7)', async () => {
     const h = await harness([session()], {
       queryImpl: async () =>
         ((params: { prompt: AsyncIterable<SDKUserMessage>; options?: Options }) =>
@@ -1219,7 +1219,41 @@ describe('what the routes need from the manager (T15.07)', () => {
           })) as unknown as QueryImpl,
     })
     await h.manager.open('a')
-    expect(await h.manager.retune('a', { permissionMode: 'plan' })).toBe(false)
+    expect(await h.manager.retune('a', { permissionMode: 'plan' })).toEqual({ ok: false, reason: 'closed' })
+  })
+
+  it('models lists what the open process supports, and nothing for a session with no process (T16.06)', async () => {
+    const h = await harness([session(), session({ id: 'b', claudeSessionId: 'claude-b' })], {
+      queryImpl: async () =>
+        ((params: { prompt: AsyncIterable<SDKUserMessage>; options?: Options }) =>
+          Object.assign(fakeQuery({ prompt: params.prompt, options: params.options }), {
+            supportedModels: async () => [
+              { value: 'default', displayName: 'Default (recommended)', description: 'Use the default model' },
+              { value: 'opus', displayName: 'Opus', description: 'Most capable' },
+            ],
+          })) as unknown as QueryImpl,
+    })
+    expect(await h.manager.models('a')).toEqual([])
+    await h.manager.open('a')
+    expect(await h.manager.models('a')).toEqual([
+      { value: 'default', label: 'Default (recommended)', desc: 'Use the default model' },
+      { value: 'opus', label: 'Opus', desc: 'Most capable' },
+    ])
+    expect(await h.manager.models('b')).toEqual([])
+  })
+
+  it('models answers nothing when the process cannot say (negative, T16.06)', async () => {
+    const h = await harness([session()], {
+      queryImpl: async () =>
+        ((params: { prompt: AsyncIterable<SDKUserMessage>; options?: Options }) =>
+          Object.assign(fakeQuery({ prompt: params.prompt, options: params.options }), {
+            supportedModels: async () => {
+              throw new Error('not ready')
+            },
+          })) as unknown as QueryImpl,
+    })
+    await h.manager.open('a')
+    expect(await h.manager.models('a')).toEqual([])
   })
 
   it('onLive tells each change of the turn (working, the activity, none at its end) and onPrompts the pending requests', async () => {

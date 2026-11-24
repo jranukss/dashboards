@@ -15,6 +15,8 @@
  * - `slow`: starts a Bash call and keeps working until `interrupt()` (or `close()`).
  * - `plan`: asks `canUseTool('ExitPlanMode', {plan})`; on allow Claude starts, on deny Claude answers the message.
  *
+ * `supportedModels()` lists Default, Opus, Sonnet and Haiku; `setModel('bad-model')` throws, as the CLI does for an unknown name.
+ *
  * With `CC_FAKE_SDK_PROCESS=<path of stub-claude.mjs>` in the session's environment, creating the query also starts that stub
  * through `options.spawnClaudeCodeProcess` (a long-running `claude` the app owns: its pid is recorded on the session, so a test can
  * see what happens to a process tree when the helper dies, T20.02). The stub is not talked to; it only has to exist.
@@ -33,6 +35,14 @@ export const FAKE_MODEL = 'claude-sonnet-4-5'
 const VERSION = '2.1.0'
 const LONG_DELTAS = 200
 const LONG_MS = 10_000
+/** The one model name the fake's `setModel` refuses, the way the CLI refuses an unknown model (T16.06). */
+export const REJECTED_MODEL = 'bad-model'
+const MODELS = [
+  { value: 'default', displayName: 'Default (recommended)', description: 'Use the default model' },
+  { value: 'opus', displayName: 'Opus', description: 'Most capable, for complex work' },
+  { value: 'sonnet', displayName: 'Sonnet', description: 'Best for everyday tasks' },
+  { value: 'haiku', displayName: 'Haiku', description: 'Fastest for quick answers' },
+]
 export const USAGE_LIMIT = "You've hit your usage limit. It resets at 5pm."
 
 export interface FakeQueryParams {
@@ -360,8 +370,10 @@ export function fakeQuery({ prompt, options = {} }: FakeQueryParams): Query {
       mode = next
     },
     setModel: async (next?: string) => {
+      if (next === REJECTED_MODEL) throw new Error(`There's an issue with the selected model (${next}). It may not exist or you may not have access to it.`)
       model = next ?? FAKE_MODEL
     },
+    supportedModels: async () => MODELS,
     close: () => {
       closed = true
       current?.abort()

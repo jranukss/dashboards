@@ -22,6 +22,7 @@ import { headerMenuItems, type HeaderMenuState } from './headerMenu.ts'
 import { describeFocus, restoreFocus } from './restoreFocus.ts'
 import { useConversation } from './useConversation.ts'
 import { useScrollFollow } from './useScrollFollow.ts'
+import { useSessionControls } from './useSessionControls.ts'
 import { useSessionRecord } from './useSessionRecord.ts'
 import { useTurnStatus } from './useTurnStatus.ts'
 
@@ -75,6 +76,7 @@ export function SessionPage({ id }: { id: string }) {
   const liveState = conversation.live?.state
   const record = useSessionRecord(id)
   const session = record.status === 'ready' ? record.session : undefined
+  const controls = useSessionControls(id, session)
   const now = useNow()
 
   const owner = session?.owner
@@ -326,7 +328,11 @@ export function SessionPage({ id }: { id: string }) {
             waiting={waiting}
             disabledReason={gate?.reason}
             disabledAction={gate?.action}
-            mode={session?.permissionMode}
+            mode={controls.mode}
+            onModeChange={controls.onModeChange}
+            models={controls.models}
+            model={controls.model}
+            onModelChange={controls.onModelChange}
             lockedMode={session?.readOnly ? READ_ONLY : undefined}
             queued={conversation.queued.map((item) => ({ id: item.id, text: item.text }))}
             onRemoveQueued={(messageId) => void remove(messageId)}

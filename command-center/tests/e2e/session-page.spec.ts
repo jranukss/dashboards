@@ -43,10 +43,10 @@ test('T16.02 history loads newest last, focus is on the title, and Terminal is d
   const terminal = page.getByRole('radio', { name: 'Terminal' })
   await expect(terminal).toBeDisabled()
   await expect(terminal).toHaveAttribute('title', 'Comes with the terminal view')
-  // Nothing on the page offers what it cannot do yet: no rename pen, no mode or model menu, the mode as plain text.
+  // Nothing on the page offers what it cannot do yet: no rename pen. The mode and model pills are menus since T16.06.
   await expect(page.getByRole('button', { name: 'Edit title' })).toHaveCount(0)
-  await expect(page.getByRole('button', { name: /permission mode|, model/ })).toHaveCount(0)
-  await expect(page.getByText('Accept edits, permission mode')).toBeAttached()
+  await expect(page.getByRole('button', { name: 'Accept edits, permission mode' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Sonnet, model' })).toBeVisible()
   await page.getByRole('radio', { name: 'Chat' }).focus()
   await page.keyboard.press('ArrowRight')
   await expect(page.getByRole('radio', { name: 'Chat' })).toHaveAttribute('aria-checked', 'true')

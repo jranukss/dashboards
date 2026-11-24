@@ -54,6 +54,13 @@ export const READ_ONLY_TOOLS = ['Read', 'Glob', 'Grep', 'WebSearch', 'WebFetch',
 
 export type OpenResult = { ok: true } | Refusal
 
+/** One row of the model menu: what `setModel` takes, what the menu shows, and what it says under it. */
+export interface ModelOption {
+  value: string
+  label: string
+  desc: string
+}
+
 /** The answer of an operation on a queued or paused message. */
 export type MessageResult = { ok: true } | Refusal
 
@@ -104,8 +111,10 @@ export interface ChatManager {
   turnItems(sessionId: string): ChatItem[]
   /** What the open session's turn is doing now; undefined when no turn runs. */
   liveOf(sessionId: string): LiveEntry | undefined
-  /** Tells the open process a new permission mode or model (`model: undefined` is the default). False when it refused; true when it took it or there is no process. Records nothing. */
-  retune(sessionId: string, change: { permissionMode?: ClaudeSession['permissionMode']; model?: string | undefined }): Promise<boolean>
+  /** Tells the open process a new permission mode or model (`model: undefined` is the default). Refused with the process's own words; ok when it took it or there is no process. Records nothing. */
+  retune(sessionId: string, change: { permissionMode?: ClaudeSession['permissionMode']; model?: string | undefined }): Promise<{ ok: true } | { ok: false; reason: string }>
+  /** The models the open process offers (T16.06); none when the session has no process or it cannot say. */
+  models(sessionId: string): Promise<ModelOption[]>
   /** The session's paused messages, oldest first, for a view that connects late. */
   paused(sessionId: string): YouItem[]
   /** Paused messages of sessions that still exist, archived projects' included: the helper does not idle out while any is held. */
@@ -821,14 +830,25 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
 
     async retune(sessionId, change) {
       const rt = runtimes.get(sessionId)
-      if (!rt || rt.closing || rt.dead) return true
+      if (!rt || rt.closing || rt.dead) return OK
       try {
         if (change.permissionMode !== undefined) await rt.query.setPermissionMode(change.permissionMode)
         if ('model' in change) await rt.query.setModel(change.model)
-        return true
+        return OK
       } catch (error) {
-        log(`Claude did not take a change for session ${sessionId}: ${error instanceof Error ? error.message : String(error)}`)
-        return false
+        const reason = error instanceof Error ? error.message : String(error)
+        log(`Claude did not take a change for session ${sessionId}: ${reason}`)
+        return { ok: false, reason }
+      }
+    },
+
+    async models(sessionId) {
+      const rt = runtimes.get(sessionId)
+      if (!rt || rt.closing || rt.dead) return []
+      try {
+        return (await rt.query.supportedModels()).map((m) => ({ value: m.value, label: m.displayName, desc: m.description }))
+      } catch {
+        return []
       }
     },
 
