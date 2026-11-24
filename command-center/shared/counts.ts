@@ -4,8 +4,9 @@
  * the last 7 days (Q-005); open never includes Done.
  */
 import { dueGroup, isoDate, type DueGroup } from './dates.ts'
-import type { Priority, Project, Status, Store, Task } from './model.ts'
-import { STATUSES } from './status.ts'
+import type { ClaudeSession, Priority, Project, Status, Store, Task } from './model.ts'
+import { sessionForTask } from './sessions.ts'
+import { APPROVE_STEP, STATUSES } from './status.ts'
 
 /** One project's tasks, general tasks (no project), or everything Home counts (active projects and general tasks). */
 export type Scope = { projectId: string } | 'general' | 'all'
@@ -65,6 +66,57 @@ export function statusCounts(store: Store, scope: Scope, now = Date.now()): Reco
 
 /** Questions for Juan: Waiting for you tasks in active projects (the Home header, panel and tile). */
 export const waitingCount = (store: Store) => statusCounts(store, 'all').waiting
+
+/** The session records the store holds, read only. */
+type Sessions = { sessions: readonly ClaudeSession[] }
+
+/** The tag of a Waiting for you row (C-HOME-3): what Claude needs from Juan. */
+export type WaitingReason = 'permission' | 'question' | 'stopped'
+
+/** One row of Waiting for you: a task, or a session without a task. `since` is when it started to wait, for oldest first. */
+export type WaitingItem =
+  | { kind: 'task'; task: Task; reason?: WaitingReason; since: number }
+  | { kind: 'session'; session: ClaudeSession; reason: WaitingReason; since: number }
+
+const helperStopped = (stopped: { by: string } | undefined) => stopped?.by === 'helper-stop' || stopped?.by === 'helper-restart'
+
+const askReason = (asking: ClaudeSession['asking']): WaitingReason => (asking === 'permission' || asking === 'plan' ? 'permission' : 'question')
+
+function taskReason(store: Sessions, task: Task): WaitingReason | undefined {
+  if (!task.session) return undefined
+  if (helperStopped(task.session.stopped)) return 'stopped'
+  const session = task.session.kind === 'app' ? sessionForTask(store, task) : undefined
+  if (session?.state === 'waiting') return askReason(session.asking)
+  return task.session.question === APPROVE_STEP ? 'permission' : 'question'
+}
+
+/** What a session without a task needs from Juan: a pending request, or a stop he has to answer (the helper stopped it, or it ended with an error). */
+function sessionReason(session: ClaudeSession): WaitingReason | undefined {
+  if (session.state === 'waiting') return askReason(session.asking)
+  if (session.state === 'failed' || (session.state === 'stopped' && helperStopped(session.stopped))) return 'stopped'
+  return undefined
+}
+
+/**
+ * Everything that waits for Juan, oldest first: Waiting for you tasks (one per task, whatever its session has pending) and sessions
+ * without a task that wait or were stopped (one per session), archived projects left out (Q-039). Its `count` is Home's header count,
+ * the panel count and the tray's number (product/v2/sessions.md rule 11); the Waiting tile and project cards count tasks only. Pure and
+ * free of `src/`, so the helper calls it too.
+ */
+export function waitingForJuan(store: Tasks & Sessions): { count: number; items: WaitingItem[] } {
+  const items: WaitingItem[] = scopeTasks(store, 'all')
+    .filter((t) => t.status === 'waiting')
+    .map((task) => ({ kind: 'task', task, reason: taskReason(store, task), since: task.session?.askedAt ?? task.updatedAt }))
+  const active = activeProjectIds(store)
+  for (const session of store.sessions) {
+    const { owner } = session
+    if (owner.kind === 'task' || (owner.kind === 'project' && !active.has(owner.projectId))) continue
+    const reason = sessionReason(session)
+    if (reason) items.push({ kind: 'session', session, reason, since: session.stopped?.at ?? session.updatedAt })
+  }
+  items.sort((a, b) => a.since - b.since)
+  return { count: items.length, items }
+}
 
 const openTasks = (store: Tasks, scope: Scope) => scopeTasks(store, scope).filter((t) => t.status !== 'done')
 

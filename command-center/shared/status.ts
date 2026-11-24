@@ -11,6 +11,9 @@ export const STATUS_LABEL: Readonly<Record<Status, string>> = {
   done: 'Done',
 }
 
+/** What a desktop permission prompt asks (R-CL-22). Home tags a task that waits on it Permission. */
+export const APPROVE_STEP = 'Approve the step in Claude'
+
 /** Project boards show all five lanes. */
 export const PROJECT_LANES: readonly Status[] = STATUSES
 

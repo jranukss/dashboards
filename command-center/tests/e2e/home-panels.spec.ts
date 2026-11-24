@@ -50,8 +50,8 @@ test('T09.02 Waiting for you lists both, oldest first, and its count is the head
   const panel = waitingPanel(page)
   await expect(panel.getByRole('heading', { level: 3 })).toHaveCount(2)
   expect(await titles(panel)).toEqual(['Pick a date library', 'Choose a retry policy'])
-  await expect(panel.locator('.cc-panel__aside')).toHaveText('2 questions')
-  await expect(page.getByText('Claude has 2 questions for you')).toBeVisible()
+  await expect(panel.locator('.cc-panel__aside')).toHaveText('2 waiting')
+  await expect(page.getByText('Claude is waiting for you in 2 sessions')).toBeVisible()
   await expect(page.locator('.cc-stat', { hasText: 'Waiting for you, 2' })).toBeVisible()
   // Each item has its project, its time and one Respond; Old Site (archived) has none.
   const first = panel.getByRole('listitem').first()

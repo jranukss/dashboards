@@ -534,6 +534,8 @@ describe('session status drives the task (T15.06)', () => {
     await h.manager.send('a', 'go #scenario:permission')
     await vi.waitFor(() => expect(h.t().status).toBe('waiting'))
     expect(h.t().session).toMatchObject({ question: 'Run `npm test`?' })
+    // T16.14: the record says what the request is, so Home tags it Permission.
+    expect(h.store.get().sessions[0]).toMatchObject({ state: 'waiting', question: 'Run `npm test`?', asking: 'permission' })
     expect(h.t().history.map((e) => e.text)).toEqual(['Moved to In progress by Claude', 'Moved to Waiting for you by Claude'])
     expect(h.events).toEqual([{ kind: 'question', taskId: 't1', askedAt: expect.any(Number) }])
     expect(h.live.get('t1')).toMatchObject({ state: 'waiting', activity: 'Waiting for your answer' })
@@ -542,9 +544,19 @@ describe('session status drives the task (T15.06)', () => {
     await vi.waitFor(() => expect(h.t().status).toBe('review'))
     expect(h.t().session?.finalText).toEqual(expect.any(String))
     expect(h.t().session).not.toHaveProperty('question')
+    expect(h.store.get().sessions[0]).not.toHaveProperty('asking')
     expect(h.t().history.map((e) => e.status)).toEqual(['progress', 'waiting', 'progress', 'review'])
     expect(h.events.map((e) => e.kind)).toEqual(['question', 'finished'])
     expect(h.events[1]).toMatchObject({ taskId: 't1' })
+  })
+
+  it('T16.14: a question card is recorded as asking a question, and the record forgets it when the session closes', async () => {
+    const h = await taskHarness()
+    await h.manager.send('a', 'go #scenario:question')
+    await vi.waitFor(() => expect(h.store.get().sessions[0]?.state).toBe('waiting'))
+    expect(h.store.get().sessions[0]).toMatchObject({ asking: 'question' })
+    await h.manager.close('a')
+    expect(h.store.get().sessions[0]).not.toHaveProperty('asking')
   })
 
   it('AC 1: a turn moves a Pending task to the top of In progress with the live activity', async () => {

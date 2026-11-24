@@ -18,9 +18,9 @@ export const dateLine = (now: Date) => `${WEEKDAYS[now.getDay()]}, ${MONTHS[now.
 /** The 24-hour clock, "14:05". */
 export const clock = (now: Date) => `${pad2(now.getHours())}:${pad2(now.getMinutes())}`
 
-/** The header's question line, or the quiet one when nothing waits. */
+/** The header's line (C-HOME-1): how many sessions wait for Juan, or the quiet one when nothing does. */
 export const questionsText = (waiting: number) =>
-  waiting === 0 ? 'Nothing needs you right now' : `Claude has ${waiting} ${waiting === 1 ? 'question' : 'questions'} for you`
+  waiting === 0 ? 'Nothing needs you right now' : `Claude is waiting for you in ${waiting} ${waiting === 1 ? 'session' : 'sessions'}`
 
 /** A project card's folder line: the last two folders of the path, whichever slash it uses. */
 export const lastTwoFolders = (folder: string) => folder.split(/[\\/]+/).filter(Boolean).slice(-2).join('\\')

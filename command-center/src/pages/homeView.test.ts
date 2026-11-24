@@ -25,8 +25,8 @@ describe('homeView', () => {
 
   it('counts questions in the singular and plural, and goes quiet at zero', () => {
     expect(questionsText(0)).toBe('Nothing needs you right now')
-    expect(questionsText(1)).toBe('Claude has 1 question for you')
-    expect(questionsText(2)).toBe('Claude has 2 questions for you')
+    expect(questionsText(1)).toBe('Claude is waiting for you in 1 session')
+    expect(questionsText(2)).toBe('Claude is waiting for you in 2 sessions')
   })
 
   it('keeps the last two folders of a Windows or posix path', () => {

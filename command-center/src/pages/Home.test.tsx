@@ -1,8 +1,8 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
-import { MemoryRouter } from 'react-router'
+import { MemoryRouter, useLocation } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Store } from '../../shared/model.ts'
-import { DAY, project, store as makeStore, task } from '../../tests/store-builders.ts'
+import { claudeSession, DAY, project, store as makeStore, task } from '../../tests/store-builders.ts'
 import { cache } from '../data/cache.ts'
 import { Home } from './Home.tsx'
 
@@ -31,9 +31,15 @@ vi.stubGlobal(
 
 const NOON = new Date(2026, 9, 17, 12, 0, 0)
 
+/** Shows where Home navigated to, so a test can check what Respond opened. */
+function Where() {
+  const { pathname, state } = useLocation()
+  return <output aria-label="location">{pathname}{state ? ` ${JSON.stringify(state)}` : ''}</output>
+}
+
 async function open(store: Store, at = '/') {
   data = store
-  render(<MemoryRouter initialEntries={[at]}><Home /></MemoryRouter>)
+  render(<MemoryRouter initialEntries={[at]}><Home /><Where /></MemoryRouter>)
   await act(async () => {
     FakeEventSource.last.listeners.get('hello')?.forEach((l) => l(new MessageEvent('hello', { data: JSON.stringify({ connId: 'c', rev: 1 }) })))
     await vi.advanceTimersByTimeAsync(0)
@@ -60,8 +66,8 @@ describe('Home panels', () => {
   it("lists the questions with the header's count, five first and then Show N more (AC 1)", async () => {
     await open(makeStore([project('alpha')], asking(7)))
     const panel = screen.getByRole('region', { name: 'Waiting for you' })
-    expect(within(panel).getByText('7 questions')).toBeInTheDocument()
-    expect(screen.getByText('Claude has 7 questions for you')).toBeInTheDocument()
+    expect(within(panel).getByText('7 waiting')).toBeInTheDocument()
+    expect(screen.getByText('Claude is waiting for you in 7 sessions')).toBeInTheDocument()
     expect(within(panel).getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Question 1', 'Question 2', 'Question 3', 'Question 4', 'Question 5'])
     expect(within(panel).getByText('Asked 7 min ago')).toBeInTheDocument()
     const more = within(panel).getByRole('button', { name: 'Show 2 more' })
@@ -107,6 +113,65 @@ describe('Home panels', () => {
   })
 })
 
+describe('Home sessions without a task (T16.14)', () => {
+  const asked = claudeSession({ title: 'Fix the build', owner: { kind: 'project', projectId: 'alpha' }, state: 'waiting', question: 'Run `npm test`?', asking: 'permission', updatedAt: NOON.getTime() - 5 * 60_000 })
+  const chat = claudeSession({ title: 'Plan the week', state: 'waiting', question: 'Which day?', asking: 'question', updatedAt: NOON.getTime() - 2 * 60_000 })
+  const withSessions = (tasks: ReturnType<typeof task>[], ...sessions: Store['sessions']): Store => ({ ...makeStore([project('alpha')], tasks), sessions })
+
+  it('header = panel count = waiting tasks + waiting sessions without a task; the tile counts tasks only (AC 1)', async () => {
+    await open(withSessions([task({ projectId: 'alpha', status: 'waiting', title: 'Ask me' })], asked))
+    expect(screen.getByText('Claude is waiting for you in 2 sessions')).toBeInTheDocument()
+    const panel = screen.getByRole('region', { name: 'Waiting for you' })
+    expect(within(panel).getByText('2 waiting')).toBeInTheDocument()
+    expect(within(panel).getAllByRole('listitem')).toHaveLength(2)
+    expect(within(tile('Waiting for you, 1')).getByText('01')).toBeInTheDocument()
+  })
+
+  it('counts a task whose session has two requests pending once (AC 2)', async () => {
+    const session = claudeSession({ owner: { kind: 'task', taskId: 'tt' }, state: 'waiting', question: 'Run `ls`? (+1 more)', asking: 'permission' })
+    const asking = task({ id: 'tt', projectId: 'alpha', status: 'waiting', title: 'Two at once', session: { kind: 'app', appSessionId: session.id, folder: 'C:/x', prompt: 'p', startedAt: 0, question: session.question } })
+    await open(withSessions([asking], session))
+    expect(screen.getByText('Claude is waiting for you in 1 session')).toBeInTheDocument()
+    const panel = screen.getByRole('region', { name: 'Waiting for you' })
+    expect(within(panel).getByText('1 waiting')).toBeInTheDocument()
+    expect(within(panel).getByText('Run `ls`? (+1 more)')).toBeInTheDocument()
+  })
+
+  it('tags and owner lines: Permission, Question, and Stopped with its reason (AC 3, AC 4)', async () => {
+    const stopped = claudeSession({ title: 'Long build', owner: { kind: 'project', projectId: 'alpha' }, state: 'stopped', stopped: { by: 'helper-stop', at: NOON.getTime() - 60_000 } })
+    await open(withSessions([], asked, chat, stopped))
+    const panel = screen.getByRole('region', { name: 'Waiting for you' })
+    const row = (title: string) => within(panel).getByRole('heading', { level: 3, name: title }).closest('li') as HTMLElement
+    expect(within(row('Fix the build')).getByText('Permission')).toBeInTheDocument()
+    expect(within(row('Fix the build')).getByText('alpha · Claude session')).toBeInTheDocument()
+    expect(within(row('Plan the week')).getByText('Question')).toBeInTheDocument()
+    expect(within(row('Plan the week')).getByText('General conversation')).toBeInTheDocument()
+    expect(within(row('Long build')).getByText('Stopped')).toBeInTheDocument()
+    expect(within(row('Long build')).getByText('Stopped when the background helper was stopped. Respond to continue.')).toBeInTheDocument()
+  })
+
+  it('Respond on a general conversation opens its page on the oldest card (AC 3)', async () => {
+    await open(withSessions([], chat))
+    fireEvent.click(screen.getByRole('button', { name: 'Respond to Plan the week' }))
+    expect(screen.getByLabelText('location')).toHaveTextContent(`/sessions/${chat.id} {"focus":"card"}`)
+  })
+
+  it('leaves out the waiting session of an archived project, and reads as before with nothing waiting (AC 5, AC 6; negative)', async () => {
+    const old = project('old', { closedAt: 1 })
+    await open({ ...makeStore([project('alpha'), old], []), sessions: [{ ...asked, owner: { kind: 'project', projectId: 'old' } }] })
+    expect(screen.getByText('Nothing needs you right now')).toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'Waiting for you' })).getByText('Nothing needs you')).toBeInTheDocument()
+  })
+
+  it('lists a working project session in Claude is working on, linking to its page', async () => {
+    const working = claudeSession({ title: 'Refactor', owner: { kind: 'project', projectId: 'alpha' }, state: 'working' })
+    await open(withSessions([], working))
+    const panel = screen.getByRole('region', { name: 'Claude is working on' })
+    fireEvent.click(within(panel).getByRole('link', { name: /^Refactor,/ }))
+    expect(screen.getByLabelText('location')).toHaveTextContent(`/sessions/${working.id}`)
+  })
+})
+
 describe('Home', () => {
   it('greets by the local time and writes the date and clock (AC 3)', async () => {
     await open(makeStore([], []))
@@ -127,7 +192,7 @@ describe('Home', () => {
 
   it('counts two questions in the header and the Waiting tile (AC 1)', async () => {
     await open(makeStore([project('alpha')], [task({ projectId: 'alpha', status: 'waiting' }), task({ projectId: 'alpha', status: 'waiting' })]))
-    expect(screen.getByText('Claude has 2 questions for you')).toBeInTheDocument()
+    expect(screen.getByText('Claude is waiting for you in 2 sessions')).toBeInTheDocument()
     expect(within(tile('Waiting for you, 2')).getByText('02')).toBeInTheDocument()
   })
 

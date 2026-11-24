@@ -19,6 +19,7 @@ import { HooksNotice } from '../features/hooks/HooksNotice.tsx'
 import { AgendaSection } from './HomeAgenda.tsx'
 import { WaitingPanel, WorkingPanel } from './HomePanels.tsx'
 import { useAgenda } from './useAgenda.ts'
+import { useWaiting } from './useWaiting.ts'
 import { clock, dateLine, greeting, lastTwoFolders, questionsText } from './homeView.ts'
 
 const TILES = 'grid grid-cols-[repeat(auto-fill,minmax(min(100%,132px),1fr))] gap-4'
@@ -69,7 +70,7 @@ export function Home() {
   const newProject = useNewProjectDialog()
   const report = useMachineReport()
   const cli = report?.rows.find((r) => r.id === 'claude-cli')
-  const waiting = counts.waiting
+  const waiting = useWaiting().count
   const pulse = useRose(waiting, loaded)
   const agenda = useAgenda()
 

@@ -43,6 +43,7 @@ export function markStopped(store: Store, stopped: readonly string[], by: Stoppe
         const request = session.state === 'waiting' ? session.question : undefined
         session.state = 'stopped'
         delete session.question
+        delete session.asking
         // A deleted task's session is stopped as the task is deleted ('you' on the task's own record).
         session.stopped = { by: by === 'you' ? 'delete' : by, at, ...(request ? { request } : {}) }
         session.updatedAt = at

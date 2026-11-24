@@ -3,12 +3,12 @@
  * Pure: the follower reads the files and hands the facts in, so every rule is unit-tested.
  */
 import type { Status } from '../../shared/model.ts'
+import { APPROVE_STEP } from '../../shared/status.ts'
 import type { TranscriptInfo } from './transcript.ts'
 
 /** Background runs end their final message with a line holding exactly this when they need Juan (R-CL-23). */
 export const NEEDS_INPUT = '[NEEDS INPUT]'
-/** What a desktop permission prompt asks (R-CL-22). */
-export const APPROVE_STEP = 'Approve the step in Claude'
+export { APPROVE_STEP }
 /** How long a desktop session can be quiet mid-step before it counts as a permission prompt. */
 export const DESKTOP_STALL_MS = 45_000
 /** Without the marker, a `?` this close to the end of Claude's last message means it asked something. */
