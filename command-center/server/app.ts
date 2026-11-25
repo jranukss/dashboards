@@ -434,6 +434,8 @@ export function createApp(config: AppConfig): App {
   const sse = () => (hub ??= opened.then((store) => createSse(store, { live: () => Object.assign({}, ...liveMaps.map((map) => map.all())), onConnections })))
   const publish = (name: 'live' | 'event' | 'replied') => (data: object) => void sse().then((events) => events.publish(name, data))
   const conversations = path.join(dataDir, 'conversations')
+  // A delete belongs to the tab that made it, if that tab's event stream is still open.
+  const ownConnection = async (header: string | string[] | undefined) => (typeof header === 'string' && (await sse()).has(header) ? header : undefined)
   // The chat sessions the app runs write their own tasks' status (T15.06), so the follower below leaves those tasks alone.
   const sessions = wireSessions({
     store: opened,
@@ -442,6 +444,7 @@ export function createApp(config: AppConfig): App {
     publishEvent: publish('event'),
     publishChat: (sessionId, change) => void sse().then((events) => events.chat(sessionId, change)),
     conversations,
+    connectionOf: ownConnection,
     log: (message) => void logServer(dataDir, 'sessions', message),
   })
   liveMaps.push(sessions.live)
@@ -549,9 +552,7 @@ export function createApp(config: AppConfig): App {
       path: '/api/commands',
       handler: async ({ req, res, body }) => {
         const resolved = await resolveFolders(body, await appFolders(dataDir))
-        // A delete belongs to the tab that made it, if that tab's event stream is still open.
-        const conn = req.headers['x-cc-conn']
-        const connId = typeof conn === 'string' && (await sse()).has(conn) ? conn : undefined
+        const connId = await ownConnection(req.headers['x-cc-conn'])
         const outcome = 'status' in resolved ? resolved : runCommand(await opened, resolved.body, Date.now(), (await running).hooks, connId)
         // An archive or delete answers once its runs are stopped, so a failure to stop one can come with the answer.
         const failures = outcome.status === 200 && outcome.stops ? await outcome.stops : []

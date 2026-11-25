@@ -14,7 +14,7 @@ import { isInput } from './input.ts'
 import type { Handler } from './input.ts'
 import { addClient, deleteEntry, patchEntry, removeClient, renameClient, setInstructions, undoDeleteEntry, undoRemoveClient } from './notebook.ts'
 import { archiveProject, changeProjectFolder, createProject, deleteProject, finalizePendingDelete, patchProject, undoDeleteProject, unarchiveProject } from './projects.ts'
-import { createSession, deleteSession, patchSession } from './sessions.ts'
+import { createSession, deleteSession, patchSession, undoDeleteSession } from './sessions.ts'
 import { closeHooksNotice, patchSettings, setLastProject } from './settings.ts'
 import { createTask, deleteTask, moveTask, patchTask, placeTask, undoDeleteTask } from './tasks.ts'
 
@@ -48,6 +48,7 @@ const HANDLERS: Record<CommandType, Handler> = {
   'session.create': createSession,
   'session.patch': patchSession,
   'session.delete': deleteSession,
+  'session.undoDelete': undoDeleteSession,
 }
 
 /** What happens beyond the data when a project is archived or deleted, or a task is deleted. Stopping runs and sessions fills these in (T07.09, T15.08). */

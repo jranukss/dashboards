@@ -1,6 +1,6 @@
 /**
  * The chat session routes (T15.07, ADR-013, v2 architecture §2): make a session for a task, a project or nothing, read its record, send,
- * interrupt, answer a request, change mode, model or title, close, read the earlier turns, read what is going on now,
+ * interrupt, answer a request, change mode, model or title, close, delete (with Undo) and restore, read the earlier turns, read what is going on now,
  * and act on queued and paused messages. What a session shows streams as `chat` events (`server/http/sse.ts`); these
  * routes answer once the manager has done what was asked. Every route passes the localhost guard in the router.
  */
@@ -10,16 +10,19 @@ import { TITLE_MAX } from '../../shared/commands.ts'
 import type { SessionFields } from '../../shared/commands.ts'
 import type { ClaudeSession } from '../../shared/model.ts'
 import { PROMPT_LIMIT } from '../../shared/prompt.ts'
+import { isRunning } from '../../shared/sessions.ts'
 import { sessionTitle } from '../../shared/sessionTitle.ts'
 import { findTranscript } from '../claude/transcript.ts'
 import { readHistory } from '../claude/sdk/history.ts'
 import type { ChatManager, HoldResult, MessageResult } from '../claude/sdk/manager.ts'
 import { MISSING_REASON, startable } from '../claude/start.ts'
 import type { Refusal } from '../claude/start.ts'
+import { markStopped } from '../claude/sessions/ownerStop.ts'
 import { resolveFolder } from '../host/folders.ts'
-import type { Route } from '../http/router.ts'
+import type { Route, RouteContext } from '../http/router.ts'
 import { send } from '../http/router.ts'
 import { Conflict, Refused } from '../store/commands/errors.ts'
+import { NO_HOOKS, runCommand } from '../store/commands/index.ts'
 import { createSession, patchSession } from '../store/commands/sessions.ts'
 import type { Store } from '../store/store.ts'
 
@@ -31,6 +34,7 @@ export const TASK_PROMPT_MAX = TITLE_MAX + 2 + TEXT_MAX
 const NOT_HERE = { error: 'That session is not here any more.' }
 const OWNERS = ['task', 'project', 'general']
 const PATCHABLE = ['permissionMode', 'model', 'title'] as const
+const CANT_DELETE_TASK_SESSION = 'Delete the task to delete its session.'
 
 export interface SessionRoutesDeps {
   store: Promise<Store>
@@ -39,6 +43,8 @@ export interface SessionRoutesDeps {
   home: () => string
   /** The folder general conversations run in (`<data>/conversations`). */
   conversations: string
+  /** The event stream connection a request came from (its `x-cc-conn` header), when that stream is still open: a delete it makes is finalized when the stream closes. */
+  connectionOf?: (header: string | string[] | undefined) => Promise<string | undefined>
 }
 
 type Body = Record<string, unknown>
@@ -53,7 +59,7 @@ function heldItems(shown: ChatItem[], paused: ChatItem[]): ChatItem[] {
   return [...byId.values()].sort((a, b) => a.at - b.at)
 }
 
-export function sessionRoutes({ store, manager, home, conversations }: SessionRoutesDeps): Route[] {
+export function sessionRoutes({ store, manager, home, conversations, connectionOf }: SessionRoutesDeps): Route[] {
   const find = async (id: string | undefined) => (await store).get().sessions.find((s) => s.id === id)
 
   /** Makes the record (and, for a task, its link) in one change; a refused input changes nothing. */
@@ -132,10 +138,13 @@ export function sessionRoutes({ store, manager, home, conversations }: SessionRo
   /** Saves the fields and tells the open process the mode or model; the record goes back when the process refuses. */
   async function patch(res: Parameters<typeof send>[0], record: ClaudeSession, body: Body) {
     const data = await store
-    const keys = Object.keys(body)
+    // `expectTitle` is the title the rename started from: only a title changed meanwhile is a conflict (R-DATA-3), not the session's other fields.
+    const { expectTitle, ...fields } = body
+    const keys = Object.keys(fields)
     if (!keys.length || keys.some((k) => !(PATCHABLE as readonly string[]).includes(k))) return send(res, 400, { error: 'Change the title, the permission mode or the model.' })
-    const set = body as Partial<SessionFields>
-    const expected = Object.fromEntries(keys.map((k) => [k, record[k as keyof SessionFields]]))
+    if (expectTitle !== undefined && (typeof expectTitle !== 'string' || !keys.includes('title'))) return send(res, 400, { error: 'expectTitle goes with a new title.' })
+    const set = fields as Partial<SessionFields>
+    const expected = Object.fromEntries(keys.map((k) => [k, k === 'title' && expectTitle !== undefined ? expectTitle : record[k as keyof SessionFields]]))
     try {
       data.apply((draft) => void patchSession(draft, { id: record.id, set }, expected, Date.now()))
     } catch (error) {
@@ -152,6 +161,30 @@ export function sessionRoutes({ store, manager, home, conversations }: SessionRo
       return send(res, 422, { error: "Claude didn't take that change.", reason: retuned.reason })
     }
     return send(res, 200, { session: await find(record.id) })
+  }
+
+  /** Stops the session if it runs, then moves it to a pending delete that Undo restores. The transcript under Claude's home is never touched (R-DATA-2). */
+  async function remove(req: RouteContext['req'], res: Parameters<typeof send>[0], record: ClaudeSession) {
+    const data = await store
+    if (record.owner.kind === 'task') return send(res, 400, { error: CANT_DELETE_TASK_SESSION })
+    // An archived project is read-only (sessions.md rule 22, BUG-113): nothing is stopped or removed.
+    const { owner } = record
+    const archived = owner.kind === 'project' && data.get().projects.find((p) => p.id === owner.projectId)?.closedAt !== undefined
+    if (archived) return send(res, 409, { error: 'This project is archived. Unarchive it to delete its sessions.' })
+    if (isRunning(record)) {
+      try {
+        await (await manager).close(record.id)
+      } catch (error) {
+        return send(res, 500, { error: `Couldn't stop Claude: ${error instanceof Error && error.message ? error.message : 'unknown error'}` })
+      }
+      // Recorded before the record leaves, so Undo brings it back as stopped by Juan.
+      markStopped(data, [record.id], 'you')
+    }
+    const current = await find(record.id)
+    if (!current) return send(res, 404, NOT_HERE)
+    const connId = await connectionOf?.(req.headers['x-cc-conn'])
+    const outcome = runCommand(data, { type: 'session.delete', payload: { id: record.id }, expect: { rev: current.rev } }, Date.now(), NO_HOOKS, connId)
+    return send(res, outcome.status, outcome.body)
   }
 
   return [
@@ -210,6 +243,27 @@ export function sessionRoutes({ store, manager, home, conversations }: SessionRo
       handler: async ({ res, params, body }) => {
         const record = await find(params.id)
         return record ? patch(res, record, objectOf(body)) : send(res, 404, NOT_HERE)
+      },
+    },
+
+    {
+      method: 'DELETE',
+      path: '/api/sessions/:id',
+      handler: async ({ req, res, params }) => {
+        const record = await find(params.id)
+        return record ? remove(req, res, record) : send(res, 404, NOT_HERE)
+      },
+    },
+
+    {
+      method: 'POST',
+      path: '/api/sessions/:id/restore',
+      handler: async ({ res, params }) => {
+        const data = await store
+        const pending = data.get().pendingDeletes.find((d) => d.kind === 'session' && d.recordId === params.id)
+        if (!pending) return send(res, 409, { error: 'That session was already deleted for good.' })
+        const outcome = runCommand(data, { type: 'session.undoDelete', payload: { id: pending.id } })
+        return send(res, outcome.status, outcome.body)
       },
     },
 

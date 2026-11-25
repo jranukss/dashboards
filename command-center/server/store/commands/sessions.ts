@@ -6,10 +6,11 @@
 import { randomUUID } from 'node:crypto'
 import path from 'node:path'
 import type { SessionFields } from '../../../shared/commands.ts'
-import type { ClaudeSession, Store } from '../../../shared/model.ts'
+import type { ClaudeSession, PendingDelete, Store } from '../../../shared/model.ts'
 import { Conflict, Refused } from './errors.ts'
 import { idOf, isInput, isText, setOf } from './input.ts'
 import type { Handler } from './input.ts'
+import { patchTask } from './tasks.ts'
 
 const FIELDS: readonly string[] = ['title', 'view', 'permissionMode', 'model'] satisfies (keyof SessionFields)[]
 const VIEWS: readonly unknown[] = ['chat', 'terminal'] satisfies ClaudeSession['view'][]
@@ -118,7 +119,13 @@ export const patchSession: Handler = (draft, payload, expect, now) => {
   if (fields.some((f) => !Object.hasOwn(expect, f))) throw new Refused("The change didn't say what it expected to find.")
   if (fields.some((f) => (expect[f] ?? null) !== (session[f as keyof SessionFields] ?? null))) throw new Conflict([], { sessions: [session] })
 
-  if (Object.hasOwn(changes, 'title')) session.title = title(changes.title)
+  if (Object.hasOwn(changes, 'title')) {
+    session.title = title(changes.title)
+    // A task and its session have one name (sessions.md rule 29): renaming the session renames the task.
+    const { owner } = session
+    const task = owner.kind === 'task' ? draft.tasks.find((t) => t.id === owner.taskId) : undefined
+    if (task) patchTask(draft, { id: task.id, set: { title: session.title } }, { title: task.title }, now)
+  }
   if (Object.hasOwn(changes, 'view')) session.view = view(changes.view)
   if (Object.hasOwn(changes, 'permissionMode')) session.permissionMode = permissionMode(changes.permissionMode)
   if (Object.hasOwn(changes, 'model')) {
@@ -129,9 +136,26 @@ export const patchSession: Handler = (draft, payload, expect, now) => {
   session.updatedAt = now
 }
 
-export const deleteSession: Handler = (draft, payload, expect) => {
+/** Takes the session out of the list into a pending delete that Undo restores (Q-061 A, assumed). A task's session goes with its task (T15.08). */
+export const deleteSession: Handler = (draft, payload, expect, now) => {
   const session = findSession(draft, idOf(payload))
+  if (session.owner.kind === 'task') throw new Refused('Delete the task to delete its session.')
   if (typeof expect.rev !== 'number') throw new Refused("The delete didn't say which version it expected.")
   if (expect.rev !== session.rev) throw new Conflict([], { sessions: [session] })
+  const pending: PendingDelete = { id: randomUUID(), kind: 'session', recordId: session.id, at: now, sessions: [session] }
   draft.sessions = draft.sessions.filter((s) => s !== session)
+  draft.pendingDeletes.push(pending)
+  return { pendingDeleteId: pending.id }
+}
+
+/** Puts the session back as it was, one rev past the deleted one; a 409 with no records once the delete was finalized. Refused when its project was deleted meanwhile. */
+export const undoDeleteSession: Handler = (draft, payload) => {
+  const id = idOf(payload)
+  const pending = draft.pendingDeletes.find((d) => d.id === id && d.kind === 'session' && d.sessions?.length)
+  if (!pending) throw new Conflict([])
+  const session = pending.sessions![0]!
+  const { owner } = session
+  if (owner.kind === 'project' && !draft.projects.some((p) => p.id === owner.projectId)) throw new Refused('That project no longer exists.')
+  draft.pendingDeletes = draft.pendingDeletes.filter((d) => d !== pending)
+  draft.sessions.push({ ...session, rev: session.rev + 1 })
 }

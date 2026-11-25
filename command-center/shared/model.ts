@@ -16,7 +16,7 @@ export interface Store {
   notebooks: Notebook[]
   /** Canonical folder paths, compared per R-OS-12 (R-PROJ-3). */
   deletedFolders: string[]
-  /** Project and task deletes whose Undo toast still shows. */
+  /** Project, task, session and note deletes whose Undo toast still shows. */
   pendingDeletes: PendingDelete[]
   settings: Settings
   calendar?: CalendarCache
@@ -182,7 +182,7 @@ export interface Settings {
 /** A delete whose Undo toast still shows. */
 export interface PendingDelete {
   id: string
-  kind: 'task' | 'project' | 'entry'
+  kind: 'task' | 'project' | 'entry' | 'session'
   recordId: string
   connId?: string
   at: number

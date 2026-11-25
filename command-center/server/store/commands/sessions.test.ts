@@ -124,13 +124,54 @@ describe('session.patch (AC 4)', () => {
   })
 })
 
-describe('session.delete', () => {
-  it('deletes at the expected rev and 409s on a stale one', async () => {
-    const { store, run, changes } = await setup({ sessions: [{ id: 's-1', claudeSessionId: UUID_A, owner: { kind: 'general' }, cwd: CWD, title: 't', view: 'chat', permissionMode: 'default', state: 'idle', createdAt: 1, updatedAt: 1, rev: 3 }] })
+describe('session.delete and session.undoDelete (T16.13)', () => {
+  const stored = (fields: Partial<ClaudeSession> = {}): ClaudeSession => ({ id: 's-1', claudeSessionId: UUID_A, owner: { kind: 'general' }, cwd: CWD, title: 't', view: 'chat', permissionMode: 'default', state: 'idle', createdAt: 1, updatedAt: 1, rev: 3, ...fields })
+
+  it('deletes at the expected rev into a pending delete, and 409s on a stale one', async () => {
+    const { store, run, changes } = await setup({ sessions: [stored()] })
     expect(conflict(run('session.delete', { id: 's-1' }, { rev: 2 })).sessions).toEqual([store.get().sessions[0]])
     expect(refused(run('session.delete', { id: 's-1' }, {}))).toMatch(/version/)
-    ok(run('session.delete', { id: 's-1' }, { rev: 3 }))
+    const result = ok(run('session.delete', { id: 's-1' }, { rev: 3 }))
     expect(store.get().sessions).toEqual([])
+    expect(store.get().pendingDeletes).toEqual([expect.objectContaining({ id: result.pendingDeleteId, kind: 'session', recordId: 's-1', at: NOW, sessions: [expect.objectContaining({ id: 's-1' })] })])
     expect(changes.at(-1)).toMatchObject({ deleted: { sessions: ['s-1'] } })
+  })
+
+  it('undo puts the session back one rev further, and finalizing makes the undo a 409', async () => {
+    const { store, run } = await setup({ sessions: [stored({ state: 'stopped', stopped: { by: 'delete', at: 5 } })] })
+    const { pendingDeleteId } = ok(run('session.delete', { id: 's-1' }, { rev: 3 }))
+    const back = ok(run('session.undoDelete', { id: pendingDeleteId }))
+    expect(back.sessions[0]).toMatchObject({ id: 's-1', state: 'stopped', stopped: { by: 'delete' }, rev: 4 })
+    expect(store.get().pendingDeletes).toEqual([])
+
+    const again = ok(run('session.delete', { id: 's-1' }, { rev: 4 }))
+    ok(run('pendingDelete.finalize', { id: again.pendingDeleteId }))
+    expect(conflict(run('session.undoDelete', { id: again.pendingDeleteId })).sessions).toBeUndefined()
+    expect(store.get().sessions).toEqual([])
+  })
+
+  it('refuses a task session (the task takes it) and an undo whose project was deleted meanwhile (negative)', async () => {
+    const { store, run } = await setup({ sessions: [stored({ owner: { kind: 'task', taskId: 't-1' } }), stored({ id: 's-2', claudeSessionId: '8c2e3a75-4d1b-4f9c-8b62-3e7a1d5f9b22', owner: { kind: 'project', projectId: 'p-play' } })] })
+    expect(refused(run('session.delete', { id: 's-1' }, { rev: 3 }))).toMatch(/Delete the task/)
+    const { pendingDeleteId } = ok(run('session.delete', { id: 's-2' }, { rev: 3 }))
+    store.apply((draft) => void (draft.projects = []))
+    expect(refused(run('session.undoDelete', { id: pendingDeleteId }))).toMatch(/project no longer exists/)
+    expect(store.get().sessions.map((s) => s.id)).toEqual(['s-1'])
+  })
+})
+
+describe('session.patch of a task session (T16.13 AC 2)', () => {
+  it('renames the task with it, and an archived project refuses both', async () => {
+    const session = (owner: ClaudeSession['owner']): ClaudeSession => ({ id: 's-1', claudeSessionId: UUID_A, owner, cwd: CWD, title: 'Old', view: 'chat', permissionMode: 'default', state: 'idle', createdAt: 1, updatedAt: 1, rev: 1 })
+    const { store, run } = await setup({ sessions: [session({ kind: 'task', taskId: 't-1' })] })
+    const result = ok(run('session.patch', { id: 's-1', set: { title: '  Fix login copy now ' } }, { title: 'Old' }))
+    expect(result.sessions[0]).toMatchObject({ title: 'Fix login copy now' })
+    expect(result.changed).toEqual([expect.objectContaining({ id: 't-1', title: 'Fix login copy now', rev: 2 })])
+
+    const archived = await setup({ sessions: [session({ kind: 'task', taskId: 't-old' })] })
+    refused(archived.run('session.patch', { id: 's-1', set: { title: 'New' } }, { title: 'Old' }))
+    expect(archived.store.get().sessions[0]!.title).toBe('Old')
+    expect(archived.store.get().tasks.find((t) => t.id === 't-old')!.title).toBe('t-old')
+    expect(store.get().sessions[0]!.title).toBe('Fix login copy now')
   })
 })

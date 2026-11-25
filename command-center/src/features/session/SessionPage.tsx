@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router'
 import type { ClaudeSession } from '../../../shared/model.ts'
 import { useMachineReport } from '../../app/useMachineReport.ts'
@@ -17,6 +17,7 @@ import { toast } from '../toasts/useToast.ts'
 import { type Area, focusArea, useAreaKeys } from './areas.ts'
 import { ChatItems } from './ChatItems.tsx'
 import { durationText, errorLine, HELPER_UNREACHABLE } from './chatText.ts'
+import { deleteSessionWithUndo } from './deleteSession.ts'
 import { readDraft, writeDraft } from './drafts.ts'
 import { GENERAL_CRUMB, GENERAL_NO_FOLDER, READ_ONLY } from './general.ts'
 import { headerMenuItems, type HeaderMenuState } from './headerMenu.ts'
@@ -32,13 +33,15 @@ import { useRequestStatus } from './useRequestStatus.ts'
 import { useScrollFollow } from './useScrollFollow.ts'
 import { useSessionControls } from './useSessionControls.ts'
 import { useSessionRecord } from './useSessionRecord.ts'
+import { useSessionRename } from './useSessionRename.ts'
 import { useTurnStatus } from './useTurnStatus.ts'
 
 const INPUT_ID = 'cc-session-input'
 const MANY_REQUESTS = 'Answer the requests above first, or your message waits in the queue.'
 const STOPPED = 'Stopped by you. Send a message to continue.'
-/** Why Command Center stopped a session (`record.stopped.by`): C-CHAT-10 and C-CHAT-11. `delete` has no copy. C-CHAT-9 is `helper-stop`. */
-const STOPPED_BY: Partial<Record<NonNullable<ClaudeSession['stopped']>['by'], string>> = {
+/** Why Command Center stopped a session (`record.stopped.by`): C-CHAT-10 and C-CHAT-11; a delete that Undo took back reads as Stop does (C-CHAT-8, sessions.md rule 23). C-CHAT-9 is `helper-stop`. */
+const STOPPED_BY: Record<NonNullable<ClaudeSession['stopped']>['by'], string> = {
+  delete: STOPPED,
   'helper-restart': 'Stopped because the background helper restarted. Send a message to continue.',
   'helper-stop': 'Stopped when the background helper was stopped. Send a message to continue.',
   archive: 'Stopped when the project was archived. Send a message to continue.',
@@ -88,6 +91,9 @@ export function SessionPage({ id }: { id: string }) {
   const record = useSessionRecord(id)
   const session = record.status === 'ready' ? record.session : undefined
   const controls = useSessionControls(id, session)
+  const rename = useSessionRename(id, session?.title)
+  // Set while a delete runs: the record leaves the cache before the page does, and must not flash "isn't here any more".
+  const [leaving, setLeaving] = useState(false)
   const now = useNow()
 
   const owner = session?.owner
@@ -137,6 +143,8 @@ export function SessionPage({ id }: { id: string }) {
   const elapsed = useElapsed(conversation.live?.state === 'working' ? conversation.live.startedAt : undefined)
 
   const last = conversation.items.at(-1)
+  // A turn that the stop interrupted already ends with C-CHAT-8, so the row of a delete's stop is not said twice.
+  const stoppedRow = stoppedText === STOPPED && last?.kind === 'result' && last.interrupted ? undefined : stoppedText
   const { jump, jumpToEnd } = useScrollFollow(root, {
     changeKey: `${conversation.loaded}:${conversation.items.length - conversation.earlierCount}:${last?.id}:${last && 'text' in last ? last.text.length : 0}`,
     prepended: conversation.earlierCount,
@@ -216,6 +224,7 @@ export function SessionPage({ id }: { id: string }) {
     ;(oldestCardHeading(root.current) ?? document.getElementById(INPUT_ID))?.focus()
   }, [cardCount])
 
+  if (record.status === 'missing' && leaving) return null
   if (record.status === 'missing')
     return (
       <EmptyState title="That session isn't here any more" icon="chat" headingLevel={2} action="Back to Home" actionIcon="home" onAction={() => navigate('/')}>
@@ -238,6 +247,20 @@ export function SessionPage({ id }: { id: string }) {
     if (location.key === 'default') navigate(ownerHref, { replace: true })
     else navigate(-1)
     restoreFocus(opener)
+  }
+  // A task's session goes with its task (T15.08), and an archived project's sessions are read-only.
+  const canDelete = session !== undefined && owner?.kind !== 'task' && !archived
+  const removeSession = async () => {
+    if (!session) return
+    setLeaving(true)
+    if (!(await deleteSessionWithUndo(session))) return setLeaving(false)
+    navigate(owner?.kind === 'general' ? '/conversations' : `/projects/${projectId}/sessions`, { replace: true })
+  }
+  // Enter in the title field saves, as blur does.
+  const onTitleKey = (event: KeyboardEvent) => {
+    if (event.key !== 'Enter' || !(event.target instanceof HTMLInputElement) || !event.target.classList.contains('cc-shead__edit')) return
+    event.preventDefault()
+    rename.commitByKey()
   }
   const openFolder = async () => {
     if (!projectId) return toast({ tone: 'warning', text: GENERAL_NO_FOLDER })
@@ -302,7 +325,9 @@ export function SessionPage({ id }: { id: string }) {
     }
 
   return (
-    <div ref={root} className="cc-session">
+    <div ref={root} className="cc-session" onKeyDown={onTitleKey}>
+      {/* The field stands in for the title while it is edited, and a page keeps its h1 (WCAG 2.4.6). */}
+      {rename.editing ? <h1 className="cc-sr">{session?.title}</h1> : null}
       <SessionHeader
         title={session?.title ?? 'Session'}
         crumbs={crumbs}
@@ -311,12 +336,19 @@ export function SessionPage({ id }: { id: string }) {
         activity={activity}
         folder={cwd?.split(/[\\/]/).filter(Boolean).at(-1)}
         fullFolder={cwd}
-        menu={headerMenuItems(menuState, { onStop: () => void interruptSession(id), onOpenFolder: () => void openFolder(), onClose: close })}
+        menu={headerMenuItems(menuState, { onStop: () => void interruptSession(id), onOpenFolder: () => void openFolder(), onClose: close, onDelete: canDelete ? () => void removeSession() : undefined })}
+        editing={rename.editing}
+        draft={rename.draft}
+        onDraftChange={(e) => rename.setDraft(e.target.value)}
+        onCommit={rename.commit}
+        onCancel={rename.cancel}
+        onRename={session ? rename.start : undefined}
         readOnly={archived}
         hideView={archived}
         view={terminalView ? 'terminal' : 'chat'}
         disabledViews={terminalView ? CHAT_LATER : TERMINAL_LATER}
       />
+      {rename.error ? <SessionNote kind="error">{rename.error}</SessionNote> : null}
       {terminalView ? (
         <div className="cc-session__body">
           <TerminalView sessionId={id} onAreaKey={(direction) => focusArea(areas, direction)} />
@@ -342,7 +374,7 @@ export function SessionPage({ id }: { id: string }) {
                 {conversation.historyFailed ? <SessionNote kind="error">Couldn't load the earlier messages.</SessionNote> : null}
                 <ChatItems items={conversation.items} now={now} earlierCount={conversation.earlierCount} />
                 {receipt ? <CancelledReceipt line={receipt.line} reason={receipt.reason} /> : null}
-                {stoppedText ? <SessionNote kind="stopped">{stoppedText}</SessionNote> : null}
+                {stoppedRow ? <SessionNote kind="stopped">{stoppedRow}</SessionNote> : null}
                 {sendError ? (
                   <SessionNote
                     kind="error"

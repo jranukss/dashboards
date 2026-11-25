@@ -29,3 +29,16 @@ describe('T16.02 headerMenuItems: Stop only for working; Open folder and Close i
     expect(h.onClose).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('T16.13 Delete session', () => {
+  test('is listed last, apart and as a danger, only when the page can delete (negative: not without onDelete)', () => {
+    const onDelete = vi.fn()
+    const items = headerMenuItems('idle', { ...handlers(), onDelete })
+    expect(items.map((i) => ('label' in i ? i.label : '---'))).toEqual(['Open folder', 'Close', '---', 'Delete session'])
+    const last = items.at(-1) as { danger?: boolean; onSelect: () => void }
+    expect(last.danger).toBe(true)
+    last.onSelect()
+    expect(onDelete).toHaveBeenCalledTimes(1)
+    expect(labels(headerMenuItems('working', handlers()))).not.toContain('Delete session')
+  })
+})

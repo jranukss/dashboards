@@ -10,6 +10,7 @@ import type { ChatChange } from '../../http/sse.ts'
 import type { Route } from '../../http/router.ts'
 import type { UpgradeRoute } from '../../http/wsGuard.ts'
 import { sessionRoutes } from '../../routes/sessions.ts'
+import type { SessionRoutesDeps } from '../../routes/sessions.ts'
 import { TERMINAL_PATH, terminalRoute } from '../../routes/terminal.ts'
 import type { Store } from '../../store/store.ts'
 import { createLiveMap } from '../live.ts'
@@ -30,6 +31,8 @@ export interface SessionWiringDeps {
   publishChat: (sessionId: string, change: ChatChange) => void
   /** The folder general conversations run in. */
   conversations: string
+  /** The open event stream a request's `x-cc-conn` header names, if any (a session delete belongs to that tab). */
+  connectionOf?: SessionRoutesDeps['connectionOf']
   log: (message: string) => void
 }
 
@@ -50,7 +53,7 @@ export interface SessionWiring {
   upgrades: Record<string, UpgradeRoute>
 }
 
-export function wireSessions({ store, env, publishLive, publishEvent, publishChat, conversations, log }: SessionWiringDeps): SessionWiring {
+export function wireSessions({ store, env, publishLive, publishEvent, publishChat, conversations, connectionOf, log }: SessionWiringDeps): SessionWiring {
   const host = hostEnv(env)
   const live = createLiveMap(publishLive)
   let running: ChatManager | undefined
@@ -74,7 +77,7 @@ export function wireSessions({ store, env, publishLive, publishEvent, publishCha
   terminals.catch(() => {}) // the store reported why; the upgrade is refused from it
   manager.catch(() => {}) // the store reported why; the routes answer 500 from it
 
-  const routes = sessionRoutes({ store, manager, home: () => claudeHome(host).path, conversations })
+  const routes = sessionRoutes({ store, manager, home: () => claudeHome(host).path, conversations, connectionOf })
   const closeAll = () => Promise.all([running?.closeAll(), terminalsRunning?.closeAll()]).then(() => undefined)
   return { live, manager, manages: (id) => running?.isOpen(id) ?? false, held: () => running?.heldMessages() ?? 0, closeAll, routes, terminals, upgrades: { [TERMINAL_PATH]: terminalRoute(terminals) } }
 }
