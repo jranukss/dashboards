@@ -35,7 +35,6 @@ Order after that:
 
 ## In code review (code-reviewer)
 - **T17.02** The terminal pane (branch `ticket/T17.02`, QA round 2 fixed, commit 2274f02, rebased on v2: QA17.02-02 Tab reaches Start again and Try again; CR17.02-04).
-- None (T17.02 QA failed round 2; back to the engineer).
 - None (T16.04 moved to Waiting for Juan).
 - **T17.05** Child env and terminal input cap (branch `ticket/T17.05`, round 2 code review passed, QA passed, waiting for Juan, commit e0efabd).
 
