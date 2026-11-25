@@ -1034,3 +1034,11 @@ Format:
 - Evidence: C:/Users/Juan Ramirez/Documents/dashboards-wt/T16.13/command-center/test-results/qa/T16.13/arch.mjs (output "DELETE api ... 200"), C:/Users/Juan Ramirez/Documents/dashboards-wt/T16.13/command-center/test-results/qa/T16.13/06-archived-light.png.
 - Suggested severity: minor (defence in depth; API only).
 - Status (2026-11-25): fixed on ticket/T16.13 at e58cc09: `DELETE /api/sessions/:id` answers 409 "This project is archived. Unarchive it to delete its sessions." for a session of an archived project and stops nothing; route test "T16.13 BUG-113 delete refuses a session of an archived project".
+
+### BUG-114 · T20.02: crash.spec "a helper that dies 4 times in 60 s" times out waiting for a new helper when the machine is busy
+- Found on: T20.12 (QA round 1), commit dbd7267. Also reproduced on the unchanged spec (T20.12's parent, dbd7267~1), so T20.12 did not cause it.
+- Steps: in `command-center/`, with other test suites running on the machine (or `npm test` in a loop), run `npm run e2e:app -- tests/e2e-app/crash.spec.ts --repeat-each=10 --workers=1 -g "dies 4 times"`.
+- Expected: every run passes.
+- Actual: about 1 run in 10 to 20 under load (full file, quiet-ish: 1 of 50; alone: 1 of 10, then 0 of 20; under `npm test` x3: 3 of 10; parent spec alone: 1 of 20) fails with `Error: no new helper within 10000 ms` at `tests/e2e-app/crash.spec.ts:248` (`newHelper(app, pid, 10_000)` inside the 3-restart loop). The test takes about 6 s when it passes, so a helper start that takes over 10 s on a loaded machine is enough.
+- Evidence: `C:\Users\Juan Ramirez\Documents\dashboards-wt\T20.12\command-center\test-results\e2e-app\...AC-5-negative--repeat1\error-context.md` (run overwritten by later runs; the error line is in the QA section of the ticket).
+- Suggested severity: minor (test-only; fix by waiting on a condition, not a longer timeout, since T20.12 forbids raising timeouts: for example wait for the supervisor's restart log line or the new pid in `host.log`, or find why a restart takes over 10 s under load).
