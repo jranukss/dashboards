@@ -2,7 +2,8 @@
  * `POST /api/hooks`: where the hook script reports Claude Code's events (R-CL-27, ADR-009). The guard
  * lets it in without an `Origin` when `x-cc-hook-token` carries the secret from `data/hooks/config.json`
  * (R-RUN-2 exception). It picks the six fields it knows, ignores every other key, accepts events for any
- * session on the machine, and never writes tasks: it feeds the follower, which links and decides status.
+ * session on the machine, and never writes tasks: it feeds the follower, which links and decides status, and the terminal
+ * status (T17.03), which does the same for sessions open in the app's terminal.
  */
 import { readFileSync } from 'node:fs'
 import { allowTokenWithoutOrigin } from '../../http/guard.ts'
@@ -12,7 +13,7 @@ import type { Store } from '../../store/store.ts'
 import type { Follower } from '../follower.ts'
 import { configFile } from './install.ts'
 import { readHookPayload, shortId } from './events.ts'
-import type { HookFeed } from './events.ts'
+import type { HookFeed, HookPayload } from './events.ts'
 
 export const HOOK_TOKEN_HEADER = 'x-cc-hook-token'
 export const MAX_HOOK_BODY_BYTES = 64 * 1024
@@ -34,12 +35,14 @@ export interface HookRouteOptions {
   token: () => string | undefined
   store: Promise<Store>
   follower: Promise<Follower | undefined>
+  /** Told of every event after it is answered: the terminal sessions' status (T17.03). */
+  onEvent?: (payload: HookPayload) => Promise<void>
   /** Gets the event name and the first 8 characters of the session id, nothing else. */
   log: (message: string) => void
   now?: () => number
 }
 
-export function hookRoute({ feed, token, store, follower, log, now = Date.now }: HookRouteOptions): Route {
+export function hookRoute({ feed, token, store, follower, onEvent, log, now = Date.now }: HookRouteOptions): Route {
   let recordedAt = 0
   return {
     method: 'POST',
@@ -55,6 +58,7 @@ export function hookRoute({ feed, token, store, follower, log, now = Date.now }:
       send(res, 204)
       // The answer is out: the script aborts after 700 ms, and the follower's poll can take longer.
       void follower.then((f) => f?.hookEvent(payload.sessionId))
+      void onEvent?.(payload).catch(() => undefined)
       if (at - recordedAt < RECORD_EVERY_MS) return
       recordedAt = at
       const data = await store.catch(() => undefined)

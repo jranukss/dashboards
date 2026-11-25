@@ -445,6 +445,7 @@ export function createApp(config: AppConfig): App {
     publishChat: (sessionId, change) => void sse().then((events) => events.chat(sessionId, change)),
     conversations,
     connectionOf: ownConnection,
+    hooksInstalled: () => current?.get().meta.hooks?.state === 'installed',
     log: (message) => void logServer(dataDir, 'sessions', message),
   })
   liveMaps.push(sessions.live)
@@ -522,7 +523,7 @@ export function createApp(config: AppConfig): App {
   const routes: Route[] = [
     { method: 'GET', path: '/api/health', handler: ({ res }) => send(res, 200, { ok: true }) },
 
-    hookRoute({ feed: hookFeed, token: () => hookToken(dataDir), store: opened, follower: following, log: (message) => void logServer(dataDir, 'hooks', message) }),
+    hookRoute({ feed: hookFeed, token: () => hookToken(dataDir), store: opened, follower: following, onEvent: sessions.hook, log: (message) => void logServer(dataDir, 'hooks', message) }),
 
     { method: 'GET', path: '/api/machine', handler: ({ res }) => send(res, 200, machine.machineReport()) },
 

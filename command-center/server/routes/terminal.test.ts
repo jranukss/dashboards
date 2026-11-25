@@ -32,6 +32,7 @@ function fakeManager(opened: OpenResult = { ok: true }) {
     close: async () => {},
     closeAll: async () => {},
     isOpen: () => state.running,
+    follow: () => false,
     onData: (_id, listener) => (state.running ? (live.add(listener), () => void live.delete(listener)) : undefined),
     onExit: (_id, listener) => (state.running ? (exits.add(listener), () => void exits.delete(listener)) : undefined),
     attach: (_id, listener) => (state.running ? (live.add(listener), { buffer: state.buffer, detach: () => void live.delete(listener) }) : undefined),

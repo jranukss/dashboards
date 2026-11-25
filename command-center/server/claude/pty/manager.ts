@@ -5,8 +5,8 @@
  * Claude session id (the lock), and the pid is recorded on the session through the owned registry, so the helper's stop
  * and the sweep at start (T20.02, T20.03) end a terminal like a chat process.
  *
- * Status from hooks (T17.03) and switching between chat and terminal (T17.04) are not here: the manager changes
- * nothing on the session record but its pid. With `CC_PTY_LOG=<file>` (tests only) every chunk of output is also
+ * Status from hooks (`status.ts`, T17.03) and switching between chat and terminal (T17.04) are not here: the manager changes
+ * nothing on the session record but its pid, and its Claude session id when the pane follows `/clear` (`follow`). With `CC_PTY_LOG=<file>` (tests only) every chunk of output is also
  * appended to that file, because ConPTY clears the screen and a test cannot read it back from the pane.
  */
 import { appendFileSync } from 'node:fs'
@@ -74,6 +74,10 @@ export interface PtyDeps {
   locate?: (host: HostEnv) => ClaudeBin
   killTree?: (pid: number, host: HostEnv) => Promise<boolean>
   closeGraceMs?: number
+  /** A terminal is running for the session (T17.03 starts following its status). */
+  onStarted?: (sessionId: string) => void
+  /** The terminal ended, by itself or closed, with its exit code (T17.03). */
+  onEnded?: (sessionId: string, exitCode: number) => void
 }
 
 export interface PtyAttached {
@@ -95,6 +99,8 @@ export interface PtyManager {
   /** Closes every terminal. */
   closeAll(): Promise<void>
   isOpen(sessionId: string): boolean
+  /** After `/clear` or `/resume` in the pane: the session now follows Claude conversation `claudeSessionId`, moved through the lock. False when the terminal is gone, or another owner or another session record holds that id. */
+  follow(sessionId: string, claudeSessionId: string): boolean
   /** Output as it comes. Returns how to stop listening; undefined when no terminal runs. */
   onData(sessionId: string, listener: (data: string) => void): (() => void) | undefined
   /** The terminal ended, with its exit code. Returns how to stop listening; undefined when no terminal runs. */
@@ -138,6 +144,7 @@ export function createPtyManager(deps: PtyDeps): PtyManager {
     owned.release(t.sessionId)
     lock.release(t.claudeSessionId, 'terminal')
     for (const listener of [...t.exits]) listener(exitCode)
+    deps.onEnded?.(t.sessionId, exitCode)
     t.data.clear()
     t.exits.clear()
     t.end()
@@ -210,7 +217,7 @@ export function createPtyManager(deps: PtyDeps): PtyManager {
         return refused(NO_NODE)
       }
       const spawnPty = await loadSpawn()
-      const pty = spawnPty(target.command, target.args, { name: 'xterm-256color', cols, rows, cwd: folder.path, env: { ...claudeEnv(host.env, host.platform), TERM: 'xterm-256color' } })
+      const pty = spawnPty(target.command, target.args, { name: 'xterm-256color', cols, rows, cwd: folder.path, env: { ...claudeEnv(host.env, host.platform), TERM: 'xterm-256color', CC_APP_SESSION: sessionId } })
       let end = () => {}
       const gone = new Promise<void>((resolve) => (end = resolve))
       const made: Terminal = { sessionId, claudeSessionId: session.claudeSessionId, pty, ring: createRing(), data: new Set(), exits: new Set(), exited: false, gone, end }
@@ -225,6 +232,7 @@ export function createPtyManager(deps: PtyDeps): PtyManager {
       await owned.register(sessionId, pty.pid)
       // The terminal may have ended while its start time was being read: its pid must not stay on the record.
       if (made.exited) owned.release(sessionId)
+      else deps.onStarted?.(sessionId)
       return { ok: true }
     } catch (error) {
       if (t) {
@@ -314,6 +322,21 @@ export function createPtyManager(deps: PtyDeps): PtyManager {
     },
 
     isOpen: (sessionId) => terminals.has(sessionId),
+
+    follow(sessionId, claudeSessionId) {
+      const t = terminals.get(sessionId)
+      if (!t || t.exited || t.claudeSessionId === claudeSessionId) return false
+      // Another record that holds the id, even an idle one the lock does not see, would be linked twice.
+      if (store.get().sessions.some((s) => s.id !== sessionId && s.claudeSessionId === claudeSessionId)) return false
+      if (!lock.acquire(claudeSessionId, 'terminal').ok) return false
+      lock.release(t.claudeSessionId, 'terminal')
+      t.claudeSessionId = claudeSessionId
+      store.apply((draft) => {
+        const session = draft.sessions.find((s) => s.id === sessionId)
+        if (session) session.claudeSessionId = claudeSessionId
+      })
+      return true
+    },
 
     onData(sessionId, listener) {
       const t = terminals.get(sessionId)

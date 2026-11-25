@@ -13,7 +13,7 @@ import type { Store } from '../../store/store.ts'
 import type { Follower } from '../follower.ts'
 import { hookRoute, hookToken, MAX_HOOK_BODY_BYTES } from './endpoint.ts'
 import { createHookFeed } from './events.ts'
-import type { HookFeed } from './events.ts'
+import type { HookFeed, HookPayload } from './events.ts'
 import { configFile, writeSupport } from './install.ts'
 
 const root = tempFolder('cc-hook-endpoint-')
@@ -29,6 +29,7 @@ interface Rig {
   feed: HookFeed
   logs: string[]
   nudged: string[]
+  heard: HookPayload[]
   clock: { now: number }
   post(body: string, headers?: Record<string, string>): Promise<{ status: number; body: string }>
   close(): Promise<void>
@@ -47,9 +48,10 @@ async function startRig(): Promise<Rig> {
   const feed = createHookFeed(0)
   const logs: string[] = []
   const nudged: string[] = []
+  const heard: HookPayload[] = []
   const clock = { now: 50_000 }
   const follower = { hookEvent: async (id: string) => void nudged.push(id) } as unknown as Follower
-  const handler = createRouter([hookRoute({ feed, token: () => TOKEN, store: Promise.resolve(store), follower: Promise.resolve(follower), log: (m) => logs.push(m), now: () => clock.now })], { port: () => port })
+  const handler = createRouter([hookRoute({ feed, token: () => TOKEN, store: Promise.resolve(store), follower: Promise.resolve(follower), onEvent: async (payload) => void heard.push(payload), log: (m) => logs.push(m), now: () => clock.now })], { port: () => port })
   const server: Server = createServer((req, res) => void handler(req, res))
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
   const port = (server.address() as { port: number }).port
@@ -59,6 +61,7 @@ async function startRig(): Promise<Rig> {
     feed,
     logs,
     nudged,
+    heard,
     clock,
     post: (body, headers = HEADERS) => rawRequest(port, { method: 'POST', path: '/api/hooks', headers, body }),
     async close() {
@@ -90,6 +93,12 @@ describe('POST /api/hooks', () => {
     expect((await rig.post(fixture)).status).toBe(204)
     expect(rig.feed.recent()).toEqual([{ event: 'Stop', session: 'b1eff7d7', at: 50_000 }])
     await vi.waitFor(() => expect(rig.nudged).toEqual(['b1eff7d7-440b-4e81-b858-1dce450199a4']))
+  })
+
+  it('T17.03 hands every event, with the tool and the app session the script picked, to the terminal status', async () => {
+    const body = JSON.stringify({ hook_event_name: 'Notification', session_id: 's-1', notification_type: 'permission_prompt', tool: 'Bash', cc_app_session: 'app-1', message: 'ignored', prompt: 'ignored' })
+    expect((await rig.post(body)).status).toBe(204)
+    await vi.waitFor(() => expect(rig.heard).toEqual([{ event: 'Notification', sessionId: 's-1', notificationType: 'permission_prompt', tool: 'Bash', appSession: 'app-1' }]))
   })
 
   it('T12.04 answers 400 when hook_event_name or session_id is missing or not text', async () => {
