@@ -263,7 +263,7 @@ Folded in; detail in `decisions.md` "TR-037 answers folded into the plan".
 - Why: rule 16 and the archived read-only rule meet in item 1; item 2's "not a pause" cannot hold for a switch that stops Claude.
 
 ## TR-041 · Composer paused rows (to the ux-designer)
-- Status: **not sent** (2026-11-20, ux-designer not reachable); the main thread relays it. **Blocks T16.15** (and so T16.16, T16.17).
+- Status: **not sent** (2026-11-20, ux-designer not reachable; again 2026-11-25); the main thread relays it. **Blocks T16.15** (and so T16.16, T16.17). Juan asked in TQ-024 (2026-11-25).
 - Source: Juan's Q-067 D, Q-068 A, Q-069 C; `product/v2/screens/session-view.md` "Paused messages" and AC 17 to AC 33; `product/v2/copy.md` C-CHAT-24 to C-CHAT-30 (b6e42a3). The design system's Composer (ported in T16.09) has Queued rows with Remove only.
 - Ask, in `design/system/project/components/Composer` (README, `index.d.ts`, bundle), the canvas session frame and `handoff/v2` (components.md Composer, the session page screen):
   - paused rows above the box, oldest first, with Queued rows added below; tag "Paused" (C-CHAT-24), warning style, word always shown;
@@ -294,10 +294,18 @@ Not sent (2026-11-22). Non-blocking.
 - Date: 2026-11-24. Source: Juan's answer to TQ-023 = A (keep the shared Tabs wording).
 - Ask: `product/v2/copy.md` C-SES-13 accessible name "Claude sessions, ‹n› waiting for you" → "Claude sessions ‹n› waiting for you"; `product/v2/flows/project-and-general-sessions.md` AC 10 "Claude sessions, 2 waiting for you" → "Claude sessions 2 waiting for you"; record TQ-023 A in `product/decisions.md`.
 - Why: the shared `Tabs` Count reads every tab the same way ("Board 10 open tasks"); Juan chose that over a separator. No code change: T16.05 (merged ddf3f15) already ships this name.
-- Status: not sent (product-owner not reachable 2026-11-24, tried twice); the main thread relays it. Non-blocking; the decision is Juan's, so this is a record update.
+- Status: not sent (product-owner not reachable 2026-11-24, tried twice; again 2026-11-25); the main thread relays it with TR-045. Non-blocking; the decision is Juan's, so this is a record update.
 
 ## TR-044 · Docked card footer pinned while the body scrolls (to the ux-designer) · status: not sent
 - Date: 2026-11-24. Source: CR16.03-05 (T16.03 code review).
 - Ask: `handoff/v2/design-spec.md` says docked cards "scroll inside themselves and keep their buttons in their own footer". As built (T16.03) the whole card scrolls, so on a two-question card Send answers and "Answer every question to send." sit below the fold. Options: **A** (recommended, assumed) the footer is pinned: `position: sticky; bottom: 0` on `.cc-prompt__foot` inside the dock's scroller, card surface behind it, top border token, `scroll-padding-bottom` so a focused option is never under it (WCAG 2.4.11); **B** keep as built; **C** the designer's variant.
 - Planned as T16.22 (assumed A). Non-blocking; T16.03 is not held.
-- Status: not sent (ux-designer not reachable 2026-11-24); the main thread relays it.
+- **Item 2, added 2026-11-25 (BUG-111, T16.03 QA):** with a card docked the log can shrink to 32 px (1280 × 700, two-question card), and at 360 × 700 with a permission card the page itself scrolls (scrollHeight 846, composer bottom at 701 px); the "New messages" pill overlaps the Waiting chip at 360. `session-page.md` says the docked card keeps 60% max height and the page never scrolls sideways at 360, but sets no minimum for the log. Options: **A** (recommended, assumed in T16.22) the log keeps at least 6rem (about 3 lines); the dock shrinks below `min(60vh, 520px)` first (body scrolls, footer pinned), header and composer never shrink, the page is held to the viewport; the pill moves clear of the chip; **B** a different minimum or rule from the designer (for example a percentage); **C** keep as built (the page scrolls at small heights).
+- Status: not sent (ux-designer not reachable 2026-11-24 and 2026-11-25); the main thread relays it.
+
+## TR-045 · Copy for a refused terminal copy: C-TERM-6 (to the product owner) · status: not sent
+- Date: 2026-11-25. Source: T17.02 code review CR17.02-03 and its ruling (merged into v2, a02f2e9).
+- What ships: when the clipboard write is refused after Ctrl+Shift+C or the Copy selection button, the terminal shows the warning toast "Couldn't copy the selection." (`toast({ tone: 'warning', text })`, role alert). It is the only feedback on that failure, so it cannot be silent. The line is not in `product/v2/copy.md`.
+- Ask: add it as **C-TERM-6** ("Terminal, copy refused (toast)": "Couldn't copy the selection."), or give your wording; a changed wording becomes a one-line ticket.
+- Non-blocking. Architecture §5.6 and T17.02's Scope cite it as "C-TERM-6 proposed".
+- Status: not sent (product-owner not reachable 2026-11-25); the main thread relays it with TR-043.

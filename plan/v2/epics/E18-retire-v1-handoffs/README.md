@@ -18,3 +18,4 @@ Every Claude path in the app goes through in-app sessions. The desktop deep link
 | [T18.03](T18.03-retire-desktop-handoff.md) | Retire the Claude desktop hand-off | T16.04, T17.04 | agent | M | no |
 | [T18.04](T18.04-retire-external-terminal.md) | Retire the external terminal | T17.04 | agent | S | yes |
 | [T18.05](T18.05-settings-wording-v2.md) | Settings and project Context wording for v2 | T18.03, T18.04 | agent | S | no |
+| [T18.06](T18.06-drawer-reads-app-session.md) | The drawer's Session details read the task's app session (BUG-085, BUG-097) | T18.01 | agent | S | yes (not with T18.03) |

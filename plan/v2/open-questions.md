@@ -144,6 +144,16 @@ Numbering continues from v1's `plan/open-questions.md` (TQ-001 to TQ-008); numbe
 - Recommendation: A, because the shared component is the design system's contract and the difference is not audible as a problem (WCAG 2.5.3 holds: the visible label "Claude sessions" starts the name in every option).
 - Status: **resolved 2026-11-24, Juan: A.** No code change (T16.05, merged ddf3f15, already reads "Claude sessions 2 waiting for you"). T16.05 AC 6 updated; TR-043 asks the product owner to drop the comma from C-SES-13 and the flow's AC 10 (not sent: agent unreachable). BUG-105 resolved.
 
+### TQ-024 · TR-041 (paused rows design) has waited since 2026-11-20: get the designer's answer, or build from the product spec? [blocking for T16.15, T16.16, T16.17]
+- Affects: T16.15 (blocked), T16.16, T16.17, and through T16.17 the Windows installer T19.01; `plan/v2/requests.md` TR-041.
+- Why it matters: the Composer's paused rows (Paused tag, Send, Edit, Remove per row, Resume and Remove all, edit in place, Edit on queued rows) are Juan's own Q-067 D to Q-073 B decisions, with product copy written (C-CHAT-2, C-CHAT-24 to C-CHAT-34). The design for them is missing: the ux-designer has not been reachable from a tech-lead run since 2026-11-20, and TR-041 is still unsent. Every other E16 ticket is done or planned, so this is now the one design gap on the release path.
+- Options:
+  A. The main thread starts the ux-designer on TR-041 (with its 2026-11-21 update) and T16.15 waits for `handoff/v2` and the design system's Composer to be updated. Design stays the designer's; the wait is whatever the designer needs.
+  B. Build T16.15 now from the product spec and the existing Queued row (same tokens, 44 px targets, warning tag), as TR-041's ask describes, marked "assumed pending TR-041"; the designer reviews it afterwards and any change is a follow-up ticket. No wait; risk of rework if the designer draws it differently.
+  C. Keep paused rows out of the first v2 install: T19.01 stops depending on T16.15 to T16.17, and Paused messages ship after. Fastest release; Juan's paused-message decisions wait.
+- Recommendation: A, if the designer can be run this week, because the rows have many states (edit in place, disabled reasons, Paused and Queued switching in place) where a guess is likely to be redone. B if not: the product spec is detailed enough to build from.
+- Status: open
+
 ## Designer's questions assumed in the plan (pending Juan; owner: ux-designer, `design/open-questions.md`)
 Not tech-lead questions; listed so the plan's assumptions are visible in one place. Each is on Juan's morning list (`overnight-report.md`). If Juan answers otherwise, only the named tickets change.
 

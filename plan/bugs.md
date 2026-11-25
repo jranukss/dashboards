@@ -792,6 +792,7 @@ Format:
 - Actual: after the v4 to v5 migration the task session is kind app and no longer holds model or cliSessionId (they live on the record), so the v1 drawer shows Model "Not known yet" and the cliSessionId-based transcript section (TaskDrawer.tsx:218), transcript route and open-session code no longer see these tasks. The spec says to keep only appSessionId, folder, prompt, startedAt, question, askedAt, finalText, stopped, manualMoveAt.
 - Evidence: command-center/test-results/qa/T15.01/drawer-light.png in the T15.01 worktree.
 - Suggested severity: minor while v2 is not used daily; it must be resolved by T15.06/T15.07 (read from the record) before Juan runs v2 on his real store.
+- Triage (2026-11-25, tech-lead): ticket **T18.06** (E18, with BUG-097): the drawer's Session details read the app session record (Folder, View, Permissions, Model, Started; product `changes-to-v1.md` task-drawer row). T19.01 now depends on T18.06, so it is fixed before Juan's real store. The v1 transcript and open-a-copy are gone by design in v2 (the conversation is on the session page).
 
 ### BUG-086 · The Move menu opens after a keyboard drag is dropped with Space
 - Found on: T16.10 (round 1 QA), commit 816806b. Also reproduced on the v1 checkout (c5beb3f), so it is not caused by T16.10.
@@ -800,6 +801,7 @@ Format:
 - Actual: the drop works ("Dropped Write onboarding checklist in Pending, position 2 of 4.") but the Move menu then opens (grip `aria-expanded=true`, 8 items listed), most likely the Space key-up arriving as a click on the grip.
 - Evidence: command-center/test-results/qa/T16.10/04-after-kbd-drop-dark.png (T16.10 worktree).
 - Suggested severity: minor (keyboard users must press Escape after every drop).
+- Triage (2026-11-25, tech-lead): ticket **T16.25** (E16, S): swallow the click that the Space keyup makes after a keyboard drop or cancel; the Move menu still opens by pointer and its keyboard way; every `@drag` test unchanged. Also on v1; v1 gets it with v2.
 
 ### BUG-087 · Prompt text sanitising leaves some invisible and bidi format characters
 - Found on: T15.05 (round 1 QA), commit 8767178.
@@ -844,6 +846,7 @@ Format:
 - Actual: `{ ok: true }`, prompt resolves (pending 0). `sanitise`'s CONTROL class does not cover these.
 - Evidence: `test-results/qa/T15.12/probe.txt` in the T15.12 worktree.
 - Suggested severity: minor (needs the card to send such text; outside T15.12's four code points; extending CONTROL changes every sanitised text, so a tech-lead call).
+- Triage (2026-11-25, tech-lead): merged into **T16.24** with BUG-110: a separate `hasVisibleText` (shared by the card and the server) also ignores variation selectors, U+2800 and combining marks; `sanitise` (all shown text) is unchanged.
 
 ### BUG-092 · Two e2e tests time out when the machine is busy with other suites
 - Found on: T15.12 (QA round 1), `npm run verify` run while other engineers' Playwright suites ran.
@@ -852,6 +855,7 @@ Format:
 - Actual: `drawer.spec.ts:261` (T06.05 delete and Undo keep position; `expect(before).toContain('Fix login copy')` failed) and `settings.spec.ts:57` (T15.02 Machine CLI version; `locator.click` 30 s timeout). Both pass when run alone.
 - Evidence: `test-results/qa/T15.12/verify.txt`, `rerun-2.txt`.
 - Suggested severity: minor (flake under load, unrelated to the ticket).
+- Triage (2026-11-25, tech-lead): ticket **T19.05** (E19, M, test-only) with the load-only failures that recur in every v2 verify (respond T07.06, drag T06.02, project-sessions T16.05, command-bar T11.02, ds-gallery T03.12, pty "processes left"). T19.01 depends on it.
 
 ### BUG-093 · A session of an archived project still takes Send, Stop and PATCH (and reopens after close)
 - Found on: T15.07 (QA round 1), commit f58b9d7.
@@ -860,6 +864,7 @@ Format:
 - Actual: `/send` answers `{"ok":true}` at 200 both while the runtime is open (message queued) and after close (runtime reopens, "z" is delivered and Claude replies, visible in `/history`); PATCH answers 200 and saves. `manager.send`/`open` have no archived check; only `refusalFor` (used by the paused-message routes) has one. Archiving also leaves the open app session running.
 - Evidence: curl output in the T15.07 QA session; `test-results/qa/T15.07/` in the T15.07 worktree.
 - Suggested severity: minor now (the composer is disabled in the UI by E16 and AC 10 names only the five message routes), but a server-side backstop for send/interrupt/patch/open is worth a ticket before T16 ships.
+- Triage (2026-11-25, tech-lead): ticket **T15.13** (E15, S): one archived check on send, interrupt, reopen, PATCH, prompt answers and the terminal `open` (409 / 4001 with C-SES-11), as T16.13 did for DELETE (BUG-113).
 
 ### BUG-094 · The packaged tray folder carries the README, and every build warns about the missing description and author
 - Found on: T14.07 (code review notes CR14.07-02 and CR14.07-04).
@@ -868,6 +873,7 @@ Format:
 - Actual: `README.md` ships too (`extraResources` takes the whole folder); electron-builder warns "description is missed in the package.json" and "author is missed" on each build.
 - Evidence: QA round 1 listing of `release/win-unpacked/resources/tray/` (9 entries) and the dist:win log.
 - Suggested severity: minor (harmless; add `filter: ['!README.md']` and `description`/`author` to package.json).
+- Triage (2026-11-25, tech-lead): merged into **T19.04** (v2 cleanup): tray `README.md` filtered out of `extraResources`, `description` and `author` in package.json (AC 4a).
 
 ### BUG-095 · In the app, notifications are already allowed on first launch, so Settings never offers Turn on notifications
 - Found on: T14.05 (QA round 1), commit 93d5680; the cause is probably in E14 (T14.03 window and session setup), not in T14.05.
@@ -876,6 +882,7 @@ Format:
 - Actual: `granted` from the first launch; the row has no Turn on notifications button, and a question event would show an OS notification without Juan opting in. The ticket's QA step 4 ("Settings → Turn on notifications") cannot be done as written for that reason.
 - Evidence: C:\Users\Juan Ramirez\Documents\dashboards-wt\T14.05\command-center\test-results\qa\T14.05\4a-settings-light.png (Settings); the `NOTIF_PERM_INIT granted` and `TURNON_VISIBLE false` lines of the scratch run (C:\Users\Juan Ramirez\Documents\dashboards-wt\T14.05\command-center\test-results\qa\T14.05\qa.spec.ts).
 - Suggested severity: minor (needs a tech-lead call: either Electron's permission handler should answer `default`/prompt until the click, or the row should read as On in the app).
+- Triage (2026-11-25, tech-lead): merged into **T18.05**: in the app the Notifications switch's stored value (default Off) gates every notification, renderer and main (T20.10 depends on it); the page permission no longer decides (product `changes-to-v1.md`: plain On / Off, no browser permission step). AC 3b.
 
 ### BUG-096 · T14.06's hooks e2e spec: the `median` helper sits between the `runHook` doc comment and `runHook`
 - Found on: T14.06 (code review CR14.06-04, confirmed still present at commit c8af356 by QA).
@@ -884,6 +891,7 @@ Format:
 - Actual: it sits above `median`, so it describes the wrong function.
 - Evidence: the file at commit c8af356.
 - Suggested severity: minor (comment only; move `median` above the comment).
+- Triage (2026-11-25, tech-lead): merged into **T19.05** (test-only; move `median` above the `runHook` comment).
 
 ### BUG-097 · T15.08: a task whose app session Juan stopped (or Undo restored) shows "Stopped by you" only in the drawer History row
 - Found on: T15.08 (QA round 1, commit a08ebc8).
@@ -893,6 +901,7 @@ Format:
 - Evidence: C:\Users\Juan Ramirez\Documents\dashboards-wt\T15.08\command-center\test-results\qa\T15.08\undo-restored-light.png, undo-restored-drawer-light.png.
 - Suggested severity: minor (probably folded into T16.x when the session view replaces the drawer's run strip; tech lead to decide).
 - Status: open
+- Triage (2026-11-25, tech-lead): ticket **T18.06** (with BUG-085). The drawer's stopped banner now covers app sessions (T16.04, T20.02, T20.03), kept as a regression AC; the Session block's "Runs in The background" and "Model Not known yet" are fixed there.
 
 ### BUG-098 · T16.02: a markdown heading in Claude's reply is a second `h1` on the session page
 - Found on: T16.02 (QA round 1), commit 01fea9e.
@@ -937,6 +946,7 @@ Format:
 - Actual: the last two log rows are "Stopped by you. Send a message to continue." and then the C-CHAT-11 row; the first is wrong (Juan did not press Stop). Not shown after a helper restart.
 - Evidence: C:\Users\Juan Ramirez\Documents\dashboards-wt\T20.02\command-center\test-results\qa\T20.02\S3-archive-session-light.png and qa-notes.log in that folder ("S3 archived page last row").
 - Suggested severity: minor (the interrupted result item is read as "Stopped by you"; skip it when the record's `stopped.by` is archive or delete).
+- Triage (2026-11-25, tech-lead): merged into **T20.11** (one stopped row when the app stopped the session; AC 2 names this project-session case).
 
 ### BUG-103 · T20.02: at 360 px the session page shows a horizontal scrollbar above the composer
 - Found on: T20.02 (QA round 1), commit 683aed1 (probably older than this ticket; seen on a stopped project session with a "1 step" row).
@@ -945,6 +955,7 @@ Format:
 - Actual: a full-width horizontal scrollbar track with a thumb sits between the log and the composer (document scrollWidth is 360, so an inner scroller overflows).
 - Evidence: C:\Users\Juan Ramirez\Documents\dashboards-wt\T20.02\command-center\test-results\qa\T20.02\S1-session-project-light-360.png.
 - Suggested severity: minor (T16.02 area; find the inner element wider than the log).
+- Triage (2026-11-25, tech-lead): ticket **T16.26** (E16, S): find the element wider than the log at 360 px; long words wrap, code keeps its own sideways scroll.
 
 ### BUG-104 · T16.05: a first message whose reply finishes before the session page loads shows the whole turn twice
 - Found on: T16.05 (QA round 1), commit 5dcca56. The session page code is not changed by T16.05 (`git diff v2...HEAD` has no `SessionPage` or conversation file): New session is the first flow that opens `/sessions/:id` in the same moment as the create reply.
@@ -1008,6 +1019,7 @@ Format:
 - Actual: Send answers is enabled; clicking it gets a 400 (one console error) and the card shows "Answer every question to send."
 - Evidence: `C:\Users\Juan Ramirez\Documents\dashboards-wt\T16.03\command-center\test-results\qa\T16.03\g1.out`.
 - Suggested severity: minor.
+- Triage (2026-11-25, tech-lead): ticket **T16.24** (E16, S) with BUG-091: the card's Other counts only with visible text, by the same `hasVisibleText` the server uses.
 
 ### BUG-111 · T16.03: a docked card leaves the log 32 px tall, and at 360 px the page scrolls
 - Found on: T16.03 (QA round 1), commit 6796215.
@@ -1016,6 +1028,7 @@ Format:
 - Actual: as above; also the "New messages" pill overlaps the Waiting chip at 360.
 - Evidence: `C:\Users\Juan Ramirez\Documents\dashboards-wt\T16.03\command-center\test-results\qa\T16.03\b1.out`, `s9-q4-360-light.png`, `s8-q4-700-light.png`.
 - Suggested severity: minor.
+- Triage (2026-11-25, tech-lead): merged into **T16.22** (now M) and added to **TR-044** as item 2 for the ux-designer (not sent): assumed rule, the log keeps a 6rem strip, the dock shrinks first (footer pinned), no page scroll at 360 × 700, the New messages pill clear of the Waiting chip (AC 7 to AC 10).
 
 ### BUG-112 · T17.02: the exited line adds "(code N)" that C-TERM-2 does not have
 - Found on: T17.02 (QA round 1), commit 2b31ad2.
@@ -1034,6 +1047,7 @@ Format:
 - Evidence: C:/Users/Juan Ramirez/Documents/dashboards-wt/T16.13/command-center/test-results/qa/T16.13/arch.mjs (output "DELETE api ... 200"), C:/Users/Juan Ramirez/Documents/dashboards-wt/T16.13/command-center/test-results/qa/T16.13/06-archived-light.png.
 - Suggested severity: minor (defence in depth; API only).
 - Status (2026-11-25): fixed on ticket/T16.13 at e58cc09: `DELETE /api/sessions/:id` answers 409 "This project is archived. Unarchive it to delete its sessions." for a session of an archived project and stops nothing; route test "T16.13 BUG-113 delete refuses a session of an archived project".
+- Triage (2026-11-25, tech-lead): fixed on ticket/T16.13 (e58cc09), merged into v2 with T16.13 (ce39ad7). Closed.
 
 ### BUG-114 · T20.02: crash.spec "a helper that dies 4 times in 60 s" times out waiting for a new helper when the machine is busy
 - Found on: T20.12 (QA round 1), commit dbd7267. Also reproduced on the unchanged spec (T20.12's parent, dbd7267~1), so T20.12 did not cause it.
@@ -1042,3 +1056,13 @@ Format:
 - Actual: about 1 run in 10 to 20 under load (full file, quiet-ish: 1 of 50; alone: 1 of 10, then 0 of 20; under `npm test` x3: 3 of 10; parent spec alone: 1 of 20) fails with `Error: no new helper within 10000 ms` at `tests/e2e-app/crash.spec.ts:248` (`newHelper(app, pid, 10_000)` inside the 3-restart loop). The test takes about 6 s when it passes, so a helper start that takes over 10 s on a loaded machine is enough.
 - Evidence: `C:\Users\Juan Ramirez\Documents\dashboards-wt\T20.12\command-center\test-results\e2e-app\...AC-5-negative--repeat1\error-context.md` (run overwritten by later runs; the error line is in the QA section of the ticket).
 - Suggested severity: minor (test-only; fix by waiting on a condition, not a longer timeout, since T20.12 forbids raising timeouts: for example wait for the supervisor's restart log line or the new pid in `host.log`, or find why a restart takes over 10 s under load).
+- Triage (2026-11-25, tech-lead): ticket **T20.13** (E20, S, test-only) with BUG-115: the restart loop waits on the supervisor's outcome (new helper or a give-up page) within the test's own timeout, never a raised constant; a give-up fails with its text.
+
+### BUG-115 · e2e-app launch helper: `quit()` hung 120 s because the Electron app did not exit after `electron.close()` under load
+- Found on: T20.12 (engineer's evidence, `--workers=2` under `npm test` load), commit dbd7267. Logged by the tech lead from the engineer's and code reviewer's notes; QA did not reproduce it in 150 runs at `--workers=1`.
+- Steps: in `command-center/`, `npm run e2e:app -- tests/e2e-app/crash.spec.ts --repeat-each=10 --workers=2` while `npm test` runs in a loop in another shell.
+- Expected: every run passes; `quit()` returns once the app has exited.
+- Actual: 1 run in 200: "Crash while closed" (T20.02 AC 6) timed out at 120 s inside `first.app.quit()`; the trace's last step is `Close context` after `startSlowSession`. `tests/e2e-app/launch.ts` `quit()` (~lines 63-65) waits for the app process's `exit` with no bound or fallback.
+- Evidence: T20.12 ticket, Evidence ("Same with `--workers=2` …") and Code review round 1 ("Open item for the tech lead").
+- Suggested severity: minor (test infrastructure; a real app quit hang would also be worth seeing, so the fix must leave a visible trace).
+- Triage (2026-11-25, tech-lead): ticket **T20.13** (with BUG-114): `quit()` waits at most `QUIT_WAIT_MS` (20 s), then kills the Electron main process only (never the helper) and adds a `quit-forced` annotation and a warning line, so a real hang stays visible.

@@ -1,6 +1,6 @@
 # E15 · Claude sessions in the background helper
 
-Status: in progress (T15.01 to T15.06 and T15.09 done, 2026-11-21)
+Status: in progress (T15.01 to T15.12 done; T15.13 added 2026-11-25 from BUG-093)
 
 ## Goal
 The app can run Claude Code sessions itself through the Agent SDK on Juan's installed `claude`: start or resume, stream messages, hold permission and question prompts until answered, drive task status, and stop every process it owns. No new screens yet; all of it is reachable through `/api/sessions` and SSE.
@@ -27,3 +27,4 @@ The app can run Claude Code sessions itself through the Agent SDK on Juan's inst
 | [T15.08](T15.08-archive-and-delete-stop-sessions.md) | Archiving or deleting stops the Claude sessions it owns | T15.07 | agent | S | yes |
 | [T15.09](T15.09-prompt-text-juan-approves.md) | What Juan approves is complete and clean (prompt summaries, sanitising, every question answered) | T15.05 | agent | S | yes |
 | [T15.12](T15.12-invisible-answers-and-long-tool-names.md) | An answer of only invisible characters is refused, and a long tool name cannot stretch the summary (BUG-090, CR15.09-01) | T15.09 | agent | S | yes |
+| [T15.13](T15.13-archived-sessions-refused-on-server.md) | An archived project's sessions refuse send, stop, settings changes, answers and the terminal on the server (BUG-093) | T15.07, T16.13 | agent | S | yes (not with T20.11 or T18.01) |

@@ -1,6 +1,6 @@
 # E16 · Chat view
 
-Status: todo (unblocked 2026-11-19: TR-035 answered by the product owner, `product/v2/`; TR-036 answered by the ux-designer, `handoff/v2/` and the design-system working copy `design/system/project/`)
+Status: in progress (2026-11-25: T16.01 to T16.14, T16.18 to T16.21 and T16.23 done; T16.15 blocked on TR-041, see TQ-024; T16.16, T16.17, T16.22, T16.24 to T16.26 todo)
 
 ## Goal
 Juan opens a Claude session from a task, a project or a general conversation and talks to Claude right there in our design: a full session page at `/sessions/:id` with streaming replies, tool activity, docked permission, question and plan cards, stop, and mode and model controls.
@@ -49,5 +49,8 @@ Session UI (needs E15's API):
 | [T16.17](T16.17-edit-a-paused-message.md) | Edit a paused or queued message in place (the queue waits while a queued one is edited) | T16.16, T15.11 | agent | M | no |
 | [T16.20](T16.20-board-quiet-on-session-changes.md) | The board stays still when only a session changes (BUG-101) | T16.18 | agent | S | yes |
 | [T16.21](T16.21-quick-reply-shows-once.md) | A turn that ends before the session page loads shows once (BUG-104) | T16.05 | agent | M | yes (not with T16.04) |
-| [T16.22](T16.22-docked-card-footer-pinned.md) | A docked card keeps its buttons in view while its body scrolls (CR16.03-05; assumed pending TR-044) | T16.03 | agent | S | yes |
+| [T16.22](T16.22-docked-card-footer-pinned.md) | Docked cards keep their buttons in view, and the log keeps a strip above the dock (CR16.03-05, BUG-111; assumed pending TR-044) | T16.03 | agent | M | yes (not with T16.26) |
 | [T16.23](T16.23-session-toasts-and-notifications.md) | Project sessions and general conversations raise the "needs an answer" toast and notification (CR16.03-02) | T16.03, T16.14 | agent | S | no |
+| [T16.24](T16.24-other-answer-visible-text.md) | An Other answer with no visible text keeps Send answers disabled (BUG-110, BUG-091) | T16.03, T15.12 | agent | S | yes |
+| [T16.25](T16.25-space-drop-no-move-menu.md) | Dropping a card with Space does not open its Move menu (BUG-086; board fix, also on v1) | none | agent | S | yes |
+| [T16.26](T16.26-session-page-no-sideways-scroll.md) | The session page has no sideways scrollbar at 360 px (BUG-103) | none | agent | S | yes (not with T16.22) |

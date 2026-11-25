@@ -1,6 +1,6 @@
 # E20 · Background helper
 
-Status: todo
+Status: in progress (2026-11-25: T20.01, T20.02, T20.03, T20.12 done; T20.06 in code review; T20.13 added from BUG-114 and BUG-115)
 
 ## Goal
 Claude sessions keep running when Juan quits the app (TQ-012 = B, 2026-11-18). One lean background helper per user owns the server, the store and every Claude session. The app starts or adopts it, it recovers from crashes without leaving orphans, it can be stopped, it survives updates safely, and reopening the app shows everything exactly where it is.
@@ -30,6 +30,7 @@ ADR-020; `plan/v2/architecture.md` §2.1. Orca's `src/main/daemon/` was read as 
 | [T20.10](T20.10-notifications-while-closed.md) | macOS notifications while the app runs with no window | T20.09, T14.05 | agent | S | no |
 | [T20.11](T20.11-one-stopped-row.md) | A session stopped by the app shows one stopped row, never "Stopped by you" (BUG-108) | T20.03 | agent | S | yes (not with T16.21 or T20.06) |
 | [T20.12](T20.12-crash-spec-flake.md) | crash.spec waits for the new helper's origin before navigating (BUG-109) | T20.02 | agent | S | yes |
+| [T20.13](T20.13-crash-spec-load-waits.md) | crash.spec under load: the restart loop waits on the supervisor, and the launch helper's quit cannot hang (BUG-114, BUG-115; test-only) | T20.12 | agent | S | yes (not with T20.06 if it edits launch.ts) |
 
 Copy and design come from `product/v2/flows/background-helper.md`, `product/v2/copy.md` (C-HLP-*) and `handoff/v2/screens/background-helper.md` (answered 2026-11-19). Product rule (2026-11-18): only sessions that were working or waiting get a stopped reason and count in the helper's number.
 
