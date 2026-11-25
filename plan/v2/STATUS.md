@@ -41,9 +41,10 @@ Order after that:
 - **T17.05** Child env and terminal input cap (branch `ticket/T17.05`, round 2 code review passed, QA passed, waiting for Juan, commit e0efabd).
 
 ## In QA (qa-engineer)
-- **T16.21** A turn that ends before the session page loads shows once (BUG-104; branch `ticket/T16.21`, commit cdd8bfe, code review passed round 1; CR16.21-01 to -04 non-blocking: the second-message e2e does not exercise the filter, results of several ended turns stack after the transcript; QA explores a slow `/history` after the turn ends).
+- None.
 
 ## Waiting for Juan
+- **T16.21** (in-review, branch `ticket/T16.21`, tested at cdd8bfe, not merged) QA passed round 1: verify green (unit 2965, e2e 778 with one load-only failure that passed alone, e2e-app 27, @drag 53), every AC walked in a browser (quick reply, tools, create-then-navigate, long, permission, second message, slow /history), axe clean, console clean. Screenshots in `C:/Users/Juan Ramirez/Documents/dashboards-wt/T16.21/command-center/test-results/qa/T16.21/`.
 - **T16.04** (in-review, branch `ticket/T16.04`, tested at 826aabe, not merged) QA passed round 2: QA16.04-01 fixed (focus stays in the drawer after Don't open, Tab stays inside, Escape closes it), every AC walked in a browser; full verify: unit 2946, e2e 774 (every `@drag` test in it); e2e:app 27 passed once its load-only failures re-ran alone at `--workers=1`. Screenshots (`r2-*.png`) in `C:\Users\Juan Ramirez\Documents\dashboards-wt\T16.04\command-center\test-results\qa\T16.04\`.
 - **T16.14** (in-review, branch `ticket/T16.14`, tested at 919e5ba, not merged) QA passed: verify green (unit 2868, e2e 763, e2e-app 22), every AC walked in a browser, axe clean light/dark/360. Screenshots in `C:UsersJuan RamirezDocumentsdashboards-wtT16.14command-center	est-resultsqaT16.14` (01-mixed-light.png, 10-stopped-dark-360.png).
 - **T17.01** (in-review, branch `ticket/T17.01`, tested at 13b5efb, not merged) QA passed: verify green apart from load-only e2e failures that passed alone, e2e-app 22 passed, the `dist:dir` app runs the PTY. **Before merging:** the engineer rebases on v2 (T20.03 conflicts in `host/main.ts` and `server/app.ts`) and re-runs `npm run verify`. No UI.
@@ -129,7 +130,7 @@ Order after that:
 | T16.18 | Session records in the client cache | done | T16.02 | 2026-11-23 |
 | T16.19 | Reload mid-turn shows each item once | done | T16.02 | 2026-11-23 |
 | T16.20 | The board stays still when only a session changes (BUG-101) | done | T16.18 | 2026-11-24 |
-| T16.21 | A turn that ends before the session page loads shows once (BUG-104) | in-qa | T16.05 | 2026-11-24 |
+| T16.21 | A turn that ends before the session page loads shows once (BUG-104) | in-review | T16.05 | 2026-11-24 |
 | T16.22 | A docked card keeps its buttons in view while its body scrolls (assumed pending TR-044) | todo | T16.03 | 2026-11-24 |
 | T16.23 | Project sessions and general conversations raise the "needs an answer" toast and notification | in-review | T16.03, T16.14 | 2026-11-24 |
 
