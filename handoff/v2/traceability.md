@@ -59,3 +59,4 @@ Artboard names are on the canvas page "Redesign" ("App · …") unless marked UI
 | Archived read-only rows | item 8 | Composer `readOnly` | Drawn; line hidden (DQ-018) |
 | C-CHAT-32, C-CHAT-34 announcements | not drawn (not shown) | SessionLog `status` | App behaviour, in components.md |
 | C-TERM-4, C-TERM-5 | Terminal pane states and colours | TerminalPane `keysDescription` | Done |
+| session-view item 1 and AC 12: dock at most 60% high; AC 12a (proposed, CR-V2-10): heading and buttons stay in view, the log keeps 6rem, the page scrolls only when the floors cannot fit | App · Session · docked card in a 1280 × 700 window; App · Session · Chat · 360px | PermissionCard and QuestionCard (head, middle, foot), SessionLog `session-log-min`, token `dock-min` | Drawn; wording waits on the product owner (CR-V2-10); 360 trade-off in DQ-020 |

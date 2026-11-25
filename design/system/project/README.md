@@ -65,7 +65,7 @@ Rules for growing it:
 - Radii: `radius-sm` for badges and tags, `radius-md` for controls and task cards, `radius-lg` for cards and lanes, `radius-xl` for dialogs and drawers, `radius-full` for dots and bars.
 - Depth comes from borders first. `shadow-card` on resting cards, `shadow-raised` on hover and drag, `shadow-overlay` on overlays. No other shadows.
 - Controls are `control-md` (44px) tall by default; `control-sm` (32px) only inside cards and rows, and they grow to 44px on touch screens (`pointer: coarse`); the command trigger is `control-lg`.
-- Session pages (v2): the chat column is `chat-width` (800px) and centred; the log is the only thing that scrolls, with the docked cards and the composer below it in normal layout (never fixed over it). The terminal view uses the full width.
+- Session pages (v2): the chat column is `chat-width` (800px) and centred; the log is the only part that scrolls as a whole, with the docked cards and the composer below it in normal layout (never fixed over it). A docked card scrolls only its middle: its heading and footer stay. Floors (TR-044): the log keeps `session-log-min` (6rem), a card keeps `dock-min` (15rem; 20rem under 480px), the header and the composer never shrink; the dock gives way first, and a window too short for all of them scrolls the page up and down, never sideways. The terminal view uses the full width.
 - Breakpoint: below 768px the sidebar goes behind a Menu button in a top bar, pages pad 16px, titles step down (display-xl 34px, display 26px), dialogs become bottom sheets and the drawer goes full width. Supported down to 360px; only board lanes scroll sideways.
 
 ## Motion and states

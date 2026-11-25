@@ -965,6 +965,7 @@
         h('span', { className: 'cc-prompt__icon', 'aria-hidden': 'true' }, h(Icon, { name: PERM_ICON[kind], size: 16 })),
         h('h3', { id: id + '-t', className: 'cc-prompt__title heading', tabIndex: -1 }, p.title),
         p.tool ? h(Tag, { tone: 'outline', mono: true }, p.tool) : null),
+      h('div', { className: 'cc-prompt__scroll' },
       h('div', { id: id + '-s', className: 'cc-prompt__body' },
         p.summary ? h('p', { className: 'cc-prompt__summary small' }, p.summary) : null,
         p.code ? h('pre', { className: 'cc-prompt__code mono', tabIndex: 0, role: 'region', 'aria-label': 'Command; use arrow keys to scroll' }, p.code) : null,
@@ -974,12 +975,13 @@
       noteOpen ? h('div', { className: 'cc-prompt__note' },
         h('label', { className: 'cc-prompt__notelabel small', htmlFor: id + '-note', style: { fontWeight: 600 } }, plan ? 'Tell Claude what to change' : 'Tell Claude what to do instead', h('span', { className: 'cc-field__hint caption' }, ' (optional)')),
         h(TextArea, { id: id + '-note', rows: 2, value: p.note, onChange: p.onNoteChange })) : null,
+      noteOpen ? null : h('button', { type: 'button', className: 'cc-link caption cc-focus cc-prompt__notelink', onClick: function () { ns[1](true); if (p.onNoteOpen) p.onNoteOpen(); } }, plan ? 'Tell Claude what to change' : 'Tell Claude what to do instead')),
       h('div', { className: 'cc-prompt__foot' },
+      p.rule && !plan ? h('p', { id: id + '-rule', className: 'cc-prompt__rule caption' }, h('b', null, p.rule), p.ruleScope ? ' \u00b7 saved in ' + p.ruleScope : null) : null,
+      h('div', { className: 'cc-prompt__actions' },
         h(Button, { variant: 'primary', icon: 'check', loading: p.busy, disabled: p.disabled, onClick: p.onAllow }, p.allowLabel || (plan ? 'Start with Accept edits' : 'Allow once')),
         plan ? h(Button, { variant: 'secondary', disabled: p.busy || p.disabled, onClick: p.onAllowAsk }, 'Start and ask before edits') : (p.rule ? h(Button, { variant: 'secondary', onClick: p.onAlways, disabled: p.busy || p.disabled, 'aria-describedby': id + '-rule' }, 'Always allow') : null),
-        h(Button, { variant: 'secondary', disabled: p.busy || p.disabled, onClick: p.onDeny }, p.denyLabel || (plan ? 'Keep planning' : 'Deny')),
-        noteOpen ? null : h('button', { type: 'button', className: 'cc-link caption cc-focus', onClick: function () { ns[1](true); if (p.onNoteOpen) p.onNoteOpen(); } }, plan ? 'Tell Claude what to change' : 'Tell Claude what to do instead')),
-      p.rule && !plan ? h('p', { id: id + '-rule', className: 'cc-prompt__rule caption' }, h('b', null, p.rule), p.ruleScope ? ' \u00b7 saved in ' + p.ruleScope : null) : null);
+        h(Button, { variant: 'secondary', disabled: p.busy || p.disabled, onClick: p.onDeny }, p.denyLabel || (plan ? 'Keep planning' : 'Deny')))));
   }
 
   function answerCount(q, a) {
@@ -1020,7 +1022,7 @@
       h('div', { className: 'cc-prompt__head' },
         h('span', { className: 'cc-prompt__icon', 'aria-hidden': 'true' }, h(Icon, { name: 'question', size: 16 })),
         h('h3', { id: id + '-t', className: 'cc-prompt__title heading', tabIndex: -1 }, heading)),
-      h('div', { className: 'cc-prompt__qs' }, qs.map(function (q) {
+      h('div', { className: 'cc-prompt__scroll' }, h('div', { className: 'cc-prompt__qs' }, qs.map(function (q) {
         var a = answers[q.id] || { values: [], other: null };
         var vals = list(a.values);
         var otherOn = a.other !== undefined && a.other !== null;
@@ -1044,10 +1046,11 @@
                 else set(q, { values: [], other: '' });
               } },
               otherOn ? h(TextInput, { className: 'cc-q__other', 'aria-label': 'Your answer to: ' + q.question, value: a.other, placeholder: 'Type your answer', onChange: function (e) { set(q, { values: vals, other: e.target.value }); } }) : null)));
-      })),
+      }))),
       h('div', { className: 'cc-prompt__foot' },
-        h(Button, { variant: 'primary', icon: 'send', disabled: open.length > 0, loading: p.busy, onClick: p.onSubmit, 'aria-describedby': reason ? id + '-why' : undefined }, 'Send answers'),
-        reason ? h('span', { id: id + '-why', className: 'cc-prompt__why caption' }, h(Icon, { name: 'alert', size: 12 }), reason) : null));
+        h('div', { className: 'cc-prompt__actions' },
+          h(Button, { variant: 'primary', icon: 'send', disabled: open.length > 0, loading: p.busy, onClick: p.onSubmit, 'aria-describedby': reason ? id + '-why' : undefined }, 'Send answers'),
+          reason ? h('span', { id: id + '-why', className: 'cc-prompt__why caption' }, h(Icon, { name: 'alert', size: 12 }), reason) : null)));
   }
 
   var MODES = [

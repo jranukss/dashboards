@@ -154,3 +154,27 @@ Assumed with the recommendation; Juan can change any of them. Orca's way is opti
 - Recommendation: A, because the row identifies the message and Edit already reads all of it.
 - Mockup: "Composer · paused and queued" item 2 (the second row).
 - Status: open (assumed A)
+
+## TR-044 (2026-11-25): docked cards on small windows
+
+### DQ-020 · At 360 px wide, with a card waiting, may the page scroll? [non-blocking, assumed A]
+- Affects: screens/session-page.md "Short windows", design-spec.md Layout floors, T16.22
+- Why it matters: at 360 px the header is about 200 px tall and the message box about 200 px, so a card that keeps its heading, a few lines and its buttons (320 px) plus a 6rem strip of the conversation cannot fit a 700 px window. Something has to give; I measured about 230 px too much. The window can be 360 px wide (minimum width in the app).
+- Options:
+  A. The page scrolls up and down; nothing is hidden or cut (assumed). The card and the message box stay whole; the header and the start of the conversation scroll off the top.
+  B. Compact while a card waits and the window is under 480 px: the header drops its folder line and activity line, the message box drops its two pills (they come back after the answer). About 100 px saved; the page still scrolls under about 800 px. More states to build and test.
+  C. Hide the conversation while a card waits on a narrow window (only header, card, message box). About 110 px saved. Juan loses the context Claude just wrote.
+- Recommendation: A, because 360 px is the least width and rarely the real one, nothing needs hiding, and B and C still scroll on a short window.
+- Mockup: "App · Session · Chat · 360px" (card as built; the page is taller than the window); "App · Session · docked card in a 1280 × 700 window" for the normal case.
+- Status: open (assumed A)
+
+### DQ-021 · When a card arrives on a window too small to show it, does the page scroll to it? [non-blocking, assumed A]
+- Affects: screens/session-page.md, SessionLog status, T16.22
+- Why it matters: on a short window the card sits below the fold. The header badge says "Waiting for you" and a screen reader hears the C-ASK line, but a sighted Juan may not see the card.
+- Options:
+  A. No automatic scroll (assumed). Matches "focus is not moved while Juan types"; Respond from Home and the notification land on the heading.
+  B. Scroll the page to the card when it arrives, unless Juan is typing in the message box or has scrolled the page in the last 5 seconds.
+  C. Always scroll to the card.
+- Recommendation: A, because a page that moves under Juan is worse than a badge he can see, and B needs a timer rule that is easy to get wrong.
+- Mockup: none (behaviour only).
+- Status: open (assumed A)

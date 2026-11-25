@@ -160,6 +160,8 @@
   --sidebar-width: 264px;
   --drawer-width: 560px;
   --chat-width: 800px;
+  --session-log-min: 6rem;
+  --dock-min: 15rem;
   --font-display: "Bricolage Grotesque", "Geist", system-ui, sans-serif;
   --font-sans: "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "Geist Mono", ui-monospace, Consolas, monospace;

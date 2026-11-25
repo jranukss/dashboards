@@ -29,3 +29,6 @@
 | 25 | DQ-019 (assumed A): paused and queued rows show 4 lines, Edit shows all | Juan | T16.15 |
 | 26 | CR-V2-09 not sent: edit box name and visible caption (C-CHAT-28) differ; one-line change after the product owner answers | Product owner (via main thread) | No |
 | 27 | Design system and canvas changes of TR-038 and TR-041 are in the working copies only; publishing to claude.ai was not done | Main thread | No |
+| 28 | DQ-020 (assumed A): at 360 to 480 px wide with a card docked the page scrolls up and down; or compact the header and composer (B) or hide the log (C) | Juan | T16.22 (the floors are built either way) |
+| 29 | CR-V2-10 not sent: session-view.md item 1 and AC 12 do not say that a card's heading and buttons stay in view or that the log has a floor. The design (TR-044) follows the proposal | Product owner (via main thread) | No |
+| 30 | The middle of a docked card is a scroller with no tabindex; keyboard focus on it relies on Chromium 130 or later (Electron 33 or later). If the shipped Electron is older, add `tabIndex 0` and a group role (components.md PermissionCard) | Tech lead | T16.22 |

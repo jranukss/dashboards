@@ -16,7 +16,7 @@
    - answered cards as one-line receipts;
    - `SessionNote error` and `stopped` rows;
    - last line: "Claude is working · ‹activity› ‹elapsed›" or "Waiting for you".
-4. **Dock** (`.cc-session__dock`): pending PermissionCard or QuestionCard, oldest first, one card per request. Absent when nothing waits.
+4. **Dock** (`.cc-session__dock`): pending PermissionCard or QuestionCard, oldest first, one card per request. Absent when nothing waits. Each card's heading and footer stay in view while its middle scrolls (TR-044; `design-spec.md` Layout, floors).
 5. **Composer**: the paused line (Resume, Remove all), paused rows then queued rows (Edit in place), optional reason, box, pills, Stop and Send. Canvas: parts "Composer · paused and queued" (light and dark).
 
 Terminal view replaces 3 to 5 with **TerminalPane** at full width (`.cc-session__term`).
@@ -37,7 +37,7 @@ Terminal view replaces 3 to 5 with **TerminalPane** at full width (`.cc-session_
 | New, empty | New session, New conversation | empty log, composer focused, title "New session" (C-SES-7) |
 | Starting | process starting (under 10 s) | working line "Claude is working" |
 | Working | a turn runs | streaming text, working line, Stop beside Queue message |
-| Waiting | pending request | docked card(s); log line "Waiting for you"; composer hint; typed message queues |
+| Waiting | pending request | docked card(s) with heading and footer pinned; log line "Waiting for you"; composer hint; typed message queues |
 | Idle | turn ended | result line; composer ready |
 | Stopped | Stop, helper stop, archive | stopped row with its reason; composer ready |
 | Error | send or stream failure | error row; Try again only if Claude never got the message |
@@ -53,11 +53,12 @@ Terminal view replaces 3 to 5 with **TerminalPane** at full width (`.cc-session_
 ## Responsive
 - 1100 and up: sidebar plus page; the chat column (800px) is centred in the page.
 - 768 to 1099: same, no centring room needed.
-- Under 768: top bar replaces the sidebar; header title wraps (ellipsis is not used on the title); View fills the width under 640; composer buttons fill the row under 480; docked card keeps 60% max height and scrolls inside.
+- Under 768: top bar replaces the sidebar; header title wraps (ellipsis is not used on the title); View fills the width under 640; composer buttons fill the row under 480; docked card keeps 60% max height (520px at most) and scrolls its middle only.
+- **Short windows (TR-044, BUG-111):** the log keeps 6rem and a card keeps 15rem (20rem under 480px). When the header, the log's floor, the card's floor and the composer do not fit, the page scrolls vertically (never sideways) and nothing is hidden. Canvas: "App · Session · docked card in a 1280 × 700 window" shows the pinned footer; "App · Session · Chat · 360px" shows the narrow card. No auto-scroll when a card arrives: the header badge says "Waiting for you" and Respond focuses the heading. DQ-020 (assumed A) asks whether Juan wants the header and composer to compact at 360 instead.
 - 360px: no page-level sideways scroll; code, diffs, tables and the terminal scroll inside their own boxes.
 
 ## Keyboard path
-Skip link, sidebar, header links, title, pen, View, menu, log, docked card (heading, command or diff, Allow once, Always allow, Deny, note link), composer (Resume, Remove all, each row's Send, Edit, Remove; the box, mode pill, model pill, Stop, Send). Respond from Home lands on the oldest pending card's heading. Ctrl+] and Ctrl+[ (Cmd on a Mac) move between the areas Header (View switch), Messages, Requests (only while a card waits) and Message box in the chat view, and Header and Terminal in the terminal view; both wrap, and they work from the terminal too (DQ-012, area list assumed in DQ-016; `design-spec.md` "Focus and keyboard"). Escape never leaves or stops anything.
+Skip link, sidebar, header links, title, pen, View, menu, log, docked card (heading, command or diff, note link, Allow once, Always allow, Deny; or the questions, Send answers), composer (Resume, Remove all, each row's Send, Edit, Remove; the box, mode pill, model pill, Stop, Send). Respond from Home lands on the oldest pending card's heading. Ctrl+] and Ctrl+[ (Cmd on a Mac) move between the areas Header (View switch), Messages, Requests (only while a card waits) and Message box in the chat view, and Header and Terminal in the terminal view; both wrap, and they work from the terminal too (DQ-012, area list assumed in DQ-016; `design-spec.md` "Focus and keyboard"). Escape never leaves or stops anything.
 
 ## Announcements
 One sentence per event into the log's status region: turn started ("Claude is working"), turn finished, a request ("Run npm test?" or "Claude has 2 questions for you"), stopped (the stopped row's text). Streaming text is not announced word by word; a finished Claude message is announced once.

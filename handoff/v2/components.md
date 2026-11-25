@@ -53,11 +53,14 @@ Props are in `design/system/project/components/index.d.ts`; each component's REA
 - Props: `state` (pending, allowed, always, denied, cancelled, lost, unreadable), `kind` (command, edit, read, web, plan, other), `title`, `what`, `tool`, `summary`, `code`, `path`, `diff`, `rule`, `ruleScope`, `note` / `onNoteChange` / `noteOpen`, `onAllow`, `onAlways`, `onAllowAsk` (plan), `onDeny`, `busy`, `disabled`, `docked`, `time`, `children`.
 - States: pending for each kind, note open, busy, disabled (helper unreachable: C-CHAT-15), the five receipts, plan pending and its receipts, narrow, light and dark.
 - Buttons (C-PERM-5, C-PLAN-2): Allow once · Always allow (only with `rule`) · Deny; plan: Start with Accept edits · Start and ask before edits · Keep planning.
-- A11y: pending is a `section` named by its heading (`tabIndex -1`), described by its body; receipt is a `group` whose name is the question line plus the outcome. Command and diff are focusable scroll regions; the diff sign is text. No colour-only state. Deny is neutral (nothing is destroyed).
+- Parts (TR-044, new): `.cc-prompt__head` (icon, heading, tool tag), `.cc-prompt__scroll` (summary, command, path or diff, plan text, then the note link or the note box) and `.cc-prompt__foot` (the rule line `.cc-prompt__rule`, then `.cc-prompt__actions` with the buttons). **Docked, only the middle scrolls**: the head and the foot are `flex: none`, the middle is `flex: 1 1 auto; min-height: 0; overflow-y: auto`; the foot has a top border and the card surface. The rule moved above the buttons (it was below) so Always allow is never pressed without its rule in view; "Tell Claude what to do instead" moved into the middle, so it scrolls with the body.
+- Docked size (TR-044): at most `min(60vh, 520px)`; shrinks to the room the dock has; never below the `dock-min` token (15rem, 20rem under 480px). Not docked (receipts, previews): natural height, no scroller.
+- A11y: pending is a `section` named by its heading (`tabIndex -1`), described by its body; receipt is a `group` whose name is the question line plus the outcome. Command and diff are focusable scroll regions; the diff sign is text. No colour-only state. Deny is neutral (nothing is destroyed). Tab order follows the visual order: heading, command or diff, note link (or note box), Allow once, Always allow, Deny. The middle scroller needs no `tabindex`: Chromium 130 and later (Electron 33 and later) makes a scroller without focusable children keyboard-focusable; if the app ships an older Chromium, add `tabIndex 0` and `role="group"` named by the heading to `.cc-prompt__scroll` (technical fact not confirmed here).
 
 ### QuestionCard
 - Props: `questions [{id, header, question, multi, options [{label, description}]}]`, `answers {id: {values, other}}`, `onChange(id, answer)`, `onSubmit`, `state` (pending, answered, cancelled, lost), `busy`, `docked`, `time`, `title`.
 - Rules: 1 to 4 questions, 2 to 4 options each plus Other (C-Q-2); Other with no text is not an answer; **Send answers** is disabled with "Answer every question to send." shown and linked; no Skip.
+- Parts (TR-044): `.cc-prompt__head`, `.cc-prompt__scroll` (the questions), `.cc-prompt__foot` > `.cc-prompt__actions` (Send answers and its reason). Docked, the head and the foot never scroll; the questions do. Same size rule as PermissionCard.
 - A11y: each question is a `fieldset` with a `legend`; native radio or checkbox groups; Send's reason is its description; the answered receipt is a definition list.
 
 ### Composer
@@ -79,6 +82,7 @@ Props are in `design/system/project/components/index.d.ts`; each component's REA
 
 ### SessionLog
 - Props: `children`, `working {activity, elapsed, pulse}`, `waiting`, `jump`, `jumpLabel`, `onJump`, `status`, `label`.
+- Size (TR-044): `flex: 1 1 0` with `min-height: var(--session-log-min)` (6rem). It is the first part to give up room, but never below that floor. The log is a size container (`container-type: size`); while it is under 12rem high, New messages moves from the centre to the right edge, clear of the status line.
 - A11y: `role="log"` with `aria-live="off"`, focusable, named "Session messages"; a separate `role="status"` region carries the announcements. "New messages" appears only when Juan scrolled up.
 
 ### TerminalPane

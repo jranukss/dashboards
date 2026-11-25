@@ -101,3 +101,14 @@ Proposed change: both "Editing paused message" / "Editing queued message"; the h
 Needs Juan? no.
 Status: **not sent** (product-owner not reachable, 2026-11-21); the main thread relays it. The design ships with the current wording; one-line change in Composer.
 TR-038 and TR-041 themselves needed no change to product/: all their strings are the product owner's.
+
+## TR-044 (2026-11-25)
+**CR-V2-10 · Docked card keeps its heading and buttons in view; the conversation keeps a floor (F-135)**
+Requirement files: product/v2/screens/session-view.md "Parts, in order of importance" item 1 and AC 12 (new AC 12a).
+Finding: item 1 says the dock "scrolls inside when taller" but not what scrolls. As built the whole card scrolls, so Send answers and its reason sit below the fold; with a card docked the conversation shrank to 0 to 32 px (1280 x 700, two questions) and the page overflowed at 360 px.
+Proposed change: (1) item 1, after "scrolls inside when taller": "Only the middle of a card scrolls: its heading and its footer (the rule and the buttons, or Send answers and its reason) stay in view. The conversation never shrinks below about three lines (6rem). On a window too short for both, the page scrolls up and down, never sideways, instead of hiding the card or the message box." (2) Keep AC 12 and add AC 12a: "Given a permission card with a long diff on a 1280 x 700 window, then the conversation is at least 96 px tall, the card's heading and Allow once are both visible, and the page does not scroll; given 360 x 700 with the same card, then the page may scroll up and down, the card's buttons are never cut off, and nothing scrolls sideways."
+Why: heuristics 1 and 5, WCAG 2.4.11 and 1.4.10; rulings in handoff/v2 design-spec "Docked cards" and "Floors".
+Needs Juan? No for the wording; the 360 px trade-off is DQ-020 (assumed A).
+Status: **not sent** (product-owner not reachable, 2026-11-25); the main thread relays it.
+
+**CR-V2-09 resend (still not sent).** F-122: the edit box's accessible name ("Edit paused message") does not contain its visible caption ("Editing message"), WCAG 2.5.3. Proposed in the first message: both "Editing paused message" / "Editing queued message". That does not fix it either (the name must contain the caption text "Editing message"). Better, one of: (a) keep the names and change the visible caption to "Edit paused message" / "Edit queued message" (C-CHAT-28 "label"), or (b) keep the caption and name the box "Editing message: paused" / "Editing message: queued". Recommendation (a): the caption then equals the name and the tag already says the kind, so nothing is read twice. The design ships with the current wording; either is a one-line change in Composer.

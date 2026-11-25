@@ -622,11 +622,18 @@ a.cc-side__statusline:hover { color: var(--ink); text-decoration: underline; }
 .cc-prompt__code { margin: 0; padding: var(--space-2) var(--space-3); max-height: 140px; overflow: auto; border-radius: var(--radius-sm); background: var(--surface-2); border: 1px solid var(--line); color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; }
 .cc-prompt__path { margin: 0; display: inline-flex; align-items: center; gap: 6px; color: var(--ink-2); overflow-wrap: anywhere; }
 .cc-prompt__note { display: flex; flex-direction: column; gap: 6px; }
-.cc-prompt__foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.cc-prompt__scroll { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+.cc-prompt__notelink { align-self: flex-start; }
+.cc-prompt__foot { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+.cc-prompt__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
 .cc-prompt__rule { margin: 0; color: var(--muted); overflow-wrap: anywhere; }
 .cc-prompt__rule b { color: var(--ink-2); }
 .cc-prompt__why { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-2); }
-.cc-prompt--docked { box-shadow: var(--shadow-raised); max-height: min(60vh, 520px); overflow-y: auto; }
+/* Docked (TR-044): the heading and the footer (the rule and the buttons) never scroll; the middle does. The card shrinks to the dock, never below dock-min. */
+.cc-prompt--docked { box-shadow: var(--shadow-raised); display: flex; flex-direction: column; gap: 0; padding: 0; overflow: hidden; flex: 0 1 auto; min-height: var(--dock-min); max-height: min(60vh, 520px); }
+.cc-prompt--docked > .cc-prompt__head { flex: none; padding: var(--space-4) var(--space-4) var(--space-3); }
+.cc-prompt--docked > .cc-prompt__scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: var(--space-1) var(--space-4) var(--space-3); }
+.cc-prompt--docked > .cc-prompt__foot { flex: none; padding: var(--space-3) var(--space-4) var(--space-4); border-top: 1px solid var(--line); background: var(--surface); }
 .cc-prompt--receipt { flex-direction: row; align-items: flex-start; gap: var(--space-2); padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); background: var(--surface-2); border: 1px solid var(--line); }
 .cc-prompt__ricon { display: inline-flex; margin-top: 3px; color: var(--ink-2); }
 .cc-prompt--allowed .cc-prompt__ricon, .cc-prompt--always .cc-prompt__ricon, .cc-prompt--answered .cc-prompt__ricon { color: var(--status-done-ink); }
@@ -701,13 +708,14 @@ a.cc-side__statusline:hover { color: var(--ink); text-decoration: underline; }
 }
 
 /* SessionLog */
-.cc-slog { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.cc-slog { position: relative; flex: 1 1 0; min-height: var(--session-log-min); display: flex; flex-direction: column; container-type: size; }
 .cc-slog__scroll { flex: 1; min-height: 0; overflow-y: auto; padding: var(--space-4) 0 var(--space-4); scroll-padding-bottom: var(--space-4); border-radius: var(--radius-md); }
 .cc-slog__inner { display: flex; flex-direction: column; gap: var(--space-4); width: 100%; max-width: var(--chat-width); margin-inline: auto; padding-inline: var(--space-1); }
 .cc-slog__work { display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--space-2); margin: 0; color: var(--ink-2); }
 .cc-slog__work--waiting { color: var(--status-waiting-ink); font-weight: 600; }
 .cc-slog__time { color: var(--muted); margin-left: var(--space-1); }
 .cc-slog__jump { position: absolute; left: 50%; bottom: var(--space-3); transform: translateX(-50%); box-shadow: var(--shadow-raised); }
+@container (max-height: 12rem) { .cc-slog__jump { left: auto; right: var(--space-3); bottom: var(--space-2); transform: none; } }
 
 /* TerminalPane: the xterm theme comes from the --term-* tokens */
 .cc-term { display: flex; flex-direction: column; min-height: 0; border: 1px solid var(--line-control); border-radius: var(--radius-lg); background: var(--term-bg); overflow: hidden; }
@@ -756,10 +764,12 @@ a.cc-side__statusline:hover { color: var(--ink); text-decoration: underline; }
    and never cover focused content (WCAG 2.4.11). */
 .cc-session { display: flex; flex-direction: column; gap: var(--space-4); height: calc(100vh - var(--space-8) - var(--space-10)); min-height: 520px; min-width: 0; }
 .cc-session__body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: var(--space-3); }
-.cc-session__col { width: 100%; max-width: var(--chat-width); margin-inline: auto; display: flex; flex-direction: column; gap: var(--space-3); }
-.cc-session__dock { display: flex; flex-direction: column; gap: var(--space-2); }
+.cc-session__col { width: 100%; max-width: var(--chat-width); margin-inline: auto; display: flex; flex-direction: column; gap: var(--space-3); flex: 0 1 auto; min-height: 0; }
+.cc-session__dock { display: flex; flex-direction: column; gap: var(--space-2); flex: 0 1 auto; min-height: var(--dock-min); max-height: min(60vh, 520px); }
+.cc-session__dock:has(> .cc-prompt--docked ~ .cc-prompt--docked) { overflow-y: auto; padding: 0 var(--space-1) var(--space-3); }
+.cc-session__col > .cc-composer { flex: none; }
 .cc-session__term { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .cc-session__term .cc-term { flex: 1; }
 @media (max-width: 767px) { .cc-session { height: calc(100vh - 56px - var(--space-5) - var(--space-8)); } }
-@media (max-width: 479px) { .cc-composer__send { width: 100%; } .cc-composer__send .cc-btn { flex: 1 1 auto; } }
+@media (max-width: 479px) { .cc-composer__send { width: 100%; } .cc-composer__send .cc-btn { flex: 1 1 auto; } .cc-session { --dock-min: 20rem; } }
 @media (max-width: 479px) { .cc-notice__card { padding: var(--space-5); } .cc-notice__actions .cc-btn { flex: 1 1 auto; } }

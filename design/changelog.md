@@ -77,3 +77,12 @@
 - Canvas (working copy): new sheets "Composer · paused and queued" and its dark twin; ds/cc bundle refreshed. Not published to claude.ai.
 - Handoff: v2 components.md (Composer, TerminalPane), design-spec.md, screens/session-page.md, open-items.md, traceability.md.
 - Checked: bundle parses; 58 of 58 previews server-render under Node with React 18; Composer states screenshotted in Chromium (light and 360 px, no sideways scroll); warning tag 6.17:1 light, 9.98:1 dark; muted and danger text on the row background 5.27:1 or better in both themes. axe and a screen reader were not run.
+
+## 2026-11-25 · TR-044 (docked cards) and the TR-041 / TR-038 re-check
+- Findings F-128 to F-136; CR-V2-10 and the CR-V2-09 resend (not sent); DQ-020, DQ-021 (assumed).
+- TR-041 and TR-038: designed 2026-11-21 (5963884); re-checked against Juan's Q-067 to Q-073 and session-view AC 17 to AC 41, no change needed. The plan's "not sent" status is out of date.
+- Design system (working copy): PermissionCard and QuestionCard are head, middle and foot (`.cc-prompt__scroll`, `.cc-prompt__foot` > `.cc-prompt__actions`); docked, only the middle scrolls. The Always allow rule moves above the buttons and the note link into the middle. Tokens `session-log-min` 6rem and `dock-min` 15rem (20rem under 480px). SessionLog keeps the floor, flex basis 0, and is a size container; New messages moves right while the log is under 12rem. The dock and the column shrink (`flex: 0 1 auto`), the composer does not. Previews of both cards gain a docked 260 px box.
+- Files: design/system/project/{tokens.css, tokens.json, README.md, components/bundle.js, bundle.css}, components/{PermissionCard,QuestionCard,SessionLog}/README.md, PermissionCard and QuestionCard previews.
+- Canvas (working copy): new artboard "App · Session · docked card in a 1280 × 700 window"; ds/cc refreshed (tokens, bundle).
+- Handoff: v2 components.md, design-spec.md, screens/session-page.md, open-items.md (28 to 30), traceability.md.
+- Checked: bundle parses; 58 of 58 previews server-render under Node with React 19; Chromium measurements (1280 x 700, 1280 x 900, 800 x 600, 360 x 700 and 360 x 600; command, edit, plan and two-question cards): log at least 96 px, card head and foot visible, no sideways scroll; 1280 x 700 no page scroll; 360 x 700 needs about 230 px of page scroll (DQ-020). No new colour pairs. axe and a screen reader were not run; the artboard was not rendered in the canvas tool.

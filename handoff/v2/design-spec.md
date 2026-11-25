@@ -5,6 +5,7 @@ v1's `../design-spec.md` still holds. Below is only what v2 adds.
 ## Tokens
 - **Source:** `design/system/project/tokens.json` (compiled to `tokens.css`). New:
   - `chat-width` 800px: reading width of a session page.
+  - `session-log-min` 6rem and `dock-min` 15rem (TR-044): the least height of the session log and of a docked card. `bundle.css` sets `dock-min` to 20rem under 480px, where the card's buttons wrap to two rows.
   - 21 `term-*` colours in both themes: `term-bg`, `term-fg`, `term-cursor`, `term-selection`, `term-selection-fg`, and the 16 ANSI colours `term-black` … `term-bright-white`.
 - **xterm theme map** (read the CSS variables at runtime so a theme switch re-themes it: `getComputedStyle(root).getPropertyValue('--term-bg')`, and set `term.options.theme` on every `data-theme` change):
 
@@ -26,7 +27,8 @@ v1's `../design-spec.md` still holds. Below is only what v2 adds.
 ## Layout
 - **Session page** (1440): AppShell (sidebar 264) plus main. `.cc-session` fills the window height: `SessionHeader`, then `.cc-session__body`: `SessionLog` (the only scrolling part, `flex: 1`), then `.cc-session__col` (max `chat-width`, centred) holding `.cc-session__dock` (pending cards) and the `Composer`. The log's inner column is also `chat-width`, so text, cards and box share one edge. Terminal view: `.cc-session__term` takes the body at full width.
 - **Height:** `calc(100vh - 72px)` desktop, `calc(100vh - 56px - 52px)` under 768px (the top bar and page padding), minimum 520px. The artboards pin it with inline height.
-- **Docked cards:** at most `min(60vh, 520px)` high; they scroll inside themselves and keep their buttons in their own footer.
+- **Docked cards (TR-044, ruled 2026-11-25):** the dock is at most `min(60vh, 520px)` high. A card is three blocks, head, middle and foot; only the middle scrolls, so the heading and the footer (the rule and the buttons, or Send answers and its reason) are always in view. The foot is a flex item, not a sticky overlay, so a focused control is never hidden (WCAG 2.4.11) and no scroll padding is needed. With more than one card the dock itself scrolls (`overflow-y: auto`) once every card is at its floor.
+- **Floors and who gives way (TR-044, BUG-111):** header and composer never shrink. The log keeps `session-log-min` (6rem, about three lines). A docked card keeps `dock-min` (15rem; 20rem under 480px, where the foot alone is up to 11rem). The dock gives way first (the log's flex basis is 0 and the column shrinks); the log then holds its floor. When the window is too short for the floors, the content overflows `.cc-session` and the page scrolls up and down (never sideways); the card and the message box are never cut off or hidden. Measured in Chromium with the tokens as shipped: at 1280 x 700 a command, edit, plan or two-question card keeps the log at 96 px and the page does not scroll; 800 x 600 needs about 55 px of page scroll; 360 x 700 needs about 230 px (DQ-020). The page cannot hold to 360 x 700, because the header alone is about 200 px and the composer about 200 px there; the earlier assumption (no page scroll at 360 x 700) is not reachable without hiding parts.
 - **Breakpoints:** as v1. Below 640px the header's View switch and menu drop under the title and View fills the width; below 480px composer buttons fill the row and session rows stack (badge under the text). 360px works with no sideways scrolling except inside code blocks, diffs, tables and the terminal.
 - **Project page:** three tabs (Board, Context, Claude sessions) as the existing link-tabs `Tabs`; the third shows a count only for sessions waiting for you.
 
@@ -44,7 +46,7 @@ Nothing moves for more than 5 seconds except the spinner of a button that is loa
 
 ## Focus and keyboard
 - **Page open:** focus goes to the session `h1` (tabIndex -1); opened through Respond it goes to the heading of the oldest pending card (first button next); a new session opens with focus in the composer.
-- **Tab order:** location links, title, edit pen, View switch (one stop, arrows), menu, the log (focusable scroller), docked cards (heading, content, buttons), composer (box, permission pill, model pill, Stop, Send). Matches the visual order top to bottom.
+- **Tab order:** location links, title, edit pen, View switch (one stop, arrows), menu, the log (focusable scroller), docked cards (heading, content, note link, Allow once, Always allow, Deny, or the questions then Send answers), composer (box, permission pill, model pill, Stop, Send). Matches the visual order top to bottom.
 - **Log:** focusable (`tabIndex 0`, named "Session messages"); arrows, Page Up and Page Down scroll. Never `aria-live` while streaming; announcements come from the status region (one short sentence per event: turn started, turn finished, a request arrived, stopped).
 - **Cards:** never take focus on arrival if the composer or another field has focus; the status region announces them. Arrival while nothing is focused in the page moves nothing either.
 - **Composer:** Enter sends (or queues), Shift+Enter new line, IME-safe. After sending, focus stays in the box.

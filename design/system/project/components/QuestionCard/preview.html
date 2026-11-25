@@ -1,4 +1,4 @@
-<!-- @dsCard group="Organisms" height=760 -->
+<!-- @dsCard group="Organisms" height=1040 -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>QuestionCard — preview</title></head>
@@ -6,7 +6,7 @@
 <div id="root" class="cc-root" style="padding:16px;background:var(--bg);min-height:100vh"></div>
 <script>
   var C = window.CC, h = React.createElement;
-  ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{maxWidth:520}},h(C.QuestionCard,{questions:[{id:'a',header:'Scope',question:'Which files should I change?',options:[{label:'Only calc.py',description:'Smallest change.'},{label:'Every file in src',description:'Also updates the tests.'}]},{id:'b',header:'Checks',question:'Which checks should I run?',multi:true,options:[{label:'Unit tests'},{label:'Lint'}]}],answers:{a:{values:['Only calc.py'],other:null},b:{values:[],other:null}}})));
+  ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{maxWidth:520}},h(C.QuestionCard,{questions:[{id:'a',header:'Scope',question:'Which files should I change?',options:[{label:'Only calc.py',description:'Smallest change.'},{label:'Every file in src',description:'Also updates the tests.'}]},{id:'b',header:'Checks',question:'Which checks should I run?',multi:true,options:[{label:'Unit tests'},{label:'Lint'}]}],answers:{a:{values:['Only calc.py'],other:null},b:{values:[],other:null}}}),h('p',{className:'caption',style:{margin:'12px 0 8px'}},'Docked in a 260 px box (TR-044): Send answers and its reason stay; the questions scroll.'),h('div',{className:'cc-session__dock',style:{height:260}},h(C.QuestionCard,{docked:true,questions:[{id:'a',header:'Scope',question:'Which files should I change?',options:[{label:'Only calc.py',description:'Smallest change.'},{label:'Every file in src',description:'Also updates the tests.'}]},{id:'b',header:'Checks',question:'Which checks should I run?',multi:true,options:[{label:'Unit tests'},{label:'Lint'}]}],answers:{}}))));
 </script>
 </body>
 </html>

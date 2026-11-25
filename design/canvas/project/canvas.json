@@ -423,6 +423,14 @@
       "h": 2300,
       "title": "Composer · paused and queued · dark",
       "page": "parts"
+    },
+    "app-Session-docked-small.dc.html": {
+      "x": 880,
+      "y": 18420,
+      "w": 1280,
+      "h": 700,
+      "title": "App · Session · docked card in a 1280 × 700 window (TR-044)",
+      "page": "redesign"
     }
   },
   "order": [
@@ -469,6 +477,7 @@
     "app-Tray.dc.html",
     "app-Session-narrow.dc.html",
     "app-Terminal-narrow.dc.html",
+    "app-Session-docked-small.dc.html",
     "parts-Sessions.dc.html",
     "parts-Sessions-dark.dc.html",
     "parts-Composer.dc.html",
@@ -493,4 +502,4 @@
       "copiedAt": "2026-10-26T12:00:00Z"
     }
   ]
-}
+}
