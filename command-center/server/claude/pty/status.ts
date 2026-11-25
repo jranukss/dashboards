@@ -62,6 +62,8 @@ export interface TerminalStatus {
 interface Watched {
   openedAt: number
   turnStartedAt?: number
+  /** The transcript's modified time at the last poll that acted: an unchanged file says nothing new. */
+  polledAt?: number
   timer?: NodeJS.Timeout
 }
 
@@ -192,7 +194,7 @@ export function createTerminalStatus(deps: TerminalStatusDeps): TerminalStatus {
   function follow(payload: HookPayload) {
     const session = payload.appSession ? sessionOf(payload.appSession) : undefined
     if (!session || !watched.has(session.id) || session.claudeSessionId === payload.sessionId) return
-    if (deps.terminals()?.follow(session.id, payload.sessionId)) log(`Terminal session ${session.id.slice(0, 8)} follows another Claude conversation`)
+    log(deps.terminals()?.follow(session.id, payload.sessionId) ? `Terminal session ${session.id.slice(0, 8)} follows another Claude conversation` : `Terminal session ${session.id.slice(0, 8)} could not follow another Claude conversation`)
   }
 
   function enqueue(sessionId: string, run: () => Promise<void>): Promise<void> {
@@ -213,7 +215,8 @@ export function createTerminalStatus(deps: TerminalStatusDeps): TerminalStatus {
     if (!file) return
     const info = await readTranscriptTail(file)
     // What the transcript held before this terminal opened is not this terminal's doing.
-    if (info.lastActivityAt < watch.openedAt - CLOCK_SKEW_MS || !watched.has(sessionId)) return
+    if (info.lastActivityAt < watch.openedAt - CLOCK_SKEW_MS || info.lastActivityAt === watch.polledAt || !watched.has(sessionId)) return
+    watch.polledAt = info.lastActivityAt
     if (info.endedTurn) turnEnded(session, info.lastText ?? '', info.lastActivityAt)
     else working(session, watch.turnStartedAt ?? info.lastActivityAt, info.lastActivityAt, info.activity)
   }

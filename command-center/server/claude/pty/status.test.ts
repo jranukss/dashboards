@@ -1,4 +1,4 @@
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { claudeSession, task } from '../../../tests/store-builders.ts'
@@ -196,6 +196,27 @@ describe('terminal status without hooks (the transcript poll)', () => {
     await vi.waitFor(() => expect(taskNow().status).toBe('progress'), { timeout: 2000 })
     transcript(CLAUDE, [text('Which one do you want?')])
     await vi.waitFor(() => expect(taskNow().status).toBe('waiting'), { timeout: 2000 })
+  })
+
+  it('ignores a transcript last touched before the terminal opened, and acts on one touched after', async () => {
+    status.stop()
+    status = createTerminalStatus({ store, live: createLiveMap(() => {}), home: root, terminals: () => undefined, hooksInstalled: () => false, publishEvent: (e) => events.push(e), pollMs: 20 })
+    transcript(CLAUDE, [text('Finished long ago.')])
+    const old = new Date(Date.now() - 3_600_000)
+    utimesSync(path.join(root, 'projects', 'p', `${CLAUDE}.jsonl`), old, old)
+    status.started('s1')
+    await new Promise((resolve) => setTimeout(resolve, 200))
+    expect(taskNow().status, 'an old transcript').toBe('pending')
+    transcript(CLAUDE, [text('Finished just now.')])
+    await vi.waitFor(() => expect(taskNow()).toMatchObject({ status: 'review', session: { finalText: 'Finished just now.' } }), { timeout: 2000 })
+  })
+
+  it('an unchanged transcript is not read as news again: a card Juan moved back stays put', async () => {
+    transcript(CLAUDE, [text('Finished the change.')])
+    await vi.waitFor(() => expect(taskNow().status).toBe('review'), { timeout: 2000 })
+    store.apply((draft) => void (draft.tasks[0]!.status = 'progress'))
+    await new Promise((resolve) => setTimeout(resolve, 200))
+    expect(taskNow().status).toBe('progress')
   })
 
   it('does not poll once hooks are installed', async () => {

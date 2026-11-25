@@ -99,7 +99,7 @@ export interface PtyManager {
   /** Closes every terminal. */
   closeAll(): Promise<void>
   isOpen(sessionId: string): boolean
-  /** After `/clear` or `/resume` in the pane: the session now follows Claude conversation `claudeSessionId`, moved through the lock. False when the terminal is gone or another owner holds that id. */
+  /** After `/clear` or `/resume` in the pane: the session now follows Claude conversation `claudeSessionId`, moved through the lock. False when the terminal is gone, or another owner or another session record holds that id. */
   follow(sessionId: string, claudeSessionId: string): boolean
   /** Output as it comes. Returns how to stop listening; undefined when no terminal runs. */
   onData(sessionId: string, listener: (data: string) => void): (() => void) | undefined
@@ -326,6 +326,8 @@ export function createPtyManager(deps: PtyDeps): PtyManager {
     follow(sessionId, claudeSessionId) {
       const t = terminals.get(sessionId)
       if (!t || t.exited || t.claudeSessionId === claudeSessionId) return false
+      // Another record that holds the id, even an idle one the lock does not see, would be linked twice.
+      if (store.get().sessions.some((s) => s.id !== sessionId && s.claudeSessionId === claudeSessionId)) return false
       if (!lock.acquire(claudeSessionId, 'terminal').ok) return false
       lock.release(t.claudeSessionId, 'terminal')
       t.claudeSessionId = claudeSessionId

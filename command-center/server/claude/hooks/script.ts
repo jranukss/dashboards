@@ -22,7 +22,7 @@ import { readFileSync } from 'node:fs'
 import { request } from 'node:http'
 
 const FIELDS = ${JSON.stringify(HOOK_FIELDS)}
-const TOOL = /permission to use (\\S.*?)\\s*$/
+const TOOL = /permission to use ([\\w.:-]+)(?:\\s|$)/
 const quit = () => process.exit(0)
 setTimeout(quit, ${HOOK_ABORT_MS})
 

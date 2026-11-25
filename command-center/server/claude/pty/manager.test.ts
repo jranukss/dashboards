@@ -174,6 +174,8 @@ describe('terminal session manager', () => {
     expect(h.manager.follow('a', 'claude-a')).toBe(false)
     h.lock.acquire('claude-b', 'chat')
     expect(h.manager.follow('a', 'claude-b')).toBe(false)
+    h.lock.release('claude-b', 'chat')
+    expect(h.manager.follow('a', 'claude-b'), 'an idle record of another session holds the id').toBe(false)
     expect(h.manager.follow('a', 'claude-new')).toBe(true)
     expect(h.record().claudeSessionId).toBe('claude-new')
     expect(h.lock.holder('claude-new')).toBe('terminal')

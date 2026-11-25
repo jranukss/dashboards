@@ -95,7 +95,9 @@ describe('hook script', () => {
       expect(second).not.toHaveProperty('tool')
       expect(second).not.toHaveProperty('cc_app_session')
       expect(third).not.toHaveProperty('tool')
-      expect(seen.map((s) => s.raw).join('')).not.toMatch(/permission to use|FAKE-/)
+      await runScript(dataDir, JSON.stringify({ ...prompt, message: 'Claude needs your permission to use Bash rm -rf secret-folder' + String.fromCharCode(10) + 'second line' }))
+      expect(JSON.parse(seen[3]!.raw)).toMatchObject({ tool: 'Bash' })
+      expect(seen.map((s) => s.raw).join('')).not.toMatch(/permission to use|FAKE-|secret-folder|second line/)
     } finally {
       server.close()
     }
