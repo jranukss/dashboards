@@ -1,6 +1,6 @@
 # v2 status
 
-2026-11-24 · 69 tickets in 7 epics · todo 25 · blocked 1 · in-progress 0 · in-code-review 3 · in-qa 0 · in-review 5 · done 35 (counts from the ticket files)
+2026-11-24 · 69 tickets in 7 epics · todo 24 · blocked 1 · in-progress 0 · in-code-review 4 · in-qa 0 · in-review 5 · done 35 (counts from the ticket files)
 
 Rebuilt 2026-11-24 (tech lead) from the ticket files: T20.03 done (merge 4df5579); T16.03 done (merge b1db3a7); T17.01 QA passed → in-review (rebase on T20.03, then merge). Review findings ruled: CR16.03-02 → T16.23, CR16.03-05 → T16.22 (assumed pending TR-044), CR16.03-06 and CR17.01-03 recorded in architecture §5.6 and §5.2, CR17.01-01/-02 → T17.05 (T17.02 now depends on it). Bugs: BUG-107 won't fix, BUG-108 → T20.11, BUG-109 → T20.12. Details in `decisions.md` 2026-11-24.
 
@@ -33,6 +33,7 @@ Order after that:
 ## In progress (senior-engineer)
 
 ## In code review (code-reviewer)
+- **T17.03** Terminal sessions drive task status through hooks (branch `ticket/T17.03`, commit a9b7f9f, round 0): verify green apart from one load-only gallery e2e failure (T03.12) that passed alone; e2e-app 41 with one load-only failure (T17.02 copy and paste, CR17.02-05) that passed alone; @drag 53 with the perf frame test passing alone. Assumptions in the ticket log.
 - **T17.05** Child env and terminal input cap (branch `ticket/T17.05`, round 2 code review passed, QA passed, waiting for Juan, commit e0efabd).
 
 ## In QA (qa-engineer)
@@ -137,7 +138,7 @@ Order after that:
 | --- | --- | --- | --- | --- |
 | T17.01 | PTY manager in the helper and the terminal WebSocket | in-review | T15.02, T15.04, T14.07 | 2026-11-24 |
 | T17.02 | The terminal pane (xterm.js in our design) | in-review | T17.01, T17.05, T16.11, T16.02 | 2026-11-24 |
-| T17.03 | Terminal sessions drive task status through hooks | todo | T17.01, T14.06, T15.06 | 2026-11-19 |
+| T17.03 | Terminal sessions drive task status through hooks | in-code-review | T17.01, T14.06, T15.06 | 2026-11-25 |
 | T17.04 | Switch a session between chat and terminal | todo | T17.02, T17.03, T16.02 | 2026-11-21 |
 | T17.05 | Programs started by the app do not inherit ELECTRON_RUN_AS_NODE; the terminal input cap counts bytes | in-review | T17.01 | 2026-11-24 |
 
