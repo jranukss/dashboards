@@ -18,6 +18,9 @@ import type { LiveMap } from '../live.ts'
 import { createOwned } from '../owned.ts'
 import { createPtyManager } from '../pty/manager.ts'
 import type { PtyManager } from '../pty/manager.ts'
+import { createTerminalStatus } from '../pty/status.ts'
+import type { TerminalStatus } from '../pty/status.ts'
+import type { HookPayload } from '../hooks/events.ts'
 import { createSessionLock } from '../sessions/lock.ts'
 import { createChatManager } from './manager.ts'
 import type { ChatManager } from './manager.ts'
@@ -33,6 +36,8 @@ export interface SessionWiringDeps {
   conversations: string
   /** The open event stream a request's `x-cc-conn` header names, if any (a session delete belongs to that tab). */
   connectionOf?: SessionRoutesDeps['connectionOf']
+  /** Whether Command Center's hooks are installed, which decides if an open terminal's transcript is polled. */
+  hooksInstalled?: () => boolean
   log: (message: string) => void
 }
 
@@ -49,11 +54,13 @@ export interface SessionWiring {
   routes: Route[]
   /** The terminal manager, for the helper's WebSocket. */
   terminals: Promise<PtyManager>
+  /** A hook event, for the status of the sessions open in a terminal (T17.03); resolves when it is handled. */
+  hook(payload: HookPayload): Promise<void>
   /** The WebSocket routes the helper serves, by path (`guardUpgrades`). */
   upgrades: Record<string, UpgradeRoute>
 }
 
-export function wireSessions({ store, env, publishLive, publishEvent, publishChat, conversations, connectionOf, log }: SessionWiringDeps): SessionWiring {
+export function wireSessions({ store, env, publishLive, publishEvent, publishChat, conversations, connectionOf, hooksInstalled = () => false, log }: SessionWiringDeps): SessionWiring {
   const host = hostEnv(env)
   const live = createLiveMap(publishLive)
   let running: ChatManager | undefined
@@ -73,11 +80,15 @@ export function wireSessions({ store, env, publishLive, publishEvent, publishCha
     })
     return running
   })
-  const terminals = shared.then((deps) => (terminalsRunning = createPtyManager({ ...deps, host, log })))
+  const terminalStatus = shared.then((deps) =>
+    createTerminalStatus({ store: deps.store, live, home: claudeHome(host).path, terminals: () => terminalsRunning, hooksInstalled, publishEvent, log }),
+  )
+  const terminals = Promise.all([shared, terminalStatus]).then(([deps, status]) => (terminalsRunning = createPtyManager({ ...deps, host, log, onStarted: status.started, onEnded: status.ended })))
+  terminalStatus.catch(() => {}) // the store reported why
   terminals.catch(() => {}) // the store reported why; the upgrade is refused from it
   manager.catch(() => {}) // the store reported why; the routes answer 500 from it
 
   const routes = sessionRoutes({ store, manager, home: () => claudeHome(host).path, conversations, connectionOf })
-  const closeAll = () => Promise.all([running?.closeAll(), terminalsRunning?.closeAll()]).then(() => undefined)
-  return { live, manager, manages: (id) => running?.isOpen(id) ?? false, held: () => running?.heldMessages() ?? 0, closeAll, routes, terminals, upgrades: { [TERMINAL_PATH]: terminalRoute(terminals) } }
+  const closeAll = () => Promise.all([running?.closeAll(), terminalsRunning?.closeAll()]).then(async () => (await terminalStatus.catch((): TerminalStatus | undefined => undefined))?.stop())
+  return { live, manager, manages: (id) => running?.isOpen(id) ?? false, held: () => running?.heldMessages() ?? 0, closeAll, routes, terminals, hook: async (payload) => (await terminalStatus.catch((): TerminalStatus | undefined => undefined))?.hook(payload), upgrades: { [TERMINAL_PATH]: terminalRoute(terminals) } }
 }

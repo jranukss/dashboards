@@ -95,6 +95,8 @@ async function harness(sessions: ClaudeSession[] = [session()], extra: { log?: (
   const owned = createOwned({ store, host, startTime: async () => 1 })
   const spawned: FakePty[] = []
   const killTree = vi.fn(async () => true)
+  const started: string[] = []
+  const ended: [string, number][] = []
   const manager = createPtyManager({
     store,
     lock,
@@ -108,9 +110,11 @@ async function harness(sessions: ClaudeSession[] = [session()], extra: { log?: (
     },
     locate: () => (extra.found === false ? { path: '', found: false } : { path: '/fake/claude', found: true }),
     killTree,
+    onStarted: (id) => started.push(id),
+    onEnded: (id, code) => ended.push([id, code]),
   })
   const record = (id = 'a') => store.get().sessions.find((s) => s.id === id)!
-  return { store, manager, lock, owned, spawned, killTree, record }
+  return { store, manager, lock, owned, spawned, killTree, record, started, ended }
 }
 
 describe('terminal session manager', () => {
@@ -152,6 +156,30 @@ describe('terminal session manager', () => {
     expect(env).not.toHaveProperty('ANTHROPIC_AUTH_TOKEN')
     expect(env.PATH_MARKER).toBe('kept')
     expect(env.TERM).toBe('xterm-256color')
+  })
+
+  it('T17.03 the terminal gets CC_APP_SESSION with the app session id, and the callbacks hear it start and end', async () => {
+    const h = await harness([session({ id: 'app-1' })], { env: { CC_APP_SESSION: 'inherited' } })
+    await h.manager.open('app-1', 80, 24)
+    expect(h.spawned[0]!.options.env.CC_APP_SESSION).toBe('app-1')
+    expect(h.started).toEqual(['app-1'])
+    h.spawned[0]!.exit(3)
+    expect(h.ended).toEqual([['app-1', 3]])
+  })
+
+  it('T17.03 follow moves the session and its lock to the new Claude id; a taken id or a closed terminal refuses', async () => {
+    const h = await harness([session(), session({ id: 'b', claudeSessionId: 'claude-b' })])
+    expect(h.manager.follow('a', 'claude-new')).toBe(false)
+    await h.manager.open('a', 80, 24)
+    expect(h.manager.follow('a', 'claude-a')).toBe(false)
+    h.lock.acquire('claude-b', 'chat')
+    expect(h.manager.follow('a', 'claude-b')).toBe(false)
+    expect(h.manager.follow('a', 'claude-new')).toBe(true)
+    expect(h.record().claudeSessionId).toBe('claude-new')
+    expect(h.lock.holder('claude-new')).toBe('terminal')
+    expect(h.lock.holder('claude-a')).toBeUndefined()
+    h.spawned[0]!.exit(0)
+    expect(h.lock.holder('claude-new')).toBeUndefined()
   })
 
   it('T17.01 the pid is recorded on the session while the terminal runs and cleared when it ends', async () => {

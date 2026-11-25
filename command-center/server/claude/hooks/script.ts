@@ -3,7 +3,8 @@
  * every hook event on the machine, so it must never slow a session down or break it:
  *
  * - It reads `config.json {port, token}` beside it and Claude's JSON payload on stdin.
- * - It picks six fields and sends only those. `prompt`, `last_assistant_message`, `message` and every
+ * - It picks six fields and sends only those, plus two derived ones for a terminal session (T17.03): `cc_app_session`, the
+ *   `CC_APP_SESSION` variable the app's terminal sets, and `tool`, the tool named by a permission prompt's message. `prompt`, `last_assistant_message`, `message` and every
  *   other key hold conversation text or things we do not use, and are dropped here, so they never
  *   reach the server or a log (R-OS-51).
  * - It POSTs them to `/api/hooks` with the token, gives up after 700 ms, prints nothing and always
@@ -21,6 +22,7 @@ import { readFileSync } from 'node:fs'
 import { request } from 'node:http'
 
 const FIELDS = ${JSON.stringify(HOOK_FIELDS)}
+const TOOL = /permission to use (\\S.*?)\\s*$/
 const quit = () => process.exit(0)
 setTimeout(quit, ${HOOK_ABORT_MS})
 
@@ -33,6 +35,10 @@ process.stdin.on('end', () => {
     const payload = JSON.parse(input)
     const picked = {}
     for (const key of FIELDS) if (typeof payload[key] === 'string') picked[key] = payload[key]
+    const app = process.env.CC_APP_SESSION
+    if (app) picked.cc_app_session = app
+    const tool = payload.notification_type === 'permission_prompt' && typeof payload.message === 'string' ? TOOL.exec(payload.message.split('\\n')[0])?.[1] : undefined
+    if (tool) picked.tool = tool.slice(0, 80)
     const { port, token } = JSON.parse(readFileSync(new URL('./config.json', import.meta.url), 'utf8'))
     const body = JSON.stringify(picked)
     const req = request({ host: '127.0.0.1', port, path: '/api/hooks', method: 'POST', headers: { 'content-type': 'application/json', 'content-length': Buffer.byteLength(body), 'x-cc-hook-token': token } }, (res) => {

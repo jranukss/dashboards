@@ -82,6 +82,25 @@ describe('hook script', () => {
     }
   })
 
+  it('T17.03 script adds CC_APP_SESSION and the tool a permission prompt names, and still never the message', async () => {
+    const { port, seen, server } = await listen()
+    try {
+      const dataDir = await dataFolder('terminal', port)
+      const prompt = { hook_event_name: 'Notification', session_id: 's-1', notification_type: 'permission_prompt', message: 'Claude needs your permission to use WebFetch' }
+      await runScript(dataDir, JSON.stringify(prompt), { CC_APP_SESSION: 'app-1' })
+      await runScript(dataDir, JSON.stringify({ ...prompt, notification_type: 'idle_prompt' }))
+      await runScript(dataDir, JSON.stringify({ ...prompt, message: 'FAKE-MESSAGE-TEXT' }))
+      const [first, second, third] = seen.map((s) => JSON.parse(s.raw) as Record<string, unknown>)
+      expect(first).toEqual({ hook_event_name: 'Notification', session_id: 's-1', notification_type: 'permission_prompt', cc_app_session: 'app-1', tool: 'WebFetch' })
+      expect(second).not.toHaveProperty('tool')
+      expect(second).not.toHaveProperty('cc_app_session')
+      expect(third).not.toHaveProperty('tool')
+      expect(seen.map((s) => s.raw).join('')).not.toMatch(/permission to use|FAKE-/)
+    } finally {
+      server.close()
+    }
+  })
+
   it('T12.04 script exits 0 on unparsable stdin', async () => {
     const { port, seen, server } = await listen()
     try {

@@ -12,6 +12,8 @@ export const MAX_EVENTS = 200
 const MAX_SESSIONS = 500
 /** The longest event name or notification type kept; real ones are under 30 characters. */
 const MAX_NAME = 64
+const MAX_TOOL = 80
+const MAX_APP_SESSION = 128
 
 /** The fields the hook script picks from Claude's payload, and the only ones the endpoint reads. */
 export interface HookPayload {
@@ -21,6 +23,10 @@ export interface HookPayload {
   transcriptPath?: string
   notificationType?: string
   source?: string
+  /** The tool a permission prompt names, picked by the script from the message (the message itself is never sent). */
+  tool?: string
+  /** `CC_APP_SESSION`: the app session whose terminal Claude runs in (T17.03). */
+  appSession?: string
 }
 
 /** One entry of the in-memory record: names and times only, never conversation text. */
@@ -53,6 +59,8 @@ export function readHookPayload(body: unknown): HookPayload | undefined {
   if (!isText(b.hook_event_name) || !isText(b.session_id) || !b.hook_event_name || !b.session_id) return undefined
   const notificationType = optional(b.notification_type)?.slice(0, MAX_NAME)
   const [cwd, transcriptPath, source] = [optional(b.cwd), optional(b.transcript_path), optional(b.source)]
+  const tool = optional(b.tool)?.slice(0, MAX_TOOL)
+  const appSession = optional(b.cc_app_session)?.slice(0, MAX_APP_SESSION)
   return {
     event: b.hook_event_name.slice(0, MAX_NAME),
     sessionId: b.session_id,
@@ -60,6 +68,8 @@ export function readHookPayload(body: unknown): HookPayload | undefined {
     ...(transcriptPath !== undefined && { transcriptPath }),
     ...(notificationType !== undefined && { notificationType }),
     ...(source !== undefined && { source }),
+    ...(tool && { tool }),
+    ...(appSession && { appSession }),
   }
 }
 
