@@ -4,12 +4,12 @@ import { fetchModels, patchSession } from '../../data/sessions.ts'
 import type { PermissionMode } from '../../ds/organisms/Composer'
 import { toast } from '../toasts/useToast.ts'
 
-type Model = { value: string; label: string; desc?: string }
+export type Model = { value: string; label: string; desc?: string }
 
 /** The first row: no `model` is passed, so Claude Code picks (Q-058). Its value is empty because a model name never is. */
-const DEFAULT_MODEL: Model = { value: '', label: "Claude Code's default", desc: 'The model Claude Code uses when you open it yourself.' }
+export const DEFAULT_MODEL: Model = { value: '', label: "Claude Code's default", desc: 'The model Claude Code uses when you open it yourself.' }
 /** What the menu offers while the session has no process to ask. */
-const ALIASES: Model[] = [
+export const ALIASES: Model[] = [
   { value: 'opus', label: 'Opus', desc: 'The most capable model, for complex work.' },
   { value: 'sonnet', label: 'Sonnet', desc: 'Fast and capable, for everyday work.' },
   { value: 'haiku', label: 'Haiku', desc: 'The fastest model, for quick answers.' },

@@ -34,6 +34,17 @@ describe('T07.08 cardLive', () => {
   const entry = (over: Partial<LiveEntry> = {}): LiveEntry => ({ state: 'working', startedAt: 4 * 60_000, lastActivityAt: NOW - 1000, ...over })
   const task = (over: Partial<Task> = {}) => ({ id: 't1', title: 'Wire', status: 'progress', ...over }) as Task
 
+  test('T16.04 a session the app just made reads "Starting Claude…" until it shows activity (C-START-24)', () => {
+    const app = (session: Partial<NonNullable<Task['session']>> = {}, over: Partial<Task> = {}) => task({ session: { kind: 'app', folder: 'C:/p', prompt: 'p', startedAt: 1, appSessionId: 's-1', ...session }, ...over })
+    expect(cardLive(app(), undefined, NOW)).toEqual({ state: 'none', live: 'Starting Claude…', liveTone: 'progress' })
+    expect(cardLive(app({}, { status: 'pending' }), undefined, NOW)).toMatchObject({ live: 'Starting Claude…' })
+    // Negative: with a live entry, after activity, stopped, or waiting, the line is not shown.
+    expect(cardLive(app(), entry(), NOW).live).not.toBe('Starting Claude…')
+    expect(cardLive(app({ lastActivityAt: 5 }), undefined, NOW).live).toBeUndefined()
+    expect(cardLive(app({ stopped: { by: 'archive', at: 2 } }), undefined, NOW).live).not.toBe('Starting Claude…')
+    expect(cardLive(app({}, { status: 'waiting' }), undefined, NOW).live).toBeUndefined()
+  })
+
   test('a working task reads "Claude is working · N min", or its activity with the duration', () => {
     expect(cardLive(task(), entry(), NOW)).toEqual({ state: 'working', live: 'Claude is working · 6 min', liveTone: 'progress' })
     expect(cardLive(task(), entry({ activity: 'Editing calc.py', startedAt: 8 * 60_000 }), NOW)).toMatchObject({ live: 'Editing calc.py · 2 min' })

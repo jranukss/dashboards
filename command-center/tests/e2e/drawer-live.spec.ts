@@ -51,14 +51,10 @@ function append(id: string, make: (w: ReturnType<typeof transcriptWriter>, cwd: 
   appendLines(file, make(w, last.cwd as string))
 }
 
-/** More options, In the background, the prompt replaced, and Start. */
-async function startInBackground(page: Page, prompt?: string) {
-  await drawer(page, 'Fix login copy').getByRole('button', { name: 'More options' }).click()
-  const more = page.getByRole('dialog', { name: /Start .*Fix login copy.* in Claude/ })
-  await more.getByRole('radio', { name: 'In the background' }).click()
-  if (prompt !== undefined) await more.getByRole('textbox', { name: 'Prompt' }).fill(prompt)
-  await more.getByRole('button', { name: 'Start in Claude' }).click()
-  return more
+/** A background run of Fix login copy through the old route: nothing in the UI starts one any more (T16.04), the code stays until E18. */
+async function startInBackground(prompt: string) {
+  const made = await fetch(`${run.url}/api/claude/start`, { method: 'POST', headers: { origin: run.url, 'content-type': 'application/json' }, body: JSON.stringify({ taskId: 't-login-copy', mode: 'background', prompt }) })
+  expect(made.status).toBe(200)
 }
 
 test('T07.07 the working banner shows the activity, since when and Open in Claude on a desktop session (AC 1)', async ({ page }) => {
@@ -146,7 +142,7 @@ test('T07.07 a failed background run shows the line, leaves In progress and clea
   await serve()
   await page.goto(`${run.url}/projects/p-playground?task=t-login-copy`)
   const dialog = drawer(page, 'Fix login copy')
-  await startInBackground(page, 'Fix login copy #scenario:error')
+  await startInBackground('Fix login copy #scenario:error')
   await expect(dialog.getByRole('alert')).toHaveText("Couldn't start Claude: The stub was asked to fail (#scenario:error).", { timeout: 3000 })
   await expect.poll(async () => (await taskOf('t-login-copy')).status).toBe('pending')
   expect((await taskOf('t-login-copy')).session!.failed).toMatchObject({ reason: 'The stub was asked to fail (#scenario:error).', exitCode: 1 })
@@ -165,7 +161,7 @@ test('T07.07 a run Juan stopped shows no failure line (AC 8)', async ({ page }) 
   await serve()
   await page.goto(`${run.url}/projects/p-playground?task=t-login-copy`)
   const dialog = drawer(page, 'Fix login copy')
-  await startInBackground(page, 'Fix login copy #scenario:slow')
+  await startInBackground('Fix login copy #scenario:slow')
   await dialog.getByRole('button', { name: 'Stop' }).click()
   await expect(dialog.getByText('Stopped by you. The conversation is kept.')).toBeVisible()
   await expect(dialog.getByText(/Couldn't start Claude|stopped with an error/)).toHaveCount(0)
@@ -173,30 +169,24 @@ test('T07.07 a run Juan stopped shows no failure line (AC 8)', async ({ page }) 
 })
 
 test('T07.07 a start that fails at once from More options is announced once, in the dialog (AC 10)', async ({ page }) => {
-  await serve({ CC_FIXTURE_CLAUDE_BIN: path.join(path.dirname(argsLog), 'nowhere', 'claude.exe') })
-  await page.goto(`${run.url}/projects/p-playground?task=t-login-copy`)
-  const more = await startInBackground(page)
-  const reason = "Couldn't start Claude: the Claude CLI wasn't found. See Settings → Machine."
+  await serve()
+  await page.goto(`${run.url}/projects/p-acme`)
+  await page.evaluate(async () =>
+    fetch('/api/commands', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ type: 'task.create', payload: { title: 'Add a report', projectId: 'p-acme' } }) }),
+  )
+  const report = (await run.state()).tasks.find((t: Task) => t.title === 'Add a report')!
+  await page.goto(`${run.url}/projects/p-acme?task=${report.id}`)
+  await drawer(page, 'Add a report').getByRole('button', { name: 'More options' }).click()
+  const more = page.getByRole('dialog', { name: /Start .*Add a report.* in Claude/ })
+  await more.getByRole('button', { name: 'Start in Claude' }).click()
+  const reason = "Couldn't start Claude: Acme Portal's folder isn't on this machine any more"
   await expect(more.getByRole('alert')).toHaveText(reason)
   await expect(page.locator('[role="alert"], [role="status"]').filter({ hasText: reason })).toHaveCount(1)
   await expect(page.getByText(reason)).toHaveCount(1)
-  await expect(page.locator('[data-task-id="t-login-copy"]')).not.toContainText("Couldn't start")
+  await expect(page.locator(`[data-task-id="${report.id}"]`)).not.toContainText("Couldn't start")
 })
 
-test('T07.07 a start from the Add task checkbox that fails is one toast (AC 10)', async ({ page }) => {
-  await serve({ CC_CLAUDE_HANDLER: 'absent' })
-  await page.goto(`${run.url}/projects/p-playground`)
-  await page.getByRole('main').getByRole('button', { name: 'Add task' }).first().click()
-  const dialog = page.getByRole('dialog', { name: 'Add task' })
-  await dialog.getByRole('textbox', { name: 'Title' }).fill('Will not start')
-  await dialog.getByRole('checkbox', { name: /Start a Claude conversation for this task/ }).check()
-  await dialog.getByRole('button', { name: 'Add and start in Claude' }).click()
-  const reason = page.getByText(/Claude desktop isn't installed on this machine/)
-  await expect(reason).toHaveCount(1)
-  await expect(page.locator('[role="alert"], [role="status"]').filter({ hasText: /isn't installed/ })).toHaveCount(1)
-})
-
-test('T07.07 a prompt cut to fit Claude desktop says so on the toast, with no number (AC 11)', async ({ page }) => {
+test('T16.04 Add task with Start ticked and a 20,000-character description starts the session (AC 12)', async ({ page }) => {
   await serve()
   await page.goto(`${run.url}/projects/p-playground`)
   await page.getByRole('main').getByRole('button', { name: 'Add task' }).first().click()
@@ -205,15 +195,35 @@ test('T07.07 a prompt cut to fit Claude desktop says so on the toast, with no nu
   await dialog.getByRole('textbox', { name: 'Details' }).fill('x'.repeat(20_000))
   await dialog.getByRole('checkbox', { name: /Start a Claude conversation for this task/ }).check()
   await dialog.getByRole('button', { name: 'Add and start in Claude' }).click()
-  await expect(page.getByText('Opening Claude desktop with this task. Press send there. Cut to fit Claude desktop. The full details stay on the task.', { exact: true })).toBeVisible()
-  await expect(page.getByText(/Cut to \d/)).toHaveCount(0)
+  await expect(page).toHaveURL(/\/sessions\/[\w-]+$/)
+  const made = (await run.state()).tasks.find((t: Task) => t.title === 'A long one')!
+  expect(made.session).toMatchObject({ kind: 'app' })
+})
+
+test('T16.04 a start from the Add task checkbox that the server refuses is one toast, and the task stays Pending (CR16.04-04)', async ({ page }) => {
+  await serve()
+  await page.goto(`${run.url}/projects/p-playground`)
+  await page.getByRole('main').getByRole('button', { name: 'Add task' }).first().click()
+  const dialog = page.getByRole('dialog', { name: 'Add task' })
+  await dialog.getByRole('textbox', { name: 'Title' }).fill('Too long')
+  // Over title + 2 + 20,000: the first message is refused, whatever the cause of a refusal would be.
+  await dialog.getByRole('textbox', { name: 'Details' }).fill('x'.repeat(20_300))
+  await dialog.getByRole('checkbox', { name: /Start a Claude conversation for this task/ }).check()
+  await dialog.getByRole('button', { name: 'Add and start in Claude' }).click()
+  const reason = page.getByText(/The first message must be text of up to 20202 characters/)
+  await expect(reason).toHaveCount(1)
+  await expect(page.locator('[role="alert"], [role="status"]').filter({ hasText: /first message must be text/ })).toHaveCount(1)
+  await expect(page).toHaveURL(/\/projects\/p-playground$/)
+  const made = (await run.state()).tasks.find((t: Task) => t.title === 'Too long')!
+  expect(made).toMatchObject({ status: 'pending' })
+  expect(made.session).toBeUndefined()
 })
 
 test('T13.08 failure line after a manual move to In review (AC 1, AC 2)', async ({ page }) => {
   await serve()
   await page.goto(`${run.url}/projects/p-playground?task=t-login-copy`)
   const dialog = drawer(page, 'Fix login copy')
-  await startInBackground(page, 'Fix login copy #scenario:error-midway')
+  await startInBackground('Fix login copy #scenario:error-midway')
   const reason = 'The stub failed after working (#scenario:error-midway).'
   await expect(dialog.getByRole('alert')).toHaveText(`Claude stopped with an error: ${reason} Respond to continue.`, { timeout: 5000 })
   await expect.poll(async () => (await taskOf('t-login-copy')).status).toBe('waiting')
@@ -233,7 +243,7 @@ test('T13.10 a drawer reply goes In progress then In review with no Waiting in b
   await serve({ CC_STUB_RESUME_DELAY_MS: '7000' })
   await page.goto(`${run.url}/projects/p-playground?task=t-login-copy`)
   const dialog = drawer(page, 'Fix login copy')
-  await startInBackground(page, 'Fix login copy #scenario:needs-input')
+  await startInBackground('Fix login copy #scenario:needs-input')
   await expect.poll(async () => (await taskOf('t-login-copy')).status, { timeout: 15_000 }).toBe('waiting')
   // The question toast counts the tasks waiting (the default store has others): a bounce back to Waiting would raise the number.
   const toast = page.getByText(/Claude needs (an answer|answers in \d+ tasks)/)

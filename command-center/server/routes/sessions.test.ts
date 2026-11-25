@@ -210,6 +210,25 @@ describe('session routes', () => {
     expect((await state()).sessions).toHaveLength(before)
   })
 
+  it('T16.04 a task session takes a first prompt of title, blank line and a 20,000-character description; messages and project first messages stay at 20,000 (CR16.04-01)', async () => {
+    const before = (await state()).sessions.length
+    const long = 'x'.repeat(20_000)
+    const task = (await state()).tasks.find((t) => t.id === 't-login-copy')!
+    const prompt = `${task.title}
+
+${long}`
+    expect(prompt.length).toBeGreaterThan(20_000)
+    const made = await post('/api/sessions', { owner: { kind: 'task', taskId: 't-login-copy' }, prompt })
+    expect(made.status).toBe(201)
+    // Over title + 2 + 20,000 is refused, and nothing is made (negative).
+    const over = await post('/api/sessions', { owner: { kind: 'task', taskId: 't-onboarding' }, prompt: 'x'.repeat(200 + 2 + 20_001) })
+    expect(over.status).toBe(400)
+    expect((await state()).sessions).toHaveLength(before + 1)
+    // A project's first message keeps 20,000.
+    expect((await post('/api/sessions', { owner: { kind: 'project', projectId: 'p-playground' }, prompt: 'x'.repeat(20_001) })).status).toBe(400)
+    expect((await post(`/api/sessions/${made.body.sessionId}/send`, { text: 'x'.repeat(20_001) })).status).toBe(400)
+  })
+
   it('T15.07 a task that already has a conversation is refused (negative)', async () => {
     expect((await post('/api/sessions', { owner: { kind: 'task', taskId: 't-login-copy' }, prompt: 'One #scenario:reply' })).status).toBe(201)
     const again = await post('/api/sessions', { owner: { kind: 'task', taskId: 't-login-copy' }, prompt: 'Two' })

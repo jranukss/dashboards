@@ -11,7 +11,7 @@ import { Icon } from '../../ds/atoms/Icon'
 import { TextArea } from '../../ds/atoms/TextArea'
 import { Field } from '../../ds/molecules/Field'
 import { appSessionOf, openInClaude, openLabel, sendReply } from '../claude/respondClaude.ts'
-import { useOpenAppSession } from '../claude/useOpenAppSession.ts'
+import { useOpenAppSession, useOpenConversation } from '../claude/useOpenAppSession.ts'
 
 const REPLY_HINT = 'Enter sends · Shift+Enter for a new line'
 
@@ -141,6 +141,16 @@ export function WaitingBanner({ task, readOnly, focusReply }: { task: Task; read
         <ReplyBox task={task} focus={focusReply} />
       )}
     </section>
+  )
+}
+
+/** Open conversation for a session the app runs: its page. */
+export function OpenConversation({ sessionId, variant = 'secondary' }: { sessionId: string; variant?: 'secondary' | 'ghost' }) {
+  const open = useOpenConversation()
+  return (
+    <Button variant={variant} icon="chat" onClick={() => open(sessionId)}>
+      Open conversation
+    </Button>
   )
 }
 

@@ -319,20 +319,22 @@ test.describe('project board', () => {
     }
   }
 
-  // More options open over the drawer (T07.05): in the background, and with a prompt over the desktop limit (the cut note).
+  // More options open over the drawer (T16.04): with the project's defaults, and with Plan and Don't open chosen.
   for (const colorScheme of ['light', 'dark'] as const) {
-    for (const mode of ['background', 'cut'] as const) {
-      test(`T07.05 a11y More options (${mode}) in ${colorScheme} has no axe violations`, async ({ page }) => {
+    for (const mode of ['default', 'chosen'] as const) {
+      test(`T16.04 a11y More options (${mode}) in ${colorScheme} has no axe violations`, async ({ page }) => {
         await page.emulateMedia({ colorScheme })
         await page.goto(`${run.url}/projects/p-playground?task=t-login-copy`)
         await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme)
         await page.getByRole('button', { name: 'More options' }).click()
         const dialog = page.getByRole('dialog', { name: 'Start “Fix login copy” in Claude' })
         await expect(dialog.getByRole('textbox', { name: 'Prompt' })).toBeFocused()
-        if (mode === 'background') await dialog.getByRole('radio', { name: 'In the background' }).click()
-        else await dialog.getByRole('textbox', { name: 'Prompt' }).fill('x'.repeat(14_001))
-        await expect(dialog.getByText(mode === 'background' ? /^Accept edits:/ : /^Cut to fit Claude desktop/)).toBeVisible()
-        await page.screenshot({ path: `test-results/shots/T07.05-more-options-${mode}-${colorScheme}.png` })
+        if (mode === 'chosen') {
+          await dialog.getByRole('radio', { name: 'Plan' }).click()
+          await dialog.getByRole('radio', { name: "Don't open" }).click()
+        }
+        await expect(dialog.getByText(mode === 'default' ? /^Claude edits files in this folder/ : /^Claude only reads and plans/)).toBeVisible()
+        await page.screenshot({ path: `test-results/shots/T16.04-more-options-${mode}-${colorScheme}.png` })
         const results = await realPageAxe(page).analyze()
         expect(results.violations).toEqual([])
       })

@@ -1,13 +1,19 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import type { Task } from '../../../shared/model.ts'
+import type { ClaudeSession, Task } from '../../../shared/model.ts'
+import { cache } from '../../data/cache.ts'
 import { CANNOT_SAVE_REASON } from '../../data/useCanSave.ts'
+import { HELPER_UNREACHABLE } from '../session/chatText.ts'
 import { resetStartState } from '../claude/startClaude.ts'
 import { toastStore } from '../toasts/useToast.ts'
 import { DesktopStillRunning, LaunchBanner, LiveBanner, NoConversation, RunFailure } from './TaskStart.tsx'
 
-const api = vi.hoisted(() => ({ startInClaude: vi.fn(), retryInClaude: vi.fn(), stopRun: vi.fn(), openSession: vi.fn() }))
+const api = vi.hoisted(() => ({ retryInClaude: vi.fn(), stopRun: vi.fn(), openSession: vi.fn() }))
 vi.mock('../../data/api.ts', async (original) => ({ ...(await original<typeof import('../../data/api.ts')>()), ...api }))
+const sessions = vi.hoisted(() => ({ createSession: vi.fn() }))
+vi.mock('../../data/sessions.ts', async (original) => ({ ...(await original<typeof import('../../data/sessions.ts')>()), ...sessions }))
+const navigate = vi.hoisted(() => vi.fn())
+vi.mock('react-router', async (original) => ({ ...(await original<typeof import('react-router')>()), useNavigate: () => navigate }))
 const canSave = vi.hoisted(() => ({ value: true }))
 vi.mock('../../data/useCanSave.ts', async (original) => ({ ...(await original<typeof import('../../data/useCanSave.ts')>()), useCanSave: () => canSave.value }))
 
@@ -21,12 +27,17 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] })
   vi.setSystemTime(NOW)
   toastStore.reset()
+  vi.spyOn(cache, 'task').mockReturnValue(task())
+  vi.spyOn(cache, 'project').mockReturnValue(undefined)
+  vi.spyOn(cache, 'settleSession').mockImplementation(() => undefined)
 })
 afterEach(() => {
   vi.useRealTimers()
   canSave.value = true
   resetStartState()
-  api.startInClaude.mockReset()
+  sessions.createSession.mockReset()
+  navigate.mockReset()
+  vi.restoreAllMocks()
   api.retryInClaude.mockReset()
   api.stopRun.mockReset()
   api.openSession.mockReset()
@@ -40,19 +51,21 @@ test('T07.04 saving controls are disabled with the reason while the server is un
       <LaunchBanner task={launching(3 * 60_000)} />
     </>,
   )
-  for (const name of ['Start in Claude', 'Try again']) {
-    const button = screen.getByRole('button', { name })
-    expect(button).toHaveAttribute('aria-disabled', 'true')
-    expect(button).toHaveAttribute('title', CANNOT_SAVE_REASON)
-    expect(button).toHaveAccessibleDescription(CANNOT_SAVE_REASON)
-    fireEvent.click(button)
-  }
-  expect(api.startInClaude).not.toHaveBeenCalled()
+  // Start in Claude says C-CHAT-15 (T16.04); Try again, a desktop launch's, keeps the saving reason.
+  const start = screen.getByRole('button', { name: 'Start in Claude' })
+  expect(start).toHaveAttribute('aria-disabled', 'true')
+  expect(start).toHaveAttribute('title', HELPER_UNREACHABLE)
+  expect(start).toHaveAccessibleDescription(HELPER_UNREACHABLE)
+  fireEvent.click(start)
+  const retry = screen.getByRole('button', { name: 'Try again' })
+  expect(retry).toHaveAttribute('aria-disabled', 'true')
+  fireEvent.click(retry)
+  expect(sessions.createSession).not.toHaveBeenCalled()
   expect(api.retryInClaude).not.toHaveBeenCalled()
 
   // The server is back: both work again, with no reload and no stale reason.
   canSave.value = true
-  api.startInClaude.mockResolvedValue({ ok: true, cut: false })
+  sessions.createSession.mockResolvedValue({ ok: false, error: 'x' })
   api.retryInClaude.mockResolvedValue({ ok: true, cut: false })
   rerender(
     <>
@@ -66,7 +79,7 @@ test('T07.04 saving controls are disabled with the reason while the server is un
   }
   fireEvent.click(screen.getByRole('button', { name: 'Start in Claude' }))
   fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
-  expect(api.startInClaude).toHaveBeenCalledWith('t1', {})
+  expect(sessions.createSession).toHaveBeenCalledTimes(1)
   expect(api.retryInClaude).toHaveBeenCalledWith('t2')
 })
 
@@ -85,20 +98,87 @@ test('T07.04 the launch banner says what to do for 2 minutes, then offers Try ag
   expect(screen.queryByRole('button', { name: 'Start in Claude' })).toBeNull()
 })
 
-test('T07.07 a start failure is announced once: the line under the banner, no toast', async () => {
+const FOLDER_GONE = "Acme Portal's folder isn't on this machine any more"
+const made = (): ClaudeSession => ({ id: 's-1', claudeSessionId: 'c-1', owner: { kind: 'task', taskId: 't1' }, cwd: 'C:/p', title: 'Add divide', view: 'chat', permissionMode: 'acceptEdits', state: 'working', createdAt: 1, updatedAt: 1, rev: 1 })
+
+test('T07.07 a start failure is announced once: the line under the banner with Change folder, no toast (AC 7)', async () => {
   vi.useRealTimers()
-  api.startInClaude.mockResolvedValueOnce({ ok: false, error: "Couldn't start Claude: Acme Portal's folder isn't on this machine any more", reason: "Acme Portal's folder isn't on this machine any more" })
+  sessions.createSession.mockResolvedValueOnce({ ok: false, status: 400, error: `Couldn't start Claude: ${FOLDER_GONE}`, reason: FOLDER_GONE })
   render(<NoConversation task={task()} />)
   fireEvent.click(screen.getByRole('button', { name: 'Start in Claude' }))
-  expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't start Claude: Acme Portal's folder isn't on this machine any more")
+  expect(await screen.findByRole('alert')).toHaveTextContent(`Couldn't start Claude: ${FOLDER_GONE}`)
   expect(screen.getAllByText(/folder isn't on this machine any more/)).toHaveLength(1)
   expect(screen.queryAllByRole('status')).toHaveLength(0)
   expect(toastStore.getState().current).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Change folder' }))
+  expect(navigate).toHaveBeenCalledWith('/projects/p/context')
+  expect(navigate).toHaveBeenCalledTimes(1)
 
-  api.startInClaude.mockResolvedValueOnce({ ok: true, cut: true })
+  sessions.createSession.mockResolvedValueOnce({ ok: true, sessionId: 's-1', session: made() })
   fireEvent.click(screen.getByRole('button', { name: 'Start in Claude' }))
-  await vi.waitFor(() => expect(toastStore.getState().current?.text).toBe('Opening Claude desktop with this task. Press send there. Cut to fit Claude desktop. The full details stay on the task.'))
+  await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith('/sessions/s-1', { state: { focus: 'composer' } }))
   expect(screen.queryByRole('alert')).toBeNull()
+})
+
+test('T16.04 one click starts the whole task as the first message in the project mode, and a second press while it runs does nothing (AC 1, AC 8)', async () => {
+  vi.useRealTimers()
+  let finish: (reply: unknown) => void = () => undefined
+  sessions.createSession.mockReturnValue(new Promise((resolve) => (finish = resolve)))
+  vi.spyOn(cache, 'task').mockReturnValue(task({ details: 'Cover zero.' }))
+  render(<NoConversation task={task({ details: 'Cover zero.' })} />)
+  const start = screen.getByRole('button', { name: 'Start in Claude' })
+  fireEvent.click(start)
+  fireEvent.click(start)
+  fireEvent.click(start)
+  expect(sessions.createSession).toHaveBeenCalledTimes(1)
+  expect(sessions.createSession).toHaveBeenCalledWith({ owner: { kind: 'task', taskId: 't1' }, prompt: 'Add divide\n\nCover zero.', permissionMode: 'acceptEdits', view: 'chat' })
+  finish({ ok: true, sessionId: 's-1', session: made() })
+  await vi.waitFor(() => expect(navigate).toHaveBeenCalledTimes(1))
+  expect(cache.settleSession).toHaveBeenCalledWith(made())
+})
+
+test('T16.04 a project that allows Auto starts its one-click sessions in Auto', async () => {
+  vi.useRealTimers()
+  vi.spyOn(cache, 'project').mockReturnValue({ id: 'p', name: 'P', color: 'cobalt', folder: 'C:/p', allowCommands: true, createdAt: 1, rev: 1 })
+  sessions.createSession.mockResolvedValue({ ok: true, sessionId: 's-1', session: made() })
+  render(<NoConversation task={task()} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Start in Claude' }))
+  await vi.waitFor(() => expect(sessions.createSession).toHaveBeenCalledWith(expect.objectContaining({ permissionMode: 'auto' })))
+})
+
+test('T16.04 a start that fails with no drawer open is one toast with Change folder', async () => {
+  vi.useRealTimers()
+  const { startClaude } = await import('../claude/startClaude.ts')
+  sessions.createSession.mockResolvedValue({ ok: false, status: 400, error: `Couldn't start Claude: ${FOLDER_GONE}`, reason: FOLDER_GONE })
+  expect(await startClaude('t1', { navigate })).toBe(false)
+  const shown = toastStore.getState().current!
+  expect(shown.text).toBe(`Couldn't start Claude: ${FOLDER_GONE}`)
+  expect(shown.action?.label).toBe('Change folder')
+  void shown.action!.run()
+  expect(navigate).toHaveBeenCalledWith('/projects/p/context')
+})
+
+test('T16.04 a missing Claude Code reads as C-START-20, without the path, on one toast with Settings (CR16.04-02)', async () => {
+  vi.useRealTimers()
+  const { startClaude, CLI_MISSING } = await import('../claude/startClaude.ts')
+  const path = 'Claude Code was not found at C:/nope/claude'
+  sessions.createSession.mockResolvedValue({ ok: false, status: 422, error: `Couldn't start Claude: ${path}`, reason: path })
+  expect(await startClaude('t1', { navigate })).toBe(false)
+  const shown = toastStore.getState().current!
+  expect(shown.text).toBe(`Couldn't start Claude: ${CLI_MISSING}`)
+  expect(shown.text).not.toContain('C:/nope')
+  expect(shown.action?.label).toBe('Settings')
+  void shown.action!.run()
+  expect(navigate).toHaveBeenCalledWith('/settings#machine')
+})
+
+test('T16.04 a session the app runs has Open conversation in the working banner, which opens its page (AC 1)', () => {
+  const app = task({ status: 'progress', session: { kind: 'app', folder: 'C:/p', prompt: 'p', startedAt: NOW - 5 * 60_000, appSessionId: 's-1' } })
+  render(<LiveBanner task={app} readOnly={false} />)
+  expect(screen.getByRole('region', { name: 'Claude is working' })).toHaveTextContent('Claude is working, started 5 min ago.')
+  expect(screen.queryByRole('button', { name: /Open in Claude|Open a copy/ })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Open conversation' }))
+  expect(navigate).toHaveBeenCalledWith('/sessions/s-1')
 })
 
 test('T20.02 a session the helper restart stopped shows C-HLP-11 in the drawer, as the card does (AC 2e); a session stopped by archive keeps its text', () => {

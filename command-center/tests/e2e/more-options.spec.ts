@@ -6,16 +6,15 @@ import type { Task } from '../../shared/model.ts'
 import { startFixtureServer } from '../fixture-server.ts'
 import { tempFolder } from '../fixtures/sandbox.ts'
 
-// More options and background runs (T07.05) on the `default` store, with the stub standing in for `claude` (ADR-011) and its
-// argument log on. Every test starts its own server, because starting writes to the store.
+// More options (T07.05, T16.04) and background runs (T07.05) on the `default` store, with the stub standing in for `claude` (ADR-011) and
+// its argument log on. Nothing in the UI starts a background run any more (T16.04): the old route makes one for the tests of Stop, Archive
+// and focus, which stay until E18 removes the code. Every test starts its own server, because starting writes to the store.
 test.use({ viewport: { width: 1280, height: 900 } })
 let run: Awaited<ReturnType<typeof startFixtureServer>>
 let argsLog = ''
 
 const TITLE = 'Fix login copy'
 const ID = 't-login-copy'
-const ACCEPT_EDITS = 'Accept edits: Claude can edit files; anything else that needs approval is refused.'
-const ALLOW_COMMANDS = 'Allow commands: Claude can run commands in this folder without asking.'
 
 test.beforeEach(async () => {
   test.setTimeout(120_000)
@@ -65,19 +64,15 @@ async function start(page: Page, env: Record<string, string> = {}, route = `/pro
   await expect(drawerOf(page)).toBeVisible()
 }
 
-/** Opens More options, optionally picks In the background and replaces the prompt, and presses Start. */
-async function startFromDialog(page: Page, { background = true, prompt }: { background?: boolean; prompt?: string } = {}) {
-  await drawerOf(page).getByRole('button', { name: 'More options' }).click()
-  const dialog = dialogOf(page)
-  await expect(dialog).toBeVisible()
-  if (background) await dialog.getByRole('radio', { name: 'In the background' }).click()
-  if (prompt !== undefined) await dialog.getByRole('textbox', { name: 'Prompt' }).fill(prompt)
-  await dialog.getByRole('button', { name: 'Start in Claude' }).click()
+/** A background run of the task, made through the old route. */
+async function startBackground(prompt: string, taskId = ID) {
+  const made = await post('/api/claude/start', { taskId, mode: 'background', prompt })
+  expect(made.status).toBe(200)
 }
 
 const settled = (where: Locator) => expect(where).toBeVisible()
 
-test('T07.05 More options prefills the prompt, offers no picker or Git, and Escape returns focus to it (AC 1)', async ({ page }) => {
+test('T07.05 More options prefills the prompt, offers no picker or Git, traps Tab, and Escape returns focus to it (AC 1; T16.04 AC 13)', async ({ page }) => {
   await start(page)
   const details = 'The button says Sign on, and the error says Log in.'
   const saved = await post('/api/commands', { type: 'task.patch', payload: { id: ID, set: { details } }, expect: { details: (await taskOf()).details } })
@@ -89,15 +84,15 @@ test('T07.05 More options prefills the prompt, offers no picker or Git, and Esca
   const prompt = dialog.getByRole('textbox', { name: 'Prompt' })
   await expect(prompt).toBeFocused()
   await expect(prompt).toHaveValue(`${TITLE}\n\n${details.trim()}`)
-  await expect(dialog.getByRole('radiogroup', { name: 'Runs in' })).toBeVisible()
-  await expect(dialog.getByRole('radio', { name: 'Claude desktop app' })).toBeChecked()
+  await expect(dialog.getByRole('radiogroup', { name: 'Permissions' })).toBeVisible()
+  await expect(dialog.getByRole('radiogroup', { name: 'Opens in' })).toBeVisible()
+  await expect(dialog.getByRole('combobox')).toHaveCount(1)
   await expect(dialog.getByText(/branch|worktree|pull request/i)).toHaveCount(0)
-  await expect(dialog.getByRole('combobox')).toHaveCount(0)
   await expect(dialog.getByRole('listbox')).toHaveCount(0)
   await expect(dialog).toContainText('Fixture Playground Project')
 
   // Tab stays in the Dialog, not the drawer behind it, in both directions.
-  for (const key of ['Tab', 'Tab', 'Tab', 'Tab', 'Tab', 'Tab', 'Tab', 'Shift+Tab', 'Shift+Tab']) {
+  for (const key of ['Tab', 'Tab', 'Tab', 'Tab', 'Tab', 'Tab', 'Tab', 'Tab', 'Tab', 'Tab', 'Tab', 'Shift+Tab', 'Shift+Tab']) {
     await page.keyboard.press(key)
     expect(await dialog.evaluate((el) => el.contains(document.activeElement))).toBe(true)
   }
@@ -108,14 +103,9 @@ test('T07.05 More options prefills the prompt, offers no picker or Git, and Esca
   await expect(drawerOf(page).getByRole('button', { name: 'More options' })).toBeFocused()
 })
 
-test('T07.05 In the background starts claude with acceptEdits and the task links to the session at once (AC 2)', async ({ page }) => {
+test('T07.05 a background run starts claude with acceptEdits and the task links to the session at once (AC 2)', async ({ page }) => {
   await start(page)
-  await drawerOf(page).getByRole('button', { name: 'More options' }).click()
-  await dialogOf(page).getByRole('radio', { name: 'In the background' }).click()
-  await expect(dialogOf(page).getByText(ACCEPT_EDITS)).toBeVisible()
-  await dialogOf(page).getByRole('textbox', { name: 'Prompt' }).fill(`${TITLE} #scenario:needs-input`)
-  await dialogOf(page).getByRole('button', { name: 'Start in Claude' }).click()
-  await expect(dialogOf(page)).toHaveCount(0)
+  await startBackground(`${TITLE} #scenario:needs-input`)
 
   const { session } = await taskOf()
   expect(session).toMatchObject({ kind: 'background', permissionMode: 'acceptEdits', cliSessionId: expect.stringMatching(/^[0-9a-f-]{36}$/) })
@@ -132,18 +122,12 @@ test('T07.05 In the background starts claude with acceptEdits and the task links
   expect((await taskOf()).session!.question).toBeTruthy()
 })
 
-test('T07.05 a project that allows commands runs with auto, and the dialog says so (AC 3)', async ({ page }) => {
+test('T07.05 a project that allows commands runs a background run with auto (AC 3)', async ({ page }) => {
   await start(page)
   const playground = (await run.state()).projects.find((p) => p.id === 'p-playground')!
   const patched = await post('/api/commands', { type: 'project.patch', payload: { id: playground.id, set: { allowCommands: true } }, expect: { allowCommands: false } })
   expect(patched.status).toBe(200)
-
-  await drawerOf(page).getByRole('button', { name: 'More options' }).click()
-  await dialogOf(page).getByRole('radio', { name: 'In the background' }).click()
-  await expect(dialogOf(page).getByText(ALLOW_COMMANDS)).toBeVisible()
-  await expect(dialogOf(page).getByText(ACCEPT_EDITS)).toHaveCount(0)
-  await dialogOf(page).getByRole('textbox', { name: 'Prompt' }).fill(`${TITLE} #scenario:needs-input`)
-  await dialogOf(page).getByRole('button', { name: 'Start in Claude' }).click()
+  await startBackground(`${TITLE} #scenario:needs-input`)
   await expect.poll(() => calls().length).toBe(1)
   expect(flag(calls()[0]!.args, '--permission-mode')).toBe('auto')
   expect((await taskOf()).session!.permissionMode).toBe('auto')
@@ -151,10 +135,8 @@ test('T07.05 a project that allows commands runs with auto, and the dialog says 
 
 test('T07.05 Stop on a slow run ends the process and leaves the task Waiting with "Stopped by you" (AC 4)', async ({ page }) => {
   await start(page, { CC_STUB_CHILD_PID_FILE: childPidFile() })
-  await startFromDialog(page, { prompt: `${TITLE} #scenario:slow` })
-  await expect(dialogOf(page)).toHaveCount(0)
-  // Focus goes to the strip that replaced the dashed card, not to the page.
-  await expect(drawerOf(page).getByRole('region', { name: 'Background run' })).toBeFocused()
+  await startBackground(`${TITLE} #scenario:slow`)
+  await expect(drawerOf(page).getByRole('region', { name: 'Background run' })).toBeVisible()
   const { pid } = (await taskOf()).session!
   expect(pid).toBeGreaterThan(0)
   expect(alive(pid!)).toBe(true)
@@ -175,12 +157,11 @@ test('T07.05 Stop on a slow run ends the process and leaves the task Waiting wit
   await expect(drawerOf(page).getByText('Stopped by you', { exact: true })).toBeVisible()
 })
 
-test('T07.05 with no Claude CLI the error names Settings → Machine and nothing starts (AC 6)', async ({ page }) => {
+test('T07.05 with no Claude CLI the old route says so and nothing starts (AC 6)', async ({ page }) => {
   await start(page, { CC_FIXTURE_CLAUDE_BIN: path.join(path.dirname(argsLog), 'nowhere', 'claude') })
-  await startFromDialog(page, { prompt: `${TITLE} #scenario:slow` })
-  const dialog = dialogOf(page)
-  await expect(dialog.getByRole('alert')).toContainText("Couldn't start Claude: the Claude CLI wasn't found. See Settings → Machine.")
-  await expect(dialog.getByRole('textbox', { name: 'Prompt' })).toHaveValue(`${TITLE} #scenario:slow`)
+  const made = await post('/api/claude/start', { taskId: ID, mode: 'background', prompt: `${TITLE} #scenario:slow` })
+  expect(made.status).toBeGreaterThanOrEqual(400)
+  expect(((await made.json()) as { error: string }).error).toContain("Couldn't start Claude: the Claude CLI wasn't found. See Settings → Machine.")
   expect(calls()).toEqual([])
   const task = await taskOf()
   expect(task.status).toBe('pending')
@@ -189,8 +170,7 @@ test('T07.05 with no Claude CLI the error names Settings → Machine and nothing
 
 test('T07.05 archiving or deleting the project ends its background run (AC 8)', async ({ page }) => {
   await start(page, { CC_STUB_CHILD_PID_FILE: childPidFile() })
-  await startFromDialog(page, { prompt: `${TITLE} #scenario:slow` })
-  await expect(dialogOf(page)).toHaveCount(0)
+  await startBackground(`${TITLE} #scenario:slow`)
   const first = (await taskOf()).session!.pid!
   expect(alive(first)).toBe(true)
   const tool = await toolPid()
@@ -220,12 +200,9 @@ const focused = (page: Page) => page.evaluate(() => ({ tag: document.activeEleme
 test('T07.05 focus stays in the drawer after Stop, with the keyboard (QA07.05-01)', async ({ page }) => {
   await start(page)
   const drawer = drawerOf(page)
-  await drawer.getByRole('button', { name: 'More options' }).click()
-  await dialogOf(page).getByRole('radio', { name: 'In the background' }).click()
-  await dialogOf(page).getByRole('textbox', { name: 'Prompt' }).fill(`${TITLE} #scenario:slow`)
-  await dialogOf(page).getByRole('button', { name: 'Start in Claude' }).focus()
-  await page.keyboard.press('Enter')
+  await startBackground(`${TITLE} #scenario:slow`)
   const strip = drawer.getByRole('region', { name: 'Background run' })
+  await strip.focus()
   await expect(strip).toBeFocused()
   await page.keyboard.press('Tab')
   await expect(strip.getByRole('button', { name: 'Open a copy in Claude' })).toBeFocused()
@@ -239,13 +216,11 @@ test('T07.05 focus stays in the drawer after Stop, with the keyboard (QA07.05-01
 
 test('T07.05 focus stays in the drawer when the run ends while the strip has it (QA07.05-02)', async ({ page }) => {
   await start(page)
-  await drawerOf(page).getByRole('button', { name: 'More options' }).click()
-  await dialogOf(page).getByRole('radio', { name: 'In the background' }).click()
-  await dialogOf(page).getByRole('button', { name: 'Start in Claude' }).focus()
-  await page.keyboard.press('Enter')
-  // The stub's default run finishes at once: the strip may take focus and lose it again.
+  await startBackground(TITLE)
+  const strip = drawerOf(page).getByRole('region', { name: 'Background run' })
+  // The stub's default run finishes at once: the strip may be focused and go away under it.
+  await strip.focus().catch(() => undefined)
   await expect.poll(async () => (await taskOf()).session?.pid, { timeout: 20_000 }).toBeUndefined()
-  await expect(dialogOf(page)).toHaveCount(0)
-  await expect(drawerOf(page).getByRole('region', { name: 'Background run' })).toHaveCount(0)
+  await expect(strip).toHaveCount(0)
   await expect.poll(() => focused(page)).toEqual({ tag: 'H2', inDrawer: true })
 })

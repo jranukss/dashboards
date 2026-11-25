@@ -15,7 +15,8 @@ const pages: Array<{ name: string; route: string; min: number; open?: (page: Pag
   { name: 'Due dates', min: 0, route: '/due' },
   { name: 'Weekly sync', min: 1, route: '/notebooks/weekly-sync' },
   { name: 'Settings', min: 1, route: '/settings' },
-  { name: 'task drawer', min: 3, route: '/projects/p-playground?task=t-login-copy' },
+  // Start in Claude says C-CHAT-15 instead (T16.04): it is not counted here.
+  { name: 'task drawer', min: 2, route: '/projects/p-playground?task=t-login-copy' },
   {
     name: 'Add task dialog',
     min: 1,
