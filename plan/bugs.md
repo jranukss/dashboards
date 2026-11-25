@@ -1033,3 +1033,4 @@ Format:
 - Actual: 200 with a pending delete; only the UI hides it. Not reachable from the app.
 - Evidence: C:/Users/Juan Ramirez/Documents/dashboards-wt/T16.13/command-center/test-results/qa/T16.13/arch.mjs (output "DELETE api ... 200"), C:/Users/Juan Ramirez/Documents/dashboards-wt/T16.13/command-center/test-results/qa/T16.13/06-archived-light.png.
 - Suggested severity: minor (defence in depth; API only).
+- Status (2026-11-25): fixed on ticket/T16.13 at e58cc09: `DELETE /api/sessions/:id` answers 409 "This project is archived. Unarchive it to delete its sessions." for a session of an archived project and stops nothing; route test "T16.13 BUG-113 delete refuses a session of an archived project".
