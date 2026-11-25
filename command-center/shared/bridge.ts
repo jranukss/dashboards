@@ -21,12 +21,24 @@ export interface HelperBridge {
   onUpdate(listener: (update: HelperUpdate) => void): () => void
   /** Set once by a restart the page asked for, for the page that loads after it: how many sessions were working or waiting (C-HLP-9). Null when there is nothing to tell. Asking clears it. */
   takeRestarted(): Promise<{ stopped: number } | null>
+  /**
+   * Quit and stop Claude (T20.06): main stops the helper and every Claude process, then quits the app. On success the app is gone before this settles. A failure is
+   * not an answer here: main sends `quit-and-stop-failed` through `onCommand`, so the dialog that is open shows it.
+   */
+  quitAndStop(): Promise<void>
+  /** The confirm was cancelled: main resumes its normal rules (a helper it stopped for a failed attempt is started again). */
+  cancelQuitAndStop(): Promise<void>
 }
+
+/** What main asks the open window to do (T20.06): `confirm-quit-and-stop` opens the Quit and stop Claude confirm (from the tray or the app menu), `quit-and-stop-failed` says something would not stop (C-HLP-29). */
+export type AppCommand = 'confirm-quit-and-stop' | 'quit-and-stop-failed'
 
 export interface CcBridge {
   version: string
   platform: string
   helper: HelperBridge
+  /** Calls `listener` for each command main sends, including those sent before it was set. Returns the function that stops listening. */
+  onCommand(listener: (command: AppCommand) => void): () => void
 }
 
 export const HELPER_CHANNELS = {
@@ -34,4 +46,7 @@ export const HELPER_CHANNELS = {
   update: 'cc:helper:update',
   updated: 'cc:helper:updated',
   restarted: 'cc:helper:restarted',
+  quitAndStop: 'cc:helper:quit-and-stop',
+  cancelQuitAndStop: 'cc:helper:cancel-quit-and-stop',
+  command: 'cc:command',
 } as const

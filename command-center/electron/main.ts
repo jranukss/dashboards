@@ -11,6 +11,9 @@
  *
  * T20.03: a helper of another app version is replaced when idle and kept, with the update banner, when busy. The page asks main (shared/bridge.ts)
  * to restart the helper, since the helper cannot restart itself. `--stop-helper` stops the helper and exits with no window.
+ *
+ * T20.06: Quit and stop Claude (electron/quitAndStop.ts): the app menu and Settings ask for it, the page draws the confirm, and main stops every Claude
+ * process and the helper, then quits with no fresh helper.
  */
 import { app, BrowserWindow, ipcMain, Menu, shell } from 'electron'
 import { mkdir, writeFile } from 'node:fs/promises'
@@ -18,7 +21,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { APP_VERSION } from '../host/version.ts'
 import { HELPER_CHANNELS } from '../shared/bridge.ts'
-import type { HelperUpdate } from '../shared/bridge.ts'
+import type { AppCommand, HelperUpdate } from '../shared/bridge.ts'
 import { helperEnv as dataEnv, loadConfig } from '../server/config.ts'
 import { controlPath } from '../server/host/control.ts'
 import { HOST_LOG_NAME } from '../server/host/hostLog.ts'
@@ -28,6 +31,8 @@ import { ensureHelper, HelperError, readActivity, stopAndWait, superviseHelper, 
 import type { EnsureOptions, Helper } from './helper.ts'
 import { registerHelperIpc } from './helperIpc.ts'
 import { menuTemplate } from './menu.ts'
+import { createQuitAndStop } from './quitAndStop.ts'
+import type { QuitAndStop } from './quitAndStop.ts'
 import { restrictPermissions, focusWindow, keepOnOrigin, noticePage, windowOptions } from './window.ts'
 
 // Built to out/main/index.js, next to host.js and out/preload/.
@@ -40,6 +45,8 @@ let current: Helper | undefined
 /** The update flag the page shows (C-HLP-16), and what the restart the page asked for stopped, told once to the page that loads after it (C-HLP-9). */
 let update: HelperUpdate = { pending: false, sessions: 0 }
 let restarted: { stopped: number } | null = null
+/** Quit and stop Claude; set once the helper is up. Without it (the helper could not start) there is nothing to stop, and the menu item just quits. */
+let quitStop: QuitAndStop | undefined
 
 /** Shows the minimal helper notice in the window, as a local file in the user-data folder. */
 async function showNotice(window: BrowserWindow, kind: Parameters<typeof noticePage>[0], reason: string, logPath: string) {
@@ -70,7 +77,7 @@ const setUpdate = (state: HelperUpdate) => {
 }
 
 /** Update banner and restart (T20.03): an old busy helper is watched until it is idle, and the page's restart goes through the supervisor so it is never counted as a crash. */
-function wireUpdates(first: Helper, pipe: string, supervisor: ReturnType<typeof superviseHelper>) {
+function wireUpdates(first: Helper, pipe: string, supervisor: ReturnType<typeof superviseHelper>, quit: QuitAndStop) {
   const replaceHelper = async () => void (await supervisor.replace(() => stopAndWait(pipe)))
   let watch: { stop(): void } | undefined
   const flag = (sessions: number) => {
@@ -87,6 +94,8 @@ function wireUpdates(first: Helper, pipe: string, supervisor: ReturnType<typeof 
       restarted = null
       return told
     },
+    quitAndStop: quit.quitAndStop,
+    cancelQuitAndStop: quit.cancel,
     async restart() {
       const stopped = (await readActivity((current ?? first).hello)) ?? 0
       watch?.stop()
@@ -103,10 +112,39 @@ function wireUpdates(first: Helper, pipe: string, supervisor: ReturnType<typeof 
   })
 }
 
+function newWindow(): BrowserWindow {
+  const window = new BrowserWindow(windowOptions(path.join(here, '..', 'preload', 'preload.cjs'), APP_VERSION))
+  restrictPermissions(window.webContents.session)
+  return window
+}
+
+/** Asks the open window to do something, when it shows the helper's own page: a command is never sent to a notice or to another origin. */
+function tell(command: AppCommand) {
+  if (!win || win.isDestroyed() || !current) return
+  let ours = false
+  try {
+    ours = new URL(win.webContents.getURL()).origin === originOf(current)
+  } catch {
+    // No page yet.
+  }
+  if (ours) win.webContents.send(HELPER_CHANNELS.command, command)
+}
+
+/** Brings the window forward; when there is none (macOS, T20.08) a new one loads the helper's page first. */
+async function showWindow() {
+  if (!win || win.isDestroyed()) {
+    if (!current) return
+    const helper = current
+    win = newWindow()
+    keepOnOrigin(win.webContents, () => originOf(current ?? helper), (url) => shell.openExternal(url))
+    await win.loadURL(`${originOf(helper)}/`)
+  }
+  focusWindow(win)
+}
+
 async function open() {
-  Menu.setApplicationMenu(Menu.buildFromTemplate(menuTemplate({ platform: process.platform, dev: !app.isPackaged })))
-  win = new BrowserWindow(windowOptions(path.join(here, '..', 'preload', 'preload.cjs'), APP_VERSION))
-  restrictPermissions(win.webContents.session)
+  Menu.setApplicationMenu(Menu.buildFromTemplate(menuTemplate({ platform: process.platform, dev: !app.isPackaged, onQuitAndStop: () => void (quitStop ? quitStop.requestQuitAndStop() : app.quit()) })))
+  win = newWindow()
   // Where the helper's log is, in case the settings below cannot even be read.
   let logPath = path.join(app.getPath('userData'), 'data', 'logs', HOST_LOG_NAME)
   let helper: Helper
@@ -130,7 +168,17 @@ async function open() {
         if (win && !win.isDestroyed()) void showNotice(win, kind, reason, logPath)
       },
     })
-    wireUpdates(helper, options.pipe, supervisor)
+    quitStop = createQuitAndStop({
+      helper: () => (current ?? helper).hello,
+      pipe: options.pipe,
+      dataDir,
+      supervisor,
+      quit: () => app.quit(),
+      tell,
+      showWindow,
+      activity: () => readActivity((current ?? helper).hello),
+    })
+    wireUpdates(helper, options.pipe, supervisor, quitStop)
   } catch (e) {
     const kind = e instanceof HelperError ? e.kind : 'start-failed'
     return showNotice(win, kind, (e as Error).message, logPath)

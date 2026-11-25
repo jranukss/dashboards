@@ -27,7 +27,7 @@ const hello: Hello = { version: '0.0.0', protocol: PROTOCOL, pid: 4242, startedA
 const never = new Promise<HelperExit>(() => {})
 
 async function own(pipe: string, answer: Hello | undefined = hello) {
-  const control = await startControl(pipe, { hello: () => answer, stop: () => {} })
+  const control = await startControl(pipe, { hello: () => answer, stop: () => {}, stopAndQuit: async () => ({ ok: true, survivors: [] }) })
   if (!control.listening) throw new Error('the pipe was taken')
   closers.push(control.close)
 }
@@ -419,6 +419,28 @@ describe('superviseHelper (T20.02)', () => {
     expect(onGiveUp).not.toHaveBeenCalled()
   })
 
+  it('T20.06 a close while held is not a crash; releasing after it resumes the normal rules and restarts the helper', async () => {
+    const { supervisor, ensure, onGiveUp, die } = supervised()
+    const release = supervisor.hold()
+    die()
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(ensure).not.toHaveBeenCalled()
+    expect(onGiveUp).not.toHaveBeenCalled()
+    release()
+    await vi.advanceTimersByTimeAsync(500)
+    expect(ensure).toHaveBeenCalledTimes(1)
+  })
+
+  it('T20.06 releasing a hold while the helper lives changes nothing, and a later close is a crash again', async () => {
+    const { supervisor, ensure, die } = supervised()
+    supervisor.hold()()
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(ensure).not.toHaveBeenCalled()
+    die()
+    await vi.advanceTimersByTimeAsync(500)
+    expect(ensure).toHaveBeenCalledTimes(1)
+  })
+
   it('stop() ends the watch: a later close restarts nothing', async () => {
     const { supervisor, ensure, die } = supervised()
     supervisor.stop()
@@ -474,7 +496,7 @@ describe('superviseHelper (T20.02)', () => {
 describe('openWatch (T20.02)', () => {
   it('calls back when the helper closes the pipe, once', async () => {
     const pipe = pipeFor('watch')
-    const control = await startControl(pipe, { hello: () => hello, stop: () => {} })
+    const control = await startControl(pipe, { hello: () => hello, stop: () => {}, stopAndQuit: async () => ({ ok: true, survivors: [] }) })
     if (!control.listening) throw new Error('the pipe was taken')
     const closed = vi.fn()
     const watch = openWatch(pipe, closed)
