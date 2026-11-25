@@ -41,6 +41,7 @@ Order after that:
 - **T17.02** The terminal pane (branch `ticket/T17.02`, commit 2274f02, rebased on v2): code review passed round 3 (QA17.02-02 Tab reaches Start again and Try again). Non-blocking CR17.02-05: the link and copy app specs still fail while the machine is busy; run them alone (`-g "web address|copy and paste"`).
 
 ## Waiting for Juan
+- **T16.12** (in-review, branch `ticket/T16.12`, tested at 38c4df9, not merged) QA passed round 1: verify green apart from one load-only e2e failure (drawer T06.05) that passed alone, e2e-app 27, @drag 53; every AC walked in a browser, axe clean on /conversations and /conversations/new in light, dark, 1440 and 360. Screenshots `dashboards-wtT16.12mmand-center	est-resultsqaT16.12`.
 - **T16.21** (in-review, branch `ticket/T16.21`, tested at cdd8bfe, not merged) QA passed round 1: verify green (unit 2965, e2e 778 with one load-only failure that passed alone, e2e-app 27, @drag 53), every AC walked in a browser (quick reply, tools, create-then-navigate, long, permission, second message, slow /history), axe clean, console clean. Screenshots in `C:/Users/Juan Ramirez/Documents/dashboards-wt/T16.21/command-center/test-results/qa/T16.21/`.
 - **T16.04** (in-review, branch `ticket/T16.04`, tested at 826aabe, not merged) QA passed round 2: QA16.04-01 fixed (focus stays in the drawer after Don't open, Tab stays inside, Escape closes it), every AC walked in a browser; full verify: unit 2946, e2e 774 (every `@drag` test in it); e2e:app 27 passed once its load-only failures re-ran alone at `--workers=1`. Screenshots (`r2-*.png`) in `C:\Users\Juan Ramirez\Documents\dashboards-wt\T16.04\command-center\test-results\qa\T16.04\`.
 - **T16.14** (in-review, branch `ticket/T16.14`, tested at 919e5ba, not merged) QA passed: verify green (unit 2868, e2e 763, e2e-app 22), every AC walked in a browser, axe clean light/dark/360. Screenshots in `C:UsersJuan RamirezDocumentsdashboards-wtT16.14command-center	est-resultsqaT16.14` (01-mixed-light.png, 10-stopped-dark-360.png).
@@ -118,7 +119,7 @@ Order after that:
 | T16.09 | Port Composer, SessionHeader and SessionLog | done | T16.01, T16.10 | 2026-11-20 |
 | T16.10 | Menu: radio items, second lines, open upwards, and the v2 focus pattern | done | none | 2026-11-19 |
 | T16.11 | Port TerminalPane, StartupNotice and the AttentionPanel request tags | done | T16.01 | 2026-11-19 |
-| T16.12 | General conversations page and New conversation | in-qa | T16.05, T16.18 | 2026-11-25 |
+| T16.12 | General conversations page and New conversation | in-review | T16.05, T16.18 | 2026-11-25 |
 | T16.13 | Rename a session and delete project or general sessions with Undo | todo | T16.05, T16.18 | 2026-11-22 |
 | T16.14 | Sessions on Home: Waiting rows with tags, owner lines and counts | in-review | T16.03, T16.05, T16.11, T16.18 | 2026-11-24 |
 | T16.15 | Port the Composer's paused rows | blocked | T16.09 (and TR-041) | 2026-11-21 |
