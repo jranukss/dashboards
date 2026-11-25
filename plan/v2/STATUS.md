@@ -12,7 +12,6 @@ Waiting for Juan: **T17.03** QA passed 2026-11-25 (commit a37c051; terminal stat
 
 ## Next up (dependencies all done; max 3 agents: only T17.01's rebase on T20.03 is pending, so two or three slots are free)
 1. **T16.14** Sessions on Home (T16.03 merged). Unblocks T16.23 and T20.09's count.
-3. **T20.06** Quit and stop Claude (start of the longest chain: T20.08 → T20.09 → T20.10). **Not at the same time as T20.11** (both touch `stopAll`).
 7. **T20.07** The sidebar's helper line (S; T20.03's `GET /api/host` `waitingSessions` is now on v2).
 8. **T20.05** Whole-window helper pages (shares `electron/helper.ts`; T20.03 is merged, so no conflict left).
 9. **T20.12** crash.spec flake (BUG-109; S, test-only, parallel with anything). Cheap; removes a failure from every e2e-app run.
@@ -83,7 +82,7 @@ Order after that:
 | T20.03 | Stop the helper, version changes and installers | done | T20.01, T14.07, T20.02 | 2026-11-24 |
 | T20.04 | Sessions keep running after quit and reconnect on reopen | todo | T20.02, T15.07, T17.01 | 2026-11-18 |
 | T20.05 | Whole-window helper pages: couldn't start, keeps stopping, can't tell | todo | T20.02, T16.11 | 2026-11-19 |
-| T20.06 | Quit and stop Claude | in-progress | T20.03, T20.02 | 2026-11-25 |
+| T20.06 | Quit and stop Claude | in-code-review | T20.03, T20.02 | 2026-11-25 |
 | T20.07 | The sidebar's helper line | todo | T20.02, T15.07 | 2026-11-19 |
 | T20.08 | A tray icon while the app runs, and Orca's close behaviour per platform | todo | T20.06, T20.02, T14.08, T14.07 | 2026-11-19 |
 | T20.09 | The tray shows when Claude needs Juan (attention icon, tooltip, Dock badge) | todo | T20.08, T15.06, T16.14 | 2026-11-19 |
