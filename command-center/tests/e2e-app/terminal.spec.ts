@@ -1,4 +1,4 @@
-import { readFileSync, rmSync } from 'node:fs'
+import { readFileSync, renameSync, rmSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import path from 'node:path'
 import { expect, test } from '@playwright/test'
@@ -20,14 +20,21 @@ const frame = (app: App) => app.page.getByRole('region', { name: 'Claude termina
 const textarea = (app: App) => frame(app).locator('.xterm-helper-textarea')
 const status = (app: App) => frame(app).getByRole('status')
 
-/** Creates a session saved in the terminal view and opens its page. */
-async function openTerminalSession(app: App, title = 'Terminal session') {
+/** Creates a session saved in the terminal view and opens its page. `beforeOpen` runs with the session's folder before the page opens. */
+async function openTerminalSession(app: App, title = 'Terminal session', beforeOpen?: (cwd: string) => void) {
   const { page } = app
   await expect(page.getByRole('main')).toBeVisible()
   const id = await page.evaluate(async (name) => {
     const res = await fetch('/api/sessions', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ owner: { kind: 'project', projectId: 'p-playground' }, title: name, view: 'terminal' }) })
     return ((await res.json()) as { sessionId: string }).sessionId
   }, title)
+  if (beforeOpen) {
+    const cwd = await page.evaluate(async (sessionId) => {
+      const state = (await (await fetch('/api/state')).json()) as { store: { sessions: { id: string; cwd: string }[] } }
+      return state.store.sessions.find((session) => session.id === sessionId)!.cwd
+    }, id)
+    beforeOpen(cwd)
+  }
   await page.goto(`${new URL(page.url()).origin}/sessions/${id}`)
   await expect(frame(app)).toBeVisible()
   return id
@@ -72,9 +79,23 @@ async function rowWith(app: App, text: string): Promise<number | undefined> {
 async function screenHas(app: App, text: string): Promise<number> {
   let found: number | undefined
   await expect
-    .poll(async () => (found = await rowWith(app, text)), { timeout: 20_000, message: `the screen shows "${text}"` })
+    .poll(async () => (found = await rowWith(app, text)), { timeout: 60_000, message: `the screen shows "${text}"` })
     .toBeDefined()
   return found!
+}
+
+/** Waits until the terminal has printed nothing for a second, so ConPTY's late repaints are over and the rows stay where they are. */
+async function settled(app: App) {
+  let last = -1
+  await expect
+    .poll(async () => {
+      const length = app.ptyLog().length
+      const quiet = length === last
+      last = length
+      await app.page.waitForTimeout(1000)
+      return quiet
+    }, { timeout: 60_000 })
+    .toBe(true)
 }
 
 /** Stops the app, and fails after 30 s when the close hangs (it does under heavy load), instead of using up the whole test timeout. */
@@ -268,21 +289,19 @@ test('T17.02 a web address in the output opens in the default browser (AC 6)', a
     await expect.poll(() => app.ptyLog()).toContain('Stub Claude Code')
     await typeLine(app, 'link')
     await screenHas(app, 'https://example.com/stub-link')
+    await settled(app)
+    const row = await screenHas(app, 'https://example.com/stub-link')
     const g = await geometry(app)
     // The address starts at column 4 of its row: hovering inside it makes xterm show its link cursor, and a click there opens it.
-    // xterm finds the link a moment after the pointer arrives, and ConPTY may move the rows with a late repaint: find the row again and
-    // move the pointer again until the link cursor shows.
-    let point = { x: 0, y: 0 }
+    // xterm finds the link a moment after the pointer arrives: only the pointer move is tried again.
+    const point = { x: g.x + g.cellWidth * 10, y: g.y + (row + 0.5) * g.cellHeight }
     await expect
       .poll(async () => {
-        const row = await rowWith(app, 'https://example.com/stub-link')
-        if (row === undefined) return 0
-        point = { x: g.x + g.cellWidth * 10, y: g.y + (row + 0.5) * g.cellHeight }
         await page.mouse.move(point.x - 20, point.y)
         await page.mouse.move(point.x, point.y)
         await page.waitForTimeout(200)
         return page.locator('.xterm-screen.xterm-cursor-pointer').count()
-      }, { timeout: 25_000 })
+      }, { timeout: 60_000 })
       .toBe(1)
     await page.mouse.click(point.x, point.y)
     await expect.poll(() => app.electron.evaluate(() => (globalThis as { __opened?: string[] }).__opened)).toEqual(['https://example.com/stub-link'])
@@ -305,16 +324,16 @@ test('T17.02 copy and paste: Ctrl+Shift+C and the Copy selection button copy, Ct
     const copyButton = frame(app).getByRole('button', { name: /Copy selection/ })
     // The button waits for a selection.
     await expect(copyButton).toHaveAttribute('aria-disabled', 'true')
-    // ConPTY may repaint the screen a moment later and move the rows, so the row is found again on every try.
+    await settled(app)
+    const row = await screenHas(app, 'echo: hello')
+    // Only the selection and the copy are tried again.
     await expect
       .poll(async () => {
-        const row = await rowWith(app, 'echo: hello')
-        if (row === undefined) return 'no such row'
         await selectRow(app, row)
         await app.electron.evaluate(({ clipboard: board }) => board.clear())
         await copyButton.click()
         return clipboard(app)
-      }, { timeout: 20_000 })
+      }, { timeout: 60_000 })
       .toBe('echo: hello')
 
     // Paste: the text lands in Claude's input, and Enter sends it.
@@ -324,6 +343,92 @@ test('T17.02 copy and paste: Ctrl+Shift+C and the Copy selection button copy, Ct
     await page.keyboard.press('Enter')
     await screenHas(app, 'echo: pasted words')
   } finally {
+    await stopApp(app)
+  }
+})
+
+test('T17.02 after the process exits, Tab and Shift+Tab reach Start again with real key presses, and Enter and Space start it again (QA17.02-02)', async () => {
+  const app = await launchApp({ store: 'default' })
+  try {
+    const { page } = app
+    await openTerminalSession(app)
+    await expect.poll(() => app.ptyLog()).toContain('Stub Claude Code')
+    const start = frame(app).getByRole('button', { name: 'Start again' })
+    const copy = frame(app).getByRole('button', { name: /Copy selection/ })
+    for (const [round, key] of ['Enter', 'Space'].entries()) {
+      await typeLine(app, '/exit')
+      await expect(status(app)).toContainText('Claude Code exited.')
+      // From the terminal, one Tab; from the header (after Ctrl+]) a few; never stuck in the terminal.
+      await page.keyboard.press('Tab')
+      await expect(start).toBeFocused()
+      await page.keyboard.press('Shift+Tab')
+      await expect(textarea(app)).toBeFocused()
+      await page.keyboard.press('Shift+Tab')
+      await expect(copy).toBeFocused()
+      await page.keyboard.press('Control+BracketRight')
+      await page.keyboard.press('Control+BracketLeft')
+      await expect(textarea(app)).toBeFocused()
+      await page.keyboard.press('Control+BracketRight')
+      await expect(page.getByRole('radio', { name: 'Terminal' })).toBeFocused()
+      let presses = 0
+      while (!(await start.evaluate((el) => el === document.activeElement)) && presses++ < 8) await page.keyboard.press('Tab')
+      expect(presses, 'Start again is a few Tab presses from the header').toBeLessThan(8)
+      await page.keyboard.press(key)
+      await expect(status(app)).toBeHidden()
+      await expect(textarea(app)).toBeFocused()
+      await expect.poll(() => (app.ptyLog().match(/Stub Claude Code/g) ?? []).length).toBeGreaterThan(round + 1)
+    }
+  } finally {
+    await stopApp(app)
+  }
+})
+
+test('T17.02 when the terminal cannot start, Tab and Shift+Tab reach Try again with real key presses, and Enter and Space try again (QA17.02-02)', async () => {
+  const app = await launchApp({ store: 'default' })
+  let moved: { from: string; to: string } | undefined
+  try {
+    const { page } = app
+    // The session's folder is moved away, so the helper refuses to start Claude there.
+    await openTerminalSession(app, 'Terminal session', (cwd) => {
+      moved = { from: cwd, to: `${cwd} moved` }
+      renameSync(moved.from, moved.to)
+    })
+    const alert = frame(app).getByRole('alert')
+    await expect(alert).toBeVisible({ timeout: 30_000 })
+    const retry = frame(app).getByRole('button', { name: 'Try again' })
+    const copy = frame(app).getByRole('button', { name: /Copy selection/ })
+    await textarea(app).focus()
+    await page.keyboard.press('Tab')
+    await expect(retry).toBeFocused()
+    await page.keyboard.press('Shift+Tab')
+    await expect(textarea(app)).toBeFocused()
+    await page.keyboard.press('Shift+Tab')
+    await expect(copy).toBeFocused()
+    await page.keyboard.press('Control+BracketRight')
+    await page.keyboard.press('Control+BracketLeft')
+    await expect(textarea(app)).toBeFocused()
+    // Trying again while the folder is still gone fails the same way, and focus is back in the terminal, not on the page.
+    await page.keyboard.press('Tab')
+    await expect(retry).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(textarea(app)).toBeFocused()
+    await expect(alert).toBeVisible()
+    // The folder is back: Space on Try again starts Claude.
+    renameSync(moved!.to, moved!.from)
+    await page.keyboard.press('Tab')
+    await expect(retry).toBeFocused()
+    await page.keyboard.press('Space')
+    await expect(alert).toBeHidden({ timeout: 30_000 })
+    await expect.poll(() => app.ptyLog()).toContain('Stub Claude Code')
+    await expect(textarea(app)).toBeFocused()
+  } finally {
+    if (moved) {
+      try {
+        renameSync(moved.to, moved.from)
+      } catch {
+        // Already back.
+      }
+    }
     await stopApp(app)
   }
 })

@@ -45,6 +45,11 @@ export function TerminalView({ sessionId, onAreaKey, platform = currentPlatform(
     areaKey.current = onAreaKey
   })
   const [pane, setPane] = useState<Pane>({ state: 'connecting' })
+  // Whether the process is gone and the pane offers a button (Start again, Try again): Tab then leaves the terminal for it.
+  const stopped = useRef(false)
+  useEffect(() => {
+    stopped.current = pane.state === 'exited' || pane.state === 'failed'
+  }, [pane.state])
   const [selected, setSelected] = useState(false)
   const [brackets, setBrackets] = useState(DEFAULT_BRACKETS)
 
@@ -110,6 +115,8 @@ export function TerminalView({ sessionId, onAreaKey, platform = currentPlatform(
     }
 
     const onKey = (event: KeyboardEvent) => {
+      // Nothing runs to take a Tab, and the button is the next stop (WCAG 2.1.2, 2.1.1): xterm leaves the key to the browser, which moves focus.
+      if (stopped.current && event.type === 'keydown' && event.key === 'Tab' && !event.ctrlKey && !event.altKey && !event.metaKey) return false
       const key = terminalKey(event, platform)
       if (!key) return true
       if (key.kind === 'area') {

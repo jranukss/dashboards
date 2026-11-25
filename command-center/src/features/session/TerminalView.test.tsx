@@ -188,6 +188,25 @@ describe('T17.02 attach order and the states', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Starting Claude…')
   })
 
+  test('once the process has exited or the open failed, Tab and Shift+Tab are left to the browser so they reach the button; while it runs they go to the process (QA17.02-02)', async () => {
+    mount()
+    await ready()
+    const live = press(terms[0]!, { code: 'Tab', key: 'Tab' })
+    expect(live.taken).toBe(false)
+    act(() => sockets[0]!.ender!({ kind: 'exit', code: 0 }))
+    for (const init of [{ code: 'Tab', key: 'Tab' }, { code: 'Tab', key: 'Tab', shiftKey: true }]) {
+      const { taken, event } = press(terms[0]!, init)
+      expect(taken, 'xterm does not encode it').toBe(true)
+      expect(event.defaultPrevented, 'the browser still moves focus').toBe(false)
+    }
+    // Ctrl+Tab and other keys are not Tab: they follow the usual rules.
+    expect(press(terms[0]!, { code: 'KeyA', key: 'a' }).taken).toBe(false)
+    await userEvent.click(screen.getByRole('button', { name: 'Start again' }))
+    expect(press(terms[0]!, { code: 'Tab', key: 'Tab' }).taken, 'running again').toBe(false)
+    act(() => sockets[1]!.ender!({ kind: 'refused', reason: 'No folder' }))
+    expect(press(terms[0]!, { code: 'Tab', key: 'Tab' }).taken, 'failed').toBe(true)
+  })
+
   test('a refused open shows its reason with Try again (negative: no automatic retry)', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout'], shouldAdvanceTime: true })
     mount()
