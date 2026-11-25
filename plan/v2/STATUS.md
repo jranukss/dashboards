@@ -40,6 +40,7 @@ Order after that:
 - (none)
 
 ## Waiting for Juan
+- **T20.12** (in-review, branch `ticket/T20.12`, tested at dbd7267, not merged) QA passed round 1: test-only; the two changed crash tests 10 of 10 in every run, e2e-app 27, diff adds only waits. Whole crash.spec is not 50 of 50 on a busy machine: the unrelated "dies 4 times" test flakes (also on the pre-change spec) = BUG-114. verify: 4 load-only e2e failures that passed alone.
 - **T16.13** (in-review, branch `ticket/T16.13`, tested at bb14aec, not merged) QA passed round 1: verify green (unit 2998, e2e 799, e2e-app 27), @drag 53, every AC walked in a browser (rename, 409 keeps typed title, task rename, delete with Undo, working session Stopped by you, late Undo toast, axe light and dark, 360 px). Merging into v2 now conflicts in SessionPage.tsx and SessionPage.test.tsx (T17.02): resolve at merge. BUG-113 minor.
 - **T17.02** (in-review, branch `ticket/T17.02`, tested at 2274f02, not merged) QA passed round 3: QA17.02-02 fixed (real keys: Tab and Shift+Tab reach Start again and Try again in exited and failed, Enter and Space restart with focus in the terminal; Ctrl+] / Ctrl+[ work from the header and the buttons; live Tab still goes to Claude, stub log 09), BUG-112 wording, copy toast, real clipboard, link by hand, 360 px, axe all pass. Verify green apart from load-only e2e failures that pass alone (respond T07.06, command-bar T11.02), e2e-app 37 of 38 (link test under load, passes alone), @drag 53 (quiet). Screenshots in `C:/Users/Juan Ramirez/Documents/dashboards-wt/T17.02/command-center/test-results/qa/T17.02/` (`r3-*.png`).
 - **T16.12** (in-review, branch `ticket/T16.12`, tested at 38c4df9, not merged) QA passed round 1: verify green apart from one load-only e2e failure (drawer T06.05) that passed alone, e2e-app 27, @drag 53; every AC walked in a browser, axe clean on /conversations and /conversations/new in light, dark, 1440 and 360. Screenshots `dashboards-wtT16.12mmand-center	est-resultsqaT16.12`.
@@ -88,7 +89,7 @@ Order after that:
 | T20.09 | The tray shows when Claude needs Juan (attention icon, tooltip, Dock badge) | todo | T20.08, T15.06, T16.14 | 2026-11-19 |
 | T20.10 | macOS notifications while the app runs with no window | todo | T20.09, T14.05 | 2026-11-19 |
 | T20.11 | A session stopped by the app shows one stopped row, never "Stopped by you" (BUG-108) | todo | T20.03 | 2026-11-24 |
-| T20.12 | crash.spec waits for the new helper's origin before navigating (BUG-109) | in-qa | T20.02 | 2026-11-25 |
+| T20.12 | crash.spec waits for the new helper's origin before navigating (BUG-109) | in-review | T20.02 | 2026-11-25 |
 
 ## E15 · Claude sessions in the background helper
 | Ticket | Title | Status | Depends on | Updated |
