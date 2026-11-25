@@ -90,6 +90,8 @@ test('T20.02 killing the helper during a slow session: helper back, stub gone, t
     await expect(app.page.getByRole('region', { name: /^In progress/ })).toBeVisible()
     expect(isAlive(first.pid)).toBe(true)
     expect(isAlive(first.childPid)).toBe(true)
+    // The helper saves a moment after a change: kill it only once the working session and its pid are in the file the sweep reads.
+    await expect.poll(() => sessionIn(savedStore(app), first.sessionId).state === 'working' && sessionIn(savedStore(app), first.sessionId).pid === first.pid).toBe(true)
 
     const killedAt = Date.now()
     process.kill(app.helperPid)
@@ -142,6 +144,8 @@ test('T20.02 project and general sessions say C-CHAT-10 after the restart, the t
     const store = await stateOf(next.port)
     for (const id of [project, general, task]) expect(sessionIn(store, id)).toMatchObject({ state: 'stopped', stopped: { by: 'helper-restart' } })
     const origin = `http://127.0.0.1:${next.port}`
+    // The app moves its own window to the new helper's origin; a goto before it lands is interrupted by that navigation (BUG-109).
+    await app.page.waitForURL((url) => url.port === String(next.port))
     const C_CHAT_10 = 'Stopped because the background helper restarted. Send a message to continue.'
     for (const id of [project, general]) {
       await app.page.goto(`${origin}/sessions/${id}`)
