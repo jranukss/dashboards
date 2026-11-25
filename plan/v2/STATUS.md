@@ -34,12 +34,11 @@ Order after that:
 ## In progress (senior-engineer)
 
 ## In code review (code-reviewer)
-- **T17.02** The terminal pane (branch `ticket/T17.02`, QA round 2 fixed, commit 2274f02, rebased on v2: QA17.02-02 Tab reaches Start again and Try again; CR17.02-04).
 - None (T16.04 moved to Waiting for Juan).
 - **T17.05** Child env and terminal input cap (branch `ticket/T17.05`, round 2 code review passed, QA passed, waiting for Juan, commit e0efabd).
 
 ## In QA (qa-engineer)
-- None.
+- **T17.02** The terminal pane (branch `ticket/T17.02`, commit 2274f02, rebased on v2): code review passed round 3 (QA17.02-02 Tab reaches Start again and Try again). Non-blocking CR17.02-05: the link and copy app specs still fail while the machine is busy; run them alone (`-g "web address|copy and paste"`).
 
 ## Waiting for Juan
 - **T16.21** (in-review, branch `ticket/T16.21`, tested at cdd8bfe, not merged) QA passed round 1: verify green (unit 2965, e2e 778 with one load-only failure that passed alone, e2e-app 27, @drag 53), every AC walked in a browser (quick reply, tools, create-then-navigate, long, permission, second message, slow /history), axe clean, console clean. Screenshots in `C:/Users/Juan Ramirez/Documents/dashboards-wt/T16.21/command-center/test-results/qa/T16.21/`.
@@ -136,7 +135,7 @@ Order after that:
 | Ticket | Title | Status | Depends on | Updated |
 | --- | --- | --- | --- | --- |
 | T17.01 | PTY manager in the helper and the terminal WebSocket | in-review | T15.02, T15.04, T14.07 | 2026-11-24 |
-| T17.02 | The terminal pane (xterm.js in our design) | in-code-review | T17.01, T17.05, T16.11, T16.02 | 2026-11-24 |
+| T17.02 | The terminal pane (xterm.js in our design) | in-qa | T17.01, T17.05, T16.11, T16.02 | 2026-11-24 |
 | T17.03 | Terminal sessions drive task status through hooks | todo | T17.01, T14.06, T15.06 | 2026-11-19 |
 | T17.04 | Switch a session between chat and terminal | todo | T17.02, T17.03, T16.02 | 2026-11-21 |
 | T17.05 | Programs started by the app do not inherit ELECTRON_RUN_AS_NODE; the terminal input cap counts bytes | in-review | T17.01 | 2026-11-24 |
