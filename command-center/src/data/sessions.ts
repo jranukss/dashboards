@@ -16,7 +16,10 @@ export type SessionCall<T = object> = ({ ok: true } & T) | { ok: false; status?:
 async function call<T>(method: 'GET' | 'POST' | 'PATCH' | 'DELETE', path: string, payload?: object): Promise<SessionCall<T>> {
   let res: Response
   try {
-    const init = method === 'GET' ? undefined : { method, ...(method !== 'DELETE' && { headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload ?? {}) }) }
+    // A delete carries this tab's stream id, so the server finalizes it when the tab goes (T02.06).
+    const conn = cache.connId()
+    const headers: Record<string, string> = method === 'DELETE' ? (conn ? { 'x-cc-conn': conn } : {}) : { 'content-type': 'application/json' }
+    const init = method === 'GET' ? undefined : { method, headers, ...(method !== 'DELETE' && { body: JSON.stringify(payload ?? {}) }) }
     res = init ? await fetch(path, init) : await fetch(path)
   } catch {
     return { ok: false, error: "Command Center's server isn't reachable." }
@@ -59,8 +62,11 @@ export type PromptReply = { allow: 'once' | 'always' } | { deny: string } | { an
 
 export const answerPrompt = (sessionId: string, promptId: string, reply: PromptReply) => call('POST', route(sessionId, `/prompts/${encodeURIComponent(promptId)}`), { reply })
 
-/** Changes the title, the permission mode or the model (`null` for the default model). */
-export const patchSession = (sessionId: string, change: Partial<Pick<SessionFields, 'title' | 'permissionMode'>> & { model?: string | null }) => call<{ session: ClaudeSession }>('PATCH', route(sessionId), change)
+/** Changes the title, the permission mode or the model (`null` for the default model). `expectTitle` is the title a rename started from: another window's rename meanwhile answers 409. A task session's rename renames its task. */
+export const patchSession = (sessionId: string, change: Partial<Pick<SessionFields, 'title' | 'permissionMode'>> & { model?: string | null; expectTitle?: string }) => call<{ session: ClaudeSession }>('PATCH', route(sessionId), change)
+
+/** `DELETE /api/sessions/:id`: stops the session if it runs and moves it to a pending delete; `pendingDeleteId` is what Undo (`session.undoDelete`) and finalize take. */
+export const deleteSession = (sessionId: string) => call<{ pendingDeleteId: string }>('DELETE', route(sessionId))
 
 /** `GET /api/sessions/:id/models`: what the open session's Claude Code offers; none while the session is closed. */
 export const fetchModels = (sessionId: string) => call<{ models: { value: string; label: string; desc: string }[] }>('GET', route(sessionId, '/models'))

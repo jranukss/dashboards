@@ -88,7 +88,10 @@ export type SessionCommand =
       payload: { id?: string; owner: ClaudeSession['owner']; cwd: string; title: string; claudeSessionId?: string; view?: ClaudeSession['view']; permissionMode?: ClaudeSession['permissionMode']; model?: string; readOnly?: boolean }
     }
   | { type: 'session.patch'; payload: { id: string; set: Partial<SessionFields> }; expect: Partial<SessionFields> }
+  /** A project or general session only: a task's session goes with its task. Makes a pending delete (`pendingDeleteId`). */
   | { type: 'session.delete'; payload: { id: string }; expect: { rev: number } }
+  /** `id` is the pending delete's id. */
+  | { type: 'session.undoDelete'; payload: { id: string } }
 
 export type Command = TaskCommand | ProjectCommand | NotebookCommand | SettingsCommand | PendingDeleteCommand | SessionCommand
 

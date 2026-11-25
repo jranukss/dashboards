@@ -43,8 +43,8 @@ test('T16.02 history loads newest last, focus is on the title, and Terminal is d
   const terminal = page.getByRole('radio', { name: 'Terminal' })
   await expect(terminal).toBeDisabled()
   await expect(terminal).toHaveAttribute('title', 'Comes with the terminal view')
-  // Nothing on the page offers what it cannot do yet: no rename pen. The mode and model pills are menus since T16.06.
-  await expect(page.getByRole('button', { name: 'Edit title' })).toHaveCount(0)
+  // The rename pen follows the title since T16.13; the mode and model pills are menus since T16.06.
+  await expect(page.getByRole('button', { name: 'Edit title' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Accept edits, permission mode' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Sonnet, model' })).toBeVisible()
   await page.getByRole('radio', { name: 'Chat' }).focus()
@@ -267,11 +267,11 @@ test('T16.02 keyboard order matches the design', async ({ page }) => {
   await page.goto(`${url}/sessions/s-play-1`)
   await page.getByRole('heading', { level: 1 }).focus()
   const names: string[] = []
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < 6; i++) {
     await page.keyboard.press('Tab')
     names.push(await page.evaluate(() => (document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.textContent ?? '').trim().slice(0, 40)))
   }
-  expect(names).toEqual(['Chat', 'Session options', 'Session messages', expect.stringContaining('Steps'), ''])
+  expect(names).toEqual(['Edit title', 'Chat', 'Session options', 'Session messages', expect.stringContaining('Steps'), ''])
 })
 
 for (const colorScheme of ['light', 'dark'] as const) {

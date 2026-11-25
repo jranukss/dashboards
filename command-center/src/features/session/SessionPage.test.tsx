@@ -6,7 +6,7 @@ import type { ChatItem, ChatPrompt } from '../../../shared/chat.ts'
 import type { ClaudeSession } from '../../../shared/model.ts'
 import { project, store, task } from '../../../tests/store-builders.ts'
 import { cache } from '../../data/cache.ts'
-import { toastStore } from '../toasts/useToast.ts'
+import { closeToast, toastStore } from '../toasts/useToast.ts'
 import { resetDrafts } from './drafts.ts'
 import { SessionRoute } from './SessionPage.tsx'
 import type { TerminalHandle } from './terminalHandle.ts'
@@ -97,6 +97,7 @@ interface World {
   /** What `GET /models` lists (nothing while the session has no process) and how `PATCH` answers. */
   models: { value: string; label: string; desc: string }[]
   patchAnswer: { status: number; body: object } | undefined
+  deleteAnswer: { status: number; body: object } | undefined
   /** The newest rev the server has told the page about. */
   rev: number
 }
@@ -104,7 +105,7 @@ let world: World
 let calls: { method: string; url: string; body?: unknown }[]
 
 const reset = () => {
-  world = { session: record(), pages: [{ items: [you('h:1', 'Hello'), claude('h:2', 'Hi there')] }], live: { state: 'none' }, held: [], prompts: [], folderOk: true, cliFound: true, closedProject: false, sendAnswer: { status: 200, body: { ok: true } }, models: [], patchAnswer: undefined, rev: 1 }
+  world = { session: record(), pages: [{ items: [you('h:1', 'Hello'), claude('h:2', 'Hi there')] }], live: { state: 'none' }, held: [], prompts: [], folderOk: true, cliFound: true, closedProject: false, sendAnswer: { status: 200, body: { ok: true } }, models: [], patchAnswer: undefined, deleteAnswer: undefined, rev: 1 }
   calls = []
 }
 
@@ -124,6 +125,8 @@ const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
   if (url === '/api/sessions/s-1/send') return json(world.sendAnswer.body, world.sendAnswer.status)
   if (url === '/api/sessions/s-1/models') return json({ models: world.models })
   if (url === '/api/sessions/s-1' && method === 'PATCH') return world.patchAnswer ? json(world.patchAnswer.body, world.patchAnswer.status) : json({ session: world.session })
+  if (url === '/api/sessions/s-1' && method === 'DELETE') return world.deleteAnswer ? json(world.deleteAnswer.body, world.deleteAnswer.status) : json({ rev: 9, changed: [], projects: [], sessions: [], fields: {}, pendingDeleteId: 'pd-1' })
+  if (url === '/api/commands') return json({ rev: 10, changed: [], projects: [], sessions: [], fields: {} })
   return json({ ok: true })
 })
 
@@ -142,6 +145,8 @@ async function open(path = '/sessions/s-1', state?: object) {
     <MemoryRouter initialEntries={[{ pathname: path, state }]}>
       <Routes>
         <Route path="/sessions/:id" element={<SessionRoute />} />
+        <Route path="/projects/:id/sessions" element={<p>Sessions list</p>} />
+        <Route path="/conversations" element={<p>Conversations list</p>} />
         <Route path="*" element={<p>elsewhere</p>} />
       </Routes>
     </MemoryRouter>,
@@ -709,13 +714,13 @@ describe('T20.02 why Command Center stopped the session (AC 2b, AC 2d)', () => {
     expect(last.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
-  test('archive says C-CHAT-11; delete has no copy and shows no row (negative)', async () => {
+  test('archive says C-CHAT-11; a session stopped by a delete that Undo took back says C-CHAT-8 (T16.13 AC 5)', async () => {
     world.session = record({ state: 'stopped', stopped: { by: 'archive', at } })
     await open()
     expect(await within(log()).findByText(C_CHAT_11)).toBeInTheDocument()
     await serverChanges(record({ state: 'stopped', stopped: { by: 'delete', at }, rev: 2 }))
     expect(within(log()).queryByText(C_CHAT_11)).toBeNull()
-    expect(within(log()).queryByText(/^Stopped/)).toBeNull()
+    expect(within(log()).getByText('Stopped by you. Send a message to continue.')).toBeInTheDocument()
   })
 
   test('the row never shows on a session that is not stopped, and goes when the next turn removes `stopped` (negative)', async () => {
@@ -1076,5 +1081,159 @@ describe('T17.02 the terminal view on the page', () => {
     await screen.findByText('Hi there')
     expect(screen.queryByRole('region', { name: 'Claude terminal' })).toBeNull()
     expect(xterm.last).toBeUndefined()
+  })
+})
+
+describe('T16.13 rename and delete', () => {
+  beforeEach(() => toastStore.reset())
+  const field = () => screen.getByRole('textbox', { name: 'Session title' })
+  const patches = () => calls.filter((c) => c.method === 'PATCH' && c.url === '/api/sessions/s-1')
+  const title = (name: string) => screen.getByRole('heading', { level: 1, name })
+  const menu = async (user: ReturnType<typeof userEvent.setup>) => user.click(screen.getByRole('button', { name: 'Session options' }))
+  const pen = () => screen.getByRole('button', { name: 'Edit title' })
+
+  test('the pen opens the field with the title; blur saves it with the title it started from (AC 1)', async () => {
+    const user = userEvent.setup()
+    await open()
+    await screen.findByText('Hi there')
+    await user.click(pen())
+    expect(field()).toHaveValue('Explore the calendar')
+    // The page keeps one h1 while the field stands in for it.
+    expect(screen.getByRole('heading', { level: 1, name: 'Explore the calendar' })).toHaveClass('cc-sr')
+    await user.clear(field())
+    await user.type(field(), '  Explore auth ')
+    await user.tab()
+    await waitFor(() => expect(patches()).toEqual([{ method: 'PATCH', url: '/api/sessions/s-1', body: { title: 'Explore auth', expectTitle: 'Explore the calendar' } }]))
+    await serverChanges(record({ title: 'Explore auth', rev: 2 }))
+    expect(title('Explore auth')).toBeInTheDocument()
+    expect(screen.queryByRole('textbox', { name: 'Session title' })).toBeNull()
+  })
+
+  test('Enter saves and focus goes back to the pen (AC 8)', async () => {
+    const user = userEvent.setup()
+    await open()
+    await screen.findByText('Hi there')
+    await user.click(pen())
+    await user.clear(field())
+    await user.type(field(), 'Renamed{Enter}')
+    await waitFor(() => expect(pen()).toHaveFocus())
+    expect(patches()).toHaveLength(1)
+  })
+
+  test('Escape and an empty field put the old title back and call nothing (AC 8, negative)', async () => {
+    const user = userEvent.setup()
+    await open()
+    await screen.findByText('Hi there')
+    await user.click(pen())
+    await user.type(field(), ' changed{Escape}')
+    expect(title('Explore the calendar')).toBeInTheDocument()
+    expect(pen()).toHaveFocus()
+    await user.click(pen())
+    await user.clear(field())
+    await user.tab()
+    expect(title('Explore the calendar')).toBeInTheDocument()
+    expect(patches()).toEqual([])
+  })
+
+  test('a 409 keeps the typed title in the field with the message, and a second try goes against the title now stored (AC 3)', async () => {
+    const user = userEvent.setup()
+    world.patchAnswer = { status: 409, body: { error: 'The session changed in another window. Try again.' } }
+    await open()
+    await screen.findByText('Hi there')
+    await user.click(pen())
+    await user.clear(field())
+    await user.type(field(), 'Mine')
+    await user.tab()
+    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't save: the title was changed in another window. Your change is still here; try again.")
+    expect(field()).toHaveValue('Mine')
+
+    await serverChanges(record({ title: 'Theirs', rev: 2 }))
+    world.patchAnswer = undefined
+    await user.click(field())
+    await user.tab()
+    await waitFor(() => expect(patches().at(-1)!.body).toEqual({ title: 'Mine', expectTitle: 'Theirs' }))
+    await waitFor(() => expect(screen.queryByRole('textbox', { name: 'Session title' })).toBeNull())
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  test('another refusal says its own words after "Couldn\'t save:" and keeps the field (AC 3)', async () => {
+    const user = userEvent.setup()
+    world.patchAnswer = { status: 400, body: { error: 'Give the session a title of up to 200 characters.' } }
+    await open()
+    await screen.findByText('Hi there')
+    await user.click(pen())
+    await user.type(field(), ' more')
+    await user.tab()
+    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't save: give the session a title of up to 200 characters. Your change is still here; try again.")
+    expect(field()).toHaveValue('Explore the calendar more')
+  })
+
+  test('a task session has the pen and no Delete session (AC 6, negative)', async () => {
+    const user = userEvent.setup()
+    world.session = record({ owner: { kind: 'task', taskId: 't-1' } })
+    await open()
+    await screen.findByText('Hi there')
+    expect(pen()).toBeInTheDocument()
+    await menu(user)
+    expect(screen.queryByRole('menuitem', { name: /Delete session/ })).toBeNull()
+    expect(screen.getByRole('menuitem', { name: /Close/ })).toBeInTheDocument()
+  })
+
+  test('a project session lists Delete session after Close', async () => {
+    const user = userEvent.setup()
+    await open()
+    await screen.findByText('Hi there')
+    await menu(user)
+    expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Open folder', 'Close', 'Delete session'])
+  })
+
+  test('an archived project offers no Delete session (negative)', async () => {
+    const user = userEvent.setup()
+    world.closedProject = true
+    await open()
+    await screen.findByText('Hi there')
+    await menu(user)
+    expect(screen.queryByRole('menuitem', { name: /Delete session/ })).toBeNull()
+  })
+
+  test('Delete session leaves for the sessions list with "Deleted <title>" and Undo, which restores through the command (AC 4)', async () => {
+    const user = userEvent.setup()
+    await open()
+    await screen.findByText('Hi there')
+    await menu(user)
+    await user.click(screen.getByRole('menuitem', { name: /Delete session/ }))
+    expect(await screen.findByText('Sessions list')).toBeInTheDocument()
+    expect(calls).toContainEqual({ method: 'DELETE', url: '/api/sessions/s-1', body: undefined })
+    const shown = toastStore.getState().current!
+    expect(shown).toMatchObject({ tone: 'success', text: 'Deleted Explore the calendar', action: { label: 'Undo' } })
+
+    await act(async () => void (await shown.action!.run()))
+    expect(calls.filter((c) => c.url === '/api/commands').at(-1)!.body).toMatchObject({ type: 'session.undoDelete', payload: { id: 'pd-1' } })
+    expect(calls.some((c) => c.url === '/api/commands' && (c.body as { type: string }).type === 'pendingDelete.finalize')).toBe(false)
+  })
+
+  test('closing the toast finalizes the delete; a general conversation goes back to Conversations', async () => {
+    const user = userEvent.setup()
+    world.session = record({ owner: { kind: 'general' } })
+    await open()
+    await screen.findByText('Hi there')
+    await menu(user)
+    await user.click(screen.getByRole('menuitem', { name: /Delete session/ }))
+    expect(await screen.findByText('Conversations list')).toBeInTheDocument()
+    expect(calls.filter((c) => c.url === '/api/commands')).toEqual([])
+    act(() => closeToast())
+    await waitFor(() => expect(calls.filter((c) => c.url === '/api/commands').at(-1)?.body).toEqual({ type: 'pendingDelete.finalize', payload: { id: 'pd-1' } }))
+  })
+
+  test('a delete the server refuses keeps the page and says why (negative)', async () => {
+    const user = userEvent.setup()
+    world.deleteAnswer = { status: 500, body: { error: "Couldn't stop Claude: busy" } }
+    await open()
+    await screen.findByText('Hi there')
+    await menu(user)
+    await user.click(screen.getByRole('menuitem', { name: /Delete session/ }))
+    await waitFor(() => expect(toastStore.getState().current).toMatchObject({ tone: 'warning', text: "Couldn't delete Explore the calendar: Couldn't stop Claude: busy" }))
+    expect(title('Explore the calendar')).toBeInTheDocument()
+    expect(screen.queryByText('Sessions list')).toBeNull()
   })
 })

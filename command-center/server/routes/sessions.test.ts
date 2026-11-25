@@ -1,4 +1,4 @@
-import { mkdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import type { AddressInfo } from 'node:net'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -533,5 +533,77 @@ ${long}`
     const after = (await liveOf(id)).items
     expect(after.map((i) => i.id)).toEqual(before.map((i) => i.id))
     expect((await liveOf(id)).live).toEqual({ state: 'none' })
+  })
+
+  it('T16.13 rename: the title the field started from guards it (409 when it changed meanwhile); a task session renames the task (AC 1, AC 2, AC 3)', async () => {
+    const id = (await post('/api/sessions', { owner: { kind: 'project', projectId: 'p-playground' }, prompt: 'Hi #scenario:reply' })).body.sessionId as string
+    await vi.waitFor(async () => expect((await sessionOf(id)).state).toBe('idle'))
+    const first = (await sessionOf(id)).title
+    expect((await call('PATCH', `/api/sessions/${id}`, { title: 'Explore auth', expectTitle: first })).status).toBe(200)
+    expect((await sessionOf(id)).title).toBe('Explore auth')
+    // Another window renamed it first: the typed title is not saved, and the answer says so.
+    const stale = await call('PATCH', `/api/sessions/${id}`, { title: 'Mine', expectTitle: first })
+    expect(stale.status).toBe(409)
+    expect((await sessionOf(id)).title).toBe('Explore auth')
+    // A state change meanwhile is not a conflict: only the title is compared (negative).
+    expect((await call('PATCH', `/api/sessions/${id}`, { title: 'Explore auth 2', expectTitle: 'Explore auth' })).status).toBe(200)
+    expect((await call('PATCH', `/api/sessions/${id}`, { permissionMode: 'plan', expectTitle: 'x' })).status).toBe(400)
+    expect((await call('PATCH', `/api/sessions/${id}`, { title: 'y', expectTitle: 7 })).status).toBe(400)
+
+    const created = await post('/api/sessions', { owner: { kind: 'task', taskId: 't-onboarding' }, prompt: 'Hi #scenario:reply' })
+    const taskSession = created.body.sessionId as string
+    const before = await taskOf('t-onboarding')
+    expect((await call('PATCH', `/api/sessions/${taskSession}`, { title: 'Onboarding, renamed', expectTitle: before.title })).status).toBe(200)
+    expect(await sessionOf(taskSession)).toMatchObject({ title: 'Onboarding, renamed' })
+    expect(await taskOf('t-onboarding')).toMatchObject({ title: 'Onboarding, renamed', rev: before.rev + 1 })
+  })
+
+  it('T16.13 delete stops a live session, then soft-deletes it; restore brings it back stopped; the transcript stays (AC 4, AC 5, AC 7)', async () => {
+    const created = await post('/api/sessions', { owner: { kind: 'project', projectId: 'p-playground' }, prompt: 'Start #scenario:slow' })
+    const id = created.body.sessionId as string
+    await vi.waitFor(async () => expect((await liveOf(id)).live.state).toBe('working'))
+    const { claudeSessionId } = await sessionOf(id)
+    const dir = path.join(claudeHome, 'projects', 'p-t1613')
+    mkdirSync(dir, { recursive: true })
+    const transcript = path.join(dir, `${claudeSessionId}.jsonl`)
+    writeFileSync(transcript, '{"type":"user"}\n')
+
+    const deleted = await call('DELETE', `/api/sessions/${id}`)
+    expect(deleted.status, JSON.stringify(deleted.body)).toBe(200)
+    expect(deleted.body.pendingDeleteId).toEqual(expect.any(String))
+    expect((await state()).sessions.some((s) => s.id === id)).toBe(false)
+    expect((await state()).pendingDeletes).toEqual([expect.objectContaining({ kind: 'session', recordId: id, sessions: [expect.objectContaining({ state: 'stopped', stopped: expect.objectContaining({ by: 'delete' }) })] })])
+    expect((await call('GET', `/api/sessions/${id}`)).status).toBe(404)
+    expect(existsSync(transcript)).toBe(true)
+
+    const restored = await post(`/api/sessions/${id}/restore`)
+    expect(restored.status, JSON.stringify(restored.body)).toBe(200)
+    expect(await sessionOf(id)).toMatchObject({ state: 'stopped', stopped: { by: 'delete' }, title: expect.any(String) })
+    expect((await state()).pendingDeletes).toEqual([])
+    expect(existsSync(transcript)).toBe(true)
+    // The conversation goes on at the next message (AC 5).
+    expect((await post(`/api/sessions/${id}/send`, { text: 'go on #scenario:reply' })).status).toBe(200)
+    await vi.waitFor(async () => expect((await sessionOf(id)).state).toBe('idle'))
+  })
+
+  it('T16.13 delete answers for the records it cannot take: a task session, an unknown id, a restore that is final, a foreign origin (negative)', async () => {
+    const created = await post('/api/sessions', { owner: { kind: 'task', taskId: 't-onboarding' }, prompt: 'Hi #scenario:reply' })
+    const taskSession = created.body.sessionId as string
+    const refused = await call('DELETE', `/api/sessions/${taskSession}`)
+    expect(refused.status).toBe(400)
+    expect(refused.body.error).toMatch(/Delete the task/)
+    expect((await sessionOf(taskSession)).id).toBe(taskSession)
+    expect((await call('DELETE', '/api/sessions/nope')).status).toBe(404)
+    expect((await post('/api/sessions/nope/restore')).status).toBe(409)
+    expect((await call('DELETE', '/api/sessions/s-play-1', undefined, 'http://evil.example')).status).toBe(403)
+    expect((await post('/api/sessions/s-play-1/restore', {}, null)).status).toBe(403)
+    expect((await sessionOf('s-play-1')).id).toBe('s-play-1')
+
+    const gone = await call('DELETE', '/api/sessions/s-play-1')
+    expect(gone.status).toBe(200)
+    // The Undo window is over: the delete is final and a restore says so.
+    expect((await post('/api/commands', { type: 'pendingDelete.finalize', payload: { id: gone.body.pendingDeleteId } })).status).toBe(200)
+    expect((await post('/api/sessions/s-play-1/restore')).status).toBe(409)
+    expect((await state()).sessions.some((s) => s.id === 's-play-1')).toBe(false)
   })
 })

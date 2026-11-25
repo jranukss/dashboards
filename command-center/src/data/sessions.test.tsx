@@ -2,7 +2,7 @@ import { act, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import type { ChatItem } from '../../shared/chat.ts'
 import { cache } from './cache.ts'
-import { answerPrompt, createSession, editMessage, fetchHistory, holdMessage, releaseHold, removeAllPaused, removeMessage, resumeSession, sendMessage, sendPausedMessage, useSessionStream } from './sessions.ts'
+import { answerPrompt, createSession, deleteSession, editMessage, fetchHistory, holdMessage, patchSession, releaseHold, removeAllPaused, removeMessage, resumeSession, sendMessage, sendPausedMessage, useSessionStream } from './sessions.ts'
 
 /** The browser's EventSource, driven by the test. */
 class FakeEventSource {
@@ -207,4 +207,22 @@ test('T16.19 without a turn on /live there is no start time (AC 3)', async () =>
   render(<Probe />)
   await waitFor(() => expect(screen.getByTestId('live').textContent).toBe('none'))
   expect(screen.getByTestId('turn').textContent).toBe('none')
+})
+
+test('T16.13 a session delete names its route, carries the stream id of this tab and answers with the pending delete; a rename sends the title it started from', async () => {
+  const calls: { method: string; url: string; headers: unknown; body: unknown }[] = []
+  fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
+    calls.push({ method: init?.method ?? 'GET', url, headers: init?.headers, body: init?.body ? JSON.parse(String(init.body)) : undefined })
+    if (url === '/api/state') return new Response(JSON.stringify({ store: { projects: [], tasks: [], sessions: [] }, rev: 1 }))
+    return new Response(JSON.stringify(init?.method === 'DELETE' ? { pendingDeleteId: 'pd-1' } : { session: {} }))
+  })
+  expect(await deleteSession('s 1')).toEqual({ ok: true, pendingDeleteId: 'pd-1' })
+  act(() => FakeEventSource.last.emit('hello', { connId: 'c9', rev: 1 }))
+  await deleteSession('s-1')
+  await patchSession('s-1', { title: 'New', expectTitle: 'Old' })
+  expect(calls.filter((c) => c.method !== 'GET')).toEqual([
+    { method: 'DELETE', url: '/api/sessions/s%201', headers: {}, body: undefined },
+    { method: 'DELETE', url: '/api/sessions/s-1', headers: { 'x-cc-conn': 'c9' }, body: undefined },
+    { method: 'PATCH', url: '/api/sessions/s-1', headers: { 'content-type': 'application/json' }, body: { title: 'New', expectTitle: 'Old' } },
+  ])
 })
