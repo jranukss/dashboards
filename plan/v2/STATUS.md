@@ -33,7 +33,7 @@ Order after that:
 ## In progress (senior-engineer)
 
 ## In code review (code-reviewer)
-- None (T16.04 moved to Waiting for Juan).
+- **T16.13** Rename a session and delete project or general sessions with Undo (branch `ticket/T16.13`, commit bb14aec, round 0): verify green apart from one load-only gallery e2e failure that passed alone; @drag 53, e2e-app 27. Engineer assumptions (tech lead unreachable) are in the ticket log: `expectTitle` instead of `rev`, pending delete kind `session`, C-CHAT-8 for `stopped.by: delete`, no Delete for an archived project.
 - **T17.05** Child env and terminal input cap (branch `ticket/T17.05`, round 2 code review passed, QA passed, waiting for Juan, commit e0efabd).
 
 ## In QA (qa-engineer)
@@ -119,7 +119,7 @@ Order after that:
 | T16.10 | Menu: radio items, second lines, open upwards, and the v2 focus pattern | done | none | 2026-11-19 |
 | T16.11 | Port TerminalPane, StartupNotice and the AttentionPanel request tags | done | T16.01 | 2026-11-19 |
 | T16.12 | General conversations page and New conversation | in-review | T16.05, T16.18 | 2026-11-25 |
-| T16.13 | Rename a session and delete project or general sessions with Undo | in-progress | T16.05, T16.18 | 2026-11-25 |
+| T16.13 | Rename a session and delete project or general sessions with Undo | in-code-review | T16.05, T16.18 | 2026-11-25 |
 | T16.14 | Sessions on Home: Waiting rows with tags, owner lines and counts | in-review | T16.03, T16.05, T16.11, T16.18 | 2026-11-24 |
 | T16.15 | Port the Composer's paused rows | blocked | T16.09 (and TR-041) | 2026-11-21 |
 | T16.16 | Paused messages on the session page | todo | T16.02, T16.15, T15.07 | 2026-11-21 |
