@@ -37,9 +37,10 @@ Order after that:
 - **T17.05** Child env and terminal input cap (branch `ticket/T17.05`, round 2 code review passed, QA passed, waiting for Juan, commit e0efabd).
 
 ## In QA (qa-engineer)
-- **T17.02** The terminal pane (branch `ticket/T17.02`, commit 2274f02, rebased on v2): code review passed round 3 (QA17.02-02 Tab reaches Start again and Try again). Non-blocking CR17.02-05: the link and copy app specs still fail while the machine is busy; run them alone (`-g "web address|copy and paste"`).
+- (none)
 
 ## Waiting for Juan
+- **T17.02** (in-review, branch `ticket/T17.02`, tested at 2274f02, not merged) QA passed round 3: QA17.02-02 fixed (real keys: Tab and Shift+Tab reach Start again and Try again in exited and failed, Enter and Space restart with focus in the terminal; Ctrl+] / Ctrl+[ work from the header and the buttons; live Tab still goes to Claude, stub log 09), BUG-112 wording, copy toast, real clipboard, link by hand, 360 px, axe all pass. Verify green apart from load-only e2e failures that pass alone (respond T07.06, command-bar T11.02), e2e-app 37 of 38 (link test under load, passes alone), @drag 53 (quiet). Screenshots in `C:/Users/Juan Ramirez/Documents/dashboards-wt/T17.02/command-center/test-results/qa/T17.02/` (`r3-*.png`).
 - **T16.12** (in-review, branch `ticket/T16.12`, tested at 38c4df9, not merged) QA passed round 1: verify green apart from one load-only e2e failure (drawer T06.05) that passed alone, e2e-app 27, @drag 53; every AC walked in a browser, axe clean on /conversations and /conversations/new in light, dark, 1440 and 360. Screenshots `dashboards-wtT16.12mmand-center	est-resultsqaT16.12`.
 - **T16.21** (in-review, branch `ticket/T16.21`, tested at cdd8bfe, not merged) QA passed round 1: verify green (unit 2965, e2e 778 with one load-only failure that passed alone, e2e-app 27, @drag 53), every AC walked in a browser (quick reply, tools, create-then-navigate, long, permission, second message, slow /history), axe clean, console clean. Screenshots in `C:/Users/Juan Ramirez/Documents/dashboards-wt/T16.21/command-center/test-results/qa/T16.21/`.
 - **T16.04** (in-review, branch `ticket/T16.04`, tested at 826aabe, not merged) QA passed round 2: QA16.04-01 fixed (focus stays in the drawer after Don't open, Tab stays inside, Escape closes it), every AC walked in a browser; full verify: unit 2946, e2e 774 (every `@drag` test in it); e2e:app 27 passed once its load-only failures re-ran alone at `--workers=1`. Screenshots (`r2-*.png`) in `C:\Users\Juan Ramirez\Documents\dashboards-wt\T16.04\command-center\test-results\qa\T16.04\`.
@@ -135,7 +136,7 @@ Order after that:
 | Ticket | Title | Status | Depends on | Updated |
 | --- | --- | --- | --- | --- |
 | T17.01 | PTY manager in the helper and the terminal WebSocket | in-review | T15.02, T15.04, T14.07 | 2026-11-24 |
-| T17.02 | The terminal pane (xterm.js in our design) | in-qa | T17.01, T17.05, T16.11, T16.02 | 2026-11-24 |
+| T17.02 | The terminal pane (xterm.js in our design) | in-review | T17.01, T17.05, T16.11, T16.02 | 2026-11-24 |
 | T17.03 | Terminal sessions drive task status through hooks | todo | T17.01, T14.06, T15.06 | 2026-11-19 |
 | T17.04 | Switch a session between chat and terminal | todo | T17.02, T17.03, T16.02 | 2026-11-21 |
 | T17.05 | Programs started by the app do not inherit ELECTRON_RUN_AS_NODE; the terminal input cap counts bytes | in-review | T17.01 | 2026-11-24 |
