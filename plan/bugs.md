@@ -1016,3 +1016,11 @@ Format:
 - Actual: as above; also the "New messages" pill overlaps the Waiting chip at 360.
 - Evidence: `C:\Users\Juan Ramirez\Documents\dashboards-wt\T16.03\command-center\test-results\qa\T16.03\b1.out`, `s9-q4-360-light.png`, `s8-q4-700-light.png`.
 - Suggested severity: minor.
+
+### BUG-112 · T17.02: the exited line adds "(code N)" that C-TERM-2 does not have
+- Found on: T17.02 (QA round 1), commit 2b31ad2.
+- Steps: 1. Launch the app on fixture data, open a session saved with `view: terminal`. 2. Focus the terminal, type `/exit`, Enter.
+- Expected: C-TERM-2 "Claude Code exited. Start again continues this conversation." with Start again.
+- Actual: "Claude Code exited (code 0). Start again continues this conversation." (the exit code comes from `TerminalPane` in `src/ds/organisms/TerminalPane.tsx`).
+- Evidence: `C:\Users\Juan Ramirez\Documents\dashboards-wt\T17.02\command-center\test-results\qa\T17.02\exited-1440-light.png`.
+- Suggested severity: minor (copy; ask product whether the code stays).
