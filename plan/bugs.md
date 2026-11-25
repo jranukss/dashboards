@@ -1025,3 +1025,11 @@ Format:
 - Evidence: `C:\Users\Juan Ramirez\Documents\dashboards-wt\T17.02\command-center\test-results\qa\T17.02\exited-1440-light.png`.
 - Suggested severity: minor (copy; ask product whether the code stays).
 - Status (2026-11-24, code review round 2): fixed on ticket/T17.02 at d7ee57a: `TerminalView` no longer passes `exitCode`, so the pane reads C-TERM-2 verbatim; component and app assertions updated. QA re-checks.
+
+### BUG-113 · T16.13: the server deletes a session of an archived project when asked directly
+- Found on: T16.13 (QA round 1), commit bb14aec.
+- Steps: 1. `npm run dev:fixtures`, create a session in "Dashboards" with `POST /api/sessions`, archive the project with `project.archive`. 2. `DELETE /api/sessions/<id>` (same origin header).
+- Expected: refused, as archived projects are read-only (sessions.md rule 22); the header already hides Delete session and the pen for it.
+- Actual: 200 with a pending delete; only the UI hides it. Not reachable from the app.
+- Evidence: C:/Users/Juan Ramirez/Documents/dashboards-wt/T16.13/command-center/test-results/qa/T16.13/arch.mjs (output "DELETE api ... 200"), C:/Users/Juan Ramirez/Documents/dashboards-wt/T16.13/command-center/test-results/qa/T16.13/06-archived-light.png.
+- Suggested severity: minor (defence in depth; API only).
