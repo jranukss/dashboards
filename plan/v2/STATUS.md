@@ -88,7 +88,7 @@ Order after that:
 | T20.09 | The tray shows when Claude needs Juan (attention icon, tooltip, Dock badge) | todo | T20.08, T15.06, T16.14 | 2026-11-19 |
 | T20.10 | macOS notifications while the app runs with no window | todo | T20.09, T14.05 | 2026-11-19 |
 | T20.11 | A session stopped by the app shows one stopped row, never "Stopped by you" (BUG-108) | todo | T20.03 | 2026-11-24 |
-| T20.12 | crash.spec waits for the new helper's origin before navigating (BUG-109) | todo | T20.02 | 2026-11-24 |
+| T20.12 | crash.spec waits for the new helper's origin before navigating (BUG-109) | in-progress | T20.02 | 2026-11-24 |
 
 ## E15 · Claude sessions in the background helper
 | Ticket | Title | Status | Depends on | Updated |
