@@ -119,7 +119,7 @@ Order after that:
 | T16.09 | Port Composer, SessionHeader and SessionLog | done | T16.01, T16.10 | 2026-11-20 |
 | T16.10 | Menu: radio items, second lines, open upwards, and the v2 focus pattern | done | none | 2026-11-19 |
 | T16.11 | Port TerminalPane, StartupNotice and the AttentionPanel request tags | done | T16.01 | 2026-11-19 |
-| T16.12 | General conversations page and New conversation | in-code-review | T16.05, T16.18 | 2026-11-24 |
+| T16.12 | General conversations page and New conversation | in-qa | T16.05, T16.18 | 2026-11-25 |
 | T16.13 | Rename a session and delete project or general sessions with Undo | todo | T16.05, T16.18 | 2026-11-22 |
 | T16.14 | Sessions on Home: Waiting rows with tags, owner lines and counts | in-review | T16.03, T16.05, T16.11, T16.18 | 2026-11-24 |
 | T16.15 | Port the Composer's paused rows | blocked | T16.09 (and TR-041) | 2026-11-21 |
