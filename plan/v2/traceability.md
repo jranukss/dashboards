@@ -65,7 +65,7 @@
 
 ## Screens, flows and components (from `product/v2/` and `handoff/v2/`, answered 2026-11-19)
 
-Juan answered Q-055 to Q-066, DQ-010 to DQ-013 (the designer's v2 questions, numbered DQ-006 to DQ-009 before 2026-11-19), TQ-019 to TQ-022 on 2026-11-19. Still assumed pending Juan: DQ-014 B, DQ-015 A, DQ-016 A, DQ-017 A (`open-questions.md`).
+Juan answered Q-055 to Q-066, DQ-010 to DQ-013 (the designer's v2 questions, numbered DQ-006 to DQ-009 before 2026-11-19), TQ-019 to TQ-022 on 2026-11-19. Still assumed pending Juan: DQ-014 B, DQ-016 A, DQ-017 A, DQ-018 A, DQ-019 A, DQ-020 A, DQ-021 A (`open-questions.md`). DQ-015 decided by Juan 2026-11-25 (Orca's way: Quit and stop Claude always asks; T20.06, T20.08).
 
 ### Design-system components (`handoff/v2/components.md`)
 | Component | Level | Ticket |
@@ -73,8 +73,8 @@ Juan answered Q-055 to Q-066, DQ-010 to DQ-013 (the designer's v2 questions, num
 | tokens `chat-width`, 21 `term-*`; icons `lock`, `file`, `arrowDown`, `question` | tokens | T16.01 |
 | Choice, SessionBadge, Prose, CodeBlock | atoms, molecule | T16.01 |
 | ActivityGroup, SessionNote, SessionRow; ChatMessage `plain` and `streaming` (changed) | molecules | T16.07 |
-| PermissionCard (incl. plan), QuestionCard | organisms | T16.08 |
-| Composer, SessionHeader, SessionLog | organisms | T16.09 |
+| PermissionCard (incl. plan), QuestionCard | organisms | T16.08; docked head, scrolling middle and foot (TR-044, 855a25a) T16.22 |
+| Composer, SessionHeader, SessionLog | organisms | T16.09; Composer paused and queued rows (TR-041, 5963884) T16.15; SessionLog floor and New messages placement (TR-044, 855a25a) T16.22 |
 | Menu (changed: radio items, `desc`, `placement="up"`, focus pattern; v1 Move menu re-checked; v2 only, TQ-020) | molecule | T16.10 |
 | TerminalPane (changed by TR-037: `leaveKey` default "Ctrl+] or Ctrl+["; name C-TERM-4 plus description C-TERM-5, TR-038), StartupNotice; AttentionPanel `kind` and `countLabel` (changed) | organisms | T16.11 |
 | Banner (no API change; new uses: update banner, reconnecting text; no one-time notice, Q-062 A) | organism | T20.02, T20.03 |
@@ -91,7 +91,7 @@ Juan answered Q-055 to Q-066, DQ-010 to DQ-013 (the designer's v2 questions, num
 | Session page `/sessions/:id`: header, log, composer, states (DQ-010 A) | T16.02 |
 | Moving between areas: Ctrl+] / Ctrl+[ (DQ-012; areas DQ-016 A assumed; session-view.md AC 13 to AC 16) | T16.02 (module, chat areas), T16.03 (Requests), T17.02 (Terminal), T17.04 (after a switch) |
 | Docked cards and receipts (DQ-011 A) | T16.03 |
-| Paused messages (Q-067 D, Q-068 A, Q-069 C, Q-070 A, Q-071 B, Q-072 A, Q-073 B, Juan; TR-040 A and A; Q-074 A and Q-075 A assumed; session-view.md AC 17 to AC 41; C-CHAT-2, C-CHAT-24 to C-CHAT-34, C-SW-6) | T15.10 (manager: pause, lift, Remove all, idle exit), T15.07 (routes, `removed` and `pauseLifted` items), T15.11 (queued edit hold, 2-minute lapse), T16.15 (Composer rows, blocked on TR-041), T16.16 (Send, Remove, Resume, Remove all, lift announcement), T16.17 (Edit on paused and queued rows); T17.04 (Stop and switch pauses, C-SW-6, terminal turns do not lift) |
+| Paused messages (Q-067 D, Q-068 A, Q-069 C, Q-070 A, Q-071 B, Q-072 A, Q-073 B, Juan; TR-040 A and A; Q-074 A and Q-075 A assumed; session-view.md AC 17 to AC 41; C-CHAT-2, C-CHAT-24 to C-CHAT-34, C-SW-6) | T15.10 (manager: pause, lift, Remove all, idle exit), T15.07 (routes, `removed` and `pauseLifted` items), T15.11 (queued edit hold, 2-minute lapse), T16.15 (Composer rows, TR-041 designed 5963884), T16.16 (Send, Remove, Resume, Remove all, lift announcement), T16.17 (Edit on paused and queued rows); T17.04 (Stop and switch pauses, C-SW-6, terminal turns do not lift) |
 | Prompt text Juan approves (BUG-087 to BUG-090; CR15.09-01, CR15.09-02) | T15.09 (done), T15.12 (invisible-only answers refused, first line capped), T16.03 (shows the input as given) |
 | Code review carry-overs (CR15.06-01 to -03, CR20.01-01 to -03) | T15.07 (CR15.06-01, close ends app sessions), T15.10 (CR15.06-02, -03), T20.02 (CR20.01-01, pid reuse), T20.03 (CR20.01-02, pipe permissions; ADR-020), T17.01 (CR20.01-03, token in the header) |
 | Composer pills | T16.06 |

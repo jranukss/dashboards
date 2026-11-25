@@ -144,7 +144,7 @@ Numbering continues from v1's `plan/open-questions.md` (TQ-001 to TQ-008); numbe
 - Recommendation: A, because the shared component is the design system's contract and the difference is not audible as a problem (WCAG 2.5.3 holds: the visible label "Claude sessions" starts the name in every option).
 - Status: **resolved 2026-11-24, Juan: A.** No code change (T16.05, merged ddf3f15, already reads "Claude sessions 2 waiting for you"). T16.05 AC 6 updated; TR-043 asks the product owner to drop the comma from C-SES-13 and the flow's AC 10 (not sent: agent unreachable). BUG-105 resolved.
 
-### TQ-024 · TR-041 (paused rows design) has waited since 2026-11-20: get the designer's answer, or build from the product spec? [blocking for T16.15, T16.16, T16.17]
+### TQ-024 · TR-041 (paused rows design) has waited since 2026-11-20: get the designer's answer, or build from the product spec? [blocking for T16.15, T16.16, T16.17] (resolved: A)
 - Affects: T16.15 (blocked), T16.16, T16.17, and through T16.17 the Windows installer T19.01; `plan/v2/requests.md` TR-041.
 - Why it matters: the Composer's paused rows (Paused tag, Send, Edit, Remove per row, Resume and Remove all, edit in place, Edit on queued rows) are Juan's own Q-067 D to Q-073 B decisions, with product copy written (C-CHAT-2, C-CHAT-24 to C-CHAT-34). The design for them is missing: the ux-designer has not been reachable from a tech-lead run since 2026-11-20, and TR-041 is still unsent. Every other E16 ticket is done or planned, so this is now the one design gap on the release path.
 - Options:
@@ -152,7 +152,7 @@ Numbering continues from v1's `plan/open-questions.md` (TQ-001 to TQ-008); numbe
   B. Build T16.15 now from the product spec and the existing Queued row (same tokens, 44 px targets, warning tag), as TR-041's ask describes, marked "assumed pending TR-041"; the designer reviews it afterwards and any change is a follow-up ticket. No wait; risk of rework if the designer draws it differently.
   C. Keep paused rows out of the first v2 install: T19.01 stops depending on T16.15 to T16.17, and Paused messages ship after. Fastest release; Juan's paused-message decisions wait.
 - Recommendation: A, if the designer can be run this week, because the rows have many states (edit in place, disabled reasons, Paused and Queued switching in place) where a guess is likely to be redone. B if not: the product spec is detailed enough to build from.
-- Status: open
+- Status: **resolved 2026-11-25, Juan: A** (run the designer). Result (ux-designer run, 855a25a): no new design was needed. TR-041 and TR-038 had already been designed on 2026-11-21 (5963884: Composer README, `index.d.ts`, bundle, canvas sheet, `handoff/v2/components.md`); the tech-lead runs had not seen it because the designer's answer was never relayed. T16.15 unblocked (todo, built from `index.d.ts`), T16.16 and T16.17 follow it.
 
 ## Designer's questions assumed in the plan (pending Juan; owner: ux-designer, `design/open-questions.md`)
 Not tech-lead questions; listed so the plan's assumptions are visible in one place. Each is on Juan's morning list (`overnight-report.md`). If Juan answers otherwise, only the named tickets change.
@@ -160,8 +160,12 @@ Not tech-lead questions; listed so the plan's assumptions are visible in one pla
 | Question | Assumed (designer's recommendation) | Orca's way | Tickets that change if Juan picks otherwise |
 | --- | --- | --- | --- |
 | DQ-014 tray menu status row | **B:** a disabled first row only when it has something to say (waiting, finished, working) | no status row | T20.09 (menu row only) |
-| DQ-015 Quit and stop Claude with nothing running | **A:** quits at once, no dialog | always asks (confirmed in the source: `quitAndStopAllSessionsFromUserCommand` in `src/main/startup/main-window/main-window-actions.ts` shows the confirm with no count check; Cancel is the default). Juan's "do as Orca does it" (2026-11-20) was given for the stop limit only; if it covers this too, DQ-015 becomes B | T20.06 (one branch, one test) |
+| DQ-015 Quit and stop Claude with nothing running | **Decided by Juan 2026-11-25: Orca's way, always asks** (the designer's option B; relayed as "A, Orca's way"; recorded by its substance). Closed. Was assumed: quits at once, no dialog | always asks (confirmed in the source: `quitAndStopAllSessionsFromUserCommand` in `src/main/startup/main-window/main-window-actions.ts` shows the confirm with no count check; Cancel is the default). Juan's "do as Orca does it" (2026-11-20) was given for the stop limit only; if it covers this too, DQ-015 becomes B | T20.06 (one branch, one test) |
 | DQ-016 areas for Ctrl+] / Ctrl+[ | **A:** chat Header, Messages, Requests (only while a card waits), Message box; terminal Header, Terminal; wrap | Orca moves between panes (no chat view) | T16.02, T16.03, T17.02 (data in `areas.ts`) |
 | DQ-017 tray picture | **A:** the `>_` tile | reuses the app icon | image files only (T14.07 copies them) |
+| DQ-018 the paused line on an archived project's rows | **A:** hidden (rows read-only, no buttons) | (no archive in Orca) | T16.15 (one condition) |
+| DQ-019 paused and queued rows' text length | **A:** 4 lines then cut; Edit shows all | full text | T16.15 (CSS clamp) |
+| DQ-020 at 360 to 480 px wide with a card docked, may the page scroll? (new 2026-11-25, non-blocking) | **A:** yes, the page scrolls up and down (about 230 px at 360 × 700), never sideways; nothing hidden or cut | (no docked cards in Orca) | T16.22 (B: compact header and composer while a card waits under 480 px, a new ticket; C: hide the log, a new ticket; the floors are built either way) |
+| DQ-021 does the page scroll to a card that arrives below the fold on a too-small window? (new 2026-11-25, non-blocking) | **A:** no automatic scroll; the header badge says "Waiting for you" and Respond lands on the heading | (no docked cards in Orca) | T16.22 (B or C: a scroll-into-view rule in `PromptDock`, a small new ticket) |
 
 DQ-010, DQ-011, DQ-013 (A) and DQ-012 (Ctrl+] / Ctrl+[) are answered by Juan (2026-11-19; numbered DQ-006 to DQ-009 before the designer's renumbering).

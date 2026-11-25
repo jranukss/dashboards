@@ -1,6 +1,6 @@
 # E16 · Chat view
 
-Status: in progress (2026-11-25: T16.01 to T16.14, T16.18 to T16.21 and T16.23 done; T16.15 blocked on TR-041, see TQ-024; T16.16, T16.17, T16.22, T16.24 to T16.26 todo)
+Status: in progress (2026-11-25: T16.01 to T16.14, T16.18 to T16.21 and T16.23 done; T16.15 to T16.17, T16.22, T16.24 to T16.26 todo; TR-041 found designed 2026-11-21 and TQ-024 closed, TR-044 ruled 2026-11-25)
 
 ## Goal
 Juan opens a Claude session from a task, a project or a general conversation and talks to Claude right there in our design: a full session page at `/sessions/:id` with streaming replies, tool activity, docked permission, question and plan cards, stop, and mode and model controls.
@@ -27,7 +27,7 @@ Design-system port (src/ds only; may start now, beside E14):
 | [T16.08](T16.08-cards-port.md) | Port PermissionCard (with the plan card) and QuestionCard | T16.01 | agent | M | yes |
 | [T16.11](T16.11-terminal-startup-attention-port.md) | Port TerminalPane, StartupNotice and the AttentionPanel request tags | T16.01 | agent | M | yes |
 | [T16.09](T16.09-composer-header-log-port.md) | Port Composer, SessionHeader and SessionLog | T16.01, T16.10 | agent | M | yes |
-| [T16.15](T16.15-composer-paused-rows-port.md) | Port the Composer's paused rows, Remove all and Edit on queued rows (blocked on TR-041, the design) | T16.09 | agent | M | yes |
+| [T16.15](T16.15-composer-paused-rows-port.md) | Port the Composer's paused rows, Remove all and Edit on queued rows (TR-041 designed, 5963884) | T16.09 | agent | M | yes |
 
 Parallel port tickets all add to `src/ds/ds.types.test.ts` and the gallery index: each adds its own block; the second to merge rebases.
 
@@ -49,7 +49,7 @@ Session UI (needs E15's API):
 | [T16.17](T16.17-edit-a-paused-message.md) | Edit a paused or queued message in place (the queue waits while a queued one is edited) | T16.16, T15.11 | agent | M | no |
 | [T16.20](T16.20-board-quiet-on-session-changes.md) | The board stays still when only a session changes (BUG-101) | T16.18 | agent | S | yes |
 | [T16.21](T16.21-quick-reply-shows-once.md) | A turn that ends before the session page loads shows once (BUG-104) | T16.05 | agent | M | yes (not with T16.04) |
-| [T16.22](T16.22-docked-card-footer-pinned.md) | Docked cards keep their buttons in view, and the log keeps a strip above the dock (CR16.03-05, BUG-111; assumed pending TR-044) | T16.03 | agent | M | yes (not with T16.26) |
+| [T16.22](T16.22-docked-card-footer-pinned.md) | Docked cards keep their heading and buttons in view, and the log keeps a floor above the dock (CR16.03-05, BUG-111; TR-044 ruled 855a25a) | T16.03 | agent | M | yes (not with T16.26) |
 | [T16.23](T16.23-session-toasts-and-notifications.md) | Project sessions and general conversations raise the "needs an answer" toast and notification (CR16.03-02) | T16.03, T16.14 | agent | S | no |
 | [T16.24](T16.24-other-answer-visible-text.md) | An Other answer with no visible text keeps Send answers disabled (BUG-110, BUG-091) | T16.03, T15.12 | agent | S | yes |
 | [T16.25](T16.25-space-drop-no-move-menu.md) | Dropping a card with Space does not open its Move menu (BUG-086; board fix, also on v1) | none | agent | S | yes |

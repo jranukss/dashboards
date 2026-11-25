@@ -1,28 +1,29 @@
 # v2 status
 
-2026-11-25 · 77 tickets in 7 epics · todo 27 · blocked 1 · in-progress 1 · in-code-review 1 · in-qa 0 · in-review 1 · done 46 (counts from the ticket files)
+2026-11-25 · 77 tickets in 7 epics · todo 28 · blocked 0 · in-progress 2 · in-code-review 0 · in-qa 0 · in-review 1 · done 46 (counts from the ticket files)
 
-Rebuilt 2026-11-25 (tech lead) from the ticket files after ten merges: T16.04, T16.12, T16.13, T16.14, T16.21, T16.23, T17.01, T17.02, T17.03, T17.05 and T20.12 done (merge commits in each ticket's log and `decisions.md` 2026-11-25). Bugs triaged: eight new tickets (T15.13, T16.24, T16.25, T16.26, T17.06, T18.06, T19.05, T20.13), the rest folded into existing tickets; no untriaged v2 bug left. New question **TQ-024** (TR-041). Wording fixes in T16.21, T17.02, T15.07, T16.13 and architecture §4, §5.6.
+Rebuilt 2026-11-25 (tech lead, second time today) after the ux-designer run (855a25a): **TQ-024 closed** (Juan A; TR-041 and TR-038 were already designed on 2026-11-21, 5963884), so **T16.15 is unblocked**; **TR-044 ruled** (pinned footer as head, scrolling middle and a non-sticky foot; log and dock floors), T16.22 rewritten; **DQ-015 decided by Juan** (Orca's way: Quit and stop Claude always asks), T20.06 and T20.08 updated, with rulings on T20.06's code-review findings (immediate force kill, no grace). New designer questions DQ-020, DQ-021 (non-blocking, assumed A). Earlier today: ten merges and the bug triage (`decisions.md` 2026-11-25).
 
 Pipeline and rules: `README.md` (same as v1's `plan/README.md`). Ticket worktrees branch from `v2`; this board and the plan files are committed on `v2` (worktree `dashboards-wt\v2-main`). Up to three agents at a time; `manager.ts` one ticket at a time.
 
-History: rebuilt 2026-11-18 (TQ-009 to TQ-018), 2026-11-19 (T14.01 spike, TR-035/TR-036 answers, Juan's v2 answers), 2026-11-20 (paused messages Q-067 D, Q-068 A, Q-069 C), 2026-11-21 (Q-070 to Q-073, TR-040), 2026-11-22 (T16.02 rounds, T16.18, T16.19), 2026-11-23 (T20.02 rulings, T16.20), 2026-11-24 (T16.05 bugs, T20.03 rulings, TQ-023, the T16.03/T17.01 findings), 2026-11-25 (ten merges, bug triage, TQ-024). Details in `decisions.md`.
+History: rebuilt 2026-11-18 (TQ-009 to TQ-018), 2026-11-19 (T14.01 spike, TR-035/TR-036 answers, Juan's v2 answers), 2026-11-20 (paused messages Q-067 D, Q-068 A, Q-069 C), 2026-11-21 (Q-070 to Q-073, TR-040), 2026-11-22 (T16.02 rounds, T16.18, T16.19), 2026-11-23 (T20.02 rulings, T16.20), 2026-11-24 (T16.05 bugs, T20.03 rulings, TQ-023, the T16.03/T17.01 findings), 2026-11-25 (ten merges, bug triage, TQ-024; then the designer run, TR-044, DQ-015). Details in `decisions.md`.
 
 **Owed:** one full `npm run verify` on the v2 tip (every merge so far was verified on its own branch, with load-only e2e failures re-run alone). Run it once with the machine quiet; T19.05 makes it trustworthy under load.
 
-## Next up (dependencies all done; in flight: T17.04 in progress, T20.06 in code review, so one slot is free, two once T20.06 leaves code review)
+## Next up (dependencies all done; in flight: T17.04 and T20.06, both in progress, so one slot is free)
 1. **T18.01** Background runs become app sessions (M; critical path to the installer; unblocks T18.06). Not at the same time as T15.13 or T20.11 (all edit `manager.ts`).
 2. **T18.02** General-task conversations move to chat sessions (M, parallel; on the installer's path).
-3. **T20.13** crash.spec under load: supervisor-outcome wait and a bounded `quit()` (S, test-only; BUG-114, BUG-115). Check T20.06's diff for `launch.ts` first.
-4. **T17.06** terminal link and copy tests refresh their row (S, test-only; CR17.02-05). After T17.04 if T17.04 edits `terminal.spec.ts`.
-5. **T19.05** e2e load-only failures (M, test-only; BUG-092, BUG-096). Makes the owed full verify trustworthy; T19.01 depends on it.
-6. **T20.07** The sidebar's helper line (S).
-7. **T20.05** Whole-window helper pages (M; `electron/helper.ts`).
-8. **T16.24** Invisible Other answer keeps Send answers disabled (S; BUG-110, BUG-091).
-9. **T15.13** Archived sessions refused on the server (S; BUG-093). Not with T18.01 or T20.11.
-10. **T16.26** No sideways scroll at 360 px on the session page (S; BUG-103). Not with T16.22.
-11. **T16.25** Space drop opens no Move menu (S; BUG-086; `@drag` twice).
-12. **T16.22** Docked cards: pinned footer and a log strip (M; assumed pending TR-044 with BUG-111 as item 2). Not with T16.26.
+3. **T16.15** Port the Composer's paused rows (M, parallel; `src/ds` only). Heads the T16.15 → T16.16 → T16.17 chain the installer needs. Build from the Composer README, `index.d.ts`, `bundle.js` and `handoff/v2/components.md` (see the ticket).
+4. **T20.13** crash.spec under load: supervisor-outcome wait and a bounded `quit()` (S, test-only; BUG-114, BUG-115). Check T20.06's diff for `launch.ts` first.
+5. **T17.06** terminal link and copy tests refresh their row (S, test-only; CR17.02-05). After T17.04 if T17.04 edits `terminal.spec.ts`.
+6. **T19.05** e2e load-only failures (M, test-only; BUG-092, BUG-096). Makes the owed full verify trustworthy; T19.01 depends on it.
+7. **T20.07** The sidebar's helper line (S).
+8. **T20.05** Whole-window helper pages (M; `electron/helper.ts`).
+9. **T16.24** Invisible Other answer keeps Send answers disabled (S; BUG-110, BUG-091).
+10. **T15.13** Archived sessions refused on the server (S; BUG-093). Not with T18.01 or T20.11.
+11. **T16.26** No sideways scroll at 360 px on the session page (S; BUG-103). Not with T16.22.
+12. **T16.25** Space drop opens no Move menu (S; BUG-086; `@drag` twice).
+13. **T16.22** Docked cards: heading and footer in view, log and dock floors (M; TR-044 ruled, BUG-111; card markup changes). Not with T16.26.
 
 Ready but held for a merge:
 - **T20.04** Sessions keep running after quit (deps done) and **T20.11** one stopped row (deps done): after **T20.06** merges (same quit path and `stopAll`).
@@ -30,13 +31,13 @@ Ready but held for a merge:
 Order after that:
 1. T20.06 → T20.08 → T20.09 → T20.10 (also T14.05 and T18.05); T20.06 → T20.04, T20.11.
 2. T17.04 → T18.03, T18.04 → T18.05; T18.01 → T18.06 (not with T18.03).
-3. TR-041 (TQ-024) → T16.15 → T16.16 → T16.17.
-4. E19 with Juan: T19.01 (after all of the above, T15.13, T18.06 and T19.05) → T19.02, T19.03 → T19.04.
+3. T16.15 → T16.16 → T16.17.
+4. E19 with Juan: T19.01 (after all of the above, T15.13, T16.22, T16.24 to T16.26, T18.06, T19.05 and T20.11) → T19.02, T19.03 → T19.04.
 5. v1: T13.05 (v1 release, with Juan) is on v1's board; it does not block v2 work (Juan's waiver on T14.01).
 
 ## In progress (senior-engineer)
 - **T17.04** Switch a session between chat and terminal (branch `ticket/T17.04`, started 2026-11-25).
-- **T20.06** Quit and stop Claude: back in progress after code review round 1 (4 blocking: always ask per Juan, retry forgets the survivor, stop has a 3 s grace, tests). See the ticket.
+- **T20.06** Quit and stop Claude: back in progress after code review round 1 (rounds 1). The engineer is fixing CR20.06-01 to -06. Ticket updated 2026-11-25: always ask (DQ-015, Juan), the quitting stop is an immediate force kill with no stdin close and no 3 s grace (new AC 3a), a retry keeps the previous survivors, an alive pid with an unreadable start time counts as alive.
 
 ## In code review (code-reviewer)
 - (none)
@@ -45,20 +46,21 @@ Order after that:
 - (none)
 
 ## Waiting for Juan
-- **TQ-024** [blocking for T16.15 to T16.17]: TR-041 (paused rows design) has waited since 2026-11-20. Run the ux-designer on it (A, recommended), or build from the product spec and have the designer review after (B), or ship the first install without paused rows (C). `open-questions.md`.
+- **DQ-020** [non-blocking, assumed A]: at 360 to 480 px wide with a card waiting, the page scrolls up and down (about 230 px at 360 × 700), never sideways, nothing hidden. B: compact header and composer while a card waits; C: hide the conversation. T16.22 builds A. `open-questions.md`.
+- **DQ-021** [non-blocking, assumed A]: no automatic scroll to a card that arrives below the fold on a too-small window (badge and Respond instead). B: scroll unless Juan is typing or scrolled in the last 5 s; C: always scroll. `open-questions.md`.
 - **T14.05** (in-review, not merged) Native folder dialog, opener and notification click: two hand checks in the app, the real folder picker (Browse) and a real Windows toast click that restores the window and opens the drawer (lists in the ticket). Merge only after both. Note: until T18.05, notifications are on from first launch in the app (BUG-095), so the toast check needs no Turn on step.
 - **T20.03** (merged, done) optional hand check: double click Stop background helper in the real app; it restarts once and stays on Settings.
 - **T20.02** (merged, done) optional hand check: kill the helper in Task Manager during a real working Claude session; the page should say "Stopped because the background helper restarted." and no claude.exe tree of it should remain.
 - **T16.19** (merged, done) real-CLI reload check: a long Bash step (`sleep 60`), reload mid-step: each item once; Stop and reload: "Stopped by you", no "You said: [Request interrupted by user]".
 - **T17.02** (merged, done) optional look: the terminal pane screenshots in `dashboards-wt\T17.02\command-center\test-results\qa\T17.02\` (`r3-*.png`); the real clipboard and link were checked by QA.
-- Product questions open with assumed answers: Q-074 A (terminal turns do not send paused messages; T17.04), Q-075 A (queued edit hold lapses within 2 minutes; T16.17), Q-057 A (sessions without a task on Home and in toasts; T16.14, T16.23, both merged). Designer's DQ-014 B, DQ-015 A, DQ-016 A, DQ-017 A (`open-questions.md`). Quit and stop Claude follows Orca (force-kill, 6.5 s); Orca always asks first, unlike DQ-015 A: your call, and T20.06 is in code review now.
-- **Not sent** (product-owner and ux-designer unreachable again 2026-11-25; the main thread relays them): **TR-041** (Composer paused rows; blocks T16.15; TQ-024), TR-044 (pinned docked footer plus BUG-111 log strip, ux-designer; T16.22 assumes A), TR-038 (TerminalPane name, ux-designer), TR-043 (C-SES-13 without the comma, product owner; record update for TQ-023 A), TR-045 (C-TERM-6 "Couldn't copy the selection.", product owner).
+- Product questions open with assumed answers: Q-074 A (terminal turns do not send paused messages; T17.04), Q-075 A (queued edit hold lapses within 2 minutes; T16.17), Q-057 A (sessions without a task on Home and in toasts; T16.14, T16.23, both merged). Designer's DQ-014 B, DQ-016 A, DQ-017 A, DQ-018 A, DQ-019 A (`open-questions.md`). DQ-015 is decided (always ask).
+- **Not sent** (product owner not reached from this run; the main thread relays them, `requests.md`): **CR-V2-09** resend (edit box name vs caption; option a recommended: caption "Edit paused message" / "Edit queued message"), **CR-V2-10** (session-view item 1, AC 12, new AC 12a), **TR-043** (C-SES-13 without the comma), **TR-045** (C-TERM-6 "Couldn't copy the selection."), **TR-046** (record DQ-015 always-ask in flows §4a, AC 17, C-HLP-18 n = 0; designer's records too). TR-042 (Segmented disabled options, ux-designer) still open, non-blocking.
 
 ## Blocked
-- **T16.15** Port the Composer's paused rows: waits for TR-041 (TQ-024). Unblocks T16.16 and T16.17, which T19.01 needs.
+- (none)
 
 ## Bugs
-- Open, not yet triaged: **0** (v2). Triaged 2026-11-25: BUG-085 and BUG-097 → T18.06; BUG-086 → T16.25; BUG-091 and BUG-110 → T16.24; BUG-092 and BUG-096 → T19.05; BUG-093 → T15.13; BUG-094 → T19.04; BUG-095 → T18.05; BUG-102 → T20.11; BUG-103 → T16.26; BUG-111 → T16.22 (TR-044 item 2); BUG-113 fixed (T16.13); BUG-114 and new BUG-115 → T20.13. Earlier: BUG-107 won't fix, BUG-108 → T20.11, BUG-109 → T20.12 (done), BUG-112 fixed (T17.02), BUG-104 → T16.21 (done), BUG-105 resolved (TQ-023 A), BUG-106 fixed, BUG-101 → T16.20, BUG-098 → T16.02, BUG-099 → T16.19, BUG-100 → T18.01, BUG-090 → T15.12, BUG-087 to BUG-089 → T15.09.
+- Open, not yet triaged: **0** (v2). Triaged 2026-11-25: BUG-085 and BUG-097 → T18.06; BUG-086 → T16.25; BUG-091 and BUG-110 → T16.24; BUG-092 and BUG-096 → T19.05; BUG-093 → T15.13; BUG-094 → T19.04; BUG-095 → T18.05; BUG-102 → T20.11; BUG-103 → T16.26; BUG-111 → T16.22 (TR-044 ruled); BUG-113 fixed (T16.13); BUG-114 and new BUG-115 → T20.13. Earlier: BUG-107 won't fix, BUG-108 → T20.11, BUG-109 → T20.12 (done), BUG-112 fixed (T17.02), BUG-104 → T16.21 (done), BUG-105 resolved (TQ-023 A), BUG-106 fixed, BUG-101 → T16.20, BUG-098 → T16.02, BUG-099 → T16.19, BUG-100 → T18.01, BUG-090 → T15.12, BUG-087 to BUG-089 → T15.09.
 
 ## E14 · Electron foundation
 | Ticket | Title | Status | Depends on | Updated |
@@ -82,7 +84,7 @@ Order after that:
 | T20.05 | "Whole-window helper pages: couldn't start, keeps stopping, can't tell" | todo | T20.02, T16.11 | 2026-11-19 |
 | T20.06 | Quit and stop Claude | in-progress | T20.03, T20.02 | 2026-11-25 |
 | T20.07 | The sidebar's helper line | todo | T20.02, T15.07 | 2026-11-19 |
-| T20.08 | A tray icon while the app runs, and Orca's close behaviour per platform | todo | T20.06, T20.02, T14.08, T14.07 | 2026-11-19 |
+| T20.08 | A tray icon while the app runs, and Orca's close behaviour per platform | todo | T20.06, T20.02, T14.08, T14.07 | 2026-11-25 |
 | T20.09 | The tray shows when Claude needs Juan (attention icon, tooltip, Dock badge) | todo | T20.08, T15.06, T16.14 | 2026-11-19 |
 | T20.10 | macOS notifications while the app runs with no window | todo | T20.09, T14.05, T18.05 | 2026-11-25 |
 | T20.11 | A session stopped by the app shows one stopped row, never "Stopped by you" (BUG-108) | todo | T20.03 | 2026-11-25 |
@@ -115,7 +117,7 @@ Order after that:
 | T16.08 | Port PermissionCard (with the plan card) and QuestionCard | done | T16.01 | 2026-11-19 |
 | T16.11 | Port TerminalPane, StartupNotice and the AttentionPanel request tags | done | T16.01 | 2026-11-19 |
 | T16.09 | Port Composer, SessionHeader and SessionLog | done | T16.01, T16.10 | 2026-11-20 |
-| T16.15 | Port the Composer's paused rows (Paused tag, Send, Edit, Remove, Resume, Remove all, edit in place on paused and queued rows) | blocked | T16.09 | 2026-11-21 |
+| T16.15 | Port the Composer's paused rows (Paused tag, Send, Edit, Remove, Resume, Remove all, edit in place on paused and queued rows) | todo | T16.09 | 2026-11-25 |
 | T16.02 | "The session page: history, streaming, send, queue, stop" | done | T16.07, T16.09, T15.07 | 2026-11-23 |
 | T16.03 | Docked permission, question and plan cards, and Respond opens them | done | T16.02, T16.08, T15.09, T15.12, T20.02 | 2026-11-24 |
 | T16.04 | Start in Claude opens an in-app session | done | T16.02, T16.18 | 2026-11-25 |
@@ -126,11 +128,11 @@ Order after that:
 | T16.12 | General conversations page and New conversation | done | T16.05, T16.18 | 2026-11-25 |
 | T16.13 | Rename a session and delete project or general sessions with Undo | done | T16.05, T16.18 | 2026-11-25 |
 | T16.14 | "Sessions on Home: Waiting rows with tags, owner lines and counts" | done | T16.03, T16.05, T16.11, T16.18 | 2026-11-25 |
-| T16.16 | Paused messages on the session page (Send, Remove, Resume, Remove all; Juan's next turn sends them) | todo | T16.02, T16.15, T15.07 | 2026-11-21 |
-| T16.17 | Edit a paused or queued message in place (the queue waits while a queued message is edited) | todo | T16.16, T15.11 | 2026-11-21 |
+| T16.16 | Paused messages on the session page (Send, Remove, Resume, Remove all; Juan's next turn sends them) | todo | T16.02, T16.15, T15.07 | 2026-11-25 |
+| T16.17 | Edit a paused or queued message in place (the queue waits while a queued message is edited) | todo | T16.16, T15.11 | 2026-11-25 |
 | T16.20 | The board stays still when only a session changes (BUG-101) | done | T16.18 | 2026-11-24 |
 | T16.21 | A turn that ends before the session page loads shows once (BUG-104) | done | T16.05 | 2026-11-25 |
-| T16.22 | Docked cards keep their buttons in view, and the log keeps a strip above the dock (TR-044, BUG-111) | todo | T16.03 | 2026-11-25 |
+| T16.22 | Docked cards keep their heading and buttons in view, and the log keeps a floor above the dock (TR-044, BUG-111) | todo | T16.03 | 2026-11-25 |
 | T16.23 | Project sessions and general conversations raise the "needs an answer" toast and notification | done | T16.03, T16.14 | 2026-11-25 |
 | T16.24 | An Other answer with no visible text keeps Send answers disabled (BUG-110, BUG-091) | todo | T16.03, T15.12 | 2026-11-25 |
 | T16.25 | Dropping a card with Space does not open its Move menu (BUG-086) | todo | none | 2026-11-25 |
@@ -159,7 +161,7 @@ Order after that:
 ## E19 · v2 release
 | Ticket | Title | Status | Depends on | Updated |
 | --- | --- | --- | --- | --- |
-| T19.01 | Windows installer and the move from v1, with Juan | todo | T14.04, T14.05, T14.06, T14.07, T15.08, T15.13, T16.06, T16.13, T16.14, T16.17, T18.01, T18.02, T18.03, T18.04, T18.05, T18.06, T19.05, T20.03, T20.04, T20.05, T20.06, T20.07, T20.08, T20.09, T20.10 | 2026-11-25 |
+| T19.01 | Windows installer and the move from v1, with Juan | todo | T14.04, T14.05, T14.06, T14.07, T15.08, T15.13, T16.06, T16.13, T16.14, T16.17, T16.22, T16.24, T16.25, T16.26, T18.01, T18.02, T18.03, T18.04, T18.05, T18.06, T19.05, T20.03, T20.04, T20.05, T20.06, T20.07, T20.08, T20.09, T20.10, T20.11 | 2026-11-25 |
 | T19.02 | macOS .dmg built and checked on Juan's Mac | todo | T14.08, T19.01 | 2026-11-19 |
 | T19.03 | Real Claude acceptance with Juan | todo | T19.01 | 2026-11-18 |
 | T19.04 | v2 cleanup, notices and README | todo | T19.02, T19.03 | 2026-11-25 |
