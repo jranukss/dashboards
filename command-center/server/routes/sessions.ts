@@ -167,6 +167,10 @@ export function sessionRoutes({ store, manager, home, conversations, connectionO
   async function remove(req: RouteContext['req'], res: Parameters<typeof send>[0], record: ClaudeSession) {
     const data = await store
     if (record.owner.kind === 'task') return send(res, 400, { error: CANT_DELETE_TASK_SESSION })
+    // An archived project is read-only (sessions.md rule 22, BUG-113): nothing is stopped or removed.
+    const { owner } = record
+    const archived = owner.kind === 'project' && data.get().projects.find((p) => p.id === owner.projectId)?.closedAt !== undefined
+    if (archived) return send(res, 409, { error: 'This project is archived. Unarchive it to delete its sessions.' })
     if (isRunning(record)) {
       try {
         await (await manager).close(record.id)

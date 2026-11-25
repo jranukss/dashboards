@@ -606,4 +606,14 @@ ${long}`
     expect((await post('/api/sessions/s-play-1/restore')).status).toBe(409)
     expect((await state()).sessions.some((s) => s.id === 's-play-1')).toBe(false)
   })
+
+  it('T16.13 BUG-113 delete refuses a session of an archived project and stops nothing (negative)', async () => {
+    const id = (await post('/api/sessions', { owner: { kind: 'project', projectId: 'p-dashboards' }, prompt: 'Go slowly #scenario:slow' })).body.sessionId as string
+    await vi.waitFor(async () => expect((await liveOf(id)).live.state).toBe('working'))
+    const project = (await state()).projects.find((p) => p.id === 'p-dashboards')!
+    expect((await post('/api/commands', { type: 'project.archive', payload: { id: 'p-dashboards' }, expect: { rev: project.rev } })).status).toBe(200)
+    const refused = await call('DELETE', `/api/sessions/${id}`)
+    expect(refused.status).toBe(409)
+    expect(refused.body.error).toMatch(/archived/)
+  })
 })
