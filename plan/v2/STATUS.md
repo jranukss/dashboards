@@ -13,7 +13,6 @@ Waiting for Juan: **T16.23** QA passed 2026-11-24 (commit de42d08, a real Window
 ## Next up (dependencies all done; max 3 agents: only T17.01's rebase on T20.03 is pending, so two or three slots are free)
 1. **T16.14** Sessions on Home (T16.03 merged). Unblocks T16.23 and T20.09's count.
 3. **T20.06** Quit and stop Claude (start of the longest chain: T20.08 → T20.09 → T20.10). **Not at the same time as T20.11** (both touch `stopAll`).
-6. **T16.13** Rename a session and delete project or general sessions with Undo.
 7. **T20.07** The sidebar's helper line (S; T20.03's `GET /api/host` `waitingSessions` is now on v2).
 8. **T20.05** Whole-window helper pages (shares `electron/helper.ts`; T20.03 is merged, so no conflict left).
 9. **T20.12** crash.spec flake (BUG-109; S, test-only, parallel with anything). Cheap; removes a failure from every e2e-app run.
@@ -120,7 +119,7 @@ Order after that:
 | T16.10 | Menu: radio items, second lines, open upwards, and the v2 focus pattern | done | none | 2026-11-19 |
 | T16.11 | Port TerminalPane, StartupNotice and the AttentionPanel request tags | done | T16.01 | 2026-11-19 |
 | T16.12 | General conversations page and New conversation | in-review | T16.05, T16.18 | 2026-11-25 |
-| T16.13 | Rename a session and delete project or general sessions with Undo | todo | T16.05, T16.18 | 2026-11-22 |
+| T16.13 | Rename a session and delete project or general sessions with Undo | in-progress | T16.05, T16.18 | 2026-11-25 |
 | T16.14 | Sessions on Home: Waiting rows with tags, owner lines and counts | in-review | T16.03, T16.05, T16.11, T16.18 | 2026-11-24 |
 | T16.15 | Port the Composer's paused rows | blocked | T16.09 (and TR-041) | 2026-11-21 |
 | T16.16 | Paused messages on the session page | todo | T16.02, T16.15, T15.07 | 2026-11-21 |
