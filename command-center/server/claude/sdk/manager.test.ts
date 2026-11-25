@@ -480,6 +480,38 @@ describe('chat session manager', () => {
     expect(turn[0]).not.toHaveProperty('queued')
     expect(turn.some((i) => i.kind === 'claude' || i.kind === 'result')).toBe(false)
   })
+
+  it("T16.21 every item of a turn carries its turn start; held you items carry none until taken; endedTurns is the last ended turn's start, never the running one's", async () => {
+    // A frozen clock: two turns in the same millisecond still get different starts.
+    const h = await harness([session()], { now: () => 5000 })
+    expect(h.manager.endedTurns('a')).toBe(0)
+    await h.manager.send('a', 'first #scenario:tools')
+    await vi.waitFor(() => expect(ended(h.shown())).toBe(1))
+    const first = h.shown()
+    expect(first.filter((i) => i.kind !== 'result').every((i) => 'turn' in i && i.turn === 5000)).toBe(true)
+    // A normal result is not in the transcript: the page keeps it, so it is not keyed to a turn.
+    expect(first.find((i) => i.kind === 'result')).not.toHaveProperty('turn')
+    expect(h.manager.endedTurns('a')).toBe(5000)
+
+    await h.manager.send('a', 'second #scenario:permission')
+    await vi.waitFor(() => expect(h.manager.prompts('a')).toHaveLength(1))
+    await h.manager.send('a', 'third #scenario:reply')
+    const held = h.shown().find((i) => i.kind === 'you' && i.text === 'third #scenario:reply')
+    expect(held).toMatchObject({ queued: true })
+    expect(held).not.toHaveProperty('turn')
+    expect(h.manager.endedTurns('a')).toBe(5000)
+
+    await h.manager.answer('a', h.manager.prompts('a')[0]!.promptId, { allow: 'once' })
+    await vi.waitFor(() => expect(ended(h.shown())).toBe(3))
+    const taken = h.shown().find((i) => i.kind === 'you' && i.text === 'third #scenario:reply')
+    expect(taken).not.toHaveProperty('queued')
+    expect(taken).toMatchObject({ turn: expect.any(Number) })
+    expect((taken as { turn: number }).turn).toBe(5002)
+    expect(h.manager.endedTurns('a')).toBe((taken as { turn: number }).turn)
+
+    await h.manager.close('a')
+    expect(h.manager.endedTurns('a')).toBe(0)
+  })
 })
 
 /** The fake SDK, with a way to kill its process and to count how often each query was closed. */

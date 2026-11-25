@@ -65,8 +65,16 @@ export const patchSession = (sessionId: string, change: Partial<Pick<SessionFiel
 /** `GET /api/sessions/:id/models`: what the open session's Claude Code offers; none while the session is closed. */
 export const fetchModels = (sessionId: string) => call<{ models: { value: string; label: string; desc: string }[] }>('GET', route(sessionId, '/models'))
 
+export interface HistoryAnswer {
+  items: ChatItem[]
+  earlier?: number
+  gone?: true
+  /** Newest page only: the start time (epoch ms, not a count) of the last turn that had ended in the open session when the transcript was read; 0 when none had. Stream items of turns up to it are in `items` already (T16.21). */
+  endedTurns?: number
+}
+
 /** `before` is the `earlier` of the page after it; without it, the newest page. */
-export const fetchHistory = (sessionId: string, before?: number) => call<{ items: ChatItem[]; earlier?: number; gone?: true }>('GET', route(sessionId, before === undefined ? '/history' : `/history?before=${before}`))
+export const fetchHistory = (sessionId: string, before?: number) => call<HistoryAnswer>('GET', route(sessionId, before === undefined ? '/history' : `/history?before=${before}`))
 
 export interface SessionNow {
   live: SessionLive

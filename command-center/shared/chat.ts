@@ -9,15 +9,15 @@ export type ChatItem =
   /**
    * Juan's message. `queued` while it waits for the running turn to end; `paused` when it was queued and a Stop, an
    * error or a close came first, so it waits for Juan (T15.10); `sendError` is why the last try to send it failed.
-   * At most one of `queued` and `paused`.
+   * At most one of `queued` and `paused`. `turn` is on the stream's copy only, once Claude has taken it (see `Turned`).
    */
-  | { kind: 'you'; id: string; at: number; text: string; queued?: true; paused?: true; sendError?: string }
+  | { kind: 'you'; id: string; at: number; text: string; queued?: true; paused?: true; sendError?: string; turn?: number }
   /** Claude's text. `streaming` while its deltas still arrive. */
-  | { kind: 'claude'; id: string; at: number; text: string; streaming?: true }
+  | { kind: 'claude'; id: string; at: number; text: string; streaming?: true; turn?: number }
   /** A tool call, labelled like v1's drawer ("Reading calc.py"). `id` is the tool call's id. */
-  | { kind: 'activity'; id: string; at: number; tool: string; text: string; done?: true; failed?: true }
+  | { kind: 'activity'; id: string; at: number; tool: string; text: string; done?: true; failed?: true; turn?: number }
   /** The end of a turn. `error` carries the reason as the CLI wrote it (a usage limit keeps its text). */
-  | { kind: 'result'; id: string; at: number; durationMs: number; costUsd: number; isError: boolean; interrupted?: true; error?: string }
+  | { kind: 'result'; id: string; at: number; durationMs: number; costUsd: number; isError: boolean; interrupted?: true; error?: string; turn?: number }
   /** Something went wrong outside a turn's result: the process died, or could not start. */
   | { kind: 'error'; id: string; at: number; text: string }
   /** Juan removed the message with this `id` (queued or paused): the view drops its row. */
@@ -36,6 +36,13 @@ export type ChatItem =
   | { kind: 'withdrawn'; id: string; at: number; promptKind: ChatPromptKind; line: string }
 
 export type ChatItemKind = ChatItem['kind']
+
+/**
+ * `turn` (T16.21): the epoch ms start of the turn a stream item belongs to, stamped by the session manager on the items the transcript
+ * also holds (Juan's message once Claude took it, Claude's text, steps, a stopped turn's result). History items never carry it. The page uses
+ * it to show a turn that had ended when the transcript was read once, from the transcript (`endedTurns` of `GET /history`).
+ */
+export type Turned = Extract<ChatItem, { kind: 'you' | 'claude' | 'activity' | 'result' }>
 
 /** One question of an answered question card, with what Juan chose (his own text last). */
 export interface AnsweredQuestion {

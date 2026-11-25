@@ -184,6 +184,56 @@ test('T16.19 a stopped turn reads as stopped after reload', async ({ page, reque
   expect(await log(page).innerText()).toMatch(/Stopped by you\. Send a message to continue\.\s*$/)
 })
 
+/** The conversation as one string per row of the log: Juan's text, Claude's reply and the steps row each show once (BUG-104). */
+const once = async (page: Page, texts: string[]) => {
+  for (const text of texts) await expect(log(page).getByText(text, { exact: true })).toHaveCount(1)
+}
+
+for (const [scenario, reply] of [
+  ['reply', /^Hello\. This is the fake Claude/],
+  ['tools', /^Done\. I updated the checklist/],
+] as const) {
+  test(`T16.21 New session with a quick reply shows the turn once (#scenario:${scenario})`, async ({ page }) => {
+    await page.goto(`${url}/projects/p-playground/sessions`)
+    await page.getByRole('button', { name: 'New session' }).click()
+    await say(page, `Dup check #scenario:${scenario}`)
+    await expect(page).toHaveURL(/\/sessions\/[^/?]+$/)
+    await expect(log(page).getByText(/^Worked for/)).toBeVisible({ timeout: 20_000 })
+    await once(page, [`Dup check #scenario:${scenario}`])
+    await expect(log(page).getByText(reply)).toHaveCount(1)
+    await expect(log(page).getByText(/^Worked for/)).toHaveCount(1)
+    if (scenario === 'tools') await expect(log(page).getByRole('button', { name: /^Steps/ })).toHaveCount(1)
+  })
+}
+
+test('T16.21 create then navigate at once shows each item once, and once after reload', async ({ page }) => {
+  await page.goto(`${url}/projects/p-playground/sessions`)
+  const id = await page.evaluate(async () => {
+    const made = await fetch('/api/sessions', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ owner: { kind: 'project', projectId: 'p-playground' }, prompt: 'x #scenario:reply' }) })
+    const { sessionId } = (await made.json()) as { sessionId: string }
+    history.pushState({}, '', `/sessions/${sessionId}`)
+    dispatchEvent(new PopStateEvent('popstate'))
+    return sessionId
+  })
+  await expect(page).toHaveURL(new RegExp(`/sessions/${id}$`))
+  await expect(log(page).getByText(/^Hello\. This is the fake Claude/)).toHaveCount(1)
+  await once(page, ['x #scenario:reply'])
+  await page.reload()
+  await expect(log(page).getByText(/^Hello\. This is the fake Claude/)).toHaveCount(1)
+  await once(page, ['x #scenario:reply'])
+})
+
+test('T16.21 a second message on an open page streams in and stays once', async ({ page, request }) => {
+  const id = await newSession(request)
+  await page.goto(`${url}/sessions/${id}`)
+  await say(page, 'First #scenario:reply')
+  await expect(log(page).getByText(/^Worked for/)).toBeVisible({ timeout: 20_000 })
+  await say(page, 'Again #scenario:tools')
+  await expect(log(page).getByText('Worked for', { exact: false })).toHaveCount(2, { timeout: 20_000 })
+  await once(page, ['First #scenario:reply', 'Again #scenario:tools'])
+  await expect(log(page).getByText(/^Done\. I updated the checklist/)).toHaveCount(1)
+})
+
 test('T16.02 area keys from the composer cycle and wrap', async ({ page }) => {
   await page.goto(`${url}/sessions/s-play-1`)
   await box(page).click()

@@ -12,7 +12,7 @@
  * and `server/http/sse.ts`; this file tells them what changed through `onItem`, `onLive` and `onPrompts`.
  */
 import type { Options, Query } from '@anthropic-ai/claude-agent-sdk'
-import type { CancelReason, ChatItem } from '../../../shared/chat.ts'
+import type { CancelReason, ChatItem, Turned } from '../../../shared/chat.ts'
 import type { LiveEntry, SessionEvent, SessionLive } from '../../../shared/live.ts'
 import type { ClaudeSession } from '../../../shared/model.ts'
 import { resolveFolder } from '../../host/folders.ts'
@@ -109,6 +109,8 @@ export interface ChatManager {
   items(sessionId: string): ChatItem[]
   /** The items of the running turn only (its `you` item on, queued and paused messages left out); empty when no turn runs. A page that connects mid-turn shows these in place of the transcript's lines of the same turn (T16.19). */
   turnItems(sessionId: string): ChatItem[]
+  /** The start time of the last turn that has ended in the open session; 0 when none has, or when it is not open. A running turn is never it. The page shows turns up to it from the transcript only (T16.21). */
+  endedTurns(sessionId: string): number
   /** What the open session's turn is doing now; undefined when no turn runs. */
   liveOf(sessionId: string): LiveEntry | undefined
   /** Tells the open process a new permission mode or model (`model: undefined` is the default). Refused with the process's own words; ok when it took it or there is no process. Records nothing. */
@@ -158,6 +160,8 @@ interface Runtime {
   items: ChatItem[]
   turnRunning: boolean
   turnStartedAt: number
+  /** The start of the last turn that ended (0 when none has). */
+  endedTurn: number
   /** The `you` item that started the running turn, and the ids of what the turn showed since (T16.19). */
   turnYou?: string
   turnIds: Set<string>
@@ -244,7 +248,19 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
     })
   }
 
-  function emit(rt: Runtime, item: ChatItem) {
+  /**
+   * The items the transcript also holds carry the start of their turn, so the page can tell which copy of a finished turn to show: Juan's
+   * message once Claude took it, Claude's text, the steps and a stopped turn's result. Held messages carry none until Claude takes them; a
+   * normal result is not in the transcript (the page keeps it), so it carries none either.
+   */
+  function turned(rt: Runtime, item: ChatItem): ChatItem {
+    if (rt.turnStartedAt === 0) return item
+    const inTranscript = item.kind === 'claude' || item.kind === 'activity' || (item.kind === 'result' && item.interrupted) || (item.kind === 'you' && item.id === rt.turnYou)
+    return inTranscript ? ({ ...item, turn: rt.turnStartedAt } as Turned) : item
+  }
+
+  function emit(rt: Runtime, shown: ChatItem) {
+    const item = turned(rt, shown)
     // A lift is a signal, not a row; a removed message leaves its row out of what a late view is given.
     if (item.kind !== 'pauseLifted') {
       const at = rt.items.findIndex((i) => i.id === item.id)
@@ -319,7 +335,8 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
     clearTimeout(rt.idle)
     clearStopped(rt)
     rt.turnRunning = true
-    rt.turnStartedAt = now()
+    // Each turn's start is its key: two turns in the same millisecond must still differ.
+    rt.turnStartedAt = Math.max(now(), rt.turnStartedAt + 1)
     rt.turnYou = undefined
     rt.turnIds.clear()
     rt.activity = undefined
@@ -404,6 +421,7 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
 
   function onTurnEnded(rt: Runtime, ended: { isError: boolean; interrupted: boolean; text: string; error?: string }) {
     rt.turnRunning = false
+    rt.endedTurn = rt.turnStartedAt
     rt.activity = undefined
     rt.deferred = undefined
     // Stop, an error and a usage limit hold the queue (Juan decides); only a normal end hands Claude the next message.
@@ -499,6 +517,7 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
     emit(rt, rt.normalizer.error(reason))
     const busy = rt.turnRunning || rt.promptCount > 0
     rt.dead = true
+    if (rt.turnRunning) rt.endedTurn = rt.turnStartedAt
     rt.turnRunning = false
     prompts.cancelAll(rt.session.id)
     patch(rt.session.id, { state: 'failed', error: reason, question: undefined, asking: undefined, lastActivityAt: now() })
@@ -607,7 +626,7 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
       const transcript = await findTranscript(session.claudeSessionId, claudeHome(host).path)
       const inbox = createInbox()
       query = (await queryImpl())({ prompt: inbox, options: optionsFor(session, folder.path, bin.path, spawner, transcript !== undefined) })
-      const rt: Runtime = { session, query, inbox, spawner, normalizer: createNormalizer({ sessionId, now, after: idsAfter(sessionId) }), items: [], turnRunning: false, turnStartedAt: 0, turnIds: new Set(), promptCount: 0, waiting: [] }
+      const rt: Runtime = { session, query, inbox, spawner, normalizer: createNormalizer({ sessionId, now, after: idsAfter(sessionId) }), items: [], turnRunning: false, turnStartedAt: 0, endedTurn: 0, turnIds: new Set(), promptCount: 0, waiting: [] }
       runtimes.set(sessionId, rt)
       patch(sessionId, { view: 'chat', state: 'idle' })
       if (spawner.pid !== undefined) await owned.register(sessionId, spawner.pid)
@@ -869,6 +888,10 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
     prompts: (sessionId) => prompts.pending(sessionId),
     isOpen: (sessionId) => runtimes.has(sessionId),
     items: (sessionId) => [...(runtimes.get(sessionId)?.items ?? [])],
+    endedTurns(sessionId) {
+      return runtimes.get(sessionId)?.endedTurn ?? 0
+    },
+
     turnItems(sessionId) {
       const rt = runtimes.get(sessionId)
       return rt?.turnRunning ? rt.items.filter((item) => item.id === rt.turnYou || rt.turnIds.has(item.id)) : []

@@ -230,11 +230,13 @@ export function sessionRoutes({ store, manager, home, conversations }: SessionRo
         if (!record) return send(res, 404, NOT_HERE)
         const cursor = url.searchParams.get('before')
         if (cursor !== null && !/^\d{1,9}$/.test(cursor)) return send(res, 400, { error: 'before must be a whole number.' })
+        // The latest page says which turns had ended: read before the transcript, so a turn that ends during the read is never counted as in the file (T16.21).
+        const ended = cursor === null ? { endedTurns: (await manager).endedTurns(record.id) } : {}
         const file = await findTranscript(record.claudeSessionId, home())
-        if (file) return send(res, 200, await readHistory(file, cursor === null ? undefined : Number(cursor)))
+        if (file) return send(res, 200, { ...(await readHistory(file, cursor === null ? undefined : Number(cursor))), ...ended })
         // Claude has worked here (so there was a transcript), the process is closed and the file is not there: the page says so (C-CHAT-18).
         // A session open in this run may be ahead of its transcript (Claude writes it a moment after a turn starts), so it is never gone.
-        return send(res, 200, { items: [], ...(record.lastActivityAt !== undefined && !(await manager).isOpen(record.id) && { gone: true }) })
+        return send(res, 200, { items: [], ...ended, ...(record.lastActivityAt !== undefined && !(await manager).isOpen(record.id) && { gone: true }) })
       },
     },
 

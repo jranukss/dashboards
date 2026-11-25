@@ -21,10 +21,16 @@ class FakeEventSource {
 
 const at = (n: number) => 1000 + n
 let history: ChatItem[]
+let endedTurns: number | undefined
+/** While set, the history answer waits for it. */
+let holdHistory: Promise<void> | undefined
 let live: { live: object; prompts: object[]; items: ChatItem[]; turn?: { startedAt: number; items: ChatItem[] } }
 const fetchMock = vi.fn(async (url: string) => {
   if (url === '/api/state') return new Response(JSON.stringify({ store: { projects: [], tasks: [] }, rev: 1 }))
-  if (url === '/api/sessions/s-1/history') return new Response(JSON.stringify({ items: history }))
+  if (url === '/api/sessions/s-1/history') {
+    await holdHistory
+    return new Response(JSON.stringify({ items: history, ...(endedTurns === undefined ? {} : { endedTurns }) }))
+  }
   if (url === '/api/sessions/s-1/live') return new Response(JSON.stringify(live))
   return new Response(JSON.stringify({ ok: true }))
 })
@@ -47,6 +53,8 @@ const ids = () => rows().map((row) => row[0])
 
 beforeEach(() => {
   history = []
+  endedTurns = undefined
+  holdHistory = undefined
   live = { live: { state: 'none' }, prompts: [], items: [] }
   cache.connect()
 })
@@ -83,4 +91,61 @@ test('T16.19 no turn on /live: the transcript shows as it is (AC 3, negative)', 
   await waitFor(() => expect(screen.getByTestId('loaded').textContent).toBe('true'))
   expect(ids()).toEqual(['h:0', 'h:1'])
   expect(screen.getByTestId('earlier').textContent).toBe('2')
+})
+
+const T1 = at(10)
+const T2 = at(50)
+const transcript: ChatItem[] = [
+  { kind: 'you', id: 'h:0', at: at(10), text: 'Dup check' },
+  { kind: 'claude', id: 'h:1', at: at(11), text: 'Reply' },
+  { kind: 'activity', id: 'h:2', at: at(12), tool: 'Read', text: 'Read a.ts', done: true },
+]
+const streamed: ChatItem[] = [
+  { kind: 'you', id: 's:1', at: at(10), text: 'Dup check', turn: T1 },
+  { kind: 'claude', id: 'm1', at: at(11), text: 'Reply', turn: T1 },
+  { kind: 'activity', id: 'tu1', at: at(12), tool: 'Read', text: 'Reading a.ts', done: true, turn: T1 },
+  { kind: 'result', id: 'r1', at: at(13), durationMs: 5, costUsd: 0, isError: false },
+]
+const chat = (items: ChatItem[]) => act(() => FakeEventSource.last.emit('chat', { sessionId: 's-1', items }))
+const settled = () => waitFor(() => expect(screen.getByTestId('loaded').textContent).toBe('true'))
+
+test.each([
+  ['history first', async () => { await settled(); chat(streamed) }],
+  ['stream first', async () => { chat(streamed); release(); await settled() }],
+  ['interleaved', async () => { chat(streamed.slice(0, 2)); release(); await settled(); chat(streamed.slice(2)) }],
+])('T16.21 stream items of a turn that had ended give way to the transcript, %s (AC 1, AC 2, AC 3)', async (order, arrive) => {
+  history = transcript
+  endedTurns = T1
+  if (order !== 'history first') holdHistory = new Promise((resolve) => (release = resolve))
+  render(<Probe />)
+  await waitFor(() => expect(FakeEventSource.last).toBeDefined())
+  await arrive()
+  // The transcript's items once; the result (not in the transcript) stays after them.
+  expect(ids()).toEqual(['h:0', 'h:1', 'h:2', 'r1'])
+})
+
+let release: () => void = () => {}
+
+test('T16.21 a later turn above endedTurns stays, and shows once after it ends (AC 5)', async () => {
+  history = transcript
+  endedTurns = T1
+  render(<Probe />)
+  await settled()
+  chat([{ kind: 'you', id: 's:2', at: at(50), text: 'Again', turn: T2 }, { kind: 'claude', id: 'm2', at: at(51), text: 'Streaming', streaming: true, turn: T2 }])
+  expect(ids()).toEqual(['h:0', 'h:1', 'h:2', 's:2', 'm2'])
+  chat([{ kind: 'claude', id: 'm2', at: at(51), text: 'Done', turn: T2 }, { kind: 'result', id: 'r2', at: at(52), durationMs: 5, costUsd: 0, isError: false }])
+  expect(rows().map((row) => row[1])).toEqual(['Dup check', 'Reply', 'Read a.ts', 'Again', 'Done', ''])
+})
+
+test('T16.21 the T16.19 cut still applies to a running turn; no endedTurns means nothing is dropped (AC 4, AC 6)', async () => {
+  history = [{ kind: 'you', id: 'h:0', at: at(1), text: 'Earlier' }, { kind: 'you', id: 'h:1', at: at(10), text: 'Fix it' }]
+  live = {
+    live: { state: 'working', startedAt: at(10), lastActivityAt: at(12) },
+    prompts: [],
+    items: [],
+    turn: { startedAt: at(10), items: [{ kind: 'you', id: 's:1', at: at(10), text: 'Fix it', turn: at(10) }] },
+  }
+  render(<Probe />)
+  await settled()
+  expect(ids()).toEqual(['h:0', 's:1'])
 })
