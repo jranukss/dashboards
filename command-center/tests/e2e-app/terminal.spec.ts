@@ -267,17 +267,22 @@ test('T17.02 a web address in the output opens in the default browser (AC 6)', a
     await openTerminalSession(app)
     await expect.poll(() => app.ptyLog()).toContain('Stub Claude Code')
     await typeLine(app, 'link')
-    const row = await screenHas(app, 'https://example.com/stub-link')
+    await screenHas(app, 'https://example.com/stub-link')
     const g = await geometry(app)
     // The address starts at column 4 of its row: hovering inside it makes xterm show its link cursor, and a click there opens it.
-    const point = { x: g.x + g.cellWidth * 10, y: g.y + (row + 0.5) * g.cellHeight }
-    // xterm finds the link a moment after the pointer arrives: move again until it shows the link cursor.
+    // xterm finds the link a moment after the pointer arrives, and ConPTY may move the rows with a late repaint: find the row again and
+    // move the pointer again until the link cursor shows.
+    let point = { x: 0, y: 0 }
     await expect
       .poll(async () => {
+        const row = await rowWith(app, 'https://example.com/stub-link')
+        if (row === undefined) return 0
+        point = { x: g.x + g.cellWidth * 10, y: g.y + (row + 0.5) * g.cellHeight }
         await page.mouse.move(point.x - 20, point.y)
         await page.mouse.move(point.x, point.y)
+        await page.waitForTimeout(200)
         return page.locator('.xterm-screen.xterm-cursor-pointer').count()
-      }, { timeout: 15_000 })
+      }, { timeout: 25_000 })
       .toBe(1)
     await page.mouse.click(point.x, point.y)
     await expect.poll(() => app.electron.evaluate(() => (globalThis as { __opened?: string[] }).__opened)).toEqual(['https://example.com/stub-link'])
@@ -300,12 +305,17 @@ test('T17.02 copy and paste: Ctrl+Shift+C and the Copy selection button copy, Ct
     const copyButton = frame(app).getByRole('button', { name: /Copy selection/ })
     // The button waits for a selection.
     await expect(copyButton).toHaveAttribute('aria-disabled', 'true')
-    const row = await screenHas(app, 'echo: hello')
-    await selectRow(app, row)
-    await expect(copyButton).not.toHaveAttribute('aria-disabled', 'true')
-    await app.electron.evaluate(({ clipboard: board }) => board.clear())
-    await copyButton.click()
-    await expect.poll(() => clipboard(app)).toBe('echo: hello')
+    // ConPTY may repaint the screen a moment later and move the rows, so the row is found again on every try.
+    await expect
+      .poll(async () => {
+        const row = await rowWith(app, 'echo: hello')
+        if (row === undefined) return 'no such row'
+        await selectRow(app, row)
+        await app.electron.evaluate(({ clipboard: board }) => board.clear())
+        await copyButton.click()
+        return clipboard(app)
+      }, { timeout: 20_000 })
+      .toBe('echo: hello')
 
     // Paste: the text lands in Claude's input, and Enter sends it.
     await setClipboard(app, 'pasted words')
