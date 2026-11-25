@@ -5,7 +5,7 @@ import type { QuitReport, Tracked } from '../server/host/quitStop.ts'
 import { createQuitAndStop } from './quitAndStop.ts'
 import type { QuitAndStopDeps } from './quitAndStop.ts'
 
-const HELPER: Hello = { version: '1.0.0', protocol: 1, pid: 900, startedAt: 1_000, port: 5555 }
+const HELPER: Hello = { version: '1.0.0', protocol: 1, pid: 900, startedAt: 900_000, port: 5555 }
 const CLAUDE: Tracked[] = [
   { pid: 11, startedAt: 11_000 },
   { pid: 22, startedAt: 22_000 },
@@ -95,10 +95,9 @@ describe('T20.06 quitAndStop', () => {
     expect(deps.tell).not.toHaveBeenCalled()
   })
 
-  it('a helper pid that has another start time now is another program and is not killed (negative)', async () => {
+  it('a helper pid that began after the helper was gone is another program and is not killed (negative)', async () => {
     vi.useFakeTimers()
-    let reads = 0
-    const { quit, deps } = setup({ ask: vi.fn(silent), recorded: async () => [], startTime: async () => (++reads === 1 ? 900_000 : 5) }, new Set([900]))
+    const { quit, deps } = setup({ ask: vi.fn(silent), recorded: async () => [], startTime: async () => 5_000_000 }, new Set([900]))
     const done = quit.quitAndStop()
     await vi.advanceTimersByTimeAsync(7_000)
     await done

@@ -11,7 +11,7 @@ import path from 'node:path'
 import type { AppCommand } from '../shared/bridge.ts'
 import { askHello, askQuitStop, ProbeError } from '../server/host/control.ts'
 import type { Hello } from '../server/host/control.ts'
-import { isAlive, killTree, processStartTime, sameStart } from '../server/host/processes.ts'
+import { isAlive, killTree, processStartTime } from '../server/host/processes.ts'
 import { QUIT_STOP_POLL_INTERVAL_MS, QUIT_STOP_POLL_WINDOW_MS, waitUntilGone } from '../server/host/quitStop.ts'
 import type { GoneDeps, QuitReport, Tracked } from '../server/host/quitStop.ts'
 import { STORE_FILE } from '../server/store/backend.ts'
@@ -27,6 +27,9 @@ export async function recordedClaude(dataDir: string): Promise<Tracked[]> {
     return []
   }
 }
+
+/** The helper's own clock for `hello.startedAt` and the system's start time of its process differ by a moment. */
+const START_SLACK_MS = 2_000
 
 export interface QuitAndStopDeps {
   /** The helper main uses now; undefined when none could be started. */
@@ -92,16 +95,16 @@ export function createQuitAndStop(deps: QuitAndStopDeps): QuitAndStop {
     release ??= supervisor.hold()
     const helper = deps.helper()
     const claude = await recorded(dataDir)
-    // The helper's identity: its pid with the start time it has now. It is read before `stop`, since the helper may not be there to read afterwards.
-    const helperStart = helper ? await startTime(helper.pid) : undefined
     const report = await ask(pipe, windowMs).catch(() => undefined)
     let stopped = report?.ok === true && (await pipeClosed())
     if (!stopped) {
       // Not ok, no answer, or a helper that stayed: the helper's own tree goes, then everything is looked at once more.
       const tracked = [...claude]
-      if (helper && helperStart !== undefined && alive(helper.pid) && sameStart(helperStart, await startTime(helper.pid))) {
+      const started = helper && alive(helper.pid) ? await startTime(helper.pid) : undefined
+      // The helper's pid is still the helper when that process began before the helper said hello: a pid the system reused began after the helper was gone.
+      if (helper && started !== undefined && started <= helper.startedAt + START_SLACK_MS) {
         await kill(helper.pid).catch(() => false)
-        tracked.push({ pid: helper.pid, startedAt: helperStart })
+        tracked.push({ pid: helper.pid, startedAt: started })
       }
       stopped = (await waitUntilGone(tracked, gone)).length === 0
     }
