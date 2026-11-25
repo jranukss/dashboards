@@ -19,13 +19,15 @@ vi.mock('./xtermHost.ts', () => ({
       cols: 80,
       rows: 24,
       open(host: HTMLElement) {
+        handle.host = host
         host.innerHTML = '<div class="xterm"><textarea class="xterm-helper-textarea" aria-label="Terminal input"></textarea></div>'
         host.querySelector('textarea')!.addEventListener('keydown', (event) => void handle.keyHandler(event))
       },
+      host: undefined as HTMLElement | undefined,
       keyHandler: (_event: KeyboardEvent) => true,
       write() {},
       reset() {},
-      focus() {},
+      focus: () => handle.host?.querySelector('textarea')?.focus(),
       fit() {},
       setTheme() {},
       selection: () => '',
@@ -98,6 +100,8 @@ interface World {
   models: { value: string; label: string; desc: string }[]
   patchAnswer: { status: number; body: object } | undefined
   deleteAnswer: { status: number; body: object } | undefined
+  /** How `POST /view` answers; by default the helper moves the session to the view asked for (a `changes` event follows in the tests that want it). */
+  viewAnswer: ((body: { to: ClaudeSession['view']; force?: boolean }) => { status: number; body: object } | Promise<{ status: number; body: object }>) | undefined
   /** The newest rev the server has told the page about. */
   rev: number
 }
@@ -105,7 +109,7 @@ let world: World
 let calls: { method: string; url: string; body?: unknown }[]
 
 const reset = () => {
-  world = { session: record(), pages: [{ items: [you('h:1', 'Hello'), claude('h:2', 'Hi there')] }], live: { state: 'none' }, held: [], prompts: [], folderOk: true, cliFound: true, closedProject: false, sendAnswer: { status: 200, body: { ok: true } }, models: [], patchAnswer: undefined, deleteAnswer: undefined, rev: 1 }
+  world = { session: record(), pages: [{ items: [you('h:1', 'Hello'), claude('h:2', 'Hi there')] }], live: { state: 'none' }, held: [], prompts: [], folderOk: true, cliFound: true, closedProject: false, sendAnswer: { status: 200, body: { ok: true } }, models: [], patchAnswer: undefined, deleteAnswer: undefined, viewAnswer: undefined, rev: 1 }
   calls = []
 }
 
@@ -123,6 +127,13 @@ const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
   }
   if (url === '/api/sessions/s-1/live') return json({ live: world.live, prompts: world.prompts, items: world.held })
   if (url === '/api/sessions/s-1/send') return json(world.sendAnswer.body, world.sendAnswer.status)
+  if (url === '/api/sessions/s-1/view') {
+    const body = JSON.parse(String(init?.body)) as { to: ClaudeSession['view']; force?: boolean }
+    const answer = world.viewAnswer ? await world.viewAnswer(body) : undefined
+    if (answer) return json(answer.body, answer.status)
+    world.session = { ...world.session!, view: body.to, rev: world.session!.rev + 1 }
+    return json({ view: body.to, session: world.session })
+  }
   if (url === '/api/sessions/s-1/models') return json({ models: world.models })
   if (url === '/api/sessions/s-1' && method === 'PATCH') return world.patchAnswer ? json(world.patchAnswer.body, world.patchAnswer.status) : json({ session: world.session })
   if (url === '/api/sessions/s-1' && method === 'DELETE') return world.deleteAnswer ? json(world.deleteAnswer.body, world.deleteAnswer.status) : json({ rev: 9, changed: [], projects: [], sessions: [], fields: {}, pendingDeleteId: 'pd-1' })
@@ -242,18 +253,11 @@ describe('T16.02 the page', () => {
     expect(screen.queryByRole('log')).toBeNull()
   })
 
-  test('the View switch has Chat checked and Terminal disabled with its reason; arrows never select it (AC 10e, negative)', async () => {
-    const user = userEvent.setup()
+  test('the View switch is a radio group named View with Chat checked and both choices open (T17.04 AC 10)', async () => {
     await open()
-    const terminal = await screen.findByRole('radio', { name: 'Terminal' })
-    expect(terminal).toBeDisabled()
-    expect(terminal).toHaveAttribute('title', 'Comes with the terminal view')
-    const chatRadio = screen.getByRole('radio', { name: 'Chat' })
-    expect(chatRadio).toHaveAttribute('aria-checked', 'true')
-    chatRadio.focus()
-    await user.keyboard('{ArrowRight}')
-    expect(chatRadio).toHaveFocus()
-    expect(chatRadio).toHaveAttribute('aria-checked', 'true')
+    const group = await screen.findByRole('radiogroup', { name: 'View' })
+    expect(within(group).getByRole('radio', { name: 'Chat' })).toBeChecked()
+    expect(within(group).getByRole('radio', { name: 'Terminal' })).toBeEnabled()
   })
 })
 
@@ -1235,5 +1239,182 @@ describe('T16.13 rename and delete', () => {
     await waitFor(() => expect(toastStore.getState().current).toMatchObject({ tone: 'warning', text: "Couldn't delete Explore the calendar: Couldn't stop Claude: busy" }))
     expect(title('Explore the calendar')).toBeInTheDocument()
     expect(screen.queryByText('Sessions list')).toBeNull()
+  })
+})
+
+describe('T17.04 switching between the chat and the terminal', () => {
+  beforeEach(() => {
+    toastStore.reset()
+    vi.stubGlobal('WebSocket', IdleSocket)
+    Object.defineProperty(document, 'fonts', { configurable: true, value: { load: () => Promise.resolve([]) } })
+    vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} unobserve() {} })
+    xterm.last = undefined
+  })
+  afterEach(() => void Reflect.deleteProperty(document, 'fonts'))
+
+  const views = () => calls.filter((c) => c.url === '/api/sessions/s-1/view')
+  const switchTo = (name: 'Chat' | 'Terminal') => screen.getByRole('radio', { name })
+  const dialog = () => screen.getByRole('alertdialog')
+  const working = async () => {
+    await chat({ live: { state: 'working', startedAt: at, lastActivityAt: at, activity: 'Reading a file' } })
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Stop' })).toBeInTheDocument())
+  }
+
+  test('an idle chat switches at once with no confirm: the box says Switching, the group is disabled, one polite announcement, then the terminal takes focus (AC 1, AC 10)', async () => {
+    const user = userEvent.setup()
+    let release = (_answer: object) => {}
+    world.viewAnswer = () => new Promise((resolve) => (release = (body) => resolve({ status: 200, body })))
+    await open()
+    await screen.findByText('Hi there')
+    await user.click(switchTo('Terminal'))
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    expect(views()).toEqual([expect.objectContaining({ method: 'POST', body: { to: 'terminal' } })])
+    expect(box()).toBeDisabled()
+    expect(screen.getByText('Switching to the terminal…')).toBeInTheDocument()
+    expect(switchTo('Terminal')).toBeDisabled()
+    const announced = document.querySelector('[aria-live="polite"].cc-sr')!
+    expect(announced).toHaveTextContent(/^Switching to the terminal$/)
+
+    // The helper answers with the session moved.
+    const moved = { ...world.session!, view: 'terminal' as const, rev: 2 }
+    world.viewAnswer = undefined
+    world.session = moved
+    release({ view: 'terminal', session: moved })
+    await waitFor(() => expect(screen.getByRole('region', { name: 'Claude terminal' })).toBeInTheDocument())
+    await waitFor(() => expect(document.querySelector('.xterm-helper-textarea')).toHaveFocus())
+    expect(announced).toHaveTextContent('')
+    expect(screen.getByRole('radio', { name: 'Terminal' })).toBeChecked()
+  })
+
+  test('a running turn asks first: alertdialog named by its title, described by C-SW-2, focus on Cancel; Escape cancels, focus returns to the switch and nothing was sent (AC 3, AC 10, negative)', async () => {
+    const user = userEvent.setup()
+    await open()
+    await screen.findByText('Hi there')
+    await working()
+    await user.click(switchTo('Terminal'))
+    const asking = dialog()
+    expect(asking).toHaveAccessibleName('Stop Claude and switch to the terminal?')
+    expect(asking).toHaveAccessibleDescription('Claude is in the middle of a step. Switching stops it now. The conversation is kept, and you can ask Claude to continue.')
+    expect(within(asking).getByRole('button', { name: 'Cancel' })).toHaveFocus()
+    expect(within(asking).getByRole('button', { name: 'Stop and switch' })).toBeInTheDocument()
+
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    expect(switchTo('Terminal')).toHaveFocus()
+    expect(views()).toEqual([])
+    expect(screen.getByRole('radio', { name: 'Chat' })).toBeChecked()
+  })
+
+  test('a waiting request uses C-SW-3, even with a turn running (AC 5)', async () => {
+    const user = userEvent.setup()
+    await open()
+    await screen.findByText('Hi there')
+    await chat({ live: { state: 'waiting', startedAt: at, lastActivityAt: at, activity: 'Waiting for your answer' } })
+    await user.click(switchTo('Terminal'))
+    expect(dialog()).toHaveAccessibleDescription('Claude is waiting for your answer. Switching cancels the request; Claude asks again when it continues.')
+  })
+
+  test('the confirm adds the paused line for queued messages, and not when none are queued (AC 13)', async () => {
+    const user = userEvent.setup()
+    world.held = [you('q:1', 'first', { queued: true }), you('q:2', 'second', { queued: true })]
+    await open()
+    await working()
+    await user.click(switchTo('Terminal'))
+    await waitFor(() => expect(dialog()).toHaveAccessibleDescription(/Your 2 queued messages will be paused; they wait for you in the chat\.$/))
+    await user.keyboard('{Escape}')
+
+    await chat({ items: [{ kind: 'removed', id: 'q:2', at }] })
+    await user.click(switchTo('Terminal'))
+    expect(dialog()).toHaveAccessibleDescription(/Your queued message will be paused; it waits for you in the chat\.$/)
+    await user.keyboard('{Escape}')
+
+    await chat({ items: [{ kind: 'removed', id: 'q:1', at }] })
+    await user.click(switchTo('Terminal'))
+    expect(dialog()).toHaveAccessibleDescription(/continue\.$/)
+    expect(dialog().getAttribute('aria-describedby')).toBeTruthy()
+    expect(document.getElementById(dialog().getAttribute('aria-describedby')!)).not.toHaveTextContent(/queued/)
+  })
+
+  test('Stop and switch forces it; the terminal opens and the confirm leaves (AC 3, AC 4)', async () => {
+    const user = userEvent.setup()
+    await open()
+    await working()
+    await user.click(switchTo('Terminal'))
+    await user.click(within(dialog()).getByRole('button', { name: 'Stop and switch' }))
+    expect(views()).toEqual([expect.objectContaining({ body: { to: 'terminal', force: true } })])
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+    // The page never writes a stop of its own for the switch (negative).
+    expect(calls.filter((c) => c.url.endsWith('/interrupt') || c.url.endsWith('/close'))).toEqual([])
+  })
+
+  test('a helper that says a turn runs when the page did not know asks the same confirm', async () => {
+    const user = userEvent.setup()
+    world.viewAnswer = () => ({ status: 200, body: { needsConfirm: true, reason: 'working', queued: 0 } })
+    await open()
+    await screen.findByText('Hi there')
+    await user.click(switchTo('Terminal'))
+    expect(await screen.findByRole('alertdialog')).toHaveAccessibleName('Stop Claude and switch to the terminal?')
+    expect(box()).toBeEnabled()
+  })
+
+  test('a switch that fails says C-SW-5, stays in the chat and gives the box back (AC 8)', async () => {
+    const user = userEvent.setup()
+    world.viewAnswer = () => ({ status: 500, body: { error: "Couldn't switch: Claude Code isn't installed on this machine", reason: "Claude Code isn't installed on this machine" } })
+    await open()
+    await screen.findByText('Hi there')
+    await user.click(switchTo('Terminal'))
+    await waitFor(() => expect(toastStore.getState().current).toMatchObject({ tone: 'warning', text: "Couldn't switch: Claude Code isn't installed on this machine. The chat is still open." }))
+    expect(screen.getByRole('radio', { name: 'Chat' })).toBeChecked()
+    expect(switchTo('Terminal')).toBeEnabled()
+    expect(box()).toBeEnabled()
+    expect(screen.queryByRole('region', { name: 'Claude terminal' })).toBeNull()
+  })
+
+  test('from the terminal: Ctrl+[ reaches the switch, an arrow picks Chat, and focus lands in the box; back to Terminal puts focus in the terminal (AC 11, keyboard only)', async () => {
+    const user = userEvent.setup()
+    world.session = record({ view: 'terminal' })
+    await open()
+    await waitFor(() => expect(document.querySelector('.xterm-helper-textarea')).toBeInTheDocument())
+    document.querySelector<HTMLElement>('.xterm-helper-textarea')!.focus()
+    fireEvent.keyDown(document.activeElement!, { code: 'BracketLeft', ctrlKey: true, cancelable: true })
+    expect(switchTo('Terminal')).toHaveFocus()
+
+    await user.keyboard('{ArrowLeft}')
+    await waitFor(() => expect(box()).toHaveFocus())
+    expect(screen.getByRole('radio', { name: 'Chat' })).toBeChecked()
+    expect(views()).toEqual([expect.objectContaining({ body: { to: 'chat' } })])
+
+    // The area list follows the view: Ctrl+] from the box goes to the header, as the chat's areas do, not to a terminal.
+    fireEvent.keyDown(box(), { code: 'BracketRight', ctrlKey: true, cancelable: true })
+    expect(switchTo('Chat')).toHaveFocus()
+    await user.keyboard('{ArrowRight}')
+    await waitFor(() => expect(document.querySelector('.xterm-helper-textarea')).toHaveFocus())
+    expect(screen.getByRole('radio', { name: 'Terminal' })).toBeChecked()
+  })
+
+  test('the area keys do nothing while the confirm is open (AC 12, negative)', async () => {
+    const user = userEvent.setup()
+    await open()
+    await working()
+    await user.click(switchTo('Terminal'))
+    const cancel = within(dialog()).getByRole('button', { name: 'Cancel' })
+    expect(cancel).toHaveFocus()
+    fireEvent.keyDown(cancel, { code: 'BracketRight', ctrlKey: true, cancelable: true })
+    expect(cancel).toHaveFocus()
+    expect(dialog()).toBeInTheDocument()
+  })
+
+  test('an archived project has no View switch to use (AC 9, negative)', async () => {
+    world.closedProject = true
+    await open()
+    await screen.findByText('Hi there')
+    expect(screen.queryByRole('radiogroup', { name: 'View' })).toBeNull()
+  })
+
+  test('a request cancelled by the switch shows its C-PERM-14 receipt in the log', async () => {
+    await open()
+    await screen.findByText('Hi there')
+    await chat({ items: [{ kind: 'cancelled', id: 'p1', at, promptKind: 'permission', reason: 'switch', line: 'Run `npm test`?' }] })
+    expect(await screen.findByRole('group', { name: /Cancelled when you switched to the terminal\. Claude asks again when it continues\./ })).toBeInTheDocument()
   })
 })

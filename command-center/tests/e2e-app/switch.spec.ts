@@ -1,0 +1,205 @@
+import { readFileSync, rmSync } from 'node:fs'
+import path from 'node:path'
+import { expect, test } from '@playwright/test'
+import type { ClaudeSession, Store } from '../../shared/model.ts'
+import { tempFolder } from '../fixtures/sandbox.ts'
+import { launchApp } from './launch.ts'
+import type { App } from './launch.ts'
+
+// T17.04: switching one session between the chat (the fake SDK) and the terminal (the stub `claude` in a real pseudo-terminal) in the
+// app window. Both write their turns under the same fixture Claude home, so the history shows what was typed in either view.
+test.setTimeout(120_000)
+
+const MOD = 'Control'
+const frame = (app: App) => app.page.getByRole('region', { name: 'Claude terminal' })
+const textarea = (app: App) => frame(app).locator('.xterm-helper-textarea')
+const box = (app: App) => app.page.getByRole('textbox', { name: 'Message to Claude' })
+const radio = (app: App, name: 'Chat' | 'Terminal') => app.page.getByRole('radio', { name })
+const log = (app: App) => app.page.getByRole('log', { name: 'Session messages' })
+
+const call = (app: App, route: string, init: { method?: string; body?: object } = {}) =>
+  fetch(`http://127.0.0.1:${app.helperPort}${route}`, { method: init.method ?? 'GET', headers: { origin: `http://127.0.0.1:${app.helperPort}`, 'content-type': 'application/json' }, body: init.body ? JSON.stringify(init.body) : undefined })
+
+const store = async (app: App) => ((await (await call(app, '/api/state')).json()) as { store: Store }).store
+const sessionOf = async (app: App, id: string): Promise<ClaudeSession> => (await store(app)).sessions.find((s) => s.id === id)!
+
+/** Makes a session through the API and opens its page. */
+async function openSession(app: App, body: object) {
+  await expect(app.page.getByRole('main')).toBeVisible()
+  const created = await call(app, '/api/sessions', { method: 'POST', body })
+  expect(created.status).toBe(201)
+  const { sessionId } = (await created.json()) as { sessionId: string }
+  await app.page.goto(`${new URL(app.page.url()).origin}/sessions/${sessionId}`)
+  return sessionId
+}
+
+async function stopApp(app: App) {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const hung = new Promise<never>((_, reject) => (timer = setTimeout(() => reject(new Error('the app did not stop within 30 s')), 30_000)))
+  try {
+    await Promise.race([app.stop(), hung])
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+const PROJECT = { kind: 'project', projectId: 'p-playground' }
+
+test('T17.04 chat → terminal → chat keeps one session id and shows terminal turns in history; a reload keeps the view (AC 1, 2, 7)', async () => {
+  const folder = tempFolder('cc-switch-args-')
+  const argsLog = path.join(folder, 'args.jsonl')
+  const app = await launchApp({ store: 'default', env: { CC_CLAUDE_ARGS_LOG: argsLog } })
+  try {
+    const { page } = app
+    const id = await openSession(app, { owner: PROJECT, title: 'Switch me', prompt: 'hi there #scenario:reply' })
+    await expect(log(app).getByText('hi there')).toBeVisible()
+    await expect.poll(async () => (await sessionOf(app, id)).state).toBe('idle')
+    const claudeSessionId = (await sessionOf(app, id)).claudeSessionId
+    const sessionsBefore = (await store(app)).sessions.length
+
+    // Idle: no confirm, the terminal opens on the same conversation.
+    await radio(app, 'Terminal').click()
+    await expect(frame(app)).toBeVisible()
+    await expect(page.getByRole('alertdialog')).toBeHidden()
+    await expect.poll(() => app.ptyLog()).toContain('Stub Claude Code')
+    await expect(textarea(app)).toBeFocused()
+    expect(await sessionOf(app, id)).toMatchObject({ view: 'terminal', claudeSessionId })
+    const calls = readFileSync(argsLog, 'utf8').trim().split('\n').map((line) => JSON.parse(line) as { args: string[] })
+    expect(calls).toHaveLength(1)
+    expect(calls[0]!.args.slice(0, 2)).toEqual(['--resume', claudeSessionId])
+
+    // A reload opens the saved view.
+    await page.reload()
+    await expect(frame(app)).toBeVisible()
+    await expect(radio(app, 'Terminal')).toBeChecked()
+
+    // A turn typed in the terminal shows in the chat history, after the divider.
+    await textarea(app).focus()
+    await page.keyboard.type('from the terminal')
+    await page.keyboard.press('Enter')
+    await expect.poll(() => app.ptyLog()).toContain('echo: from the terminal')
+    await radio(app, 'Chat').click()
+    await expect(box(app)).toBeFocused()
+    await expect(page.getByText('Earlier in this conversation')).toBeVisible()
+    await expect(log(app).getByText('from the terminal', { exact: true })).toBeVisible()
+    await expect(log(app).getByText('hi there')).toBeVisible()
+
+    // The next message continues the same session id; there is still one session record.
+    await box(app).fill('and back #scenario:reply')
+    await box(app).press('Enter')
+    await expect(log(app).getByText('and back')).toBeVisible()
+    await expect.poll(async () => (await sessionOf(app, id)).state).toBe('idle')
+    expect(await sessionOf(app, id)).toMatchObject({ view: 'chat', claudeSessionId })
+    expect((await store(app)).sessions).toHaveLength(sessionsBefore)
+  } finally {
+    await stopApp(app)
+    rmSync(folder, { recursive: true, force: true })
+  }
+})
+
+test('T17.04 confirm while working; Cancel keeps the turn; Stop and switch leaves the task In progress (AC 3, 4, 13, 14)', async () => {
+  const app = await launchApp({ store: 'default' })
+  try {
+    const { page } = app
+    const id = await openSession(app, { owner: { kind: 'task', taskId: 't-overdue' }, prompt: 'Start #scenario:slow' })
+    await expect(page.getByRole('button', { name: 'Stop' })).toBeVisible()
+    await box(app).fill('queued for later')
+    await box(app).press('Enter')
+    await expect(page.getByText('queued for later')).toBeVisible()
+
+    await radio(app, 'Terminal').click()
+    const dialog = page.getByRole('alertdialog', { name: 'Stop Claude and switch to the terminal?' })
+    await expect(dialog).toBeVisible()
+    await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused()
+    await expect(dialog).toContainText('Your queued message will be paused; it waits for you in the chat.')
+    await page.keyboard.press('Escape')
+    await expect(dialog).toBeHidden()
+    await expect(radio(app, 'Terminal')).toBeFocused()
+    await expect(page.getByRole('button', { name: 'Stop' })).toBeVisible()
+    expect((await sessionOf(app, id)).view).toBe('chat')
+
+    await radio(app, 'Terminal').click()
+    await dialog.getByRole('button', { name: 'Stop and switch' }).click()
+    await expect(frame(app)).toBeVisible()
+    await expect.poll(() => app.ptyLog()).toContain('Stub Claude Code')
+    const record = await sessionOf(app, id)
+    expect(record).toMatchObject({ view: 'terminal' })
+    expect(record).not.toHaveProperty('stopped')
+    const task = (await store(app)).tasks.find((t) => t.id === 't-overdue')!
+    expect(task.status).toBe('progress')
+    expect(task.session).not.toHaveProperty('stopped')
+    await expect(page.getByText('Stopped by you')).toHaveCount(0)
+
+    // Back in the chat the message waits, paused, and nothing was delivered.
+    await radio(app, 'Chat').click()
+    await expect(box(app)).toBeFocused()
+    const live = (await (await call(app, `/api/sessions/${id}/live`)).json()) as { live: { state: string }; items: { text: string; paused?: true }[] }
+    expect(live.live.state).toBe('none')
+    expect(live.items).toEqual([expect.objectContaining({ text: 'queued for later', paused: true })])
+  } finally {
+    await stopApp(app)
+  }
+})
+
+test('T17.04 keyboard only: Ctrl+[ from the terminal, switch to Chat, focus in the composer, and back (AC 11)', async () => {
+  const app = await launchApp({ store: 'default' })
+  try {
+    const { page } = app
+    await openSession(app, { owner: PROJECT, title: 'Keys', view: 'terminal' })
+    await expect(frame(app)).toBeVisible()
+    await textarea(app).focus()
+    await expect.poll(() => app.ptyLog()).toContain('Stub Claude Code')
+
+    await page.keyboard.press(`${MOD}+BracketLeft`)
+    await expect(radio(app, 'Terminal')).toBeFocused()
+    await page.keyboard.press('ArrowLeft')
+    await expect(box(app)).toBeFocused()
+    await expect(radio(app, 'Chat')).toBeChecked()
+
+    await page.keyboard.press(`${MOD}+BracketRight`)
+    await expect(radio(app, 'Chat')).toBeFocused()
+    await page.keyboard.press('ArrowRight')
+    await expect(textarea(app)).toBeFocused()
+    await expect(radio(app, 'Terminal')).toBeChecked()
+    await page.keyboard.press(`${MOD}+BracketRight`)
+    await expect(radio(app, 'Terminal')).toBeFocused()
+  } finally {
+    await stopApp(app)
+  }
+})
+
+test('T17.04 the area list follows the view after a switch, and the keys are inert under the confirm (AC 12)', async () => {
+  const app = await launchApp({ store: 'default' })
+  try {
+    const { page } = app
+    await openSession(app, { owner: PROJECT, title: 'Areas', prompt: 'work #scenario:slow' })
+    await expect(page.getByRole('button', { name: 'Stop' })).toBeVisible()
+    await box(app).focus()
+
+    // Chat: Header, Messages, Message box (no request waits, so no Requests).
+    await page.keyboard.press(`${MOD}+BracketRight`)
+    await expect(radio(app, 'Chat')).toBeFocused()
+    await page.keyboard.press(`${MOD}+BracketRight`)
+    await expect(log(app)).toBeFocused()
+    await page.keyboard.press(`${MOD}+BracketRight`)
+    await expect(box(app)).toBeFocused()
+
+    // The keys do nothing while the confirm is open.
+    await radio(app, 'Terminal').click()
+    const dialog = page.getByRole('alertdialog')
+    await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused()
+    await page.keyboard.press(`${MOD}+BracketRight`)
+    await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused()
+    await dialog.getByRole('button', { name: 'Stop and switch' }).click()
+    await expect(frame(app)).toBeVisible()
+
+    // Terminal: the two areas only.
+    await expect(textarea(app)).toBeFocused()
+    await page.keyboard.press(`${MOD}+BracketRight`)
+    await expect(radio(app, 'Terminal')).toBeFocused()
+    await page.keyboard.press(`${MOD}+BracketRight`)
+    await expect(textarea(app)).toBeFocused()
+  } finally {
+    await stopApp(app)
+  }
+})

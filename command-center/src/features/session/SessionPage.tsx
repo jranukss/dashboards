@@ -27,6 +27,8 @@ import { CancelledReceipt } from './Receipts.tsx'
 import { respondFocus } from './respondFocus.ts'
 import { describeFocus, restoreFocus } from './restoreFocus.ts'
 import { stoppedReceipt } from './stoppedReceipt.ts'
+import { SwitchConfirm } from './SwitchConfirm.tsx'
+import { switchingText } from './switchText.ts'
 import { TerminalView } from './TerminalView.tsx'
 import { useConversation } from './useConversation.ts'
 import { useRequestStatus } from './useRequestStatus.ts'
@@ -35,6 +37,7 @@ import { useSessionControls } from './useSessionControls.ts'
 import { useSessionRecord } from './useSessionRecord.ts'
 import { useSessionRename } from './useSessionRename.ts'
 import { useTurnStatus } from './useTurnStatus.ts'
+import { useViewSwitch } from './useViewSwitch.ts'
 
 const INPUT_ID = 'cc-session-input'
 const MANY_REQUESTS = 'Answer the requests above first, or your message waits in the queue.'
@@ -47,9 +50,6 @@ const STOPPED_BY: Record<NonNullable<ClaudeSession['stopped']>['by'], string> = 
   archive: 'Stopped when the project was archived. Send a message to continue.',
 }
 const ARCHIVED = 'This project is archived. Unarchive it to continue.'
-const TERMINAL_LATER = { terminal: 'Comes with the terminal view' }
-/** In the terminal view the switch shows Terminal and cannot leave it yet (T17.04 adds the switch). */
-const CHAT_LATER = { chat: 'Comes with the view switch' }
 
 /** How long Claude has been working, refreshed every 10 s (never announced). */
 function useElapsed(startedAt: number | undefined): string | undefined {
@@ -86,10 +86,10 @@ export function SessionPage({ id }: { id: string }) {
   const location = useLocation()
   const navigate = useNavigate()
   const root = useRef<HTMLDivElement>(null)
-  const conversation = useConversation(id)
-  const liveState = conversation.live?.state
   const record = useSessionRecord(id)
   const session = record.status === 'ready' ? record.session : undefined
+  const conversation = useConversation(id, session?.view)
+  const liveState = conversation.live?.state
   const controls = useSessionControls(id, session)
   const rename = useSessionRename(id, session?.title)
   // Set while a delete runs: the record leaves the cache before the page does, and must not flash "isn't here any more".
@@ -176,6 +176,20 @@ export function SessionPage({ id }: { id: string }) {
   }, [terminalView])
   useAreaKeys(areas)
 
+  // A turn that runs or a request that waits needs Juan's word before the switch stops it; queued messages (chat only) would pause.
+  const queuedCount = conversation.queued.length
+  const viewSwitch = useViewSwitch(id, session, () => {
+    if (terminalView) return session?.state === 'working' || session?.state === 'waiting' ? { reason: session.state, queued: 0 } : undefined
+    return working || waiting ? { reason: waiting ? 'waiting' : 'working', queued: queuedCount } : undefined
+  })
+  // After a switch focus goes into the new view: the terminal takes it as it opens (`focusOnOpen`), the box when the chat is back.
+  const { arriving, switching, arrived } = viewSwitch
+  useEffect(() => {
+    if (switching || !arriving || terminalView !== (arriving === 'terminal')) return
+    if (arriving === 'chat') document.getElementById(INPUT_ID)?.focus()
+    arrived()
+  }, [arriving, switching, terminalView, arrived])
+
   // What had focus goes away (Stop, a removed row, "New messages"): focus lands in the box or a neighbour, never on the body.
   const afterStop = useRef(false)
   const afterRemove = useRef<number>(undefined)
@@ -186,7 +200,6 @@ export function SessionPage({ id }: { id: string }) {
       document.getElementById(INPUT_ID)?.focus()
     }
   }, [working])
-  const queuedCount = conversation.queued.length
   useEffect(() => {
     const to = afterRemove.current
     if (to === undefined) return
@@ -311,7 +324,8 @@ export function SessionPage({ id }: { id: string }) {
     </Button>
   ) : undefined
   let gate: { reason: ReactNode; action?: ReactNode } | undefined
-  if (archived) gate = { reason: ARCHIVED }
+  if (switching) gate = { reason: `${switchingText(switching)}…` }
+  else if (archived) gate = { reason: ARCHIVED }
   else if (connection === 'unreachable') gate = { reason: HELPER_UNREACHABLE }
   else if (refusal) gate = { reason: refusal.text, action: refusal.folder ? changeFolder : undefined }
   else if (folderGone) gate = { reason: `Can't send: ${project?.name ?? 'This'}'s folder isn't on this machine any more.`, action: changeFolder }
@@ -346,12 +360,17 @@ export function SessionPage({ id }: { id: string }) {
         readOnly={archived}
         hideView={archived}
         view={terminalView ? 'terminal' : 'chat'}
-        disabledViews={terminalView ? CHAT_LATER : TERMINAL_LATER}
+        onViewChange={viewSwitch.pick}
+        viewDisabled={switching !== undefined}
       />
+      <div className="cc-sr" aria-live="polite">
+        {switching ? switchingText(switching) : ''}
+      </div>
+      {viewSwitch.ask ? <SwitchConfirm ask={viewSwitch.ask} onCancel={viewSwitch.cancel} onConfirm={viewSwitch.confirm} /> : null}
       {rename.error ? <SessionNote kind="error">{rename.error}</SessionNote> : null}
       {terminalView ? (
         <div className="cc-session__body">
-          <TerminalView sessionId={id} onAreaKey={(direction) => focusArea(areas, direction)} />
+          <TerminalView sessionId={id} onAreaKey={(direction) => focusArea(areas, direction)} focusOnOpen={arriving === 'terminal'} />
         </div>
       ) : (
         <div className="cc-session__body">

@@ -31,12 +31,16 @@ export interface TerminalViewProps {
   /** The area keys, Ctrl+] and Ctrl+[ (Cmd on macOS): the page moves focus. */
   onAreaKey: (direction: Direction) => void
   platform?: string
+  /** The pane opens after a switch from the chat (T17.04): focus goes into the terminal once it is up, not on the page's title. */
+  focusOnOpen?: boolean
   /** The seams the tests replace: the socket and xterm. */
   connect?: typeof connectTerminal
   createTerminal?: CreateTerminal
 }
 
-export function TerminalView({ sessionId, onAreaKey, platform = currentPlatform(), connect = connectTerminal, createTerminal = loadXterm }: TerminalViewProps) {
+export function TerminalView({ sessionId, onAreaKey, platform = currentPlatform(), focusOnOpen = false, connect = connectTerminal, createTerminal = loadXterm }: TerminalViewProps) {
+  // Only the way the pane opened counts; a later change of the prop must not pull focus back in.
+  const focusFirst = useRef(focusOnOpen)
   const host = useRef<HTMLDivElement>(null)
   const term = useRef<TerminalHandle>(undefined)
   const restart = useRef<() => void>(() => undefined)
@@ -139,6 +143,7 @@ export function TerminalView({ sessionId, onAreaKey, platform = currentPlatform(
       screen = created
       term.current = created
       created.open(element)
+      if (focusFirst.current) created.focus()
       created.onKey(onKey)
       created.onInput((data) => splitInput(data).forEach((piece) => socket?.send(piece)))
       created.onResize(({ cols, rows }) => socket?.resize(cols, rows))

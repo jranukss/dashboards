@@ -385,6 +385,40 @@ ${long}`
     expect((await state()).sessions).toHaveLength(before)
   })
 
+  it('T17.04 POST /view refuses a bad body, an unknown session and another origin; an archived project answers 409', async () => {
+    const id = (await post('/api/sessions', { owner: { kind: 'project', projectId: 'p-playground' } })).body.sessionId as string
+    for (const body of [{}, { to: 'elsewhere' }, { to: 'chat', force: 'yes' }]) expect((await post(`/api/sessions/${id}/view`, body)).status).toBe(400)
+    expect((await post('/api/sessions/nope/view', { to: 'terminal' })).status).toBe(404)
+    for (const origin of ['http://evil.example', null]) expect((await post(`/api/sessions/${id}/view`, { to: 'terminal' }, origin)).status).toBe(403)
+    expect((await sessionOf(id)).view).toBe('chat')
+
+    const rev = (await state()).projects.find((p) => p.id === 'p-playground')!.rev
+    expect((await post('/api/commands', { type: 'project.archive', payload: { id: 'p-playground' }, expect: { rev } })).status).toBe(200)
+    expect(await post(`/api/sessions/${id}/view`, { to: 'terminal' })).toMatchObject({ status: 409, body: { error: expect.stringContaining('archived') } })
+  })
+
+  it('T17.04 a working session asks first; Stop and switch pauses the queue and keeps the conversation, and back in the chat it is still paused (AC 3, AC 14)', async () => {
+    const id = await slowSession()
+    expect((await post(`/api/sessions/${id}/send`, { text: 'queued one' })).status).toBe(200)
+    await vi.waitFor(async () => expect((await liveOf(id)).items).toHaveLength(1))
+    const claudeId = (await sessionOf(id)).claudeSessionId
+
+    expect(await post(`/api/sessions/${id}/view`, { to: 'terminal' })).toMatchObject({ status: 200, body: { needsConfirm: true, reason: 'working', queued: 1 } })
+    expect((await sessionOf(id)).view).toBe('chat')
+    expect((await liveOf(id)).live.state).toBe('working')
+
+    const switched = await post(`/api/sessions/${id}/view`, { to: 'terminal', force: true })
+    expect(switched, JSON.stringify(switched.body)).toMatchObject({ status: 200, body: { view: 'terminal', session: { id, view: 'terminal', claudeSessionId: claudeId } } })
+    expect((await taskOf('t-overdue')).session).not.toHaveProperty('stopped')
+    expect(await pausedOf(id)).toHaveLength(1)
+
+    const back = await post(`/api/sessions/${id}/view`, { to: 'chat' })
+    expect(back, JSON.stringify(back.body)).toMatchObject({ status: 200, body: { view: 'chat' } })
+    expect((await sessionOf(id)).claudeSessionId).toBe(claudeId)
+    expect((await pausedOf(id)).map((i) => i.text)).toEqual(['queued one'])
+    expect((await liveOf(id)).live.state).toBe('none')
+  })
+
   it('T15.07 send, interrupt and close answer for a session that is here and refuse one that is not (negative)', async () => {
     const id = (await post('/api/sessions', { owner: { kind: 'project', projectId: 'p-playground' } })).body.sessionId as string
     expect((await post(`/api/sessions/${id}/send`, { text: '  ' })).status).toBe(400)

@@ -5,17 +5,18 @@ import { QuestionCard, type QuestionAnswer, type QuestionItem } from '../../ds/o
 
 const AGAIN = 'Claude asks again when it continues.'
 
-/** Why Command Center cancelled a request (C-PERM-12, C-PERM-13, C-PERM-15). C-PERM-14 (switched view) comes with the terminal view. */
+/** Why Command Center cancelled a request (C-PERM-12 to C-PERM-15). A request only waits in the chat, so a switch always leaves it for the terminal. */
 const CANCELLED: Record<CancelReason | 'helper-stop' | 'helper-restart', string> = {
   'helper-stop': `Cancelled when the background helper stopped. ${AGAIN}`,
   'helper-restart': `Cancelled because the background helper restarted. ${AGAIN}`,
   archive: `Cancelled when the project was archived. ${AGAIN}`,
+  switch: `Cancelled when you switched to the terminal. ${AGAIN}`,
 }
 
 /** A request Command Center cancelled, as the one-line receipt the cards use: the request line, then the reason. */
 export function CancelledReceipt({ line, reason, time }: { line: string; reason: keyof typeof CANCELLED; time?: string }) {
   const text = CANCELLED[reason]
-  const helper = reason !== 'archive'
+  const helper = reason.startsWith('helper')
   return (
     <div className={`cc-prompt cc-prompt--receipt cc-prompt--${helper ? 'lost' : 'cancelled'}`} role="group" aria-label={`${line} ${text}`}>
       <span className="cc-prompt__ricon" aria-hidden="true">
@@ -42,7 +43,7 @@ function answeredQuestions(answers: readonly AnsweredQuestion[] = []): { questio
 
 type Receipt = Extract<ChatItem, { kind: 'answered' | 'withdrawn' | 'cancelled' }>
 
-/** What a request left in the log: the card turned into one line (C-PERM-8, C-PERM-9, C-PERM-15, C-Q-3, C-PLAN-4). */
+/** What a request left in the log: the card turned into one line (C-PERM-8, C-PERM-9, C-PERM-14, C-PERM-15, C-Q-3, C-PLAN-4). */
 export function RequestReceipt({ item, time }: { item: Receipt; time?: string }) {
   const plan = item.promptKind === 'plan'
   if (item.kind === 'cancelled') return <CancelledReceipt line={item.line} reason={item.reason} time={time} />
