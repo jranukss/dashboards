@@ -8,7 +8,7 @@ Pipeline and rules: `README.md` (same as v1's `plan/README.md`). Ticket worktree
 
 History: rebuilt 2026-11-18 (TQ-009 to TQ-018), 2026-11-19 (T14.01 spike, TR-035/TR-036 answers, Juan's v2 answers), 2026-11-20 (paused messages Q-067 D, Q-068 A, Q-069 C), 2026-11-21 (Q-070 to Q-073, TR-040), 2026-11-22 (T16.02 rounds, T16.18, T16.19), 2026-11-23 (T20.02 rulings, T16.20), 2026-11-24 (T16.05 bugs, T20.03 rulings; TQ-023 and the T16.05/T16.06 merges; then the T20.03 and T16.03 merges and the T16.03/T17.01 findings). Details in `decisions.md`.
 
-Waiting for Juan: **T16.23** QA passed 2026-11-24 (commit de42d08, a real Windows notification seen); merge after approval.
+Waiting for Juan: **T17.03** QA passed 2026-11-25 (commit a37c051; terminal status via hooks driven in the real app; full verify, e2e:app and @drag green apart from load-only flakes that pass alone); merge after approval. **T16.23** QA passed 2026-11-24 (commit de42d08, a real Windows notification seen); merge after approval.
 
 ## Next up (dependencies all done; max 3 agents: only T17.01's rebase on T20.03 is pending, so two or three slots are free)
 1. **T16.14** Sessions on Home (T16.03 merged). Unblocks T16.23 and T20.09's count.
@@ -33,7 +33,6 @@ Order after that:
 ## In progress (senior-engineer)
 
 ## In code review (code-reviewer)
-- **T17.03** Terminal sessions drive task status through hooks (branch `ticket/T17.03`, commit a37c051, round 1 fixes done, rebased on v2): verify green apart from 3 load-only e2e failures that passed alone, e2e-app 41, @drag 53. Code review round 2 passed; waiting for QA.
 - **T17.05** Child env and terminal input cap (branch `ticket/T17.05`, round 2 code review passed, QA passed, waiting for Juan, commit e0efabd).
 
 ## In QA (qa-engineer)
