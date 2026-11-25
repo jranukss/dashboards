@@ -81,7 +81,7 @@ Order after that:
 | T20.03 | Stop the helper, version changes and installers | done | T20.01, T14.07, T20.02 | 2026-11-24 |
 | T20.04 | Sessions keep running after quit and reconnect on reopen | todo | T20.02, T15.07, T17.01 | 2026-11-18 |
 | T20.05 | Whole-window helper pages: couldn't start, keeps stopping, can't tell | todo | T20.02, T16.11 | 2026-11-19 |
-| T20.06 | Quit and stop Claude | todo | T20.03, T20.02 | 2026-11-20 |
+| T20.06 | Quit and stop Claude | in-progress | T20.03, T20.02 | 2026-11-25 |
 | T20.07 | The sidebar's helper line | todo | T20.02, T15.07 | 2026-11-19 |
 | T20.08 | A tray icon while the app runs, and Orca's close behaviour per platform | todo | T20.06, T20.02, T14.08, T14.07 | 2026-11-19 |
 | T20.09 | The tray shows when Claude needs Juan (attention icon, tooltip, Dock badge) | todo | T20.08, T15.06, T16.14 | 2026-11-19 |
