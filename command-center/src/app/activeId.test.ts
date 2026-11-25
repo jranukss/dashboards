@@ -5,6 +5,8 @@ it.each([
   ['/', 'home'],
   ['/due', 'due'],
   ['/general', 'general'],
+  ['/conversations', 'conversations'],
+  ['/conversations/new', 'conversations'],
   ['/notebooks/weekly-sync', 'weekly-sync'],
   ['/settings', 'settings'],
   ['/projects/p-playground', 'p-playground'],

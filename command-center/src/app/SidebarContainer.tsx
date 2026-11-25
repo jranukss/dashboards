@@ -59,6 +59,7 @@ export function SidebarContainer({ onNavigate }: { onNavigate?: () => void }) {
     { id: 'home', label: 'Home', icon: 'home', href: '/' },
     { id: 'due', label: 'Due dates', icon: 'calendar', meta: loaded ? due.count : undefined, metaTone: due.overdue ? 'danger' : undefined, href: '/due' },
     { id: 'general', label: 'General tasks', icon: 'list', meta: loaded ? open.general : undefined, href: '/general' },
+    { id: 'conversations', label: 'General conversations', icon: 'chat', href: '/conversations' },
   ]
 
   const onClick = useInAppLinks(onNavigate, `${pathname}${search}`)

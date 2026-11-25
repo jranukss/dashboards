@@ -5,7 +5,7 @@
  * last `#scenario:<name>` in a message picks the script:
  *
  * - `reply` (the default): a short answer.
- * - `tools`: Read, Edit and Bash calls with their results, then a summary. `#step-ms:<n>` in the message holds each call for n ms
+ * - `tools`: Read, Edit and Bash calls with their results, then a summary (with `options.tools` set: only the calls in that list, and a summary that names the list). `#step-ms:<n>` in the message holds each call for n ms
  *   before its result (a step a page can be reloaded during); without it the steps are instant.
  * - `permission`: asks `canUseTool('Bash', {command: 'npm test'})`; on allow the tool runs, on deny Claude answers the denial.
  * - `question`: asks `canUseTool('AskUserQuestion', …)` with two questions (the second is multi-select); the answers come back in Claude's next text.
@@ -188,17 +188,27 @@ const SCRIPTS: Record<string, Script> = {
   },
 
   async *tools(turn) {
-    const read = yield* callTool(turn, 'Read', { file_path: path.join(FIXTURE_CWD, 'README.md') })
-    if (turn.stepMs && (await pause(turn.stepMs, turn.signal))) return yield* interrupted(turn, 'aborted_tools')
-    yield toolResult(turn, read, 'Read', '# Playground\n\nA sandbox project.')
-    const edit = yield* callTool(turn, 'Edit', { file_path: path.join(FIXTURE_CWD, 'README.md'), old_string: 'A sandbox project.', new_string: 'A sandbox project for tests.' })
-    if (turn.stepMs && (await pause(turn.stepMs, turn.signal))) return yield* interrupted(turn, 'aborted_tools')
-    yield toolResult(turn, edit, 'Edit', 'The file README.md has been updated.')
-    const bash = yield* callTool(turn, 'Bash', { command: 'npm test', description: 'Run the tests' })
-    if (turn.stepMs && (await pause(turn.stepMs, turn.signal))) return yield* interrupted(turn, 'aborted_tools')
-    yield toolResult(turn, bash, 'Bash', 'Tests: 12 passed')
-    yield* say(turn, REPLIES.finish)
-    yield result(turn, REPLIES.finish)
+    // A session started with a tool list (`options.tools`, read-only conversations) can use no other tool, as with the CLI: Claude says what it has.
+    const only = Array.isArray(turn.options.tools) ? turn.options.tools : undefined
+    const allowed = (name: string) => !only || only.includes(name)
+    if (allowed('Read')) {
+      const read = yield* callTool(turn, 'Read', { file_path: path.join(FIXTURE_CWD, 'README.md') })
+      if (turn.stepMs && (await pause(turn.stepMs, turn.signal))) return yield* interrupted(turn, 'aborted_tools')
+      yield toolResult(turn, read, 'Read', '# Playground\n\nA sandbox project.')
+    }
+    if (allowed('Edit')) {
+      const edit = yield* callTool(turn, 'Edit', { file_path: path.join(FIXTURE_CWD, 'README.md'), old_string: 'A sandbox project.', new_string: 'A sandbox project for tests.' })
+      if (turn.stepMs && (await pause(turn.stepMs, turn.signal))) return yield* interrupted(turn, 'aborted_tools')
+      yield toolResult(turn, edit, 'Edit', 'The file README.md has been updated.')
+    }
+    if (allowed('Bash')) {
+      const bash = yield* callTool(turn, 'Bash', { command: 'npm test', description: 'Run the tests' })
+      if (turn.stepMs && (await pause(turn.stepMs, turn.signal))) return yield* interrupted(turn, 'aborted_tools')
+      yield toolResult(turn, bash, 'Bash', 'Tests: 12 passed')
+    }
+    const finish = only ? `Tools available here: ${only.join(', ')}. Nothing was changed.` : REPLIES.finish
+    yield* say(turn, finish)
+    yield result(turn, finish)
   },
 
   async *permission(turn) {

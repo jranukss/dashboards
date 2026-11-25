@@ -5,7 +5,7 @@ import type { ClaudeSession, Store } from '../../../shared/model.ts'
 import { project, store as makeStore } from '../../../tests/store-builders.ts'
 import { cache } from '../../data/cache.ts'
 import { resetDrafts } from './drafts.ts'
-import { NewSessionRoute } from './NewSessionPage.tsx'
+import { NewConversationRoute, NewSessionRoute } from './NewSessionPage.tsx'
 import { SessionRoute } from './SessionPage.tsx'
 
 class FakeEventSource {
@@ -66,6 +66,7 @@ async function open(at = '/sessions/new?project=alpha', projects = [project('alp
     <MemoryRouter initialEntries={['/projects/alpha/sessions', at]} initialIndex={1}>
       <Routes>
         <Route path="projects/:id/sessions" element={<p>The tab</p>} />
+        <Route path="conversations/new" element={<NewConversationRoute />} />
         <Route path="sessions/new" element={<NewSessionRoute />} />
         <Route path="sessions/:id" element={<SessionRoute />} />
       </Routes>
@@ -175,5 +176,40 @@ describe('T16.05 the empty session page', () => {
     cache.stop()
     await open()
     expect(box()).toHaveValue('half a thought')
+  })
+})
+
+describe('T16.12 the empty conversation page', () => {
+  const talk: ClaudeSession = { ...made, id: 's-talk', owner: { kind: 'general' }, cwd: 'C:/data/conversations', title: 'Edit README', permissionMode: 'default', readOnly: true }
+
+  it('opens titled New conversation with the box focused and Read-only instead of a mode pill, creating nothing (AC 2)', async () => {
+    await open('/conversations/new')
+    expect(screen.getByRole('heading', { level: 1, name: 'New conversation' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'General conversations' })).toHaveAttribute('href', '/conversations')
+    expect(box()).toHaveFocus()
+    expect(screen.getByText('Read-only')).toBeInTheDocument()
+    expect(screen.queryByText(', permission mode')).toBeNull()
+    expect(posts()).toEqual([])
+  })
+
+  it('the first message creates a general session, and the page reads the settled record before any changes event (AC 4a)', async () => {
+    created = { status: 201, body: { sessionId: talk.id, session: talk } }
+    await open('/conversations/new')
+    await say('Edit README')
+    expect(posts()).toHaveLength(1)
+    expect(posts()[0].body).toEqual({ owner: { kind: 'general' }, prompt: 'Edit README' })
+    expect(cache.session('s-talk')).toMatchObject({ title: 'Edit README' })
+    expect(screen.getByRole('heading', { level: 1, name: 'Edit README' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'General conversations' })).toHaveAttribute('href', '/conversations')
+    expect(screen.queryByText("That session isn't here any more")).toBeNull()
+    expect(screen.getByText('Read-only')).toBeInTheDocument()
+  })
+
+  it('a failed create keeps the typed text with Try again', async () => {
+    created = { status: 500, body: { error: 'The helper is busy' } }
+    await open('/conversations/new')
+    await say('Look around')
+    expect(screen.getByText("Couldn't send: The helper is busy.")).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'New conversation' })).toBeInTheDocument()
   })
 })

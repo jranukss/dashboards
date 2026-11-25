@@ -9,7 +9,8 @@ import { ProjectContext } from '../pages/ProjectContext.tsx'
 import { ProjectSessionsPage } from '../pages/ProjectSessionsPage.tsx'
 import { Settings } from '../pages/Settings.tsx'
 import { WeeklySync } from '../pages/WeeklySync.tsx'
-import { NewSessionRoute } from '../features/session/NewSessionPage.tsx'
+import { GeneralConversations } from '../features/generalSessions/GeneralConversations.tsx'
+import { NewConversationRoute, NewSessionRoute } from '../features/session/NewSessionPage.tsx'
 import { SessionRoute } from '../features/session/SessionPage.tsx'
 import { AppLayout } from './AppLayout.tsx'
 
@@ -27,6 +28,8 @@ export const createAppRouter = () =>
           <Route path="projects/:id/context" element={<ProjectContext />} />
           <Route path="projects/:id/sessions" element={<ProjectSessionsPage />} />
           <Route path="general" element={<GeneralTasks />} />
+          <Route path="conversations" element={<GeneralConversations />} />
+          <Route path="conversations/new" element={<NewConversationRoute />} />
           <Route path="due" element={<DueDates />} />
           <Route path="notebooks/weekly-sync" element={<WeeklySync />} />
           <Route path="sessions/new" element={<NewSessionRoute />} />

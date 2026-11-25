@@ -13,11 +13,15 @@ import { folderGoneText } from '../projectSessions/newSession.ts'
 import { toast } from '../toasts/useToast.ts'
 import { readDraft, writeDraft } from './drafts.ts'
 import { headerMenuItems } from './headerMenu.ts'
+import { GENERAL_CRUMB, GENERAL_NO_FOLDER, READ_ONLY } from './general.ts'
 import { describeFocus, restoreFocus } from './restoreFocus.ts'
 
 const INPUT_ID = 'cc-session-input'
 const ARCHIVED = 'This project is archived. Unarchive it to continue.'
 const TERMINAL_LATER = { terminal: 'Comes with the terminal view' }
+
+/** `/conversations/new`: the empty page of a free-standing conversation (T16.12). */
+export const NewConversationRoute = () => <NewSessionPage projectId={null} />
 
 /** `/sessions/new?project=<id>`: the empty session page of a project, rebuilt when the project changes. */
 export function NewSessionRoute() {
@@ -31,26 +35,27 @@ export function NewSessionRoute() {
  * with the box focused. Nothing is created on the server until the first message is sent, so leaving lists nothing; the first message
  * creates the session, the cache takes the answer at once, and the page becomes the session's own page without a stop in between.
  */
-export function NewSessionPage({ projectId }: { projectId: string }) {
+export function NewSessionPage({ projectId }: { projectId: string | null }) {
   const location = useLocation()
   const navigate = useNavigate()
   const loaded = useLoaded()
+  const general = projectId === null
   const project = useProject(projectId || undefined)
   const connection = useConnection()
   const [opener] = useState(() => describeFocus(document.activeElement))
-  const draftKey = `new:${projectId}`
+  const draftKey = `new:${general ? 'general' : projectId}`
   const [draft, setDraft] = useState(() => readDraft(draftKey))
   const [error, setError] = useState<{ text: string; reason: string }>()
   const [folderGone, setFolderGone] = useState<string>()
   const sending = useRef(false)
   const archived = project?.closedAt !== undefined
 
-  const ready = loaded && project !== undefined
+  const ready = loaded && (general || project !== undefined)
   useEffect(() => {
     if (ready) document.getElementById(INPUT_ID)?.focus()
   }, [ready])
 
-  if (loaded && !project)
+  if (loaded && !general && !project)
     return (
       <EmptyState title="That project isn't here any more" icon="chat" headingLevel={2} action="Back to Home" actionIcon="home" onAction={() => navigate('/')}>
         It may have been deleted, or the address is wrong.
@@ -58,7 +63,7 @@ export function NewSessionPage({ projectId }: { projectId: string }) {
     )
 
   const board = `/projects/${projectId}`
-  const sessionsTab = `${board}/sessions`
+  const sessionsTab = general ? '/conversations' : `${board}/sessions`
   const setText = (text: string) => {
     setDraft(text)
     writeDraft(draftKey, text)
@@ -70,15 +75,16 @@ export function NewSessionPage({ projectId }: { projectId: string }) {
     restoreFocus(opener)
   }
   const openFolder = async () => {
+    if (general) return toast({ tone: 'warning', text: GENERAL_NO_FOLDER })
     const opened = await openProjectFolder(projectId)
     if (!opened.ok) toast({ tone: 'warning', text: opened.error })
   }
 
   const send = async (text: string) => {
-    if (sending.current || !project) return
+    if (sending.current || (!general && !project)) return
     sending.current = true
     setError(undefined)
-    const made = await createSession({ owner: { kind: 'project', projectId }, prompt: text })
+    const made = await createSession({ owner: general ? { kind: 'general' } : { kind: 'project', projectId }, prompt: text })
     sending.current = false
     if (made.ok) {
       writeDraft(draftKey, '')
@@ -87,7 +93,7 @@ export function NewSessionPage({ projectId }: { projectId: string }) {
       navigate(`/sessions/${encodeURIComponent(made.sessionId)}`, { replace: true, state: { focus: 'composer' } })
       return
     }
-    if (made.status === 400 && made.reason && /folder/i.test(made.reason)) {
+    if (project && made.status === 400 && made.reason && /folder/i.test(made.reason)) {
       setFolderGone(folderGoneText(project.name))
       setDraft((typed) => typed || text)
       writeDraft(draftKey, readDraft(draftKey) || text)
@@ -115,8 +121,8 @@ export function NewSessionPage({ projectId }: { projectId: string }) {
   return (
     <div className="cc-session">
       <SessionHeader
-        title="New session"
-        crumbs={project ? [{ label: project.name, href: board, color: project.color }, { label: 'New session' }] : []}
+        title={general ? 'New conversation' : 'New session'}
+        crumbs={general ? [{ label: GENERAL_CRUMB, href: '/conversations' }, { label: 'New conversation' }] : project ? [{ label: project.name, href: board, color: project.color }, { label: 'New session' }] : []}
         folder={project?.folder.split(/[\\/]/).filter(Boolean).at(-1)}
         fullFolder={project?.folder}
         menu={headerMenuItems('idle', { onStop: () => undefined, onOpenFolder: () => void openFolder(), onClose: close })}
@@ -140,7 +146,7 @@ export function NewSessionPage({ projectId }: { projectId: string }) {
           ) : null}
         </SessionLog>
         <div className="cc-session__col">
-          <Composer inputId={INPUT_ID} value={draft} onChange={(e) => setText(e.target.value)} onSend={onSend} disabledReason={gate?.reason} disabledAction={gate?.action} mode="acceptEdits" />
+          <Composer inputId={INPUT_ID} value={draft} onChange={(e) => setText(e.target.value)} onSend={onSend} disabledReason={gate?.reason} disabledAction={gate?.action} mode={general ? 'default' : 'acceptEdits'} lockedMode={general ? READ_ONLY : undefined} />
         </div>
       </div>
     </div>
