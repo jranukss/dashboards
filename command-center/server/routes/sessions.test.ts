@@ -124,9 +124,9 @@ async function pausedMessages(texts = ['second', 'third']) {
 describe('session routes', () => {
   it('T16.02 history says `gone` only when Claude has worked in the session and its transcript is not there (C-CHAT-18)', async () => {
     const worked = await call('GET', '/api/sessions/s-acme-1/history')
-    expect(worked.body).toEqual({ items: [], gone: true })
+    expect(worked.body).toEqual({ items: [], endedTurns: 0, gone: true })
     const fresh = await post('/api/sessions', { owner: { kind: 'project', projectId: 'p-playground' } })
-    expect((await call('GET', `/api/sessions/${fresh.body.sessionId}/history`)).body).toEqual({ items: [] })
+    expect((await call('GET', `/api/sessions/${fresh.body.sessionId}/history`)).body).toEqual({ items: [], endedTurns: 0 })
   })
 
   it('T16.02 a session that is open in this run is never gone, even when its transcript file is not there (negative; CR16.02-04)', async () => {
@@ -134,11 +134,11 @@ describe('session routes', () => {
     const dir = path.join(claudeHome, 'projects')
     rmSync(dir, { recursive: true, force: true })
     const open = await call('GET', `/api/sessions/${id}/history`)
-    expect(open.body).toEqual({ items: [] })
+    expect(open.body).toEqual({ items: [], endedTurns: 0 })
     // The same record once the process is closed (and with activity recorded) is gone.
     expect((await post(`/api/sessions/${id}/interrupt`)).status).toBe(200)
     expect((await post(`/api/sessions/${id}/close`)).status).toBe(200)
-    expect((await call('GET', `/api/sessions/${id}/history`)).body).toEqual({ items: [], gone: true })
+    expect((await call('GET', `/api/sessions/${id}/history`)).body).toEqual({ items: [], endedTurns: 0, gone: true })
   })
 
   it('T16.02 GET /api/sessions/:id answers the stored record, and 404 for an unknown id (AC 8a)', async () => {
@@ -272,6 +272,26 @@ ${long}`
     expect(await liveOf(id)).not.toHaveProperty('turn')
   })
 
+  it('T16.21 the latest history page carries endedTurns, read before the transcript; older pages do not (AC 3, AC 6)', async () => {
+    const chat = await watch()
+    const created = await post('/api/sessions', { owner: { kind: 'project', projectId: 'p-playground' }, prompt: 'Quick #scenario:reply' })
+    const id = created.body.sessionId as string
+    await vi.waitFor(() => expect(chat.shown(id).at(-1)?.kind).toBe('result'))
+    const mine = chat.shown(id).find((item) => item.kind === 'you')
+    expect(mine).toHaveProperty('turn', expect.any(Number))
+    const { turn } = mine as { turn: number }
+
+    const latest = await call('GET', `/api/sessions/${id}/history`)
+    expect(latest.body.endedTurns).toBe(turn)
+    const older = await call('GET', `/api/sessions/${id}/history?before=1`)
+    expect(older.body).not.toHaveProperty('endedTurns')
+
+    // A turn that is running is not an ended one.
+    expect((await post(`/api/sessions/${id}/send`, { text: 'Run the tests #scenario:permission' })).status).toBe(200)
+    await vi.waitFor(async () => expect((await liveOf(id)).prompts).toHaveLength(1))
+    expect((await call('GET', `/api/sessions/${id}/history`)).body.endedTurns).toBe(turn)
+  })
+
   it('T15.07 patch the mode, the model and the title; refuse what is not valid (AC 4)', async () => {
     const created = await post('/api/sessions', { owner: { kind: 'project', projectId: 'p-playground' }, prompt: 'Hi #scenario:reply' })
     const id = created.body.sessionId as string
@@ -339,7 +359,7 @@ ${long}`
   })
 
   it('T15.07 history of a session with no transcript is empty; a bad cursor or an unknown session is refused (negative)', async () => {
-    expect((await call('GET', '/api/sessions/s-general-1/history')).body).toEqual({ items: [], gone: true })
+    expect((await call('GET', '/api/sessions/s-general-1/history')).body).toEqual({ items: [], endedTurns: 0, gone: true })
     expect((await call('GET', '/api/sessions/s-play-1/history?before=abc')).status).toBe(400)
     expect((await call('GET', '/api/sessions/nope/history')).status).toBe(404)
     expect((await call('GET', '/api/sessions/nope/live')).status).toBe(404)

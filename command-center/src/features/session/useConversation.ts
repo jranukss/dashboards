@@ -11,6 +11,8 @@ interface History {
   earlier: number | undefined
   /** Claude has worked in this session and its transcript is gone (C-CHAT-18). */
   gone: boolean
+  /** Start time of the last turn that had ended when the transcript was read: the stream's items of turns up to it are in `items` (T16.21). 0 when none. */
+  endedTurns: number
 }
 
 /**
@@ -19,14 +21,14 @@ interface History {
  */
 export function useConversation(sessionId: string) {
   const stream = useSessionStream(sessionId)
-  const [history, setHistory] = useState<History>({ status: 'loading', items: [], earlier: undefined, gone: false })
+  const [history, setHistory] = useState<History>({ status: 'loading', items: [], earlier: undefined, gone: false, endedTurns: 0 })
   const [loadingOlder, setLoadingOlder] = useState(false)
 
   useEffect(() => {
     let current = true
     void fetchHistory(sessionId).then((got) => {
       if (!current) return
-      setHistory(got.ok ? { status: 'ready', items: got.items, earlier: got.earlier, gone: !!got.gone } : { status: 'failed', items: [], earlier: undefined, gone: false })
+      setHistory(got.ok ? { status: 'ready', items: got.items, earlier: got.earlier, gone: !!got.gone, endedTurns: got.endedTurns ?? 0 } : { status: 'failed', items: [], earlier: undefined, gone: false, endedTurns: 0 })
     })
     return () => {
       current = false
@@ -49,13 +51,14 @@ export function useConversation(sessionId: string) {
     for (const item of stream.items) {
       if (item.kind === 'you' && item.queued) queued.push(item)
       else if (item.kind === 'you' && item.paused) paused.push(item)
-      else shown.push(item)
+      // A turn that had ended when the transcript was read is the transcript's: the stream's copy would show it twice (T16.21).
+      else if (!('turn' in item) || item.turn === undefined || item.turn > history.endedTurns) shown.push(item)
     }
     // The turn running when the page opened is the stream's: the transcript's lines of it would show each of its items twice (T16.19).
     const turnStart = stream.turnStartedAt
     const before = turnStart === undefined ? history.items : history.items.filter((item) => item.at < turnStart)
     return { items: [...before, ...shown], earlierCount: before.length, queued, paused }
-  }, [history.items, stream.items, stream.turnStartedAt])
+  }, [history.items, history.endedTurns, stream.items, stream.turnStartedAt])
 
   return {
     items,
