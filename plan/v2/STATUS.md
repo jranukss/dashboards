@@ -1,12 +1,14 @@
 # v2 status
 
-2026-11-24 · 69 tickets in 7 epics · todo 26 · blocked 1 · in-progress 0 · in-code-review 2 · in-qa 1 · in-review 4 · done 35 (counts from the ticket files)
+2026-11-24 · 69 tickets in 7 epics · todo 26 · blocked 1 · in-progress 0 · in-code-review 2 · in-qa 0 · in-review 5 · done 35 (counts from the ticket files)
 
 Rebuilt 2026-11-24 (tech lead) from the ticket files: T20.03 done (merge 4df5579); T16.03 done (merge b1db3a7); T17.01 QA passed → in-review (rebase on T20.03, then merge). Review findings ruled: CR16.03-02 → T16.23, CR16.03-05 → T16.22 (assumed pending TR-044), CR16.03-06 and CR17.01-03 recorded in architecture §5.6 and §5.2, CR17.01-01/-02 → T17.05 (T17.02 now depends on it). Bugs: BUG-107 won't fix, BUG-108 → T20.11, BUG-109 → T20.12. Details in `decisions.md` 2026-11-24.
 
 Pipeline and rules: `README.md` (same as v1's `plan/README.md`). Ticket worktrees branch from `v2`; this board and the plan files are committed on `v2` (worktree `dashboards-wt\v2-main`). Up to three agents at a time; `manager.ts` one ticket at a time.
 
 History: rebuilt 2026-11-18 (TQ-009 to TQ-018), 2026-11-19 (T14.01 spike, TR-035/TR-036 answers, Juan's v2 answers), 2026-11-20 (paused messages Q-067 D, Q-068 A, Q-069 C), 2026-11-21 (Q-070 to Q-073, TR-040), 2026-11-22 (T16.02 rounds, T16.18, T16.19), 2026-11-23 (T20.02 rulings, T16.20), 2026-11-24 (T16.05 bugs, T20.03 rulings; TQ-023 and the T16.05/T16.06 merges; then the T20.03 and T16.03 merges and the T16.03/T17.01 findings). Details in `decisions.md`.
+
+Waiting for Juan: **T16.23** QA passed 2026-11-24 (commit de42d08, a real Windows notification seen); merge after approval.
 
 ## Next up (dependencies all done; max 3 agents: only T17.01's rebase on T20.03 is pending, so two or three slots are free)
 1. **T16.14** Sessions on Home (T16.03 merged). Unblocks T16.23 and T20.09's count.
@@ -129,7 +131,7 @@ Order after that:
 | T16.20 | The board stays still when only a session changes (BUG-101) | done | T16.18 | 2026-11-24 |
 | T16.21 | A turn that ends before the session page loads shows once (BUG-104) | todo | T16.05 | 2026-11-24 |
 | T16.22 | A docked card keeps its buttons in view while its body scrolls (assumed pending TR-044) | todo | T16.03 | 2026-11-24 |
-| T16.23 | Project sessions and general conversations raise the "needs an answer" toast and notification | in-qa | T16.03, T16.14 | 2026-11-24 |
+| T16.23 | Project sessions and general conversations raise the "needs an answer" toast and notification | in-review | T16.03, T16.14 | 2026-11-24 |
 
 ## E17 · Terminal view
 | Ticket | Title | Status | Depends on | Updated |
