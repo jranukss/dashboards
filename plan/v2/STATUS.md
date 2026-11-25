@@ -1,6 +1,6 @@
 # v2 status
 
-2026-11-24 · 69 tickets in 7 epics · todo 26 · blocked 1 · in-progress 0 · in-code-review 2 · in-qa 0 · in-review 5 · done 35 (counts from the ticket files)
+2026-11-24 · 69 tickets in 7 epics · todo 25 · blocked 1 · in-progress 1 · in-code-review 2 · in-qa 0 · in-review 5 · done 35 (counts from the ticket files)
 
 Rebuilt 2026-11-24 (tech lead) from the ticket files: T20.03 done (merge 4df5579); T16.03 done (merge b1db3a7); T17.01 QA passed → in-review (rebase on T20.03, then merge). Review findings ruled: CR16.03-02 → T16.23, CR16.03-05 → T16.22 (assumed pending TR-044), CR16.03-06 and CR17.01-03 recorded in architecture §5.6 and §5.2, CR17.01-01/-02 → T17.05 (T17.02 now depends on it). Bugs: BUG-107 won't fix, BUG-108 → T20.11, BUG-109 → T20.12. Details in `decisions.md` 2026-11-24.
 
@@ -13,7 +13,6 @@ Waiting for Juan: **T16.23** QA passed 2026-11-24 (commit de42d08, a real Window
 ## Next up (dependencies all done; max 3 agents: only T17.01's rebase on T20.03 is pending, so two or three slots are free)
 1. **T16.14** Sessions on Home (T16.03 merged). Unblocks T16.23 and T20.09's count.
 3. **T20.06** Quit and stop Claude (start of the longest chain: T20.08 → T20.09 → T20.10). **Not at the same time as T20.11** (both touch `stopAll`).
-4. **T16.21** A turn that ends before the session page loads shows once (BUG-104). Not with T16.04 or T20.11.
 5. **T16.12** General conversations page and New conversation. Unblocks T18.02.
 6. **T16.13** Rename a session and delete project or general sessions with Undo.
 7. **T20.07** The sidebar's helper line (S; T20.03's `GET /api/host` `waitingSessions` is now on v2).
@@ -34,7 +33,7 @@ Order after that:
 5. E19 with Juan.
 
 ## In progress (senior-engineer)
-- None.
+- **T16.21** A turn that ends before the session page loads shows once (BUG-104; branch `ticket/T16.21`, started 2026-11-24).
 
 ## In code review (code-reviewer)
 - None (T16.04 moved to Waiting for Juan).
@@ -130,7 +129,7 @@ Order after that:
 | T16.18 | Session records in the client cache | done | T16.02 | 2026-11-23 |
 | T16.19 | Reload mid-turn shows each item once | done | T16.02 | 2026-11-23 |
 | T16.20 | The board stays still when only a session changes (BUG-101) | done | T16.18 | 2026-11-24 |
-| T16.21 | A turn that ends before the session page loads shows once (BUG-104) | todo | T16.05 | 2026-11-24 |
+| T16.21 | A turn that ends before the session page loads shows once (BUG-104) | in-progress | T16.05 | 2026-11-24 |
 | T16.22 | A docked card keeps its buttons in view while its body scrolls (assumed pending TR-044) | todo | T16.03 | 2026-11-24 |
 | T16.23 | Project sessions and general conversations raise the "needs an answer" toast and notification | in-review | T16.03, T16.14 | 2026-11-24 |
 
