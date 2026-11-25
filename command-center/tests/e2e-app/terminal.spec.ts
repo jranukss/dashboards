@@ -77,6 +77,17 @@ async function screenHas(app: App, text: string): Promise<number> {
   return found!
 }
 
+/** Stops the app, and fails after 30 s when the close hangs (it does under heavy load), instead of using up the whole test timeout. */
+async function stopApp(app: App) {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const hung = new Promise<never>((_, reject) => (timer = setTimeout(() => reject(new Error('the app did not stop within 30 s')), 30_000)))
+  try {
+    await Promise.race([app.stop(), hung])
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
 /** Types into the pane: a click puts focus in it. */
 async function typeLine(app: App, text: string) {
   await textarea(app).focus()
@@ -125,8 +136,10 @@ test('T17.02 type and see output; resize; reopen keeps output and the process; e
 
     // The process ends: C-TERM-2 with Start again, which resumes the same conversation.
     await typeLine(app, '/exit')
-    await expect(status(app)).toContainText('Claude Code exited (code 0). Start again continues this conversation.')
+    await expect(status(app)).toContainText('Claude Code exited. Start again continues this conversation.')
     await frame(app).getByRole('button', { name: 'Start again' }).click()
+    // The button goes with the state: focus is in the terminal, not on the page (QA17.02-01).
+    await expect(textarea(app)).toBeFocused()
     await expect(status(app)).toBeHidden()
     await screenHas(app, 'Stub Claude Code')
     const calls = readFileSync(argsLog, 'utf8').trim().split('\n').map((line) => JSON.parse(line) as { args: string[] })
@@ -134,7 +147,7 @@ test('T17.02 type and see output; resize; reopen keeps output and the process; e
     expect(calls[1]!.args[0]).toBe('--resume')
     expect(calls[1]!.args[1]).toBe(calls[0]!.args[1])
   } finally {
-    await app.stop()
+    await stopApp(app)
     rmSync(folder, { recursive: true, force: true })
   }
 })
@@ -166,7 +179,7 @@ test('T17.02 the colours follow the theme without reopening (AC 2)', async () =>
     // The same pane and process: nothing reopened.
     expect(await descendants(app.helperPid)).toEqual(running)
   } finally {
-    await app.stop()
+    await stopApp(app)
   }
 })
 
@@ -210,7 +223,7 @@ test('T17.02 area keys and Escape: Ctrl+] and Ctrl+[ move focus and reach no pro
     expect(bytes).not.toContain('1d')
     expect(bytes.split('1b')).toHaveLength(2)
   } finally {
-    await app.stop()
+    await stopApp(app)
     rmSync(folder, { recursive: true, force: true })
   }
 })
@@ -236,7 +249,7 @@ test('T17.02 a dialog over the terminal view keeps Ctrl+] from moving focus (AC 
     await expect(dialog).toBeHidden()
     expect(received(log)).toEqual([])
   } finally {
-    await app.stop()
+    await stopApp(app)
     rmSync(folder, { recursive: true, force: true })
   }
 })
@@ -258,15 +271,20 @@ test('T17.02 a web address in the output opens in the default browser (AC 6)', a
     const g = await geometry(app)
     // The address starts at column 4 of its row: hovering inside it makes xterm show its link cursor, and a click there opens it.
     const point = { x: g.x + g.cellWidth * 10, y: g.y + (row + 0.5) * g.cellHeight }
-    await page.mouse.move(point.x - 20, point.y)
-    await page.mouse.move(point.x, point.y)
-    await expect(page.locator('.xterm-screen.xterm-cursor-pointer')).toHaveCount(1)
+    // xterm finds the link a moment after the pointer arrives: move again until it shows the link cursor.
+    await expect
+      .poll(async () => {
+        await page.mouse.move(point.x - 20, point.y)
+        await page.mouse.move(point.x, point.y)
+        return page.locator('.xterm-screen.xterm-cursor-pointer').count()
+      }, { timeout: 15_000 })
+      .toBe(1)
     await page.mouse.click(point.x, point.y)
     await expect.poll(() => app.electron.evaluate(() => (globalThis as { __opened?: string[] }).__opened)).toEqual(['https://example.com/stub-link'])
     // The page itself did not navigate.
     await expect(frame(app)).toBeVisible()
   } finally {
-    await app.stop()
+    await stopApp(app)
   }
 })
 
@@ -296,7 +314,7 @@ test('T17.02 copy and paste: Ctrl+Shift+C and the Copy selection button copy, Ct
     await page.keyboard.press('Enter')
     await screenHas(app, 'echo: pasted words')
   } finally {
-    await app.stop()
+    await stopApp(app)
   }
 })
 
@@ -315,7 +333,7 @@ test('T17.02 the helper dies: the pane says reconnecting, then the terminal is b
     await screenHas(app, 'Stub Claude Code')
     expect(page.url()).toContain('/sessions/')
   } finally {
-    await app.stop()
+    await stopApp(app)
   }
 })
 
@@ -341,7 +359,7 @@ test('T17.02 the frame has no axe violations, light and dark, and the bar and de
       expect(violations, scheme).toEqual([])
     }
   } finally {
-    await app.stop()
+    await stopApp(app)
   }
 })
 
@@ -360,6 +378,6 @@ test('T17.02 at 360 px the page never scrolls sideways; the terminal scrolls ins
     expect(sizes.page).toBeLessThanOrEqual(0)
     expect(sizes.inner).toBeGreaterThan(0)
   } finally {
-    await app.stop()
+    await stopApp(app)
   }
 })

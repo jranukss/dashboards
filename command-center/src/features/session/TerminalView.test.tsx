@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import type { connectTerminal, TerminalConnection, TerminalEnd } from '../../data/terminal.ts'
 import type { CreateTerminal, TerminalHandle } from './terminalHandle.ts'
 import type { TerminalTheme } from './terminalTheme.ts'
+import { toastStore } from '../toasts/useToast.ts'
 import { TerminalView } from './TerminalView.tsx'
 
 class FakeTerm implements TerminalHandle {
@@ -30,6 +31,7 @@ class FakeTerm implements TerminalHandle {
     this.written = []
   }
   focus() {
+    this.log.push('focus')
     this.focused += 1
   }
   fit() {
@@ -177,9 +179,10 @@ describe('T17.02 attach order and the states', () => {
     mount()
     await ready()
     act(() => sockets[0]!.ender!({ kind: 'exit', code: 0 }))
-    expect(screen.getByRole('status')).toHaveTextContent('Claude Code exited (code 0). Start again continues this conversation.')
+    expect(screen.getByRole('status')).toHaveTextContent('Claude Code exited. Start again continues this conversation.')
     await userEvent.click(screen.getByRole('button', { name: 'Start again' }))
-    expect(terms[0]!.log).toEqual(['open', 'reset'])
+    // Focus goes into the terminal before the button is removed (QA17.02-01).
+    expect(terms[0]!.log).toEqual(['open', 'focus', 'reset'])
     expect(sockets).toHaveLength(2)
     expect(sockets[1]!.opened).toEqual([[100, 30]])
     expect(screen.getByRole('status')).toHaveTextContent('Starting Claude…')
@@ -195,6 +198,7 @@ describe('T17.02 attach order and the states', () => {
     expect(sockets).toHaveLength(1)
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
     expect(sockets).toHaveLength(2)
+    expect(terms[0]!.focused).toBe(1)
   })
 
   test('the helper goes away: reconnecting, then the screen resets and the buffer is replayed on the new socket, with back-off', async () => {
@@ -348,6 +352,16 @@ describe('T17.02 keys', () => {
     expect(paste.taken).toBe(true)
     expect(paste.event.defaultPrevented).toBe(false)
     expect(sockets[0]!.sent).toEqual([])
+  })
+
+  test('a refused clipboard write says so (CR17.02-03)', async () => {
+    toastStore.reset()
+    vi.stubGlobal('navigator', Object.assign(Object.create(navigator), { clipboard: { writeText: vi.fn(() => Promise.reject(new Error('denied'))) } }))
+    mount()
+    await ready()
+    terms[0]!.selected = 'words'
+    press(terms[0]!, { code: 'KeyC', ctrlKey: true, shiftKey: true })
+    await waitFor(() => expect(toastStore.getState().current).toMatchObject({ tone: 'warning', text: "Couldn't copy the selection." }))
   })
 
   test('the Copy selection button is disabled until text is selected, then copies it and puts focus back in the terminal', async () => {

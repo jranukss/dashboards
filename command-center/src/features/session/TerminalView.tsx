@@ -6,6 +6,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { connectTerminal, type TerminalEnd } from '../../data/terminal.ts'
 import { TerminalPane, type TerminalPaneProps } from '../../ds/organisms/TerminalPane'
+import { toast } from '../toasts/useToast.ts'
 import { currentPlatform, type Direction } from './areas.ts'
 import { DEFAULT_BRACKETS, layoutBrackets, terminalWords } from './terminalCopy.ts'
 import { splitInput } from './terminalInput.ts'
@@ -22,7 +23,6 @@ const loadXterm: CreateTerminal = (theme) => import('./xtermHost.ts').then((host
 
 interface Pane {
   state: NonNullable<TerminalPaneProps['state']>
-  exitCode?: number
   reason?: string
 }
 
@@ -66,7 +66,7 @@ export function TerminalView({ sessionId, onAreaKey, platform = currentPlatform(
     const stops: (() => void)[] = []
 
     const ended = (end: TerminalEnd) => {
-      if (end.kind === 'exit') setPane({ state: 'exited', exitCode: end.code })
+      if (end.kind === 'exit') setPane({ state: 'exited' })
       // The helper refused the open ("This session is already open in the chat") or a frame: retrying changes nothing until Juan acts.
       else if (end.kind === 'refused' || end.reason) setPane({ state: 'failed', reason: end.reason })
       else if (attempts >= MAX_RECONNECTS) setPane({ state: 'failed' })
@@ -102,6 +102,8 @@ export function TerminalView({ sessionId, onAreaKey, platform = currentPlatform(
       clearTimeout(retry)
       socket?.close()
       attempts = 0
+      // The button that asked (Start again, Try again) goes with the state it was in: focus moves into the terminal first.
+      screen!.focus()
       screen!.reset()
       setPane({ state: 'connecting' })
       attach()
@@ -110,7 +112,6 @@ export function TerminalView({ sessionId, onAreaKey, platform = currentPlatform(
     const onKey = (event: KeyboardEvent) => {
       const key = terminalKey(event, platform)
       if (!key) return true
-      // Paste is the browser's own: refusing the key here keeps xterm from encoding it, and the paste event reaches xterm.
       if (key.kind === 'area') {
         event.preventDefault()
         areaKey.current(key.direction)
@@ -118,6 +119,7 @@ export function TerminalView({ sessionId, onAreaKey, platform = currentPlatform(
         event.preventDefault()
         void copySelection(screen!)
       }
+      // Paste: refusing the key keeps xterm from encoding it, and the browser's own paste event reaches xterm.
       return false
     }
 
@@ -158,7 +160,6 @@ export function TerminalView({ sessionId, onAreaKey, platform = currentPlatform(
     <div className="cc-session__term">
       <TerminalPane
         state={pane.state}
-        exitCode={pane.exitCode}
         reason={pane.reason}
         leaveKey={words.leaveKey}
         keysDescription={words.keysDescription}
@@ -178,5 +179,5 @@ export function TerminalView({ sessionId, onAreaKey, platform = currentPlatform(
 
 async function copySelection(screen: TerminalHandle) {
   const text = screen.selection()
-  if (text) await navigator.clipboard?.writeText(text).catch(() => undefined)
+  if (text) await navigator.clipboard?.writeText(text).catch(() => toast({ tone: 'warning', text: "Couldn't copy the selection." }))
 }
