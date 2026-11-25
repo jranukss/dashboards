@@ -33,7 +33,7 @@ Order after that:
 ## In progress (senior-engineer)
 
 ## In code review (code-reviewer)
-- **T17.03** Terminal sessions drive task status through hooks (branch `ticket/T17.03`, commit a9b7f9f, round 1; code review requested changes: poll guard test, tool regex, rebase onto v2): verify green apart from one load-only gallery e2e failure (T03.12) that passed alone; e2e-app 41 with one load-only failure (T17.02 copy and paste, CR17.02-05) that passed alone; @drag 53 with the perf frame test passing alone. Assumptions in the ticket log.
+- **T17.03** Terminal sessions drive task status through hooks (branch `ticket/T17.03`, commit a37c051, round 1 fixes done, rebased on v2): verify green apart from 3 load-only e2e failures that passed alone, e2e-app 41, @drag 53. Waiting for code review round 2.
 - **T17.05** Child env and terminal input cap (branch `ticket/T17.05`, round 2 code review passed, QA passed, waiting for Juan, commit e0efabd).
 
 ## In QA (qa-engineer)
@@ -138,7 +138,7 @@ Order after that:
 | --- | --- | --- | --- | --- |
 | T17.01 | PTY manager in the helper and the terminal WebSocket | in-review | T15.02, T15.04, T14.07 | 2026-11-24 |
 | T17.02 | The terminal pane (xterm.js in our design) | in-review | T17.01, T17.05, T16.11, T16.02 | 2026-11-24 |
-| T17.03 | Terminal sessions drive task status through hooks | in-progress | T17.01, T14.06, T15.06 | 2026-11-25 |
+| T17.03 | Terminal sessions drive task status through hooks | in-code-review | T17.01, T14.06, T15.06 | 2026-11-25 |
 | T17.04 | Switch a session between chat and terminal | todo | T17.02, T17.03, T16.02 | 2026-11-21 |
 | T17.05 | Programs started by the app do not inherit ELECTRON_RUN_AS_NODE; the terminal input cap counts bytes | in-review | T17.01 | 2026-11-24 |
 
