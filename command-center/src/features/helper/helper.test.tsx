@@ -37,6 +37,8 @@ function installBridge(first: HelperUpdate) {
     update: vi.fn(async () => first),
     onUpdate: vi.fn((listener) => (listeners.add(listener), () => void listeners.delete(listener))),
     takeRestarted: vi.fn(async () => null),
+    quitAndStop: vi.fn(async () => {}),
+    cancelQuitAndStop: vi.fn(async () => {}),
   }
   ;(window as unknown as { cc: unknown }).cc = { version: '1.0.0', platform: 'win32', helper: bridge }
   return { bridge, emit: (update: HelperUpdate) => act(() => listeners.forEach((l) => l(update))) }
