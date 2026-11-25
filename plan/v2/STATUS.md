@@ -1,6 +1,6 @@
 # v2 status
 
-2026-11-24 · 69 tickets in 7 epics · todo 25 · blocked 1 · in-progress 1 · in-code-review 2 · in-qa 0 · in-review 5 · done 35 (counts from the ticket files)
+2026-11-24 · 69 tickets in 7 epics · todo 25 · blocked 1 · in-progress 0 · in-code-review 3 · in-qa 0 · in-review 5 · done 35 (counts from the ticket files)
 
 Rebuilt 2026-11-24 (tech lead) from the ticket files: T20.03 done (merge 4df5579); T16.03 done (merge b1db3a7); T17.01 QA passed → in-review (rebase on T20.03, then merge). Review findings ruled: CR16.03-02 → T16.23, CR16.03-05 → T16.22 (assumed pending TR-044), CR16.03-06 and CR17.01-03 recorded in architecture §5.6 and §5.2, CR17.01-01/-02 → T17.05 (T17.02 now depends on it). Bugs: BUG-107 won't fix, BUG-108 → T20.11, BUG-109 → T20.12. Details in `decisions.md` 2026-11-24.
 
@@ -33,9 +33,10 @@ Order after that:
 5. E19 with Juan.
 
 ## In progress (senior-engineer)
-- **T16.21** A turn that ends before the session page loads shows once (BUG-104; branch `ticket/T16.21`, started 2026-11-24).
+- None.
 
 ## In code review (code-reviewer)
+- **T16.21** A turn that ends before the session page loads shows once (BUG-104; branch `ticket/T16.21`, commit cdd8bfe, verify green apart from one load-only PTY unit test that passes alone).
 - **T17.02** The terminal pane (branch `ticket/T17.02`, round 2 ready, commit d7ee57a, rebased on v2: QA17.02-01, BUG-112 and CR17.02-01 to -03 fixed).
 - None (T16.04 moved to Waiting for Juan).
 - **T17.05** Child env and terminal input cap (branch `ticket/T17.05`, round 2 code review passed, QA passed, waiting for Juan, commit e0efabd).
@@ -129,7 +130,7 @@ Order after that:
 | T16.18 | Session records in the client cache | done | T16.02 | 2026-11-23 |
 | T16.19 | Reload mid-turn shows each item once | done | T16.02 | 2026-11-23 |
 | T16.20 | The board stays still when only a session changes (BUG-101) | done | T16.18 | 2026-11-24 |
-| T16.21 | A turn that ends before the session page loads shows once (BUG-104) | in-progress | T16.05 | 2026-11-24 |
+| T16.21 | A turn that ends before the session page loads shows once (BUG-104) | in-code-review | T16.05 | 2026-11-24 |
 | T16.22 | A docked card keeps its buttons in view while its body scrolls (assumed pending TR-044) | todo | T16.03 | 2026-11-24 |
 | T16.23 | Project sessions and general conversations raise the "needs an answer" toast and notification | in-review | T16.03, T16.14 | 2026-11-24 |
 
