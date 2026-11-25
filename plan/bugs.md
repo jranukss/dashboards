@@ -1024,3 +1024,4 @@ Format:
 - Actual: "Claude Code exited (code 0). Start again continues this conversation." (the exit code comes from `TerminalPane` in `src/ds/organisms/TerminalPane.tsx`).
 - Evidence: `C:\Users\Juan Ramirez\Documents\dashboards-wt\T17.02\command-center\test-results\qa\T17.02\exited-1440-light.png`.
 - Suggested severity: minor (copy; ask product whether the code stays).
+- Status (2026-11-24, code review round 2): fixed on ticket/T17.02 at d7ee57a: `TerminalView` no longer passes `exitCode`, so the pane reads C-TERM-2 verbatim; component and app assertions updated. QA re-checks.
