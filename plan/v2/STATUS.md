@@ -37,7 +37,7 @@ Order after that:
 - None.
 
 ## In code review (code-reviewer)
-- **T16.04** Start in Claude opens an in-app session (branch `ticket/T16.04`, QA fix commit 826aabe: QA16.04-01 focus after Don't open; code review passed, in QA). Not with T16.21.
+- None (T16.04 moved to Waiting for Juan).
 - **T17.05** Child env and terminal input cap (branch `ticket/T17.05`, round 2 code review passed, QA passed, waiting for Juan, commit e0efabd).
 
 ## In QA (qa-engineer)
@@ -45,6 +45,7 @@ Order after that:
 - None.
 
 ## Waiting for Juan
+- **T16.04** (in-review, branch `ticket/T16.04`, tested at 826aabe, not merged) QA passed round 2: QA16.04-01 fixed (focus stays in the drawer after Don't open, Tab stays inside, Escape closes it), every AC walked in a browser; full verify: unit 2946, e2e 774 (every `@drag` test in it); e2e:app 27 passed once its load-only failures re-ran alone at `--workers=1`. Screenshots (`r2-*.png`) in `C:\Users\Juan Ramirez\Documents\dashboards-wt\T16.04\command-center\test-results\qa\T16.04\`.
 - **T16.14** (in-review, branch `ticket/T16.14`, tested at 919e5ba, not merged) QA passed: verify green (unit 2868, e2e 763, e2e-app 22), every AC walked in a browser, axe clean light/dark/360. Screenshots in `C:UsersJuan RamirezDocumentsdashboards-wtT16.14command-center	est-resultsqaT16.14` (01-mixed-light.png, 10-stopped-dark-360.png).
 - **T17.01** (in-review, branch `ticket/T17.01`, tested at 13b5efb, not merged) QA passed: verify green apart from load-only e2e failures that passed alone, e2e-app 22 passed, the `dist:dir` app runs the PTY. **Before merging:** the engineer rebases on v2 (T20.03 conflicts in `host/main.ts` and `server/app.ts`) and re-runs `npm run verify`. No UI.
 - **T14.05** (in-review, not merged) Native folder dialog, opener and notification click: two hand checks in the app, the real folder picker (Browse) and a real Windows toast click that restores the window and opens the drawer (lists in the ticket). Merge only after both.
@@ -112,7 +113,7 @@ Order after that:
 | T16.01 | v2 tokens, icons and the session atoms (Choice, SessionBadge, Prose, CodeBlock) | done | none | 2026-11-19 |
 | T16.02 | The session page: history, streaming, send, queue, stop | done | T16.07, T16.09, T15.07 | 2026-11-23 |
 | T16.03 | Docked permission, question and plan cards, and Respond opens them | done | T16.02, T16.08, T15.09, T15.12, T20.02 | 2026-11-24 |
-| T16.04 | Start in Claude opens an in-app session | in-qa | T16.02, T16.18 | 2026-11-24 |
+| T16.04 | Start in Claude opens an in-app session | in-review | T16.02, T16.18 | 2026-11-24 |
 | T16.05 | The project's Claude sessions tab and New session | done | T16.02, T16.18 | 2026-11-24 |
 | T16.06 | Permission-mode and model pills in the composer | done | T16.02 | 2026-11-24 |
 | T16.07 | Port ActivityGroup, SessionNote, SessionRow and the ChatMessage plain variant | done | T16.01 | 2026-11-19 |
