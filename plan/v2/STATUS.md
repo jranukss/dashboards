@@ -33,10 +33,10 @@ Order after that:
 5. E19 with Juan.
 
 ## In progress (senior-engineer)
-- None.
+- **T17.02** The terminal pane (branch `ticket/T17.02`, commit d7ee57a, QA failed round 2: QA17.02-02 Start again and Try again unreachable with the keyboard; QA17.02-01 and BUG-112 fixed; rounds 2).
 
 ## In code review (code-reviewer)
-- **T17.02** The terminal pane (branch `ticket/T17.02`, commit d7ee57a, code review passed round 2 → in-qa; QA re-runs AC 4 and regression; CR17.02-04 non-blocking: link and copy app tests flake under load; copy request for the toast "Couldn't copy the selection.").
+- None (T17.02 QA failed round 2; back to the engineer).
 - None (T16.04 moved to Waiting for Juan).
 - **T17.05** Child env and terminal input cap (branch `ticket/T17.05`, round 2 code review passed, QA passed, waiting for Juan, commit e0efabd).
 
@@ -137,7 +137,7 @@ Order after that:
 | Ticket | Title | Status | Depends on | Updated |
 | --- | --- | --- | --- | --- |
 | T17.01 | PTY manager in the helper and the terminal WebSocket | in-review | T15.02, T15.04, T14.07 | 2026-11-24 |
-| T17.02 | The terminal pane (xterm.js in our design) | in-qa | T17.01, T17.05, T16.11, T16.02 | 2026-11-24 |
+| T17.02 | The terminal pane (xterm.js in our design) | in-progress | T17.01, T17.05, T16.11, T16.02 | 2026-11-24 |
 | T17.03 | Terminal sessions drive task status through hooks | todo | T17.01, T14.06, T15.06 | 2026-11-19 |
 | T17.04 | Switch a session between chat and terminal | todo | T17.02, T17.03, T16.02 | 2026-11-21 |
 | T17.05 | Programs started by the app do not inherit ELECTRON_RUN_AS_NODE; the terminal input cap counts bytes | in-review | T17.01 | 2026-11-24 |
