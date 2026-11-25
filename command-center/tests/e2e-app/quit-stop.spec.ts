@@ -69,9 +69,13 @@ test('T20.06 two working sessions: the confirm names them, Stop and quit leaves 
     await expect(dialog.getByText(/^2 Claude sessions stop now, then Command Center quits\. Their conversations are kept, and each one continues when you send it a message\./)).toBeVisible()
     await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused()
 
+    const clicked = Date.now()
     await dialog.getByRole('button', { name: 'Stop and quit' }).click()
+    // The stub ignores stdin (it runs until killed): a stop that closed stdin and waited its 3 s grace first could not be done this fast (CR20.06-03).
+    expect(await waitForExit(first.pid, 15_000), 'the first stub is gone').toBe(true)
+    expect(await waitForExit(second.pid, 15_000), 'the second stub is gone').toBe(true)
+    expect(Date.now() - clicked, 'killed at once, with no grace period').toBeLessThan(2_900)
     expect(await appExited(app, 30_000), 'the app quit').toBe(true)
-    expect(await waitForExit(first.pid, 5000), 'the first stub is gone').toBe(true)
     expect(await waitForExit(second.pid, 5000), 'the second stub is gone').toBe(true)
     expect(await waitForExit(app.helperPid, 5000), 'the helper is gone').toBe(true)
     // No fresh helper (negative).
@@ -127,13 +131,23 @@ test('T20.06 Cancel and Escape keep everything and focus goes back to the Settin
   }
 })
 
-test('T20.06 with nothing working there is no dialog: the helper stops and the app quits within 5 s (AC 3)', async () => {
+test('T20.06 with nothing working it still asks: Cancel keeps everything, Stop and quit stops the helper and quits (DQ-015)', async () => {
   const { app, spare } = await launchWithStub()
   try {
     await openSettings(app.page)
-    await app.page.getByRole('button', { name: 'Quit and stop Claude' }).click()
-    await expect(app.page.getByRole('alertdialog')).toHaveCount(0)
-    expect(await appExited(app, 5_000), 'the app quit within 5 s').toBe(true)
+    const button = app.page.getByRole('button', { name: 'Quit and stop Claude' })
+    await button.click()
+    const dialog = app.page.getByRole('alertdialog', { name: 'Quit and stop Claude?' })
+    await expect(dialog.getByText('No Claude sessions are working. Command Center quits and stops the background helper.')).toBeVisible()
+    await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused()
+    await dialog.getByRole('button', { name: 'Cancel' }).click()
+    await expect(dialog).toBeHidden()
+    expect(await appExited(app, 500), 'Cancel keeps the app').toBe(false)
+    expect((await askHello(pipeOf(app), 2000)).pid, 'and the helper').toBe(app.helperPid)
+
+    await button.click()
+    await dialog.getByRole('button', { name: 'Stop and quit' }).click()
+    expect(await appExited(app, 15_000), 'the app quit').toBe(true)
     expect(await waitForExit(app.helperPid, 5000), 'the helper is gone').toBe(true)
     expect(await helperGone(app)).toBe(true)
   } finally {

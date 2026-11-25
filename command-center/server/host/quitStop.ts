@@ -42,8 +42,9 @@ export async function waitUntilGone(tracked: readonly Tracked[], { alive = isAli
     for (const item of left) {
       if (!alive(item.pid)) continue
       if (!confirmed.has(item.pid)) {
-        // A pid that now belongs to another program is not ours to wait for.
-        if (!sameStart(item.startedAt, await startTime(item.pid))) continue
+        // A pid that now belongs to another program is not ours to wait for. A start time that cannot be read (a slow system) does not make a live process gone.
+        const actual = await startTime(item.pid)
+        if (actual !== undefined && !sameStart(item.startedAt, actual)) continue
         confirmed.add(item.pid)
       }
       still.push(item)

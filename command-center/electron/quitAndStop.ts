@@ -32,8 +32,8 @@ export async function recordedClaude(dataDir: string): Promise<Tracked[]> {
 const START_SLACK_MS = 2_000
 
 export interface QuitAndStopDeps {
-  /** The helper main uses now; undefined when none could be started. */
-  helper: () => Hello | undefined
+  /** The helper main uses now. */
+  helper: () => Hello
   pipe: string
   dataDir: string
   supervisor: Pick<Supervisor, 'hold' | 'stop'>
@@ -43,8 +43,6 @@ export interface QuitAndStopDeps {
   tell: (command: AppCommand) => void
   /** Brings the window forward, creating it when there is none (macOS). Resolves once the page can receive commands. */
   showWindow: () => Promise<void>
-  /** How many sessions the helper is working or waiting on; undefined when it cannot be read. */
-  activity: () => Promise<number | undefined>
   ask?: (pipe: string, timeoutMs: number) => Promise<QuitReport>
   probe?: (pipe: string, timeoutMs?: number) => Promise<Hello>
   kill?: (pid: number) => Promise<boolean>
@@ -58,7 +56,7 @@ export interface QuitAndStopDeps {
 export interface QuitAndStop {
   /** Stops the helper and every Claude process, then quits. Resolves when the attempt is over: quit (the app ends), or failed (the page was told). Asked twice at once, it is one attempt. */
   quitAndStop(): Promise<void>
-  /** The tray and the app menu: with no session working or waiting it quits at once and opens no window; otherwise the window comes forward with the confirm. */
+  /** The tray and the app menu: the window comes forward with the confirm, always (DQ-015, Orca asks even when nothing runs). */
   requestQuitAndStop(): Promise<void>
   /** The confirm was cancelled after a failed attempt: the crash watcher's normal rules resume. */
   cancel(): void
@@ -77,6 +75,8 @@ export function createQuitAndStop(deps: QuitAndStopDeps): QuitAndStop {
   let inFlight: Promise<void> | undefined
   // Kept from the first attempt until the confirm is cancelled or the app quits: a retry meets the same held watcher.
   let release: (() => void) | undefined
+  // A `claude` that outlived an attempt: the helper's stop clears its record from the store even when the kill failed, so the next attempt must still look for it.
+  let survivors: Tracked[] = []
 
   /** True once nothing listens on the control pipe any more, false when the helper is still there after `windowMs`. */
   async function pipeClosed(): Promise<boolean> {
@@ -99,14 +99,16 @@ export function createQuitAndStop(deps: QuitAndStopDeps): QuitAndStop {
     let stopped = report?.ok === true && (await pipeClosed())
     if (!stopped) {
       // Not ok, no answer, or a helper that stayed: the helper's own tree goes, then everything is looked at once more.
-      const tracked = [...claude]
-      const started = helper && alive(helper.pid) ? await startTime(helper.pid) : undefined
+      const tracked = [...claude, ...survivors.filter((s) => !claude.some((c) => c.pid === s.pid))]
+      const started = alive(helper.pid) ? await startTime(helper.pid) : undefined
       // The helper's pid is still the helper when that process began before the helper said hello: a pid the system reused began after the helper was gone.
-      if (helper && started !== undefined && started <= helper.startedAt + START_SLACK_MS) {
+      if (started !== undefined && started <= helper.startedAt + START_SLACK_MS) {
         await kill(helper.pid).catch(() => false)
         tracked.push({ pid: helper.pid, startedAt: started })
       }
-      stopped = (await waitUntilGone(tracked, gone)).length === 0
+      const left = await waitUntilGone(tracked, gone)
+      survivors = tracked.filter((t) => left.includes(t.pid) && t.pid !== helper.pid)
+      stopped = left.length === 0
     }
     if (!stopped) return deps.tell('quit-and-stop-failed')
     release = undefined
@@ -123,9 +125,6 @@ export function createQuitAndStop(deps: QuitAndStopDeps): QuitAndStop {
     quitAndStop,
     async requestQuitAndStop() {
       if (inFlight) return inFlight
-      // A helper that cannot be read is asked about in the window: the page counts the sessions itself.
-      const active = deps.helper() ? await deps.activity() : 0
-      if (active === 0) return quitAndStop()
       await deps.showWindow()
       deps.tell('confirm-quit-and-stop')
     },

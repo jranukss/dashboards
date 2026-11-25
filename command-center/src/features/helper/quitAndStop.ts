@@ -4,7 +4,6 @@
  */
 import { useEffect, useSyncExternalStore } from 'react'
 import type { AppCommand } from '../../../shared/bridge.ts'
-import { fetchHost } from '../../data/api.ts'
 import { ccBridge, helperBridge } from './bridge.ts'
 
 /** The sessions the confirm named when Stop and quit was pressed. */
@@ -16,7 +15,7 @@ export interface Counts {
 export interface QuitAndStopState {
   /** The confirm shows. */
   open: boolean
-  /** Main is stopping everything: the confirm's button shows `loading`, or, with no confirm, the Settings button does. */
+  /** Main is stopping everything: the confirm's button shows `loading`. */
   busy: boolean
   /** Something would not stop (C-HLP-29). */
   failed: boolean
@@ -71,19 +70,9 @@ export function cancelQuitAndStop() {
   if (failed) void helperBridge()?.cancelQuitAndStop().catch(() => {})
 }
 
-/**
- * The Settings button. With sessions working or waiting, or a count it could not read, the confirm opens; with none there is nothing to confirm
- * (DQ-015 A), so main stops the helper and quits, and the button shows busy until the window goes.
- */
-export async function askQuitAndStop() {
-  if (!helperBridge() || state.busy) return
-  const info = await fetchHost().catch(() => undefined)
-  if (info && info.activeSessions === 0) {
-    set({ open: false, busy: true, failed: false })
-    void helperBridge()?.quitAndStop().catch(quitAndStopFailed)
-    return
-  }
-  openQuitAndStop()
+/** The Settings button: the confirm opens whatever is running (DQ-015: Orca always asks); with nothing running its body says so. */
+export function askQuitAndStop() {
+  if (helperBridge()) openQuitAndStop()
 }
 
 /** Follows what main asks of the window: the confirm from the tray or the app menu, and the failure of an attempt. */

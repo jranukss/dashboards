@@ -191,13 +191,12 @@ describe('Machine card: Quit and stop Claude (T20.06)', () => {
     expect(quitAndStop).not.toHaveBeenCalled()
   })
 
-  it('with nothing working or waiting it asks main to quit at once, with no confirm (AC 3)', async () => {
+  it('with nothing working or waiting it still opens the confirm: Orca always asks (DQ-015)', async () => {
     host = { ...host!, activeSessions: 0, waitingSessions: 0 }
     const user = userEvent.setup()
     render(<MachineCard report={report} />)
     await user.click(within(await row()).getByRole('button', { name: 'Quit and stop Claude' }))
-    await waitFor(() => expect(quitAndStop).toHaveBeenCalledTimes(1))
-    expect(quitAndStopStore.getState().open).toBe(false)
-    expect(screen.getByRole('button', { name: 'Quit and stop Claude' })).toHaveAttribute('aria-busy', 'true')
+    expect(quitAndStopStore.getState().open).toBe(true)
+    expect(quitAndStop).not.toHaveBeenCalled()
   })
 })

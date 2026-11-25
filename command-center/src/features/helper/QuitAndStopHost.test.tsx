@@ -140,29 +140,26 @@ describe('T20.06 QuitAndStopHost', () => {
 })
 
 describe('T20.06 askQuitAndStop (the Settings button)', () => {
-  it('with sessions working it opens the confirm and stops nothing yet (AC 2)', async () => {
-    await askQuitAndStop()
+  it('opens the confirm and stops nothing yet (AC 2)', () => {
+    askQuitAndStop()
     expect(quitAndStopStore.getState()).toMatchObject({ open: true, busy: false, failed: false })
     expect(bridge.quitAndStop).not.toHaveBeenCalled()
   })
 
-  it('with nothing working or waiting there is no dialog: main stops and quits, the button is busy (AC 3)', async () => {
-    host = { ...host, activeSessions: 0, waitingSessions: 0 }
-    await askQuitAndStop()
-    expect(bridge.quitAndStop).toHaveBeenCalledTimes(1)
-    expect(quitAndStopStore.getState()).toMatchObject({ open: false, busy: true, failed: false })
-  })
-
-  it('a count it cannot read asks in the dialog instead of quitting on a guess (negative)', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 500 })))
-    await askQuitAndStop()
-    expect(quitAndStopStore.getState().open).toBe(true)
+  it('with nothing working it still asks, with the idle body, and Stop and quit then quits (DQ-015)', async () => {
+    cache.sessions = []
+    const user = userEvent.setup()
+    render(<QuitAndStopHost />)
+    act(() => askQuitAndStop())
+    expect(screen.getByRole('alertdialog')).toHaveAccessibleDescription('No Claude sessions are working. Command Center quits and stops the background helper.')
     expect(bridge.quitAndStop).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: 'Stop and quit' }))
+    expect(bridge.quitAndStop).toHaveBeenCalledTimes(1)
   })
 
-  it('in a browser, where there is no app to quit, it does nothing (negative)', async () => {
+  it('in a browser, where there is no app to quit, it does nothing (negative)', () => {
     delete (window as { cc?: unknown }).cc
-    await askQuitAndStop()
+    askQuitAndStop()
     expect(quitAndStopStore.getState().open).toBe(false)
   })
 })

@@ -45,6 +45,17 @@ describe('T20.06 waitUntilGone', () => {
     }
   })
 
+  it('a live process whose start time cannot be read still counts as running (CR20.06-05)', async () => {
+    vi.useFakeTimers()
+    try {
+      const done = waitUntilGone([{ pid: 9, startedAt: 1 }], { alive: () => true, startTime: async () => undefined })
+      await vi.advanceTimersByTimeAsync(QUIT_STOP_POLL_WINDOW_MS + 100)
+      expect(await done).toEqual([9])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('a process that stays is reported once the window has passed', async () => {
     vi.useFakeTimers()
     try {

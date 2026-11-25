@@ -150,6 +150,20 @@ describe('T20.06 stopAndCheck', () => {
     expect(sessionOf(store, 'c').state).toBe('idle')
   })
 
+  it('asks the manager for the forced stop, and the plain stop does not (CR20.06-03)', async () => {
+    vi.useFakeTimers()
+    const { store } = await twoWorking()
+    const stopAll = vi.fn(async () => {})
+    const gone = { alive: () => false, startTime: async () => 1 }
+    const quitting = stopAndCheck({ store, chat: { stopAll }, gone })
+    await vi.advanceTimersByTimeAsync(10)
+    await quitting
+    expect(stopAll).toHaveBeenCalledWith({ force: true })
+    stopAll.mockClear()
+    await stopSessions({ store, chat: { stopAll } })
+    expect(stopAll).toHaveBeenCalledWith({ force: undefined })
+  })
+
   it('a pid alive after 6.5 s answers not ok with the survivors (AC 4a)', async () => {
     vi.useFakeTimers()
     const { store, owned } = await twoWorking()

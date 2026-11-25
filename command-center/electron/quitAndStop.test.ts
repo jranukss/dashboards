@@ -30,7 +30,6 @@ function setup(over: Partial<QuitAndStopDeps> = {}, alive = new Set([900, 11, 22
     quit: vi.fn(() => void events.push('quit')),
     tell: vi.fn((command) => void events.push(command)),
     showWindow: vi.fn(async () => void events.push('showWindow')),
-    activity: vi.fn(async () => 2),
     ask: vi.fn(async (): Promise<QuitReport> => {
       for (const pid of [900, 11, 22]) alive.delete(pid)
       events.push('ask')
@@ -168,6 +167,29 @@ describe('T20.06 quitAndStop', () => {
     expect(release).toHaveBeenCalledTimes(1)
   })
 
+  it('a retry still looks for the Claude process the first attempt left, though the helper cleared its record (CR20.06-02)', async () => {
+    vi.useFakeTimers()
+    const alive = new Set([900, 11])
+    // The store lists the process only before the helper's own stop; the second attempt reads an empty list.
+    const recorded = vi.fn<() => Promise<Tracked[]>>().mockResolvedValueOnce([{ pid: 11, startedAt: 11_000 }]).mockResolvedValue([])
+    const { quit, deps } = setup({ recorded, ask: vi.fn(async () => ({ ok: false, survivors: [11] })), kill: vi.fn(async (pid: number) => (alive.delete(pid), true)) }, alive)
+    const first = quit.quitAndStop()
+    await vi.advanceTimersByTimeAsync(7_000)
+    await first
+    expect(deps.tell).toHaveBeenCalledTimes(1)
+    const second = quit.quitAndStop()
+    await vi.advanceTimersByTimeAsync(7_000)
+    await second
+    // Still alive: no quit, the dialog is told again.
+    expect(deps.quit).not.toHaveBeenCalled()
+    expect(deps.tell).toHaveBeenCalledTimes(2)
+    alive.delete(11)
+    const third = quit.quitAndStop()
+    await vi.advanceTimersByTimeAsync(7_000)
+    await third
+    expect(deps.quit).toHaveBeenCalledTimes(1)
+  })
+
   it('two requests at once are one attempt', async () => {
     const { quit, deps } = setup()
     await Promise.all([quit.quitAndStop(), quit.quitAndStop()])
@@ -177,40 +199,30 @@ describe('T20.06 quitAndStop', () => {
 })
 
 describe('T20.06 requestQuitAndStop', () => {
-  it('opens the window with the confirm only when sessions work or wait (AC 7)', async () => {
-    const { quit, events, deps } = setup({ activity: vi.fn(async () => 2) })
+  it('always brings the window forward and asks for the confirm, and stops nothing yet (DQ-015, AC 7)', async () => {
+    const { quit, events, deps } = setup()
     await quit.requestQuitAndStop()
     expect(events).toEqual(['showWindow', 'confirm-quit-and-stop'])
     expect(deps.ask).not.toHaveBeenCalled()
     expect(deps.quit).not.toHaveBeenCalled()
   })
 
-  it('with nothing working or waiting it stops and quits with no window and no dialog (AC 3, AC 7 negative)', async () => {
-    const { quit, deps } = setup({ activity: vi.fn(async () => 0) })
+  it('idle still asks: Cancel keeps everything, Stop and quit stops the helper and quits', async () => {
+    const { quit, events, deps } = setup({ recorded: async () => [] })
     await quit.requestQuitAndStop()
-    expect(deps.showWindow).not.toHaveBeenCalled()
-    expect(deps.tell).not.toHaveBeenCalled()
-    expect(deps.ask).toHaveBeenCalledTimes(1)
-    expect(deps.quit).toHaveBeenCalledTimes(1)
-  })
-
-  it('a count that cannot be read asks in the window instead of quitting on a guess', async () => {
-    const { quit, events, deps } = setup({ activity: vi.fn(async () => undefined) })
-    await quit.requestQuitAndStop()
-    expect(events).toEqual(['showWindow', 'confirm-quit-and-stop'])
+    quit.cancel()
+    expect(deps.ask).not.toHaveBeenCalled()
     expect(deps.quit).not.toHaveBeenCalled()
+    await quit.quitAndStop()
+    expect(events.at(-1)).toBe('quit')
+    expect(deps.ask).toHaveBeenCalledTimes(1)
   })
 
-  it('with no helper there is nothing to stop: it quits', async () => {
-    const { quit, deps } = setup({
-      helper: () => undefined,
-      ask: vi.fn(async () => {
-        throw ABSENT()
-      }),
-      recorded: async () => [],
-    })
+  it('a request while an attempt runs joins it and opens no second confirm', async () => {
+    const { quit, deps } = setup()
+    const running = quit.quitAndStop()
     await quit.requestQuitAndStop()
-    expect(deps.showWindow).not.toHaveBeenCalled()
-    expect(deps.quit).toHaveBeenCalledTimes(1)
+    await running
+    expect(deps.tell).not.toHaveBeenCalled()
   })
 })

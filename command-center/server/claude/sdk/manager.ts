@@ -138,7 +138,8 @@ export interface ChatManager {
   /** Closes every open session; their queues pause. */
   closeAll(): Promise<void>
   /** The helper was told to stop (T20.03): closes every open session, like `closeAll`, except that an idle one stays idle, and ends every tree the helper owns within 5 s. Writes nothing into the conversations. */
-  stopAll(): Promise<void>
+  /** The helper stops: every session is closed and every owned tree ended. `force` (Quit and stop Claude, T20.06) kills the trees first and never waits for a process to leave on its own. */
+  stopAll(options?: { force?: boolean }): Promise<void>
 }
 
 export type YouItem = Extract<ChatItem, { kind: 'you' }>
@@ -546,7 +547,7 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
     if (runtimes.get(rt.session.id) === rt) runtimes.delete(rt.session.id)
   }
 
-  function closeRuntime(rt: Runtime, why: 'user' | 'idle', reason?: CancelReason): Promise<void> {
+  function closeRuntime(rt: Runtime, why: 'user' | 'idle', reason?: CancelReason, force = false): Promise<void> {
     rt.closing ??= (async () => {
       clearTimeout(rt.idle)
       pauseQueue(rt)
@@ -554,7 +555,8 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
         if (reason) emit(rt, { kind: 'cancelled', id: prompt.promptId, at: now(), promptKind: prompt.kind, reason, line: prompt.line })
       }
       rt.inbox.end()
-      await rt.spawner.stop().catch(() => false)
+      // Forced: the tree was already killed, so the stdin close and the grace period are skipped.
+      if (!force) await rt.spawner.stop().catch(() => false)
       try {
         rt.query.close()
       } catch {
@@ -878,9 +880,10 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
       await Promise.all([...runtimes.values()].map((rt) => closeRuntime(rt, 'user')))
     },
 
-    async stopAll() {
+    async stopAll({ force = false } = {}) {
       const idle = new Set(store.get().sessions.filter((s) => s.state === 'idle').map((s) => s.id))
-      await Promise.all([...runtimes.values()].map((rt) => closeRuntime(rt, idle.has(rt.session.id) ? 'idle' : 'user')))
+      if (force) await owned.stopAll('helper-stop')
+      await Promise.all([...runtimes.values()].map((rt) => closeRuntime(rt, idle.has(rt.session.id) ? 'idle' : 'user', undefined, force)))
       await owned.stopAll('helper-stop')
     },
 
