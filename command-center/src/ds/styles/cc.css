@@ -786,6 +786,9 @@ a.cc-side__statusline:hover { color: var(--ink); text-decoration: underline; }
 /* The dock is a fieldset (a disabled one disables every card inside it): no border or padding, and it never grows past what one card may. */
 .cc-session__dock { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; padding: 0 0 var(--space-1); border: 0; min-width: 0; max-height: min(60vh, 520px); overflow-y: auto; }
 .cc-session__term { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.cc-session__term > .cc-term { flex: 1; }
+/* xterm's host (T17.02): as tall as the screen, and never narrower than 80 columns plus its scrollbar, so a narrow window scrolls the screen sideways, not the page. */
+.cc-xterm { height: 100%; min-width: calc(80ch + var(--space-4)); font-family: var(--font-mono); font-size: 13px; }
 @media (max-width: 767px) { .cc-session { height: calc(100vh - 56px - var(--space-5) - var(--space-8)); } }
 .cc-session__older { margin: 0; text-align: center; color: var(--muted); }
 /* The area keys (Ctrl+] and Ctrl+[) mark what they focus: the same ring as :focus-visible, which Chromium does not apply to that script focus. */

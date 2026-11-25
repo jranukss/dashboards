@@ -28,7 +28,7 @@ import { ensureHelper, HelperError, readActivity, stopAndWait, superviseHelper, 
 import type { EnsureOptions, Helper } from './helper.ts'
 import { registerHelperIpc } from './helperIpc.ts'
 import { menuTemplate } from './menu.ts'
-import { allowOnlyNotifications, focusWindow, keepOnOrigin, noticePage, windowOptions } from './window.ts'
+import { restrictPermissions, focusWindow, keepOnOrigin, noticePage, windowOptions } from './window.ts'
 
 // Built to out/main/index.js, next to host.js and out/preload/.
 const here = path.dirname(fileURLToPath(import.meta.url))
@@ -106,7 +106,7 @@ function wireUpdates(first: Helper, pipe: string, supervisor: ReturnType<typeof 
 async function open() {
   Menu.setApplicationMenu(Menu.buildFromTemplate(menuTemplate({ platform: process.platform, dev: !app.isPackaged })))
   win = new BrowserWindow(windowOptions(path.join(here, '..', 'preload', 'preload.cjs'), APP_VERSION))
-  allowOnlyNotifications(win.webContents.session)
+  restrictPermissions(win.webContents.session)
   // Where the helper's log is, in case the settings below cannot even be read.
   let logPath = path.join(app.getPath('userData'), 'data', 'logs', HOST_LOG_NAME)
   let helper: Helper

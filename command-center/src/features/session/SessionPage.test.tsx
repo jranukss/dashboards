@@ -9,6 +9,46 @@ import { cache } from '../../data/cache.ts'
 import { toastStore } from '../toasts/useToast.ts'
 import { resetDrafts } from './drafts.ts'
 import { SessionRoute } from './SessionPage.tsx'
+import type { TerminalHandle } from './terminalHandle.ts'
+
+// The terminal view's xterm: a fake that mounts xterm's textarea and hands keys to the handler the way xterm's own listener does.
+const xterm = vi.hoisted(() => ({ last: undefined as undefined | { key: (event: KeyboardEvent) => boolean } }))
+vi.mock('./xtermHost.ts', () => ({
+  createXterm: (): TerminalHandle => {
+    const handle = {
+      cols: 80,
+      rows: 24,
+      open(host: HTMLElement) {
+        host.innerHTML = '<div class="xterm"><textarea class="xterm-helper-textarea" aria-label="Terminal input"></textarea></div>'
+        host.querySelector('textarea')!.addEventListener('keydown', (event) => void handle.keyHandler(event))
+      },
+      keyHandler: (_event: KeyboardEvent) => true,
+      write() {},
+      reset() {},
+      focus() {},
+      fit() {},
+      setTheme() {},
+      selection: () => '',
+      onKey(handler: (event: KeyboardEvent) => boolean) {
+        handle.keyHandler = handler
+        xterm.last = { key: handler }
+      },
+      onInput() {},
+      onResize() {},
+      onSelection() {},
+      dispose() {},
+    }
+    return handle
+  },
+}))
+
+class IdleSocket {
+  static readonly CONNECTING = 0
+  static readonly OPEN = 1
+  readyState = 0
+  send() {}
+  close() {}
+}
 
 class FakeEventSource {
   static last: FakeEventSource
@@ -968,5 +1008,73 @@ describe('T16.03 receipts for a request the helper took with it', () => {
     expect(receipt(/Cancelled because the background helper restarted/)).toBeInTheDocument()
     await serverChanges(record({ state: 'working', rev: 4 }))
     expect(receipt(/Cancelled/)).toBeNull()
+  })
+})
+
+describe('T17.02 the terminal view on the page', () => {
+  const press = (init: KeyboardEventInit) => act(() => void fireEvent.keyDown(document.activeElement ?? document.body, { bubbles: true, cancelable: true, ...init }))
+  const frame = () => screen.getByRole('region', { name: 'Claude terminal' })
+  const textarea = () => frame().querySelector<HTMLTextAreaElement>('.xterm-helper-textarea')!
+
+  beforeEach(() => {
+    vi.stubGlobal('WebSocket', IdleSocket)
+    Object.defineProperty(document, 'fonts', { configurable: true, value: { load: () => Promise.resolve([]) } })
+    vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} unobserve() {} })
+    world.session = record({ view: 'terminal' })
+    xterm.last = undefined
+  })
+  afterEach(() => void Reflect.deleteProperty(document, 'fonts'))
+
+  test('a session saved in the terminal view shows the terminal in place of the log, the requests and the box, and the View switch says Terminal (AC 1)', async () => {
+    await open()
+    await waitFor(() => expect(textarea()).toBeInTheDocument())
+    expect(screen.queryByRole('log')).toBeNull()
+    expect(screen.queryByRole('textbox', { name: 'Message to Claude' })).toBeNull()
+    expect(screen.getByRole('radio', { name: 'Terminal' })).toBeChecked()
+  })
+
+  test('Ctrl+] and Ctrl+[ toggle the View switch and the terminal, from either side, once per press (AC 5; negative: no Messages or Message box area)', async () => {
+    await open()
+    await waitFor(() => expect(textarea()).toBeInTheDocument())
+    textarea().focus()
+    fireEvent.keyDown(textarea(), { code: 'BracketRight', ctrlKey: true, cancelable: true })
+    expect(screen.getByRole('radio', { name: 'Terminal' })).toHaveFocus()
+    press({ code: 'BracketRight', ctrlKey: true })
+    expect(textarea()).toHaveFocus()
+    fireEvent.keyDown(textarea(), { code: 'BracketLeft', ctrlKey: true, cancelable: true })
+    expect(screen.getByRole('radio', { name: 'Terminal' })).toHaveFocus()
+    press({ code: 'BracketLeft', ctrlKey: true })
+    expect(textarea()).toHaveFocus()
+  })
+
+  test('the keys do nothing while a dialog is open, and nothing moves from inside the terminal either (AC 11, negative)', async () => {
+    await open()
+    await waitFor(() => expect(textarea()).toBeInTheDocument())
+    const dialog = document.createElement('div')
+    dialog.setAttribute('role', 'alertdialog')
+    dialog.setAttribute('aria-modal', 'true')
+    dialog.innerHTML = '<button>Cancel</button>'
+    document.body.append(dialog)
+    dialog.querySelector('button')!.focus()
+    press({ code: 'BracketRight', ctrlKey: true })
+    expect(dialog.querySelector('button')).toHaveFocus()
+    textarea().focus()
+    fireEvent.keyDown(textarea(), { code: 'BracketRight', ctrlKey: true, cancelable: true })
+    expect(textarea()).toHaveFocus()
+  })
+
+  test('an archived project shows its history, not a terminal (negative)', async () => {
+    world.closedProject = true
+    await open()
+    expect(await screen.findByText('Hi there')).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Claude terminal' })).toBeNull()
+  })
+
+  test('a chat session never creates a terminal (negative)', async () => {
+    world.session = record()
+    await open()
+    await screen.findByText('Hi there')
+    expect(screen.queryByRole('region', { name: 'Claude terminal' })).toBeNull()
+    expect(xterm.last).toBeUndefined()
   })
 })

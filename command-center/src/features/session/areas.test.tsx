@@ -1,7 +1,7 @@
 import { render } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, test, vi } from 'vitest'
-import { areaKeyDirection, currentPlatform, moveToArea, useAreaKeys, type Area } from './areas'
+import { areaKeyDirection, currentPlatform, focusArea, moveToArea, useAreaKeys, type Area } from './areas'
 
 afterEach(() => document.body.replaceChildren())
 
@@ -165,6 +165,36 @@ describe('T16.02 useAreaKeys', () => {
     el('b').focus()
     await user.keyboard('{Control>}]{/Control}')
     expect(document.activeElement).toBe(el('b'))
+  })
+})
+
+describe('T17.02 focusArea and the terminal', () => {
+  test('focusArea moves like the keys do, and does nothing while a modal dialog is open (AC 11, negative)', () => {
+    const { areas, el } = setup()
+    el('b').focus()
+    expect(focusArea(areas, 1)).toBe(true)
+    expect(document.activeElement).toBe(el('c1'))
+    document.body.insertAdjacentHTML('beforeend', '<div role="alertdialog" aria-modal="true"><button id="d">ok</button></div>')
+    el('d').focus()
+    expect(focusArea(areas, 1)).toBe(false)
+    expect(document.activeElement).toBe(el('d'))
+  })
+
+  test('the page listener leaves a key pressed inside xterm to xterm, so one press moves focus once (negative: no double move)', async () => {
+    const user = userEvent.setup()
+    document.body.innerHTML = '<div id="a"><button id="a1">a</button></div><div class="xterm"><textarea id="t"></textarea></div>'
+    const el = (id: string) => document.getElementById(id) as HTMLElement
+    const areas: Area[] = [
+      { id: 'header', target: () => el('a1') },
+      { id: 'terminal', target: () => el('t') },
+    ]
+    render(<Page areas={areas} platform="win32" />)
+    el('t').focus()
+    await user.keyboard('{Control>}]{/Control}')
+    expect(document.activeElement).toBe(el('t'))
+    el('a1').focus()
+    await user.keyboard('{Control>}]{/Control}')
+    expect(document.activeElement).toBe(el('t'))
   })
 })
 

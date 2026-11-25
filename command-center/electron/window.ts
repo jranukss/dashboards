@@ -49,9 +49,12 @@ export function keepOnOrigin(contents: Pick<WebContents, 'on' | 'setWindowOpenHa
   })
 }
 
-/** Allows only notifications; every other permission request is denied. */
-export function allowOnlyNotifications(session: Pick<Session, 'setPermissionRequestHandler'>) {
-  session.setPermissionRequestHandler((_contents, permission, callback) => callback(permission === 'notifications'))
+/** Notifications, and writing text to the clipboard (the terminal's copy, T17.02: the page may only write what Juan just selected, never read). */
+const ALLOWED_PERMISSIONS: readonly string[] = ['notifications', 'clipboard-sanitized-write']
+
+/** Allows only notifications and clipboard writes; every other permission request is denied. */
+export function restrictPermissions(session: Pick<Session, 'setPermissionRequestHandler'>) {
+  session.setPermissionRequestHandler((_contents, permission, callback) => callback(ALLOWED_PERMISSIONS.includes(permission)))
 }
 
 /** Brings the window forward, restoring it first when it is minimised. */

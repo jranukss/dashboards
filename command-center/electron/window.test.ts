@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { allowOnlyNotifications, focusWindow, keepOnOrigin, noticePage, windowOptions } from './window.ts'
+import { restrictPermissions, focusWindow, keepOnOrigin, noticePage, windowOptions } from './window.ts'
 
 const ORIGIN = 'http://127.0.0.1:5555'
 
@@ -59,15 +59,16 @@ describe('window options and permissions', () => {
     expect(windowOptions('p', '1.0.0', 'darwin').autoHideMenuBar).toBe(false)
   })
 
-  it('allows only notifications', () => {
+  it('allows only notifications and clipboard writes (T17.02)', () => {
     let handler: ((contents: unknown, permission: string, callback: (ok: boolean) => void) => void) | undefined
-    allowOnlyNotifications({ setPermissionRequestHandler: (h: typeof handler) => (handler = h) } as never)
+    restrictPermissions({ setPermissionRequestHandler: (h: typeof handler) => (handler = h) } as never)
     const answer = (permission: string) => {
       const callback = vi.fn()
       handler?.({}, permission, callback)
       return callback.mock.calls[0][0]
     }
     expect(answer('notifications')).toBe(true)
+    expect(answer('clipboard-sanitized-write')).toBe(true)
     for (const permission of ['media', 'geolocation', 'clipboard-read', 'openExternal']) expect(answer(permission)).toBe(false)
   })
 })

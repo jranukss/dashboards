@@ -14,7 +14,7 @@ import { Composer } from '../../ds/organisms/Composer'
 import { SessionHeader } from '../../ds/organisms/SessionHeader'
 import { SessionLog } from '../../ds/organisms/SessionLog'
 import { toast } from '../toasts/useToast.ts'
-import { type Area, useAreaKeys } from './areas.ts'
+import { type Area, focusArea, useAreaKeys } from './areas.ts'
 import { ChatItems } from './ChatItems.tsx'
 import { durationText, errorLine, HELPER_UNREACHABLE } from './chatText.ts'
 import { readDraft, writeDraft } from './drafts.ts'
@@ -26,6 +26,7 @@ import { CancelledReceipt } from './Receipts.tsx'
 import { respondFocus } from './respondFocus.ts'
 import { describeFocus, restoreFocus } from './restoreFocus.ts'
 import { stoppedReceipt } from './stoppedReceipt.ts'
+import { TerminalView } from './TerminalView.tsx'
 import { useConversation } from './useConversation.ts'
 import { useRequestStatus } from './useRequestStatus.ts'
 import { useScrollFollow } from './useScrollFollow.ts'
@@ -44,6 +45,8 @@ const STOPPED_BY: Partial<Record<NonNullable<ClaudeSession['stopped']>['by'], st
 }
 const ARCHIVED = 'This project is archived. Unarchive it to continue.'
 const TERMINAL_LATER = { terminal: 'Comes with the terminal view' }
+/** In the terminal view the switch shows Terminal and cannot leave it yet (T17.04 adds the switch). */
+const CHAT_LATER = { chat: 'Comes with the view switch' }
 
 /** How long Claude has been working, refreshed every 10 s (never announced). */
 function useElapsed(startedAt: number | undefined): string | undefined {
@@ -140,24 +143,29 @@ export function SessionPage({ id }: { id: string }) {
     onTop: conversation.hasOlder ? () => void conversation.loadOlder() : undefined,
   })
 
+  // An archived project's session is read-only history, so it never shows its terminal.
+  const terminalView = session?.view === 'terminal' && !archived
   const areas = useMemo<Area[]>(() => {
     const header = () => root.current?.querySelector<HTMLElement>('.cc-shead') ?? null
-    return [
-      {
-        id: 'header',
-        within: header,
-        // The View switch; without one (or with it disabled) the header's first link.
-        target: () => {
-          const choice = header()?.querySelector<HTMLButtonElement>('[role="radio"][aria-checked="true"]')
-          return choice && !choice.disabled ? choice : (header()?.querySelector<HTMLElement>('a[href]') ?? null)
-        },
+    const headerArea: Area = {
+      id: 'header',
+      within: header,
+      // The View switch; without one (or with it disabled) the header's first link.
+      target: () => {
+        const choice = header()?.querySelector<HTMLButtonElement>('[role="radio"][aria-checked="true"]')
+        return choice && !choice.disabled ? choice : (header()?.querySelector<HTMLElement>('a[href]') ?? null)
       },
+    }
+    // Terminal view: two areas, so either key toggles between them.
+    if (terminalView) return [headerArea, { id: 'terminal', target: () => root.current?.querySelector<HTMLElement>('.cc-term .xterm-helper-textarea') ?? null }]
+    return [
+      headerArea,
       { id: 'messages', target: () => root.current?.querySelector<HTMLElement>('.cc-slog__scroll') ?? null },
       // The oldest card's heading, the element Respond focuses; none while no card waits, so the stop is skipped.
       { id: 'requests', within: () => root.current?.querySelector(DOCK) ?? null, target: () => oldestCardHeading(root.current) },
       { id: 'box', target: () => document.getElementById(INPUT_ID) },
     ]
-  }, [])
+  }, [terminalView])
   useAreaKeys(areas)
 
   // What had focus goes away (Stop, a removed row, "New messages"): focus lands in the box or a neighbour, never on the body.
@@ -306,75 +314,82 @@ export function SessionPage({ id }: { id: string }) {
         menu={headerMenuItems(menuState, { onStop: () => void interruptSession(id), onOpenFolder: () => void openFolder(), onClose: close })}
         readOnly={archived}
         hideView={archived}
-        disabledViews={TERMINAL_LATER}
+        view={terminalView ? 'terminal' : 'chat'}
+        disabledViews={terminalView ? CHAT_LATER : TERMINAL_LATER}
       />
-      <div className="cc-session__body">
-        <SessionLog
-          working={working ? { activity, elapsed, pulse: turn.pulse } : undefined}
-          waiting={waiting ? 'Waiting for you' : undefined}
-          jump={jump}
-          onJump={() => {
-            jumpToEnd()
-            root.current?.querySelector<HTMLElement>('.cc-slog__scroll')?.focus()
-          }}
-          status={requestStatus || turn.status}
-        >
-          {conversation.loaded ? (
-            <>
-              {conversation.hasOlder || conversation.loadingOlder ? <p className="caption cc-session__older">{conversation.loadingOlder ? 'Loading earlier messages…' : 'Scroll up for earlier messages.'}</p> : null}
-              {conversation.transcriptGone ? (
-                <SessionNote kind="info">Can't show earlier messages: this conversation's transcript is gone. New messages start a fresh conversation.</SessionNote>
-              ) : null}
-              {conversation.historyFailed ? <SessionNote kind="error">Couldn't load the earlier messages.</SessionNote> : null}
-              <ChatItems items={conversation.items} now={now} earlierCount={conversation.earlierCount} />
-              {receipt ? <CancelledReceipt line={receipt.line} reason={receipt.reason} /> : null}
-              {stoppedText ? <SessionNote kind="stopped">{stoppedText}</SessionNote> : null}
-              {sendError ? (
-                <SessionNote
-                  kind="error"
-                  action={
-                    <Button size="sm" variant="ghost" icon="refresh" onClick={() => void send(sendError.text)}>
-                      Try again
-                    </Button>
-                  }
-                >
-                  {`Couldn't send: ${sendError.reason}.`}
-                </SessionNote>
-              ) : null}
-            </>
-          ) : (
-            <div aria-busy="true">
-              <Skeleton lines={4} />
-            </div>
-          )}
-        </SessionLog>
-        <div className="cc-session__col">
-          <PromptDock sessionId={id} prompts={prompts} unreachable={connection === 'unreachable'} />
-          <Composer
-            inputId={INPUT_ID}
-            value={draft}
-            onChange={(e) => setText(e.target.value)}
-            onSend={onSend}
-            onStop={() => {
-              afterStop.current = true
-              void interruptSession(id)
-            }}
-            working={working}
-            waiting={waiting}
-            disabledReason={gate?.reason}
-            disabledAction={gate?.action}
-            hint={prompts.length > 1 && !gate ? MANY_REQUESTS : undefined}
-            mode={controls.mode}
-            onModeChange={controls.onModeChange}
-            models={controls.models}
-            model={controls.model}
-            onModelChange={controls.onModelChange}
-            lockedMode={session?.readOnly ? READ_ONLY : undefined}
-            queued={conversation.queued.map((item) => ({ id: item.id, text: item.text }))}
-            onRemoveQueued={(messageId) => void remove(messageId)}
-          />
+      {terminalView ? (
+        <div className="cc-session__body">
+          <TerminalView sessionId={id} onAreaKey={(direction) => focusArea(areas, direction)} />
         </div>
-      </div>
+      ) : (
+        <div className="cc-session__body">
+          <SessionLog
+            working={working ? { activity, elapsed, pulse: turn.pulse } : undefined}
+            waiting={waiting ? 'Waiting for you' : undefined}
+            jump={jump}
+            onJump={() => {
+              jumpToEnd()
+              root.current?.querySelector<HTMLElement>('.cc-slog__scroll')?.focus()
+            }}
+            status={requestStatus || turn.status}
+          >
+            {conversation.loaded ? (
+              <>
+                {conversation.hasOlder || conversation.loadingOlder ? <p className="caption cc-session__older">{conversation.loadingOlder ? 'Loading earlier messages…' : 'Scroll up for earlier messages.'}</p> : null}
+                {conversation.transcriptGone ? (
+                  <SessionNote kind="info">Can't show earlier messages: this conversation's transcript is gone. New messages start a fresh conversation.</SessionNote>
+                ) : null}
+                {conversation.historyFailed ? <SessionNote kind="error">Couldn't load the earlier messages.</SessionNote> : null}
+                <ChatItems items={conversation.items} now={now} earlierCount={conversation.earlierCount} />
+                {receipt ? <CancelledReceipt line={receipt.line} reason={receipt.reason} /> : null}
+                {stoppedText ? <SessionNote kind="stopped">{stoppedText}</SessionNote> : null}
+                {sendError ? (
+                  <SessionNote
+                    kind="error"
+                    action={
+                      <Button size="sm" variant="ghost" icon="refresh" onClick={() => void send(sendError.text)}>
+                        Try again
+                      </Button>
+                    }
+                  >
+                    {`Couldn't send: ${sendError.reason}.`}
+                  </SessionNote>
+                ) : null}
+              </>
+            ) : (
+              <div aria-busy="true">
+                <Skeleton lines={4} />
+              </div>
+            )}
+          </SessionLog>
+          <div className="cc-session__col">
+            <PromptDock sessionId={id} prompts={prompts} unreachable={connection === 'unreachable'} />
+            <Composer
+              inputId={INPUT_ID}
+              value={draft}
+              onChange={(e) => setText(e.target.value)}
+              onSend={onSend}
+              onStop={() => {
+                afterStop.current = true
+                void interruptSession(id)
+              }}
+              working={working}
+              waiting={waiting}
+              disabledReason={gate?.reason}
+              disabledAction={gate?.action}
+              hint={prompts.length > 1 && !gate ? MANY_REQUESTS : undefined}
+              mode={controls.mode}
+              onModeChange={controls.onModeChange}
+              models={controls.models}
+              model={controls.model}
+              onModelChange={controls.onModelChange}
+              lockedMode={session?.readOnly ? READ_ONLY : undefined}
+              queued={conversation.queued.map((item) => ({ id: item.id, text: item.text }))}
+              onRemoveQueued={(messageId) => void remove(messageId)}
+            />
+          </div>
+        </div>
+      )}
     </div>
   )
 }
