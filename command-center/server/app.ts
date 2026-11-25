@@ -60,7 +60,8 @@ import { createHookFeed } from './claude/hooks/events.ts'
 import { startHooks } from './claude/hooks/start.ts'
 import { createLiveCount } from './claude/liveProcesses.ts'
 import { wireSessions } from './claude/sdk/wire.ts'
-import { stopSessions } from '../host/stop.ts'
+import { stopAndCheck, stopSessions } from '../host/stop.ts'
+import type { QuitReport } from './host/quitStop.ts'
 import { createRuns, projectHooks } from './claude/runs.ts'
 import { createOwnerStop, withSessions } from './claude/sessions/ownerStop.ts'
 import type { Runs } from './claude/runs.ts'
@@ -388,8 +389,8 @@ async function whenListening(port: () => number): Promise<number> {
   }
 }
 
-/** The request handler, `close()` to stop watching the store and save what is pending, how many Claude processes the records say are alive, `upgrades`, the WebSocket routes by path for `guardUpgrades` (the terminal, T17.01), `stopSessions()` for the helper's stop (T20.03), and `whenOpen`: the store is open and `onOpen` is done (it also resolves when the store could not be opened; the routes say why). */
-export type App = RequestHandler & { close(): Promise<void>; liveProcesses(): Promise<number>; heldMessages(): number; upgrades: Record<string, UpgradeRoute>; stopSessions(): Promise<number>; whenOpen: Promise<void> }
+/** The request handler, `close()` to stop watching the store and save what is pending, how many Claude processes the records say are alive, `upgrades`, the WebSocket routes by path for `guardUpgrades` (the terminal, T17.01), `stopSessions()` for the helper's stop (T20.03), `stopAndCheck()` for the one that also checks every `claude` is gone (T20.06), and `whenOpen`: the store is open and `onOpen` is done (it also resolves when the store could not be opened; the routes say why). */
+export type App = RequestHandler & { close(): Promise<void>; liveProcesses(): Promise<number>; heldMessages(): number; upgrades: Record<string, UpgradeRoute>; stopSessions(): Promise<number>; stopAndCheck(): Promise<QuitReport>; whenOpen: Promise<void> }
 
 export function createApp(config: AppConfig): App {
   const { dataDir } = config
@@ -676,5 +677,5 @@ export function createApp(config: AppConfig): App {
       .then(() => opened.then((store) => store.close(), () => undefined))
   }
   const liveProcesses = createLiveCount({ data: () => current?.get(), host })
-  return Object.assign(createRouter(routes, { port: config.port }), { close, liveProcesses, heldMessages: sessions.held, upgrades: sessions.upgrades, stopSessions: async () => stopSessions({ store: await opened, chat: await sessions.manager }), whenOpen: opened.then(() => undefined, () => undefined) })
+  return Object.assign(createRouter(routes, { port: config.port }), { close, liveProcesses, heldMessages: sessions.held, upgrades: sessions.upgrades, stopSessions: async () => stopSessions({ store: await opened, chat: await sessions.manager }), stopAndCheck: async () => stopAndCheck({ store: await opened, chat: await sessions.manager }), whenOpen: opened.then(() => undefined, () => undefined) })
 }
