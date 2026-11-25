@@ -91,6 +91,15 @@ describe('SidebarContainer', () => {
     expect(screen.getByRole('button', { name: 'Archived projects 1 archived' })).toHaveAttribute('aria-expanded', 'false')
   })
 
+  it('General conversations sits under General tasks with no count, even while a conversation works (T16.12 AC 1, AC 6)', async () => {
+    const talk = { id: 's1', claudeSessionId: 'c1', owner: { kind: 'general' as const }, cwd: 'C:/fixtures/conversations', title: 'Talk', view: 'chat' as const, permissionMode: 'default' as const, state: 'working' as const, createdAt: 1, updatedAt: 1, rev: 1 }
+    await open({ ...makeStore([project('p-a')], []), sessions: [talk] })
+    const links = screen.getAllByRole('link').map((a) => a.getAttribute('href'))
+    expect(links.indexOf('/conversations')).toBe(links.indexOf('/general') + 1)
+    expect(screen.getByRole('link', { name: 'General conversations' })).toHaveAttribute('href', '/conversations')
+    expect(screen.getByRole('link', { name: 'General tasks 0 open tasks' })).toBeInTheDocument()
+  })
+
   it('has no Archived projects row when nothing is archived (AC 2)', async () => {
     await open(makeStore([project('p-a')], []))
     expect(screen.queryByRole('button', { name: /Archived projects/ })).toBeNull()

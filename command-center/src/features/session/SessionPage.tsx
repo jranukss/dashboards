@@ -18,6 +18,7 @@ import { type Area, useAreaKeys } from './areas.ts'
 import { ChatItems } from './ChatItems.tsx'
 import { durationText, errorLine, HELPER_UNREACHABLE } from './chatText.ts'
 import { readDraft, writeDraft } from './drafts.ts'
+import { GENERAL_CRUMB, GENERAL_NO_FOLDER, READ_ONLY } from './general.ts'
 import { headerMenuItems, type HeaderMenuState } from './headerMenu.ts'
 import { DOCK, oldestCardHeading } from './dock.ts'
 import { PromptDock } from './PromptDock.tsx'
@@ -42,7 +43,6 @@ const STOPPED_BY: Partial<Record<NonNullable<ClaudeSession['stopped']>['by'], st
   archive: 'Stopped when the project was archived. Send a message to continue.',
 }
 const ARCHIVED = 'This project is archived. Unarchive it to continue.'
-const READ_ONLY = { label: 'Read-only', description: "Claude can read files and search the web. It can't change anything." }
 const TERMINAL_LATER = { terminal: 'Comes with the terminal view' }
 
 /** How long Claude has been working, refreshed every 10 s (never announced). */
@@ -215,9 +215,9 @@ export function SessionPage({ id }: { id: string }) {
       </EmptyState>
     )
 
-  const ownerHref = owner?.kind === 'task' && task ? `/projects/${task.projectId}?task=${task.id}` : projectId ? `/projects/${projectId}` : '/general'
+  const ownerHref = owner?.kind === 'task' && task ? `/projects/${task.projectId}?task=${task.id}` : projectId ? `/projects/${projectId}` : owner?.kind === 'general' ? '/conversations' : '/general'
   const crumbs = [
-    ...(project ? [{ label: project.name, href: `/projects/${project.id}`, color: project.color }] : owner?.kind === 'general' ? [{ label: 'General conversations', href: '/general' }] : []),
+    ...(project ? [{ label: project.name, href: `/projects/${project.id}`, color: project.color }] : owner?.kind === 'general' ? [{ label: GENERAL_CRUMB, href: '/conversations' }] : []),
     ...(task ? [{ label: task.title, href: ownerHref }] : []),
     ...(session ? [{ label: session.title }] : []),
   ]
@@ -232,7 +232,7 @@ export function SessionPage({ id }: { id: string }) {
     restoreFocus(opener)
   }
   const openFolder = async () => {
-    if (!projectId) return toast({ tone: 'warning', text: "Open folder isn't available for general conversations yet." })
+    if (!projectId) return toast({ tone: 'warning', text: GENERAL_NO_FOLDER })
     const opened = await openProjectFolder(projectId)
     if (!opened.ok) toast({ tone: 'warning', text: opened.error })
   }

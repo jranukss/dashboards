@@ -83,6 +83,13 @@ describe('fake SDK scenarios', () => {
     expect(all.at(-1)).toMatchObject({ type: 'result', subtype: 'success', is_error: false })
   })
 
+  it('T16.12 tools with a tool list: only listed tools are called, and the reply names the list', async () => {
+    const all = await collect(start('Edit README #scenario:tools', { tools: ['Read', 'Glob', 'Grep', 'WebSearch', 'WebFetch', 'AskUserQuestion'] }))
+    expect(toolNames(all)).toEqual(['Read'])
+    expect(texts(all).at(-1)).toBe('Tools available here: Read, Glob, Grep, WebSearch, WebFetch, AskUserQuestion. Nothing was changed.')
+    expect(all.at(-1)).toMatchObject({ type: 'result', subtype: 'success', is_error: false })
+  })
+
   it('T15.03 permission: asks canUseTool for Bash and waits; allow runs the tool', async () => {
     let answer: (r: PermissionResult) => void = () => {}
     const asked = vi.fn()
