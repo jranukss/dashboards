@@ -35,6 +35,12 @@ export interface Questions {
   count: number
   /** The project's name, used when the count is 1. */
   project?: string
+  /** The title of the one session waiting, used with `project` (C-TOAST-2). */
+  session?: string
+  /** The title of a general task or conversation, used when the count is 1 and it has no project (C-TOAST-3). */
+  title?: string
+  /** Some of the questions come from a session that is not a task: a count says places, not tasks (C-TOAST-4). */
+  places?: true
   respond: () => void
   /** When the newest question was asked (T07.10). A different value than the last one is a new question, even when the count did not grow. */
   askedAt?: number
@@ -66,8 +72,10 @@ export const initialQueue: QueueState = { current: null, questions: null, questi
 /** A count of 0 clears the question toast. */
 export const questionCount = (questions: Questions): QueueAction => ({ type: 'questionCount', questions })
 
-export function questionText({ count, project }: Questions): string {
-  return count === 1 && project ? `Claude needs an answer in ${project}` : count === 1 ? 'Claude needs an answer' : `Claude needs answers in ${count} tasks`
+export function questionText({ count, project, session, title, places }: Questions): string {
+  if (count !== 1) return `Claude needs answers in ${count} ${places ? 'places' : 'tasks'}`
+  if (project) return session ? `Claude needs an answer in ${project} · ${session}` : `Claude needs an answer in ${project}`
+  return title ? `Claude needs an answer in “${title}”` : 'Claude needs an answer'
 }
 
 /** The toast on screen: the current one, else the question toast, else none. */

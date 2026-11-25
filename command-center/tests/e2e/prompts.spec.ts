@@ -179,3 +179,27 @@ test('T16.03 the dock keeps within 60% of a 700 px window and scrolls inside; ax
     }
   }
 })
+
+test('T16.23 a project session waiting while Juan is on the board shows C-TOAST-2; Respond focuses the card heading (AC 1, AC 3)', async ({ page }) => {
+  // The default store has tasks that already wait; the toast counts everything Home counts, so only the session is left waiting.
+  const state = await run.state()
+  const active = new Set(state.projects.filter((p: { closedAt?: number }) => p.closedAt === undefined).map((p: { id: string }) => p.id))
+  for (const waiting of state.tasks.filter((t: Task) => t.status === 'waiting' && (t.projectId === undefined || active.has(t.projectId)))) {
+    const moved = await post('/api/commands', { type: 'task.move', payload: { id: waiting.id, status: 'progress' }, expect: { status: 'waiting' } })
+    expect(moved.ok).toBe(true)
+  }
+  await page.goto(`${run.url}/projects/p-playground`)
+  await expect(page.getByRole('heading', { name: 'Playground', level: 1 })).toBeVisible()
+  const made = await post('/api/sessions', { owner: { kind: 'project', projectId: 'p-playground' }, title: 'Tidy the footer', prompt: 'Run the tests #scenario:permission' })
+  expect(made.status).toBe(201)
+  const id = ((await made.json()) as { sessionId: string }).sessionId
+  const toast = page.getByRole('alert').filter({ hasText: 'Claude needs an answer in Playground · Tidy the footer' })
+  await expect(toast).toBeVisible({ timeout: 15_000 })
+  await toast.getByRole('button', { name: 'Respond' }).click()
+  await expect(page).toHaveURL(`${run.url}/sessions/${id}`)
+  const heading = dockHeading(page, 'Claude wants to run a command')
+  await expect(heading).toBeFocused()
+  await page.keyboard.press('Enter')
+  const live = await (await fetch(`${run.url}/api/sessions/${id}/live`)).json()
+  expect(live.prompts).toHaveLength(1)
+})

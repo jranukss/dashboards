@@ -1,6 +1,6 @@
 /**
  * Windows notifications for Claude's questions (R-CL-25, ADR-010): the browser's Notification API, one per question
- * (task and askedAt) across every open tab. The permission is asked only from a click (`requestPermission`, called by the
+ * (task or session, and askedAt) across every open tab. The permission is asked only from a click (`requestPermission`, called by the
  * Settings button), never on its own; it is read again whenever the window gets focus, because the Blocked text tells
  * Juan to change it in the browser and come back.
  */
@@ -29,13 +29,17 @@ export function watchPermission(listener: (state: PermissionState) => void): () 
   return () => window.removeEventListener('focus', onFocus)
 }
 
-export interface QuestionNotice {
-  taskId: string
+interface NoticeBase {
   askedAt: number
   title: string
-  /** Absent for a general task. */
+  /** Absent for a general task or conversation. */
   project?: string
 }
+
+/** A task's question, or a project session's or general conversation's (T16.23, Q-057 A). */
+export type QuestionNotice =
+  | (NoticeBase & { taskId: string; sessionId?: undefined })
+  | (NoticeBase & { sessionId: string; taskId?: undefined; /** The request's line (C-NOTE-2). */ line?: string })
 
 /**
  * How long a tab waits for the other tabs' claims before it decides whether its token is the lowest. Known limit: a tab
@@ -51,7 +55,14 @@ let channel: BroadcastChannel | undefined
 const decided = new Set<string>()
 const claims = new Map<string, { tokens: Set<string>; own: boolean; show?: () => void }>()
 
-const keyOf = ({ taskId, askedAt }: Pick<QuestionNotice, 'taskId' | 'askedAt'>) => `${taskId}|${askedAt}`
+const keyOf = (notice: QuestionNotice) => `${notice.taskId ?? `session:${notice.sessionId}`}|${notice.askedAt}`
+
+/** C-NOTE-2 for a session: "‹title› · ‹project or General› — ‹request line›". A task keeps "‹title› · ‹project›". */
+function bodyOf(notice: QuestionNotice): string {
+  if (notice.sessionId === undefined) return notice.project ? `${notice.title} · ${notice.project}` : notice.title
+  const head = `${notice.title} · ${notice.project ?? 'General'}`
+  return notice.line ? `${head} — ${notice.line}` : head
+}
 
 /** Decides at the end of the window: the tab with the lowest token shows the notification. */
 function startWindow(key: string) {
@@ -90,7 +101,7 @@ export function notifyQuestion(notice: QuestionNotice, onClick: () => void): voi
   const key = keyOf(notice)
   if (decided.has(key)) return
   const show = () => {
-    const shown = new Notification('Claude needs an answer', { body: notice.project ? `${notice.title} · ${notice.project}` : notice.title, tag: key })
+    const shown = new Notification('Claude needs an answer', { body: bodyOf(notice), tag: key })
     shown.onclick = () => {
       window.focus()
       shown.close()
