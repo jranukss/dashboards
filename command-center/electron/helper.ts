@@ -290,6 +290,11 @@ export interface Supervisor {
   /** Stops the helper with `stopOld` and starts another at once (Stop background helper, Restart now): not a crash, so it never counts towards giving up. Resolves with the new helper; a failure is reported through `onGiveUp` too. */
   replace(stopOld: () => Promise<void>): Promise<Helper>
   /**
+   * Try again on the whole-window page (T20.05): forgets the deaths counted so far (once), adopts or starts a helper, watches it and calls `onRestarted`. A failure rejects with its
+   * reason and is not reported through `onGiveUp`: the page that asked shows it.
+   */
+  retry(): Promise<Helper>
+  /**
    * Quit and stop Claude (T20.06): until the returned function is called, the helper going away is not a crash and nothing starts another. Released after a failed
    * attempt, the normal rules resume: a helper that died meanwhile is handled as the crash it is.
    */
@@ -358,6 +363,17 @@ export function superviseHelper({ pipe, ensure, watch = openWatch, onRestarted, 
           died()
         }
       }
+    },
+    async retry() {
+      clearTimeout(timer)
+      current?.close()
+      deaths = []
+      const helper = await ensure()
+      if (!stopped) {
+        attach()
+        onRestarted(helper)
+      }
+      return helper
     },
     async replace(stopOld) {
       clearTimeout(timer)

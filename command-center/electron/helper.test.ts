@@ -484,6 +484,40 @@ describe('superviseHelper (T20.02)', () => {
     expect(onRestarted).not.toHaveBeenCalled()
   })
 
+  it('T20.05 retry after a give-up forgets the deaths once, starts and watches a helper, and tells main (AC 4)', async () => {
+    const { supervisor, ensure, onRestarted, onGiveUp, die, watches } = supervised()
+    for (let n = 0; n < 4; n++) {
+      die()
+      await vi.advanceTimersByTimeAsync(500)
+    }
+    expect(onGiveUp).toHaveBeenCalledTimes(1)
+    const before = ensure.mock.calls.length
+    expect(await supervisor.retry()).toBe(found)
+    expect(ensure).toHaveBeenCalledTimes(before + 1)
+    expect(onRestarted).toHaveBeenLastCalledWith(found)
+    const watched = watches()
+    // The count starts again: three more deaths restart, the fourth gives up again.
+    for (let n = 0; n < 3; n++) {
+      die()
+      await vi.advanceTimersByTimeAsync(500)
+    }
+    expect(onGiveUp).toHaveBeenCalledTimes(1)
+    die()
+    await vi.advanceTimersByTimeAsync(500)
+    expect(onGiveUp).toHaveBeenCalledTimes(2)
+    expect(watched).toBeGreaterThan(1)
+  })
+
+  it('T20.05 retry that fails rejects with the reason, reports nothing through onGiveUp and starts no watch (negative)', async () => {
+    const ensure = vi.fn().mockRejectedValue(new HelperError('cannot-tell', 'access denied'))
+    const { supervisor, onGiveUp, onRestarted, watches } = supervised({ ensure })
+    const before = watches()
+    await expect(supervisor.retry()).rejects.toThrow('access denied')
+    expect(onGiveUp).not.toHaveBeenCalled()
+    expect(onRestarted).not.toHaveBeenCalled()
+    expect(watches()).toBe(before)
+  })
+
   it('works with no window: nothing here asks for one (macOS keeps running windowless)', async () => {
     const { ensure, onRestarted, die } = supervised()
     die()

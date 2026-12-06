@@ -10,7 +10,7 @@ import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 const SOURCES = ['electron', 'host', 'server', 'shared', 'src', 'public', 'index.html', 'package.json', 'package-lock.json', 'electron.vite.config.ts']
-const BUILT = ['out/main/index.js', 'out/main/host.js', 'out/preload/preload.cjs', 'out/renderer/index.html']
+const BUILT = ['out/main/index.js', 'out/main/host.js', 'out/preload/preload.cjs', 'out/renderer/index.html', 'out/renderer/electron/startup/index.html']
 
 /** The newest modification time under `entry` (a file or a folder), in ms; 0 when it does not exist. Tests do not count. */
 function newest(entry) {

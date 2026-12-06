@@ -1,4 +1,5 @@
 import path from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 type Handler = (...args: unknown[]) => unknown
@@ -16,7 +17,7 @@ const electron = vi.hoisted(() => {
     isDestroyed = () => this.destroyed
     currentUrl = 'http://127.0.0.1:5555/'
     webContents = { session: { setPermissionRequestHandler: vi.fn() }, on: vi.fn(), setWindowOpenHandler: vi.fn(), send: vi.fn(), getURL: () => this.currentUrl }
-    loadFile = vi.fn(() => Promise.resolve())
+    loadFile = vi.fn((_file: string, _options?: { query: Record<string, string> }) => Promise.resolve())
     isMinimized = vi.fn(() => false)
     restore = vi.fn()
     show = vi.fn()
@@ -42,6 +43,7 @@ const electron = vi.hoisted(() => {
       },
       BrowserWindow: FakeWindow,
       shell: { openExternal: vi.fn() },
+      clipboard: { writeText: vi.fn() },
       ipcMain: { handle: vi.fn((channel: string, handler: Handler) => ipc.set(channel, handler)) },
       Menu: menu,
     },
@@ -57,12 +59,10 @@ const helper = vi.hoisted(() => ({
   HelperError: class HelperError extends Error {} as new (message: string) => Error & { kind?: string },
 }))
 const cli = vi.hoisted(() => ({ stopHelperCommand: vi.fn(() => Promise.resolve(true)), wantsStop: (argv: string[]) => argv.includes('--stop-helper') }))
-const files = vi.hoisted(() => ({ mkdir: vi.fn(() => Promise.resolve()), writeFile: vi.fn(() => Promise.resolve()) }))
 
 vi.mock('electron', () => electron.module)
 vi.mock('./helper.ts', () => ({ ensureHelper: helper.ensureHelper, superviseHelper: helper.superviseHelper, stopAndWait: helper.stopAndWait, readActivity: helper.readActivity, watchOutdated: helper.watchOutdated, HelperError: helper.HelperError }))
 vi.mock('./cli.ts', () => cli)
-vi.mock('node:fs/promises', () => files)
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 10))
 
@@ -81,7 +81,7 @@ beforeEach(() => {
   helper.stopAndWait.mockReset()
   cli.stopHelperCommand.mockClear()
   helper.ensureHelper.mockResolvedValue({ hello: { port: 5555 }, adopted: false })
-  files.writeFile.mockClear()
+  electron.module.clipboard.writeText.mockClear()
   electron.module.app.quit.mockReset()
 })
 
@@ -150,26 +150,85 @@ describe('main', () => {
     expect(electron.windows).toHaveLength(0)
   })
 
-  it('T20.01 shows C-HLP-12 with the reason and the log path as a local page when the helper does not start', async () => {
-    helper.ensureHelper.mockRejectedValue(Object.assign(new helper.HelperError('it did not answer within 10 seconds (no answer)'), { kind: 'start-failed' }))
-    await import('./main.ts')
-    await flush()
-    const window = electron.windows[0]
-    expect(window.loadURL).not.toHaveBeenCalled()
-    const [file, html] = files.writeFile.mock.calls[0] as unknown as [string, string]
-    expect((window.loadFile as ReturnType<typeof vi.fn>).mock.calls[0][0]).toBe(file)
-    expect(html).toContain('couldn’t start its background helper')
-    expect(html).toContain('it did not answer within 10 seconds (no answer).')
-    expect(html).toContain(path.join('C:/Users/me/AppData/Roaming/Command Center', 'data', 'logs', 'host.log'))
-  })
+  describe('T20.05 the whole-window helper page', () => {
+    const startupPage = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'renderer', 'electron', 'startup', 'index.html')
+    const logPath = path.join('C:/Users/me/AppData/Roaming/Command Center', 'data', 'logs', 'host.log')
+    const onStartup = (channel: string, url = pathToFileURL(startupPage).href) => electron.ipc.get(channel)!({ senderFrame: { url } } as never)
+    const failStart = (kind: string, message: string) => helper.ensureHelper.mockRejectedValueOnce(Object.assign(new helper.HelperError(message), { kind }))
 
-  it('T20.01 shows C-HLP-14 when the helper cannot be told apart from a dead one', async () => {
-    helper.ensureHelper.mockRejectedValue(Object.assign(new helper.HelperError('The helper did not answer in time'), { kind: 'cannot-tell' }))
-    await import('./main.ts')
-    await flush()
-    const [, html] = files.writeFile.mock.calls[0] as unknown as [string, string]
-    expect(html).toContain('can’t reach its background helper')
-    expect(html).toContain('didn’t start a second one')
+    it('shows C-HLP-12 as the startup file with its state in the query, and the reason and log path only through the preload (AC 1)', async () => {
+      failStart('start-failed', 'it did not answer within 10 seconds (no answer)')
+      await import('./main.ts')
+      await flush()
+      const window = electron.windows[0]
+      expect(window.loadURL).not.toHaveBeenCalled()
+      expect(window.loadFile).toHaveBeenCalledExactlyOnceWith(path.resolve(startupPage), { query: { state: 'cant-start' } })
+      expect(await onStartup('cc:startup-info')).toEqual({ reason: 'it did not answer within 10 seconds (no answer)', logPath })
+    })
+
+    it('shows C-HLP-14 when the helper cannot be told apart from a dead one, and starts nothing (AC 4)', async () => {
+      failStart('cannot-tell', 'The helper did not answer in time')
+      await import('./main.ts')
+      await flush()
+      expect(electron.windows[0].loadFile).toHaveBeenCalledExactlyOnceWith(expect.any(String), { query: { state: 'cant-tell' } })
+      expect(helper.ensureHelper).toHaveBeenCalledTimes(1)
+    })
+
+    it('refuses its calls from the helper origin and from other files (AC 6, negative)', async () => {
+      failStart('start-failed', 'no')
+      await import('./main.ts')
+      await flush()
+      for (const url of ['http://127.0.0.1:5555/', pathToFileURL(path.join(path.dirname(startupPage), 'other.html')).href]) {
+        expect(() => onStartup('cc:startup-retry', url)).toThrow('Not the startup page')
+        expect(() => onStartup('cc:startup-copy-log-path', url)).toThrow('Not the startup page')
+      }
+      expect(helper.ensureHelper).toHaveBeenCalledTimes(1)
+      expect(electron.module.clipboard.writeText).not.toHaveBeenCalled()
+    })
+
+    it('Try again after a first failure starts the helper, watches it and loads its origin (AC 2)', async () => {
+      failStart('start-failed', 'it exited with code 1')
+      await import('./main.ts')
+      await flush()
+      expect(helper.superviseHelper).not.toHaveBeenCalled()
+      expect(await onStartup('cc:startup-retry')).toEqual({ ok: true })
+      expect(helper.ensureHelper).toHaveBeenCalledTimes(2)
+      expect(helper.superviseHelper).toHaveBeenCalledTimes(1)
+      expect(electron.windows[0].loadURL).toHaveBeenCalledExactlyOnceWith('http://127.0.0.1:5555/')
+    })
+
+    it('Try again that fails answers the new reason, shows it again on a reload, and starts no watch (AC 3, negative)', async () => {
+      failStart('start-failed', 'it exited with code 1')
+      failStart('cannot-tell', 'access denied')
+      await import('./main.ts')
+      await flush()
+      expect(await onStartup('cc:startup-retry')).toEqual({ ok: false, state: 'cant-tell', reason: 'access denied' })
+      expect(await onStartup('cc:startup-info')).toEqual({ reason: 'access denied', logPath })
+      expect(helper.superviseHelper).not.toHaveBeenCalled()
+      expect(electron.windows[0].loadURL).not.toHaveBeenCalled()
+    })
+
+    it('after a give-up the supervisor retries, and the window loads on the new helper through it (AC 4)', async () => {
+      await import('./main.ts')
+      await flush()
+      const retry = vi.fn(async () => ({ hello: { port: 6666 }, adopted: false }))
+      ;(helper.superviseHelper.mock.results[0]!.value as { retry: typeof retry }).retry = retry
+      ;(helper.superviseHelper.mock.calls[0][0] as { onGiveUp: (kind: string, reason: string) => void }).onGiveUp('keeps-stopping', 'It stopped 3 times in a minute, so Command Center stopped restarting it.')
+      await flush()
+      expect(electron.windows[0].loadFile).toHaveBeenLastCalledWith(expect.any(String), { query: { state: 'keeps-stopping' } })
+      expect(await onStartup('cc:startup-info')).toEqual({ reason: 'It stopped 3 times in a minute, so Command Center stopped restarting it.', logPath })
+      expect(await onStartup('cc:startup-retry')).toEqual({ ok: true })
+      expect(retry).toHaveBeenCalledTimes(1)
+      expect(helper.ensureHelper).toHaveBeenCalledTimes(1)
+    })
+
+    it('Copy log path writes the log path to the clipboard (AC 5)', async () => {
+      failStart('start-failed', 'no')
+      await import('./main.ts')
+      await flush()
+      expect(await onStartup('cc:startup-copy-log-path')).toEqual({ ok: true })
+      expect(electron.module.clipboard.writeText).toHaveBeenCalledExactlyOnceWith(logPath)
+    })
   })
 
   describe('T20.02 crash recovery', () => {
@@ -222,17 +281,6 @@ describe('main', () => {
       expect(() => supervision().onRestarted({ hello: { port: 6666 }, adopted: false })).not.toThrow()
       await flush()
       expect(windowOne().loadURL).not.toHaveBeenCalled()
-    })
-
-    it('shows C-HLP-13 with the log path when the helper keeps stopping (AC 5)', async () => {
-      await import('./main.ts')
-      await flush()
-      supervision().onGiveUp('keeps-stopping', 'It stopped 3 times in a minute, so Command Center stopped restarting it.')
-      await flush()
-      const [file, html] = files.writeFile.mock.calls.at(-1) as unknown as [string, string]
-      expect(windowOne().loadFile).toHaveBeenLastCalledWith(file)
-      expect(html).toContain('The background helper keeps stopping')
-      expect(html).toContain(path.join('C:/Users/me/AppData/Roaming/Command Center', 'data', 'logs', 'host.log'))
     })
   })
 

@@ -9,7 +9,7 @@ import { _electron, test } from '@playwright/test'
 import type { ElectronApplication, Page } from '@playwright/test'
 import path from 'node:path'
 import { readHello } from '../../electron/helper.ts'
-import { askStop, controlPath, readToken } from '../../server/host/control.ts'
+import { askHello, askStop, controlPath, readToken } from '../../server/host/control.ts'
 import { removeSandbox } from '../fixtures/sandbox.ts'
 import type { StoreName } from '../fixtures/stores.ts'
 import { buildLaunchEnv, descendants, inspectProcess, isAlive, launchTarget, readPtyLog, waitForExit } from './launchEnv.ts'
@@ -51,10 +51,12 @@ export interface App {
 
 export interface LaunchOptions extends BuildOptions {
   store: StoreName | 'none'
+  /** False for a launch whose helper does not start (T20.05, `CC_HOST_FAIL_START`): the window shows the helper page, and `helperPid`, `helperPort` and `helperToken` are empty. `stop()` looks for a helper that Try again started. Default true. */
+  helper?: boolean
 }
 
 /** A `root` that is given belongs to the caller: `stop()` leaves it, so the next launch can start on the same data. */
-export async function launchApp({ store, root, v1, pipe: sharedPipe, env: extra }: LaunchOptions): Promise<App> {
+export async function launchApp({ store, root, v1, pipe: sharedPipe, env: extra, helper: expectHelper = true }: LaunchOptions): Promise<App> {
   const { fixture, env, pipe, ptyLogPath, userDataDir } = buildLaunchEnv(store, process.env, { root, v1, pipe: sharedPipe, env: extra })
   const cleanUp = () => (root ? undefined : removeSandbox(fixture.root))
   const electron = await _electron.launch({ ...launchTarget(APP_ROOT, process.env, userDataDir), env: env as Record<string, string> })
@@ -85,8 +87,8 @@ export async function launchApp({ store, root, v1, pipe: sharedPipe, env: extra 
     const page = await electron.firstWindow()
     // The pipe name is this test's own, so the helper that answers `hello` is the one this app started.
     const never = new Promise<never>(() => undefined)
-    const hello = await readHello(controlPath(fixture.dataDir, env), HELLO_WAIT_MS, never)
-    helperPid = hello.pid
+    const hello = expectHelper ? await readHello(controlPath(fixture.dataDir, env), HELLO_WAIT_MS, never) : undefined
+    helperPid = hello?.pid ?? 0
     const pipePath = controlPath(fixture.dataDir, env)
     return {
       electron,
@@ -96,16 +98,17 @@ export async function launchApp({ store, root, v1, pipe: sharedPipe, env: extra 
       pipe,
       env,
       helperPid,
-      helperPort: hello.port,
-      helperToken: (await readToken(fixture.dataDir)) ?? '',
+      helperPort: hello?.port ?? 0,
+      helperToken: hello ? ((await readToken(fixture.dataDir)) ?? '') : '',
       quit,
       ptyLog: () => readPtyLog(ptyLogPath),
       stop: async () => {
         // One look at the process table costs a few seconds on Windows, so it is taken once, just before the app goes.
         // A helper that already exited (the test closed the window) has nothing left to look under.
-        if (isAlive(helperPid)) below = await descendants(helperPid)
+        if (!helperPid) helperPid = (await askHello(pipePath, 1000).catch(() => undefined))?.pid ?? 0
+        if (helperPid && isAlive(helperPid)) below = await descendants(helperPid)
         await quit()
-        const left = await stopHelper(pipePath, helperPid, below)
+        const left = helperPid ? await stopHelper(pipePath, helperPid, below) : []
         await settleClose()
         cleanUp()
         if (left.length) throw new Error(`processes left after the test: ${left.join(', ')}`)

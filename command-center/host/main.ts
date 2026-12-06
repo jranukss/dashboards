@@ -15,6 +15,7 @@
  * T20.06: `stop` with `quitting: true` also checks that every recorded `claude` is gone and reports the ones that are not (host/stop.ts `stopAndCheck`).
  * T17.01: the terminal WebSocket (`/api/terminal/:sessionId`) is served here, behind the upgrade guard.
  */
+import { existsSync } from 'node:fs'
 import { createServer } from 'node:http'
 import path from 'node:path'
 import { createApp, listeningPort } from '../server/app.ts'
@@ -43,6 +44,8 @@ function exitWith(code: number, message: string): Promise<never> {
 }
 
 async function main() {
+  // CC_HOST_FAIL_START=1 (tests only): a helper that exits at once, to see the app's "couldn't start" page, while the file `fail-start` is in the data folder (delete it to remove the cause).
+  if (process.env.CC_HOST_FAIL_START === '1' && existsSync(path.join(dataDir, 'fail-start'))) return exitWith(1, 'cannot start: fail-start is set (CC_HOST_FAIL_START, tests only)')
   const distDir = path.join(appRoot, 'out', 'renderer')
   const startedAt = Date.now()
   const token = newToken()

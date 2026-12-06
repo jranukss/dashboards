@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { restrictPermissions, focusWindow, keepOnOrigin, noticePage, windowOptions } from './window.ts'
+import { restrictPermissions, focusWindow, keepOnOrigin, windowOptions } from './window.ts'
 
 const ORIGIN = 'http://127.0.0.1:5555'
 
@@ -91,30 +91,11 @@ describe('keepOnOrigin follows a new helper (T20.02)', () => {
   })
 })
 
-describe('focusWindow and noticePage', () => {
+describe('focusWindow', () => {
   it('restores a minimised window before showing it', () => {
     const win = { isMinimized: () => true, restore: vi.fn(), show: vi.fn(), focus: vi.fn() }
     focusWindow(win)
     expect(win.restore).toHaveBeenCalled()
     expect(win.focus).toHaveBeenCalled()
-  })
-
-  it('C-HLP-12 says the helper could not start, with the reason and the log path, escaped', () => {
-    const html = noticePage('start-failed', 'it said <b>no</b> & left.', 'C:/data/logs/host.log')
-    expect(html).toContain('<h1 style="font-size:1.25rem">Command Center couldn’t start its background helper</h1>')
-    expect(html).toContain('<p>it said &lt;b&gt;no&lt;/b&gt; &amp; left. Details are in C:/data/logs/host.log.</p>')
-    expect(html).not.toContain('<b>')
-  })
-
-  it('C-HLP-14 says the helper cannot be reached and that no second one was started', () => {
-    const html = noticePage('cannot-tell', 'The helper did not answer in time', 'C:/data/logs/host.log')
-    expect(html).toContain('Command Center can’t reach its background helper')
-    expect(html).toContain('<p>The helper did not answer in time. Command Center didn’t start a second one, so nothing runs twice. Details are in C:/data/logs/host.log.</p>')
-  })
-
-  it('T20.02 C-HLP-13 says the helper keeps stopping, with the log path', () => {
-    const html = noticePage('keeps-stopping', 'It stopped 3 times in a minute, so Command Center stopped restarting it.', 'C:/data/logs/host.log')
-    expect(html).toContain('<h1 style="font-size:1.25rem">The background helper keeps stopping</h1>')
-    expect(html).toContain('<p>It stopped 3 times in a minute, so Command Center stopped restarting it. Details are in C:/data/logs/host.log.</p>')
   })
 })

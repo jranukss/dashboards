@@ -63,22 +63,3 @@ export function focusWindow(win: Pick<BrowserWindow, 'isMinimized' | 'restore' |
   win.show()
   win.focus()
 }
-
-/** Which of the helper notices to show: `start-failed` is C-HLP-12, `cannot-tell` is C-HLP-14, `keeps-stopping` is C-HLP-13. T20.05 replaces them with the designed StartupNotice pages. */
-export type NoticeKind = 'start-failed' | 'cannot-tell' | 'keeps-stopping'
-
-const NOTICE_TITLES: Record<NoticeKind, string> = {
-  'start-failed': 'Command Center couldn’t start its background helper',
-  'cannot-tell': 'Command Center can’t reach its background helper',
-  'keeps-stopping': 'The background helper keeps stopping',
-}
-
-const escapeHtml = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-
-/** The minimal local page (a file for `loadFile`) shown when the helper does not start or cannot be reached. `reason` and `logPath` are escaped. */
-export function noticePage(kind: NoticeKind, reason: string, logPath: string): string {
-  const title = NOTICE_TITLES[kind]
-  const second = kind === 'cannot-tell' ? ' Command Center didn’t start a second one, so nothing runs twice.' : ''
-  const body = `${reason.replace(/\.$/, '')}.${second} Details are in ${logPath}.`
-  return `<!doctype html><html lang="en"><meta charset="utf-8"><title>${WINDOW_TITLE}</title><body style="font-family:system-ui,sans-serif;margin:3rem"><h1 style="font-size:1.25rem">${escapeHtml(title)}</h1><p>${escapeHtml(body)}</p></body></html>`
-}
