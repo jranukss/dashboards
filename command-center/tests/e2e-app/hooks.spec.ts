@@ -30,12 +30,12 @@ async function installedCommands(a: App): Promise<Record<string, string[]>> {
   return Object.fromEntries(HOOK_EVENTS.map((event) => [event, (settings.hooks?.[event] ?? []).flatMap((e) => e.hooks.map((h) => h.command)).filter((c) => c.includes(MARKER))]))
 }
 
-/** Runs `command` the way Claude does: through bash, the payload on stdin. */
 function median(values: number[]): number {
   const sorted = [...values].sort((a, b) => a - b)
   return sorted[Math.floor(sorted.length / 2)]!
 }
 
+/** Runs `command` the way Claude does: through bash, the payload on stdin. */
 function runHook(command: string): Promise<{ code: number | null; stdout: string; ms: number }> {
   return new Promise((resolve, reject) => {
     const started = performance.now()
