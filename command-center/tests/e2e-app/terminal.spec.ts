@@ -84,6 +84,29 @@ async function screenHas(app: App, text: string): Promise<number> {
   return found!
 }
 
+/**
+ * Tries `attempt(row)` until it returns `expected`. A miss is first tried again on the same row (a link or a selection takes a moment);
+ * after 5 misses the row is looked up afresh, because a late repaint may have moved it. Resolves to the row that worked. A failure names the row used and the row found now.
+ */
+async function retryOnRow<T>(app: App, text: string, firstRow: number, attempt: (row: number) => Promise<T>, expected: T, what: string): Promise<number> {
+  let row = firstRow
+  let misses = 0
+  try {
+    await expect
+      .poll(async () => {
+        const value = await attempt(row)
+        if (value !== expected && ++misses % 5 === 0) row = (await rowWith(app, text)) ?? row
+        return value
+      }, { timeout: 25_000, message: what })
+      .toBe(expected)
+    return row
+  } catch (error) {
+    const now = await rowWith(app, text)
+    throw new Error(`${what}: the test acted on row ${row}, and "${text}" is on row ${now} now.
+${(error as Error).message}`)
+  }
+}
+
 /** Waits until the terminal has printed nothing for a second, so ConPTY's late repaints are over and the rows stay where they are. */
 async function settled(app: App) {
   let last = -1
@@ -293,17 +316,19 @@ test('T17.02 a web address in the output opens in the default browser (AC 6)', a
     const row = await screenHas(app, 'https://example.com/stub-link')
     const g = await geometry(app)
     // The address starts at column 4 of its row: hovering inside it makes xterm show its link cursor, and a click there opens it.
-    // xterm finds the link a moment after the pointer arrives: only the pointer move is tried again.
+    // xterm finds the link a moment after the pointer arrives: the pointer move is tried again, and the row is looked up afresh after a few misses.
     const point = { x: g.x + g.cellWidth * 10, y: g.y + (row + 0.5) * g.cellHeight }
-    await expect
-      .poll(async () => {
-        await page.mouse.move(point.x - 20, point.y)
-        await page.mouse.move(point.x, point.y)
-        await page.waitForTimeout(200)
-        return page.locator('.xterm-screen.xterm-cursor-pointer').count()
-      }, { timeout: 60_000 })
-      .toBe(1)
-    await page.mouse.click(point.x, point.y)
+    const linkRow = await retryOnRow(app, 'https://example.com/stub-link', row, async (current) => {
+      const y = g.y + (current + 0.5) * g.cellHeight
+      // xterm asks for the links of a row once and keeps the answer while the pointer stays on that row: an answer given before the
+      // output was complete stays empty. Visiting another row first makes xterm ask again.
+      await page.mouse.move(point.x, y + (current === 0 ? 1 : -1) * g.cellHeight)
+      await page.mouse.move(point.x - 20, y)
+      await page.mouse.move(point.x, y)
+      await page.waitForTimeout(200)
+      return page.locator('.xterm-screen.xterm-cursor-pointer').count()
+    }, 1, 'the pointer over the web address shows the link cursor')
+    await page.mouse.click(point.x, g.y + (linkRow + 0.5) * g.cellHeight)
     await expect.poll(() => app.electron.evaluate(() => (globalThis as { __opened?: string[] }).__opened)).toEqual(['https://example.com/stub-link'])
     // The page itself did not navigate.
     await expect(frame(app)).toBeVisible()
@@ -313,7 +338,9 @@ test('T17.02 a web address in the output opens in the default browser (AC 6)', a
 })
 
 test('T17.02 copy and paste: Ctrl+Shift+C and the Copy selection button copy, Ctrl+Shift+V pastes into Claude (AC 7)', async () => {
-  const app = await launchApp({ store: 'default' })
+  const folder = tempFolder('cc-term-paste-')
+  const inputLog = path.join(folder, 'input.log')
+  const app = await launchApp({ store: 'default', env: { CC_STUB_INPUT_LOG: inputLog } })
   try {
     const { page } = app
     await openTerminalSession(app)
@@ -326,24 +353,34 @@ test('T17.02 copy and paste: Ctrl+Shift+C and the Copy selection button copy, Ct
     await expect(copyButton).toHaveAttribute('aria-disabled', 'true')
     await settled(app)
     const row = await screenHas(app, 'echo: hello')
-    // Only the selection and the copy are tried again.
-    await expect
-      .poll(async () => {
-        await selectRow(app, row)
-        await app.electron.evaluate(({ clipboard: board }) => board.clear())
-        await copyButton.click()
-        return clipboard(app)
-      }, { timeout: 60_000 })
-      .toBe('echo: hello')
+    // The selection and the copy are tried again, and the row is looked up afresh after a few misses.
+    await retryOnRow(app, 'echo: hello', row, async (current) => {
+      await selectRow(app, current)
+      await app.electron.evaluate(({ clipboard: board }) => board.clear())
+      await copyButton.click()
+      return clipboard(app)
+    }, 'echo: hello', 'Copy selection copies the row')
 
     // Paste: the text lands in Claude's input, and Enter sends it.
     await setClipboard(app, 'pasted words')
-    await textarea(app).focus()
-    await page.keyboard.press('Control+Shift+V')
+    // The browser pastes a moment after the key, and under load the key can be lost: the paste is tried again only while the stub has nothing,
+    // and Enter waits until it has the text, or it could go first and leave the text unsent.
+    const pasted = () => received(inputLog).join('').includes(Buffer.from('pasted words').toString('hex'))
+    await expect
+      .poll(async () => {
+        if (!pasted()) {
+          await textarea(app).focus()
+          await page.keyboard.press('Control+Shift+V')
+          await page.waitForTimeout(1500)
+        }
+        return pasted()
+      }, { timeout: 25_000, message: 'the stub received the pasted words' })
+      .toBe(true)
     await page.keyboard.press('Enter')
     await screenHas(app, 'echo: pasted words')
   } finally {
     await stopApp(app)
+    rmSync(folder, { recursive: true, force: true })
   }
 })
 
