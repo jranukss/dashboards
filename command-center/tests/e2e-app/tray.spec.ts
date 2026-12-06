@@ -83,10 +83,14 @@ async function appExited(app: App, ms: number): Promise<boolean> {
 const windowState = (app: App) => app.electron.evaluate(({ BrowserWindow }) => ({ windows: BrowserWindow.getAllWindows().length, minimized: BrowserWindow.getAllWindows()[0]?.isMinimized() ?? false, visible: BrowserWindow.getAllWindows()[0]?.isVisible() ?? false }))
 
 test('T20.08 the tray has the menu Open, separator, Quit and stop Claude…, Quit and no status row (AC 1)', async () => {
-  await withApp(async (app) => {
+  // The empty store has nothing waiting or working, so T20.09's status row is not there (the default store has two waiting tasks).
+  const app = await launchApp({ store: 'empty' })
+  try {
     expect(await labels(app)).toEqual(['Open Command Center', '-', 'Quit and stop Claude…', 'Quit'])
     expect(await trayAlive(app)).toBe(true)
-  })
+  } finally {
+    await app.stop()
+  }
 })
 
 test('T20.08 closing the window quits the app; the helper and session keep running (AC 2)', async () => {
