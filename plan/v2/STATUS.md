@@ -147,7 +147,7 @@ Order after that:
 | T16.22 | Docked cards keep their heading and buttons in view, and the log keeps a floor above the dock (TR-044, BUG-111) | todo | T16.03 | 2026-11-25 |
 | T16.23 | Project sessions and general conversations raise the "needs an answer" toast and notification | done | T16.03, T16.14 | 2026-11-25 |
 | T16.24 | An Other answer with no visible text keeps Send answers disabled (BUG-110, BUG-091) | in-review | T16.03, T15.12 | 2026-12-06 |
-| T16.25 | Dropping a card with Space does not open its Move menu (BUG-086) | in-code-review | none | 2026-12-06 |
+| T16.25 | Dropping a card with Space does not open its Move menu (BUG-086) | in-qa | none | 2026-12-06 |
 | T16.26 | The session page has no sideways scrollbar at 360 px (BUG-103) | todo | none | 2026-11-25 |
 
 ## E17 · Terminal view
