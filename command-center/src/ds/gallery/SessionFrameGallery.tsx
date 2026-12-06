@@ -180,7 +180,7 @@ export function SessionFrameGallery() {
         <OpenPill />
       </State>
       <State label="Composer, working: Stop and Queue message, two queued rows tagged Queued with Remove">
-        <LiveComposer working queued={queued} onStop={none} onRemoveQueued={none} start="Next, run the linter" />
+        <LiveComposer working queued={queued} onStop={none} onRemoveQueued={none} onEdit={none} start="Next, run the linter" />
       </State>
       <State label="Composer, waiting on a request (hint)">
         <LiveComposer waiting />
@@ -208,7 +208,7 @@ export function SessionFrameGallery() {
       </State>
       <State label="Composer, narrow (a 320 px box; below a 480 px window the buttons fill the row)">
         <div className="ds-gallery__narrowbox">
-          <LiveComposer working queued={queued} start="Next" onStop={none} onRemoveQueued={none} />
+          <LiveComposer working queued={queued} start="Next" onStop={none} onRemoveQueued={none} onEdit={none} />
         </div>
       </State>
       <State label="Composer, one paused message (the paused line, Resume and Remove all, Send, Edit, Remove)">
