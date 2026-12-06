@@ -18,7 +18,7 @@ History: rebuilt 2026-11-18 (TQ-009 to TQ-018), 2026-11-19 (T14.01 spike, TR-035
 5. **T19.05** e2e load-only failures (M, test-only; BUG-092, BUG-096). Makes the owed full verify trustworthy; T19.01 depends on it.
 6. **T20.07** The sidebar's helper line (S).
 7. **T20.05** Whole-window helper pages (M; `electron/helper.ts`).
-8. **T16.24** Invisible Other answer keeps Send answers disabled (S; BUG-110, BUG-091).
+8. **T16.24** Invisible Other answer keeps Send answers disabled (S; BUG-110, BUG-091): in progress (senior engineer, 2026-12-06).
 9. **T15.13** Archived sessions refused on the server (S; BUG-093): QA passed 2026-12-06 (commit ffa4c8e), waiting for Juan.
 10. **T16.26** No sideways scroll at 360 px on the session page (S; BUG-103). Not with T16.22.
 11. **T16.25** Space drop opens no Move menu (S; BUG-086; `@drag` twice).
@@ -143,7 +143,7 @@ Order after that:
 | T16.21 | A turn that ends before the session page loads shows once (BUG-104) | done | T16.05 | 2026-11-25 |
 | T16.22 | Docked cards keep their heading and buttons in view, and the log keeps a floor above the dock (TR-044, BUG-111) | todo | T16.03 | 2026-11-25 |
 | T16.23 | Project sessions and general conversations raise the "needs an answer" toast and notification | done | T16.03, T16.14 | 2026-11-25 |
-| T16.24 | An Other answer with no visible text keeps Send answers disabled (BUG-110, BUG-091) | todo | T16.03, T15.12 | 2026-11-25 |
+| T16.24 | An Other answer with no visible text keeps Send answers disabled (BUG-110, BUG-091) | in-progress | T16.03, T15.12 | 2026-12-06 |
 | T16.25 | Dropping a card with Space does not open its Move menu (BUG-086) | todo | none | 2026-11-25 |
 | T16.26 | The session page has no sideways scrollbar at 360 px (BUG-103) | todo | none | 2026-11-25 |
 
