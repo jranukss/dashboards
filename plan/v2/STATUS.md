@@ -40,7 +40,6 @@ Order after that:
 - **T20.06** Quit and stop Claude: code review round 2 passed 2026-12-05 (two non-blocking notes), QA passed 2026-12-05 (round 2), now in-review for Juan. Ticket updated 2026-11-25: always ask (DQ-015, Juan), the quitting stop is an immediate force kill with no stdin close and no 3 s grace (new AC 3a), a retry keeps the previous survivors, an alive pid with an unreadable start time counts as alive.
 
 ## In code review (code-reviewer)
-- **T20.08** Tray icon and Orca's close behaviour: code review passed 2026-12-06, in QA; was ready for code review 2026-12-06 (ticket/T20.08, commits 90f34e8, 160a61e; branched from T20.05, v2 merged in). Windows tested; macOS by unit tests, real check in T19.02.
 - **T20.05** Whole-window helper pages: ready for code review 2026-12-06 (ticket/T20.05, commit 85a7caa). Screenshots: `dashboards-wt\T20.05\command-center\test-results\shots\`. Full `npm run verify` not run (T19.05 was verifying); its parts were.
 - **T16.17** (in-review, not merged) Edit a paused or queued message in place: QA passed 2026-12-06 (commit 24ea342). Look: `dashboards-wt\T16.17\command-center\test-results\qa\T16.17\` (01-paused-edit-light, 04-queued-edit-light, 05-queued-edit-dark, 11-toolate-dark-360); `/sessions/s-play-1`: send "go #scenario:slow", queue two, Stop, Edit.
 
@@ -48,6 +47,7 @@ Order after that:
 - (none)
 
 ## Waiting for Juan
+- **T20.08** (in-review, QA passed 2026-12-06, commit 160a61e, not merged) Tray icon and close behaviour (Windows): look at `dashboards-wtT20.08mmand-center	est-resultsqaT20.08` (overflow-light, menu-light, stop-confirm-light). macOS stays in T19.02.
 
 - **T20.07** (in-review, QA passed, not merged) The sidebar's helper line: look at `dashboards-wt\T20.07\command-center\test-results\qa\T20.07\` (02-two-working-light, 05-two-working-dark, 06-two-working-dark-360). Commit b897244.
 - **T16.26** (in-review, QA passed, not merged) No sideways scroll at 360 px on the session page (BUG-103, BUG-126): look at `dashboards-wt\T16.26\command-center\test-results\qa\T16.26\` (mcp-wide-light-360, mcp-wide-dark-360, steps-expanded-dark-360, steps-dark-1440). Commit 1fe45f5. Also confirmed: e38178a fixes T16.05 `project-sessions.spec.ts:78` on the v2 tip.
