@@ -1165,3 +1165,11 @@ Format:
 - Actual: the window navigates to that page (`page.url()` becomes `http://127.0.0.1:50160/`, which gets the preload's `window.cc` object but no `startup`); a reload after the page is gone shows `chrome-error://chromewebdata/`, with no Try again. Going back returns to the startup page. The IPC sender check still refuses every `cc:startup-*` call from other pages, so it is not exploitable. A real file or link dropped on the window was not tried (Playwright cannot drop onto the native window); it would take the same path.
 - Evidence: `dashboards-wt\T20.05\command-center\test-results\qa\T20.05\qa.log` ("navigate-away" and "after reload" lines).
 - Suggested severity: minor (needs a page script or a drop; the fix is to register the guard for the file page in `electron/main.ts`).
+
+### BUG-130 · A disabled Choice (checkbox or radio row) shows the pointer cursor, not "not-allowed"
+- Found on: T16.22 (QA round 1), commit 57b7948; follows CR16.22-01 (the `.cc-choice__input` now covers its row).
+- Steps: open `/projects/<id>/context` (the "Let Claude run commands without asking" row, disabled when the project cannot save, or any `Choice` with `disabled`); hover the row. In the page, `getComputedStyle(document.elementFromPoint(rowCentre))` on a disabled row.
+- Expected: `cursor: not-allowed` over the whole row (`.cc-choice--disabled`).
+- Actual: the input now covers the row and carries `cursor: pointer`, so the element under the pointer reports `pointer` (the label itself still says `not-allowed`). Enabled rows are fine: hover colours, one toggle per click, focus ring and the Space key all work.
+- Evidence: observed values on a Choice with `disabled` and `cc-choice--disabled` applied: hit element `cc-choice__input`, cursor `pointer`, label cursor `not-allowed`. Fix: `.cc-choice__input:disabled { cursor: not-allowed }`.
+- Suggested severity: minor (cosmetic).
