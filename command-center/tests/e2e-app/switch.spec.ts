@@ -1,4 +1,5 @@
 import { readFileSync, rmSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import path from 'node:path'
 import { expect, test } from '@playwright/test'
 import type { ClaudeSession, Store } from '../../shared/model.ts'
@@ -9,6 +10,8 @@ import type { App } from './launch.ts'
 // T17.04: switching one session between the chat (the fake SDK) and the terminal (the stub `claude` in a real pseudo-terminal) in the
 // app window. Both write their turns under the same fixture Claude home, so the history shows what was typed in either view.
 test.setTimeout(120_000)
+
+const AXE_SOURCE = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8')
 
 const MOD = 'Control'
 const frame = (app: App) => app.page.getByRole('region', { name: 'Claude terminal' })
@@ -199,6 +202,38 @@ test('T17.04 the area list follows the view after a switch, and the keys are ine
     await expect(radio(app, 'Terminal')).toBeFocused()
     await page.keyboard.press(`${MOD}+BracketRight`)
     await expect(textarea(app)).toBeFocused()
+  } finally {
+    await stopApp(app)
+  }
+})
+
+test('T17.04 the switch confirm has no axe violations, light and dark (AC 10)', async () => {
+  const app = await launchApp({ store: 'default' })
+  try {
+    const { page } = app
+    await openSession(app, { owner: { kind: 'task', taskId: 't-overdue' }, prompt: 'Start #scenario:slow' })
+    await expect(page.getByRole('button', { name: 'Stop' })).toBeVisible()
+    await radio(app, 'Terminal').click()
+    const dialog = page.getByRole('alertdialog', { name: 'Stop Claude and switch to the terminal?' })
+    await expect(dialog).toBeVisible()
+    await expect(dialog).toHaveAccessibleDescription(/in the middle of a step/)
+    // Axe's own runner opens a second page, which the app's window cannot, so the library runs inside the page.
+    await page.evaluate(AXE_SOURCE)
+    for (const scheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: scheme })
+      await expect.poll(() => page.evaluate(() => document.documentElement.dataset.theme)).toBe(scheme)
+      // The colours ease to the new theme, so axe is asked again until they have settled.
+      await expect
+        .poll(
+          () =>
+            page.evaluate(async () => {
+              const axe = (window as unknown as { axe: { run(options: object): Promise<{ violations: { id: string }[] }> } }).axe
+              return (await axe.run({ rules: { 'target-size': { enabled: true } } })).violations.map((violation) => violation.id)
+            }),
+          { message: scheme },
+        )
+        .toEqual([])
+    }
   } finally {
     await stopApp(app)
   }
