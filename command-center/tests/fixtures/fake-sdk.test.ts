@@ -83,6 +83,15 @@ describe('fake SDK scenarios', () => {
     expect(all.at(-1)).toMatchObject({ type: 'result', subtype: 'success', is_error: false })
   })
 
+  it('T16.26 wide: a long path and command, then an answer with a 200-character word and a fenced code block', async () => {
+    const all = await collect(start('Show #scenario:wide'))
+    expect(toolNames(all)).toEqual(['Read', 'Bash'])
+    const reply = texts(all).at(-1) ?? ''
+    expect(reply).toContain('W'.repeat(200))
+    expect(reply).toContain('```ts\n')
+    expect(all.at(-1)).toMatchObject({ type: 'result', subtype: 'success', is_error: false })
+  })
+
   it('T16.12 tools with a tool list: only listed tools are called, and the reply names the list', async () => {
     const all = await collect(start('Edit README #scenario:tools', { tools: ['Read', 'Glob', 'Grep', 'WebSearch', 'WebFetch', 'AskUserQuestion'] }))
     expect(toolNames(all)).toEqual(['Read'])
