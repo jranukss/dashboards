@@ -151,6 +151,18 @@ describe('fake SDK scenarios', () => {
     expect(all.at(-1)).toMatchObject({ type: 'result', is_error: false })
   })
 
+  it('T20.04 long: #long-ms:<n> spreads the 200 deltas over n ms', async () => {
+    vi.useFakeTimers()
+    const run = collect(start('Stream #long-ms:30000 #scenario:long', { includePartialMessages: true }))
+    await vi.advanceTimersByTimeAsync(10_000)
+    let done = false
+    void run.then(() => (done = true))
+    await vi.advanceTimersByTimeAsync(0)
+    expect(done).toBe(false)
+    await vi.advanceTimersByTimeAsync(20_000)
+    expect((await run).filter((m) => m.type === 'stream_event')).toHaveLength(200)
+  })
+
   it('T15.03 long: interrupt stops the stream with an interrupted result', async () => {
     vi.useFakeTimers()
     const q = start('Stream #scenario:long', { includePartialMessages: true })

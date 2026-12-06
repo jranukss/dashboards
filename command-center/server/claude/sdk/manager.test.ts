@@ -16,7 +16,7 @@ import type { Store } from '../../store/store.ts'
 import { createLiveMap } from '../live.ts'
 import { createOwned } from '../owned.ts'
 import { createSessionLock } from '../sessions/lock.ts'
-import { createChatManager, IDLE_CLOSE_MS, READ_ONLY_TOOLS } from './manager.ts'
+import { chatIdleMsFromEnv, createChatManager, IDLE_CLOSE_MS, READ_ONLY_TOOLS } from './manager.ts'
 import type { ManagerDeps } from './manager.ts'
 import type { PromptReply } from './prompts.ts'
 import type { QueryImpl } from './query.ts'
@@ -253,6 +253,42 @@ describe('chat session manager', () => {
     await vi.waitFor(() => expect(ended(h.shown())).toBe(1))
     await vi.advanceTimersByTimeAsync(IDLE_CLOSE_MS - 1000)
     expect(h.manager.isOpen('a')).toBe(true)
+  })
+
+  it('T20.04 AC 5: a pending prompt blocks the chat idle close and the helper idle exit, and the clocks start when it is answered (negative)', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'] })
+    const h = await harness()
+    expect(h.manager.pendingPrompts()).toBe(0)
+    await h.manager.send('a', 'run it #scenario:permission')
+    await vi.waitFor(() => expect(h.manager.prompts('a')).toHaveLength(1))
+    expect(h.manager.pendingPrompts()).toBe(1)
+
+    // The wiring of the helper (`held`) counts the prompt.
+    const onIdle = vi.fn()
+    const stop = watchIdle({ idleMs: IDLE_MS, clients: () => 0, processes: () => 0, held: () => h.manager.heldMessages() + h.manager.pendingPrompts(), onIdle })
+    await vi.advanceTimersByTimeAsync(IDLE_CLOSE_MS * 2)
+    expect(h.manager.isOpen('a')).toBe(true)
+    expect(h.manager.prompts('a')).toHaveLength(1)
+    expect(h.spawner.stop).not.toHaveBeenCalled()
+    expect(onIdle).not.toHaveBeenCalled()
+
+    await h.manager.answer('a', h.manager.prompts('a')[0]!.promptId, { allow: 'once' })
+    await vi.waitFor(() => expect(ended(h.shown())).toBe(1))
+    expect(h.manager.pendingPrompts()).toBe(0)
+    await vi.advanceTimersByTimeAsync(IDLE_CLOSE_MS - 1000)
+    expect(h.manager.isOpen('a')).toBe(true)
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(h.manager.isOpen('a')).toBe(false)
+    await vi.advanceTimersByTimeAsync(IDLE_MS)
+    expect(onIdle).toHaveBeenCalledTimes(1)
+    stop()
+  })
+
+  it('T20.04 chatIdleMsFromEnv is ten minutes unless CC_CHAT_IDLE_MS names a positive whole number', () => {
+    expect(chatIdleMsFromEnv({})).toBe(IDLE_CLOSE_MS)
+    expect(chatIdleMsFromEnv({ CC_CHAT_IDLE_MS: '2000' })).toBe(2000)
+    expect(chatIdleMsFromEnv({ CC_CHAT_IDLE_MS: '0' })).toBe(IDLE_CLOSE_MS)
+    expect(chatIdleMsFromEnv({ CC_CHAT_IDLE_MS: 'soon' })).toBe(IDLE_CLOSE_MS)
   })
 
   it('two sends racing an idle close both arrive, on one new process', async () => {

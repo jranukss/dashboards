@@ -23,7 +23,7 @@ import type { TerminalStatus } from '../pty/status.ts'
 import type { HookPayload } from '../hooks/events.ts'
 import { createSessionLock } from '../sessions/lock.ts'
 import { createSwitcher } from '../sessions/switch.ts'
-import { createChatManager } from './manager.ts'
+import { chatIdleMsFromEnv, createChatManager } from './manager.ts'
 import type { ChatManager } from './manager.ts'
 
 export interface SessionWiringDeps {
@@ -48,7 +48,7 @@ export interface SessionWiring {
   manager: Promise<ChatManager>
   /** Whether the manager runs this app session now; the follower leaves its task alone meanwhile. */
   manages(appSessionId: string): boolean
-  /** Paused messages held now: the helper does not idle out while there are any. */
+  /** Paused messages held and prompts pending now: the helper does not idle out while there are any. */
   held(): number
   /** Closes every open session and terminal so no `claude` outlives the server (CR15.06-01); resolves at once when the managers never started. */
   closeAll(): Promise<void>
@@ -77,6 +77,7 @@ export function wireSessions({ store, env, publishLive, publishEvent, publishCha
       onItem: (sessionId, item: ChatItem) => publishChat(sessionId, { items: [item] }),
       onLive: (sessionId, entry: SessionLive) => publishChat(sessionId, { live: entry }),
       onPrompts: (sessionId, prompts: ChatPrompt[]) => publishChat(sessionId, { prompts }),
+      idleMs: chatIdleMsFromEnv(env),
       log,
     })
     return running
@@ -94,5 +95,5 @@ export function wireSessions({ store, env, publishLive, publishEvent, publishCha
 
   const routes = sessionRoutes({ store, manager, switcher, home: () => claudeHome(host).path, conversations, connectionOf })
   const closeAll = () => Promise.all([running?.closeAll(), terminalsRunning?.closeAll()]).then(async () => (await terminalStatus.catch((): TerminalStatus | undefined => undefined))?.stop())
-  return { live, manager, manages: (id) => running?.isOpen(id) ?? false, held: () => running?.heldMessages() ?? 0, closeAll, routes, terminals, hook: async (payload) => (await terminalStatus.catch((): TerminalStatus | undefined => undefined))?.hook(payload), upgrades: { [TERMINAL_PATH]: terminalRoute(terminals) } }
+  return { live, manager, manages: (id) => running?.isOpen(id) ?? false, held: () => (running?.heldMessages() ?? 0) + (running?.pendingPrompts() ?? 0), closeAll, routes, terminals, hook: async (payload) => (await terminalStatus.catch((): TerminalStatus | undefined => undefined))?.hook(payload), upgrades: { [TERMINAL_PATH]: terminalRoute(terminals) } }
 }
