@@ -36,7 +36,6 @@ Order after that:
 5. v1: T13.05 (v1 release, with Juan) is on v1's board; it does not block v2 work (Juan's waiver on T14.01).
 
 ## In progress (senior-engineer)
-- **T17.04** Switch a session between chat and terminal (branch `ticket/T17.04`, code review passed 2026-12-05).
 - **T20.06** Quit and stop Claude: code review round 2 passed 2026-12-05 (two non-blocking notes), QA passed 2026-12-05 (round 2), now in-review for Juan. Ticket updated 2026-11-25: always ask (DQ-015, Juan), the quitting stop is an immediate force kill with no stdin close and no 3 s grace (new AC 3a), a retry keeps the previous survivors, an alive pid with an unreadable start time counts as alive.
 
 ## In code review (code-reviewer)
@@ -46,6 +45,7 @@ Order after that:
 - (none)
 
 ## Waiting for Juan
+- **T17.04** (in-review, not merged) Switch a session between chat and terminal: QA passed 2026-12-05 (commit 36ee84d). Look: `dashboards-wt\T17.04\command-center\test-results\qa\T17.04\` (3-confirm-light/dark, 1-terminal-light, 2-chat-after-terminal-light). Decide: after Stop and switch the chat history says "Stopped by you" (BUG-117); the flow says it should not.
 - **T20.06** (in-review, not merged) Quit and stop Claude: QA passed. Optional look: `dashboards-wt\T20.06\command-center	est-results\qa\T20.06\` (confirm light, dark, 360 px, busy); File → Quit and stop Claude… in `npm run app`. BUG-116 (buttons not full width at 360 px) logged.
 - **DQ-020** [non-blocking, assumed A]: at 360 to 480 px wide with a card waiting, the page scrolls up and down (about 230 px at 360 × 700), never sideways, nothing hidden. B: compact header and composer while a card waits; C: hide the conversation. T16.22 builds A. `open-questions.md`.
 - **DQ-021** [non-blocking, assumed A]: no automatic scroll to a card that arrives below the fold on a too-small window (badge and Respond instead). B: scroll unless Juan is typing or scrolled in the last 5 s; C: always scroll. `open-questions.md`.
@@ -146,7 +146,7 @@ Order after that:
 | T17.05 | Programs started by the app do not inherit ELECTRON_RUN_AS_NODE, and the terminal input cap counts bytes | done | T17.01 | 2026-11-25 |
 | T17.02 | The terminal pane (xterm.js in our design) | done | T17.01, T17.05, T16.11, T16.02 | 2026-11-25 |
 | T17.03 | Terminal sessions drive task status through hooks | done | T17.01, T14.06, T15.06 | 2026-11-25 |
-| T17.04 | Switch a session between chat and terminal | in-qa | T17.02, T17.03, T16.02 | 2026-11-25 |
+| T17.04 | Switch a session between chat and terminal | in-review | T17.02, T17.03, T16.02 | 2026-11-25 |
 | T17.06 | The terminal app tests for links and copy survive a repaint under load (CR17.02-05) | todo | T17.02 | 2026-11-25 |
 
 ## E18 · Retire the v1 hand-off paths

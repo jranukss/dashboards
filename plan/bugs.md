@@ -1073,3 +1073,17 @@ Format:
 - Expected: bottom sheet with full-width buttons (handoff, T20.06 Test plan step 7).
 - Actual: bottom sheet shows, but Cancel and Stop and quit keep their natural widths side by side (98 px and 141 px in a 297 px dialog).
 - Evidence: `dashboards-wt\T20.06\command-center	est-results\qa\T20.06\step7-confirm-light-360.png`.
+
+## BUG-117 · After Stop and switch, the chat history shows "Stopped by you"; a cancelled permission request leaves no C-PERM-14 receipt
+- Found on T17.04 (QA round 1, 2026-12-05; code review note CR17.04-01 and CR17.04-02). Suggested severity: minor (wording; product flow says the switch is not shown as "Stopped by you").
+- Steps: `npm run app` on the default fixture, open s-play-1, send "Go #scenario:slow", pick Terminal, Stop and switch, then pick Chat.
+- Expected: history shows the interrupted step without "Stopped by you" (switch-view.md), and for a pending permission card a "Cancelled when you switched to the terminal. Claude asks again when it continues." receipt (C-PERM-14).
+- Actual: "Stopped by you. Send a message to continue." under the step; with a permission card no cancelled receipt at all (the same "Stopped by you" note instead). The task card and Home show nothing wrong.
+- Evidence: `dashboards-wt\T17.04\command-center\test-results\qa\T17.04\5-chat-after-stop-switch-light.png`, `dashboards-wt\T17.04\command-center\test-results\qa\T17.04\16-perm-back-in-chat-light.png`.
+
+## BUG-118 · Each switch to Terminal leaves a headless conhost.exe under the helper
+- Found on T17.04 (QA round 1, 2026-12-05). Suggested severity: minor (Windows only; no second Claude process; cleared when the helper stops; may predate T17.04).
+- Steps: launch the app on the default fixture, open a session, switch Chat to Terminal to Chat twice, list the helper's child processes.
+- Expected: no child process left once the view is Chat.
+- Actual: after each return to Chat one `conhost.exe --headless` stays (1 after one switch, 2 after two); the stub `node` exits.
+- Evidence: scratch probe output, 2026-12-05 (descendants listed 1.5 s and 7.5 s after the switch).
