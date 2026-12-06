@@ -45,6 +45,7 @@ Order after that:
 - (none)
 
 ## Waiting for Juan
+- **T20.11** (in-review, not merged) One stopped row after an app stop: QA passed 2026-12-06 (commit fac9f02). Look: `dashboards-wt\T20.11\command-center	est-results\qa\T20.11\` (ac1-plain-dark, ac1-permission-light-360, ac4-stopped-by-you-light).
 - **T20.04** (in-review, not merged) Sessions keep running after quit: QA passed 2026-12-06 (commit bf6b8b2). Look: `dashboards-wt\T20.04\command-center	est-results\qa\T20.04\` (step6-chat-reopened-dark, step6-terminal-reopened-dark, step2-pending-card-light). Optional hand check in `npm run app`: start a chat, quit, reopen, it keeps streaming. Held for a merge after T20.06.
 - **T18.03** (in-review, not merged) Retire the Claude desktop hand-off: QA passed 2026-12-06 (commit f5f5278). Look: `dashboards-wt\T18.03\command-center\test-results\qa\T18.03\` (01-chat-light, 03-waiting-drawer-light, 02-cleared-launch-light, 05-settings-dark-360). Merging into v2 conflicts in `tests/e2e/general-chat.spec.ts` ~line 171: keep the branch's `/api/sessions` post expecting 409. Minor BUG-123 to BUG-126 logged.
 - **T16.16** (in-review, not merged) Paused messages on the session page: QA passed 2026-12-06 (commit 21aa268). Look: `dashboards-wt\T16.16\command-center\test-results\qa\T16.16\` (s1-paused-light, I-three-dark, I-three-light-360, A-after-send-queued-light); `/sessions/s-play-1`: send "go #scenario:slow", queue two, Stop. Edit is hidden until T16.17 (CR16.16-01, accepted). Minor BUG-121 (360 px log squeezed, older than this ticket). Overlaps T18.02 in `SessionPage.tsx`.
@@ -93,7 +94,7 @@ Order after that:
 | T20.08 | A tray icon while the app runs, and Orca's close behaviour per platform | todo | T20.06, T20.02, T14.08, T14.07 | 2026-11-25 |
 | T20.09 | The tray shows when Claude needs Juan (attention icon, tooltip, Dock badge) | todo | T20.08, T15.06, T16.14 | 2026-11-19 |
 | T20.10 | macOS notifications while the app runs with no window | todo | T20.09, T14.05, T18.05 | 2026-11-25 |
-| T20.11 | A session stopped by the app shows one stopped row, never "Stopped by you" (BUG-108) | in-qa | T20.03 | 2026-12-06 |
+| T20.11 | A session stopped by the app shows one stopped row, never "Stopped by you" (BUG-108) | in-review | T20.03 | 2026-12-06 |
 | T20.12 | crash.spec waits for the new helper's origin before navigating (BUG-109) | done | T20.02 | 2026-11-25 |
 | T20.13 | crash.spec under load: the restart loop waits on the supervisor, and the launch helper's quit cannot hang (BUG-114, BUG-115) | in-review | T20.12 | 2026-12-06 |
 
