@@ -1,9 +1,9 @@
 /**
- * The Start in Claude routes (R-CL-1, R-CL-4, R-CL-10, R-CL-34). `POST /api/claude/start {taskId, mode, prompt?}` opens the
- * task in the Claude desktop app (`mode: 'desktop'`) and answers `{cut}`, or runs it in the background (`mode: 'background'`) and
- * answers `{cut: false}`; `POST /api/claude/retry {taskId}` opens the same link again for a launch still pending;
- * `POST /api/claude/stop {taskId}` ends a background run; `POST /api/claude/reply {taskId, text}` resumes a background session with Juan's
- * answer (T07.06); `POST /api/open {target: 'conversation' | 'copy' | 'terminal', taskId}` opens a session (`openRoute`). A refusal answers `{error}` written for Juan, with `reason` when it is a "Couldn't start Claude: ‹reason›".
+ * The Start in Claude routes (R-CL-1, R-CL-4, R-CL-10, R-CL-34). `POST /api/claude/start {taskId, mode: 'desktop', prompt?}` opens the
+ * task in the Claude desktop app and answers `{cut}` (a background start is an app session, `POST /api/sessions`, T18.01);
+ * `POST /api/claude/retry {taskId}` opens the same link again for a launch still pending; `POST /api/claude/stop {taskId}` ends a
+ * v1 background run that is still alive; `POST /api/claude/resume {taskId}` gives an ended v1 run its app session and answers
+ * `{sessionId}`; `POST /api/open {target: 'conversation' | 'copy' | 'terminal', taskId}` opens a session (`openRoute`). A refusal answers `{error}` written for Juan, with `reason` when it is a "Couldn't start Claude: ‹reason›".
  */
 import type { Route } from '../http/router.ts'
 import { send } from '../http/router.ts'
@@ -44,8 +44,8 @@ export function claudeRoutes(starter: Promise<Starter>, runs: Promise<Runs>): Ro
         const taskId = taskIdOf(body)
         if (!taskId) return send(res, 400, { error: 'Say which task to start.' })
         const { mode, prompt } = body as { mode?: unknown; prompt?: unknown }
-        if (mode !== 'desktop' && mode !== 'background') return send(res, 400, { error: 'Say where to run it: desktop or background.' })
-        return answer(res, mode === 'desktop' ? await (await starter).start(taskId, prompt) : await (await runs).start(taskId, prompt))
+        if (mode !== 'desktop') return send(res, 400, { error: 'Say where to run it: desktop.' })
+        return answer(res, await (await starter).start(taskId, prompt))
       },
     },
 
@@ -61,11 +61,12 @@ export function claudeRoutes(starter: Promise<Starter>, runs: Promise<Runs>): Ro
 
     {
       method: 'POST',
-      path: '/api/claude/reply',
+      path: '/api/claude/resume',
       handler: async ({ res, body }) => {
         const taskId = taskIdOf(body)
-        if (!taskId) return send(res, 400, { error: 'Say which task to reply to.' })
-        return answer(res, await (await runs).reply(taskId, (body as { text?: unknown }).text))
+        if (!taskId) return send(res, 400, { error: 'Say which task to continue.' })
+        const resumed = await (await runs).resume(taskId)
+        return resumed.ok ? send(res, 200, { sessionId: resumed.sessionId }) : send(res, resumed.status, { error: resumed.error })
       },
     },
 

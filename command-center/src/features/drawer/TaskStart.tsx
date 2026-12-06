@@ -93,8 +93,8 @@ function workingText(session: TaskSession, activity: string | undefined, now: nu
 }
 
 /**
- * The live banner of a task Claude is working on (R-CL-24): what it is doing now and since when, Open in Claude (a copy, for a
- * background run) and Stop for a background run (R-CL-34). "Stopped by you" shows in its place once a run was stopped.
+ * The live banner of a task Claude is working on (R-CL-24): what it is doing now and since when, Open conversation (Open in Claude, a copy, for a
+ * v1 background run) and Stop (R-CL-34). "Stopped by you" shows in its place once a run was stopped.
  */
 export function LiveBanner({ task, readOnly }: { task: Task; readOnly: boolean }) {
   const gate = useSaveGate()
@@ -152,7 +152,7 @@ export function LiveBanner({ task, readOnly }: { task: Task; readOnly: boolean }
       </p>
       <div className="flex flex-wrap items-center gap-2">
         {app ? <OpenConversation sessionId={app} /> : <OpenInClaude task={task} />}
-        {session.kind === 'background' && session.pid !== undefined && (
+        {(app || (session.kind === 'background' && session.pid !== undefined)) && (
           <Button
             variant="secondary"
             icon="stop"
@@ -160,7 +160,7 @@ export function LiveBanner({ task, readOnly }: { task: Task; readOnly: boolean }
             {...gate}
             onClick={() => {
               setStopping(true)
-              void stopClaude(task.id).finally(() => setStopping(false))
+              void stopClaude(task).finally(() => setStopping(false))
             }}
           >
             Stop

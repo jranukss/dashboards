@@ -1,46 +1,27 @@
-import { writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 import type { Task } from '../../shared/model.ts'
 import { startFixtureServer } from '../fixture-server.ts'
 import { appendLines, findTranscript, lastEntry, transcriptWriter, workLines } from '../fixtures/claude-lines.mjs'
-import { tempFolder } from '../fixtures/sandbox.ts'
 
-// The drawer's live banner, conversation, session details and run failures (T07.07) on the `default` store, with the stub standing in for
-// `claude` (ADR-011) and the opener log standing in for the OS (R-Q-3). t-working is a background session (fx-working), t-review-1 a desktop one
-// in review (fx-finished). Every test has a server of its own, because it appends to the transcripts or starts runs.
+// The drawer's live banner, conversation, session details and Stop (T07.07, T18.01) on the `default` store, with the fake SDK standing in for
+// `claude` and the opener log standing in for the OS (R-Q-3). t-working is a background session (fx-working), t-review-1 a desktop one
+// in review (fx-finished). Every test has a server of its own, because it appends to the transcripts or starts sessions.
 test.use({ viewport: { width: 1280, height: 900 } })
 let run: Awaited<ReturnType<typeof startFixtureServer>>
-let argsLog = ''
 
-test.beforeEach(() => {
-  test.setTimeout(120_000)
-  argsLog = path.join(tempFolder('cc-drawer-live-'), 'args.log')
-  writeFileSync(argsLog, '')
-})
+test.beforeEach(() => test.setTimeout(120_000))
 test.afterEach(async () => {
-  // A run a failed test left alive must not outlive it.
-  for (const task of (await run?.state().catch(() => undefined))?.tasks ?? []) {
-    if (task.session?.pid !== undefined && alive(task.session.pid)) process.kill(task.session.pid)
-  }
   await run?.stop().catch(() => {})
 })
 
-const alive = (pid: number) => {
-  try {
-    process.kill(pid, 0)
-    return true
-  } catch {
-    return false
-  }
-}
 const taskOf = async (id: string) => (await run.state()).tasks.find((t: Task) => t.id === id)!
 const drawer = (page: Page, name: string) => page.getByRole('dialog', { name, exact: true })
 const claudeHome = () => /Claude home \(CC_CLAUDE_HOME\)\s+(.+)/.exec(run.out())![1]!.trim()
 
 async function serve(env: Record<string, string> = {}) {
-  run = await startFixtureServer('default', undefined, { CC_CLAUDE_ARGS_LOG: argsLog, ...env })
+  run = await startFixtureServer('default', undefined, env)
 }
 
 /** Appends lines to a fixture transcript as Claude would. */
@@ -51,10 +32,10 @@ function append(id: string, make: (w: ReturnType<typeof transcriptWriter>, cwd: 
   appendLines(file, make(w, last.cwd as string))
 }
 
-/** A background run of Fix login copy through the old route: nothing in the UI starts one any more (T16.04), the code stays until E18. */
-async function startInBackground(prompt: string) {
-  const made = await fetch(`${run.url}/api/claude/start`, { method: 'POST', headers: { origin: run.url, 'content-type': 'application/json' }, body: JSON.stringify({ taskId: 't-login-copy', mode: 'background', prompt }) })
-  expect(made.status).toBe(200)
+/** An app session for Fix login copy that Juan is not looking at, as Don't open starts one (T18.01). */
+async function startSession(prompt: string) {
+  const made = await fetch(`${run.url}/api/sessions`, { method: 'POST', headers: { origin: run.url, 'content-type': 'application/json' }, body: JSON.stringify({ owner: { kind: 'task', taskId: 't-login-copy' }, prompt }) })
+  expect(made.status).toBe(201)
 }
 
 test('T07.07 the working banner shows the activity, since when and Open in Claude on a desktop session (AC 1)', async ({ page }) => {
@@ -138,30 +119,11 @@ test('T07.07 tool steps are one line, the log is a log and the session details h
   await expect(dialog.getByText(/unlink/i)).toHaveCount(0)
 })
 
-test('T07.07 a failed background run shows the line, leaves In progress and clears when started again (AC 7, AC 9)', async ({ page }) => {
+test('T07.07 a session Juan stopped shows no failure line (AC 8)', async ({ page }) => {
   await serve()
   await page.goto(`${run.url}/projects/p-playground?task=t-login-copy`)
   const dialog = drawer(page, 'Fix login copy')
-  await startInBackground('Fix login copy #scenario:error')
-  await expect(dialog.getByRole('alert')).toHaveText("Couldn't start Claude: The stub was asked to fail (#scenario:error).", { timeout: 3000 })
-  await expect.poll(async () => (await taskOf('t-login-copy')).status).toBe('pending')
-  expect((await taskOf('t-login-copy')).session!.failed).toMatchObject({ reason: 'The stub was asked to fail (#scenario:error).', exitCode: 1 })
-  await expect(dialog.getByRole('button', { name: 'Start in Claude' })).toBeVisible()
-  // The board card says nothing about it (BUG-068).
-  await page.keyboard.press('Escape')
-  await expect(page.locator('[data-task-id="t-login-copy"]')).not.toContainText("Couldn't start")
-
-  await page.goto(`${run.url}/projects/p-playground?task=t-login-copy`)
-  await drawer(page, 'Fix login copy').getByRole('button', { name: 'Start in Claude' }).click()
-  await expect.poll(async () => (await taskOf('t-login-copy')).session?.failed).toBeUndefined()
-  await expect(drawer(page, 'Fix login copy').getByText(/Couldn't start Claude/)).toHaveCount(0)
-})
-
-test('T07.07 a run Juan stopped shows no failure line (AC 8)', async ({ page }) => {
-  await serve()
-  await page.goto(`${run.url}/projects/p-playground?task=t-login-copy`)
-  const dialog = drawer(page, 'Fix login copy')
-  await startInBackground('Fix login copy #scenario:slow')
+  await startSession('Fix login copy #scenario:slow')
   await dialog.getByRole('button', { name: 'Stop' }).click()
   await expect(dialog.getByText('Stopped by you. The conversation is kept.')).toBeVisible()
   await expect(dialog.getByText(/Couldn't start Claude|stopped with an error/)).toHaveCount(0)
@@ -217,54 +179,4 @@ test('T16.04 a start from the Add task checkbox that the server refuses is one t
   const made = (await run.state()).tasks.find((t: Task) => t.title === 'Too long')!
   expect(made).toMatchObject({ status: 'pending' })
   expect(made.session).toBeUndefined()
-})
-
-test('T13.08 failure line after a manual move to In review (AC 1, AC 2)', async ({ page }) => {
-  await serve()
-  await page.goto(`${run.url}/projects/p-playground?task=t-login-copy`)
-  const dialog = drawer(page, 'Fix login copy')
-  await startInBackground('Fix login copy #scenario:error-midway')
-  const reason = 'The stub failed after working (#scenario:error-midway).'
-  await expect(dialog.getByRole('alert')).toHaveText(`Claude stopped with an error: ${reason} Respond to continue.`, { timeout: 5000 })
-  await expect.poll(async () => (await taskOf('t-login-copy')).status).toBe('waiting')
-
-  for (const [value, name] of [['review', 'In review'], ['done', 'Done']] as const) {
-    await dialog.getByLabel('Move to').selectOption(value)
-    await expect(dialog.locator('.cc-drawer__eyebrow .cc-badge')).toHaveText(name)
-    const line = dialog.getByRole('alert').filter({ hasText: 'Claude stopped with an error' })
-    await expect(line).toHaveText(`Claude stopped with an error: ${reason.replace(/\.$/, '')}.`)
-    await expect(dialog.getByText(/Couldn't start Claude|Respond to continue/)).toHaveCount(0)
-  }
-  // The failure record stays after a manual move (Q-004).
-  expect((await taskOf('t-login-copy')).session!.failed).toMatchObject({ reason })
-})
-
-test('T13.10 a drawer reply goes In progress then In review with no Waiting in between (AC 1, AC 2)', async ({ page }) => {
-  await serve({ CC_STUB_RESUME_DELAY_MS: '7000' })
-  await page.goto(`${run.url}/projects/p-playground?task=t-login-copy`)
-  const dialog = drawer(page, 'Fix login copy')
-  await startInBackground('Fix login copy #scenario:needs-input')
-  await expect.poll(async () => (await taskOf('t-login-copy')).status, { timeout: 15_000 }).toBe('waiting')
-  // The question toast counts the tasks waiting (the default store has others): a bounce back to Waiting would raise the number.
-  const toast = page.getByText(/Claude needs (an answer|answers in \d+ tasks)/)
-  const asking = async () => (await toast.count()) === 0 ? 0 : Number(/(\d+) tasks/.exec((await toast.first().textContent()) ?? '')?.[1] ?? 1)
-  await expect.poll(asking).toBeGreaterThan(0)
-  const before = await asking()
-
-  await dialog.getByRole('textbox', { name: 'Your answer' }).fill('Use the first one')
-  await dialog.getByRole('button', { name: 'Send reply' }).click()
-  // The reply is saved a moment after Send, once the resumed run has shown it did not fail at once.
-  await expect.poll(async () => (await taskOf('t-login-copy')).status).toBe('progress')
-  const seen: string[] = []
-  for (let i = 0; i < 40 && seen.at(-1) !== 'review'; i++) {
-    seen.push((await taskOf('t-login-copy')).status)
-    await page.waitForTimeout(500)
-  }
-  expect(seen.at(-1)).toBe('review')
-  expect(seen).not.toContain('waiting')
-  const { history, session } = await taskOf('t-login-copy')
-  expect(history.filter((h: { text: string }) => h.text === 'Moved to Waiting for you by Claude')).toHaveLength(1)
-  expect(history.at(-1)).toMatchObject({ text: 'Moved to In review by Claude' })
-  expect(session).not.toHaveProperty('repliedAt')
-  expect(await asking()).toBeLessThan(before)
 })

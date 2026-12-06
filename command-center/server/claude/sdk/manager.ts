@@ -26,6 +26,7 @@ import type { Owned } from '../owned.ts'
 import type { SessionLock } from '../sessions/lock.ts'
 import { MISSING_REASON, refused } from '../start.ts'
 import type { Refusal } from '../start.ts'
+import { markTaskStopped } from '../sessions/ownerStop.ts'
 import { taskTransition } from '../sessions/taskStatus.ts'
 import type { PendingRequest, TurnEnd } from '../sessions/taskStatus.ts'
 import { asksSomething } from '../status.ts'
@@ -168,6 +169,8 @@ interface Runtime {
   activity?: string
   /** How the last turn ended, until the next one starts. */
   lastResult?: TurnEnd
+  /** Juan pressed Stop during the running turn: when it ends interrupted, its task goes to Waiting for you (T18.01). */
+  stopRequested?: true
   /** How many requests were pending at the last change: a new one is one more than this. */
   promptCount: number
   /** Messages sent during a turn, delivered one per turn once it ends. */
@@ -315,6 +318,18 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
     if (transition) for (const event of writeTransitions(store, [transition], at)) publishEvent?.(event)
   }
 
+  /** Juan's Stop ended the turn: the task goes to Waiting for you, whichever surface pressed it (T18.01, BUG-100). */
+  function stopTask(rt: Runtime) {
+    const taskId = taskOf(rt)
+    if (!taskId) return
+    store.apply((draft) => {
+      const task = draft.tasks.find((t) => t.id === taskId)
+      if (task?.session?.kind !== 'app' || task.session.appSessionId !== rt.session.id) return false
+      markTaskStopped(draft, task, 'you', now())
+      return true
+    })
+  }
+
   /** A session without a task has no card to move: it raises its own events, with its owner (Q-057 A). */
   function announce(rt: Runtime, kind: 'question' | 'finished') {
     const { owner } = rt.session
@@ -338,6 +353,7 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
     // Each turn's start is its key: two turns in the same millisecond must still differ.
     rt.turnStartedAt = Math.max(now(), rt.turnStartedAt + 1)
     rt.turnYou = undefined
+    rt.stopRequested = undefined
     rt.turnIds.clear()
     rt.activity = undefined
     rt.lastResult = undefined
@@ -484,7 +500,8 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
   /** A turn ended with nothing queued behind it: the task moves, and a session without a task announces it. */
   function settle(rt: Runtime, ended: TurnEnd) {
     rt.lastResult = ended
-    syncTask(rt)
+    if (ended.interrupted && rt.stopRequested) stopTask(rt)
+    else syncTask(rt)
     if (ended.isError || ended.interrupted) return
     announce(rt, asksSomething(ended.text.trim(), false) ? 'question' : 'finished')
   }
@@ -723,6 +740,7 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
     async interrupt(sessionId) {
       const rt = runtimes.get(sessionId)
       if (!rt || rt.closing || !rt.turnRunning) return false
+      rt.stopRequested = true
       await rt.query.interrupt().catch(() => undefined)
       return true
     },

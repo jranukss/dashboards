@@ -10,7 +10,7 @@ import { DesktopStillRunning, LaunchBanner, LiveBanner, NoConversation, RunFailu
 
 const api = vi.hoisted(() => ({ retryInClaude: vi.fn(), stopRun: vi.fn(), openSession: vi.fn() }))
 vi.mock('../../data/api.ts', async (original) => ({ ...(await original<typeof import('../../data/api.ts')>()), ...api }))
-const sessions = vi.hoisted(() => ({ createSession: vi.fn() }))
+const sessions = vi.hoisted(() => ({ createSession: vi.fn(), interruptSession: vi.fn() }))
 vi.mock('../../data/sessions.ts', async (original) => ({ ...(await original<typeof import('../../data/sessions.ts')>()), ...sessions }))
 const navigate = vi.hoisted(() => vi.fn())
 vi.mock('react-router', async (original) => ({ ...(await original<typeof import('react-router')>()), useNavigate: () => navigate }))
@@ -36,6 +36,7 @@ afterEach(() => {
   canSave.value = true
   resetStartState()
   sessions.createSession.mockReset()
+  sessions.interruptSession.mockReset()
   navigate.mockReset()
   vi.restoreAllMocks()
   api.retryInClaude.mockReset()
@@ -247,6 +248,29 @@ test('T07.07 saving controls are disabled with the reason while the server is un
   rerender(<LiveBanner task={working('background')} readOnly={false} />)
   expect(screen.getByRole('button', { name: 'Stop' })).toBeEnabled()
   expect(screen.getByRole('button', { name: 'Stop' })).not.toHaveAttribute('title')
+})
+
+test('T18.01 AC 4: Stop on a session the app runs interrupts it, and the server moves the task; a v1 run is ended instead', async () => {
+  sessions.interruptSession.mockResolvedValue({ ok: true, interrupted: true })
+  api.stopRun.mockResolvedValue({ ok: true, cut: false })
+  const app = task({ status: 'progress', session: { kind: 'app', folder: 'C:/p', prompt: 'p', startedAt: NOW - 5 * 60_000, appSessionId: 's-7' } })
+  const { rerender } = render(<LiveBanner task={app} readOnly={false} />)
+  expect(screen.getByRole('region', { name: 'Claude is working' })).toHaveTextContent('Claude is working, started 5 min ago.')
+  await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Stop' })))
+  expect(sessions.interruptSession).toHaveBeenCalledWith('s-7')
+  expect(api.stopRun).not.toHaveBeenCalled()
+  rerender(<LiveBanner task={working('background')} readOnly={false} />)
+  await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Stop' })))
+  expect(api.stopRun).toHaveBeenCalledWith('t1')
+  expect(sessions.interruptSession).toHaveBeenCalledTimes(1)
+})
+
+test('T18.01 a Stop the server refuses is a warning toast and leaves the banner (negative)', async () => {
+  sessions.interruptSession.mockResolvedValue({ ok: false, status: 404, error: 'That session is not here any more.' })
+  render(<LiveBanner task={task({ status: 'progress', session: { kind: 'app', folder: 'C:/p', prompt: 'p', startedAt: NOW, appSessionId: 's-7' } })} readOnly={false} />)
+  await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Stop' })))
+  expect(toastStore.getState().current).toMatchObject({ tone: 'warning', text: 'That session is not here any more.' })
+  expect(screen.getByRole('button', { name: 'Stop' })).toBeEnabled()
 })
 
 test('T07.07 nothing shows for a run that is not working: stopped, failed, finished, or an archived project', () => {

@@ -32,6 +32,22 @@ const pendingOf = (data: Readonly<StoreData>, kind: PendingDelete['kind'], recor
 const tasksHeld = (draft: StoreData): Task[] => [...draft.tasks, ...draft.pendingDeletes.flatMap((d) => [...(d.tasks ?? []), ...(d.record ? [d.record] : [])])]
 const sessionsHeld = (draft: StoreData): ClaudeSession[] => [...draft.sessions, ...draft.pendingDeletes.flatMap((d) => d.sessions ?? [])]
 
+/** The task of a stopped session goes to Waiting for you, at the top of the lane, with the reason in its history and on its session (T18.01). */
+export function markTaskStopped(draft: StoreData, task: Task, by: StoppedBy, at: number) {
+  if (!task.session) return
+  if (task.status !== 'waiting') {
+    if (draft.tasks.includes(task)) task.order = topOf(draft.tasks.filter((t) => t.projectId === task.projectId && t.status === 'waiting' && t !== task).map((t) => t.order))
+    task.status = 'waiting'
+  }
+  task.history.push({ at, status: 'waiting', text: STOPPED_TEXT[by] })
+  delete task.doneAt
+  delete task.session.manualMoveAt
+  delete task.session.question
+  delete task.session.askedAt
+  task.session.stopped = { by, at }
+  task.updatedAt = at
+}
+
 /** The sessions are stopped and recorded where they are held: the board, or a pending delete that Undo restores them from. Each session says why (`stopped`), and its task goes to Waiting for you with the reason. */
 export function markStopped(store: Store, stopped: readonly string[], by: StoppedBy) {
   const at = Date.now()
@@ -49,18 +65,7 @@ export function markStopped(store: Store, stopped: readonly string[], by: Stoppe
         session.updatedAt = at
       }
       const task = tasksHeld(draft).find((t) => t.session?.kind === 'app' && t.session.appSessionId === id)
-      if (!task?.session) continue
-      if (task.status !== 'waiting') {
-        if (draft.tasks.includes(task)) task.order = topOf(draft.tasks.filter((t) => t.projectId === task.projectId && t.status === 'waiting' && t !== task).map((t) => t.order))
-        task.status = 'waiting'
-      }
-      task.history.push({ at, status: 'waiting', text: STOPPED_TEXT[by] })
-      delete task.doneAt
-      delete task.session.manualMoveAt
-      delete task.session.question
-      delete task.session.askedAt
-      task.session.stopped = { by, at }
-      task.updatedAt = at
+      if (task) markTaskStopped(draft, task, by, at)
     }
   })
 }

@@ -97,6 +97,19 @@ const kinds = (list: ChatItem[]) => list.map((i) => i.kind)
 const ended = (list: ChatItem[]) => list.filter((i) => i.kind === 'result').length
 
 describe('chat session manager', () => {
+  it('T18.01 AC 5: a task session gets no NEEDS INPUT instruction in its options, on its first turn or when resumed (negative)', async () => {
+    const h = await harness([session({ owner: { kind: 'task', taskId: 't1' } })])
+    await h.manager.send('a', 'Hello #scenario:reply')
+    await vi.waitFor(() => expect(ended(h.shown())).toBe(1))
+    await h.manager.close('a')
+    await h.manager.send('a', 'Again #scenario:reply')
+    await vi.waitFor(() => expect(h.calls).toHaveLength(2))
+    for (const options of h.calls) {
+      expect(options.systemPrompt).toEqual({ type: 'preset', preset: 'claude_code' })
+      expect(JSON.stringify(options)).not.toContain('NEEDS INPUT')
+    }
+  })
+
   it('T15.04 new session uses sessionId; existing transcript uses resume', async () => {
     const h = await harness()
     expect(await h.manager.send('a', 'Hello #scenario:reply')).toEqual({ ok: true })
@@ -618,19 +631,49 @@ describe('session status drives the task (T15.06)', () => {
     expect(h.t().session?.question).toBe("Claude stopped with an error: You've hit your usage limit. It resets at 5pm. Respond to continue.")
   })
 
-  it('AC 6: a task Juan dragged to Pending during the turn stays there (Q-004)', async () => {
+  it('T18.01 AC 4: Stop ends the turn and moves the task to the top of Waiting for you with "Stopped by you", with no question and no event', async () => {
     const h = await taskHarness()
+    h.store.apply((draft) => void draft.tasks.push(taskOf({ id: 't-waiting', projectId: 'p1', title: 'Other', status: 'waiting', order: 500 })))
     await h.manager.send('a', 'go #scenario:slow')
     await vi.waitFor(() => expect(h.shown().some((i) => i.kind === 'activity')).toBe(true))
     expect(h.t().status).toBe('progress')
+    expect(await h.manager.interrupt('a')).toBe(true)
+    await vi.waitFor(() => expect(h.t().status).toBe('waiting'))
+    expect(h.t()).toMatchObject({ order: 500 - 1024 })
+    expect(h.t().history.map((e) => e.text)).toEqual(['Moved to In progress by Claude', 'Stopped by you'])
+    expect(h.t().session).toMatchObject({ stopped: { by: 'you', at: expect.any(Number) } })
+    expect(h.t().session).not.toHaveProperty('question')
+    expect(h.events).toEqual([])
+    expect(h.live.get('t1')).toBeUndefined()
+    // The conversation is never closed (sessions.md rule 12): the record is idle and the process stays.
+    expect(h.record().state).toBe('idle')
+    expect(h.manager.isOpen('a')).toBe(true)
+  })
+
+  it('T18.01 a Stop by Juan moves the task even when he had dragged it, and his next message follows the status again', async () => {
+    const h = await taskHarness()
+    await h.manager.send('a', 'go #scenario:slow')
+    await vi.waitFor(() => expect(h.shown().some((i) => i.kind === 'activity')).toBe(true))
     h.store.apply((d) => {
       d.tasks[0]!.status = 'pending'
       d.tasks[0]!.session!.manualMoveAt = Date.now()
     })
     await h.manager.interrupt('a')
+    await vi.waitFor(() => expect(h.t().status).toBe('waiting'))
+    expect(h.t().session).not.toHaveProperty('manualMoveAt')
+    await h.manager.send('a', 'again #scenario:reply')
+    await vi.waitFor(() => expect(h.t().status).toBe('review'))
+    expect(h.t().session).not.toHaveProperty('stopped')
+  })
+
+  it('T18.01 a Stop of a session that belongs to a project changes no task (negative)', async () => {
+    const h = await taskHarness({ owner: { kind: 'project', projectId: 'p1' } })
+    await h.manager.send('a', 'go #scenario:slow')
+    await vi.waitFor(() => expect(h.shown().some((i) => i.kind === 'activity')).toBe(true))
+    await h.manager.interrupt('a')
     await vi.waitFor(() => expect(ended(h.shown())).toBe(1))
     expect(h.t().status).toBe('pending')
-    expect(h.events).toEqual([])
+    expect(h.t().session).not.toHaveProperty('stopped')
   })
 
   it("AC 7: an archived project's task still moves, and no event is raised (negative; Q-039)", async () => {
