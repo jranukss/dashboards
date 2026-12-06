@@ -45,6 +45,7 @@ Order after that:
 - (none)
 
 ## Waiting for Juan
+- **T18.04** (in-review, not merged) Retire the external terminal: QA passed 2026-12-06 (commit e860819). Look: `dashboards-wt\T18.04\command-center	est-results\qa\T18.04\` (02-settings-dark, 03-settings-light-360, 01-terminal-view-dark, 01-drawer-dark). Hand check: `?task=t-waiting` on the default fixture, Open conversation, Terminal. CR18.04-02 (R-OS-4, R-OS-30 to R-OS-32 still describe the terminal) waits for the tech lead.
 - **T20.11** (in-review, not merged) One stopped row after an app stop: QA passed 2026-12-06 (commit fac9f02). Look: `dashboards-wt\T20.11\command-center\test-results\qa\T20.11\` (ac1-plain-dark, ac1-permission-light-360, ac4-stopped-by-you-light).
 - **T20.04** (in-review, not merged) Sessions keep running after quit: QA passed 2026-12-06 (commit bf6b8b2). Look: `dashboards-wt\T20.04\command-center	est-results\qa\T20.04\` (step6-chat-reopened-dark, step6-terminal-reopened-dark, step2-pending-card-light). Optional hand check in `npm run app`: start a chat, quit, reopen, it keeps streaming. Held for a merge after T20.06.
 - **T18.03** (in-review, not merged) Retire the Claude desktop hand-off: QA passed 2026-12-06 (commit f5f5278). Look: `dashboards-wt\T18.03\command-center\test-results\qa\T18.03\` (01-chat-light, 03-waiting-drawer-light, 02-cleared-launch-light, 05-settings-dark-360). Merging into v2 conflicts in `tests/e2e/general-chat.spec.ts` ~line 171: keep the branch's `/api/sessions` post expecting 409. Minor BUG-123 to BUG-126 logged.
@@ -153,7 +154,7 @@ Order after that:
 | T17.02 | The terminal pane (xterm.js in our design) | done | T17.01, T17.05, T16.11, T16.02 | 2026-11-25 |
 | T17.03 | Terminal sessions drive task status through hooks | done | T17.01, T14.06, T15.06 | 2026-11-25 |
 | T17.04 | Switch a session between chat and terminal | in-review | T17.02, T17.03, T16.02 | 2026-11-25 |
-| T17.06 | The terminal app tests for links and copy survive a repaint under load (CR17.02-05) | in-qa | T17.02 | 2026-12-06 |
+| T17.06 | The terminal app tests for links and copy survive a repaint under load (CR17.02-05) | in-review | T17.02 | 2026-12-06 |
 
 ## E18 · Retire the v1 hand-off paths
 | Ticket | Title | Status | Depends on | Updated |
@@ -161,7 +162,7 @@ Order after that:
 | T18.01 | Background runs become app sessions | in-review | T16.04 | 2026-12-05 |
 | T18.02 | General-task conversations move to chat sessions | in-review | T16.12 | 2026-12-05 |
 | T18.03 | Retire the Claude desktop hand-off | in-review | T16.04, T17.04 | 2026-12-06 |
-| T18.04 | Retire the external terminal | in-qa | T17.04 | 2026-11-19 |
+| T18.04 | Retire the external terminal | in-review | T17.04 | 2026-12-06 |
 | T18.05 | Settings and project Context wording for v2 | todo | T18.03, T18.04 | 2026-11-25 |
 | T18.06 | The drawer's Session details read the task's app session (BUG-085, BUG-097) | todo | T18.01 | 2026-11-25 |
 
