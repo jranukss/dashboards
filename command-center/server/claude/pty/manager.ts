@@ -15,6 +15,7 @@ import { claudeBin, findExecutable } from '../../host/locate.ts'
 import { claudeHome, hostEnv } from '../../host/paths.ts'
 import type { ClaudeBin } from '../../host/locate.ts'
 import type { HostEnv } from '../../host/paths.ts'
+import { inArchivedProject } from '../../../shared/sessions.ts'
 import type { Store } from '../../store/store.ts'
 import type { Owned } from '../owned.ts'
 import { claudeEnv } from '../sdk/env.ts'
@@ -125,6 +126,7 @@ interface Terminal {
 }
 
 const NOT_HERE: Refusal = { ok: false, status: 404, error: 'That session is not here any more.' }
+const ARCHIVED: Refusal = { ok: false, status: 409, error: 'This project is archived. Unarchive it to continue.' }
 
 export function createPtyManager(deps: PtyDeps): PtyManager {
   const { store, lock, owned, log = () => {} } = deps
@@ -255,6 +257,8 @@ export function createPtyManager(deps: PtyDeps): PtyManager {
   }
 
   async function open(sessionId: string, cols: number, rows: number): Promise<OpenResult> {
+    const session = store.get().sessions.find((s) => s.id === sessionId)
+    if (session && inArchivedProject(store.get(), session)) return ARCHIVED
     for (;;) {
       const running = terminals.get(sessionId)
       if (running?.closing) {

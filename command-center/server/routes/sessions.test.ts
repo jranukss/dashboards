@@ -704,6 +704,48 @@ ${long}`
     expect((await state()).sessions.some((s) => s.id === 's-play-1')).toBe(false)
   })
 
+  it('T15.13 BUG-093 every route of an archived project session answers 409 C-SES-11; the record does not change (AC 1-3)', async () => {
+    const id = (await post('/api/sessions', { owner: { kind: 'project', projectId: 'p-dashboards' }, prompt: 'Go slowly #scenario:slow' })).body.sessionId as string
+    await vi.waitFor(async () => expect((await liveOf(id)).live.state).toBe('working'))
+    const project = (await state()).projects.find((p) => p.id === 'p-dashboards')!
+    expect((await post('/api/commands', { type: 'project.archive', payload: { id: 'p-dashboards' }, expect: { rev: project.rev } })).status).toBe(200)
+    const before = await sessionOf(id)
+    const historyBefore = (await call('GET', `/api/sessions/${id}/history`)).body
+    const refused = { status: 409, body: { error: 'This project is archived. Unarchive it to continue.' } }
+
+    expect(await post(`/api/sessions/${id}/send`, { text: 'y' })).toMatchObject(refused)
+    expect(await post(`/api/sessions/${id}/interrupt`)).toMatchObject(refused)
+    expect(await call('PATCH', `/api/sessions/${id}`, { permissionMode: 'plan' })).toMatchObject(refused)
+    expect(await call('PATCH', `/api/sessions/${id}`, { model: 'opus' })).toMatchObject(refused)
+    expect(await call('PATCH', `/api/sessions/${id}`, { title: 'x', expectTitle: before.title })).toMatchObject(refused)
+    expect(await post(`/api/sessions/${id}/prompts/p1`, { reply: { allow: 'once' } })).toMatchObject(refused)
+    expect(await sessionOf(id)).toEqual(before)
+    expect(youTexts((await liveOf(id)).items)).toEqual([])
+    expect((await call('GET', `/api/sessions/${id}/history`)).body).toEqual(historyBefore)
+
+    // The closed process does not come back for a send (AC 2).
+    expect((await post(`/api/sessions/${id}/close`)).status).toBe(200)
+    expect(await post(`/api/sessions/${id}/send`, { text: 'z' })).toMatchObject(refused)
+    expect((await liveOf(id)).live.state).toBe('none')
+
+    // Unarchived, the same send goes through (AC 5).
+    const archived = (await state()).projects.find((p) => p.id === 'p-dashboards')!
+    expect((await post('/api/commands', { type: 'project.unarchive', payload: { id: 'p-dashboards' }, expect: { rev: archived.rev } })).status).toBe(200)
+    expect(await post(`/api/sessions/${id}/send`, { text: 'ok #scenario:reply' })).toMatchObject({ status: 200 })
+  })
+
+  it('T15.13 BUG-093 a session of an active project and a general conversation are not refused (AC 6, negative)', async () => {
+    const created = await post('/api/sessions', { owner: { kind: 'project', projectId: 'p-playground' }, prompt: 'Hi #scenario:reply' })
+    const id = created.body.sessionId as string
+    await vi.waitFor(async () => expect((await sessionOf(id)).state).toBe('idle'))
+    expect((await post(`/api/sessions/${id}/send`, { text: 'more #scenario:reply' })).status).toBe(200)
+    expect((await call('PATCH', `/api/sessions/${id}`, { permissionMode: 'plan' })).status).toBe(200)
+    expect((await post(`/api/sessions/${id}/interrupt`)).status).toBe(200)
+    const general = await post('/api/sessions', { owner: { kind: 'general' }, prompt: 'Hello #scenario:reply' })
+    expect(general.status).toBe(201)
+    expect((await post(`/api/sessions/${general.body.sessionId}/send`, { text: 'again #scenario:reply' })).status).toBe(200)
+  })
+
   it('T16.13 BUG-113 delete refuses a session of an archived project and stops nothing (negative)', async () => {
     const id = (await post('/api/sessions', { owner: { kind: 'project', projectId: 'p-dashboards' }, prompt: 'Go slowly #scenario:slow' })).body.sessionId as string
     await vi.waitFor(async () => expect((await liveOf(id)).live.state).toBe('working'))

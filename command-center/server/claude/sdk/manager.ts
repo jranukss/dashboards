@@ -15,6 +15,7 @@ import type { Options, Query } from '@anthropic-ai/claude-agent-sdk'
 import type { CancelReason, ChatItem, Turned } from '../../../shared/chat.ts'
 import type { LiveEntry, SessionEvent, SessionLive } from '../../../shared/live.ts'
 import type { ClaudeSession } from '../../../shared/model.ts'
+import { inArchivedProject } from '../../../shared/sessions.ts'
 import { resolveFolder } from '../../host/folders.ts'
 import { claudeBin } from '../../host/locate.ts'
 import type { ClaudeBin } from '../../host/locate.ts'
@@ -103,6 +104,8 @@ export interface ChatManager {
   open(sessionId: string): Promise<OpenResult>
   /** Opens the session if needed and sends `text`: now, or after the running turn and the messages already waiting. */
   send(sessionId: string, text: string): Promise<OpenResult>
+  /** Why the session of an archived project cannot be changed, started or answered for (BUG-093); undefined for any other session. */
+  archivedRefusal(sessionId: string): Refusal | undefined
   /** Ends the running turn; the process stays open. False when no turn is running. */
   interrupt(sessionId: string): Promise<boolean>
   /** Ends the inbox, stops the process (its tree after 3 s) and gives the lock back. Pending requests are cancelled; with `reason` each one leaves a `cancelled` item saying why. */
@@ -608,7 +611,13 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
   function refusalFor(sessionId: string): Refusal | undefined {
     const session = store.get().sessions.find((s) => s.id === sessionId)
     if (!session) return NOT_HERE
-    return projectOf(session)?.closedAt !== undefined ? ARCHIVED : undefined
+    return inArchivedProject(store.get(), session) ? ARCHIVED : undefined
+  }
+
+  /** The refusal for a session of an archived project (BUG-093); undefined for any other, a missing one included (each route answers that its own way). */
+  function archivedRefusal(sessionId: string): Refusal | undefined {
+    const refusal = refusalFor(sessionId)
+    return refusal === ARCHIVED ? refusal : undefined
   }
 
   /** Ids restart with each process; a new one starts above the paused messages' so no row is replaced by another. */
@@ -677,6 +686,8 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
   }
 
   async function open(sessionId: string): Promise<OpenResult> {
+    const archived = archivedRefusal(sessionId)
+    if (archived) return archived
     for (;;) {
       const rt = runtimes.get(sessionId)
       if (rt?.closing) {
@@ -722,8 +733,12 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
   return {
     open,
 
+    archivedRefusal,
+
     async send(sessionId, text) {
       if (typeof text !== 'string' || !text.trim()) return { ok: false, status: 400, error: 'Write a message first.' }
+      const archived = archivedRefusal(sessionId)
+      if (archived) return archived
       for (;;) {
         const opened = await open(sessionId)
         if (!opened.ok) return opened

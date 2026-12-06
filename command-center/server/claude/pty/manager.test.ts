@@ -130,6 +130,17 @@ describe('terminal session manager', () => {
     expect(h.lock.holder('claude-a')).toBe('terminal')
   })
 
+  it("T15.13 an archived project's session never starts a terminal; unarchived it does (BUG-093 AC 4, 5)", async () => {
+    const h = await harness([session(), session({ id: 'g', owner: { kind: 'general' } })])
+    h.store.apply((d) => void (d.projects[0]!.closedAt = 5))
+    expect(await h.manager.open('a', 80, 24)).toEqual({ ok: false, status: 409, error: 'This project is archived. Unarchive it to continue.' })
+    expect(h.spawned).toHaveLength(0)
+    expect(h.lock.holder('claude-a')).toBeUndefined()
+    expect(await h.manager.open('g', 80, 24)).toEqual({ ok: true })
+    h.store.apply((d) => void delete d.projects[0]!.closedAt)
+    expect(await h.manager.open('a', 80, 24)).toEqual({ ok: true })
+  })
+
   it('T17.01 no --model when the session has none', async () => {
     const h = await harness()
     await h.manager.open('a', 80, 24)
