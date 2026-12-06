@@ -734,6 +734,29 @@ ${long}`
     expect(await post(`/api/sessions/${id}/send`, { text: 'ok #scenario:reply' })).toMatchObject({ status: 200 })
   })
 
+  it("T15.13 BUG-093 a new session or first prompt in an archived project or task is refused; no session is left and the task has none (CR15.13-01)", async () => {
+    const archive = async (projectId: string) => {
+      const project = (await state()).projects.find((p) => p.id === projectId)!
+      expect((await post('/api/commands', { type: 'project.archive', payload: { id: projectId }, expect: { rev: project.rev } })).status).toBe(200)
+    }
+    await archive('p-dashboards')
+    await archive('p-playground')
+    const before = (await state()).sessions.map((s) => s.id)
+    const task = await taskOf('t-onboarding')
+    expect(task).not.toHaveProperty('session')
+
+    // Both owners are refused before the manager is reached: `createSession` for a project (400), `startable` for a task (409); no record is made.
+    const project = await post('/api/sessions', { owner: { kind: 'project', projectId: 'p-dashboards' }, prompt: 'Hello' })
+    expect(project).toMatchObject({ status: 400, body: { error: 'Dashboards is archived. Unarchive it to start a session.' } })
+    expect((await post('/api/sessions', { owner: { kind: 'project', projectId: 'p-dashboards' } })).status).toBe(400)
+    const owned = await post('/api/sessions', { owner: { kind: 'task', taskId: 't-onboarding' }, prompt: 'Hello' })
+    expect(owned.status).toBe(409)
+    expect(owned.body.error).toMatch(/archived/)
+
+    expect((await state()).sessions.map((s) => s.id)).toEqual(before)
+    expect(await taskOf('t-onboarding')).toEqual(task)
+  })
+
   it('T15.13 BUG-093 a session of an active project and a general conversation are not refused (AC 6, negative)', async () => {
     const created = await post('/api/sessions', { owner: { kind: 'project', projectId: 'p-playground' }, prompt: 'Hi #scenario:reply' })
     const id = created.body.sessionId as string
