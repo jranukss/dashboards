@@ -322,3 +322,11 @@ Sources: product owner (`product/v2/`, commits 2d58ac9, ed30386), ux-designer (`
 | --- | --- | --- |
 | T20.13 (senior engineer, planner's recommendation): a give-up is recognised by the window leaving `http:` for a `file:` page (the notice page), and its body text becomes the failure message; `quit()`'s forced kill ends only the Electron main process | no product hook exposes the supervisor's outcome to a test; the notice page is the only observable result, and the helper must outlive the app | T20.13 |
 | T20.13: a restarted helper that exits 1 under load is reported as proposed BUG-116 (3 in 75 runs), not worked around in the test | the ticket says a give-up is a product finding and must not be masked | T20.13 |
+
+## 2026-12-06 · T16.17 assumptions (senior engineer)
+| Decision or call | Why (source; expertise) | Where |
+| --- | --- | --- |
+| T16.17 (senior engineer, planner's recommendation): the open edit keeps only `{ id, text }` per session in the draft map; its kind (paused or queued) is read from the list that holds the id each render, not stored | a row changing kind (lift, Stop) then needs no sync step, and the Composer already reads the kind the same way (TR-041, `index.d.ts`) | T16.17; `drafts.ts`, `useMessageEdit.ts` |
+| T16.17: Edit on a queued row whose hold is refused for another reason than `taken` opens nothing and says nothing when the server answered 409 (the row's new state comes from the stream); a call that never reached the server or a 5xx is a warning toast | same rule as T16.16's Send and Remove (`unreached`); the ticket names only the `taken` note | T16.17; `useMessageEdit.ts` |
+| T16.17: Save sends the text trimmed (as Send does); a Save that fails other than 409 keeps the box and its text and shows the server's words in a toast; a 409 closes the edit silently | the ticket says the edit keeps its text on failure and a 409 shows nothing more; trimming matches the message box | T16.17; `useMessageEdit.ts` |
+| T16.17: `SessionCall` now carries the refusal's `code` (the server already sent it), so the page can tell `taken` from other 409s without matching the sentence | the ticket names `code: 'taken'`; `sessions.test.tsx` T15.11 now expects it | T16.17; `src/data/sessions.ts` |
