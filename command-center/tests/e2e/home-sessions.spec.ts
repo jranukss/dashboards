@@ -27,11 +27,11 @@ async function start(owner: Owner, prompt: string) {
 const waitingPanel = (page: Page) => page.getByRole('region', { name: 'Waiting for you' })
 const tile = (page: Page) => page.locator('.cc-stat').filter({ hasText: 'Waiting for you' })
 
-/** A task session asking for a permission and a project session asking a question: the mixed Home of AC 1. */
+/** A task session asking for a permission and a project session asking a question: the mixed Home of AC 1. The third waiting session is t-waiting, a v1 desktop question that loads as one (T18.03). */
 async function mixed() {
   const task = await start({ kind: 'task', taskId: 't-login-copy' }, 'Run the tests #scenario:permission')
   const project = await start({ kind: 'project', projectId: 'p-playground' }, 'Ask me #scenario:question')
-  await expect.poll(async () => (await run.state()).sessions.filter((s) => s.state === 'waiting').length).toBe(2)
+  await expect.poll(async () => (await run.state()).sessions.filter((s) => s.state === 'waiting').length).toBe(3)
   return { task, project }
 }
 

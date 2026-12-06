@@ -4,7 +4,7 @@ import { startFixtureServer } from '../fixture-server.ts'
 import { appendLines, findTranscript, lastEntry, REPLIES, transcriptWriter, workLines } from '../fixtures/claude-lines.mjs'
 
 // Question and finished toasts and Windows notifications (T07.10) on the `default` store: two fixtures already wait
-// (t-waiting, t-needs-input); fx-working is a background session in Playground, fx-finished a desktop one in review.
+// (t-waiting, t-needs-input); fx-working is a background session in Playground, fx-finished a v1 desktop conversation that loads as an app session (nothing follows it).
 test.use({ viewport: { width: 1280, height: 900 } })
 let run: Awaited<ReturnType<typeof startFixtureServer>>
 
@@ -102,12 +102,10 @@ test('T07.10 without a permission no prompt is asked on its own (AC 4, negative)
 test('T07.10 when Claude finishes a task a toast offers Open, which opens the drawer (AC 5)', async ({ page }) => {
   await page.goto(`${run.url}/general`)
   await expect(page.getByRole('heading', { name: 'General tasks', level: 1 })).toBeVisible()
-  // Claude picks fx-finished up again, then finishes: In progress, then In review.
-  append('fx-finished', (w, cwd) => [...workLines(w, cwd), w.toolUse('Grep', { pattern: 'refresh', path: cwd })])
-  await page.waitForTimeout(4_000)
-  append('fx-finished', (w) => [w.text(REPLIES.finish)])
-  const toast = page.getByRole('status').filter({ hasText: 'Claude finished “Tidy the README”. It is ready for review.' })
+  // The background session fx-working finishes: In review.
+  append('fx-working', (w) => [w.text(REPLIES.finish)])
+  const toast = page.getByRole('status').filter({ hasText: 'Claude finished “Wire calendar refresh”. It is ready for review.' })
   await expect(toast).toBeVisible({ timeout: 20_000 })
   await toast.getByRole('button', { name: 'Open' }).click()
-  await expect(page.getByRole('dialog', { name: 'Tidy the README', exact: true })).toBeVisible()
+  await expect(page.getByRole('dialog', { name: 'Wire calendar refresh', exact: true })).toBeVisible()
 })

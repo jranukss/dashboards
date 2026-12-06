@@ -111,7 +111,8 @@ test('T20.02 killing the helper during a slow session: helper back, stub gone, t
     expect(taskIn(store, 't-login-copy')).toMatchObject({ status: 'waiting', session: { appSessionId: first.sessionId, stopped: { by: 'helper-restart' } } })
 
     // The window follows the new helper and shows the card with the reason (C-HLP-11).
-    await expect(app.page.getByRole('region', { name: /^Waiting for you/ }).getByText('Stopped because the background helper restarted. Respond to continue.')).toBeVisible({ timeout: 15_000 })
+    // t-waiting, a v1 desktop question that loads as a waiting app session, is stopped by the restart too (T18.03).
+    await expect(app.page.getByRole('region', { name: /^Waiting for you/ }).getByText('Stopped because the background helper restarted. Respond to continue.').first()).toBeVisible({ timeout: 15_000 })
     expect(new URL(app.page.url()).port).toBe(String(next.port))
 
     // The next message resumes the same Claude session (AC 3).
@@ -226,7 +227,7 @@ test('T20.02 crash while closed: the sweep runs at the next start and stops a tr
     expect(sessionIn(store, session.sessionId).pid).toBeUndefined()
     expect(taskIn(store, 't-login-copy').session).toMatchObject({ stopped: { by: 'helper-restart' } })
     await second.app.page.goto(`http://127.0.0.1:${second.app.helperPort}/projects/p-playground`)
-    await expect(second.app.page.getByRole('region', { name: /^Waiting for you/ }).getByText('Stopped because the background helper restarted. Respond to continue.')).toBeVisible()
+    await expect(second.app.page.getByRole('region', { name: /^Waiting for you/ }).getByText('Stopped because the background helper restarted. Respond to continue.').first()).toBeVisible()
   } finally {
     if (orphan?.pid && isAlive(orphan.pid)) process.kill(orphan.pid)
     if (second) {
