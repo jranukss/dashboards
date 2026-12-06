@@ -33,10 +33,31 @@ export interface HelperBridge {
 /** What main asks the open window to do (T20.06): `confirm-quit-and-stop` opens the Quit and stop Claude confirm (from the tray or the app menu), `quit-and-stop-failed` says something would not stop (C-HLP-29). */
 export type AppCommand = 'confirm-quit-and-stop' | 'quit-and-stop-failed'
 
+/** Which whole-window helper page shows (T20.05): the helper could not start (C-HLP-12), it keeps stopping (C-HLP-13), or its state could not be told (C-HLP-14). */
+export type StartupState = 'cant-start' | 'keeps-stopping' | 'cant-tell'
+
+/** What the startup page shows besides its state (which is in its URL): the reason in words and where the helper's log is. Never in the URL. */
+export interface StartupInfo {
+  reason: string
+  logPath: string
+}
+
+/** Try again: the app loaded (the page is replaced before this settles), or the new reason and the state it belongs to. */
+export type StartupRetry = { ok: true } | { ok: false; state: StartupState; reason: string }
+
+/** `window.cc.startup`: only the startup page has it (the preload checks that it is a file page, and main checks the sender again). */
+export interface StartupBridge {
+  info(): Promise<StartupInfo>
+  retry(): Promise<StartupRetry>
+  /** Writes the log path to the clipboard. */
+  copyLogPath(): Promise<{ ok: true }>
+}
+
 export interface CcBridge {
   version: string
   platform: string
   helper: HelperBridge
+  startup?: StartupBridge
   /** Calls `listener` for each command main sends, including those sent before it was set. Returns the function that stops listening. */
   onCommand(listener: (command: AppCommand) => void): () => void
 }
@@ -49,4 +70,10 @@ export const HELPER_CHANNELS = {
   quitAndStop: 'cc:helper:quit-and-stop',
   cancelQuitAndStop: 'cc:helper:cancel-quit-and-stop',
   command: 'cc:command',
+} as const
+
+export const STARTUP_CHANNELS = {
+  info: 'cc:startup-info',
+  retry: 'cc:startup-retry',
+  copyLogPath: 'cc:startup-copy-log-path',
 } as const

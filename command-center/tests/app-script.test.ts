@@ -22,7 +22,7 @@ function touch(root: string, file: string, ageSeconds: number) {
 function project(builtAge: number, sourceAge: number) {
   const root = mkdtempSync(path.join(os.tmpdir(), 'cc-app-'))
   roots.push(root)
-  for (const file of ['out/main/index.js', 'out/main/host.js', 'out/preload/preload.cjs', 'out/renderer/index.html']) touch(root, file, builtAge)
+  for (const file of ['out/main/index.js', 'out/main/host.js', 'out/preload/preload.cjs', 'out/renderer/index.html', 'out/renderer/electron/startup/index.html']) touch(root, file, builtAge)
   touch(root, 'server/app.ts', sourceAge)
   touch(root, 'package.json', sourceAge)
   return root

@@ -76,10 +76,11 @@ describe('T14.03 app e2e launch helper', () => {
   })
 
   it('drops variables that would change what the app starts', () => {
-    const { env } = launch({ ELECTRON_RUN_AS_NODE: '1', CC_PORT: '5280', CC_HOST_FAIL: '1' })
+    const { env } = launch({ ELECTRON_RUN_AS_NODE: '1', CC_PORT: '5280', CC_HOST_FAIL: '1', CC_HOST_FAIL_START: '1' })
     expect(env.ELECTRON_RUN_AS_NODE).toBeUndefined()
     expect(env.CC_PORT).toBeUndefined()
     expect(env.CC_HOST_FAIL).toBeUndefined()
+    expect(env.CC_HOST_FAIL_START).toBeUndefined()
   })
 
   it('T14.07 launches the built app, or the packaged executable named by CC_APP_PATH', () => {

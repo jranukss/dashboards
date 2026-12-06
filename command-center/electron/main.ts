@@ -14,30 +14,35 @@
  *
  * T20.06: Quit and stop Claude (electron/quitAndStop.ts): the app menu and Settings ask for it, the page draws the confirm, and main stops every Claude
  * process and the helper, then quits with no fresh helper.
+ *
+ * T20.05: when the helper cannot start, keeps stopping or cannot be told apart from dead, the window shows the app's own helper page (a file, src/startup)
+ * with Try again and Copy log path; its calls are answered in electron/ipc/startup.ts, for that file only.
  */
-import { app, BrowserWindow, ipcMain, Menu, shell } from 'electron'
-import { mkdir, writeFile } from 'node:fs/promises'
+import { app, BrowserWindow, clipboard, ipcMain, Menu, shell } from 'electron'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { APP_VERSION } from '../host/version.ts'
 import { HELPER_CHANNELS } from '../shared/bridge.ts'
-import type { AppCommand, HelperUpdate } from '../shared/bridge.ts'
+import type { AppCommand, HelperUpdate, StartupInfo } from '../shared/bridge.ts'
 import { helperEnv as dataEnv, loadConfig } from '../server/config.ts'
 import { controlPath } from '../server/host/control.ts'
 import { HOST_LOG_NAME } from '../server/host/hostLog.ts'
 import { helperEnv } from '../server/host/shellEnv.ts'
 import { stopHelperCommand, wantsStop } from './cli.ts'
 import { ensureHelper, HelperError, readActivity, stopAndWait, superviseHelper, watchOutdated } from './helper.ts'
-import type { EnsureOptions, Helper } from './helper.ts'
+import type { EnsureOptions, GiveUp, Helper, Supervisor } from './helper.ts'
 import { registerHelperIpc } from './helperIpc.ts'
+import { registerStartupIpc, startupState } from './ipc/startup.ts'
 import { menuTemplate } from './menu.ts'
 import { createQuitAndStop } from './quitAndStop.ts'
 import type { QuitAndStop } from './quitAndStop.ts'
-import { restrictPermissions, focusWindow, keepOnOrigin, noticePage, windowOptions } from './window.ts'
+import { restrictPermissions, focusWindow, keepOnOrigin, windowOptions } from './window.ts'
 
 // Built to out/main/index.js, next to host.js and out/preload/.
 const here = path.dirname(fileURLToPath(import.meta.url))
 const appRoot = path.resolve(here, '..', '..')
+/** The whole-window helper page (T20.05): a file of the app, shown when the helper that serves the normal page is not there. */
+const STARTUP_PAGE = path.join(here, '..', 'renderer', 'electron', 'startup', 'index.html')
 
 let win: BrowserWindow | undefined
 /** The helper the app is using now: a restart replaces it, and a window made later (macOS) loads it. */
@@ -48,14 +53,20 @@ let restarted: { stopped: number } | null = null
 /** Quit and stop Claude; set once the helper is up. Without it (the helper could not start) there is nothing to stop, and the menu item just quits. */
 let quitStop: QuitAndStop | undefined
 
-/** Shows the minimal helper notice in the window, as a local file in the user-data folder. */
-async function showNotice(window: BrowserWindow, kind: Parameters<typeof noticePage>[0], reason: string, logPath: string) {
-  const dir = app.getPath('userData')
-  const file = path.join(dir, 'helper-notice.html')
-  await mkdir(dir, { recursive: true })
-  await writeFile(file, noticePage(kind, reason, logPath))
-  await window.loadFile(file)
+/** What the helper page shows (T20.05): the reason and the log path reach it through the preload, never the URL. */
+let startup: StartupInfo = { reason: '', logPath: '' }
+/** What `open()` works out once: the helper's options and where its log is; it is kept so Try again does not have to read the settings again. */
+let prepared: { options: EnsureOptions; dataDir: string; logPath: string } | undefined
+let supervisor: Supervisor | undefined
+
+/** Shows the whole-window helper page for a failure: `kind` and `reason` are what main knows. */
+async function showStartup(window: BrowserWindow, kind: GiveUp, reason: string) {
+  startup = { reason, logPath: prepared?.logPath ?? fallbackLogPath() }
+  await window.loadFile(STARTUP_PAGE, { query: { state: startupState(kind) } })
 }
+
+/** The helper's log, where `prepare` has not found it yet. */
+const fallbackLogPath = () => path.join(app.getPath('userData'), 'data', 'logs', HOST_LOG_NAME)
 
 const originOf = (helper: Helper) => `http://127.0.0.1:${helper.hello.port}`
 
@@ -142,52 +153,83 @@ async function showWindow() {
   focusWindow(win)
 }
 
+/** Works out where the helper's data and log are and how it is started. The data folder is main's to choose (ADR-020): the helper only reads CC_DATA and never calls Electron. */
+async function prepare() {
+  const dataFolderEnv = dataEnv(app.getPath('userData'), appRoot)
+  const { dataDir } = loadConfig(appRoot, dataFolderEnv)
+  const env = await helperEnv(dataFolderEnv, { packaged: app.isPackaged })
+  const options: EnsureOptions = { execPath: process.execPath, hostEntry: path.join(here, 'host.js'), pipe: controlPath(dataDir), env, version: APP_VERSION }
+  return { options, dataDir, logPath: path.join(dataDir, 'logs', HOST_LOG_NAME) }
+}
+
+/** The helper is up: watch it, wire the page's requests to it and load the window on its origin. */
+async function begin(window: BrowserWindow, helper: Helper, { options, dataDir }: NonNullable<typeof prepared>) {
+  current = helper
+  supervisor = superviseHelper({
+    pipe: options.pipe,
+    ensure: () => ensureHelper(options),
+    onRestarted: (restarted) => {
+      current = restarted
+      if (win && !win.isDestroyed()) void reload(win, restarted)
+    },
+    onGiveUp: (kind: GiveUp, reason) => {
+      if (win && !win.isDestroyed()) void showStartup(win, kind, reason)
+    },
+  })
+  quitStop = createQuitAndStop({
+    helper: () => (current ?? helper).hello,
+    pipe: options.pipe,
+    dataDir,
+    supervisor,
+    quit: () => app.quit(),
+    tell,
+    showWindow,
+  })
+  wireUpdates(helper, options.pipe, supervisor, quitStop)
+  keepOnOrigin(window.webContents, () => originOf(current ?? helper), (url) => shell.openExternal(url))
+  await window.loadURL(`${originOf(helper)}/`)
+}
+
+/**
+ * Brings the helper up and loads the window on it: the first launch and Try again on the helper page. After a give-up the supervisor is there
+ * and adopts or starts the helper itself (it loads the window); before the first helper there is none, so it is made now.
+ */
+async function startHelper(window: BrowserWindow) {
+  prepared ??= await prepare()
+  if (supervisor) {
+    await supervisor.retry()
+    return
+  }
+  await begin(window, await ensureHelper(prepared.options), prepared)
+}
+
 async function open() {
   Menu.setApplicationMenu(Menu.buildFromTemplate(menuTemplate({ platform: process.platform, dev: !app.isPackaged, onQuitAndStop: () => void (quitStop ? quitStop.requestQuitAndStop().catch((e: Error) => {
     // The window could not be brought forward: the confirm is still asked of the window that exists.
     console.warn(`Quit and stop Claude could not show the window: ${e.message}`)
     tell('confirm-quit-and-stop')
   }) : app.quit()) })))
-  win = newWindow()
-  // Where the helper's log is, in case the settings below cannot even be read.
-  let logPath = path.join(app.getPath('userData'), 'data', 'logs', HOST_LOG_NAME)
-  let helper: Helper
+  const window = (win = newWindow())
+  registerStartupIpc({
+    ipc: ipcMain,
+    page: STARTUP_PAGE,
+    info: () => startup,
+    copy: (text) => clipboard.writeText(text),
+    async retry() {
+      try {
+        await startHelper(window)
+      } catch (e) {
+        // The page that asked shows the new reason; a reload of it shows the same.
+        startup = { reason: (e as Error).message, logPath: startup.logPath }
+        throw e
+      }
+    },
+  })
   try {
-    // The data folder is main's to choose (ADR-020): the helper only reads CC_DATA and never calls Electron.
-    const dataFolderEnv = dataEnv(app.getPath('userData'), appRoot)
-    const { dataDir } = loadConfig(appRoot, dataFolderEnv)
-    logPath = path.join(dataDir, 'logs', HOST_LOG_NAME)
-    const env = await helperEnv(dataFolderEnv, { packaged: app.isPackaged })
-    const options: EnsureOptions = { execPath: process.execPath, hostEntry: path.join(here, 'host.js'), pipe: controlPath(dataDir), env, version: APP_VERSION }
-    helper = await ensureHelper(options)
-    current = helper
-    const supervisor = superviseHelper({
-      pipe: options.pipe,
-      ensure: () => ensureHelper(options),
-      onRestarted: (restarted) => {
-        current = restarted
-        if (win && !win.isDestroyed()) void reload(win, restarted)
-      },
-      onGiveUp: (kind, reason) => {
-        if (win && !win.isDestroyed()) void showNotice(win, kind, reason, logPath)
-      },
-    })
-    quitStop = createQuitAndStop({
-      helper: () => (current ?? helper).hello,
-      pipe: options.pipe,
-      dataDir,
-      supervisor,
-      quit: () => app.quit(),
-      tell,
-      showWindow,
-    })
-    wireUpdates(helper, options.pipe, supervisor, quitStop)
+    await startHelper(window)
   } catch (e) {
-    const kind = e instanceof HelperError ? e.kind : 'start-failed'
-    return showNotice(win, kind, (e as Error).message, logPath)
+    await showStartup(window, e instanceof HelperError ? e.kind : 'start-failed', (e as Error).message)
   }
-  keepOnOrigin(win.webContents, () => originOf(current ?? helper), (url) => shell.openExternal(url))
-  await win.loadURL(`${originOf(helper)}/`)
 }
 
 if (wantsStop(process.argv)) {
