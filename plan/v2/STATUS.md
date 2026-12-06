@@ -40,7 +40,7 @@ Order after that:
 - **T20.06** Quit and stop Claude: code review round 2 passed 2026-12-05 (two non-blocking notes), QA passed 2026-12-05 (round 2), now in-review for Juan. Ticket updated 2026-11-25: always ask (DQ-015, Juan), the quitting stop is an immediate force kill with no stdin close and no 3 s grace (new AC 3a), a retry keeps the previous survivors, an alive pid with an unreadable start time counts as alive.
 
 ## In code review (code-reviewer)
-- **T20.04** Sessions keep running after quit: ready for code review 2026-12-06 (branch `ticket/T20.04`, commit bf6b8b2). Holds the `manager.ts` slot: not with T20.11 or T15.13.
+- **T20.04** Sessions keep running after quit: code review passed 2026-12-06, in QA (branch `ticket/T20.04`, commit bf6b8b2). Holds the `manager.ts` slot: not with T20.11 or T15.13.
 - **T16.17** (in-review, not merged) Edit a paused or queued message in place: QA passed 2026-12-06 (commit 24ea342). Look: `dashboards-wt\T16.17\command-center\test-results\qa\T16.17\` (01-paused-edit-light, 04-queued-edit-light, 05-queued-edit-dark, 11-toolate-dark-360); `/sessions/s-play-1`: send "go #scenario:slow", queue two, Stop, Edit.
 
 ## In QA (qa-engineer)
@@ -86,7 +86,7 @@ Order after that:
 | T20.01 | The helper runs detached, is adopted on app start and survives quitting | done | T14.03 | 2026-11-21 |
 | T20.02 | Helper crash recovery and orphan cleanup | done | T20.01, T15.02 | 2026-11-24 |
 | T20.03 | Stop the helper, version changes and installers | done | T20.01, T14.07, T20.02 | 2026-11-24 |
-| T20.04 | Sessions keep running after quit and reconnect on reopen | in-code-review | T20.02, T15.07, T17.01 | 2026-11-18 |
+| T20.04 | Sessions keep running after quit and reconnect on reopen | in-qa | T20.02, T15.07, T17.01 | 2026-11-18 |
 | T20.05 | "Whole-window helper pages: couldn't start, keeps stopping, can't tell" | todo | T20.02, T16.11 | 2026-11-19 |
 | T20.06 | Quit and stop Claude | in-review | T20.03, T20.02 | 2026-11-25 |
 | T20.07 | The sidebar's helper line | todo | T20.02, T15.07 | 2026-11-19 |
