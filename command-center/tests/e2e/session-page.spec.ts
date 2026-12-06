@@ -349,17 +349,19 @@ test('T16.02 focus lands in the box after Stop by keyboard or mouse, and Stop fr
   await expect(page.getByRole('button', { name: 'Session options' })).toBeFocused()
 })
 
-test('T16.02 Remove on a queued row hands focus to the next row, then the previous one, then the box', async ({ page, request }) => {
+test('T16.02 Remove on a queued row hands focus to the next row (its Edit, the first button), then the previous one, then the box', async ({ page, request }) => {
   await page.goto(`${url}/sessions/${await newSession(request)}`)
   await say(page, 'Go slowly #scenario:slow')
   await expect(page.getByRole('button', { name: 'Stop' })).toBeVisible()
   await say(page, 'queued one')
   await say(page, 'queued two')
   const remove = (name: string) => page.getByRole('group', { name: `Queued: ${name}` }).getByRole('button', { name: 'Remove' })
+  const edit = (name: string) => page.getByRole('group', { name: `Queued: ${name}` }).getByRole('button', { name: 'Edit' })
   await expect(remove('queued two')).toBeVisible()
   await remove('queued one').focus()
   await page.keyboard.press('Enter')
-  await expect(remove('queued two')).toBeFocused()
+  await expect(edit('queued two')).toBeFocused()
+  await remove('queued two').focus()
   await page.keyboard.press('Enter')
   await expect(box(page)).toBeFocused()
   await page.getByRole('button', { name: 'Stop' }).click()
