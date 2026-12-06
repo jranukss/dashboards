@@ -106,7 +106,9 @@ test('T16.12 the first message opens the conversation with its header at once, r
 test('T16.12 a conversation working or waiting changes no board, sidebar count or project card (AC 6)', async ({ page, request }) => {
   await page.goto(`${run.url}/`)
   await sidebar(page).getByRole('link', { name: /^Playground \d+ open tasks/ }).waitFor()
-  const side = await sidebar(page).textContent()
+  // The helper line counts running sessions (T20.07); the counts are what AC 6 holds still.
+  const counts = async () => (await sidebar(page).textContent())?.replace(/Background helper: \d+ working/, '')
+  const side = await counts()
   const tabs = async () => {
     await page.goto(`${run.url}/projects/p-playground`)
     return page.getByRole('navigation', { name: 'Project sections' }).textContent()
@@ -123,7 +125,7 @@ test('T16.12 a conversation working or waiting changes no board, sidebar count o
   await expect(card(page).getByRole('link')).toHaveCount(3)
   expect(await tabs()).toBe(project)
   await sidebar(page).getByRole('link', { name: /^Playground \d+ open tasks/ }).waitFor()
-  expect(await sidebar(page).textContent()).toBe(side)
+  expect(await counts()).toBe(side)
   await page.goto(`${run.url}/general`)
   await expect(page.getByRole('heading', { level: 1, name: 'General tasks' })).toBeVisible()
   expect(await page.getByRole('main').textContent()).toBe(board)
