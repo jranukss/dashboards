@@ -1,12 +1,14 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import type { Task } from '../../../shared/model.ts'
+import type { ClaudeSession, Task } from '../../../shared/model.ts'
 import type { TranscriptLine } from '../../data/api.ts'
 import { SessionConversation, SessionDetails, TRANSCRIPT_POLL_MS } from './TaskTranscript.tsx'
 
 const api = vi.hoisted(() => ({ fetchTranscript: vi.fn() }))
 vi.mock('../../data/api.ts', async (original) => ({ ...(await original<typeof import('../../data/api.ts')>()), ...api }))
+const cached = vi.hoisted(() => ({ session: undefined as ClaudeSession | undefined }))
+vi.mock('../../data/cache.ts', async (original) => ({ ...(await original<typeof import('../../data/cache.ts')>()), useSession: () => cached.session }))
 
 const T0 = new Date('2026-11-08T09:00:00').getTime()
 const line = (i: number, from: TranscriptLine['from'], text: string): TranscriptLine => ({ i, from, text, at: T0 + i * 60_000 })
@@ -24,6 +26,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers()
   api.fetchTranscript.mockReset()
+  cached.session = undefined
 })
 
 const settle = () => act(() => vi.advanceTimersByTimeAsync(0))
@@ -76,7 +79,7 @@ test('T07.07 a session whose transcript is gone says so instead of an empty log'
   expect(screen.queryByRole('log')).toBeNull()
 })
 
-test('T07.07 the session details show Folder, Runs in, Model and Started, and there is no Unlink (AC 5)', () => {
+test('T07.07 a v1 background run shows Folder, Runs in, Model and Started, and there is no Unlink (AC 5)', () => {
   render(<SessionDetails task={task()} now={T0 + 60_000} />)
   const terms = screen.getAllByRole('term').map((t) => t.textContent)
   expect(terms).toEqual(['Folder', 'Runs in', 'Model', 'Started'])
@@ -86,6 +89,42 @@ test('T07.07 the session details show Folder, Runs in, Model and Started, and th
   expect(screen.getByText('09:00')).toBeInTheDocument()
   expect(screen.queryByRole('button')).toBeNull()
   expect(screen.queryByText(/unlink/i)).toBeNull()
+})
+
+const appTask = () => task({ session: { kind: 'app', appSessionId: 's1', folder: 'C:/work/playground', prompt: 'p', startedAt: T0 } })
+const record = (over: Partial<ClaudeSession> = {}): ClaudeSession => ({
+  id: 's1', claudeSessionId: 'c', owner: { kind: 'task', taskId: 't1' }, cwd: 'C:/work/record', title: 'Add divide', view: 'chat', permissionMode: 'auto', model: 'Opus 5.5',
+  state: 'idle', createdAt: T0, updatedAt: T0, rev: 1, ...over,
+})
+const detail = () => Object.fromEntries(screen.getAllByRole('term').map((t) => [t.textContent, t.nextElementSibling?.textContent]))
+
+test('T18.06 an app session reads folder, view, permissions and model from its record; no Runs in (AC 1, AC 2)', () => {
+  cached.session = record()
+  const { rerender } = render(<SessionDetails task={appTask()} now={T0 + 60_000} />)
+  expect(screen.getAllByRole('term').map((t) => t.textContent)).toEqual(['Folder', 'View', 'Permissions', 'Model', 'Started'])
+  expect(detail()).toEqual({ Folder: 'C:/work/record', View: 'Chat', Permissions: 'Auto', Model: 'Opus 5.5', Started: '09:00' })
+  expect(screen.queryByText(/runs in|the background/i)).toBeNull()
+  cached.session = record({ view: 'terminal', model: 'sonnet', permissionMode: 'acceptEdits' })
+  rerender(<SessionDetails task={appTask()} now={T0 + 60_000} />)
+  expect(detail()).toMatchObject({ View: 'Terminal', Model: 'Sonnet', Permissions: 'Accept edits' })
+  cached.session = record({ permissionMode: 'default' })
+  rerender(<SessionDetails task={appTask()} now={T0 + 60_000} />)
+  expect(detail().Permissions).toBe('Ask')
+})
+
+test('T18.06 no model on the record shows the default wording (AC 3)', () => {
+  cached.session = record({ model: undefined })
+  render(<SessionDetails task={appTask()} now={T0 + 60_000} />)
+  expect(detail().Model).toBe("Claude Code's default")
+  expect(screen.queryByText('Not known yet')).toBeNull()
+})
+
+test('T18.06 record not cached yet: only Folder and Started, and the rest fills in later (AC 4)', () => {
+  const { rerender } = render(<SessionDetails task={appTask()} now={T0 + 60_000} />)
+  expect(detail()).toEqual({ Folder: 'C:/work/playground', Started: '09:00' })
+  cached.session = record()
+  rerender(<SessionDetails task={appTask()} now={T0 + 60_000} />)
+  expect(detail()).toMatchObject({ View: 'Chat', Model: 'Opus 5.5' })
 })
 
 test('T07.07 after Show earlier messages focus moves to the log and the lines being read keep their place (QA07.07-01, BUG-074)', async () => {

@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 import type { Task } from '../../shared/model.ts'
 import { startFixtureServer } from '../fixture-server.ts'
+import { realPageAxe } from './axe.ts'
 import { appendLines, findTranscript, lastEntry, transcriptWriter, workLines } from '../fixtures/claude-lines.mjs'
 
 // The drawer's live banner, conversation, session details and Stop (T07.07, T18.01) on the `default` store, with the fake SDK standing in for
@@ -93,6 +94,70 @@ test('T07.07 tool steps are one line, the log is a log and the session details h
   await expect(session.getByRole('definition').nth(2)).toHaveText('sonnet')
   await expect(dialog.getByText(/unlink/i)).toHaveCount(0)
 })
+
+const session = (page: Page, name: string) => drawer(page, name).getByRole('region', { name: 'Session' })
+const details = async (page: Page, name: string) => {
+  const region = session(page, name)
+  const terms = await region.getByRole('term').allTextContents()
+  const values = await region.getByRole('definition').allTextContents()
+  return Object.fromEntries(terms.map((t, i) => [t, values[i]]))
+}
+
+test('T18.06 a migrated background task shows its model, View Chat and its permissions in the drawer, and no Runs in (AC 1, BUG-085)', async ({ page }) => {
+  run = await startFixtureServer('empty', undefined, { CC_FIXTURE_STORE_FILE: path.resolve(import.meta.dirname, '../fixtures/migrations/store-v4.json') })
+  await page.goto(`${run.url}/projects/p-1?task=t-bg-working`)
+  const name = 'Task t-bg-working'
+  await expect(session(page, name).getByRole('term')).toHaveText(['Folder', 'View', 'Permissions', 'Model', 'Started'])
+  expect(await details(page, name)).toMatchObject({ View: 'Chat', Permissions: 'Auto', Model: 'Sonnet' })
+  await expect(drawer(page, name).getByText('Runs in')).toHaveCount(0)
+  await expect(drawer(page, name).getByText('Not known yet')).toHaveCount(0)
+})
+
+test('T18.06 a task started in the app with Terminal and a model shows them in the drawer (AC 2, AC 3)', async ({ page }) => {
+  await serve()
+  const made = await fetch(`${run.url}/api/sessions`, {
+    method: 'POST',
+    headers: { origin: run.url, 'content-type': 'application/json' },
+    body: JSON.stringify({ owner: { kind: 'task', taskId: 't-login-copy' }, view: 'terminal', model: 'sonnet', permissionMode: 'plan' }),
+  })
+  expect(made.status).toBe(201)
+  await page.goto(`${run.url}/projects/p-playground?task=t-login-copy`)
+  await expect(session(page, 'Fix login copy').getByRole('term')).toHaveText(['Folder', 'View', 'Permissions', 'Model', 'Started'])
+  expect(await details(page, 'Fix login copy')).toMatchObject({ View: 'Terminal', Permissions: 'Plan', Model: 'Sonnet' })
+  // A task Claude's desktop link left behind loads as an app session with no model: the composer's default wording.
+  await page.goto(`${run.url}/projects/p-playground?task=t-review-1`)
+  const review = (await taskOf('t-review-1')).session!
+  expect(review.kind).toBe('app')
+  const rows = await details(page, 'Tidy the README')
+  expect(rows.Model).toBe("Claude Code's default")
+  expect(rows.View).toBe('Chat')
+})
+
+test('T18.06 a stopped app session, deleted and restored with Undo, shows Stopped by you and Respond (AC 5, BUG-097)', async ({ page }) => {
+  await serve()
+  await startSession('Fix login copy #scenario:slow')
+  await page.goto(`${run.url}/projects/p-playground?task=t-login-copy`)
+  const dialog = drawer(page, 'Fix login copy')
+  await dialog.getByRole('button', { name: 'Delete task' }).click()
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await page.goto(`${run.url}/projects/p-playground?task=t-login-copy`)
+  await expect(dialog.getByText('Stopped by you. The conversation is kept.')).toBeVisible()
+  await expect(dialog.getByRole('button', { name: /Respond|Open conversation/ }).first()).toBeVisible()
+  await expect(dialog.getByText('Runs in')).toHaveCount(0)
+})
+
+for (const scheme of ['light', 'dark'] as const) {
+  test(`T18.06 the drawer's Session details are axe clean at 360 px, ${scheme} (AC 7)`, async ({ page }) => {
+    await serve()
+    await page.setViewportSize({ width: 360, height: 800 })
+    await page.emulateMedia({ colorScheme: scheme })
+    await page.goto(`${run.url}/projects/p-playground?task=t-review-1`)
+    const region = session(page, 'Tidy the README')
+    await expect(region.getByRole('term').first()).toBeVisible()
+    const results = await realPageAxe(page).analyze()
+    expect(results.violations.map((v) => v.id)).toEqual([])
+  })
+}
 
 test('T07.07 a session Juan stopped shows no failure line (AC 8)', async ({ page }) => {
   await serve()

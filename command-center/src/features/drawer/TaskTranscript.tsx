@@ -1,10 +1,12 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import type { Task } from '../../../shared/model.ts'
+import type { ClaudeSession, Task } from '../../../shared/model.ts'
+import { useSession } from '../../data/cache.ts'
 import { fetchTranscript } from '../../data/api.ts'
 import type { TranscriptLine } from '../../data/api.ts'
 import { useLiveReadings } from '../../data/live.ts'
 import { Button } from '../../ds/atoms/Button'
 import { ChatPanel } from '../../ds/organisms/ChatPanel'
+import { DEFAULT_MODEL, ALIASES } from '../session/useSessionControls.ts'
 import { entryTime } from './entryTime.ts'
 
 /** How often the open conversation asks for what was added: a new message shows within this (R-CL-24). */
@@ -119,16 +121,26 @@ export function SessionConversation({ task, atConversation }: { task: Task; atCo
   )
 }
 
-/** Folder, where it runs, the model and when it started (R-CL-33). There is no Unlink: linking is Claude's, not Juan's (Q-031). */
+const MODE_NAMES: Record<ClaudeSession['permissionMode'], string> = { default: 'Ask', acceptEdits: 'Accept edits', auto: 'Auto', plan: 'Plan' }
+const VIEW_NAMES: Record<ClaudeSession['view'], string> = { chat: 'Chat', terminal: 'Terminal' }
+
+/** The model as the composer's pill names it: an alias by its label, the default by its wording, anything else as stored. */
+const modelName = (model: string | undefined): string => (model ? (ALIASES.find((a) => a.value === model)?.label ?? model) : DEFAULT_MODEL.label)
+
+/**
+ * Folder, view, permissions, model and when it started. An app session's come from its record in the client cache (product
+ * `changes-to-v1.md`), so a rename or a mode change elsewhere shows here; until the record is there only the task's own rows show.
+ * A v1 background run keeps Folder, Runs in, Model and Started. There is no Unlink: linking is Claude's, not Juan's (Q-031).
+ */
 export function SessionDetails({ task, now }: { task: Task; now: number }) {
   const { session } = task
+  const record = useSession(session?.appSessionId ?? '')
   if (!session) return null
-  const rows: Array<[string, string]> = [
-    ['Folder', session.folder],
-    ['Runs in', 'The background'],
-    ['Model', session.model ?? 'Not known yet'],
-    ['Started', entryTime(session.startedAt, now)],
-  ]
+  const started: [string, string] = ['Started', entryTime(session.startedAt, now)]
+  let rows: Array<[string, string]>
+  if (session.kind !== 'app') rows = [['Folder', session.folder], ['Runs in', 'The background'], ['Model', session.model ?? 'Not known yet'], started]
+  else if (!record) rows = [['Folder', session.folder], started]
+  else rows = [['Folder', record.cwd || session.folder], ['View', VIEW_NAMES[record.view]], ['Permissions', MODE_NAMES[record.permissionMode]], ['Model', modelName(record.model)], started]
   return (
     <section aria-label="Session" className="flex flex-col gap-2">
       <h3 className="small m-0 font-semibold">Session</h3>

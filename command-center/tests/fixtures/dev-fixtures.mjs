@@ -8,6 +8,7 @@
  * server stops. Runs with type stripping on, because it imports sandbox.ts and stores.ts.
  * `CC_FIXTURE_CLAUDE_BIN=<path>` replaces the stub as `CC_CLAUDE_BIN` (a test of a missing CLI points it nowhere), and
  * `CC_CLAUDE_ARGS_LOG` passes through, so the stub records each call's arguments.
+ * `CC_FIXTURE_STORE_FILE=<path>` copies that file over the data folder's cc-store.json as it is, unresolved: a test of a migration starts on `tests/fixtures/migrations/store-v4.json` with it (T18.06).
  * `CC_FAKE_SDK=1` is always set: chat sessions use the scripted fake SDK, and a message ends with `#scenario:<name>` to pick the script (T15.03).
  * `CC_FIXTURE_BUILT=1` runs the built server (`dist-server/main.js`, after `npm run build`) instead of vite: the production React, which the timing budgets of T13.01 are measured on.
  * `CC_FIXTURE_SETTINGS=<name>` puts `settings-json/<name>.json` in the fixture Claude home as its settings.json before the server starts, so the hooks installer meets that file (T12.05).
@@ -39,6 +40,7 @@ if (store !== undefined && !isStoreName(store)) {
 const fixture = withFixtureEnv()
 if (process.env.CC_FIXTURE_SETTINGS) copyFileSync(path.join(FIXTURES_DIR, 'settings-json', `${path.basename(process.env.CC_FIXTURE_SETTINGS)}.json`), path.join(fixture.claudeHome, 'settings.json'))
 const loaded = store ? installFixtureStore(store, fixture.dataDir, fixture.root) : undefined
+if (process.env.CC_FIXTURE_STORE_FILE) copyFileSync(process.env.CC_FIXTURE_STORE_FILE, path.join(fixture.dataDir, 'cc-store.json'))
 const url = `http://127.0.0.1:${port}`
 const sim = 'npm run fixture:sim -- <transcript id> <work|ask|needs-input|finish|stall>'
 const envFile = path.join(appRoot, 'test-results', 'fixture-env.json')
