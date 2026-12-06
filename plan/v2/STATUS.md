@@ -22,7 +22,7 @@ History: rebuilt 2026-11-18 (TQ-009 to TQ-018), 2026-11-19 (T14.01 spike, TR-035
 9. **T15.13** Archived sessions refused on the server (S; BUG-093): QA passed 2026-12-06 (commit ffa4c8e), waiting for Juan.
 10. **T16.26** No sideways scroll at 360 px on the session page (S; BUG-103): QA passed 2026-12-06 (commit 1fe45f5), waiting for Juan. Not with T16.22.
 11. **T16.25** Space drop opens no Move menu (S; BUG-086; `@drag` twice): QA passed 2026-12-06 (ticket/T16.25, commit 4bbaf67), waiting for Juan. BUG-128 filed (pre-existing keyboard-drag quirk).
-12. **T16.22** Docked cards: heading and footer in view, log and dock floors (M; TR-044 ruled, BUG-111; card markup changes). Not with T16.26. Ready for code review 2026-12-06 (ticket/T16.22, commit 57b7948).
+12. **T16.22** Docked cards: heading and footer in view, log and dock floors (M; TR-044 ruled, BUG-111; card markup changes). Not with T16.26. QA passed 2026-12-06 (ticket/T16.22, commit 57b7948), waiting for Juan.
 
 Ready but held for a merge:
 - **T20.04** Sessions keep running after quit (deps done) and **T20.11** one stopped row (deps done): after **T20.06** merges (same quit path and `stopAll`).
