@@ -338,7 +338,9 @@ test('T17.02 a web address in the output opens in the default browser (AC 6)', a
 })
 
 test('T17.02 copy and paste: Ctrl+Shift+C and the Copy selection button copy, Ctrl+Shift+V pastes into Claude (AC 7)', async () => {
-  const app = await launchApp({ store: 'default' })
+  const folder = tempFolder('cc-term-paste-')
+  const inputLog = path.join(folder, 'input.log')
+  const app = await launchApp({ store: 'default', env: { CC_STUB_INPUT_LOG: inputLog } })
   try {
     const { page } = app
     await openTerminalSession(app)
@@ -363,10 +365,15 @@ test('T17.02 copy and paste: Ctrl+Shift+C and the Copy selection button copy, Ct
     await setClipboard(app, 'pasted words')
     await textarea(app).focus()
     await page.keyboard.press('Control+Shift+V')
+    // The browser pastes a moment after the key: Enter waits until the stub has the text, or it could go first and leave the text unsent.
+    await expect
+      .poll(() => received(inputLog).join('').includes(Buffer.from('pasted words').toString('hex')), { timeout: 25_000, message: 'the stub received the pasted words' })
+      .toBe(true)
     await page.keyboard.press('Enter')
     await screenHas(app, 'echo: pasted words')
   } finally {
     await stopApp(app)
+    rmSync(folder, { recursive: true, force: true })
   }
 })
 
