@@ -17,8 +17,11 @@
  *
  * T20.05: when the helper cannot start, keeps stopping or cannot be told apart from dead, the window shows the app's own helper page (a file, src/startup)
  * with Try again and Copy log path; its calls are answered in electron/ipc/startup.ts, for that file only.
+ *
+ * T20.08: a tray icon while the app runs (electron/tray.ts) and Orca's close behaviour (electron/windowLifecycle.ts): on Windows closing the window quits the app and the
+ * helper keeps the sessions; on macOS the app stays with no window, the crash watch keeps running, and Open (tray, Dock, a second launch) makes a window on the last page.
  */
-import { app, BrowserWindow, clipboard, ipcMain, Menu, shell } from 'electron'
+import { app, BrowserWindow, clipboard, ipcMain, Menu, nativeImage, shell, Tray } from 'electron'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { APP_VERSION } from '../host/version.ts'
@@ -32,11 +35,14 @@ import { stopHelperCommand, wantsStop } from './cli.ts'
 import { ensureHelper, HelperError, readActivity, stopAndWait, superviseHelper, watchOutdated } from './helper.ts'
 import type { EnsureOptions, GiveUp, Helper, Supervisor } from './helper.ts'
 import { registerHelperIpc } from './helperIpc.ts'
+import { logApp } from './log.ts'
 import { registerStartupIpc, startupState } from './ipc/startup.ts'
 import { menuTemplate } from './menu.ts'
 import { createQuitAndStop } from './quitAndStop.ts'
 import type { QuitAndStop } from './quitAndStop.ts'
+import { createTray, destroyTray, trayImagePath } from './tray.ts'
 import { restrictPermissions, focusWindow, keepOnOrigin, windowOptions } from './window.ts'
+import { createOpenWindow, createRouteMemory, shouldQuitWhenAllWindowsClosed } from './windowLifecycle.ts'
 
 // Built to out/main/index.js, next to host.js and out/preload/.
 const here = path.dirname(fileURLToPath(import.meta.url))
@@ -58,6 +64,8 @@ let startup: StartupInfo = { reason: '', logPath: '' }
 /** What `open()` works out once: the helper's options and where its log is; it is kept so Try again does not have to read the settings again. */
 let prepared: { options: EnsureOptions; dataDir: string; logPath: string } | undefined
 let supervisor: Supervisor | undefined
+/** The page the last window showed: a window made later (macOS) opens on it. */
+const route = createRouteMemory()
 
 /** Shows the whole-window helper page for a failure: `kind` and `reason` are what main knows. */
 async function showStartup(window: BrowserWindow, kind: GiveUp, reason: string) {
@@ -126,6 +134,7 @@ function wireUpdates(first: Helper, pipe: string, supervisor: ReturnType<typeof 
 function newWindow(): BrowserWindow {
   const window = new BrowserWindow(windowOptions(path.join(here, '..', 'preload', 'preload.cjs'), APP_VERSION))
   restrictPermissions(window.webContents.session)
+  route.watch(window.webContents)
   return window
 }
 
@@ -141,16 +150,52 @@ function tell(command: AppCommand) {
   if (ours) win.webContents.send(HELPER_CHANNELS.command, command)
 }
 
-/** Brings the window forward; when there is none (macOS, T20.08) a new one loads the helper's page first. */
-async function showWindow() {
-  if (!win || win.isDestroyed()) {
-    if (!current) return
-    const helper = current
-    win = newWindow()
-    keepOnOrigin(win.webContents, () => originOf(current ?? helper), (url) => shell.openExternal(url))
-    await win.loadURL(`${originOf(helper)}/`)
+/** The window, unless Juan closed it (macOS keeps the app running with none). */
+const liveWindow = () => (win && !win.isDestroyed() ? win : undefined)
+
+/** Main's own log; a folder that cannot be worked out leaves the console line only. */
+function log(message: string) {
+  try {
+    void logApp(loadConfig(appRoot, dataEnv(app.getPath('userData'), appRoot)).dataDir, message)
+  } catch {
+    console.warn(message)
   }
-  focusWindow(win)
+}
+
+/** The helper, adopted or started, for a window made while the app runs with none (macOS): the helper may have exited when idle. */
+async function ensureCurrent(): Promise<Helper> {
+  prepared ??= await prepare()
+  if (supervisor) return supervisor.retry()
+  const helper = await ensureHelper(prepared.options)
+  watchHelper(helper, prepared)
+  return helper
+}
+
+/**
+ * Open Command Center: the tray's Open and left click, a second launch and the Dock icon. A window comes forward; with none (macOS) the helper is ensured and a window loads the last
+ * page. When the helper cannot be had, the window shows the helper page instead.
+ */
+const openWindow = createOpenWindow<BrowserWindow>({
+  existing: liveWindow,
+  focus: focusWindow,
+  ensure: ensureCurrent,
+  route: route.get,
+  async create(helper, page) {
+    const window = (win = newWindow())
+    keepOnOrigin(window.webContents, () => originOf(current ?? helper), (url) => shell.openExternal(url))
+    await window.loadURL(`${originOf(helper)}${page}`)
+    return window
+  },
+})
+
+/** Opens the window, and shows why not on the helper page when the helper could not start. */
+async function showWindow() {
+  try {
+    await openWindow()
+  } catch (e) {
+    const window = liveWindow() ?? (win = newWindow())
+    await showStartup(window, e instanceof HelperError ? e.kind : 'start-failed', (e as Error).message)
+  }
 }
 
 /** Works out where the helper's data and log are and how it is started. The data folder is main's to choose (ADR-020): the helper only reads CC_DATA and never calls Electron. */
@@ -162,8 +207,8 @@ async function prepare() {
   return { options, dataDir, logPath: path.join(dataDir, 'logs', HOST_LOG_NAME) }
 }
 
-/** The helper is up: watch it, wire the page's requests to it and load the window on its origin. */
-async function begin(window: BrowserWindow, helper: Helper, { options, dataDir }: NonNullable<typeof prepared>) {
+/** The helper is up: watch it and wire the page's requests to it. */
+function watchHelper(helper: Helper, { options, dataDir }: NonNullable<typeof prepared>) {
   current = helper
   supervisor = superviseHelper({
     pipe: options.pipe,
@@ -186,6 +231,11 @@ async function begin(window: BrowserWindow, helper: Helper, { options, dataDir }
     showWindow,
   })
   wireUpdates(helper, options.pipe, supervisor, quitStop)
+}
+
+/** The first helper is up: watch it and load the window on its origin. */
+async function begin(window: BrowserWindow, helper: Helper, ready: NonNullable<typeof prepared>) {
+  watchHelper(helper, ready)
   keepOnOrigin(window.webContents, () => originOf(current ?? helper), (url) => shell.openExternal(url))
   await window.loadURL(`${originOf(helper)}/`)
 }
@@ -203,12 +253,33 @@ async function startHelper(window: BrowserWindow) {
   await begin(window, await ensureHelper(prepared.options), prepared)
 }
 
-async function open() {
-  Menu.setApplicationMenu(Menu.buildFromTemplate(menuTemplate({ platform: process.platform, dev: !app.isPackaged, onQuitAndStop: () => void (quitStop ? quitStop.requestQuitAndStop().catch((e: Error) => {
+/** The app menu's and the tray's Quit and stop Claude…: the confirm in the window, always (DQ-015). Without a helper there is nothing to stop, and it just quits. */
+async function requestQuitAndStop() {
+  if (!quitStop) return app.quit()
+  try {
+    await quitStop.requestQuitAndStop()
+  } catch (e) {
     // The window could not be brought forward: the confirm is still asked of the window that exists.
-    console.warn(`Quit and stop Claude could not show the window: ${e.message}`)
+    console.warn(`Quit and stop Claude could not show the window: ${(e as Error).message}`)
     tell('confirm-quit-and-stop')
-  }) : app.quit()) })))
+  }
+}
+
+async function open() {
+  Menu.setApplicationMenu(Menu.buildFromTemplate(menuTemplate({ platform: process.platform, dev: !app.isPackaged, onQuitAndStop: () => void requestQuitAndStop() })))
+  const shown = createTray({
+    platform: process.platform,
+    Tray,
+    createImage: (file) => nativeImage.createFromPath(file),
+    buildMenu: (template) => Menu.buildFromTemplate(template),
+    imagePath: (name) => trayImagePath(name, { packaged: app.isPackaged, resourcesPath: process.resourcesPath, appRoot }),
+    openWindow: showWindow,
+    quit: () => app.quit(),
+    requestQuitAndStop,
+    log,
+  })
+  // The tray's own test seam (T20.08): Playwright drives the menu through it, since a real tray click is the OS's.
+  if (shown && process.env.CC_TEST === '1') (globalThis as { __ccTray?: unknown }).__ccTray = shown
   const window = (win = newWindow())
   registerStartupIpc({
     ipc: ipcMain,
@@ -217,7 +288,7 @@ async function open() {
     copy: (text) => clipboard.writeText(text),
     async retry() {
       try {
-        await startHelper(window)
+        await startHelper(liveWindow() ?? window)
       } catch (e) {
         // The page that asked shows the new reason; a reload of it shows the same.
         startup = { reason: (e as Error).message, logPath: startup.logPath }
@@ -242,9 +313,11 @@ if (wantsStop(process.argv)) {
   // A second launch: the first window comes forward, and this one starts nothing.
   app.quit()
 } else {
-  app.on('second-instance', () => {
-    if (win) focusWindow(win)
+  app.on('second-instance', () => void showWindow())
+  app.on('activate', () => void showWindow())
+  app.on('window-all-closed', () => {
+    if (shouldQuitWhenAllWindowsClosed(process.platform)) app.quit()
   })
-  app.on('window-all-closed', () => app.quit())
+  app.on('will-quit', destroyTray)
   void app.whenReady().then(open)
 }
