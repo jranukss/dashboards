@@ -135,3 +135,22 @@ test('T16.20 cannot save: grip title and describedby set, actions aria-disabled;
   expect(start).not.toHaveAttribute('aria-disabled')
   expect(start).not.toHaveAttribute('title')
 })
+
+test('T16.25 an arrow key during a keyboard drag does not open the Move menu; the arrow on a grip with no drag does', async () => {
+  const lanes = columns.map((lane) => (lane.status === 'pending' ? { ...lane, tasks: [{ id: 't1', title: 'Write' }, { id: 't2', title: 'Review' }] } : lane))
+  render(<DragBoard scope={{ projectId: 'p' }} columns={lanes} />)
+  const live = () => expect(document.querySelector('[id^="DndLiveRegion"]'))
+  const grip = screen.getByRole('button', { name: 'Move Write' })
+  grip.focus()
+  fireEvent.keyDown(grip, { key: ' ', code: 'Space' })
+  await waitFor(() => live().toHaveTextContent(/^Picked up Write/))
+  fireEvent.keyDown(grip, { key: 'ArrowDown', code: 'ArrowDown' })
+  expect(grip).toHaveAttribute('aria-expanded', 'false')
+  fireEvent.keyDown(grip, { key: ' ', code: 'Space' })
+  await waitFor(() => live().toHaveTextContent(/^Dropped Write|^Cancelled/))
+  expect(grip).toHaveAttribute('aria-expanded', 'false')
+  // The drop leaves the menu working: the arrow, and a click, open it.
+  fireEvent.keyDown(grip, { key: 'ArrowDown', code: 'ArrowDown' })
+  expect(await screen.findByRole('menu')).toBeInTheDocument()
+  expect(grip).toHaveAttribute('aria-expanded', 'true')
+})

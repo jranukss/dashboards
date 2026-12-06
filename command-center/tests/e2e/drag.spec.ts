@@ -910,3 +910,75 @@ for (const [side, offset, position] of [['below', 8, 4], ['above', -8, 3]] as co
     expect(await titles(lane(page, /^Pending/))).toEqual(want)
   })
 }
+
+// T16.25 (BUG-086): the Space that drops a card must not reach the grip as a click, which would open the Move menu.
+const expectNoMoveMenu = async (page: Page, title: string) => {
+  await expect(grip(page, title)).toBeFocused()
+  await expect(grip(page, title)).toHaveAttribute('aria-expanded', 'false')
+  await expect(page.getByRole('menu')).toHaveCount(0)
+}
+
+test('T16.25 @drag a keyboard drop with Space leaves focus on the grip and no Move menu', async ({ page }) => {
+  await open(page)
+  const live = liveRegion(page)
+  await grip(page, 'Fix login copy').focus()
+  await page.keyboard.press('Space')
+  await expect(live).toHaveText(/^Picked up Fix login copy/)
+  await firstMove(page, 'ArrowDown')
+  await page.keyboard.press('Space')
+  await expect(live).toHaveText('Dropped Fix login copy in Pending, position 3 of 4.')
+  await expectNoMoveMenu(page, 'Fix login copy')
+  // Hold off a moment: the menu must not open late either.
+  await page.waitForTimeout(300)
+  await expectNoMoveMenu(page, 'Fix login copy')
+})
+
+test('T16.25 @drag a keyboard cancel with Escape opens no Move menu', async ({ page }) => {
+  await open(page)
+  const live = liveRegion(page)
+  await grip(page, 'Fix login copy').focus()
+  await page.keyboard.press('Space')
+  await expect(live).toHaveText(/^Picked up Fix login copy/)
+  await firstMove(page, 'ArrowRight')
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('Escape')
+  await expect(live).toHaveText('Cancelled. Fix login copy is back in Pending.')
+  await expectNoMoveMenu(page, 'Fix login copy')
+})
+
+test('T16.25 @drag the Move menu still opens after a keyboard drop', async ({ page }) => {
+  await open(page)
+  const live = liveRegion(page)
+  await grip(page, 'Fix login copy').focus()
+  await page.keyboard.press('Space')
+  await expect(live).toHaveText(/^Picked up Fix login copy/)
+  await firstMove(page, 'ArrowDown')
+  await page.keyboard.press('Space')
+  await expect(live).toHaveText(/^Dropped/)
+  await expectNoMoveMenu(page, 'Fix login copy')
+  // The menu is not disabled by the drop: a click opens it, Escape closes it, and Enter on the grip opens it again.
+  await grip(page, 'Fix login copy').click()
+  await expect(page.getByRole('menu')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('menu')).toHaveCount(0)
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('menu')).toBeVisible()
+})
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`T16.25 @drag axe after a keyboard drop in ${colorScheme}`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme })
+    await open(page)
+    const live = liveRegion(page)
+    await grip(page, 'Fix login copy').focus()
+    await page.keyboard.press('Space')
+    await expect(live).toHaveText(/^Picked up Fix login copy/)
+    await firstMove(page, 'ArrowDown')
+    await page.keyboard.press('Space')
+    await expect(live).toHaveText(/^Dropped/)
+    await expectNoMoveMenu(page, 'Fix login copy')
+    await page.screenshot({ path: `test-results/shots/T16.25-drop-${colorScheme}.png` })
+    const results = await realPageAxe(page).analyze()
+    expect(results.violations).toEqual([])
+  })
+}
