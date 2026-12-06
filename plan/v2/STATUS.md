@@ -46,6 +46,8 @@ Order after that:
 - (none)
 
 ## Waiting for Juan
+
+- **T18.05** (in-review, QA passed, not merged) Settings and Context wording: look at Settings (Permissions row, Notifications On / Off, data folder in the header) and a project Context tab ("Start Claude in Auto mode"). Screenshots in `dashboards-wt\T18.05\command-center\test-results\qa\T18.05\`. No hand checks needed beyond a look.
 - **T15.13** (in-review, not merged) Archived sessions refused on the server (BUG-093): QA passed 2026-12-06 (commit ffa4c8e). No UI. Evidence: `dashboards-wtT15.13command-center	est-resultsqaT15.13api-run.txt` (every mutating call 409 C-SES-11, terminal 4001, rev unchanged; unarchive works again). Full verify: unit 3058 pass; e2e 3 load-only failures pass alone; e2e:app 59 pass.
 - **T18.04** (in-review, not merged) Retire the external terminal: QA passed 2026-12-06 (commit e860819). Look: `dashboards-wt\T18.04\command-center	est-results\qa\T18.04\` (02-settings-dark, 03-settings-light-360, 01-terminal-view-dark, 01-drawer-dark). Hand check: `?task=t-waiting` on the default fixture, Open conversation, Terminal. CR18.04-02 (R-OS-4, R-OS-30 to R-OS-32 still describe the terminal) waits for the tech lead.
 - **T20.11** (in-review, not merged) One stopped row after an app stop: QA passed 2026-12-06 (commit fac9f02). Look: `dashboards-wt\T20.11\command-center\test-results\qa\T20.11\` (ac1-plain-dark, ac1-permission-light-360, ac4-stopped-by-you-light).
@@ -165,7 +167,7 @@ Order after that:
 | T18.02 | General-task conversations move to chat sessions | in-review | T16.12 | 2026-12-05 |
 | T18.03 | Retire the Claude desktop hand-off | in-review | T16.04, T17.04 | 2026-12-06 |
 | T18.04 | Retire the external terminal | in-review | T17.04 | 2026-12-06 |
-| T18.05 | Settings and project Context wording for v2 | in-qa | T18.03, T18.04 | 2026-12-06 |
+| T18.05 | Settings and project Context wording for v2 | in-review | T18.03, T18.04 | 2026-12-06 |
 | T18.06 | The drawer's Session details read the task's app session (BUG-085, BUG-097) | in-review | T18.01 | 2026-12-06 |
 
 ## E19 · v2 release
