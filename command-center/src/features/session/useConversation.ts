@@ -19,7 +19,7 @@ interface History {
 
 /**
  * Everything the page shows of one conversation: the last page of history (older pages on request), then what the stream carries.
- * Juan's messages Claude has not taken are kept apart: `queued` shows above the box, `paused` waits for T16.16; neither is in `items`.
+ * Juan's messages Claude has not taken are kept apart: `queued` and `paused` show above the box; neither is in `items`.
  * When `view` goes from the terminal back to the chat, everything is read again: the terminal's turns are in the transcript now, and what
  * the stream showed before the switch is the transcript's too (T17.04).
  */
@@ -78,6 +78,9 @@ export function useConversation(sessionId: string, view: 'chat' | 'terminal' = '
     earlierCount,
     queued,
     paused,
+    /** The last time Juan's turn made paused messages queue again, until `takeLift`. */
+    lift: stream.lift,
+    takeLift: stream.takeLift,
     live: stream.live,
     prompts: stream.prompts,
     /** The history and the first read of the live state are both in. */

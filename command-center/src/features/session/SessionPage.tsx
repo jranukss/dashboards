@@ -5,7 +5,7 @@ import { useMachineReport } from '../../app/useMachineReport.ts'
 import { useNow } from '../../app/now.ts'
 import { useConnection, useProject, useTask } from '../../data/cache.ts'
 import { checkFolder, openProjectFolder } from '../../data/api.ts'
-import { interruptSession, removeMessage, sendMessage } from '../../data/sessions.ts'
+import { interruptSession, sendMessage } from '../../data/sessions.ts'
 import { Button } from '../../ds/atoms/Button'
 import { Skeleton } from '../../ds/atoms/Skeleton'
 import { EmptyState } from '../../ds/molecules/EmptyState'
@@ -31,6 +31,7 @@ import { SwitchConfirm } from './SwitchConfirm.tsx'
 import { switchingText } from './switchText.ts'
 import { TerminalView } from './TerminalView.tsx'
 import { useConversation } from './useConversation.ts'
+import { usePausedMessages } from './usePausedMessages.ts'
 import { useRequestStatus } from './useRequestStatus.ts'
 import { useScrollFollow } from './useScrollFollow.ts'
 import { useSessionControls } from './useSessionControls.ts'
@@ -142,6 +143,17 @@ export function SessionPage({ id }: { id: string }) {
   const turn = useTurnStatus(liveState, finished)
   const requestStatus = useRequestStatus(prompts, conversation.loaded, INPUT_ID)
   const elapsed = useElapsed(conversation.live?.state === 'working' ? conversation.live.startedAt : undefined)
+  const held = usePausedMessages({
+    sessionId: id,
+    inputId: INPUT_ID,
+    root,
+    paused: conversation.paused,
+    queued: conversation.queued,
+    loaded: conversation.loaded,
+    lift: conversation.lift,
+    takeLift: conversation.takeLift,
+    base: `${liveState}|${prompts.map((prompt) => prompt.promptId).join(',')}`,
+  })
 
   const last = conversation.items.at(-1)
   // A turn that the stop interrupted already ends with C-CHAT-8, so the row of a delete's stop is not said twice.
@@ -191,9 +203,8 @@ export function SessionPage({ id }: { id: string }) {
     arrived()
   }, [arriving, switching, terminalView, arrived])
 
-  // What had focus goes away (Stop, a removed row, "New messages"): focus lands in the box or a neighbour, never on the body.
+  // What had focus goes away (Stop, "New messages"): focus lands in the box, never on the body. A removed or sent row is `usePausedMessages`'.
   const afterStop = useRef(false)
-  const afterRemove = useRef<number>(undefined)
   useEffect(() => {
     if (working) afterStop.current = false
     else if (afterStop.current) {
@@ -201,13 +212,6 @@ export function SessionPage({ id }: { id: string }) {
       document.getElementById(INPUT_ID)?.focus()
     }
   }, [working])
-  useEffect(() => {
-    const to = afterRemove.current
-    if (to === undefined) return
-    afterRemove.current = undefined
-    if (to < 0) document.getElementById(INPUT_ID)?.focus()
-    else root.current?.querySelectorAll<HTMLElement>('.cc-composer__qitem .cc-composer__acts > button:last-of-type')[to]?.focus()
-  }, [queuedCount])
 
   // Opening an existing session lands on its title; Respond on the oldest card's heading (once the requests are read); a session just started in the box.
   const opened = useRef<string>(undefined)
@@ -306,24 +310,14 @@ export function SessionPage({ id }: { id: string }) {
     setText('')
     void send(text)
   }
-  const remove = async (messageId: string) => {
-    // Focus goes to the next row's Remove, else the previous one's, else the box, once the row has left (its index in the new list).
-    const rows = conversation.queued
-    const at = rows.findIndex((row) => row.id === messageId)
-    afterRemove.current = rows.length <= 1 ? -1 : at < rows.length - 1 ? at : at - 1
-    const removed = await removeMessage(id, messageId)
-    // 409: Claude took it (or it is gone) while the button was pressed; the stream shows the row where it is now.
-    if (!removed.ok && removed.status !== 409) {
-      afterRemove.current = undefined
-      toast({ tone: 'warning', text: removed.error })
-    }
-  }
 
   const changeFolder = projectId ? (
     <Button size="sm" variant="secondary" onClick={() => navigate(`/projects/${projectId}/context`)}>
       Change folder
     </Button>
   ) : undefined
+  // C-CHAT-16: the folder is gone, found when the page opened or by a send that was refused for it.
+  const folderMissing = folderGone || !!refusal?.folder
   let gate: { reason: ReactNode; action?: ReactNode } | undefined
   if (switching) gate = { reason: `${switchingText(switching)}…` }
   else if (archived) gate = { reason: ARCHIVED }
@@ -383,7 +377,7 @@ export function SessionPage({ id }: { id: string }) {
               jumpToEnd()
               root.current?.querySelector<HTMLElement>('.cc-slog__scroll')?.focus()
             }}
-            status={requestStatus || turn.status}
+            status={held.status || requestStatus || turn.status}
           >
             {conversation.loaded ? (
               <>
@@ -436,8 +430,16 @@ export function SessionPage({ id }: { id: string }) {
               model={controls.model}
               onModelChange={controls.onModelChange}
               lockedMode={session?.readOnly ? READ_ONLY : undefined}
-              queued={conversation.queued.map((item) => ({ id: item.id, text: item.text }))}
-              onRemoveQueued={(messageId) => void remove(messageId)}
+              readOnly={archived}
+              paused={held.paused}
+              queued={held.queued}
+              onSendPaused={held.onSendPaused}
+              onRemovePaused={held.onRemovePaused}
+              onRemoveQueued={held.onRemoveQueued}
+              onResume={held.onResume}
+              onRemoveAllPaused={held.onRemoveAllPaused}
+              pausedBusy={held.pausedBusy}
+              pausedDisabled={{ all: connection === 'unreachable', send: switching !== undefined || folderMissing }}
             />
           </div>
         </div>

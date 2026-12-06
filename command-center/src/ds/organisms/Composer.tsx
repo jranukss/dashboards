@@ -247,16 +247,18 @@ export function Composer(p: ComposerProps) {
                                 Send
                               </Button>
                             ) : null}
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              className="cc-composer__act"
-                              disabled={!!off.all || !!editing || !!row.busy}
-                              aria-describedby={editing ? holdId : off.all ? whyId : undefined}
-                              onClick={() => p.onEdit?.(row.id)}
-                            >
-                              Edit
-                            </Button>
+                            {p.onEdit ? (
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                className="cc-composer__act"
+                                disabled={!!off.all || !!editing || !!row.busy}
+                                aria-describedby={editing ? holdId : off.all ? whyId : undefined}
+                                onClick={() => p.onEdit?.(row.id)}
+                              >
+                                Edit
+                              </Button>
+                            ) : null}
                             <Button
                               size="sm"
                               variant="ghost"
