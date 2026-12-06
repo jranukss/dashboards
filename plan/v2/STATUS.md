@@ -17,7 +17,7 @@ History: rebuilt 2026-11-18 (TQ-009 to TQ-018), 2026-11-19 (T14.01 spike, TR-035
 4. **T20.13** crash.spec under load: QA passed, waiting for Juan (S, test-only; BUG-114, BUG-115). Product finding filed as BUG-122: a restarted helper exits 1 under load (the test now reports it by its text).
 5. **T19.05** e2e load-only failures (M, test-only; BUG-092, BUG-096). Makes the owed full verify trustworthy; T19.01 depends on it.
 6. **T20.07** The sidebar's helper line (S): QA passed 2026-12-06 (ticket/T20.07, commit b897244), waiting for Juan.
-7. **T20.05** Whole-window helper pages (M; `electron/helper.ts`): in progress 2026-12-06 (senior engineer).
+7. **T20.05** Whole-window helper pages (M; `electron/helper.ts`): in code review 2026-12-06 (ticket/T20.05, commit 85a7caa).
 8. **T16.24** Invisible Other answer keeps Send answers disabled (S; BUG-110, BUG-091): QA passed 2026-12-06, waiting for Juan (commit 0104330).
 9. **T15.13** Archived sessions refused on the server (S; BUG-093): QA passed 2026-12-06 (commit ffa4c8e), waiting for Juan.
 10. **T16.26** No sideways scroll at 360 px on the session page (S; BUG-103): in QA 2026-12-06 (commit 1fe45f5). Not with T16.22.
@@ -40,6 +40,7 @@ Order after that:
 - **T20.06** Quit and stop Claude: code review round 2 passed 2026-12-05 (two non-blocking notes), QA passed 2026-12-05 (round 2), now in-review for Juan. Ticket updated 2026-11-25: always ask (DQ-015, Juan), the quitting stop is an immediate force kill with no stdin close and no 3 s grace (new AC 3a), a retry keeps the previous survivors, an alive pid with an unreadable start time counts as alive.
 
 ## In code review (code-reviewer)
+- **T20.05** Whole-window helper pages: ready for code review 2026-12-06 (ticket/T20.05, commit 85a7caa). Screenshots: `dashboards-wt\T20.05\command-center\test-results\shots\`. Full `npm run verify` not run (T19.05 was verifying); its parts were.
 - **T16.17** (in-review, not merged) Edit a paused or queued message in place: QA passed 2026-12-06 (commit 24ea342). Look: `dashboards-wt\T16.17\command-center\test-results\qa\T16.17\` (01-paused-edit-light, 04-queued-edit-light, 05-queued-edit-dark, 11-toolate-dark-360); `/sessions/s-play-1`: send "go #scenario:slow", queue two, Stop, Edit.
 
 ## In QA (qa-engineer)
@@ -94,7 +95,7 @@ Order after that:
 | T20.02 | Helper crash recovery and orphan cleanup | done | T20.01, T15.02 | 2026-11-24 |
 | T20.03 | Stop the helper, version changes and installers | done | T20.01, T14.07, T20.02 | 2026-11-24 |
 | T20.04 | Sessions keep running after quit and reconnect on reopen | in-qa | T20.02, T15.07, T17.01 | 2026-11-18 |
-| T20.05 | "Whole-window helper pages: couldn't start, keeps stopping, can't tell" | in-progress | T20.02, T16.11 | 2026-11-19 |
+| T20.05 | "Whole-window helper pages: couldn't start, keeps stopping, can't tell" | in-code-review | T20.02, T16.11 | 2026-11-19 |
 | T20.06 | Quit and stop Claude | in-review | T20.03, T20.02 | 2026-11-25 |
 | T20.07 | The sidebar's helper line | in-review | T20.02, T15.07 | 2026-11-19 |
 | T20.08 | A tray icon while the app runs, and Orca's close behaviour per platform | todo | T20.06, T20.02, T14.08, T14.07 | 2026-11-25 |
