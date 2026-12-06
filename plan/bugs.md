@@ -1115,3 +1115,30 @@ Format:
 - Expected: each restart after `process.kill(helperPid)` brings a new helper; the 4th death in 60 s shows "The background helper keeps stopping".
 - Actual: the restarted helper sometimes exits with code 1; the supervisor reports start-failed and the window shows "Command Center couldn't start its background helper - it exited with code 1. Details are in ...\logs\host.log." On the 3rd or 4th restart. In the 4th-death case the test fails on `getByRole('heading', { name: 'The background helper keeps stopping' })` because the title is "couldn't start" instead. `host.log` shows no error line for the helper that exited 1. Suspect: the restart 500 ms after the death meets a resource of the killed helper that is not yet free (pipe or port).
 - Evidence: T20.13 ticket (Evidence and QA round 1); test-results `crash-T20-02-a-helper-that-d5dc7-the-log-path-AC-5-negative-*` in the T20.13 worktree (error-context.md, trace.zip).
+
+## BUG-123 · T18.03: a migrated waiting conversation shows "Idle" in its header while its card says Waiting for you
+- Found on T18.03 (QA round 1, 2026-12-06). Suggested severity: minor (shown only until Juan answers; the question itself is in the conversation and on the card).
+- Steps: load a v1 store where a task is Waiting with a desktop link (`t-waiting`, `fx-asked`), open /projects/p-playground, click Respond on "Pick a date library".
+- Expected: the session page tells Juan Claude is waiting for his answer (or at least not "Idle"), like the board card.
+- Actual: the header chip reads "Idle" (the page takes its state from a live process, and a migrated record has none), while the card and the Home list say "Waiting for you". The long question is the last Claude message.
+- Evidence: `test-results/qa/T18.03/04-respond-chat-light.png` in the T18.03 worktree.
+
+## BUG-124 · T18.03: the design gallery still shows the desktop launch states ("Launching in the desktop app", "Still waiting for the desktop app")
+- Found on T18.03 (QA round 1, 2026-12-06). Suggested severity: trivial (gallery only; code review CR18.03-02 noted the same for MoleculesGallery's "Claude desktop" option).
+- Steps: `/__ds` card molecules, the "Launch pending" states, in `src/ds/gallery/CardMoleculesGallery.tsx` lines 62 to 69.
+- Expected: no desktop wording once the hand-off is retired (T18.05 wording pass).
+- Actual: both sample cards still show desktop-app text and a retry action.
+- Evidence: `git grep -n -i desktop -- command-center/src/ds/gallery` on branch ticket/T18.03.
+
+## BUG-125 · T17.02 e2e-app "a web address in the output opens in the default browser" fails when other Electron or Playwright suites run on the same machine
+- Found on T18.03 (QA round 1, 2026-12-06): failed in the full `npm run e2e:app` and again alone right after it (60 s poll for xterm's link cursor never became 1), while a T16.17 and a T20.04 suite were running; then passed 5 of 5 (alone, and `--repeat-each=4`), and passes on the base v2 tip. Suggested severity: minor (test flake; same family as BUG-114 and BUG-122). Not caused by T18.03.
+- Steps: `npm run e2e:app -- tests/e2e-app/terminal.spec.ts -g "web address"` while other agents run browser or Electron suites.
+- Expected: passes; Actual: `expect(received).toBe(expected)` Expected 1, Received 0 at terminal.spec.ts:305. The test uses the real mouse (`page.mouse.move`), which another suite's window can disturb.
+- Evidence: `test-results/qa/T18.03/e2eapp.log` in the T18.03 worktree.
+
+## BUG-126 · The conversation log scrolls sideways by 2 px at 360 px when a "Steps" row is shown
+- Found on T18.03 (QA round 1, 2026-12-06). Suggested severity: cosmetic (older than this ticket; the session page and Steps row are untouched by it).
+- Steps: any migrated or normal conversation with a Steps row, e.g. `/sessions/s-t-waiting` on the default fixture, viewport 360 x 800, dark or light.
+- Expected: no horizontal scrollbar in the conversation.
+- Actual: `[role=log]` scrollWidth 315 > clientWidth 313 and a horizontal scrollbar shows under the messages; `.cc-slog__inner` and the `.cc-act` row end at x 329 / 325 beyond the log's right edge.
+- Evidence: `test-results/qa/T18.03/04-respond-chat-dark-360.png`.

@@ -35,7 +35,7 @@ Order after that:
 5. v1: T13.05 (v1 release, with Juan) is on v1's board; it does not block v2 work (Juan's waiver on T14.01).
 
 ## In progress (senior-engineer)
-- **T18.03** Retire the Claude desktop hand-off: in QA (branch `ticket/T18.03`, commits 7220d86, f5f5278). Not with T18.06; T18.04's scope shrinks (terminal.ts, windowFocus, focusLive deleted here).
+- **T18.03** Retire the Claude desktop hand-off: in review, QA passed 2026-12-06 (branch `ticket/T18.03`, commits 7220d86, f5f5278). Not with T18.06; T18.04's scope shrinks (terminal.ts, windowFocus, focusLive deleted here).
 - **T20.06** Quit and stop Claude: code review round 2 passed 2026-12-05 (two non-blocking notes), QA passed 2026-12-05 (round 2), now in-review for Juan. Ticket updated 2026-11-25: always ask (DQ-015, Juan), the quitting stop is an immediate force kill with no stdin close and no 3 s grace (new AC 3a), a retry keeps the previous survivors, an alive pid with an unreadable start time counts as alive.
 
 ## In code review (code-reviewer)
@@ -46,6 +46,7 @@ Order after that:
 - (none)
 
 ## Waiting for Juan
+- **T18.03** (in-review, not merged) Retire the Claude desktop hand-off: QA passed 2026-12-06 (commit f5f5278). Look: `dashboards-wt\T18.03\command-center\test-results\qa\T18.03\` (01-chat-light, 03-waiting-drawer-light, 02-cleared-launch-light, 05-settings-dark-360). Merging into v2 conflicts in `tests/e2e/general-chat.spec.ts` ~line 171: keep the branch's `/api/sessions` post expecting 409. Minor BUG-123 to BUG-126 logged.
 - **T16.16** (in-review, not merged) Paused messages on the session page: QA passed 2026-12-06 (commit 21aa268). Look: `dashboards-wt\T16.16\command-center\test-results\qa\T16.16\` (s1-paused-light, I-three-dark, I-three-light-360, A-after-send-queued-light); `/sessions/s-play-1`: send "go #scenario:slow", queue two, Stop. Edit is hidden until T16.17 (CR16.16-01, accepted). Minor BUG-121 (360 px log squeezed, older than this ticket). Overlaps T18.02 in `SessionPage.tsx`.
 - **T18.02** (in-review, not merged) General-task conversations in chat sessions: QA passed 2026-12-05 (commit 6ffb8d2). Look: `dashboards-wt\T18.02\command-center\test-results\qa\T18.02\` (ac1-drawer-row-light, ac1-session-light, ac6-talk-kevin-light, ac3-fallback-light). BUG-119 (two tabs sending first message at once make two sessions) and BUG-120 (409 text doubled stop, useless Try again) logged, minor.
 - **T16.15** (in-review, not merged) Composer paused rows: QA passed 2026-12-05 (commit 2b6b61f). Look: `dashboards-wt\T16.15\command-center\test-results\qa\T16.15\` (03-three-paused-messages-dark, 07-editing-a-queued-row-light, 315-paused-rows-with-long-text-light-360); `/__ds`, section Session frame. Edit shows on every row but does nothing until T16.16 (CR16.15-01, accepted).
@@ -158,7 +159,7 @@ Order after that:
 | --- | --- | --- | --- | --- |
 | T18.01 | Background runs become app sessions | in-review | T16.04 | 2026-12-05 |
 | T18.02 | General-task conversations move to chat sessions | in-review | T16.12 | 2026-12-05 |
-| T18.03 | Retire the Claude desktop hand-off | in-qa | T16.04, T17.04 | 2026-12-06 |
+| T18.03 | Retire the Claude desktop hand-off | in-review | T16.04, T17.04 | 2026-12-06 |
 | T18.04 | Retire the external terminal | todo | T17.04 | 2026-11-19 |
 | T18.05 | Settings and project Context wording for v2 | todo | T18.03, T18.04 | 2026-11-25 |
 | T18.06 | The drawer's Session details read the task's app session (BUG-085, BUG-097) | todo | T18.01 | 2026-11-25 |
