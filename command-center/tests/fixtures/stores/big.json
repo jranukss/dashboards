@@ -12023,7 +12023,6 @@
  "deletedFolders": [],
  "pendingDeletes": [],
  "settings": {
-  "openIn": "desktop",
   "terminal": "wt",
   "assistantModel": "opus",
   "theme": "system"

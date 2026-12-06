@@ -19,6 +19,6 @@ export const hasSession = (task: Task): boolean => task.session !== undefined &&
 /** Whether the live banner shows for this task: its session is followed and the transcript says Claude is working (the card is In progress). */
 export function isWorking(task: Task, readOnly: boolean): boolean {
   const { session } = task
-  if (!session || readOnly || session.stopped || session.failed || session.launch || task.status !== 'progress') return false
+  if (!session || readOnly || session.stopped || session.failed || task.status !== 'progress') return false
   return true
 }

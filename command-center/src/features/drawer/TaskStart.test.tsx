@@ -6,9 +6,9 @@ import { CANNOT_SAVE_REASON } from '../../data/useCanSave.ts'
 import { HELPER_UNREACHABLE } from '../session/chatText.ts'
 import { resetStartState } from '../claude/startClaude.ts'
 import { toastStore } from '../toasts/useToast.ts'
-import { DesktopStillRunning, LaunchBanner, LiveBanner, NoConversation, RunFailure } from './TaskStart.tsx'
+import { LiveBanner, NoConversation, RunFailure } from './TaskStart.tsx'
 
-const api = vi.hoisted(() => ({ retryInClaude: vi.fn(), stopRun: vi.fn(), openSession: vi.fn() }))
+const api = vi.hoisted(() => ({ stopRun: vi.fn() }))
 vi.mock('../../data/api.ts', async (original) => ({ ...(await original<typeof import('../../data/api.ts')>()), ...api }))
 const sessions = vi.hoisted(() => ({ createSession: vi.fn(), interruptSession: vi.fn() }))
 vi.mock('../../data/sessions.ts', async (original) => ({ ...(await original<typeof import('../../data/sessions.ts')>()), ...sessions }))
@@ -21,7 +21,6 @@ const NOW = new Date('2026-11-08T12:00:00').getTime()
 const task = (over: Partial<Task> = {}): Task => ({
   id: 't1', projectId: 'p', title: 'Add divide', details: '', status: 'pending', priority: 'none', order: 1, createdAt: 1, updatedAt: 1, history: [], rev: 1, ...over,
 })
-const launching = (ago: number) => task({ id: 't2', status: 'progress', session: { kind: 'desktop', folder: 'C:\\p', prompt: 'Add divide', startedAt: NOW - ago, launch: { at: NOW - ago } } })
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] })
@@ -39,64 +38,28 @@ afterEach(() => {
   sessions.interruptSession.mockReset()
   navigate.mockReset()
   vi.restoreAllMocks()
-  api.retryInClaude.mockReset()
   api.stopRun.mockReset()
-  api.openSession.mockReset()
 })
 
-test('T07.04 saving controls are disabled with the reason while the server is unreachable', () => {
+test('T07.04 Start in Claude is disabled with the reason while the server is unreachable', () => {
   canSave.value = false
-  const { rerender } = render(
-    <>
-      <NoConversation task={task()} />
-      <LaunchBanner task={launching(3 * 60_000)} />
-    </>,
-  )
-  // Start in Claude says C-CHAT-15 (T16.04); Try again, a desktop launch's, keeps the saving reason.
+  const { rerender } = render(<NoConversation task={task()} />)
+  // Start in Claude says C-CHAT-15 (T16.04).
   const start = screen.getByRole('button', { name: 'Start in Claude' })
   expect(start).toHaveAttribute('aria-disabled', 'true')
   expect(start).toHaveAttribute('title', HELPER_UNREACHABLE)
   expect(start).toHaveAccessibleDescription(HELPER_UNREACHABLE)
   fireEvent.click(start)
-  const retry = screen.getByRole('button', { name: 'Try again' })
-  expect(retry).toHaveAttribute('aria-disabled', 'true')
-  fireEvent.click(retry)
   expect(sessions.createSession).not.toHaveBeenCalled()
-  expect(api.retryInClaude).not.toHaveBeenCalled()
 
-  // The server is back: both work again, with no reload and no stale reason.
+  // The server is back: it works again, with no reload and no stale reason.
   canSave.value = true
   sessions.createSession.mockResolvedValue({ ok: false, error: 'x' })
-  api.retryInClaude.mockResolvedValue({ ok: true, cut: false })
-  rerender(
-    <>
-      <NoConversation task={task()} />
-      <LaunchBanner task={launching(3 * 60_000)} />
-    </>,
-  )
-  for (const name of ['Start in Claude', 'Try again']) {
-    expect(screen.getByRole('button', { name })).toBeEnabled()
-    expect(screen.getByRole('button', { name })).not.toHaveAttribute('title')
-  }
+  rerender(<NoConversation task={task()} />)
+  expect(screen.getByRole('button', { name: 'Start in Claude' })).toBeEnabled()
+  expect(screen.getByRole('button', { name: 'Start in Claude' })).not.toHaveAttribute('title')
   fireEvent.click(screen.getByRole('button', { name: 'Start in Claude' }))
-  fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
   expect(sessions.createSession).toHaveBeenCalledTimes(1)
-  expect(api.retryInClaude).toHaveBeenCalledWith('t2')
-})
-
-test('T07.04 the launch banner says what to do for 2 minutes, then offers Try again, and never gives the task back to Pending', async () => {
-  render(<LaunchBanner task={launching(110_000)} />)
-  expect(screen.getByText('Opened in Claude desktop · confirm the folder and press send')).toBeInTheDocument()
-  expect(screen.queryByRole('button')).toBeNull()
-
-  await act(() => vi.advanceTimersByTimeAsync(11_000))
-  expect(screen.getByText('Opened in Claude desktop 2 min ago.')).toBeInTheDocument()
-  expect(screen.getByText(/Not started yet\? Press send in Claude desktop, or try again\./)).toBeInTheDocument()
-  expect(screen.getByRole('button', { name: 'Try again' })).toBeEnabled()
-
-  await act(() => vi.advanceTimersByTimeAsync(60 * 60_000))
-  expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
-  expect(screen.queryByRole('button', { name: 'Start in Claude' })).toBeNull()
 })
 
 const FOLDER_GONE = "Acme Portal's folder isn't on this machine any more"
@@ -205,45 +168,25 @@ test('T07.09 a run that archiving or deleting stopped says so: kept while read-o
   expect(screen.getByRole('status')).toHaveTextContent('Stopped when the project was deleted. Respond to continue.')
 })
 
-test('T07.09 an archived project shows "Still running in the Claude desktop app." for a desktop conversation that is running, and only then', () => {
-  const desktop = (over: Partial<Task> = {}) => task({ status: 'progress', session: { kind: 'desktop', folder: 'C:/p', prompt: 'p', startedAt: 1, cliSessionId: 'c' }, ...over })
-  const { container, rerender } = render(<DesktopStillRunning task={desktop()} readOnly />)
-  expect(screen.getByRole('status')).toHaveTextContent('Still running in the Claude desktop app.')
-  rerender(<DesktopStillRunning task={desktop()} readOnly={false} />)
-  expect(container).toBeEmptyDOMElement()
-  rerender(<DesktopStillRunning task={desktop({ status: 'review' })} readOnly />)
-  expect(container).toBeEmptyDOMElement()
-  rerender(<DesktopStillRunning task={task({ status: 'progress', session: { kind: 'background', folder: 'C:/p', prompt: 'p', startedAt: 1, pid: 3 } })} readOnly />)
-  expect(container).toBeEmptyDOMElement()
-})
-
-const working = (kind: 'desktop' | 'background', over: Partial<Task> = {}) =>
+const working = (kind: 'background', over: Partial<Task> = {}) =>
   task({ status: 'progress', session: { kind, folder: 'C:/p', prompt: 'p', startedAt: NOW - 5 * 60_000, cliSessionId: 'c', ...(kind === 'background' && { pid: 7 }) }, ...over })
 
-test('T07.07 the working banner says what Claude is doing and since when, where it runs, with Open in Claude (AC 1)', () => {
-  const { rerender } = render(<LiveBanner task={working('desktop')} readOnly={false} />)
-  expect(screen.getByRole('region', { name: 'Claude is working' })).toHaveTextContent('Claude is working, started 5 min ago in the Claude desktop app.')
-  expect(screen.getByRole('button', { name: 'Open in Claude' })).toBeEnabled()
-  expect(screen.queryByRole('button', { name: 'Stop' })).toBeNull()
-  rerender(<LiveBanner task={working('background')} readOnly={false} />)
+test('T07.07 the working banner of a v1 run says what Claude is doing and since when, and has Stop but no Open in Claude (AC 1)', () => {
+  render(<LiveBanner task={working('background')} readOnly={false} />)
   expect(screen.getByRole('region', { name: 'Background run' })).toHaveTextContent('started 5 min ago in the background.')
-  expect(screen.getByRole('button', { name: 'Open a copy in Claude' })).toBeEnabled()
   expect(screen.getByRole('button', { name: 'Stop' })).toBeEnabled()
+  expect(screen.queryByRole('button', { name: /Open (in|a copy in) Claude|Open in a terminal/ })).toBeNull()
 })
 
-test('T07.07 saving controls are disabled with the reason while the server is unreachable (AC 6)', () => {
+test('T07.07 Stop is disabled with the reason while the server is unreachable (AC 6)', () => {
   canSave.value = false
   const { rerender } = render(<LiveBanner task={working('background')} readOnly={false} />)
-  for (const name of ['Stop', 'Open a copy in Claude']) {
-    const button = screen.getByRole('button', { name })
-    expect(button).toHaveAttribute('aria-disabled', 'true')
-    expect(button).toHaveAttribute('title', CANNOT_SAVE_REASON)
-    // Open a copy in Claude keeps its caption in the description too.
-    expect(button).toHaveAccessibleDescription(expect.stringContaining(CANNOT_SAVE_REASON))
-    fireEvent.click(button)
-  }
+  const stop = screen.getByRole('button', { name: 'Stop' })
+  expect(stop).toHaveAttribute('aria-disabled', 'true')
+  expect(stop).toHaveAttribute('title', CANNOT_SAVE_REASON)
+  expect(stop).toHaveAccessibleDescription(CANNOT_SAVE_REASON)
+  fireEvent.click(stop)
   expect(api.stopRun).not.toHaveBeenCalled()
-  expect(api.openSession).not.toHaveBeenCalled()
   canSave.value = true
   rerender(<LiveBanner task={working('background')} readOnly={false} />)
   expect(screen.getByRole('button', { name: 'Stop' })).toBeEnabled()
@@ -252,7 +195,7 @@ test('T07.07 saving controls are disabled with the reason while the server is un
 
 test('T18.01 AC 4: Stop on a session the app runs interrupts it, and the server moves the task; a v1 run is ended instead', async () => {
   sessions.interruptSession.mockResolvedValue({ ok: true, interrupted: true })
-  api.stopRun.mockResolvedValue({ ok: true, cut: false })
+  api.stopRun.mockResolvedValue({ ok: true })
   const app = task({ status: 'progress', session: { kind: 'app', folder: 'C:/p', prompt: 'p', startedAt: NOW - 5 * 60_000, appSessionId: 's-7' } })
   const { rerender } = render(<LiveBanner task={app} readOnly={false} />)
   expect(screen.getByRole('region', { name: 'Claude is working' })).toHaveTextContent('Claude is working, started 5 min ago.')
@@ -282,7 +225,6 @@ test('T07.07 nothing shows for a run that is not working: stopped, failed, finis
   }
   expect(none(working('background', { status: 'review' }))).toBe(true)
   expect(none(working('background'), true)).toBe(true)
-  expect(none(working('background', { session: { kind: 'background', folder: 'C:/p', prompt: 'p', startedAt: 1, cliSessionId: 'c', launch: { at: 1 } } }))).toBe(true)
   const failed = working('background')
   failed.session = { ...failed.session!, pid: undefined, failed: { at: 1, reason: 'x', exitCode: 1 } }
   expect(none(failed)).toBe(true)

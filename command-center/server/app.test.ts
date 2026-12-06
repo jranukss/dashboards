@@ -206,7 +206,7 @@ describe('startup sweep of Assistant prompt files', () => {
     const home = path.join(appRoot, 'sweep-home')
     mkdirSync(home, { recursive: true })
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
-    const app = createApp({ dataDir, port: () => 0, env: { ...process.env, CC_CLAUDE_HOME: home, CC_CLAUDE_DESKTOP: path.join(home, 'desktop') } })
+    const app = createApp({ dataDir, port: () => 0, env: { ...process.env, CC_CLAUDE_HOME: home } })
     try {
       await names(['notes.txt', 'prompt-fresh.txt'])
       vi.advanceTimersByTime(60_000)
@@ -224,7 +224,7 @@ describe('hooks on start (T12.03)', () => {
     const home = path.join(dir, 'claude')
     mkdirSync(home, { recursive: true })
     const dataDir = path.join(dir, 'data')
-    const env = { ...process.env, CC_CLAUDE_HOME: home, CC_CLAUDE_DESKTOP: path.join(dir, 'no-desktop') }
+    const env = { ...process.env, CC_CLAUDE_HOME: home }
     const server = await start({ appRoot, dataDir, port: 0 }, (config) => createApp({ ...config, env }), hooks ? { hooks } : {})
     try {
       const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
@@ -307,7 +307,8 @@ describe('close (T15.07, CR15.06-01)', () => {
       const { sessionId } = (await created.json()) as { sessionId: string }
       const before = closed.queries
 
-      expect(await app.stopSessions()).toBe(1)
+      // The slow session, and t-waiting: a v1 desktop conversation that loaded as a waiting app session (T18.03).
+      expect(await app.stopSessions()).toBe(2)
 
       expect(closed.queries).toBe(before + 1)
       const saved = JSON.parse(readFileSync(path.join(dataDir, 'cc-store.json'), 'utf8')) as { sessions: { id: string; state: string }[]; tasks: { id: string; status: string; session?: { stopped?: { by: string } } }[] }

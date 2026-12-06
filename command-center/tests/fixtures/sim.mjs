@@ -1,19 +1,17 @@
 /**
- * `npm run fixture:sim -- <transcript id> <work|ask|needs-input|finish|stall>`: makes a fixture
+ * `npm run fixture:sim -- <transcript id> <work|ask|needs-input|finish>`: makes a fixture
  * Claude session move while the app runs on `npm run dev:fixtures`, by appending lines to its
  * transcript in that run's temp Claude home (read from `test-results/fixture-env.json`, or the file
  * `CC_FIXTURE_ENV` names). It refuses any Claude home outside the OS temp folder (R-Q-3).
  *
  * - work: a tool call and its result, then another tool call, so Claude is mid-step.
  * - ask, needs-input, finish: ends the turn with a question, a question and `[NEEDS INPUT]`, or a summary.
- * - stall: a tool call, then the file is dated 10 minutes back, like a desktop session waiting on approval.
  */
-import { existsSync, readdirSync, readFileSync, utimesSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { appendLines, findTranscript, lastEntry, REPLIES, requireTempFolder, transcriptWriter, workLines } from './claude-lines.mjs'
 
-const KINDS = ['work', 'ask', 'needs-input', 'finish', 'stall']
-const STALL_MS = 10 * 60_000
+const KINDS = ['work', 'ask', 'needs-input', 'finish']
 
 function fail(message) {
   console.error(`fixture:sim: ${message}`)
@@ -44,12 +42,6 @@ const w = transcriptWriter({ sessionId: last.sessionId, cwd: last.cwd, entrypoin
 const lines =
   kind === 'work'
     ? [...workLines(w, last.cwd), w.toolUse('Grep', { pattern: 'refresh', path: last.cwd })]
-    : kind === 'stall'
-      ? [w.toolUse('Bash', { command: 'npm test', description: 'Run the tests' })]
-      : [w.text(REPLIES[kind])]
+    : [w.text(REPLIES[kind])]
 appendLines(file, lines)
-if (kind === 'stall') {
-  const at = new Date(Date.now() - STALL_MS)
-  utimesSync(file, at, at)
-}
 console.log(`Appended ${lines.length} line(s) to ${file}`)

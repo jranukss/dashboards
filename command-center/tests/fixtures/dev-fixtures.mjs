@@ -48,7 +48,6 @@ writeFileSync(envFile, JSON.stringify({ url, port, store: store ?? null, sim, ..
 const rows = [
   ['Data folder (CC_DATA)', fixture.dataDir + (store ? `  (--store ${store})` : '  (empty)')],
   ['Claude home (CC_CLAUDE_HOME)', fixture.claudeHome],
-  ['Desktop app data (CC_CLAUDE_DESKTOP)', fixture.desktop],
   ['Stub claude (CC_CLAUDE_BIN)', fixture.stub],
   ['Opener log (CC_OPENER_LOG)', fixture.openerLog],
   ['Sandbox project', fixture.projectDir],

@@ -260,17 +260,18 @@ describe('T05.07 ArchivedBanner', () => {
     expect(banner).not.toHaveTextContent(/stopped|keeps running|paused/)
   })
 
-  it('states the stopped run and the running desktop conversation with counts', () => {
+  it('states the stopped run with its count, and says nothing of a desktop conversation (T18.03)', () => {
     tasks = [
       task({ id: 'a', status: 'waiting', session: { kind: 'background', folder: 'f', prompt: 'p', startedAt: 1, stopped: { by: 'archive', at: 1 } } }),
-      task({ id: 'b', status: 'progress', session: { kind: 'desktop', folder: 'f', prompt: 'p', startedAt: 1 } }),
+      task({ id: 'b', status: 'progress', session: { kind: 'app', folder: 'f', prompt: 'p', startedAt: 1, appSessionId: 's-b' } }),
     ]
     render(
       <MemoryRouter>
         <ArchivedBanner project={archived} />
       </MemoryRouter>,
     )
-    expect(screen.getByRole('status')).toHaveTextContent('1 background run was stopped; its conversation is kept. 1 conversation in the Claude desktop app keeps running there.')
+    expect(screen.getByRole('status')).toHaveTextContent('1 background run was stopped; its conversation is kept.')
+    expect(screen.getByRole('status')).not.toHaveTextContent(/desktop/i)
   })
 
   it('T07.09 says a run that is still alive is still running (AC 5)', () => {

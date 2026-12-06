@@ -3,7 +3,7 @@ import { createHarness, T0 } from '../../tests/follow-harness.ts'
 import type { Harness } from '../../tests/follow-harness.ts'
 import { project, task } from '../../tests/store-builders.ts'
 import { NO_HOOKS, runCommand } from '../store/commands/index.ts'
-import { createFollower, FIRST_MESSAGE_WAIT_MS, HOOK_RETRIES, HOOK_RETRY_MS, HOOK_SILENCE_MS } from './follower.ts'
+import { createFollower, HOOK_SILENCE_MS } from './follower.ts'
 import { APPROVE_STEP } from './status.ts'
 
 let h: Harness
@@ -75,15 +75,6 @@ describe('follower: following a linked session', () => {
     expect(h.live).toEqual([])
   })
 
-  it('a desktop session quiet for 45 s asks for approval (R-CL-22)', async () => {
-    h = await createHarness()
-    h.linked('a')
-    h.say('cli-a', 'work', T0, { entrypoint: 'claude-desktop' })
-    h.clock.now = T0 + 60_000
-    await h.poll()
-    expect(h.task('a')).toMatchObject({ status: 'waiting', session: { question: 'Approve the step in Claude' } })
-  })
-
   it('a stopped background run is not followed', async () => {
     h = await createHarness()
     h.linked('a', { status: 'waiting' }, { kind: 'background', stopped: { by: 'you', at: T0 } })
@@ -107,7 +98,7 @@ describe('follower: following a linked session', () => {
     const managed = new Set(['s-a'])
     const events: unknown[] = []
     const live: unknown[] = []
-    const follower = createFollower({ store: h.store, home: h.home, desktopDir: () => undefined, publishLive: (m) => live.push(m), publishEvent: (e) => events.push(e), managed: (id) => managed.has(id), log: () => undefined })
+    const follower = createFollower({ store: h.store, home: h.home, publishLive: (m) => live.push(m), publishEvent: (e) => events.push(e), managed: (id) => managed.has(id), log: () => undefined })
     await follower.nudge()
     expect(h.task('a').status).toBe('progress')
     expect([live, events]).toEqual([[], []])
@@ -126,7 +117,7 @@ describe('follower: following a linked session', () => {
     await h.poll()
     h.events.length = 0
     await h.follower.stop()
-    const restarted = createFollower({ store: h.store, home: h.home, desktopDir: () => undefined, publishLive: () => undefined, publishEvent: (e) => h.events.push(e) })
+    const restarted = createFollower({ store: h.store, home: h.home, publishLive: () => undefined, publishEvent: (e) => h.events.push(e) })
     await restarted.nudge()
     expect(h.events).toEqual([])
     h.say('cli-a', 'finish', T0 + 9000)
@@ -210,7 +201,7 @@ describe('follower: Juan moved the card (Q-004, R-CL-26)', () => {
 describe('follower: archived projects (Q-039)', () => {
   it('AC 5: the card moves, but no question event is raised and the live entry is quiet', async () => {
     h = await createHarness()
-    h.seed([project('old', { closedAt: T0 })], [task({ id: 'a', projectId: 'old', status: 'progress', session: { kind: 'desktop', folder: h.cwd, prompt: 'p', startedAt: T0, cliSessionId: 'cli-a' } })])
+    h.seed([project('old', { closedAt: T0 })], [task({ id: 'a', projectId: 'old', status: 'progress', session: { kind: 'app', appSessionId: 's-a', folder: h.cwd, prompt: 'p', startedAt: T0, cliSessionId: 'cli-a' } })])
     h.say('cli-a', 'ask', T0)
     await h.poll()
     expect(h.task('a')).toMatchObject({ status: 'waiting', session: { question: expect.any(String) } })
@@ -266,192 +257,39 @@ describe('follower: timing', () => {
   })
 })
 
-describe('follower: linking pending desktop launches (R-CL-11, R-CL-12)', () => {
-  const launch = (id: string, at: number, prompt = `Prompt ${id}`) => h.linked(id, { status: 'progress' }, { cliSessionId: undefined, launch: { at }, prompt, startedAt: at })
-
-  it('links a record in the folder, stores both ids, drops the launch, and follows it in the same poll', async () => {
-    h = await createHarness()
-    launch('a', T0)
-    h.record(1, { cliSessionId: 'cli-new', createdAt: T0 + 3000 })
-    h.say('cli-new', 'finish', T0 + 4000, { entrypoint: 'claude-desktop' })
-    await h.poll()
-    expect(h.task('a').session).toMatchObject({ cliSessionId: 'cli-new', desktopSessionId: expect.stringMatching(/^local_00000001/) })
-    expect(h.task('a').session).not.toHaveProperty('launch')
-    expect(h.task('a').status).toBe('review')
-  })
-
-  it('stays pending, with no expiry, until a session appears (Q-024)', async () => {
-    h = await createHarness()
-    launch('a', 1)
-    await h.poll()
-    expect(h.task('a').session).toMatchObject({ launch: { at: 1 } })
-    h.record(1, { cliSessionId: 'cli-new', createdAt: Date.now() })
-    await h.poll()
-    expect(h.task('a').session?.cliSessionId).toBe('cli-new')
-  })
-
-  it('a card moved out of In progress has no session, so a record appearing later links nothing (Q-043)', async () => {
-    h = await createHarness()
-    launch('a', T0)
-    h.store.apply((d) => void delete d.tasks.find((t) => t.id === 'a')!.session)
-    h.record(1, { cliSessionId: 'cli-new', createdAt: T0 + 3000 })
-    await h.poll()
-    expect(h.task('a').session).toBeUndefined()
-  })
-
-  it('AC 6: a task linked with only cliSessionId gets desktopSessionId once its record appears', async () => {
-    h = await createHarness()
-    h.linked('a')
-    await h.poll()
-    expect(h.task('a').session?.desktopSessionId).toBeUndefined()
-    h.record(7, { cliSessionId: 'cli-a', createdAt: T0 })
-    await h.poll()
-    expect(h.task('a').session?.desktopSessionId).toMatch(/^local_00000007/)
-  })
-
-  it("AC 7: with two launches in one folder, the session whose first message is B's prompt links to B and A stays pending", async () => {
-    h = await createHarness()
-    launch('a', T0, 'Fix the calendar refresh')
-    launch('b', T0 + 1000, 'Write the release notes')
-    h.say('cli-new', 'user', T0 + 5000, { text: 'Write the release notes', entrypoint: 'claude-desktop' })
-    h.record(1, { cliSessionId: 'cli-new', createdAt: T0 + 5000 })
-    await h.poll()
-    expect(h.task('b').session?.cliSessionId).toBe('cli-new')
-    expect(h.task('a').session).toMatchObject({ launch: { at: T0 } })
-    expect(h.task('a').session?.cliSessionId).toBeUndefined()
-  })
-
-  it('AC 7: a prompt Juan edited in Claude desktop still matches when one is the start of the other', async () => {
-    h = await createHarness()
-    launch('a', T0, 'Fix the calendar refresh\n\nDetails of the fix')
-    launch('b', T0 + 1000, 'Write the release notes\n\nFor v1')
-    h.say('cli-new', 'user', T0 + 5000, { text: 'Write the release notes', entrypoint: 'claude-desktop' })
-    h.record(1, { cliSessionId: 'cli-new', createdAt: T0 + 5000 })
-    await h.poll()
-    expect(h.task('b').session?.cliSessionId).toBe('cli-new')
-    expect(h.task('a').session).toHaveProperty('launch')
-  })
-
-  it('AC 8: when no prompt matches, the oldest launch gets the session', async () => {
-    h = await createHarness()
-    launch('b', T0 + 1000, 'Write the release notes')
-    launch('a', T0, 'Fix the calendar refresh')
-    h.say('cli-new', 'user', T0 + 5000, { text: 'Something I typed myself', entrypoint: 'claude-desktop' })
-    h.record(1, { cliSessionId: 'cli-new', createdAt: T0 + 5000 })
-    await h.poll()
-    expect(h.task('a').session?.cliSessionId).toBe('cli-new')
-    expect(h.task('b').session).toHaveProperty('launch')
-  })
-
-  it('waits for the first message of a new session when launches share the folder, then falls back to order', async () => {
-    h = await createHarness()
-    launch('a', T0, 'Fix the calendar refresh')
-    launch('b', T0 + 1000, 'Write the release notes')
-    h.record(1, { cliSessionId: 'cli-new', createdAt: Date.now() })
-    await h.poll()
-    expect(h.task('a').session?.cliSessionId).toBeUndefined()
-    h.clock.now = Date.now() + FIRST_MESSAGE_WAIT_MS + 1000
-    await h.poll()
-    expect(h.task('a').session?.cliSessionId).toBe('cli-new')
-  })
-
-  it('a single launch links without waiting for a first message', async () => {
-    h = await createHarness()
-    launch('a', T0)
-    h.record(1, { cliSessionId: 'cli-new', createdAt: Date.now() })
-    await h.poll()
-    expect(h.task('a').session?.cliSessionId).toBe('cli-new')
-  })
-
-  it('falls back to the desktop transcript scan when there is no record', async () => {
-    h = await createHarness()
-    launch('a', T0)
-    h.say('cli-scan', 'user', Date.now(), { text: 'hello', entrypoint: 'claude-desktop' })
-    await h.poll()
-    expect(h.task('a').session?.cliSessionId).toBe('cli-scan')
-  })
-})
-
 describe('follower: hook events (T12.04, R-CL-27)', () => {
-  const launch = (id: string, at: number) => h.linked(id, { status: 'progress' }, { cliSessionId: undefined, launch: { at }, prompt: `Prompt ${id}`, startedAt: at })
   const SESSION = 'cli-hooked'
   const event = (name: string, sessionId = SESSION, extra: { notificationType?: string; cwd?: string } = {}) => h.hooks.take({ event: name, sessionId, cwd: h.cwd, ...extra }, Date.now())
 
-  it('T12.04 first event of any type counts as the start: a Stop links the launch through its record before the next poll', async () => {
-    h = await createHarness()
-    launch('a', T0)
-    h.record(1, { cliSessionId: SESSION, createdAt: T0 + 3000 })
-    expect(event('Stop').first).toBe(true)
-    // The follower is not started, so nothing but this event can link it.
-    await h.follower.hookEvent(SESSION)
-    expect(h.task('a').session).toMatchObject({ cliSessionId: SESSION, desktopSessionId: expect.stringMatching(/^local_00000001/) })
-    expect(h.task('a').session).not.toHaveProperty('launch')
-    expect(h.waits).toEqual([])
-  })
-
-  it('T12.04 a SessionStart for a session with no desktop record never links, even in the launch folder (negative)', async () => {
-    h = await createHarness()
-    launch('a', T0)
-    event('SessionStart', 'terminal-session')
-    await h.follower.hookEvent('terminal-session')
-    expect(h.task('a').session).toHaveProperty('launch')
-    expect(h.task('a').session?.cliSessionId).toBeUndefined()
-  })
-
-  it('T12.04 retries the record read 4 times at 250 ms, then falls back to polling', async () => {
-    h = await createHarness()
-    launch('a', T0)
-    event('SessionStart')
-    await h.follower.hookEvent(SESSION)
-    expect(h.waits).toEqual(Array(HOOK_RETRIES).fill(HOOK_RETRY_MS))
-    expect([HOOK_RETRIES, HOOK_RETRY_MS]).toEqual([4, 250])
-    expect(h.task('a').session).toHaveProperty('launch')
-    // The record turns up later: the normal poll links it.
-    h.record(1, { cliSessionId: SESSION, createdAt: Date.now() })
-    await h.poll()
-    expect(h.task('a').session?.cliSessionId).toBe(SESSION)
-  })
-
-  it('T12.04 stops retrying as soon as the record is read', async () => {
-    h = await createHarness()
-    launch('a', T0)
-    event('SessionStart')
-    h.onWait = (n) => {
-      if (n === 2) h.record(1, { cliSessionId: SESSION, createdAt: Date.now() })
-    }
-    await h.follower.hookEvent(SESSION)
-    expect(h.waits).toEqual([HOOK_RETRY_MS, HOOK_RETRY_MS])
-    expect(h.task('a').session?.cliSessionId).toBe(SESSION)
-  })
-
-  it('T12.04 an event for a session with no pending launch polls once and does not wait', async () => {
+  it('T12.04 an event nudges the follower to poll once, and the poll reads what the files say', async () => {
     h = await createHarness()
     h.linked('a')
-    event('Stop', 'somebody-else')
-    await h.follower.hookEvent('somebody-else')
-    expect(h.waits).toEqual([])
+    h.say('cli-a', 'finish', T0)
+    event('Stop', 'cli-a')
+    await h.follower.nudge()
+    expect(h.task('a').status).toBe('review')
   })
 
-  it('T12.04 a permission_prompt Notification moves a linked desktop task to Waiting at once; idle_prompt does not', async () => {
+  it('T12.04 a permission_prompt Notification moves a linked task to Waiting at once; idle_prompt does not', async () => {
     h = await createHarness()
     h.linked('a', {}, { cliSessionId: SESSION })
-    h.say(SESSION, 'work', T0, { entrypoint: 'claude-desktop' })
+    h.say(SESSION, 'work', T0)
     event('UserPromptSubmit')
-    await h.follower.hookEvent(SESSION)
+    await h.follower.nudge()
     expect(h.task('a').status).toBe('progress')
 
     event('Notification', SESSION, { notificationType: 'idle_prompt' })
-    await h.follower.hookEvent(SESSION)
+    await h.follower.nudge()
     expect(h.task('a').status).toBe('progress')
 
     event('Notification', SESSION, { notificationType: 'permission_prompt' })
-    await h.follower.hookEvent(SESSION)
+    await h.follower.nudge()
     expect(h.task('a')).toMatchObject({ status: 'waiting', session: { question: APPROVE_STEP } })
     expect(h.events).toEqual([{ kind: 'question', taskId: 'a', askedAt: expect.any(Number) }])
 
     // A later idle_prompt must not take the open prompt away.
     event('Notification', SESSION, { notificationType: 'idle_prompt' })
-    await h.follower.hookEvent(SESSION)
+    await h.follower.nudge()
     expect(h.task('a').status).toBe('waiting')
   })
 
@@ -462,7 +300,7 @@ describe('follower: hook events (T12.04, R-CL-27)', () => {
       h = await createHarness()
       install()
       h.linked('a', {}, { cliSessionId: SESSION })
-      h.say(SESSION, 'work', T0 + 1000, { entrypoint: 'claude-desktop' })
+      h.say(SESSION, 'work', T0 + 1000)
       h.clock.now = T0 + 1000 + HOOK_SILENCE_MS - 1
       await h.poll()
       expect(h.store.get().meta.hooks?.noEventsSince).toBeUndefined()
@@ -477,7 +315,7 @@ describe('follower: hook events (T12.04, R-CL-27)', () => {
     it('T12.04 stays unset for a session that moved before the hooks were installed, and when none is installed', async () => {
       h = await createHarness()
       h.linked('a', {}, { cliSessionId: SESSION })
-      h.say(SESSION, 'work', T0 - 5000, { entrypoint: 'claude-desktop' })
+      h.say(SESSION, 'work', T0 - 5000)
       h.clock.now = T0 + 60_000
       await h.poll()
       install()

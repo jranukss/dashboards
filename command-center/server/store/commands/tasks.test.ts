@@ -35,7 +35,7 @@ const task = (id: string, fields: Partial<Task> = {}): Task => ({
   ...fields,
 })
 
-const session = { kind: 'desktop' as const, folder: 'C:\\work\\p-play', prompt: 'Do it', startedAt: 1 }
+const session = { kind: 'background' as const, folder: 'C:\\work\\p-play', prompt: 'Do it', startedAt: 1 }
 
 async function setup(tasks: Task[] = [], projects: Project[] = [project('p-play'), project('p-other')]) {
   const store = await openStore(memory({ ...emptyStore(), projects, tasks }))
@@ -324,23 +324,13 @@ describe('task.move', () => {
   })
 })
 
-describe('a launch that found no session yet (T07.04, Q-043)', () => {
-  const pending = { ...session, launch: { at: 5 } }
-
-  it('is cancelled by a drop or a Move to out of In progress, and the card is a plain task again', async () => {
-    const { run, get } = await setup([task('t-a', { status: 'progress', session: pending }), task('t-b', { status: 'progress', order: 2048, session: pending })])
+describe('a task with a session that is moved (T18.03)', () => {
+  it('keeps its session when it is dropped in another lane or moved', async () => {
+    const { run, get } = await setup([task('t-a', { status: 'progress', session: { ...session, cliSessionId: 'cli-1' } }), task('t-b', { status: 'progress', order: 2048, session: { ...session, cliSessionId: 'cli-2' } })])
     ok(run('task.place', { id: 't-a', status: 'pending' }, { status: 'progress', order: 1024 }))
-    expect(get('t-a')).not.toHaveProperty('session')
+    expect(get('t-a')!.session!.cliSessionId).toBe('cli-1')
     ok(run('task.move', { id: 't-b', status: 'review' }, { status: 'progress' }))
-    expect(get('t-b')).not.toHaveProperty('session')
-  })
-
-  it('stays when the card is only reordered within In progress, and when a linked session moves (negative)', async () => {
-    const { run, get } = await setup([task('t-a', { status: 'progress', session: pending }), task('t-b', { status: 'progress', order: 2048 }), task('t-c', { status: 'progress', order: 4096, session: { ...session, cliSessionId: 'cli-1' } })])
-    ok(run('task.place', { id: 't-a', status: 'progress', afterId: 't-b' }, { status: 'progress', order: 1024 }))
-    expect(get('t-a')!.session!.launch).toEqual({ at: 5 })
-    ok(run('task.move', { id: 't-c', status: 'review' }, { status: 'progress' }))
-    expect(get('t-c')!.session!.cliSessionId).toBe('cli-1')
+    expect(get('t-b')!.session!.cliSessionId).toBe('cli-2')
   })
 })
 

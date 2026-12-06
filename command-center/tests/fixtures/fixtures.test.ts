@@ -1,10 +1,10 @@
 import { spawnSync } from 'node:child_process'
-import { readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs'
+import { readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { afterAll, describe, expect, it, vi } from 'vitest'
 import { FIXTURE_CWD, NEEDS_INPUT, projectDirName } from './claude-lines.mjs'
-import { FIXTURES_DIR, removeSandbox, STALLED_TRANSCRIPT, tempFolder, withFixtureEnv } from './sandbox.ts'
+import { FIXTURES_DIR, removeSandbox, tempFolder, withFixtureEnv } from './sandbox.ts'
 
 // These tests start child processes, which a busy Windows machine can take longer than 5 s to start (T01.13).
 vi.setConfig({ testTimeout: 20_000 })
@@ -27,7 +27,7 @@ const lastLine = (id: string) => lines(id).at(-1)
 describe('fixture transcripts', () => {
   it('every line of every transcript parses, except the half-written last line', () => {
     const files = filesUnder(path.join(FIXTURES_DIR, 'claude-home', 'projects')).filter((f) => f.endsWith('.jsonl'))
-    expect(files.map((f) => path.basename(f, '.jsonl')).sort()).toEqual(['7b1d2f64-3c0a-4e8b-9a51-2d6f0c4e8a11', 'fx-asked', 'fx-desktop-stalled', 'fx-finished', 'fx-half-written', 'fx-needs-input', 'fx-working'])
+    expect(files.map((f) => path.basename(f, '.jsonl')).sort()).toEqual(['7b1d2f64-3c0a-4e8b-9a51-2d6f0c4e8a11', 'fx-asked', 'fx-finished', 'fx-half-written', 'fx-needs-input', 'fx-working'])
     for (const file of files) {
       const text = readFileSync(file, 'utf8')
       const half = path.basename(file) === 'fx-half-written.jsonl'
@@ -46,13 +46,12 @@ describe('fixture transcripts', () => {
     expect(lastText('fx-needs-input').endsWith(NEEDS_INPUT)).toBe(true)
     expect(lastLine('fx-finished')).toMatchObject({ type: 'assistant', message: { stop_reason: 'end_turn' } })
     expect(lastText('fx-finished')).not.toMatch(/\?$/)
-    expect(lastLine('fx-desktop-stalled')).toMatchObject({ entrypoint: 'claude-desktop', message: { stop_reason: 'tool_use' } })
-    for (const id of ['fx-asked', 'fx-finished', 'fx-desktop-stalled']) expect(lines(id).filter((l) => l.uuid).every((l) => l.entrypoint === 'claude-desktop'), id).toBe(true)
+    for (const id of ['fx-asked', 'fx-finished']) expect(lines(id).filter((l) => l.uuid).every((l) => l.entrypoint === 'claude-desktop'), id).toBe(true)
     for (const id of ['fx-working', 'fx-needs-input']) expect(lines(id).filter((l) => l.uuid).every((l) => l.entrypoint === 'sdk-cli'), id).toBe(true)
   })
 
   it('each line names its session and folder, and chains to the line before', () => {
-    for (const id of ['fx-asked', 'fx-desktop-stalled', 'fx-finished', 'fx-needs-input', 'fx-working']) {
+    for (const id of ['fx-asked', 'fx-finished', 'fx-needs-input', 'fx-working']) {
       const chained = lines(id).filter((l) => l.uuid)
       chained.forEach((l, i) => {
         expect(l).toMatchObject({ sessionId: id, cwd: FIXTURE_CWD })
@@ -69,25 +68,6 @@ describe('other fixtures', () => {
       .map((f) => path.relative(appRoot, f))
       .filter((f) => f.length > 150)
     expect(tooLong).toEqual([])
-  })
-
-  it('the live registry has one entry for the runner and one stale pid', () => {
-    const sessions = path.join(FIXTURES_DIR, 'claude-home', 'sessions')
-    const live = JSON.parse(readFileSync(path.join(sessions, 'live.json'), 'utf8'))
-    const stale = JSON.parse(readFileSync(path.join(sessions, '999999.json'), 'utf8'))
-    expect(live).toMatchObject({ pid: 0, sessionId: 'fx-half-written', cwd: FIXTURE_CWD, status: 'busy' })
-    expect(stale).toMatchObject({ pid: 999999, cwd: FIXTURE_CWD })
-  })
-
-  it('desktop records, classic and Microsoft Store, have the fields the linker reads', () => {
-    const records = filesUnder(path.join(FIXTURES_DIR, 'desktop')).filter((f) => /local_[0-9a-f-]{36}\.json$/.test(f))
-    expect(records.filter((f) => f.includes(`${path.sep}classic${path.sep}`))).toHaveLength(3)
-    expect(records.filter((f) => /[\\/]msix[\\/]Packages[\\/]Claude_[^\\/]+[\\/]LocalCache[\\/]Roaming[\\/]Claude[\\/]claude-code-sessions[\\/]/.test(f))).toHaveLength(1)
-    for (const file of records) {
-      const record = JSON.parse(readFileSync(file, 'utf8'))
-      expect(record.sessionId).toBe(path.basename(file, '.json'))
-      expect(record).toMatchObject({ cwd: FIXTURE_CWD, createdAt: expect.any(Number), cliSessionId: expect.stringMatching(/^fx-/) })
-    }
   })
 
   it('settings files: three parse, invalid does not, and only with-cc-hooks has Command Center hooks', () => {
@@ -131,29 +111,19 @@ describe('withFixtureEnv', () => {
   afterAll(() => removeSandbox(fixture.root))
 
   it('puts every folder in the OS temp folder, by its long path', () => {
-    for (const dir of [fixture.root, fixture.dataDir, fixture.claudeHome, fixture.desktop, fixture.projectDir, fixture.env.USERPROFILE, fixture.env.APPDATA, fixture.env.LOCALAPPDATA]) {
+    for (const dir of [fixture.root, fixture.dataDir, fixture.claudeHome, fixture.projectDir, fixture.env.USERPROFILE, fixture.env.APPDATA, fixture.env.LOCALAPPDATA]) {
       expect(dir.toLowerCase().startsWith(temp), dir).toBe(true)
       expect(realpathSync.native(dir)).toBe(dir)
     }
     expect(fixture.projectDir).not.toContain('~')
-    expect(fixture.env).toMatchObject({ CC_DATA: fixture.dataDir, CC_CLAUDE_HOME: fixture.claudeHome, CC_CLAUDE_DESKTOP: fixture.desktop, CC_CLAUDE_BIN: fixture.stub, CC_OPENER_LOG: fixture.openerLog })
+    expect(fixture.env).toMatchObject({ CC_DATA: fixture.dataDir, CC_CLAUDE_HOME: fixture.claudeHome, CC_CLAUDE_BIN: fixture.stub, CC_OPENER_LOG: fixture.openerLog })
   })
 
-  it('points the copied transcripts and records at the sandbox project', () => {
+  it('points the copied transcripts at the sandbox project', () => {
     const dir = path.join(fixture.claudeHome, 'projects', projectDirName(fixture.projectDir))
     const working = readFileSync(path.join(dir, 'fx-working.jsonl'), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l))
     expect(working.filter((l) => l.uuid).every((l) => l.cwd === fixture.projectDir)).toBe(true)
-    const records = filesUnder(fixture.desktop).filter((f) => f.endsWith('.json'))
-    expect(records.every((f) => JSON.parse(readFileSync(f, 'utf8')).cwd === fixture.projectDir)).toBe(true)
-    for (const file of filesUnder(fixture.claudeHome).concat(filesUnder(path.join(fixture.root, 'desktop')))) expect(readFileSync(file, 'utf8'), file).not.toContain('fixtures\\\\playground')
-  })
-
-  it('makes the live registry entry this process, and the stalled transcript 10 minutes old', () => {
-    const sessions = path.join(fixture.claudeHome, 'sessions')
-    expect(readdirSync(sessions).sort()).toEqual([`${process.pid}.json`, '999999.json'].sort())
-    expect(JSON.parse(readFileSync(path.join(sessions, `${process.pid}.json`), 'utf8')).pid).toBe(process.pid)
-    const stalled = path.join(fixture.claudeHome, 'projects', projectDirName(fixture.projectDir), `${STALLED_TRANSCRIPT}.jsonl`)
-    expect(Date.now() - statSync(stalled).mtimeMs).toBeGreaterThan(9 * 60_000)
+    for (const file of filesUnder(fixture.claudeHome)) expect(readFileSync(file, 'utf8'), file).not.toContain('fixtures\\\\playground')
   })
 
   it('given the folder it filled, returns the same copy without copying again', () => {
@@ -179,15 +149,13 @@ describe('fixture:sim', () => {
     expect(raw('fx-working')).toBe(before)
   })
 
-  it('work, needs-input, finish and stall each leave the transcript in that state', () => {
+  it('work, needs-input and finish each leave the transcript in that state', () => {
     expect(sim('fx-finished', 'work').status).toBe(0)
     expect(last('fx-finished').message.stop_reason).toBe('tool_use')
     expect(sim('fx-working', 'needs-input').status).toBe(0)
     expect(last('fx-working').message.content[0].text.endsWith(NEEDS_INPUT)).toBe(true)
     expect(sim('fx-asked', 'finish').status).toBe(0)
     expect(last('fx-asked').message.stop_reason).toBe('end_turn')
-    expect(sim('fx-needs-input', 'stall').status).toBe(0)
-    expect(Date.now() - statSync(copy('fx-needs-input')).mtimeMs).toBeGreaterThan(9 * 60_000)
   })
 
   it('continues a half-written transcript on a new line', () => {

@@ -9,8 +9,6 @@ import type { TranscriptInfo } from './transcript.ts'
 /** Background runs end their final message with a line holding exactly this when they need Juan (R-CL-23). */
 export const NEEDS_INPUT = '[NEEDS INPUT]'
 export { APPROVE_STEP }
-/** How long a desktop session can be quiet mid-step before it counts as a permission prompt. */
-export const DESKTOP_STALL_MS = 45_000
 /** Without the marker, a `?` this close to the end of Claude's last message means it asked something. */
 const QUESTION_WINDOW = 300
 
@@ -39,7 +37,7 @@ export interface DerivedStatus {
   finalText?: string
 }
 
-export function deriveStatus({ transcript, background, hook }: StatusInput, now: number): DerivedStatus {
+export function deriveStatus({ transcript, background, hook }: StatusInput): DerivedStatus {
   const { endedTurn, lastText = '' } = transcript
   if (endedTurn) {
     const text = withoutMarker(lastText)
@@ -47,9 +45,7 @@ export function deriveStatus({ transcript, background, hook }: StatusInput, now:
   }
   // Assumes Claude writes nothing to the transcript after a permission Notification while the prompt is open; T12.02 verifies it.
   const prompted = hook?.event === 'Notification' && hook.notificationType === 'permission_prompt' && hook.at >= transcript.lastActivityAt
-  // Hooks replace the guess: with any hook seen, a long quiet step is a long step, not a prompt.
-  const stalled = transcript.desktop && !hook && now - transcript.lastActivityAt > DESKTOP_STALL_MS
-  if (prompted || stalled) return { status: 'waiting', activity: 'Waiting for your answer', question: APPROVE_STEP }
+  if (prompted) return { status: 'waiting', activity: 'Waiting for your answer', question: APPROVE_STEP }
   return { status: 'progress', activity: transcript.activity }
 }
 

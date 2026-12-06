@@ -12,7 +12,6 @@ test('T01.07 the server under test uses fixture folders in the temp folder', asy
   const row = (id: string) => report.rows.find((r) => r.id === id)!
   for (const [id, setBy] of [
     ['claude-home', 'CC_CLAUDE_HOME'],
-    ['claude-desktop', 'CC_CLAUDE_DESKTOP'],
     ['data', 'CC_DATA'],
   ]) {
     expect(row(id), id).toMatchObject({ setBy, state: 'found' })

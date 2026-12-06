@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { useNow } from '../app/now.ts'
 import { useToday } from '../app/today.ts'
-import { useCounts, useFields, useLane, useLoaded, useOpenCounts, useProject, useSessions } from '../data/cache.ts'
+import { useCounts, useLane, useLoaded, useOpenCounts, useProject, useSessions } from '../data/cache.ts'
 import { useFolderFacts } from '../data/claudeMd.ts'
 import { useLiveReadings } from '../data/live.ts'
 import { useCanSave } from '../data/useCanSave.ts'
@@ -12,15 +12,15 @@ import { EmptyState } from '../ds/molecules/EmptyState'
 import { StatusBar } from '../ds/molecules/StatusBar'
 import type { BoardLane } from '../ds/organisms/Board'
 import { useAddTaskDialog } from '../features/dialogs/useAddTaskDialog.ts'
-import { appSessionOf, openInClaude } from '../features/claude/respondClaude.ts'
+import { appSessionOf } from '../features/claude/respondClaude.ts'
 import { useOpenAppSession, useOpenConversation } from '../features/claude/useOpenAppSession.ts'
-import { retryClaude, startClaude, useStartState } from '../features/claude/startClaude.ts'
+import { startClaude, useStartState } from '../features/claude/startClaude.ts'
 import { useOpenTask } from '../features/drawer/useOpenTask.ts'
 import { DragBoard } from '../features/board/DragBoard.tsx'
 import { toast } from '../features/toasts/useToast.ts'
 import { STATUS_LABEL } from '../../shared/status.ts'
 import { conversationTaskIds } from '../features/session/general.ts'
-import { boardSummary, cardAction, cardLive, cardProps, launchTryAgainAt } from './boardCards.ts'
+import { boardSummary, cardAction, cardLive, cardProps } from './boardCards.ts'
 import { Placeholder } from './Placeholder.tsx'
 import { ProjectHeader } from './ProjectHeader.tsx'
 import { ProjectTabs } from './ProjectTabs.tsx'
@@ -55,10 +55,9 @@ export function ProjectBoard() {
   const liveEntries = useLiveReadings()
   const conversations = conversationTaskIds(useSessions())
   const canSave = useCanSave()
-  const openIn = useFields().settings?.openIn ?? 'desktop'
   const startState = useStartState()
   const tasks = Object.values(lanes).flat()
-  const now = useNow(tasks.flatMap((task) => launchTryAgainAt(task) ?? []))
+  const now = useNow()
   /** The card whose Start in Claude was pressed: its button goes away when the card moves, so its title button takes focus there. */
   const refocus = useRef<string>(undefined)
   useEffect(() => {
@@ -84,7 +83,7 @@ export function ProjectBoard() {
       const { state: _state, ...live } = lives[task.id]
       return {
         ...cardProps(task, today),
-        ...cardAction(task, now),
+        ...cardAction(task),
         ...(conversations.has(task.id) && { claude: true, action: 'open' as const }),
         ...live,
         ...(startState.starting.has(task.id) && { actionLoading: true }),
@@ -120,9 +119,8 @@ export function ProjectBoard() {
           onOpenTask={(task) => task.id && openTask(task.id)}
           onTaskAction={(task) => {
             if (!task.id) return
-            if (task.action === 'start' || task.action === 'retry') {
+            if (task.action === 'start') {
               if (!canSave) return
-              if (task.action === 'retry') return void retryClaude(task.id)
               const id = task.id
               refocus.current = id
               void startClaude(id, { navigate }).then((started) => {
@@ -131,11 +129,10 @@ export function ProjectBoard() {
             } else if (task.action === 'respond' && !canSave) {
               return
             } else {
-              // A desktop conversation is answered and read in the desktop app; a background run in the drawer (flows/answer-claude.md).
+              // A session the app runs opens its page; a v1 background run is read and answered in the drawer (flows/answer-claude.md).
               const target = tasks.find((t) => t.id === task.id)
               const app = target && appSessionOf(target)
               if (app) (task.action === 'respond' ? openApp : openConversation)(app)
-              else if (target?.session?.kind === 'desktop') void openInClaude(target, openIn)
               else if (task.action === 'respond') openTask(task.id, { atReply: true })
               else openTask(task.id, { atConversation: true })
             }

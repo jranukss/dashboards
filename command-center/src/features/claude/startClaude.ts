@@ -1,5 +1,5 @@
 /**
- * Start in Claude and Try again, as the card, the drawer, Add task and the command bar all press them (product/v2/flows/start-in-claude.md).
+ * Start in Claude, as the card, the drawer, Add task and the command bar all press them (product/v2/flows/start-in-claude.md).
  * A start makes a session the app runs (`POST /api/sessions`) and opens its page; the tasks being started and the reasons a start failed
  * live in the module. A failure shows in exactly one place and only that place is a live region (BUG-068): the More options dialog,
  * the line under the drawer's banner, or one toast when neither is on screen.
@@ -7,15 +7,12 @@
 import { useSyncExternalStore } from 'react'
 import type { ClaudeSession, Project, Task } from '../../../shared/model.ts'
 import { taskPrompt } from '../../../shared/prompt.ts'
-import { retryInClaude, stopRun } from '../../data/api.ts'
-import type { ClaudeCall } from '../../data/api.ts'
+import { stopRun } from '../../data/api.ts'
 import { cache } from '../../data/cache.ts'
 import { createSession, interruptSession } from '../../data/sessions.ts'
 import { toast } from '../toasts/useToast.ts'
 import { appSessionOf } from './respondClaude.ts'
 
-export const OPENING_TOAST = 'Opening Claude desktop with this task. Press send there.'
-export const CUT_NOTE = 'Cut to fit Claude desktop. The full details stay on the task.'
 export const TASK_GONE = 'That task is not here any more.'
 /** C-START-20: what the server's "Claude Code was not found at <path>" reads as. */
 export const CLI_MISSING = "Claude Code wasn't found. See Settings → Machine."
@@ -71,12 +68,6 @@ async function run<T extends { ok: boolean; error?: string; reason?: string }>(t
     if (!result.ok && surface !== 'toast') errors.set(taskId, { reason: result.reason ?? result.error ?? '', surface })
   })
   return result
-}
-
-function report(result: ClaudeCall | undefined, surface: StartSurface, started = OPENING_TOAST) {
-  if (!result) return
-  if (result.ok) toast({ tone: 'info', text: result.cut ? `${started} ${CUT_NOTE}` : started })
-  else if (surface === 'toast') toast({ tone: 'warning', text: result.error })
 }
 
 /** What a failed start offers besides its reason: the folder is gone (C-START-19), or Claude Code was not found (C-START-20). */
@@ -147,11 +138,4 @@ export async function stopClaude(task: Task): Promise<boolean> {
   const result = app ? await interruptSession(app) : await stopRun(task.id)
   if (!result.ok) toast({ tone: 'warning', text: result.error })
   return result.ok
-}
-
-/** Opens the same link again (Try again). */
-export async function retryClaude(taskId: string, surface: StartSurface = 'toast'): Promise<boolean> {
-  const result = await run(taskId, surface, retryInClaude)
-  report(result, surface)
-  return result?.ok === true
 }

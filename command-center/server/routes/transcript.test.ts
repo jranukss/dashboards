@@ -76,7 +76,7 @@ describe('T07.07 GET /api/tasks/:id/transcript', () => {
 
   it('answers no lines for a task with no session, and missing for a session whose transcript is gone', async () => {
     expect(await page('t-onboarding')).toEqual({ lines: [], missing: false })
-    expect(await page('t-waiting')).toEqual({ lines: [], missing: true })
+    expect(await page('t-needs-input')).toEqual({ lines: [], missing: true })
   })
 })
 

@@ -1,23 +1,17 @@
-import { mkdirSync, readFileSync, utimesSync, writeFileSync } from 'node:fs'
-import path from 'node:path'
+import { readFileSync } from 'node:fs'
 import { realPageAxe } from './axe.ts'
 import { expect, test } from '@playwright/test'
 import type { APIRequestContext, Locator, Page } from '@playwright/test'
 import type { ClaudeSession, Task } from '../../shared/model.ts'
 import { startFixtureServer } from '../fixture-server.ts'
-import { appendLines, projectDirName, transcriptWriter, workLines } from '../fixtures/claude-lines.mjs'
 import { readyForAxe } from './ready-for-axe.ts'
 
 // Start in Claude (T16.04) on the `default` store with the fake SDK (R-Q-3): it makes a session the app runs and opens its page. Every test
-// starts its own server, because starting writes to the store. The desktop launch (T07.04) stays until E18; its states are made through the
-// old route, since nothing in the UI starts one any more, and the opener log stands in for the OS.
+// starts its own server, because starting writes to the store, and the opener log stands in for the OS.
 test.use({ viewport: { width: 1280, height: 900 } })
 let run: Awaited<ReturnType<typeof startFixtureServer>>
 
 const TITLE = 'Write onboarding checklist'
-const PENDING_LINE = 'Opened in Claude desktop · confirm the folder and press send'
-const STALLED_LINE = 'Not started yet? Press send in Claude desktop, or try again.'
-const OPENING = 'Opening Claude desktop with this task. Press send there.'
 const FOLDER_GONE = "Acme Portal's folder isn't on this machine any more"
 
 test.beforeEach(async () => {
@@ -56,27 +50,6 @@ async function addTask(page: Page, payload: Record<string, unknown>) {
     async (body) => fetch('/api/commands', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ type: 'task.create', payload: body }) }),
     payload,
   )
-}
-
-/** The old route: a desktop launch for the task, which nothing in the UI makes now. */
-async function launchDesktop(request: APIRequestContext, taskId: string) {
-  const made = await request.post(`${run.url}/api/claude/start`, { headers: { origin: run.url }, data: { taskId, mode: 'desktop' } })
-  expect(made.status()).toBe(200)
-}
-
-/** What Claude desktop leaves behind when Juan presses send: its record, and the transcript it points at. */
-function sendInDesktop(id: string, number: number, prompt: string) {
-  const folder = where('Sandbox project')
-  const records = path.join(where('Desktop app data \\(CC_CLAUDE_DESKTOP\\)'), 'claude-code-sessions', 'a1', 'o1')
-  const transcripts = path.join(where('Claude home \\(CC_CLAUDE_HOME\\)'), 'projects', projectDirName(folder))
-  mkdirSync(transcripts, { recursive: true })
-  const w = transcriptWriter({ sessionId: id, cwd: folder, entrypoint: 'claude-desktop' })
-  appendLines(path.join(transcripts, `${id}.jsonl`), [w.user(prompt), ...workLines(w, folder), w.toolUse('Grep', { pattern: 'checklist', path: folder })])
-  const desktopId = `local_${number.toString(16).padStart(8, '0')}-0000-4000-8000-000000000000`
-  writeFileSync(path.join(records, `${desktopId}.json`), JSON.stringify({ sessionId: desktopId, cliSessionId: id, cwd: folder, createdAt: Date.now(), title: 'Started in desktop' }))
-  // A folder's listing is cached by its modified time, which Windows can leave unchanged for a moment.
-  const bumped = new Date(Date.now() + 2000)
-  utimesSync(records, bumped, bumped)
 }
 
 test('T16.04 Start in Claude starts an app session and opens the page (AC 1)', async ({ page, request }) => {
@@ -339,130 +312,10 @@ test('T07.04 a general task and a Done task without a conversation have no Start
   await expect(doneDrawer.getByRole('button', { name: /Start in Claude/ })).toHaveCount(0)
 })
 
-// The desktop launch stays until E18 (T18.03): a launch that exists is still shown and still can be retried or cancelled.
-test('T07.04 a launch moves the card to In progress with no button (AC 1)', async ({ page, request }) => {
-  await launchDesktop(request, 't-onboarding')
-  await open(page)
-  expect(opened()).toHaveLength(1)
-  const link = new URL(opened()[0]!)
-  expect(`${link.protocol}//${link.hostname}${link.pathname}`).toBe('claude://code/new')
-  const progress = lane(page, /^In progress/)
-  expect((await titles(progress))[0]).toBe(TITLE)
-  const waiting = card(progress, TITLE)
-  await expect(waiting).toContainText(PENDING_LINE)
-  await expect(waiting.getByRole('button', { name: /^(Start in Claude|Try again)/ })).toHaveCount(0)
-  expect(await taskOf('t-onboarding')).toMatchObject({ status: 'progress', session: { kind: 'desktop', launch: { at: expect.any(Number) } } })
-})
-
-test('T07.04 a desktop record that appears for that folder links within 3 s, and both ids are stored (AC 2)', async ({ page, request }) => {
-  await launchDesktop(request, 't-onboarding')
-  await open(page)
-  await expect(card(lane(page, /^In progress/), TITLE)).toContainText(PENDING_LINE)
-  const prompt = new URL(opened()[0]!).searchParams.get('q')!
-  sendInDesktop('fx-started-1', 0xa1, prompt)
-
-  const linked = card(lane(page, /^In progress/), TITLE)
-  await expect(linked.getByRole('button', { name: `Open conversation: ${TITLE}` })).toBeVisible({ timeout: 6000 })
-  await expect(linked.getByText('Claude', { exact: true })).toBeVisible()
-  await expect(linked).toContainText('Searching for checklist')
-  await expect(linked).not.toContainText(PENDING_LINE)
-  const session = (await taskOf('t-onboarding')).session!
-  expect(session).toMatchObject({ cliSessionId: 'fx-started-1', desktopSessionId: expect.stringMatching(/^local_/) })
-  expect(session.launch).toBeUndefined()
-})
-
-test('T07.04 with no record the card stays In progress, offers Try again after 2 minutes, and Try again opens the same link (AC 3)', async ({ page, request }) => {
-  await launchDesktop(request, 't-onboarding')
-  await page.clock.install()
-  await open(page)
-  const waiting = card(lane(page, /^In progress/), TITLE)
-  await expect(waiting).toContainText(PENDING_LINE)
-  await page.clock.fastForward('01:50')
-  await expect(waiting).toContainText(PENDING_LINE)
-  await expect(waiting.getByRole('button', { name: /^Try again/ })).toHaveCount(0)
-
-  await page.clock.fastForward('00:15')
-  await expect(waiting).toContainText(STALLED_LINE)
-  await page.clock.fastForward('02:00:00')
-  await expect(waiting.getByRole('button', { name: `Try again: ${TITLE}` })).toBeVisible()
-  await expect(waiting.getByRole('button', { name: /^Start in Claude/ })).toHaveCount(0)
-  expect((await taskOf('t-onboarding')).status).toBe('progress')
-
-  await waiting.getByRole('button', { name: `Try again: ${TITLE}` }).click()
-  await expect.poll(opened).toHaveLength(2)
-  expect(opened()[1]).toBe(opened()[0])
-  await expect(page.getByText(OPENING, { exact: true })).toBeVisible()
-  expect((await taskOf('t-onboarding')).session!.launch).toBeDefined()
-})
-
-test('T07.04 @drag a launch-pending card dragged to Pending cancels the launch, and a record that appears later is not linked to it (AC 4)', async ({ page, request }) => {
-  await launchDesktop(request, 't-onboarding')
-  await open(page)
-  const waiting = card(lane(page, /^In progress/), TITLE)
-  await expect(waiting).toContainText(PENDING_LINE)
-  const prompt = new URL(opened()[0]!).searchParams.get('q')!
-
-  const from = (await waiting.boundingBox())!
-  const to = (await card(lane(page, /^Pending/), 'Fix login copy').boundingBox())!
-  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
-  await page.mouse.down()
-  await page.mouse.move(from.x + from.width / 2 + 8, from.y + from.height / 2 + 8, { steps: 4 })
-  await page.mouse.move(to.x + to.width / 2, to.y + 6, { steps: 30 })
-  await page.mouse.up()
-
-  const back = card(lane(page, /^Pending/), TITLE)
-  await expect(back.getByRole('button', { name: `Start in Claude: ${TITLE}` })).toBeVisible()
-  await expect(back).not.toContainText(PENDING_LINE)
-  await expect.poll(async () => (await taskOf('t-onboarding')).session).toBeUndefined()
-
-  sendInDesktop('fx-late-1', 0xa2, prompt)
-  // Two polls of the follower later it would have been linked, if the launch had survived.
-  await page.waitForTimeout(7000)
-  expect(await taskOf('t-onboarding')).toMatchObject({ status: 'pending' })
-  expect((await taskOf('t-onboarding')).session).toBeUndefined()
-  await expect(back.getByRole('button', { name: `Start in Claude: ${TITLE}` })).toBeVisible()
-})
-
-test('T07.04 the drawer shows a launch banner with Try again after 2 minutes, and Move to Pending cancels it', async ({ page, request }) => {
-  await launchDesktop(request, 't-onboarding')
-  await page.clock.install()
-  await open(page, '/projects/p-playground?task=t-onboarding')
-  const drawer = page.getByRole('dialog', { name: TITLE })
-  await expect(drawer.getByText(PENDING_LINE)).toBeVisible()
-  await expect(drawer.getByRole('button', { name: 'Start in Claude' })).toHaveCount(0)
-
-  await page.clock.fastForward('02:10')
-  await expect(drawer.getByText(/^Opened in Claude desktop \d+ min ago\.$/)).toBeVisible()
-  await expect(drawer.getByText(/Not started yet\? Press send in Claude desktop, or try again\. Moving this task out of In progress cancels it\./)).toBeVisible()
-  await drawer.getByRole('button', { name: 'Try again' }).click()
-  await expect.poll(opened).toHaveLength(2)
-
-  // Moving the task out of In progress with Move to cancels the launch (Q-043): the dashed card is back.
-  await drawer.getByRole('combobox', { name: 'Move to' }).selectOption('pending')
-  await expect(drawer.getByRole('button', { name: 'Start in Claude' })).toBeVisible()
-  await expect(drawer.getByText(PENDING_LINE)).toHaveCount(0)
-  expect((await taskOf('t-onboarding')).session).toBeUndefined()
-})
-
-// The states a card and the drawer can be in, in both themes.
+// A failed start in both themes.
 for (const colorScheme of ['light', 'dark'] as const) {
-  test(`T07.04 a11y the board with a pending, a stalled and a failed start, and the drawer banner, in ${colorScheme}, has no axe violations`, async ({ page, request }) => {
-    await launchDesktop(request, 't-onboarding')
-    await page.clock.install()
-    await readyForAxe(page, colorScheme, () => open(page))
-    await expect(card(lane(page, /^In progress/), TITLE)).toContainText(PENDING_LINE)
-    expect((await realPageAxe(page).analyze()).violations).toEqual([])
-    await page.screenshot({ path: `test-results/shots/T07.04-card-pending-${colorScheme}.png` })
-    await page.clock.fastForward('03:00')
-    await expect(card(lane(page, /^In progress/), TITLE)).toContainText(STALLED_LINE)
-    expect((await realPageAxe(page).analyze()).violations).toEqual([])
-    await page.screenshot({ path: `test-results/shots/T07.04-card-try-again-${colorScheme}.png` })
-
-    await page.goto(`${run.url}/projects/p-playground?task=t-onboarding`)
-    await expect(page.getByRole('dialog', { name: TITLE }).getByRole('button', { name: 'Try again' })).toBeVisible()
-    expect((await realPageAxe(page).analyze()).violations).toEqual([])
-    await page.screenshot({ path: `test-results/shots/T07.04-drawer-try-again-${colorScheme}.png` })
-
+  test(`T07.04 a11y the board with a failed start in ${colorScheme} has no axe violations`, async ({ page }) => {
+    await readyForAxe(page, colorScheme, () => open(page, '/projects/p-acme'))
     await open(page, '/projects/p-acme')
     await addTask(page, { title: 'Add a report', projectId: 'p-acme' })
     await startButton(page, 'Add a report').click()

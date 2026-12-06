@@ -13,7 +13,7 @@ import { Settings } from './Settings.tsx'
 
 let canSave = true
 const sent: Command[] = []
-const settings: SettingsData = { openIn: 'desktop', terminal: 'wt', assistantModel: 'opus', theme: 'system' }
+const settings: SettingsData = { terminal: 'wt', assistantModel: 'opus', theme: 'system' }
 const lax: Project = { id: 'p-1', name: 'Playground', color: 'cobalt', folder: 'C:\\work', createdAt: 1, rev: 1, allowCommands: true }
 const plain: Project = { ...lax, id: 'p-2', name: 'Quiet', allowCommands: undefined }
 let projects: Project[]
@@ -73,7 +73,7 @@ describe('Settings', () => {
     const theme = screen.getByRole('radiogroup', { name: 'Theme' })
     for (const radio of within(theme).getAllByRole('radio')) expect(radio).toBeDisabled()
     expect(theme.parentElement).toHaveAttribute('title', CANNOT_SAVE_REASON)
-    expect(screen.getByRole('radiogroup', { name: 'Open in Claude uses' }).parentElement).toHaveAttribute('title', CANNOT_SAVE_REASON)
+    expect(screen.queryByRole('radiogroup', { name: /Open in Claude/ })).toBeNull()
     for (const name of ['Terminal', 'Model']) {
       expect(screen.getByRole('combobox', { name })).toBeDisabled()
       expect(screen.getByRole('combobox', { name })).toHaveAttribute('title', CANNOT_SAVE_REASON)

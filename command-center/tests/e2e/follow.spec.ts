@@ -37,7 +37,7 @@ async function stop() {
 test.beforeAll(async () => {
   test.setTimeout(60_000)
   fixture = withFixtureEnv(path.join(path.dirname(withFixtureEnv(process.env.CC_E2E_SANDBOX).root), `cc-follow-e2e-${process.pid}`))
-  const session = (id: string) => ({ kind: 'desktop' as const, folder: fixture.projectDir, prompt: 'Prompt', startedAt: Date.now() - 600_000, cliSessionId: id })
+  const session = (id: string) => ({ kind: 'app' as const, appSessionId: `s-${id}`, folder: fixture.projectDir, prompt: 'Prompt', startedAt: Date.now() - 600_000, cliSessionId: id })
   mkdirSync(fixture.dataDir, { recursive: true })
   const seeded = store(
     [project('p-follow', { folder: fixture.projectDir })],

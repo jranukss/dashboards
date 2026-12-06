@@ -50,12 +50,15 @@ function project(p: Obj): Project {
   return out
 }
 
+/** A v4 file's session: `desktop` is a kind only v4 knows, which `retireDesktop` turns into an app session on load (T18.03). */
+type V4Session = Omit<TaskSession, 'kind'> & { kind: TaskSession['kind'] | 'desktop' }
+
 /** A real run becomes a `TaskSession`. Simulated sessions and terminal runs end here, with no session. */
-function session(s: unknown, folder: string): TaskSession | undefined {
+function session(s: unknown, folder: string): V4Session | undefined {
   if (typeof s !== 'object' || s === null) return undefined
   const o = s as Obj
   if (o.real !== true || (o.mode !== 'desktop' && o.mode !== 'background') || !folder) return undefined
-  const out: TaskSession = { kind: o.mode, folder, prompt: str(o.prompt), startedAt: num(o.startedAt) ?? 0 }
+  const out: V4Session = { kind: o.mode, folder, prompt: str(o.prompt), startedAt: num(o.startedAt) ?? 0 }
   if (str(o.id)) out.cliSessionId = str(o.id)
   if (str(o.model)) out.model = str(o.model)
   if (num(o.lastActivityAt) !== undefined) out.lastActivityAt = num(o.lastActivityAt)
@@ -99,7 +102,7 @@ function tasks(rows: Obj[], projects: Map<string, Project>): Task[] {
     if (str(o.due)) t.due = str(o.due)
     if (st === 'done') t.doneAt = updatedAt
     const s = session(o.session, projects.get(projectId ?? '')?.folder ?? '')
-    if (s) t.session = s
+    if (s) t.session = s as TaskSession
     const c = chat(o.chat)
     if (c) t.chat = c
     return { t, order: pocOrder(o, t) }
@@ -150,7 +153,7 @@ function fromPoc(raw: Obj, now: number): Obj {
     notebooks: list(raw.notebooks).map((nb) => notebook(nb, now)),
     deletedFolders: Array.isArray(raw.ignoredFolders) ? raw.ignoredFolders.filter((x): x is string => typeof x === 'string') : [],
     pendingDeletes: [],
-    settings: { openIn: 'desktop', terminal: 'wt', assistantModel: 'opus', theme: 'system' },
+    settings: { terminal: 'wt', assistantModel: 'opus', theme: 'system' },
     meta: {},
   }
 }
@@ -185,6 +188,13 @@ function sessionRecord(task: Obj, s: Obj, alive: (pid: number) => boolean): Clau
   return rec
 }
 
+/** The task's side of a session record: where it points, and what stays on the task. */
+function linkedSession(rec: ClaudeSession, s: Obj): Obj {
+  const linked: Obj = { kind: 'app', appSessionId: rec.id, folder: s.folder, prompt: s.prompt, startedAt: s.startedAt }
+  for (const key of KEPT_ON_TASK) if (s[key] !== undefined) linked[key] = s[key]
+  return linked
+}
+
 /** 4 → 5: linked background sessions become `ClaudeSession` records and their tasks point at them. Everything else is carried over as it is. */
 function v4ToV5(raw: Obj, alive: (pid: number) => boolean): Obj {
   const sessions: ClaudeSession[] = []
@@ -194,11 +204,43 @@ function v4ToV5(raw: Obj, alive: (pid: number) => boolean): Obj {
     if (typeof s !== 'object' || s === null || s.kind !== 'background' || !str(s.cliSessionId)) return t
     const rec = sessionRecord(task, s, alive)
     sessions.push(rec)
-    const linked: Obj = { kind: 'app', appSessionId: rec.id, folder: s.folder, prompt: s.prompt, startedAt: s.startedAt }
-    for (const key of KEPT_ON_TASK) if (s[key] !== undefined) linked[key] = s[key]
-    return { ...task, session: linked }
+    return { ...task, session: linkedSession(rec, s) }
   })
   return { ...raw, schemaVersion: 5, tasks, sessions }
+}
+
+/** C-HIST-1 and C-HIST-2 (product/v2/copy.md): what a retired Claude desktop link leaves in the task's history. */
+export const HIST_LAUNCH_CANCELLED = 'Claude desktop launch cancelled: Claude now runs inside Command Center'
+export const HIST_MOVED_IN = 'Conversation moved from Claude desktop. It continues here.'
+
+/**
+ * TQ-009 A (T18.03), run on every load: a task v1 linked to a Claude desktop session continues in the app. With a `cliSessionId` it gets an
+ * app session record (`claude --resume` continues it) and C-HIST-2; a launch that never found its session is dropped, so the card offers Start
+ * in Claude, with C-HIST-1. A store with nothing to retire comes back as it is, so running this twice changes nothing. The `settings.openIn`
+ * choice between the desktop app and a terminal is gone too.
+ */
+function retireDesktop(raw: Obj, now: number): Obj {
+  const sessions = Array.isArray(raw.sessions) ? [...(raw.sessions as ClaudeSession[])] : []
+  let retired = false
+  const tasks = (Array.isArray(raw.tasks) ? raw.tasks : []).map((t: unknown) => {
+    const task = t as Obj
+    const s = task.session as Obj | undefined
+    if (typeof s !== 'object' || s === null || s.kind !== 'desktop') return t
+    retired = true
+    const history = (text: string) => [...(Array.isArray(task.history) ? task.history : []), { at: now, status: status(task.status), text }]
+    if (!str(s.cliSessionId)) {
+      const { session: _launch, ...rest } = task
+      return { ...rest, history: history(HIST_LAUNCH_CANCELLED) }
+    }
+    const rec = sessionRecord(task, s, () => false)
+    sessions.push(rec)
+    return { ...task, history: history(HIST_MOVED_IN), session: linkedSession(rec, s) }
+  })
+  const settings = typeof raw.settings === 'object' && raw.settings !== null ? { ...(raw.settings as Obj) } : undefined
+  const hadOpenIn = settings !== undefined && 'openIn' in settings
+  if (hadOpenIn) delete settings.openIn
+  if (!retired && !hadOpenIn) return raw
+  return { ...raw, tasks, sessions, ...(settings && { settings }) }
 }
 
 /** Steps keyed by the version they start from. 3 stands for the POC's file, which has no version. */
@@ -227,5 +269,5 @@ export function migrate(raw: unknown, now = Date.now(), alive: (pid: number) => 
     current = STEPS[version](current, now, alive)
     version++
   }
-  return current as unknown as Store
+  return retireDesktop(current, now) as unknown as Store
 }

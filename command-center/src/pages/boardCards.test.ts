@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import type { LiveEntry } from '../../shared/live.ts'
 import type { Task } from '../../shared/model.ts'
-import { boardSummary, cardAction, cardDue, cardLive, cardProps, launchTryAgainAt, LAUNCH_WAIT_MS } from './boardCards.ts'
+import { boardSummary, cardAction, cardDue, cardLive, cardProps } from './boardCards.ts'
 
 const today = new Date(2026, 9, 26)
 
@@ -74,40 +74,26 @@ describe('T07.08 cardLive', () => {
 
 describe('T07.04 the card of a task started in Claude', () => {
   const NOW = 10 * 60_000
-  const session = { kind: 'desktop', folder: 'C:/p', prompt: 'p', startedAt: NOW } as const
+  const session = { kind: 'app', folder: 'C:/p', prompt: 'p', startedAt: NOW } as const
   const task = (over: Partial<Task> = {}) => ({ id: 't1', title: 'Add divide', projectId: 'p', status: 'pending', ...over }) as Task
-  const launching = (at: number) => task({ status: 'progress', session: { ...session, launch: { at } } })
 
   test('a project task with no conversation that is not Done offers Start in Claude; general, Done and read-only tasks offer nothing (negative)', () => {
-    for (const status of ['pending', 'progress', 'waiting', 'review'] as const) expect(cardAction(task({ status }), NOW)).toEqual({ action: 'start' })
-    expect(cardAction(task({ status: 'done' }), NOW)).toEqual({})
-    expect(cardAction(task({ projectId: undefined }), NOW)).toEqual({})
+    for (const status of ['pending', 'progress', 'waiting', 'review'] as const) expect(cardAction(task({ status }))).toEqual({ action: 'start' })
+    expect(cardAction(task({ status: 'done' }))).toEqual({})
+    expect(cardAction(task({ projectId: undefined }))).toEqual({})
   })
 
-  test('a launch under 2 minutes has no action and says what to do; at 2 minutes it offers Try again, and it never goes back to Start in Claude', () => {
-    const at = NOW - 119_999
-    expect(cardAction(launching(at), NOW)).toEqual({})
-    expect(cardLive(launching(at), undefined, NOW)).toEqual({ state: 'none', liveTone: 'idle', live: 'Opened in Claude desktop · confirm the folder and press send' })
-    for (const later of [NOW + 1, NOW + 60 * 60_000, NOW + 30 * 24 * 60 * 60_000]) {
-      expect(cardAction(launching(at), later)).toEqual({ action: 'retry' })
-      expect(cardLive(launching(at), undefined, later)).toMatchObject({ liveTone: 'idle', live: 'Not started yet? Press send in Claude desktop, or try again.' })
-    }
-    expect(launchTryAgainAt(launching(at))).toBe(at + LAUNCH_WAIT_MS)
-    expect(launchTryAgainAt(task())).toBeUndefined()
-  })
-
-  test('a linked session shows the Claude tag and Open conversation, and its launch is over', () => {
-    const linked = task({ status: 'progress', session: { ...session, cliSessionId: 'cli-1', desktopSessionId: 'local_1' } })
-    expect(cardAction(linked, NOW)).toEqual({ claude: true, action: 'open' })
-    expect(launchTryAgainAt(linked)).toBeUndefined()
-    expect(cardAction(task({ chat: { sessionId: 's', startedAt: 1, messages: [] } }), NOW)).toEqual({ claude: true, action: 'open' })
+  test('a linked session shows the Claude tag and Open conversation', () => {
+    const linked = task({ status: 'progress', session: { ...session, cliSessionId: 'cli-1' } })
+    expect(cardAction(linked)).toEqual({ claude: true, action: 'open' })
+    expect(cardAction(task({ chat: { sessionId: 's', startedAt: 1, messages: [] } }))).toEqual({ claude: true, action: 'open' })
   })
 
   test('T07.06 a waiting task with a session says Respond, in any other lane Open conversation', () => {
-    const waiting = task({ status: 'waiting', session: { ...session, cliSessionId: 'cli-1', desktopSessionId: 'local_1' } })
-    expect(cardAction(waiting, NOW)).toEqual({ claude: true, action: 'respond' })
-    expect(cardAction({ ...waiting, status: 'review' }, NOW)).toEqual({ claude: true, action: 'open' })
-    expect(cardAction(task({ status: 'waiting', chat: { sessionId: 's', startedAt: 1, messages: [] } }), NOW)).toEqual({ claude: true, action: 'open' })
+    const waiting = task({ status: 'waiting', session: { ...session, cliSessionId: 'cli-1' } })
+    expect(cardAction(waiting)).toEqual({ claude: true, action: 'respond' })
+    expect(cardAction({ ...waiting, status: 'review' })).toEqual({ claude: true, action: 'open' })
+    expect(cardAction(task({ status: 'waiting', chat: { sessionId: 's', startedAt: 1, messages: [] } }))).toEqual({ claude: true, action: 'open' })
   })
 })
 

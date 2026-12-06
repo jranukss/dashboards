@@ -68,7 +68,7 @@ describe('createMachine', () => {
     calendar = { id: 'calendar', label: 'Google Calendar', path: '', state: 'found', reason: 'Connected through your claude.ai account · last updated 09:05' }
     expect(row(machine.machineReport(), 'calendar')).toEqual(calendar)
     expect(row(machine.recheck(), 'calendar')).toEqual(calendar)
-    expect(machine.machineReport().rows.map((r) => r.id)).toEqual(['claude-cli', 'claude-home', 'claude-desktop', 'terminal', 'data', 'calendar', 'hooks'])
+    expect(machine.machineReport().rows.map((r) => r.id)).toEqual(['claude-cli', 'claude-home', 'terminal', 'data', 'calendar', 'hooks'])
   })
 
   it('T14.04 the data row carries the note about the v1 copy once it is known', () => {
@@ -111,7 +111,6 @@ describe('createMachine', () => {
     expect(report.rows.map((r) => [r.id, r.label])).toEqual([
       ['claude-cli', 'Claude CLI'],
       ['claude-home', 'Claude CLI home'],
-      ['claude-desktop', 'Claude desktop app data'],
       ['terminal', 'Terminal'],
       ['data', 'Command Center data'],
       ['calendar', 'Google Calendar'],
@@ -122,18 +121,16 @@ describe('createMachine', () => {
     expect(Date.parse(report.checkedAt)).not.toBeNaN()
   })
 
-  it('shows the CC_CLAUDE_HOME and CC_CLAUDE_DESKTOP fixture paths and says so (AC 1)', () => {
+  it('shows the CC_CLAUDE_HOME fixture path and says so (AC 1)', () => {
     const claudeHome = folder('fixtures', 'claude-home')
-    const desktop = folder('fixtures', 'desktop', 'msix')
-    folder('fixtures', 'desktop', 'msix', 'claude-code-sessions')
-    const report = createMachine(folder('data'), hostEnv({ ...env, CC_CLAUDE_HOME: claudeHome, CC_CLAUDE_DESKTOP: desktop }, 'win32')).machineReport()
+    const report = createMachine(folder('data'), hostEnv({ ...env, CC_CLAUDE_HOME: claudeHome }, 'win32')).machineReport()
     expect(row(report, 'claude-home')).toMatchObject({ path: claudeHome, setBy: 'CC_CLAUDE_HOME', state: 'found' })
-    expect(row(report, 'claude-desktop')).toMatchObject({ path: desktop, setBy: 'CC_CLAUDE_DESKTOP', state: 'found' })
   })
 
-  it('a missing desktop app reads not-installed (AC 3)', () => {
-    const report = createMachine(folder('data'), hostEnv({ ...env, CC_CLAUDE_DESKTOP: folder('empty') }, 'win32')).machineReport()
-    expect(row(report, 'claude-desktop')).toMatchObject({ state: 'not-installed', setBy: 'CC_CLAUDE_DESKTOP' })
+  it('has no Claude desktop app row (T18.03 AC 3, BUG-077)', () => {
+    const report = createMachine(folder('data'), hostEnv(env, 'win32')).machineReport()
+    expect(report.rows.map((r) => r.id)).not.toContain('claude-desktop')
+    expect(JSON.stringify(report)).not.toMatch(/desktop|not installed/i)
   })
 
   it('recheck turns the CLI row found once claude.exe appears on PATH, without a restart (AC 6)', () => {

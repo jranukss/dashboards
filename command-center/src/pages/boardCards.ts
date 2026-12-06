@@ -39,26 +39,12 @@ export interface CardLive extends Pick<TaskCardProps, 'live' | 'liveTone' | 'que
 
 const none: CardLive = { state: 'none' }
 
-/** How long a desktop launch waits for Juan to press send before the card offers Try again (Q-024). The launch itself never times out. */
-export const LAUNCH_WAIT_MS = 120_000
-
-/** The task's launch that has not found its session yet: the link was opened and the app has not started it. */
-export const pendingLaunch = (task: Task): { at: number } | undefined => (task.session?.kind === 'desktop' && !task.session.cliSessionId ? task.session.launch : undefined)
-
-/** The moment a pending launch's card changes from "confirm and press send" to Try again; undefined for any other task. */
-export const launchTryAgainAt = (task: Task): number | undefined => {
-  const launch = pendingLaunch(task)
-  return launch && launch.at + LAUNCH_WAIT_MS
-}
-
 /**
  * The one next action of a card and its Claude tag (product/components/molecules/TaskCard.md): Start in Claude on a project task
- * with no conversation that is not Done; Try again once a launch has waited 2 minutes, nothing before; Open conversation once
+ * with no conversation that is not Done; Open conversation once
  * a conversation exists, and Respond instead once a task with a session waits for Juan (R-CL-30).
  */
-export function cardAction(task: Task, now: number): Pick<TaskCardProps, 'claude' | 'action'> {
-  const launch = pendingLaunch(task)
-  if (launch) return now >= launch.at + LAUNCH_WAIT_MS ? { action: 'retry' } : {}
+export function cardAction(task: Task): Pick<TaskCardProps, 'claude' | 'action'> {
   if (task.session && task.status === 'waiting') return { claude: true, action: 'respond' }
   if (hasSession(task) || task.chat) return { claude: true, action: 'open' }
   return task.projectId !== undefined && task.status !== 'done' ? { action: 'start' } : {}
@@ -92,10 +78,6 @@ export function askedLine(ms: number, now: number): string {
 export function cardLive(task: Task, entry: LiveEntry | undefined, now: number, archived = false): CardLive {
   const stopped = stoppedLine(task, archived)
   if (stopped) return { state: 'none', live: stopped, liveTone: 'idle' }
-  const launch = pendingLaunch(task)
-  if (launch) {
-    return { state: 'none', liveTone: 'idle', live: now >= launch.at + LAUNCH_WAIT_MS ? 'Not started yet? Press send in Claude desktop, or try again.' : 'Opened in Claude desktop · confirm the folder and press send' }
-  }
   const question = task.status === 'waiting' ? task.session?.question : undefined
   // C-START-24: a session the app just made, before Claude has shown any activity.
   const session = task.session

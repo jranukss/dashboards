@@ -1,10 +1,8 @@
 /**
  * What Command Center knows of Claude Code's hook events (R-CL-27, ADR-009): the six fields the script
- * sends, the sessions it has seen, the latest event of each for the status rules, the first event of a
- * session as its start for linking, and the last 200 events as a record without any payload text
- * (R-OS-51). It holds nothing on disk; the follower and the endpoint share one feed.
+ * sends, the sessions it has seen, the latest event of each for the status rules, and the last 200 events
+ * as a record without any payload text (R-OS-51). It holds nothing on disk; the follower and the endpoint share one feed.
  */
-import type { HookStart } from '../linker.ts'
 import type { HookEvent } from '../status.ts'
 
 export const MAX_EVENTS = 200
@@ -42,8 +40,6 @@ export interface HookFeed {
   since: number
   /** Keeps one event. `first` is true when the session was never seen. */
   take(payload: HookPayload, at: number): { first: boolean }
-  /** The events that began a session with a known folder, newest last. */
-  starts(): readonly HookStart[]
   /** The event that decides the session's status, or undefined when none came. */
   latest(sessionId: string): HookEvent | undefined
   recent(): readonly StoredEvent[]
@@ -78,26 +74,20 @@ export const shortId = (sessionId: string) => sessionId.slice(0, 8)
 
 export function createHookFeed(since: number = Date.now()): HookFeed {
   const sessions = new Map<string, HookEvent>()
-  const starts: HookStart[] = []
   const recent: StoredEvent[] = []
   return {
     since,
-    take({ event, sessionId, cwd, notificationType }, at) {
+    take({ event, sessionId, notificationType }, at) {
       const first = !sessions.has(sessionId)
       const known = sessions.get(sessionId)
       // A Notification that is not a permission prompt says nothing about the status, so it never replaces a prompt that is still open.
       const keep = event === 'Notification' && notificationType !== 'permission_prompt' && known
       if (!keep) sessions.set(sessionId, { event, at, ...(notificationType && { notificationType }) })
-      if (first) {
-        if (sessions.size > MAX_SESSIONS) sessions.delete(sessions.keys().next().value!)
-        if (cwd) starts.push({ sessionId, cwd, at })
-        if (starts.length > MAX_EVENTS) starts.shift()
-      }
+      if (first && sessions.size > MAX_SESSIONS) sessions.delete(sessions.keys().next().value!)
       recent.push({ event, session: shortId(sessionId), at })
       if (recent.length > MAX_EVENTS) recent.shift()
       return { first }
     },
-    starts: () => starts,
     latest: (sessionId) => sessions.get(sessionId),
     recent: () => recent,
   }

@@ -16,10 +16,6 @@ export interface CardProps {
   save: <K extends keyof Settings>(section: SettingsSection, field: K, value: Settings[K]) => void
 }
 
-const OPEN_IN = [
-  { value: 'desktop', label: 'Claude desktop app' },
-  { value: 'terminal', label: 'A terminal' },
-]
 const TERMINALS = [
   { value: 'wt', label: 'Windows Terminal' },
   { value: 'cmd', label: 'Command Prompt' },
@@ -49,16 +45,6 @@ export function OpeningCard({ settings, saved, save, report }: CardProps & { rep
   const fixed = row?.setBy
   return (
     <SettingsCard id="opening" title="Opening things" section="opening" saved={saved}>
-      <SegmentedSetting
-        id="open-in"
-        label="Open in Claude uses"
-        caption="For background runs and general conversations. Conversations started in the Claude desktop app always open there."
-        options={OPEN_IN}
-        value={settings.openIn}
-        disabled={!canSave}
-        reason={reason}
-        onChange={(v) => save('opening', 'openIn', v as Settings['openIn'])}
-      />
       <Field label="Terminal" htmlFor="terminal-field" hint={fixed ? `Set by ${fixed}` : undefined}>
         <Select
           id="terminal-field"

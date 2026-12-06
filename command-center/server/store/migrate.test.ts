@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { migrate, StoreFormatError } from './migrate.ts'
+import { HIST_LAUNCH_CANCELLED, HIST_MOVED_IN, migrate, StoreFormatError } from './migrate.ts'
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const fixture = () => JSON.parse(readFileSync(path.join(import.meta.dirname, '../../tests/fixtures/poc-store.json'), 'utf8')) as Record<string, any>
@@ -159,10 +159,10 @@ describe('v4 to v5 (T15.01 AC 1, 2)', () => {
   const migrated = () => migrate(v4(), NOW, alive)
   const task = (store: ReturnType<typeof migrated>, id: string) => store.tasks.find((t) => t.id === id)!
 
-  it('v4 → v5 turns background sessions into records and keeps desktop sessions', () => {
+  it('v4 → v5 turns background sessions into records', () => {
     const store = migrated()
     expect(store.schemaVersion).toBe(5)
-    expect(store.sessions.map((s) => s.id)).toEqual(['s-t-bg-working', 's-t-bg-waiting', 's-t-bg-review'])
+    expect(store.sessions.map((s) => s.id)).toEqual(['s-t-bg-working', 's-t-bg-waiting', 's-t-bg-review', 's-t-desktop'])
     expect(store.sessions[0]).toEqual({
       id: 's-t-bg-working',
       claudeSessionId: 'cli-working',
@@ -180,7 +180,6 @@ describe('v4 to v5 (T15.01 AC 1, 2)', () => {
       rev: 1,
     })
     expect(task(store, 't-bg-working').session).toEqual({ kind: 'app', appSessionId: 's-t-bg-working', folder: FOLDER, prompt: 'Do it', startedAt: 5000, manualMoveAt: 5500 })
-    expect(task(store, 't-desktop').session).toEqual(v4().tasks[4].session)
   })
 
   it('maps the state from the task status, and the process only counts while it is alive', () => {
@@ -219,13 +218,15 @@ describe('v4 to v5 (T15.01 AC 1, 2)', () => {
   it('keeps every task, its status, history, order and rev', () => {
     const raw = v4()
     const store = migrated()
-    expect(store.tasks.map((t) => [t.id, t.status, t.order, t.rev, t.history])).toEqual(raw.tasks.map((t: any) => [t.id, t.status, t.order, t.rev, t.history]))
-    expect(store).toMatchObject({ projects: raw.projects, settings: raw.settings, meta: raw.meta, deletedFolders: [], pendingDeletes: [] })
+    const retired = ['t-desktop', 't-launch']
+    expect(store.tasks.filter((t) => !retired.includes(t.id)).map((t) => [t.id, t.status, t.order, t.rev, t.history])).toEqual(raw.tasks.filter((t: any) => !retired.includes(t.id)).map((t: any) => [t.id, t.status, t.order, t.rev, t.history]))
+    expect(store.tasks.map((t) => [t.id, t.status, t.order, t.rev])).toEqual(raw.tasks.map((t: any) => [t.id, t.status, t.order, t.rev]))
+    expect(store).toMatchObject({ projects: raw.projects, meta: raw.meta, deletedFolders: [], pendingDeletes: [] })
   })
 
   it('adds an empty list when no session is linked', () => {
     const raw = v4()
-    raw.tasks = raw.tasks.filter((t: any) => t.session?.kind !== 'background' || !t.session.cliSessionId)
+    raw.tasks = raw.tasks.filter((t: any) => !t.session?.cliSessionId)
     expect(migrate(raw, NOW, alive).sessions).toEqual([])
   })
 
@@ -238,5 +239,58 @@ describe('v4 to v5 (T15.01 AC 1, 2)', () => {
     const raw = v4()
     migrate(raw, NOW, alive)
     expect(raw).toEqual(v4())
+  })
+})
+
+describe('desktop links retired (T18.03 AC 1, 2)', () => {
+  const v4 = () => JSON.parse(readFileSync(path.join(import.meta.dirname, '../../tests/fixtures/migrations/store-v4.json'), 'utf8')) as Record<string, any>
+  const FOLDER = v4().projects[0].folder
+  const store = migrate(v4(), NOW, () => false)
+  const task = (id: string) => store.tasks.find((t) => t.id === id)!
+
+  it('desktop sessions with a cliSessionId become app sessions that resume that session', () => {
+    expect(store.sessions.find((s) => s.id === 's-t-desktop')).toEqual({
+      id: 's-t-desktop',
+      claudeSessionId: 'cli-desktop',
+      owner: { kind: 'task', taskId: 't-desktop' },
+      cwd: FOLDER,
+      title: 'Task t-desktop',
+      view: 'chat',
+      permissionMode: 'acceptEdits',
+      question: 'Sure?',
+      state: 'waiting',
+      createdAt: 5000,
+      updatedAt: 5000,
+      rev: 1,
+    })
+    expect(task('t-desktop').session).toEqual({ kind: 'app', appSessionId: 's-t-desktop', folder: FOLDER, prompt: 'Desktop', startedAt: 5000, question: 'Sure?', askedAt: 6000 })
+    expect(task('t-desktop').history.at(-1)).toEqual({ at: NOW, status: 'waiting', text: HIST_MOVED_IN })
+  })
+
+  it('a pending launch with no session is cleared and the task keeps its lane, with C-HIST-1', () => {
+    expect(task('t-launch').session).toBeUndefined()
+    expect(task('t-launch').status).toBe('progress')
+    expect(task('t-launch').history.at(-1)).toEqual({ at: NOW, status: 'progress', text: HIST_LAUNCH_CANCELLED })
+    expect(store.sessions.some((s) => s.owner.kind === 'task' && s.owner.taskId === 't-launch')).toBe(false)
+  })
+
+  it('the copy says what the product copy says', () => {
+    expect(HIST_LAUNCH_CANCELLED).toBe('Claude desktop launch cancelled: Claude now runs inside Command Center')
+    expect(HIST_MOVED_IN).toBe('Conversation moved from Claude desktop. It continues here.')
+  })
+
+  it('a schema-5 store with a desktop link is retired on load, and loading the result again changes nothing', () => {
+    const v5 = migrate(v4(), NOW, () => false)
+    const old = structuredClone(v5) as any
+    old.tasks.find((t: any) => t.id === 't-plain').session = { kind: 'desktop', folder: FOLDER, prompt: 'p', startedAt: 1, cliSessionId: 'cli-late', desktopSessionId: 'local_y' }
+    const loaded = migrate(old, NOW + 5, () => false)
+    expect(loaded.sessions.find((s) => s.id === 's-t-plain')).toMatchObject({ claudeSessionId: 'cli-late' })
+    expect(loaded.tasks.find((t) => t.id === 't-plain')!.session).toMatchObject({ kind: 'app', appSessionId: 's-t-plain' })
+    expect(migrate(structuredClone(loaded), NOW + 9, () => false)).toEqual(loaded)
+  })
+
+  it('drops settings.openIn and keeps the other settings', () => {
+    expect(store.settings).toEqual({ terminal: 'wt', assistantModel: 'opus', theme: 'system' })
+    expect(JSON.stringify(store)).not.toContain('desktopSessionId')
   })
 })

@@ -38,20 +38,6 @@ async function startSession(prompt: string) {
   expect(made.status).toBe(201)
 }
 
-test('T07.07 the working banner shows the activity, since when and Open in Claude on a desktop session (AC 1)', async ({ page }) => {
-  await serve()
-  // Claude picks fx-finished up again: the follower moves the task back to In progress.
-  append('fx-finished', (w, cwd) => [...workLines(w, cwd), w.toolUse('Grep', { pattern: 'refresh', path: cwd })])
-  await page.goto(`${run.url}/projects/p-playground?task=t-review-1`)
-  const dialog = drawer(page, 'Tidy the README')
-  const banner = dialog.getByRole('region', { name: 'Claude is working' })
-  await expect(banner).toContainText(/Claude is working\. Searching for refresh, started .+ ago in the Claude desktop app\./, { timeout: 15_000 })
-  await expect(banner.getByRole('button', { name: 'Open in Claude' })).toBeVisible()
-  // The footer does not repeat the button the banner has.
-  await expect(dialog.getByRole('button', { name: 'Open in Claude' })).toHaveCount(1)
-  await expect(banner.getByRole('button', { name: 'Stop' })).toHaveCount(0)
-})
-
 test('T07.07 new messages appear within 3 s and the scroll position is kept when Juan scrolled up (AC 2)', async ({ page }) => {
   await serve()
   append('fx-working', (w, cwd) => Array.from({ length: 40 }, (_, i) => w.toolUse('Read', { file_path: path.join(cwd, `file${i}.ts`) })))
@@ -92,17 +78,6 @@ test('T07.07 Show earlier messages keeps focus in the drawer and the place in th
   await expect(dialog.getByRole('button', { name: 'New message' })).toHaveCount(0)
   await page.keyboard.press('Escape')
   await expect(dialog).toHaveCount(0)
-})
-
-test("T07.07 a finished session ends with Claude's final message highlighted and Open in Claude in the footer (AC 3)", async ({ page }) => {
-  await serve()
-  await page.goto(`${run.url}/projects/p-playground?task=t-review-1`)
-  const dialog = drawer(page, 'Tidy the README')
-  const final = dialog.getByRole('log').locator('.cc-msg--final')
-  await expect(final).toContainText("Claude's final message")
-  await expect(final).toContainText('Done. I updated the checklist')
-  await expect(dialog.getByRole('region', { name: 'Claude is working' })).toHaveCount(0)
-  await expect(dialog.getByRole('button', { name: 'Open in Claude' })).toBeVisible()
 })
 
 test('T07.07 tool steps are one line, the log is a log and the session details have no Unlink (AC 4, AC 5)', async ({ page }) => {

@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import type { AddressInfo } from 'node:net'
 import path from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -10,7 +10,6 @@ import { start } from '../main.ts'
 
 let root = ''
 let home = ''
-let openerLog = ''
 let base = ''
 let close: () => Promise<unknown>
 beforeAll(async () => {
@@ -18,9 +17,8 @@ beforeAll(async () => {
   const dataDir = path.join(root, 'data')
   mkdirSync(dataDir)
   installFixtureStore('default', dataDir, path.join(root, 'sandbox'))
-  openerLog = path.join(root, 'opener.log')
   home = tempFolder('cc-conversation-route-home-')
-  const env = { ...process.env, CC_CLAUDE_BIN: STUB_CLAUDE, CC_CLAUDE_HOME: home, CC_OPENER_LOG: openerLog }
+  const env = { ...process.env, CC_CLAUDE_BIN: STUB_CLAUDE, CC_CLAUDE_HOME: home }
   const server = await start({ appRoot: root, dataDir, port: 0 }, (config) => createApp({ ...config, env }))
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
   close = () => new Promise((resolve) => server.close(resolve))
@@ -31,8 +29,6 @@ afterAll(async () => {
 })
 
 const adopt = (id: string, origin = base) => fetch(`${base}/api/conversations/${id}/session`, { method: 'POST', headers: { origin, 'content-type': 'application/json' }, body: '{}' })
-const open = (id: string, body: unknown, origin = base) => fetch(`${base}/api/conversations/${id}/open`, { method: 'POST', headers: { origin, 'content-type': 'application/json' }, body: JSON.stringify(body) })
-const logged = () => readFileSync(openerLog, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l))
 const state = async () => ((await (await fetch(`${base}/api/state`)).json()) as { store: StoreData }).store
 
 /** Claude's transcript of the fixture conversation `fx-chat` (t-steven), which the default store does not ship. */
@@ -48,10 +44,7 @@ describe('conversation routes', () => {
     expect(gone.status).toBe(200)
     expect(await gone.json()).toEqual({ session: null, error: "Can't continue this conversation: its transcript is gone.", reason: 'transcript-gone' })
     expect((await adopt('t-kevin')).status).toBe(409)
-    const opened = await open('t-steven', { as: 'terminal' })
-    expect(opened.status).toBe(409)
-    expect((await opened.json()).error).toMatch(/transcript is gone/)
-    expect((await state()).sessions.some((s) => s.owner.kind === 'task')).toBe(false)
+    expect((await state()).sessions.some((s) => s.owner.kind === 'task' && ['t-steven', 't-kevin'].includes(s.owner.taskId))).toBe(false)
   })
 
   it('T18.02 refuses an unknown task and foreign origins', async () => {
@@ -85,21 +78,10 @@ describe('conversation routes', () => {
     expect(task.session).toBeUndefined()
   })
 
-  it('T08.02 Continue in terminal runs claude --resume in the conversations folder; Open a copy opens the resume link', async () => {
-    expect((await open('t-steven', { as: 'terminal' })).status).toBe(200)
-    expect((await open('t-steven', { as: 'app' })).status).toBe(200)
-    const [terminal, app] = logged()
-    expect(terminal).toMatchObject({ target: 'terminal', argv: [process.execPath, STUB_CLAUDE, '--resume', 'fx-chat'] })
-    expect(path.basename(terminal.folder)).toBe('conversations')
-    expect(app).toMatchObject({ target: 'claude://resume?session=fx-chat' })
-  })
-
-  it('T08.02 opening refuses no conversation, an unknown task, bad input and foreign origins', async () => {
-    expect((await open('t-onboarding', { as: 'terminal' })).status).toBe(409)
-    expect((await open('t-ghost', { as: 'terminal' })).status).toBe(404)
-    expect((await open('t-steven', { as: 'sh' })).status).toBe(400)
-    expect((await open('t-steven', {})).status).toBe(400)
-    expect((await open('t-steven', { as: 'terminal' }, 'https://example.com')).status).toBe(403)
-    expect(logged()).toHaveLength(2)
+  it('T18.03 the routes that opened a conversation outside the app are gone (negative)', async () => {
+    for (const as of ['terminal', 'app']) {
+      const res = await fetch(`${base}/api/conversations/t-steven/open`, { method: 'POST', headers: { origin: base, 'content-type': 'application/json' }, body: JSON.stringify({ as }) })
+      expect(res.status).toBe(404)
+    }
   })
 })

@@ -5,7 +5,7 @@ import type { ClaudeSession, Project, Task } from '../../../shared/model.ts'
 import { cache } from '../../data/cache.ts'
 import { CANNOT_SAVE_REASON } from '../../data/useCanSave.ts'
 import { HELPER_UNREACHABLE } from '../session/chatText.ts'
-import { CLI_MISSING, CUT_NOTE, resetStartState } from '../claude/startClaude.ts'
+import { CLI_MISSING, resetStartState } from '../claude/startClaude.ts'
 import { toastStore } from '../toasts/useToast.ts'
 import { LiveBanner, NoConversation } from '../drawer/TaskStart.tsx'
 import { EMPTY_PROMPT_REASON, MoreOptionsDialog } from './MoreOptionsDialog.tsx'
@@ -183,12 +183,10 @@ test('T07.05 saving controls are disabled with the reason while the server is un
   expect(api.stopRun).not.toHaveBeenCalled()
 })
 
-test('T07.05 Stop shows for a live background run only: not for a stopped, a finished, a desktop or a read-only one (negative)', () => {
+test('T07.05 Stop shows for a live background run only: not for a stopped, a finished or a read-only one (negative)', () => {
   const { container, rerender } = render(<LiveBanner task={running()} readOnly />)
   expect(container).toBeEmptyDOMElement()
   rerender(<LiveBanner task={running({ pid: undefined })} readOnly={false} />)
-  expect(screen.queryByRole('button', { name: 'Stop' })).toBeNull()
-  rerender(<LiveBanner task={running({ kind: 'desktop' })} readOnly={false} />)
   expect(screen.queryByRole('button', { name: 'Stop' })).toBeNull()
   rerender(<LiveBanner task={running({ pid: undefined, stopped: { by: 'you', at: 2 } })} readOnly={false} />)
   expect(screen.getByRole('status')).toHaveTextContent('Stopped by you')
@@ -214,9 +212,4 @@ test('T07.07 a start failure from More options is announced once: in the dialog,
   expect(regions[0]!.closest('[role="alert"], [role="status"]')).not.toBeNull()
   expect(screen.getByRole('dialog')).toContainElement(regions[0]!)
   expect(toastStore.getState().current).toBeNull()
-})
-
-test('T07.07 the cut note has no number, so a prompt cut by the link-length cap is never misreported (AC 11)', () => {
-  expect(CUT_NOTE).toBe('Cut to fit Claude desktop. The full details stay on the task.')
-  expect(CUT_NOTE).not.toMatch(/\d/)
 })

@@ -1,18 +1,12 @@
 /**
  * The session follower (R-CL-12, R-CL-20, R-CL-22, R-CL-26, Q-004, Q-039; ADR-005). Every 3 s, and at
- * once on start and on a nudge, it links pending desktop launches, reads each linked session's
- * transcript, and moves the task to the lane Claude's state means. Status always comes from the files,
+ * once on start and on a nudge, it reads each linked session's transcript, and moves the task to the lane Claude's state means. Status always comes from the files,
  * so polling alone is correct; hooks only make it sooner. Transitions are written to the task through
  * the store; live details go to the LiveMap.
  */
 import type { LiveEntry, LiveMessage, LiveState, SessionEvent } from '../../shared/live.ts'
 import type { Task, TaskSession } from '../../shared/model.ts'
-import { sameFolder } from '../host/folders.ts'
 import type { Store } from '../store/store.ts'
-import { listDesktopRecords, listDesktopTranscripts } from './desktop.ts'
-import type { DesktopRecord } from './desktop.ts'
-import { LAUNCH_SKEW_MS, linkPendingLaunches } from './linker.ts'
-import type { DesktopTranscript, Link } from './linker.ts'
 import type { HookFeed } from './hooks/events.ts'
 import { createLiveMap } from './live.ts'
 import type { LiveMap } from './live.ts'
@@ -20,15 +14,10 @@ import { deriveStatus } from './status.ts'
 import type { DerivedStatus } from './status.ts'
 import { isArchived, writeTransitions } from './taskWrite.ts'
 import type { Transition } from './taskWrite.ts'
-import { findTranscript, firstUserMessage, readTranscriptTail } from './transcript.ts'
+import { findTranscript, readTranscriptTail } from './transcript.ts'
 import type { TranscriptInfo } from './transcript.ts'
 
 export const POLL_MS = 3000
-/** With several launches in one folder, a new session whose first message is not saved yet waits this long before it goes to the oldest launch. */
-export const FIRST_MESSAGE_WAIT_MS = 10_000
-/** After a hook event for a session whose desktop record is not read yet, the follower looks again this many times, this far apart, before polling takes over (ADR-009). */
-export const HOOK_RETRIES = 4
-export const HOOK_RETRY_MS = 250
 /** A session whose transcript moved this long ago with no hook event from it makes the hooks look silent. */
 export const HOOK_SILENCE_MS = 10_000
 
@@ -36,16 +25,12 @@ export interface FollowerOptions {
   store: Store
   /** Claude CLI's home, where `projects/` holds the transcripts. */
   home: string
-  /** The desktop app's data folder, asked on every poll; undefined when it is not installed. */
-  desktopDir: () => string | undefined
   publishLive: (message: LiveMessage) => void
   publishEvent: (event: SessionEvent) => void
   /** What the hook endpoint heard (T12.04); without it the follower works from the files alone. */
   hooks?: HookFeed
   /** Whether the chat session manager runs this app session now (T15.06): it writes that task's status itself, so the follower leaves it alone. */
   managed?: (appSessionId: string) => boolean
-  /** Waits between the record reads after a hook event; tests replace it. */
-  wait?: (ms: number) => Promise<void>
   now?: () => number
   intervalMs?: number
   /** Problems worth a line in the server log. Never given a task's text or a transcript's. */
@@ -57,11 +42,6 @@ export interface Follower {
   start(): void
   /** Polls once, after the one in progress if there is one (a hook event nudges it, T12.04). */
   nudge(): Promise<void>
-  /**
-   * A hook event arrived for this session (T12.04): polls at once and, while the session looks like a
-   * pending launch whose desktop record is not there yet, up to 4 more times 250 ms apart.
-   */
-  hookEvent(sessionId: string): Promise<void>
   /** Stops the timer and waits for the poll in progress. */
   stop(): Promise<void>
   live: LiveMap
@@ -75,77 +55,11 @@ const LIVE_STATE: Record<DerivedStatus['status'], LiveState> = { progress: 'work
 /** A stopped run's Waiting state belongs to Stop (R-CL-34) and a failed run's to its failure (T07.07), so neither is followed. */
 const isFollowed = (task: Task): task is Followed => !!task.session?.cliSessionId && !task.session.stopped && !task.session.failed
 
-export function createFollower({ store, home, desktopDir, publishLive, publishEvent, hooks, managed, wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms)), now = Date.now, intervalMs = POLL_MS, log = console.warn }: FollowerOptions): Follower {
+export function createFollower({ store, home, publishLive, publishEvent, hooks, managed, now = Date.now, intervalMs = POLL_MS, log = console.warn }: FollowerOptions): Follower {
   const live = createLiveMap(publishLive)
-  /** A session's first message never changes, so it is read once. */
-  const firstMessages = new Map<string, string>()
   let timer: NodeJS.Timeout | undefined
   let inflight: Promise<void> | undefined
   let again = false
-  /** The CLI session ids the desktop records named on the last poll that looked for them. */
-  let recordIds = new Set<string>()
-  const waiting = new Set<string>()
-
-  // ---- linking (R-CL-11, R-CL-12) ----
-
-  async function readFirstMessages(ids: string[]) {
-    await Promise.all(
-      ids
-        .filter((id) => !firstMessages.has(id))
-        .map(async (id) => {
-          const file = await findTranscript(id, home)
-          const text = file && (await firstUserMessage(file))
-          if (text) firstMessages.set(id, text)
-        }),
-    )
-  }
-
-  /** The links for pending launches. Where launches share a folder, a session is matched by its first message (CR07.02-03). */
-  async function pendingLinks(pending: Task[], records: DesktopRecord[], transcripts: DesktopTranscript[], at: number): Promise<Link[]> {
-    const folders = pending.map((t) => t.session!.folder).filter((f) => pending.filter((t) => sameFolder(t.session!.folder, f)).length > 1)
-    const crowded = (cwd: string | undefined) => !!cwd && folders.some((f) => sameFolder(f, cwd))
-    let usable = { records, transcripts }
-    if (folders.length) {
-      await readFirstMessages([...records.filter((r) => crowded(r.cwd)).flatMap((r) => r.cliSessionId ?? []), ...transcripts.filter((t) => crowded(t.cwd)).map((t) => t.id)])
-      // A session whose first message is not saved yet could still belong to another launch: give it a moment.
-      const settled = (id: string | undefined, cwd: string | undefined, born: number | undefined) => !crowded(cwd) || (!!id && firstMessages.has(id)) || at - (born ?? 0) > FIRST_MESSAGE_WAIT_MS
-      usable = { records: records.filter((r) => settled(r.cliSessionId, r.cwd, r.createdAt)), transcripts: transcripts.filter((t) => settled(t.id, t.cwd, t.bornAt)) }
-    }
-    return linkPendingLaunches(store.get().tasks, usable.records, usable.transcripts, hooks?.starts() ?? [], firstMessages)
-  }
-
-  /** Links pending launches, and fills in the desktop id of a task linked before the app's record existed (CR07.02-02). */
-  async function link(at: number) {
-    const tasks = store.get().tasks
-    const pending = tasks.filter((t) => t.session?.kind === 'desktop' && t.session.launch && !t.session.cliSessionId)
-    const unfilled = tasks.filter((t) => t.session?.kind === 'desktop' && t.session.cliSessionId && !t.session.desktopSessionId)
-    if (!pending.length && !unfilled.length) return
-    const dir = desktopDir()
-    const records = dir ? await listDesktopRecords(dir) : []
-    recordIds = new Set(records.flatMap((r) => r.cliSessionId ?? []))
-    const transcripts = pending.length ? await listDesktopTranscripts(Math.min(...pending.map((t) => t.session!.launch!.at)) - LAUNCH_SKEW_MS, home) : []
-
-    const links = pending.length ? await pendingLinks(pending, records, transcripts, at) : []
-    const fills = unfilled.flatMap((t) => {
-      const record = records.find((r) => r.cliSessionId === t.session!.cliSessionId)
-      return record ? [{ taskId: t.id, cliSessionId: t.session!.cliSessionId!, desktopSessionId: record.sessionId }] : []
-    })
-    if (!links.length && !fills.length) return
-    store.apply((draft) => {
-      for (const l of [...links, ...fills]) {
-        const task = draft.tasks.find((t) => t.id === l.taskId)
-        const session = task?.session
-        if (!task || !session) continue
-        const stillPending = !!session.launch && !session.cliSessionId
-        // A link needs the launch to be pending still (moving the card out of In progress cancels it, Q-043); a fill needs the same session.
-        if (!stillPending && session.cliSessionId !== l.cliSessionId) continue
-        session.cliSessionId = l.cliSessionId
-        if (l.desktopSessionId) session.desktopSessionId = l.desktopSessionId
-        delete session.launch
-        task.updatedAt = at
-      }
-    })
-  }
 
   // ---- following (R-CL-20, R-CL-22, Q-004) ----
 
@@ -162,25 +76,18 @@ export function createFollower({ store, home, desktopDir, publishLive, publishEv
     return changes ? { taskId: task.id, cliSessionId: session.cliSessionId, appSessionId: session.appSessionId, from: task.status, manualMoveAt: session.manualMoveAt, derived, lastActivityAt: info.lastActivityAt } : undefined
   }
 
-  async function observe(task: Followed, at: number) {
+  async function observe(task: Followed) {
     try {
       const file = await findTranscript(task.session.cliSessionId, home)
       if (!file) return undefined
       const info = await readTranscriptTail(file)
-      return { task, info, derived: deriveStatus({ transcript: info, background: task.session.kind === 'background', hook: hooks?.latest(task.session.cliSessionId) }, at) }
+      return { task, info, derived: deriveStatus({ transcript: info, background: task.session.kind === 'background', hook: hooks?.latest(task.session.cliSessionId) }) }
     } catch (e) {
       log(`Command Center could not read the session of task ${task.id}: ${(e as Error).message}`)
     }
   }
 
   // ---- hooks (R-CL-27, ADR-009) ----
-
-  /** Whether a pending launch waits in the folder this session started in and its desktop record is not read yet. */
-  function awaitingRecord(sessionId: string): boolean {
-    const start = hooks?.starts().find((h) => h.sessionId === sessionId)
-    if (!start || recordIds.has(sessionId)) return false
-    return store.get().tasks.some((t) => t.session?.kind === 'desktop' && t.session.launch && !t.session.cliSessionId && sameFolder(t.session.folder, start.cwd))
-  }
 
   /** Keeps `noEventsSince` on the hooks record: set while a followed session ran with no hook event from it, cleared once none does. */
   function noteSilence(seen: { task: Followed; info: TranscriptInfo }[], at: number) {
@@ -203,8 +110,7 @@ export function createFollower({ store, home, desktopDir, publishLive, publishEv
   async function pollOnce() {
     const at = now()
     try {
-      await link(at)
-      const seen = (await Promise.all(store.get().tasks.filter((t): t is Followed => isFollowed(t) && !isManaged(t)).map((t) => observe(t, at)))).filter((s) => s !== undefined)
+      const seen = (await Promise.all(store.get().tasks.filter((t): t is Followed => isFollowed(t) && !isManaged(t)).map(observe))).filter((s) => s !== undefined)
       noteSilence(seen, at)
       const transitions = seen.flatMap(({ task, info, derived }) => transition(task, info, derived) ?? [])
       const events = transitions.length ? writeTransitions(store, transitions, at) : []
@@ -251,20 +157,6 @@ export function createFollower({ store, home, desktopDir, publishLive, publishEv
       void run()
     },
     nudge: run,
-    async hookEvent(sessionId) {
-      await run()
-      // One wait at a time per session: a storm of events must not queue up more reads.
-      if (waiting.has(sessionId)) return
-      waiting.add(sessionId)
-      try {
-        for (let i = 0; i < HOOK_RETRIES && awaitingRecord(sessionId); i++) {
-          await wait(HOOK_RETRY_MS)
-          await run()
-        }
-      } finally {
-        waiting.delete(sessionId)
-      }
-    },
     async stop() {
       clearInterval(timer)
       timer = undefined
