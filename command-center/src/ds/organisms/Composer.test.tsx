@@ -297,7 +297,7 @@ test('T16.15 the same box stays mounted, with its focus, when its row moves from
 test('T16.15 editing turns off Resume, Remove all and the other rows\' Edit with the reason; Send and Remove stay on', async () => {
   const user = userEvent.setup()
   const [onSendPaused, onRemovePaused] = [vi.fn(), vi.fn()]
-  render(<Composer paused={pausedTwo} queued={[{ id: 'q', text: 'Thanks' }]} editing={{ id: 'a', text: pausedTwo[0].text }} onSendPaused={onSendPaused} onRemovePaused={onRemovePaused} />)
+  render(<Composer paused={pausedTwo} queued={[{ id: 'q', text: 'Thanks' }]} editing={{ id: 'a', text: pausedTwo[0].text }} onEdit={vi.fn()} onSendPaused={onSendPaused} onRemovePaused={onRemovePaused} />)
   const hold = screen.getByText('Save or cancel your edit first.')
   expect(hold).toBeVisible()
   for (const button of [
@@ -347,12 +347,20 @@ test('T16.15 helper unreachable turns everything off; folder missing only Send a
   rerender(<Composer paused={pausedTwo} pausedBusy="removeAll" />)
   expect(screen.getByRole('button', { name: /^Remove all/ })).toHaveAttribute('aria-busy', 'true')
   expect(screen.getByRole('button', { name: /^Resume/ })).toBeDisabled()
-  rerender(<Composer paused={[{ ...pausedTwo[0], busy: true }, pausedTwo[1]]} />)
+  rerender(<Composer paused={[{ ...pausedTwo[0], busy: true }, pausedTwo[1]]} onEdit={onEdit} />)
   const busy = within(row(`Paused: ${pausedTwo[0].text}`))
   for (const name of ['Send', 'Edit', 'Remove']) expect(busy.getByRole('button', { name })).toBeDisabled()
   expect(within(row(`Paused: ${pausedTwo[1].text}`)).getByRole('button', { name: 'Send' })).toBeEnabled()
   rerender(<Composer paused={pausedTwo} disabledReason={why} pausedDisabled={{ all: true }} editing={{ id: 'a', text: 'text' }} />)
   expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
+})
+
+test('T16.16 Edit shows only on a page that wires it (negative: no button that does nothing)', () => {
+  const { rerender } = render(<Composer paused={pausedTwo} queued={[{ id: 'q', text: 'Thanks' }]} />)
+  expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull()
+  expect(screen.getAllByRole('button', { name: 'Remove' })).toHaveLength(3)
+  rerender(<Composer paused={pausedTwo} queued={[{ id: 'q', text: 'Thanks' }]} onEdit={() => undefined} />)
+  expect(screen.getAllByRole('button', { name: 'Edit' })).toHaveLength(3)
 })
 
 test('T16.15 read-only rows have no buttons, no paused line, and selectable text (negative)', () => {

@@ -104,12 +104,14 @@ interface World {
   viewAnswer: ((body: { to: ClaudeSession['view']; force?: boolean }) => { status: number; body: object } | Promise<{ status: number; body: object }>) | undefined
   /** The newest rev the server has told the page about. */
   rev: number
+  /** How a call to a route of the held messages (send, remove, resume, remove all) answers; unset: `{ ok: true }`. */
+  answer: ((method: string, url: string) => { status: number; body: object } | Promise<{ status: number; body: object }> | undefined) | undefined
 }
 let world: World
 let calls: { method: string; url: string; body?: unknown }[]
 
 const reset = () => {
-  world = { session: record(), pages: [{ items: [you('h:1', 'Hello'), claude('h:2', 'Hi there')] }], live: { state: 'none' }, held: [], prompts: [], folderOk: true, cliFound: true, closedProject: false, sendAnswer: { status: 200, body: { ok: true } }, models: [], patchAnswer: undefined, deleteAnswer: undefined, viewAnswer: undefined, rev: 1 }
+  world = { session: record(), pages: [{ items: [you('h:1', 'Hello'), claude('h:2', 'Hi there')] }], live: { state: 'none' }, held: [], prompts: [], folderOk: true, cliFound: true, closedProject: false, sendAnswer: { status: 200, body: { ok: true } }, models: [], patchAnswer: undefined, deleteAnswer: undefined, viewAnswer: undefined, rev: 1, answer: undefined }
   calls = []
 }
 
@@ -117,6 +119,8 @@ const json = (body: object, status = 200) => new Response(JSON.stringify(body), 
 const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
   const method = init?.method ?? 'GET'
   calls.push({ method, url, body: init?.body ? JSON.parse(String(init.body)) : undefined })
+  const answered = await world.answer?.(method, url)
+  if (answered) return json(answered.body, answered.status)
   if (url === '/api/state') return json({ store: { ...store([project('p-play', { name: 'Playground', color: 'teal', ...(world.closedProject && { closedAt: at }) })], [task({ id: 't-1', title: 'Fix the login copy', projectId: 'p-play' })]), sessions: world.session ? [world.session] : [] }, rev: world.rev })
   if (url === '/api/machine') return json({ checkedAt: '', rows: [{ id: 'claude-cli', label: 'Claude Code', state: world.cliFound ? 'found' : 'not-found', path: '', reason: '' }] })
   if (url === '/api/folders/check') return json(world.folderOk ? { ok: true, path: 'C:/fixtures/play' } : { ok: false, reason: 'missing' })
@@ -318,7 +322,7 @@ describe('T16.02 sending, the queue and Stop', () => {
     expect(calls.filter((c) => c.url === '/api/sessions/s-1/interrupt')).toHaveLength(1)
   })
 
-  test('a paused item leaves the queue and never shows as sent, also after reload', async () => {
+  test('a paused item leaves the queue and never shows in the conversation, also after reload (T16.16: it waits above the box, tagged Paused)', async () => {
     world.live = { state: 'working', startedAt: at, lastActivityAt: at }
     world.held = [you('s:7', 'Do the other thing', { queued: true })]
     await open()
@@ -326,7 +330,8 @@ describe('T16.02 sending, the queue and Stop', () => {
     // Stop: the turn ends, the queued message turns Paused.
     await chat({ items: [{ kind: 'result', id: 's:8', at, durationMs: 1000, costUsd: 0, isError: false, interrupted: true }, you('s:7', 'Do the other thing', { paused: true })], live: { state: 'none' } })
     expect(screen.queryByRole('list', { name: 'Queued messages' })).toBeNull()
-    expect(screen.queryByText('Do the other thing')).toBeNull()
+    expect(within(log()).queryByText('Do the other thing')).toBeNull()
+    expect(screen.getByRole('group', { name: 'Paused: Do the other thing' })).toBeInTheDocument()
     expect(within(log()).getByText('Stopped by you. Send a message to continue.')).toBeInTheDocument()
     expect(sends()).toHaveLength(0)
     // A reload reads the held list again: the message is still paused, so still in neither place.
@@ -336,7 +341,8 @@ describe('T16.02 sending, the queue and Stop', () => {
     cache.connect()
     await open()
     await screen.findByText('Hi there')
-    expect(screen.queryByText('Do the other thing')).toBeNull()
+    expect(within(log()).queryByText('Do the other thing')).toBeNull()
+    expect(screen.getByRole('group', { name: 'Paused: Do the other thing' })).toBeInTheDocument()
     expect(screen.queryByRole('list', { name: 'Queued messages' })).toBeNull()
   })
 
@@ -1416,5 +1422,285 @@ describe('T17.04 switching between the chat and the terminal', () => {
     await screen.findByText('Hi there')
     await chat({ items: [{ kind: 'cancelled', id: 'p1', at, promptKind: 'permission', reason: 'switch', line: 'Run `npm test`?' }] })
     expect(await screen.findByRole('group', { name: /Cancelled when you switched to the terminal\. Claude asks again when it continues\./ })).toBeInTheDocument()
+  })
+})
+
+describe('T16.16 paused messages on the page', () => {
+  const paused = (id: string, text: string, flags: Partial<Extract<ChatItem, { kind: 'you' }>> = {}) => you(id, text, { paused: true, ...flags })
+  const queuedRow = (id: string, text: string) => you(id, text, { queued: true })
+  const row = (kind: 'Paused' | 'Queued', text: string) => screen.getByRole('group', { name: `${kind}: ${text}` })
+  const rowButton = (kind: 'Paused' | 'Queued', text: string, name: string) => within(row(kind, text)).getByRole('button', { name })
+  const announced = () => document.querySelector('.cc-slog > [role="status"]')?.textContent
+  const resume = (n: number) => screen.getByRole('button', { name: n > 1 ? `Resume: send ${n} paused messages in order` : 'Resume: send the paused message' })
+  const removeAll = (n: number) => screen.getByRole('button', { name: n > 1 ? `Remove all: remove ${n} paused messages` : 'Remove all: remove the paused message' })
+  const held = (url: string) => calls.filter((c) => c.url === `/api/sessions/s-1/${url}`)
+  const stopped = { kind: 'result' as const, id: 's:stop', at, durationMs: 1000, costUsd: 0, isError: false, interrupted: true }
+  const idle = { state: 'none' }
+  const working = { state: 'working', startedAt: at, lastActivityAt: at }
+  const THREE = [paused('p:a', 'A'), paused('p:b', 'B'), paused('p:c', 'C')]
+
+  beforeEach(() => toastStore.reset())
+
+  test('Stop turns the queued row Paused and starts nothing (AC 2)', async () => {
+    const user = userEvent.setup()
+    world.live = working
+    world.held = [queuedRow('q:1', 'second')]
+    await open()
+    await user.click(await screen.findByRole('button', { name: 'Stop' }))
+    expect(held('interrupt')).toHaveLength(1)
+    await chat({ items: [stopped, paused('q:1', 'second')], live: idle })
+    expect(row('Paused', 'second')).toBeInTheDocument()
+    expect(within(log()).getByText('Stopped by you. Send a message to continue.')).toBeInTheDocument()
+    expect(within(log()).queryByText('second')).toBeNull()
+    expect(resume(1)).toBeEnabled()
+    expect(removeAll(1)).toBeEnabled()
+    expect(sends()).toHaveLength(0)
+    expect(announced()).toBe("Claude hasn't read this message yet. It goes after your next message, or press Resume.")
+  })
+
+  test('two queued rows turn Paused in order, with the plural line and no Edit button that does nothing (AC 1)', async () => {
+    world.live = working
+    world.held = [queuedRow('q:1', 'first'), queuedRow('q:2', 'second')]
+    await open()
+    await screen.findByRole('list', { name: 'Queued messages' })
+    await chat({ items: [{ ...stopped, isError: true, interrupted: false, error: 'boom' }, paused('q:1', 'first'), paused('q:2', 'second')], live: idle })
+    const groups = within(screen.getByRole('list', { name: 'Paused messages' })).getAllByRole('group')
+    expect(groups.map((g) => g.getAttribute('aria-label'))).toEqual(['Paused: first', 'Paused: second'])
+    expect(document.querySelector('.cc-composer__ptext')).toHaveTextContent("Claude hasn't read these 2 messages yet. They go in order after your next message, or press Resume.")
+    expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull()
+    expect(within(log()).queryByText('first')).toBeNull()
+    expect(announced()).toMatch(/^Claude hasn't read these 2 messages yet\./)
+  })
+
+  test('announces C-CHAT-26 once when the queue pauses, and nothing on reopen (AC 12)', async () => {
+    world.held = [paused('p:a', 'A')]
+    await open()
+    await screen.findByRole('group', { name: 'Paused: A' })
+    expect(announced()).toBe('')
+    expect(resume(1)).toBeInTheDocument()
+    // The same row coming again (a re-read) says nothing; the next pause does.
+    await chat({ items: [paused('p:a', 'A')] })
+    expect(announced()).toBe('')
+    await chat({ items: [{ kind: 'removed', id: 'p:a', at }] })
+    await chat({ items: [paused('p:d', 'D')] })
+    expect(announced()).toMatch(/^Claude hasn't read this message yet/)
+  })
+
+  test('Send one while idle: delivered, the others turn Queued, the draft is untouched, focus goes to the next row (AC 4)', async () => {
+    const user = userEvent.setup()
+    world.held = [paused('p:a', 'A'), paused('p:b', 'B')]
+    await open()
+    await screen.findByRole('group', { name: 'Paused: B' })
+    await user.type(box(), 'half typed')
+    await user.click(rowButton('Paused', 'B', 'Send'))
+    expect(held('messages/p%3Ab/send')).toEqual([expect.objectContaining({ method: 'POST' })])
+    await chat({ items: [you('p:b', 'B'), queuedRow('p:a', 'A'), { kind: 'pauseLifted', id: 's:lift:1', at, count: 1, by: 'send-one' }], live: working })
+    expect(within(log()).getByText('B')).toBeInTheDocument()
+    expect(row('Queued', 'A')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Resume/ })).toBeNull()
+    expect(box()).toHaveValue('half typed')
+    expect(within(row('Queued', 'A')).getAllByRole('button')[0]).toHaveFocus()
+    expect(announced()).toBe('Your paused message goes to Claude after this turn.')
+  })
+
+  test('a row that has focus and turns Queued keeps it, on its first button (AC 4)', async () => {
+    world.held = [paused('p:a', 'A'), paused('p:b', 'B')]
+    await open()
+    await screen.findByRole('group', { name: 'Paused: A' })
+    rowButton('Paused', 'A', 'Send').focus()
+    await chat({ items: [queuedRow('p:a', 'A'), queuedRow('p:b', 'B'), { kind: 'pauseLifted', id: 's:lift:1', at, count: 2, by: 'message' }], live: working })
+    expect(within(row('Queued', 'A')).getAllByRole('button')[0]).toHaveFocus()
+  })
+
+  test('a message from the box lifts the pause and announces once; Stop pauses the rows again (AC 5)', async () => {
+    const user = userEvent.setup()
+    world.held = [paused('p:a', 'A'), paused('p:b', 'B')]
+    await open()
+    await screen.findByRole('group', { name: 'Paused: B' })
+    await user.type(box(), 'C{Enter}')
+    expect(sends()).toEqual([expect.objectContaining({ body: { text: 'C' } })])
+    await chat({ items: [you('s:c', 'C'), queuedRow('p:a', 'A'), queuedRow('p:b', 'B'), { kind: 'pauseLifted', id: 's:lift:1', at, count: 2, by: 'message' }], live: working })
+    expect(screen.getByRole('list', { name: 'Queued messages' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Resume/ })).toBeNull()
+    expect(announced()).toBe('Your paused messages go to Claude after this turn.')
+    await chat({ items: [stopped, paused('p:a', 'A'), paused('p:b', 'B')], live: idle })
+    expect(within(screen.getByRole('list', { name: 'Paused messages' })).getAllByRole('group')).toHaveLength(2)
+    expect(resume(2)).toBeInTheDocument()
+    expect(sends()).toHaveLength(1)
+  })
+
+  test('Resume: the first goes, the rest turn Queued, focus is in the box and the lift is not announced; Stop pauses the rest again (AC 6)', async () => {
+    const user = userEvent.setup()
+    world.held = THREE
+    await open()
+    await screen.findByRole('group', { name: 'Paused: C' })
+    await user.click(resume(3))
+    expect(held('resume')).toHaveLength(1)
+    await chat({ items: [you('p:a', 'A'), queuedRow('p:b', 'B'), queuedRow('p:c', 'C'), { kind: 'pauseLifted', id: 's:lift:1', at, count: 2, by: 'resume' }], live: working })
+    await waitFor(() => expect(box()).toHaveFocus())
+    expect(announced()).not.toMatch(/paused message/)
+    expect(within(screen.getByRole('list', { name: 'Queued messages' })).getAllByRole('group')).toHaveLength(2)
+    await chat({ items: [stopped, paused('p:b', 'B'), paused('p:c', 'C')], live: idle })
+    expect(resume(2)).toBeInTheDocument()
+  })
+
+  test('Remove: no confirm, focus moves to the next row, then the previous one, then the box, and nothing is sent (AC 7)', async () => {
+    const user = userEvent.setup()
+    world.held = THREE
+    await open()
+    await screen.findByRole('group', { name: 'Paused: C' })
+    await user.click(rowButton('Paused', 'A', 'Remove'))
+    expect(held('messages/p%3Aa')).toEqual([expect.objectContaining({ method: 'DELETE' })])
+    await chat({ items: [{ kind: 'removed', id: 'p:a', at }] })
+    await waitFor(() => expect(rowButton('Paused', 'B', 'Send')).toHaveFocus())
+    await user.click(rowButton('Paused', 'C', 'Remove'))
+    await chat({ items: [{ kind: 'removed', id: 'p:c', at }] })
+    await waitFor(() => expect(rowButton('Paused', 'B', 'Send')).toHaveFocus())
+    await user.click(rowButton('Paused', 'B', 'Remove'))
+    await chat({ items: [{ kind: 'removed', id: 'p:b', at }] })
+    await waitFor(() => expect(box()).toHaveFocus())
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    expect(sends()).toHaveLength(0)
+    expect(held('messages/p%3Ab/send')).toHaveLength(0)
+  })
+
+  test('Remove all: the rows go, one announcement, focus in the box, a queued row stays (AC 8)', async () => {
+    const user = userEvent.setup()
+    world.held = [...THREE, queuedRow('q:d', 'D')]
+    world.answer = (method, url) => (method === 'DELETE' && url === '/api/sessions/s-1/paused' ? { status: 200, body: { ok: true, removed: 3 } } : undefined)
+    await open()
+    await screen.findByRole('group', { name: 'Paused: C' })
+    await user.click(removeAll(3))
+    expect(held('paused')).toEqual([expect.objectContaining({ method: 'DELETE' })])
+    await chat({ items: THREE.map((item) => ({ kind: 'removed' as const, id: item.id, at })) })
+    expect(announced()).toBe('Removed 3 paused messages.')
+    await waitFor(() => expect(box()).toHaveFocus())
+    expect(screen.queryByRole('group', { name: /^Paused:/ })).toBeNull()
+    expect(row('Queued', 'D')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Resume/ })).toBeNull()
+    expect(sends()).toHaveLength(0)
+  })
+
+  test('a failed send stays Paused with its reason, said once, and only one call is made (AC 9)', async () => {
+    const user = userEvent.setup()
+    world.held = [paused('p:a', 'A'), paused('p:b', 'B')]
+    world.answer = (_method, url) => (url.endsWith('/resume') ? { status: 422, body: { error: 'Claude is not reachable', reason: 'Claude is not reachable' } } : undefined)
+    await open()
+    await screen.findByRole('group', { name: 'Paused: B' })
+    await user.click(resume(2))
+    await chat({ items: [paused('p:a', 'A', { sendError: 'Claude is not reachable' })] })
+    expect(within(row('Paused', 'A')).getByText("Couldn't send: Claude is not reachable. Press Send to try again.")).toBeInTheDocument()
+    expect(announced()).toBe("Couldn't send: Claude is not reachable. Press Send to try again.")
+    expect(row('Paused', 'B')).toBeInTheDocument()
+    expect(held('resume')).toHaveLength(1)
+    expect(held('messages/p%3Ab/send')).toHaveLength(0)
+    await waitFor(() => expect(resume(2)).toBeEnabled())
+  })
+
+  test('a send that never reached the server is said in a toast (negative: not silent)', async () => {
+    const user = userEvent.setup()
+    world.held = [paused('p:a', 'A')]
+    world.answer = (_method, url) => (url.includes('/messages/') ? { status: 500, body: { error: 'The server answered 500.' } } : undefined)
+    await open()
+    await user.click(await within(await screen.findByRole('group', { name: 'Paused: A' })).findByRole('button', { name: 'Send' }))
+    await waitFor(() => expect(toastStore.getState().current?.text).toBe('The server answered 500.'))
+  })
+
+  test('disabled reasons by situation: helper unreachable, folder missing, switching (AC 10)', async () => {
+    const user = userEvent.setup()
+    world.held = [paused('p:a', 'A')]
+    await open()
+    await screen.findByRole('group', { name: 'Paused: A' })
+    const buttons = () => ({ send: rowButton('Paused', 'A', 'Send'), remove: rowButton('Paused', 'A', 'Remove'), resume: resume(1), removeAll: removeAll(1) })
+    for (const button of Object.values(buttons())) expect(button).toBeEnabled()
+
+    await act(async () => void FakeEventSource.last.emit('error', {}))
+    const reconnecting = "Can't send right now: Command Center is reconnecting to its background helper."
+    await screen.findByText(reconnecting)
+    for (const button of Object.values(buttons())) expect(button).toBeDisabled()
+    expect(buttons().send).toHaveAccessibleDescription(reconnecting)
+    await user.click(buttons().remove)
+    expect(held('messages/p%3Aa')).toHaveLength(0)
+  })
+
+  test('a missing folder turns off only Send and Resume, with C-CHAT-16 (AC 10, negative)', async () => {
+    world.folderOk = false
+    world.held = [paused('p:a', 'A')]
+    await open()
+    const why = "Can't send: Playground's folder isn't on this machine any more."
+    await screen.findByText(why)
+    expect(rowButton('Paused', 'A', 'Send')).toBeDisabled()
+    expect(resume(1)).toBeDisabled()
+    expect(resume(1)).toHaveAccessibleDescription(expect.stringContaining(why))
+    expect(rowButton('Paused', 'A', 'Remove')).toBeEnabled()
+    expect(removeAll(1)).toBeEnabled()
+  })
+
+  test('switching turns off Send and Resume with C-CHAT-17 and leaves Remove (AC 10, negative)', async () => {
+    const user = userEvent.setup()
+    vi.stubGlobal('WebSocket', IdleSocket)
+    world.held = [paused('p:a', 'A')]
+    world.viewAnswer = () => new Promise(() => undefined)
+    await open()
+    await screen.findByRole('group', { name: 'Paused: A' })
+    await user.click(screen.getByRole('radio', { name: 'Terminal' }))
+    await screen.findByText('Switching to the terminal…')
+    expect(rowButton('Paused', 'A', 'Send')).toBeDisabled()
+    expect(resume(1)).toBeDisabled()
+    expect(rowButton('Paused', 'A', 'Remove')).toBeEnabled()
+  })
+
+  test('an archived project shows the rows without buttons, and they come back after Unarchive (AC 11)', async () => {
+    world.closedProject = true
+    world.held = [paused('p:a', 'A')]
+    await open()
+    await screen.findByRole('group', { name: 'Paused: A' })
+    expect(within(row('Paused', 'A')).queryAllByRole('button')).toHaveLength(0)
+    expect(screen.queryByRole('button', { name: /^Resume/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Remove all/ })).toBeNull()
+    world.closedProject = false
+    await act(async () => FakeEventSource.last.emit('changes', { rev: ++world.rev, tasks: [], projects: [project('p-play', { name: 'Playground', color: 'teal', rev: 2 })], sessions: [], deleted: { projects: [], tasks: [], sessions: [] }, fields: {} }))
+    await waitFor(() => expect(rowButton('Paused', 'A', 'Send')).toBeEnabled())
+    expect(resume(1)).toBeInTheDocument()
+  })
+
+  test('a double press sends once, resumes once and removes all once (AC 13)', async () => {
+    const user = userEvent.setup()
+    world.held = THREE
+    let release = () => {}
+    world.answer = (_method, url) => (/\/(messages\/.+|resume|paused)$/.test(url) ? new Promise((resolve) => (release = () => resolve({ status: 200, body: { ok: true, removed: 3 } }))) : undefined)
+    await open()
+    await screen.findByRole('group', { name: 'Paused: C' })
+    const send = rowButton('Paused', 'C', 'Send')
+    await user.dblClick(send)
+    expect(held('messages/p%3Ac/send')).toHaveLength(1)
+    expect(send).toBeDisabled()
+    release()
+    await waitFor(() => expect(send).toBeEnabled())
+
+    await user.dblClick(resume(3))
+    expect(held('resume')).toHaveLength(1)
+    expect(resume(3)).toHaveAttribute('aria-busy', 'true')
+    expect(removeAll(3)).toBeDisabled()
+    release()
+    await waitFor(() => expect(resume(3)).toBeEnabled())
+
+    await user.dblClick(removeAll(3))
+    expect(held('paused')).toHaveLength(1)
+    release()
+    await waitFor(() => expect(removeAll(3)).toBeEnabled())
+  })
+
+  test('the draft in the box is untouched by Send, Remove, Resume and Remove all (AC 4)', async () => {
+    const user = userEvent.setup()
+    world.held = [...THREE, paused('p:d', 'D')]
+    world.answer = (method, url) => (method === 'DELETE' && url.endsWith('/paused') ? { status: 200, body: { ok: true, removed: 4 } } : undefined)
+    await open()
+    await screen.findByRole('group', { name: 'Paused: D' })
+    await user.type(box(), 'my draft')
+    await user.click(rowButton('Paused', 'D', 'Remove'))
+    await chat({ items: [{ kind: 'removed', id: 'p:d', at }] })
+    await user.click(removeAll(3))
+    expect(box()).toHaveValue('my draft')
   })
 })
