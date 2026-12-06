@@ -162,6 +162,10 @@ function SortableCard({ task, status, readOnly, canSave, moveMenu, refocus, onOp
       onKeyDown={(event) => {
         if (event.key === 'Tab' && inMenu(event.target)) event.preventDefault()
       }}
+      // While this card is carried, the arrows belong to the drag: the grip's Move menu would open on ArrowUp / ArrowDown (BUG-086). dnd-kit's sensor does not look at a prevented default.
+      onKeyDownCapture={(event) => {
+        if (isDragging && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) event.preventDefault()
+      }}
       onBlur={returnFocusToGrip}
     >
       <TaskCard
