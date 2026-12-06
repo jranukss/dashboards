@@ -47,7 +47,8 @@ Order after that:
 - (none)
 
 ## Waiting for Juan
-- **T20.08** (in-review, QA passed 2026-12-06, commit 160a61e, not merged) Tray icon and close behaviour (Windows): look at `dashboards-wtT20.08mmand-center	est-resultsqaT20.08` (overflow-light, menu-light, stop-confirm-light). macOS stays in T19.02.
+
+- **T20.08** (in-review, QA passed 2026-12-06, commit 160a61e, not merged) Tray icon and close behaviour (Windows): look at `dashboards-wt\T20.08\command-center\test-results\qa\T20.08\` (overflow-light, menu-light, stop-confirm-light). macOS stays in T19.02.
 
 - **T20.07** (in-review, QA passed, not merged) The sidebar's helper line: look at `dashboards-wt\T20.07\command-center\test-results\qa\T20.07\` (02-two-working-light, 05-two-working-dark, 06-two-working-dark-360). Commit b897244.
 - **T16.26** (in-review, QA passed, not merged) No sideways scroll at 360 px on the session page (BUG-103, BUG-126): look at `dashboards-wt\T16.26\command-center\test-results\qa\T16.26\` (mcp-wide-light-360, mcp-wide-dark-360, steps-expanded-dark-360, steps-dark-1440). Commit 1fe45f5. Also confirmed: e38178a fixes T16.05 `project-sessions.spec.ts:78` on the v2 tip.
