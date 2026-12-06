@@ -369,3 +369,9 @@ Sources: product owner (`product/v2/`, commits 2d58ac9, ed30386), ux-designer (`
 | T18.06: the migrated-store e2e starts on `tests/fixtures/migrations/store-v4.json` through a new `CC_FIXTURE_STORE_FILE` variable in `dev-fixtures.mjs` (copied over cc-store.json as it is); that store's background model is `sonnet`, so the e2e asserts "Sonnet" (the ticket's "Opus 5.5" is covered by the component test) | the ticket names the T15.01 v4 fixture; the three named stores are fixed by `stores.test.ts` | T18.06; `tests/fixtures/dev-fixtures.mjs` |
 | T18.06: CR18.01-03 fixed as a gallery sample relabel ("Opens in", Chat / Terminal; not "View", which collides with the session header's View group in the same page) | CR18.01-03 asked for the "Runs in" label to go | `MoleculesGallery.tsx`, `ds-molecules.spec.ts` |
 | T18.06: BUG-123 (session page header says Idle for a migrated waiting conversation) is not folded in | it lives in the session page header's state (`SessionPage`), not the drawer's Session block; the ticket's scope and parallel note name only the drawer | left open for the tech lead to triage |
+
+## 2026-12-06 · T16.24 assumptions (senior engineer)
+| Decision or call | Why (source; expertise) | Where |
+| --- | --- | --- |
+| T16.24 (senior engineer, planner's recommendation): `ANSI` moves into `shared/visibleText.ts` together with `CONTROL` (both exported, unchanged) | `hasVisibleText` strips both, and `prompts.ts` still needs both for `sanitise`; one home avoids two copies | T16.24; `shared/visibleText.ts`, `prompts.ts` |
+| T16.24: the card's Other test is the shared `hasVisibleText`, replacing `trim() !== ''`; the sent value stays as typed | the card and the server now agree (BUG-110, BUG-091) | T16.24; `QuestionCard.tsx` |
