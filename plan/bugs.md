@@ -1108,3 +1108,10 @@ Format:
 - Expected: the conversation keeps a usable height (the page scrolls, or the composer's rows scroll), and nothing paints over the composer.
 - Actual: `[role=log]` clientHeight 32 px (scrollHeight 200); the "You · 23:40" line of the last message shows at the top right of the composer, over the first row. Page scrollHeight 895 (paused) / 806 (queued) at 800 px.
 - Evidence: `test-results/qa/T16.16/X-three-queued-360.png`, `X-three-paused-360.png`, `I-three-light-360.png` in the T16.16 worktree.
+
+## BUG-122 · Under load a restarted helper exits with code 1 and the supervisor gives up (start-failed) before the 4th death
+- Found on T20.13 (engineer's evidence, 3 of 75 runs; QA round 1, 2026-12-06: 5 of 10 "dies 4 times" runs failed this way under heavy machine load, 1 of 10 at `--workers=2`, 0 of 10 alone). Suggested severity: minor for the test suite; possibly real for Juan if a restart after a crash can fail the same way (needs a tech-lead look: product code in `electron/helper.ts` or `host/`).
+- Steps: in `command-center/`, `npm run e2e:app -- tests/e2e-app/crash.spec.ts -g "dies 4 times" --repeat-each=10 --workers=1` while `npm test` loops in another shell (and other suites run).
+- Expected: each restart after `process.kill(helperPid)` brings a new helper; the 4th death in 60 s shows "The background helper keeps stopping".
+- Actual: the restarted helper sometimes exits with code 1; the supervisor reports start-failed and the window shows "Command Center couldn't start its background helper - it exited with code 1. Details are in ...\logs\host.log." On the 3rd or 4th restart. In the 4th-death case the test fails on `getByRole('heading', { name: 'The background helper keeps stopping' })` because the title is "couldn't start" instead. `host.log` shows no error line for the helper that exited 1. Suspect: the restart 500 ms after the death meets a resource of the killed helper that is not yet free (pipe or port).
+- Evidence: T20.13 ticket (Evidence and QA round 1); test-results `crash-T20-02-a-helper-that-d5dc7-the-log-path-AC-5-negative-*` in the T20.13 worktree (error-context.md, trace.zip).
