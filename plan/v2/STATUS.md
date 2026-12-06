@@ -37,7 +37,7 @@ Order after that:
 
 ## In progress (senior-engineer)
 - **T20.04** Sessions keep running after quit: in progress (branch `ticket/T20.04`). Holds the `manager.ts` slot: not with T20.11 or T15.13.
-- **T18.03** Retire the Claude desktop hand-off: ready for code review (branch `ticket/T18.03`, commits 7220d86, f5f5278). Not with T18.06; T18.04's scope shrinks (terminal.ts, windowFocus, focusLive deleted here).
+- **T18.03** Retire the Claude desktop hand-off: in QA (branch `ticket/T18.03`, commits 7220d86, f5f5278). Not with T18.06; T18.04's scope shrinks (terminal.ts, windowFocus, focusLive deleted here).
 - **T20.06** Quit and stop Claude: code review round 2 passed 2026-12-05 (two non-blocking notes), QA passed 2026-12-05 (round 2), now in-review for Juan. Ticket updated 2026-11-25: always ask (DQ-015, Juan), the quitting stop is an immediate force kill with no stdin close and no 3 s grace (new AC 3a), a retry keeps the previous survivors, an alive pid with an unreadable start time counts as alive.
 
 ## In code review (code-reviewer)
@@ -159,7 +159,7 @@ Order after that:
 | --- | --- | --- | --- | --- |
 | T18.01 | Background runs become app sessions | in-review | T16.04 | 2026-12-05 |
 | T18.02 | General-task conversations move to chat sessions | in-review | T16.12 | 2026-12-05 |
-| T18.03 | Retire the Claude desktop hand-off | in-code-review | T16.04, T17.04 | 2026-12-06 |
+| T18.03 | Retire the Claude desktop hand-off | in-qa | T16.04, T17.04 | 2026-12-06 |
 | T18.04 | Retire the external terminal | todo | T17.04 | 2026-11-19 |
 | T18.05 | Settings and project Context wording for v2 | todo | T18.03, T18.04 | 2026-11-25 |
 | T18.06 | The drawer's Session details read the task's app session (BUG-085, BUG-097) | todo | T18.01 | 2026-11-25 |
