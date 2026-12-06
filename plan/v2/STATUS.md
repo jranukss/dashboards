@@ -40,7 +40,7 @@ Order after that:
 - **T20.06** Quit and stop Claude: code review round 2 passed 2026-12-05 (two non-blocking notes), QA passed 2026-12-05 (round 2), now in-review for Juan. Ticket updated 2026-11-25: always ask (DQ-015, Juan), the quitting stop is an immediate force kill with no stdin close and no 3 s grace (new AC 3a), a retry keeps the previous survivors, an alive pid with an unreadable start time counts as alive.
 
 ## In code review (code-reviewer)
-- **T16.17** Edit a paused or queued message in place: ready 2026-12-06 (branch `ticket/T16.17`, worktree `dashboards-wt\T16.17`, commits 6f4ad9f, ecac640, 24ea342).
+- **T16.17** Edit a paused or queued message in place: code review passed 2026-12-06, in QA (branch `ticket/T16.17`, worktree `dashboards-wt\T16.17`, commits 6f4ad9f, ecac640, 24ea342).
 
 ## In QA (qa-engineer)
 - (none)
@@ -134,7 +134,7 @@ Order after that:
 | T16.13 | Rename a session and delete project or general sessions with Undo | done | T16.05, T16.18 | 2026-11-25 |
 | T16.14 | "Sessions on Home: Waiting rows with tags, owner lines and counts" | done | T16.03, T16.05, T16.11, T16.18 | 2026-11-25 |
 | T16.16 | Paused messages on the session page (Send, Remove, Resume, Remove all; Juan's next turn sends them) | in-review | T16.02, T16.15, T15.07 | 2026-11-25 |
-| T16.17 | Edit a paused or queued message in place (the queue waits while a queued message is edited) | in-code-review | T16.16, T15.11 | 2026-11-25 |
+| T16.17 | Edit a paused or queued message in place (the queue waits while a queued message is edited) | in-qa | T16.16, T15.11 | 2026-11-25 |
 | T16.20 | The board stays still when only a session changes (BUG-101) | done | T16.18 | 2026-11-24 |
 | T16.21 | A turn that ends before the session page loads shows once (BUG-104) | done | T16.05 | 2026-11-25 |
 | T16.22 | Docked cards keep their heading and buttons in view, and the log keeps a floor above the dock (TR-044, BUG-111) | todo | T16.03 | 2026-11-25 |
