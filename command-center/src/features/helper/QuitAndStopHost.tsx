@@ -1,7 +1,8 @@
 import { useLoaded, useSessions } from '../../data/cache.ts'
 import { isRunning } from '../../../shared/sessions.ts'
 import { QuitAndStopDialog } from '../settings/QuitAndStopDialog.tsx'
-import { cancelQuitAndStop, confirmQuitAndStop, useQuitAndStop, useQuitAndStopCommands } from './quitAndStop.ts'
+import { cancelQuitAndStop, confirmQuitAndStop, useQuitAndStop } from './quitAndStop.ts'
+import { useAppCommands } from './appCommands.ts'
 
 /**
  * Draws the Quit and stop Claude confirm wherever it was asked for (the Settings button, the app menu, the tray) and listens for main's commands.
@@ -9,7 +10,7 @@ import { cancelQuitAndStop, confirmQuitAndStop, useQuitAndStop, useQuitAndStopCo
  * quit is pressed it is frozen, so the body does not count down to none while the sessions stop.
  */
 export function QuitAndStopHost() {
-  useQuitAndStopCommands()
+  useAppCommands()
   const { open, busy, failed, frozen } = useQuitAndStop()
   const sessions = useSessions()
   const loaded = useLoaded()

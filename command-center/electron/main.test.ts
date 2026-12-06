@@ -12,6 +12,22 @@ const electron = vi.hoisted(() => {
   const windows: Array<Record<string, ReturnType<typeof vi.fn> | unknown>> = []
   const trays: FakeTray[] = []
   const state = { lock: true }
+  const notifications: Array<{ options: { title: string; body: string }; show: ReturnType<typeof vi.fn>; click(): void }> = []
+  class FakeNotification {
+    show = vi.fn()
+    private clicked: () => void = () => undefined
+    options: { title: string; body: string }
+    constructor(options: { title: string; body: string }) {
+      this.options = options
+      notifications.push(this)
+    }
+    on(event: string, listener: () => void) {
+      if (event === 'click') this.clicked = listener
+    }
+    click() {
+      this.clicked()
+    }
+  }
   class FakeTray {
     destroyed = false
     setToolTip = vi.fn()
@@ -50,6 +66,7 @@ const electron = vi.hoisted(() => {
     windows,
     trays,
     state,
+    notifications,
     module: {
       app: {
         requestSingleInstanceLock: vi.fn(() => state.lock),
@@ -64,6 +81,7 @@ const electron = vi.hoisted(() => {
       nativeTheme: { shouldUseDarkColors: false, on: vi.fn(), off: vi.fn() },
       BrowserWindow: FakeWindow,
       Tray: FakeTray,
+      Notification: FakeNotification,
       nativeImage: { createFromPath: vi.fn((file: string) => ({ file, setTemplateImage: vi.fn(), isEmpty: () => false })) },
       shell: { openExternal: vi.fn() },
       clipboard: { writeText: vi.fn() },
@@ -95,6 +113,7 @@ beforeEach(() => {
   electron.ipc.clear()
   electron.windows.length = 0
   electron.trays.length = 0
+  electron.notifications.length = 0
   electron.state.lock = true
   helper.ensureHelper.mockReset()
   helper.superviseHelper.mockReset()
@@ -358,6 +377,84 @@ describe('main', () => {
         pushes().onPush({ cmd: 'notify', kind: 'waiting', sessionId: 's', title: 't', archived: false })
         await flush()
         expect(tooltip()).toBe('Command Center')
+      })
+
+      describe('T20.10 notifications with no window', () => {
+        const onDarwin = async (run: () => Promise<void>) => {
+          const real = Object.getOwnPropertyDescriptor(process, 'platform')!
+          Object.defineProperty(process, 'platform', { value: 'darwin' })
+          try {
+            await run()
+          } finally {
+            Object.defineProperty(process, 'platform', real)
+          }
+        }
+        const waitingPush = { cmd: 'notify', kind: 'waiting', sessionId: 's 1', title: 'Write checklist', project: 'Playground', line: 'Run `ls`?', archived: false }
+        const switchOn = (on: boolean) => pushes().onPush({ cmd: 'attention', waiting: 0, working: 0, notify: on })
+        const closeWindow = () => void ((electron.windows[0] as unknown as { destroyed: boolean }).destroyed = true)
+
+        it('posts with the window closed and the switch on, and a click opens the window on that session with the card focus (AC 1, AC 3)', async () => {
+          await onDarwin(async () => {
+            await import('./main.ts')
+            await flush()
+            switchOn(true)
+            closeWindow()
+            ;(helper.superviseHelper.mock.results[0]!.value as { retry: unknown }).retry = vi.fn(async () => ({ hello: { port: 6666 }, adopted: false }))
+            pushes().onPush(waitingPush)
+            expect(electron.notifications).toHaveLength(1)
+            expect(electron.notifications[0]!.options).toEqual({ title: 'Claude needs an answer', body: 'Write checklist · Playground — Run `ls`?' })
+            expect(electron.notifications[0]!.show).toHaveBeenCalledTimes(1)
+            electron.notifications[0]!.click()
+            await flush()
+            expect(electron.windows).toHaveLength(2)
+            expect((electron.windows[1] as unknown as { webContents: { send: ReturnType<typeof vi.fn> } }).webContents.send).toHaveBeenCalledWith('cc:command', { type: 'open-session', sessionId: 's 1', focus: 'card' })
+          })
+        })
+
+        it('posts nothing while a window exists, with the switch off, or for an archived project (AC 4, AC 5, negative)', async () => {
+          await onDarwin(async () => {
+            await import('./main.ts')
+            await flush()
+            switchOn(true)
+            pushes().onPush(waitingPush)
+            expect(electron.notifications).toHaveLength(0)
+            closeWindow()
+            switchOn(false)
+            pushes().onPush(waitingPush)
+            switchOn(true)
+            pushes().onPush({ ...waitingPush, archived: true })
+            expect(electron.notifications).toHaveLength(0)
+          })
+        })
+
+        it('posts nothing on Windows even with no window and the switch on (AC 6, negative)', async () => {
+          await import('./main.ts')
+          await flush()
+          switchOn(true)
+          closeWindow()
+          pushes().onPush(waitingPush)
+          expect(electron.notifications).toHaveLength(0)
+        })
+
+        it('CC_TEST records what would be posted instead of showing it, and CC_NOTIFY_PLATFORM stands in for the platform', async () => {
+          process.env.CC_TEST = '1'
+          process.env.CC_NOTIFY_PLATFORM = 'darwin'
+          delete (globalThis as { __ccNotifications?: unknown }).__ccNotifications
+          try {
+            await import('./main.ts')
+            await flush()
+            switchOn(true)
+            closeWindow()
+            pushes().onPush(waitingPush)
+            expect(electron.notifications).toHaveLength(0)
+            expect((globalThis as { __ccNotifications?: unknown[] }).__ccNotifications).toEqual([{ title: 'Claude needs an answer', body: 'Write checklist · Playground — Run `ls`?' }])
+          } finally {
+            delete process.env.CC_TEST
+            delete process.env.CC_NOTIFY_PLATFORM
+            delete (globalThis as { __ccNotifications?: unknown }).__ccNotifications
+            delete (globalThis as { __ccTray?: unknown }).__ccTray
+          }
+        })
       })
 
       it('a watch that closed with no exiting turns the numbers off (AC 5)', async () => {

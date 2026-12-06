@@ -20,6 +20,10 @@ export interface Notify {
   sessionId: string
   taskId?: string
   title: string
+  /** The project's name, absent for a general task or conversation. */
+  project?: string
+  /** The question line (C-NOTE-2), for a waiting prompt whose session has one. */
+  line?: string
   archived: boolean
 }
 
@@ -31,17 +35,22 @@ export const attentionOf = (data: Pick<StoreData, 'projects' | 'tasks' | 'sessio
 
 const closed = (data: Pick<StoreData, 'projects'>, projectId: string | undefined) => projectId !== undefined && data.projects.find((p) => p.id === projectId)?.closedAt !== undefined
 
-/** The push for a `question` or `finished` event, or undefined when the record it names is gone. */
+/** The push for a `question` or `finished` event, or undefined when the record it names is gone. It carries what main needs for the OS notification's text (C-NOTE-2, C-NOTE-3). */
 export function notifyOf(event: SessionEvent, data: Pick<StoreData, 'projects' | 'tasks' | 'sessions'>): Notify | undefined {
   const kind = event.kind === 'question' ? 'waiting' : 'finished'
+  const projectName = (projectId: string | undefined) => (projectId === undefined ? undefined : data.projects.find((p) => p.id === projectId)?.name)
+  const named = (project: string | undefined, line: string | undefined) => ({ ...(project && { project }), ...(kind === 'waiting' && line && { line }) })
   if (event.taskId !== undefined) {
     const task = data.tasks.find((t) => t.id === event.taskId)
     if (!task) return undefined
-    return { kind, sessionId: task.session?.appSessionId ?? task.session?.cliSessionId ?? task.id, taskId: task.id, title: task.title, archived: closed(data, task.projectId) }
+    const sessionId = task.session?.appSessionId ?? task.session?.cliSessionId ?? task.id
+    const line = data.sessions.find((s) => s.id === sessionId)?.question
+    return { kind, sessionId, taskId: task.id, title: task.title, ...named(projectName(task.projectId), line), archived: closed(data, task.projectId) }
   }
   const session = data.sessions.find((s) => s.id === event.sessionId)
   if (!session) return undefined
-  return { kind, sessionId: session.id, title: session.title, archived: event.owner.kind === 'project' && closed(data, event.owner.projectId) }
+  const projectId = event.owner.kind === 'project' ? event.owner.projectId : undefined
+  return { kind, sessionId: session.id, title: session.title, ...named(projectName(projectId), session.question), archived: projectId !== undefined && closed(data, projectId) }
 }
 
 const same = (a: Attention, b: Attention) => a.waiting === b.waiting && a.working === b.working && a.notify === b.notify

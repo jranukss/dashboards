@@ -30,8 +30,9 @@ export interface HelperBridge {
   cancelQuitAndStop(): Promise<void>
 }
 
-/** What main asks the open window to do (T20.06): `confirm-quit-and-stop` opens the Quit and stop Claude confirm (from the tray or the app menu), `quit-and-stop-failed` says something would not stop (C-HLP-29). */
-export type AppCommand = 'confirm-quit-and-stop' | 'quit-and-stop-failed'
+/** What main asks the open window to do (T20.06): `confirm-quit-and-stop` opens the Quit and stop Claude confirm (from the tray or the app menu), `quit-and-stop-failed` says something would not stop (C-HLP-29).
+ * `open-session` (T20.10, a clicked OS notification) shows a session's page, on its oldest card with `focus: 'card'`. */
+export type AppCommand = 'confirm-quit-and-stop' | 'quit-and-stop-failed' | { type: 'open-session'; sessionId: string; focus?: 'card' }
 
 /** Which whole-window helper page shows (T20.05): the helper could not start (C-HLP-12), it keeps stopping (C-HLP-13), or its state could not be told (C-HLP-14). */
 export type StartupState = 'cant-start' | 'keeps-stopping' | 'cant-tell'

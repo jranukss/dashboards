@@ -24,7 +24,7 @@
  * T20.09: the watch on the helper's pipe also subscribes: the tray shows when Claude waits for Juan or finished while he could not see it (electron/attention.ts), and the
  * Dock badge counts what waits (macOS).
  */
-import { app, BrowserWindow, clipboard, ipcMain, Menu, nativeImage, nativeTheme, shell, Tray } from 'electron'
+import { app, BrowserWindow, clipboard, ipcMain, Menu, nativeImage, nativeTheme, Notification, shell, Tray } from 'electron'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { APP_VERSION } from '../host/version.ts'
@@ -42,6 +42,8 @@ import { registerHelperIpc } from './helperIpc.ts'
 import { logApp } from './log.ts'
 import { registerStartupIpc, startupState } from './ipc/startup.ts'
 import { menuTemplate } from './menu.ts'
+import { createNotifier } from './notify.ts'
+import type { NotificationTarget } from './notify.ts'
 import { createQuitAndStop } from './quitAndStop.ts'
 import type { QuitAndStop } from './quitAndStop.ts'
 import { createTray, destroyTray, trayImagePath } from './tray.ts'
@@ -180,10 +182,37 @@ const attention = createAttention({
   },
 })
 
-/** What the helper pushes on the subscription: the numbers, and a finished turn of an active project (T20.10 uses `notify` for notifications). */
+/**
+ * The OS notifications for a macOS app with no window (T20.10). `CC_TEST=1` records what would be posted in `globalThis.__ccNotifications` instead of showing it, and
+ * `CC_NOTIFY_PLATFORM` stands in for the platform, so a Windows run can prove the rule that a window's existence silences main.
+ */
+const notifier = createNotifier({
+  platform: process.env.CC_TEST === '1' ? ((process.env.CC_NOTIFY_PLATFORM as NodeJS.Platform | undefined) ?? process.platform) : process.platform,
+  create(options) {
+    if (process.env.CC_TEST !== '1') return new Notification(options)
+    const log = ((globalThis as { __ccNotifications?: unknown[] }).__ccNotifications ??= [])
+    log.push(options)
+    return { on: () => undefined, show: () => undefined }
+  },
+  windowExists: () => !!liveWindow(),
+  open: (target) => void openSession(target),
+})
+
+/** A notification was clicked: the window opens (or comes forward) and shows the session, on its oldest card for a waiting prompt. */
+async function openSession({ sessionId, focus }: NotificationTarget) {
+  await showWindow()
+  tell({ type: 'open-session', sessionId, ...(focus && { focus }) })
+}
+
+/** What the helper pushes on the subscription: the numbers (and the Notifications switch), and a question or a finished turn of an active project. */
 function onPush(push: HelperPush) {
-  if (push.cmd === 'attention') attention.numbers(push)
-  else if (push.cmd === 'notify' && push.kind === 'finished' && !push.archived) attention.finished()
+  if (push.cmd === 'attention') {
+    attention.numbers(push)
+    notifier.setEnabled(push.notify)
+  } else if (push.cmd === 'notify') {
+    if (push.kind === 'finished' && !push.archived) attention.finished()
+    notifier.notify(push)
+  }
 }
 
 /** Main's own log; a folder that cannot be worked out leaves the console line only. */

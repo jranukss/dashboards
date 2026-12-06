@@ -192,7 +192,7 @@ export interface Watch {
 /** What the helper pushes to a subscriber (T20.09): the numbers the tray shows, one `notify` per question and per finished turn, and the notice that it ends on purpose. */
 export type HelperPush =
   | { cmd: 'attention'; waiting: number; working: number; notify: boolean }
-  | { cmd: 'notify'; kind: 'waiting' | 'finished'; sessionId: string; taskId?: string; title: string; archived: boolean }
+  | { cmd: 'notify'; kind: 'waiting' | 'finished'; sessionId: string; taskId?: string; title: string; project?: string; line?: string; archived: boolean }
   | { cmd: 'exiting'; reason: 'idle' | 'stop' }
 
 const count = (value: unknown) => Number.isInteger(value) && (value as number) >= 0
@@ -208,8 +208,8 @@ export function parsePush(line: string): HelperPush | undefined {
   if (typeof push !== 'object' || push === null) return undefined
   if (push.cmd === 'attention' && count(push.waiting) && count(push.working) && typeof push.notify === 'boolean') return { cmd: 'attention', waiting: push.waiting as number, working: push.working as number, notify: push.notify }
   if (push.cmd === 'exiting' && (push.reason === 'idle' || push.reason === 'stop')) return { cmd: 'exiting', reason: push.reason }
-  if (push.cmd === 'notify' && (push.kind === 'waiting' || push.kind === 'finished') && typeof push.sessionId === 'string' && typeof push.title === 'string' && typeof push.archived === 'boolean' && (push.taskId === undefined || typeof push.taskId === 'string')) {
-    return { cmd: 'notify', kind: push.kind, sessionId: push.sessionId, ...(push.taskId === undefined ? {} : { taskId: push.taskId }), title: push.title, archived: push.archived }
+  if (push.cmd === 'notify' && (push.kind === 'waiting' || push.kind === 'finished') && typeof push.sessionId === 'string' && typeof push.title === 'string' && typeof push.archived === 'boolean' && (push.taskId === undefined || typeof push.taskId === 'string') && (push.project === undefined || typeof push.project === 'string') && (push.line === undefined || typeof push.line === 'string')) {
+    return { cmd: 'notify', kind: push.kind, sessionId: push.sessionId, ...(push.taskId === undefined ? {} : { taskId: push.taskId }), title: push.title, ...(push.project === undefined ? {} : { project: push.project }), ...(push.line === undefined ? {} : { line: push.line }), archived: push.archived }
   }
   return undefined
 }
