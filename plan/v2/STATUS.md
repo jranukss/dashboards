@@ -164,7 +164,7 @@ Order after that:
 | T18.03 | Retire the Claude desktop hand-off | in-review | T16.04, T17.04 | 2026-12-06 |
 | T18.04 | Retire the external terminal | in-review | T17.04 | 2026-12-06 |
 | T18.05 | Settings and project Context wording for v2 | todo | T18.03, T18.04 | 2026-11-25 |
-| T18.06 | The drawer's Session details read the task's app session (BUG-085, BUG-097) | in-code-review | T18.01 | 2026-12-06 |
+| T18.06 | The drawer's Session details read the task's app session (BUG-085, BUG-097) | in-qa | T18.01 | 2026-12-06 |
 
 ## E19 · v2 release
 | Ticket | Title | Status | Depends on | Updated |
