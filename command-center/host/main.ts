@@ -12,6 +12,7 @@
  * T20.02: before it serves anything it sweeps what a dead helper left (host/sweep.ts).
  *
  * T20.03: `stop` ends every Claude process tree and records the sessions it stopped (host/stop.ts) before the helper exits.
+ * T20.06: `stop` with `quitting: true` also checks that every recorded `claude` is gone and reports the ones that are not (host/stop.ts `stopAndCheck`).
  * T17.01: the terminal WebSocket (`/api/terminal/:sessionId`) is served here, behind the upgrade guard.
  */
 import { createServer } from 'node:http'
@@ -20,6 +21,7 @@ import { createApp, listeningPort } from '../server/app.ts'
 import { loadConfig } from '../server/config.ts'
 import { controlPath, newToken, PROTOCOL, startControl, writeToken } from '../server/host/control.ts'
 import type { Hello } from '../server/host/control.ts'
+import type { QuitReport } from '../server/host/quitStop.ts'
 import { logHost, startLine } from '../server/host/hostLog.ts'
 import { hostEnv } from '../server/host/paths.ts'
 import { guardUpgrades, wsEchoRoute } from '../server/http/wsGuard.ts'
@@ -50,8 +52,9 @@ async function main() {
   let closeControl = async () => {}
   const server = createServer()
   let closeApp = async () => {}
+  let stopAndCheck = async (): Promise<QuitReport> => ({ ok: true, survivors: [] })
   let stopSessions = async () => 0
-  let stopAsked = false
+  let stopAsked: Promise<QuitReport | undefined> | undefined
 
   const shutdown = async (code: number, reason: string) => {
     if (stopping) return
@@ -65,15 +68,26 @@ async function main() {
     process.exit(code)
   }
 
-  /** `stop` from the control pipe: the sessions are stopped and recorded, then the helper exits. A second `stop` while this runs is the same one. */
+  /** The stop of the sessions, once: a second `stop` (or the report that follows a quitting one) is the same one. `quitting` also checks that every `claude` is gone (T20.06). */
+  const stopEverything = (quitting: boolean): Promise<QuitReport | undefined> =>
+    (stopAsked ??= (async () => {
+      try {
+        if (quitting) {
+          const report = await stopAndCheck()
+          await logHost(dataDir, `stopped the sessions for Quit and stop Claude: ${report.ok ? 'every Claude process is gone' : `${report.survivors.length} Claude process(es) still running`}`)
+          return report
+        }
+        await logHost(dataDir, `stopped ${await stopSessions()} working or waiting session(s)`)
+      } catch (e) {
+        await logHost(dataDir, `stopping the sessions failed: ${e instanceof Error ? (e.stack ?? e.message) : String(e)}`)
+        if (quitting) return { ok: false, survivors: [] }
+      }
+      return undefined
+    })())
+
+  /** `stop` from the control pipe: the sessions are stopped and recorded, then the helper exits. */
   const stopRequested = async () => {
-    if (stopAsked) return
-    stopAsked = true
-    try {
-      await logHost(dataDir, `stopped ${await stopSessions()} working or waiting session(s)`)
-    } catch (e) {
-      await logHost(dataDir, `stopping the sessions failed: ${e instanceof Error ? (e.stack ?? e.message) : String(e)}`)
-    }
+    await stopEverything(false)
     await shutdown(0, 'stop requested')
   }
 
@@ -83,7 +97,7 @@ async function main() {
 
   // CC_HOST_FAIL=1 (tests only): a helper that never answers hello, to see the app's error page.
   if (process.env.CC_HOST_FAIL !== '1') {
-    const control = await startControl(controlPath(dataDir), { hello: () => hello, stop: () => void stopRequested() })
+    const control = await startControl(controlPath(dataDir), { hello: () => hello, stop: () => void stopRequested(), stopAndQuit: async () => (await stopEverything(true)) ?? { ok: true, survivors: [] } })
     if (!control.listening) return exitWith(0, `another helper is running${control.other ? ` (pid ${control.other.pid})` : ''}: this one exits`)
     closeControl = control.close
   }
@@ -107,6 +121,7 @@ async function main() {
   })
   closeApp = () => app.close()
   stopSessions = () => app.stopSessions()
+  stopAndCheck = async () => app.stopAndCheck()
   const fallback = withDevProxy(rendererUrl(process.env.ELECTRON_RENDERER_URL), (req, res) => void serveStatic(dataDir, distDir, NOT_BUILT, req, res))
   server.on('request', (req, res) => app(req, res, () => fallback(req, res)))
   // Nothing is answered, not even hello, before the sweep is done (T20.02).

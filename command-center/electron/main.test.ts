@@ -353,4 +353,52 @@ describe('main', () => {
       expect(supervisor().replace).not.toHaveBeenCalled()
     })
   })
+
+  describe('T20.06 quit and stop Claude', () => {
+    type Item = { label?: string; click?: () => void; submenu?: Item[] }
+    const menuItem = (label: string): Item => {
+      const template = menu.buildFromTemplate.mock.calls[0]![0] as Item[]
+      return template.flatMap((top) => top.submenu ?? []).find((item) => item.label === label)!
+    }
+    const ours = { senderFrame: { url: 'http://127.0.0.1:5555/settings' } }
+
+    it('the menu item brings the window forward and asks it for the confirm when sessions work or wait (AC 7)', async () => {
+      helper.readActivity.mockResolvedValue(2)
+      await import('./main.ts')
+      await flush()
+      menuItem('Quit and stop Claude…').click!()
+      await flush()
+      const window = electron.windows[0] as unknown as { webContents: { send: ReturnType<typeof vi.fn> }; focus: ReturnType<typeof vi.fn> }
+      expect(window.webContents.send).toHaveBeenCalledWith('cc:command', 'confirm-quit-and-stop')
+      expect(window.focus).toHaveBeenCalled()
+      expect(electron.module.app.quit).not.toHaveBeenCalled()
+    })
+
+    it('a command is never sent to a page that is not the helper origin (negative)', async () => {
+      helper.readActivity.mockResolvedValue(2)
+      await import('./main.ts')
+      await flush()
+      ;(electron.windows[0] as unknown as { currentUrl: string }).currentUrl = 'file:///C:/notice.html'
+      menuItem('Quit and stop Claude…').click!()
+      await flush()
+      expect((electron.windows[0] as unknown as { webContents: { send: ReturnType<typeof vi.fn> } }).webContents.send).not.toHaveBeenCalled()
+    })
+
+    it('with no helper the menu item just quits (negative)', async () => {
+      helper.ensureHelper.mockRejectedValue(Object.assign(new helper.HelperError('no'), { kind: 'start-failed' }))
+      await import('./main.ts')
+      await flush()
+      menuItem('Quit and stop Claude…').click!()
+      expect(electron.module.app.quit).toHaveBeenCalledTimes(1)
+    })
+
+    it('registers the page calls, for the app own page only (negative)', async () => {
+      await import('./main.ts')
+      await flush()
+      expect(electron.ipc.has('cc:helper:quit-and-stop')).toBe(true)
+      expect(electron.ipc.has('cc:helper:cancel-quit-and-stop')).toBe(true)
+      expect(() => electron.ipc.get('cc:helper:quit-and-stop')!({ senderFrame: { url: 'https://example.com/' } })).toThrow('Not the app')
+      expect(() => electron.ipc.get('cc:helper:cancel-quit-and-stop')!(ours)).not.toThrow()
+    })
+  })
 })

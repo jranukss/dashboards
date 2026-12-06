@@ -9,6 +9,7 @@ import { CommandBarProvider } from '../features/command-bar/CommandBarProvider.t
 import { AddTaskProvider } from '../features/dialogs/AddTaskProvider.tsx'
 import { NewProjectProvider } from '../features/dialogs/NewProjectProvider.tsx'
 import { ToastRegion } from '../features/toasts/ToastRegion.tsx'
+import { QuitAndStopHost } from '../features/helper/QuitAndStopHost.tsx'
 import { UpdateBanner } from '../features/helper/UpdateBanner.tsx'
 import { useRestartedToast } from '../features/helper/useRestartedToast.ts'
 import { ConnectionBanner } from './ConnectionBanner.tsx'
@@ -51,6 +52,7 @@ export function AppLayout() {
           </CommandBarProvider>
         </AddTaskProvider>
       </NewProjectProvider>
+      <QuitAndStopHost />
       <ToastRegion drawerOpen={drawerOpen} />
     </Providers>
   )

@@ -6,7 +6,7 @@ import type { StoreBackend } from '../server/store/backend.ts'
 import { emptyStore, openStore } from '../server/store/store.ts'
 import type { Store } from '../server/store/store.ts'
 import { task as taskOf } from '../tests/store-builders.ts'
-import { stopSessions } from './stop.ts'
+import { stopAndCheck, stopSessions } from './stop.ts'
 
 const stores: Store[] = []
 afterEach(async () => {
@@ -116,5 +116,71 @@ describe('T20.03 stopSessions', () => {
     expect(await stopSessions({ store, chat })).toBe(0)
     expect(chat.stopAll).toHaveBeenCalledOnce()
     expect(sessionOf(store, 'a')).toMatchObject({ state: 'idle' })
+  })
+})
+
+describe('T20.06 stopAndCheck', () => {
+  afterEach(() => vi.useRealTimers())
+
+  async function twoWorking() {
+    const { store } = await harness([session({ id: 'a', state: 'working' }), session({ id: 'b', state: 'working' }), session({ id: 'c', state: 'idle' })])
+    const killTree = vi.fn(async (_pid: number) => true)
+    const startTime = async (pid: number) => pid * 1000
+    const owned = createOwned({ store, killTree, startTime })
+    for (const [id, pid] of [['a', 11], ['b', 22]] as const) await owned.register(id, pid)
+    return { store, killTree, owned }
+  }
+
+  it('stop with quitting force-kills every tree at once (no interrupt, no grace) and answers ok when all pids are gone (AC 1)', async () => {
+    vi.useFakeTimers()
+    const { store, killTree, owned } = await twoWorking()
+    const alive = new Set([11, 22])
+    killTree.mockImplementation(async (pid) => {
+      // Gone 250 ms after the kill: the check runs on a 100 ms tick, so it finishes on the third look, not at 6.5 s.
+      setTimeout(() => alive.delete(pid), 250)
+      return true
+    })
+    const done = stopAndCheck({ store, chat: { stopAll: () => owned.stopAll('helper-stop') }, gone: { alive: (pid) => alive.has(pid), startTime: async (pid) => pid * 1000 } })
+    await vi.advanceTimersByTimeAsync(0)
+    expect(killTree.mock.calls.map((c) => c[0]).sort()).toEqual([11, 22])
+    await vi.advanceTimersByTimeAsync(300)
+    expect(await done).toEqual({ ok: true, survivors: [] })
+    // No interrupt: the sessions were not asked to wind down first, they are stopped with the helper's reason.
+    for (const id of ['a', 'b']) expect(sessionOf(store, id)).toMatchObject({ state: 'stopped', stopped: { by: 'helper-stop' } })
+    expect(sessionOf(store, 'c').state).toBe('idle')
+  })
+
+  it('asks the manager for the forced stop, and the plain stop does not (CR20.06-03)', async () => {
+    vi.useFakeTimers()
+    const { store } = await twoWorking()
+    const stopAll = vi.fn(async () => {})
+    const gone = { alive: () => false, startTime: async () => 1 }
+    const quitting = stopAndCheck({ store, chat: { stopAll }, gone })
+    await vi.advanceTimersByTimeAsync(10)
+    await quitting
+    expect(stopAll).toHaveBeenCalledWith({ force: true })
+    stopAll.mockClear()
+    await stopSessions({ store, chat: { stopAll } })
+    expect(stopAll).toHaveBeenCalledWith({ force: undefined })
+  })
+
+  it('a pid alive after 6.5 s answers not ok with the survivors (AC 4a)', async () => {
+    vi.useFakeTimers()
+    const { store, owned } = await twoWorking()
+    const done = stopAndCheck({ store, chat: { stopAll: () => owned.stopAll('helper-stop') }, gone: { alive: (pid) => pid === 22, startTime: async (pid) => pid * 1000 } })
+    let report: Awaited<typeof done> | undefined
+    void done.then((r) => (report = r))
+    await vi.advanceTimersByTimeAsync(6_400)
+    expect(report).toBeUndefined()
+    await vi.advanceTimersByTimeAsync(200)
+    expect(report).toEqual({ ok: false, survivors: [22] })
+  })
+
+  it('a pid that now has another start time is another program and does not count (negative)', async () => {
+    vi.useFakeTimers()
+    const { store, owned } = await twoWorking()
+    const done = stopAndCheck({ store, chat: { stopAll: () => owned.stopAll('helper-stop') }, gone: { alive: () => true, startTime: async () => 99_999_999 } })
+    await vi.advanceTimersByTimeAsync(10)
+    expect(await done).toEqual({ ok: true, survivors: [] })
   })
 })

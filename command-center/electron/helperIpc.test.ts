@@ -13,6 +13,8 @@ function setup(over: Partial<Parameters<typeof registerHelperIpc>[0]> = {}) {
     restart: vi.fn(async () => {}),
     update: vi.fn(() => ({ pending: true, sessions: 2 })),
     takeRestarted: vi.fn(() => ({ stopped: 2 })),
+    quitAndStop: vi.fn(async () => {}),
+    cancelQuitAndStop: vi.fn(),
     ...over,
   }
   registerHelperIpc(deps)
@@ -28,6 +30,14 @@ describe('registerHelperIpc (T20.03)', () => {
     // A restart that worked replaces the page, so it only ever answers with a failure.
     expect(await call(HELPER_CHANNELS.restart)).toBeUndefined()
     expect(deps.restart).toHaveBeenCalledTimes(1)
+  })
+
+  it('T20.06 quit and stop and its cancel go to main for the app own page', async () => {
+    const { call, deps } = setup()
+    await call(HELPER_CHANNELS.quitAndStop)
+    await call(HELPER_CHANNELS.cancelQuitAndStop)
+    expect(deps.quitAndStop).toHaveBeenCalledTimes(1)
+    expect(deps.cancelQuitAndStop).toHaveBeenCalledTimes(1)
   })
 
   it('a restart that fails answers with the reason', async () => {
@@ -55,7 +65,11 @@ describe('registerHelperIpc (T20.03)', () => {
       expect(() => call(HELPER_CHANNELS.restart, event)).toThrow('Not the app')
       expect(() => call(HELPER_CHANNELS.update, event)).toThrow('Not the app')
       expect(() => call(HELPER_CHANNELS.restarted, event)).toThrow('Not the app')
+      expect(() => call(HELPER_CHANNELS.quitAndStop, event)).toThrow('Not the app')
+      expect(() => call(HELPER_CHANNELS.cancelQuitAndStop, event)).toThrow('Not the app')
     }
+    expect(deps.quitAndStop).not.toHaveBeenCalled()
+    expect(deps.cancelQuitAndStop).not.toHaveBeenCalled()
     expect(deps.restart).not.toHaveBeenCalled()
     expect(deps.takeRestarted).not.toHaveBeenCalled()
   })

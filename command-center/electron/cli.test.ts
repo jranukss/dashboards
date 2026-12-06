@@ -39,7 +39,7 @@ describe('stopHelperCommand (T20.03, AC 5)', () => {
     const pipe = pipeFor('running')
     let close = async () => {}
     const stop = vi.fn(() => void setTimeout(() => void close(), 300))
-    const control = await startControl(pipe, { hello: () => hello, stop })
+    const control = await startControl(pipe, { hello: () => hello, stop, stopAndQuit: async () => ({ ok: true, survivors: [] }) })
     if (!control.listening) throw new Error('the pipe was taken')
     close = control.close
     closers.push(control.close)
@@ -61,7 +61,7 @@ describe('stopHelperCommand (T20.03, AC 5)', () => {
 
   it('gives up quietly when the helper stays after the wait: the command still ends, so the app exits 0 either way', async () => {
     const pipe = pipeFor('stays')
-    const control = await startControl(pipe, { hello: () => hello, stop: () => {} })
+    const control = await startControl(pipe, { hello: () => hello, stop: () => {}, stopAndQuit: async () => ({ ok: true, survivors: [] }) })
     if (!control.listening) throw new Error('the pipe was taken')
     closers.push(control.close)
     expect(await stopHelperCommand(pipe, { waitMs: 400 })).toBe(false)

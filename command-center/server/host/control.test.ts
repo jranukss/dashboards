@@ -6,7 +6,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { promisify } from 'node:util'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { askHello, askStop, controlPath, newToken, ProbeError, PROTOCOL, readToken, startControl, TOKEN_FILE, writeToken } from './control.ts'
+import { askHello, askQuitStop, askStop, controlPath, newToken, ProbeError, PROTOCOL, readToken, startControl, TOKEN_FILE, writeToken } from './control.ts'
 import type { ControlHandlers, ControlStart, Hello } from './control.ts'
 import { logHost, startLine } from './hostLog.ts'
 
@@ -30,7 +30,7 @@ function pipeFor(label: string) {
 }
 
 const hello: Hello = { version: '1.2.3', protocol: PROTOCOL, pid: process.pid, startedAt: 1_700_000_000_000, port: 4321 }
-const handlers = (over: Partial<ControlHandlers> = {}): ControlHandlers => ({ hello: () => hello, stop: () => {}, ...over })
+const handlers = (over: Partial<ControlHandlers> = {}): ControlHandlers => ({ hello: () => hello, stop: () => {}, stopAndQuit: async () => ({ ok: true, survivors: [] }), ...over })
 
 /** Starts the pipe and registers it for cleanup; fails the test when something else owns it. */
 async function own(pipe: string, over: Partial<ControlHandlers> = {}) {
@@ -89,6 +89,42 @@ describe('control pipe', () => {
     expect(stop).not.toHaveBeenCalled()
     await askStop(pipe)
     await vi.waitFor(() => expect(stop).toHaveBeenCalledTimes(1))
+  })
+
+  it('T20.06 stop with quitting answers the report once the sessions are stopped, then calls the stop handler (AC 1, AC 4a)', async () => {
+    const pipe = pipeFor('quit')
+    let finish!: () => void
+    const stopAndQuit = vi.fn(() => new Promise<{ ok: boolean; survivors: number[] }>((resolve) => (finish = () => resolve({ ok: false, survivors: [4242] }))))
+    const stop = vi.fn()
+    await own(pipe, { stop, stopAndQuit })
+    const answer = askQuitStop(pipe, 5000)
+    await vi.waitFor(() => expect(stopAndQuit).toHaveBeenCalledTimes(1))
+    // Nothing is answered, and the helper is not told to end, while the sessions are still being stopped.
+    expect(stop).not.toHaveBeenCalled()
+    finish()
+    expect(await answer).toEqual({ ok: false, survivors: [4242] })
+    await vi.waitFor(() => expect(stop).toHaveBeenCalledTimes(1))
+  })
+
+  it('T20.06 a plain stop does not ask for the report, and a stop that fails reports not ok', async () => {
+    const pipe = pipeFor('quit-plain')
+    const stopAndQuit = vi.fn().mockRejectedValue(new Error('boom'))
+    await own(pipe, { stopAndQuit })
+    await askStop(pipe)
+    expect(stopAndQuit).not.toHaveBeenCalled()
+    expect(await askQuitStop(pipe, 5000)).toEqual({ ok: false, survivors: [] })
+  })
+
+  it('T20.06 askQuitStop rejects with cannot-tell when the helper answers plain ok (an older helper) and when it does not answer in time', async () => {
+    const old = pipeFor('quit-old')
+    const oldServer = createServer((socket) => socket.on('data', () => socket.write(JSON.stringify({ ok: true }) + String.fromCharCode(10))).on('error', () => {}))
+    await new Promise<void>((resolve) => oldServer.listen(old, resolve))
+    closers.push(() => new Promise((done) => oldServer.close(() => done())))
+    await expect(askQuitStop(old, 1000)).rejects.toMatchObject({ kind: 'cannot-tell' })
+
+    const silent = pipeFor('quit-silent')
+    await silentOn(silent)
+    await expect(askQuitStop(silent, 200)).rejects.toMatchObject({ kind: 'cannot-tell' })
   })
 
   it('close() ends a connection that is still open, so it cannot keep the helper from exiting', async () => {

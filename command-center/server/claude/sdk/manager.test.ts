@@ -1349,6 +1349,31 @@ describe('what the routes need from the manager (T15.07)', () => {
   })
 })
 
+describe('stopAll force (T20.06)', () => {
+  it('kills the owned trees first and never waits on the spawner stdin close and grace period (CR20.06-03)', async () => {
+    const h = await harness([session()])
+    const order: string[] = []
+    vi.spyOn(h.owned, 'stopAll').mockImplementation(async () => void order.push('kill'))
+    // A process that ignores stdin: the spawner would wait its 3 s grace before it killed anything.
+    ;(h.spawner.stop as ReturnType<typeof vi.fn>).mockImplementation(() => new Promise<boolean>(() => order.push('spawner.stop')))
+    await h.manager.send('a', 'go #scenario:slow')
+    const started = Date.now()
+    await h.manager.stopAll({ force: true })
+    expect(order.slice(0, 1)).toEqual(['kill'])
+    expect(h.spawner.stop).not.toHaveBeenCalled()
+    expect(Date.now() - started).toBeLessThan(1000)
+    expect(h.manager.isOpen('a')).toBe(false)
+    expect(h.record('a').state).toBe('stopped')
+  })
+
+  it('a plain stopAll still gives the process its graceful stop', async () => {
+    const h = await harness([session()])
+    await h.manager.send('a', 'go #scenario:slow')
+    await h.manager.stopAll()
+    expect(h.spawner.stop).toHaveBeenCalledTimes(1)
+  })
+})
+
 describe('edit hold (T15.11)', () => {
   const idOf = (h: Harness, text: string) => youOf(h.shown()).find((i) => i.text === text)!.id
   const settled = () => new Promise((resolve) => setTimeout(resolve, 30))

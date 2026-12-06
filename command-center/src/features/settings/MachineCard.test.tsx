@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { HostInfo } from '../../../shared/host.ts'
 import type { MachineReport } from '../../../shared/machine.ts'
+import { quitAndStopStore } from '../helper/quitAndStop.ts'
 import { toastStore } from '../toasts/useToast.ts'
 import { MachineCard } from './MachineCard.tsx'
 
@@ -150,5 +151,52 @@ describe('Machine card: Stop background helper (T20.03)', () => {
     host = { ...host!, activeSessions: 4 }
     await user.click(button)
     expect(await screen.findByRole('alertdialog')).toHaveAccessibleDescription(/^4 Claude sessions stop now/)
+  })
+})
+
+describe('Machine card: Quit and stop Claude (T20.06)', () => {
+  const quitAndStop = vi.fn(async () => {})
+  beforeEach(() => {
+    quitAndStop.mockClear()
+    quitAndStopStore.reset()
+    ;(window as unknown as { cc: unknown }).cc = { version: '1.0.0', platform: 'win32', helper: { restart: async () => undefined, quitAndStop, cancelQuitAndStop: async () => {} } }
+  })
+  afterEach(() => void delete (window as { cc?: unknown }).cc)
+
+  it('button order Stop background helper, Quit and stop Claude, Copy path, in Tab order too (AC 6)', async () => {
+    const user = userEvent.setup()
+    render(<MachineCard report={report} />)
+    const helper = await row()
+    expect(within(helper).getAllByRole('button').map((b) => b.textContent)).toEqual(['Stop background helper', 'Quit and stop Claude', 'Copy path'])
+    expect(within(helper).getByRole('button', { name: 'Quit and stop Claude' })).toHaveClass('cc-btn--secondary', 'cc-btn--sm')
+    within(helper).getByRole('button', { name: 'Stop background helper' }).focus()
+    await user.tab()
+    expect(within(helper).getByRole('button', { name: 'Quit and stop Claude' })).toHaveFocus()
+    await user.tab()
+    expect(within(helper).getByRole('button', { name: 'Copy path' })).toHaveFocus()
+  })
+
+  it('has no such button in a browser (negative)', async () => {
+    delete (window as { cc?: unknown }).cc
+    render(<MachineCard report={report} />)
+    await row()
+    expect(screen.queryByRole('button', { name: 'Quit and stop Claude' })).toBeNull()
+  })
+
+  it('with sessions working it opens the one confirm and stops nothing yet', async () => {
+    const user = userEvent.setup()
+    render(<MachineCard report={report} />)
+    await user.click(within(await row()).getByRole('button', { name: 'Quit and stop Claude' }))
+    await waitFor(() => expect(quitAndStopStore.getState().open).toBe(true))
+    expect(quitAndStop).not.toHaveBeenCalled()
+  })
+
+  it('with nothing working or waiting it still opens the confirm: Orca always asks (DQ-015)', async () => {
+    host = { ...host!, activeSessions: 0, waitingSessions: 0 }
+    const user = userEvent.setup()
+    render(<MachineCard report={report} />)
+    await user.click(within(await row()).getByRole('button', { name: 'Quit and stop Claude' }))
+    expect(quitAndStopStore.getState().open).toBe(true)
+    expect(quitAndStop).not.toHaveBeenCalled()
   })
 })

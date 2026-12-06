@@ -11,6 +11,7 @@ import { createConnection, createServer } from 'node:net'
 import type { Server, Socket } from 'node:net'
 import os from 'node:os'
 import path from 'node:path'
+import type { QuitReport } from './quitStop.ts'
 
 export const PROTOCOL = 1
 
@@ -76,20 +77,24 @@ export function controlPath(dir: string, env: NodeJS.ProcessEnv = process.env, p
 export interface ControlHandlers {
   /** The hello, or undefined while the helper is still starting (the answer is then `{error: 'starting'}`). */
   hello(): Hello | undefined
-  /** Ends the helper. Called after `{ok: true}` was written. */
+  /** Ends the helper. Called after `{ok: true}` was written, or after the quit report (`stopAndQuit`) was. */
   stop(): void
+  /** `stop` with `quitting: true` (T20.06): kills every Claude tree at once and reports which pids are still alive after the poll window. The helper ends after the report is written. */
+  stopAndQuit(): Promise<QuitReport>
 }
 
-function answer(line: string, { hello }: ControlHandlers): { reply: unknown; stop?: boolean } {
+type Answer = { reply: unknown; stop?: boolean; quit?: undefined } | { quit: true }
+
+function answer(line: string, { hello }: ControlHandlers): Answer {
   let parsed: unknown
   try {
     parsed = JSON.parse(line)
   } catch {
     return { reply: { error: 'Not JSON' } }
   }
-  const command = typeof parsed === 'object' && parsed !== null ? (parsed as { cmd?: unknown }).cmd : undefined
-  if (command === 'hello') return { reply: hello() ?? { error: 'starting' } }
-  if (command === 'stop') return { reply: { ok: true }, stop: true }
+  const request = typeof parsed === 'object' && parsed !== null ? (parsed as { cmd?: unknown; quitting?: unknown }) : {}
+  if (request.cmd === 'hello') return { reply: hello() ?? { error: 'starting' } }
+  if (request.cmd === 'stop') return request.quitting === true ? { quit: true } : { reply: { ok: true }, stop: true }
   return { reply: { error: 'Unknown command' } }
 }
 
@@ -103,7 +108,13 @@ function serve(socket: Socket, handlers: ControlHandlers) {
     while ((end = pending.indexOf('\n')) !== -1) {
       const line = pending.slice(0, end)
       pending = pending.slice(end + 1)
-      const { reply, stop } = answer(line, handlers)
+      const result = answer(line, handlers)
+      if (result.quit) {
+        const report = (body: QuitReport) => socket.write(JSON.stringify({ cmd: 'stopped', ...body }) + '\n', () => handlers.stop())
+        handlers.stopAndQuit().then(report, () => report({ ok: false, survivors: [] }))
+        continue
+      }
+      const { reply, stop } = result
       socket.write(JSON.stringify(reply) + '\n', () => {
         if (stop) handlers.stop()
       })
@@ -163,6 +174,18 @@ export async function askHello(pipe: string, timeoutMs = PROBE_MS): Promise<Hell
 export async function askStop(pipe: string, timeoutMs = PROBE_MS): Promise<void> {
   const reply = await ask(pipe, '{"cmd":"stop"}', timeoutMs)
   if ((reply as { ok?: unknown } | null)?.ok !== true) throw new ProbeError('cannot-tell', 'The helper did not accept stop')
+}
+
+/**
+ * `stop` with `quitting: true` (Quit and stop Claude): resolves with the helper's report once every Claude process was killed and checked, so
+ * `timeoutMs` has to cover the poll window. Rejects with a ProbeError when the helper cannot be reached or does not answer in time.
+ */
+export async function askQuitStop(pipe: string, timeoutMs: number): Promise<QuitReport> {
+  const reply = (await ask(pipe, '{"cmd":"stop","quitting":true}', timeoutMs)) as { cmd?: unknown; ok?: unknown; survivors?: unknown } | null
+  if (reply?.cmd !== 'stopped' || typeof reply.ok !== 'boolean' || !Array.isArray(reply.survivors) || !reply.survivors.every((pid) => Number.isInteger(pid))) {
+    throw new ProbeError('cannot-tell', 'The helper did not report the stop')
+  }
+  return { ok: reply.ok, survivors: reply.survivors as number[] }
 }
 
 /** Listening: this process owns the pipe. Otherwise another helper does: `other` is its hello, or undefined while it is still starting. */

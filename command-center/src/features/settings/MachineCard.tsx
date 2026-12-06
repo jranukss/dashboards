@@ -6,6 +6,7 @@ import { Skeleton } from '../../ds/atoms/Skeleton'
 import { recheckMachine } from '../../app/useMachineReport.ts'
 import { fetchHost } from '../../data/api.ts'
 import { helperBridge } from '../helper/bridge.ts'
+import { askQuitAndStop } from '../helper/quitAndStop.ts'
 import { RestartHelperDialog } from '../helper/RestartHelperDialog.tsx'
 import { useHelperRestart } from '../helper/useHelperRestart.ts'
 import { toast } from '../toasts/useToast.ts'
@@ -94,7 +95,10 @@ function HelperRow({ info }: { info: HostInfo }) {
         <span className="caption text-ink-2">Keeps Claude working after you close Command Center. It stops by itself 10 minutes after the last Claude session finishes.</span>
         <span className="mt-1 flex flex-wrap gap-2">
           {canRestart && (
-            <Button variant="secondary" size="sm" loading={restart.busy && !restart.confirming} onClick={() => void restart.ask()}>Stop background helper</Button>
+            <>
+              <Button variant="secondary" size="sm" loading={restart.busy && !restart.confirming} onClick={() => void restart.ask()}>Stop background helper</Button>
+              <Button variant="secondary" size="sm" onClick={askQuitAndStop}>Quit and stop Claude</Button>
+            </>
           )}
           <Button variant="ghost" size="sm" icon="copy" onClick={() => void copy()}>Copy path</Button>
         </span>

@@ -289,6 +289,11 @@ export interface Supervisor {
   expectExit(): void
   /** Stops the helper with `stopOld` and starts another at once (Stop background helper, Restart now): not a crash, so it never counts towards giving up. Resolves with the new helper; a failure is reported through `onGiveUp` too. */
   replace(stopOld: () => Promise<void>): Promise<Helper>
+  /**
+   * Quit and stop Claude (T20.06): until the returned function is called, the helper going away is not a crash and nothing starts another. Released after a failed
+   * attempt, the normal rules resume: a helper that died meanwhile is handled as the crash it is.
+   */
+  hold(): () => void
   /** Stops watching. */
   stop(): void
 }
@@ -303,6 +308,8 @@ export function superviseHelper({ pipe, ensure, watch = openWatch, onRestarted, 
   let current: Watch | undefined
   let expected = false
   let stopped = false
+  let held = false
+  let diedWhileHeld = false
   let timer: NodeJS.Timeout | undefined
 
   async function restart() {
@@ -319,6 +326,10 @@ export function superviseHelper({ pipe, ensure, watch = openWatch, onRestarted, 
 
   function died() {
     if (stopped) return
+    if (held) {
+      diedWhileHeld = true
+      return
+    }
     if (expected) {
       expected = false
       return
@@ -336,6 +347,17 @@ export function superviseHelper({ pipe, ensure, watch = openWatch, onRestarted, 
   return {
     expectExit() {
       expected = true
+    },
+    hold() {
+      held = true
+      return () => {
+        if (!held) return
+        held = false
+        if (diedWhileHeld) {
+          diedWhileHeld = false
+          died()
+        }
+      }
     },
     async replace(stopOld) {
       clearTimeout(timer)
