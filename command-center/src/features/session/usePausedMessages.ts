@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type RefObject } from 'react'
 import type { ChatItem } from '../../../shared/chat.ts'
 import { removeAllPaused, removeMessage, resumeSession, sendPausedMessage, type SessionCall } from '../../data/sessions.ts'
 import { toast } from '../toasts/useToast.ts'
+import { useMessageEdit } from './useMessageEdit.ts'
 import { liftedLine, pausedLine, removedAllLine, sendFailedLine } from './pausedText.ts'
 
 type Row = Extract<ChatItem, { kind: 'you' }>
@@ -18,6 +19,8 @@ interface Options {
   loaded: boolean
   lift: Lift | undefined
   takeLift: () => void
+  /** The project is archived: an open edit closes. */
+  archived: boolean
   /** What the turn and the requests are now (the live state and the request ids): an announcement of ours ends when it changes, and the status region goes back to saying the turn's. */
   base: string
 }
@@ -27,12 +30,12 @@ const ROW = '.cc-composer__qitem'
 const PLAN_MS = 3000
 
 /**
- * Paused messages on the session page (T16.16): the rows and their calls (Send, Remove, Resume, Remove all) with the press in flight
+ * Paused messages on the session page (T16.16): the rows and their calls (Send, Remove, Resume, Remove all; Edit is `useMessageEdit`) with the press in flight
  * disabled, where focus goes when a row leaves or changes kind, and what the status region announces: C-CHAT-26 when the queue pauses,
  * C-CHAT-29 on a failed send, C-CHAT-34 when Juan's turn lifts the pause (not after Resume), C-CHAT-32 after Remove all. Nothing on the
  * first read, so nothing on reopen. Queued rows' Remove goes through here too: it moves focus the same way.
  */
-export function usePausedMessages({ sessionId, inputId, root, paused, queued, loaded, lift, takeLift, base }: Options) {
+export function usePausedMessages({ sessionId, inputId, root, paused, queued, loaded, lift, takeLift, archived, base }: Options) {
   const [busy, setBusy] = useState<ReadonlySet<string>>(new Set())
   const flight = useRef(new Set<string>())
   const [seen, setSeen] = useState<{ count: number | undefined; key: string; errors: Record<string, string> }>({ count: undefined, key: '', errors: {} })
@@ -142,6 +145,22 @@ export function usePausedMessages({ sessionId, inputId, root, paused, queued, lo
       focusBox()
     })
 
+  const edit = useMessageEdit({
+    sessionId,
+    inputId,
+    root,
+    paused,
+    queued,
+    loaded,
+    archived,
+    press,
+    busy,
+    say: (text) => setSaid({ text, base: rowsNow.current.base }),
+    leaves,
+    dropPlan: () => void (plan.current = undefined),
+    focusBox,
+  })
+
   const rowOf = (row: Row) => ({ id: row.id, text: row.text, busy: busy.has(`row:${row.id}`) })
   return {
     paused: paused.map((row) => ({ ...rowOf(row), ...(row.sendError && { sendError: row.sendError }) })),
@@ -152,6 +171,7 @@ export function usePausedMessages({ sessionId, inputId, root, paused, queued, lo
     onRemoveQueued: onRemove,
     onResume,
     onRemoveAllPaused,
+    ...edit,
     pausedBusy: busy.has('resume') ? ('resume' as const) : busy.has('removeAll') ? ('removeAll' as const) : undefined,
   }
 }
