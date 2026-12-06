@@ -6,7 +6,7 @@ import { Skeleton } from '../ds/atoms/Skeleton'
 import { Banner } from '../ds/organisms/Banner'
 import { PageHeader } from '../ds/organisms/PageHeader'
 import { MachineCard } from '../features/settings/MachineCard.tsx'
-import { AppearanceCard, ClaudeCard, ModelCard, OpeningCard } from '../features/settings/SettingsCards.tsx'
+import { AppearanceCard, ClaudeCard, ModelCard } from '../features/settings/SettingsCards.tsx'
 import { useSettingsSave } from '../features/settings/useSettingsSave.ts'
 
 const CLI_MISSING = "Claude CLI not found. Starting tasks in Claude and the Weekly sync Assistant won't work until it is installed. Install Claude Code, then press Check again."
@@ -39,7 +39,6 @@ export function Settings() {
         <MachineCard report={report} />
         {ready ? (
           <>
-            <OpeningCard settings={settings} saved={saved} save={save} report={report} />
             <ClaudeCard projects={active} />
             <ModelCard settings={settings} saved={saved} save={save} />
             <AppearanceCard settings={settings} saved={saved} save={save} />

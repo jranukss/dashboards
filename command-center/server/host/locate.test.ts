@@ -79,11 +79,6 @@ describe('findExecutable', () => {
     expect(findExecutable('claude', windows({ Path: path.dirname(exe) }))).toBe(exe)
   })
 
-  it('finds wt.exe in WindowsApps when it is not on PATH', () => {
-    const wt = file(path.join(home, 'AppData', 'Local', 'Microsoft', 'WindowsApps'), 'wt.exe')
-    expect(findExecutable('wt.exe', windows({ PATH: '' }))).toBe(wt)
-  })
-
   it('searches PATH, then the installer folders, without repeats', () => {
     const local = path.join(home, '.local', 'bin')
     expect(executableSearchDirs('claude', windows({ PATH: `${local};${path.join(root, 'x')}` }))).toEqual([local, path.join(root, 'x'), path.join(home, '.claude', 'local')])
@@ -104,12 +99,12 @@ describe('isExecutableFile', () => {
 
   it('counts a Windows App Execution Alias, which stat refuses but lstat sees as a link', () => {
     const alias = { statSync: denied, lstatSync: () => ({ isSymbolicLink: () => true }) }
-    expect(isExecutableFile('C:\\WindowsApps\\wt.exe', windows({}), alias)).toBe(true)
+    expect(isExecutableFile('C:\\WindowsApps\\alias.exe', windows({}), alias)).toBe(true)
   })
 
   it('does not count an unreadable entry that is not a link, or a refused stat elsewhere', () => {
-    expect(isExecutableFile('C:\\Tools\\wt.exe', windows({}), { statSync: denied, lstatSync: () => ({ isSymbolicLink: () => false }) })).toBe(false)
-    expect(isExecutableFile('/usr/bin/wt', hostEnv({ HOME: '/home/juan' }, 'linux'), { statSync: denied, lstatSync: () => ({ isSymbolicLink: () => true }) })).toBe(false)
+    expect(isExecutableFile('C:\\Tools\\alias.exe', windows({}), { statSync: denied, lstatSync: () => ({ isSymbolicLink: () => false }) })).toBe(false)
+    expect(isExecutableFile('/usr/bin/alias', hostEnv({ HOME: '/home/juan' }, 'linux'), { statSync: denied, lstatSync: () => ({ isSymbolicLink: () => true }) })).toBe(false)
   })
 
   it('skips binaries inside a macOS app bundle', () => {

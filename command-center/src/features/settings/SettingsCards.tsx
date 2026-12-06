@@ -1,4 +1,3 @@
-import type { MachineReport } from '../../../shared/machine.ts'
 import type { Project, Settings } from '../../../shared/model.ts'
 import { CANNOT_SAVE_REASON, useCanSave } from '../../data/useCanSave.ts'
 import { Select } from '../../ds/atoms/Select'
@@ -16,10 +15,6 @@ export interface CardProps {
   save: <K extends keyof Settings>(section: SettingsSection, field: K, value: Settings[K]) => void
 }
 
-const TERMINALS = [
-  { value: 'wt', label: 'Windows Terminal' },
-  { value: 'cmd', label: 'Command Prompt' },
-]
 const MODELS = [
   { value: 'opus', label: 'Opus (most accurate, about 3¢ a message)' },
   { value: 'sonnet', label: 'Sonnet (about 1.5¢ a message)' },
@@ -30,34 +25,6 @@ const THEMES = [
   { value: 'light', label: 'Light' },
   { value: 'dark', label: 'Dark' },
 ]
-
-/** The Terminal choice as the machine report has it: with `CC_TERMINAL` set, the variable decides, not the saved setting. */
-function terminalValue(settings: Settings, row: MachineReport['rows'][number] | undefined) {
-  if (!row?.setBy) return settings.terminal
-  return /wt\.exe$/i.test(row.path) ? 'wt' : 'cmd'
-}
-
-/** Opening things (R-OS-31). */
-export function OpeningCard({ settings, saved, save, report }: CardProps & { report: MachineReport | undefined }) {
-  const canSave = useCanSave()
-  const reason = canSave ? undefined : CANNOT_SAVE_REASON
-  const row = report?.rows.find((r) => r.id === 'terminal')
-  const fixed = row?.setBy
-  return (
-    <SettingsCard id="opening" title="Opening things" section="opening" saved={saved}>
-      <Field label="Terminal" htmlFor="terminal-field" hint={fixed ? `Set by ${fixed}` : undefined}>
-        <Select
-          id="terminal-field"
-          options={TERMINALS}
-          value={terminalValue(settings, row)}
-          disabled={!canSave || !!fixed}
-          title={fixed ? undefined : reason}
-          onChange={(e) => save('opening', 'terminal', e.target.value as Settings['terminal'])}
-        />
-      </Field>
-    </SettingsCard>
-  )
-}
 
 /** Claude: what background runs may do, with the projects that allow commands, the hooks and the notifications. */
 export function ClaudeCard({ projects }: { projects: readonly Project[] }) {

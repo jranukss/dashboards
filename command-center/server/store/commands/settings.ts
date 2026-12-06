@@ -5,7 +5,6 @@ import { isInput, isText, setOf } from './input.ts'
 import type { Handler } from './input.ts'
 
 const CHOICES = {
-  terminal: ['wt', 'cmd'],
   assistantModel: ['opus', 'sonnet', 'haiku'],
   theme: ['system', 'light', 'dark'],
   notifications: ['on', 'off'],

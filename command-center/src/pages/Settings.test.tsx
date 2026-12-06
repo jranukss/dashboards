@@ -13,7 +13,7 @@ import { Settings } from './Settings.tsx'
 
 let canSave = true
 const sent: Command[] = []
-const settings: SettingsData = { terminal: 'wt', assistantModel: 'opus', theme: 'system' }
+const settings: SettingsData = { assistantModel: 'opus', theme: 'system' }
 const lax: Project = { id: 'p-1', name: 'Playground', color: 'cobalt', folder: 'C:\\work', createdAt: 1, rev: 1, allowCommands: true }
 const plain: Project = { ...lax, id: 'p-2', name: 'Quiet', allowCommands: undefined }
 let projects: Project[]
@@ -33,7 +33,6 @@ vi.mock('../data/commands.ts', () => ({
 
 const report = (rows: MachineReport['rows']): MachineReport => ({ rows, checkedAt: '2026-11-09T10:00:00Z' })
 const cli = { id: 'claude-cli', label: 'Claude CLI', state: 'found', path: 'C:\\bin\\claude.exe', reason: 'On PATH' } as const
-const terminal = { id: 'terminal', label: 'Terminal', state: 'found', path: 'C:\\win\\wt.exe', reason: 'Windows Terminal' } as const
 let machine: MachineReport
 let costs: CostSummary
 
@@ -41,7 +40,7 @@ beforeEach(() => {
   canSave = true
   sent.length = 0
   projects = [lax, plain]
-  machine = report([cli, terminal])
+  machine = report([cli])
   toastStore.reset()
   costs = { days: 7, totalCostUsd: 1.844, calls: 212, kinds: { assistant: 31, 'command-bar': 40, calendar: 141, conversation: 0 } }
   vi.stubGlobal(
@@ -74,10 +73,8 @@ describe('Settings', () => {
     for (const radio of within(theme).getAllByRole('radio')) expect(radio).toBeDisabled()
     expect(theme.parentElement).toHaveAttribute('title', CANNOT_SAVE_REASON)
     expect(screen.queryByRole('radiogroup', { name: /Open in Claude/ })).toBeNull()
-    for (const name of ['Terminal', 'Model']) {
-      expect(screen.getByRole('combobox', { name })).toBeDisabled()
-      expect(screen.getByRole('combobox', { name })).toHaveAttribute('title', CANNOT_SAVE_REASON)
-    }
+    expect(screen.getByRole('combobox', { name: 'Model' })).toBeDisabled()
+    expect(screen.getByRole('combobox', { name: 'Model' })).toHaveAttribute('title', CANNOT_SAVE_REASON)
     await user.click(within(theme).getByRole('radio', { name: 'Dark' }))
     await user.selectOptions(screen.getByRole('combobox', { name: 'Model' }), 'sonnet')
     expect(sent).toEqual([])
@@ -144,15 +141,15 @@ describe('Settings', () => {
     expect(screen.getByRole('combobox', { name: 'Model' })).toHaveAccessibleDescription('Used by the Weekly sync Assistant, the command bar and the calendar refresh.')
   })
 
-  it('T12.01 CC_TERMINAL set: Terminal is disabled and says so (AC 3)', async () => {
-    machine = report([cli, { ...terminal, setBy: 'CC_TERMINAL', reason: 'Set by CC_TERMINAL: Windows Terminal' }])
+  it('T18.04 no terminal choice: no Terminal field and no Opening things card (AC 2, negative)', async () => {
     await renderPage()
-    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Terminal' })).toBeDisabled())
-    expect(screen.getByRole('combobox', { name: 'Terminal' })).toHaveAccessibleDescription('Set by CC_TERMINAL')
+    expect(screen.queryByRole('combobox', { name: 'Terminal' })).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Opening things' })).toBeNull()
+    expect(screen.queryByText(/Windows Terminal|Command Prompt/)).toBeNull()
   })
 
   it('T12.01 the CLI banner shows only when the CLI is not found (AC 2)', async () => {
-    machine = report([{ ...cli, state: 'not-found', reason: 'Not on PATH or in ~/.local/bin or ~/.claude/local' }, terminal])
+    machine = report([{ ...cli, state: 'not-found', reason: 'Not on PATH or in ~/.local/bin or ~/.claude/local' }])
     await renderPage()
     expect(await screen.findByRole('alert')).toHaveTextContent('Claude CLI not found.')
     expect(screen.getByText('Not on PATH or in ~/.local/bin or ~/.claude/local')).toBeInTheDocument()
@@ -172,7 +169,7 @@ describe('Settings', () => {
 
   it.each(["settings file isn't valid JSON", "settings file isn't in the format Claude Code uses"])('T12.05 the Machine hooks row says the reason once: %s', async (reason) => {
     const hooks = { id: 'hooks', label: 'Claude Code hooks', state: 'cant-read', path: '', reason: `Can't install: ${reason}` } as const
-    machine = report([cli, terminal, hooks])
+    machine = report([cli, hooks])
     await renderPage()
     const row = (await screen.findAllByText('Claude Code hooks'))[0]!.closest('div')!
     expect(row).toHaveTextContent(`Can't install: ${reason}`)
@@ -183,7 +180,7 @@ describe('Settings', () => {
   it('T14.04 the data folder row shows the path and the note about the v1 copy', async () => {
     const note = 'Copied from C:/v1/data on Nov 18, 2026. That folder was not changed.'
     const data = { id: 'data', label: 'Command Center data', state: 'found', path: 'C:/app/data', reason: 'Set by CC_DATA', note } as const
-    machine = report([cli, terminal, data])
+    machine = report([cli, data])
     await renderPage()
     const row = (await screen.findAllByText('Command Center data'))[0]!.closest('div')!
     expect(row).toHaveTextContent('C:/app/data')

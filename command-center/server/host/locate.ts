@@ -22,10 +22,6 @@ function installerDirs(file: string, host: HostEnv): string[] {
     const dirs = [p.join(host.home, '.local', 'bin'), p.join(host.home, '.claude', 'local')]
     return host.platform === 'win32' ? dirs : [...dirs, '/opt/homebrew/bin', '/usr/local/bin', '/usr/bin']
   }
-  if (base === 'wt' && host.platform === 'win32') {
-    const local = envVar(host, 'LOCALAPPDATA') ?? p.join(host.home, 'AppData', 'Local')
-    return [p.join(local, 'Microsoft', 'WindowsApps')]
-  }
   return []
 }
 
@@ -52,8 +48,8 @@ export interface FileStats {
 }
 
 /**
- * True when `file` is something we may run. On Windows an App Execution Alias (how `wt.exe` is
- * installed) is a reparse point that `stat` refuses with EACCES, so a link `lstat` can see counts.
+ * True when `file` is something we may run. On Windows an App Execution Alias (how Store apps put
+ * their launchers) is a reparse point that `stat` refuses with EACCES, so a link `lstat` can see counts.
  */
 export function isExecutableFile(file: string, host: HostEnv = hostEnv(), fs: FileStats = { statSync, lstatSync }): boolean {
   try {
@@ -77,7 +73,7 @@ export function isExecutableFile(file: string, host: HostEnv = hostEnv(), fs: Fi
   }
 }
 
-/** The full path of `name` (`claude`, `wt.exe`), or undefined when it is in none of the searched folders. */
+/** The full path of `name` (`claude`, `node`), or undefined when it is in none of the searched folders. */
 export function findExecutable(name: string, host: HostEnv = hostEnv()): string | undefined {
   const file = fileName(name, host)
   const p = host.platform === 'win32' ? path.win32 : path.posix

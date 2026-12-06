@@ -27,7 +27,6 @@ beforeEach(() => {
     APPDATA: path.join(home, 'AppData', 'Roaming'),
     LOCALAPPDATA: path.join(home, 'AppData', 'Local'),
     PATH: path.join(root, 'bin'),
-    ComSpec: path.join(root, 'missing-cmd.exe'),
   }
 })
 afterEach(() => removeSandbox(root))
@@ -68,7 +67,7 @@ describe('createMachine', () => {
     calendar = { id: 'calendar', label: 'Google Calendar', path: '', state: 'found', reason: 'Connected through your claude.ai account · last updated 09:05' }
     expect(row(machine.machineReport(), 'calendar')).toEqual(calendar)
     expect(row(machine.recheck(), 'calendar')).toEqual(calendar)
-    expect(machine.machineReport().rows.map((r) => r.id)).toEqual(['claude-cli', 'claude-home', 'terminal', 'data', 'calendar', 'hooks'])
+    expect(machine.machineReport().rows.map((r) => r.id)).toEqual(['claude-cli', 'claude-home', 'data', 'calendar', 'hooks'])
   })
 
   it('T14.04 the data row carries the note about the v1 copy once it is known', () => {
@@ -111,7 +110,6 @@ describe('createMachine', () => {
     expect(report.rows.map((r) => [r.id, r.label])).toEqual([
       ['claude-cli', 'Claude CLI'],
       ['claude-home', 'Claude CLI home'],
-      ['terminal', 'Terminal'],
       ['data', 'Command Center data'],
       ['calendar', 'Google Calendar'],
       ['hooks', 'Claude Code hooks'],
@@ -196,30 +194,6 @@ describe('createMachine', () => {
       path: path.join(env.USERPROFILE!, '.claude'),
       state: 'not-found',
     })
-  })
-})
-
-describe('terminal row', () => {
-  const terminal = (extra: NodeJS.ProcessEnv) => row(createMachine(folder('data'), hostEnv({ ...env, ...extra }, 'win32')).machineReport(), 'terminal')
-
-  it('prefers Windows Terminal, else Command Prompt', () => {
-    const cmd = file(folder('System32'), 'cmd.exe')
-    expect(terminal({ ComSpec: cmd })).toMatchObject({ state: 'found', path: cmd, reason: 'Windows Terminal not found; Command Prompt is used' })
-    const wt = file(path.join(root, 'bin'), 'wt.exe')
-    expect(terminal({ ComSpec: cmd })).toMatchObject({ state: 'found', path: wt, reason: 'Windows Terminal' })
-    expect(terminal({})).toMatchObject({ state: 'found', path: wt })
-  })
-
-  it('neither found', () => {
-    expect(terminal({})).toMatchObject({ state: 'not-found', path: '' })
-  })
-
-  it('CC_TERMINAL picks wt or cmd, and rejects anything else', () => {
-    const cmd = file(folder('System32'), 'cmd.exe')
-    file(path.join(root, 'bin'), 'wt.exe')
-    expect(terminal({ ComSpec: cmd, CC_TERMINAL: 'cmd' })).toMatchObject({ state: 'found', path: cmd, setBy: 'CC_TERMINAL' })
-    expect(terminal({ CC_TERMINAL: 'wt', PATH: '' })).toMatchObject({ state: 'not-found', setBy: 'CC_TERMINAL', reason: 'Windows Terminal not found' })
-    expect(terminal({ CC_TERMINAL: 'powershell' })).toMatchObject({ state: 'not-found', setBy: 'CC_TERMINAL', reason: 'CC_TERMINAL must be wt or cmd' })
   })
 })
 

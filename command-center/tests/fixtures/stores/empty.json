@@ -16,7 +16,6 @@
  "deletedFolders": [],
  "pendingDeletes": [],
  "settings": {
-  "terminal": "wt",
   "assistantModel": "opus",
   "theme": "system"
  },
