@@ -1,152 +1,134 @@
 import { useEffect, useRef, useState } from 'react'
-import type { Task, TaskChat } from '../../../shared/model.ts'
-import { fetchConversation, openConversation, sendToConversation } from '../../data/api.ts'
-import { useFields } from '../../data/cache.ts'
-import { useLiveReadings } from '../../data/live.ts'
-import { CANNOT_SAVE_REASON, useCanSave } from '../../data/useCanSave.ts'
+import { useNavigate } from 'react-router'
+import type { Task } from '../../../shared/model.ts'
+import { sessionsByOwner } from '../../../shared/sessions.ts'
+import { useNow } from '../../app/now.ts'
+import { adoptConversation } from '../../data/api.ts'
+import { cache, useLoaded, useSessions } from '../../data/cache.ts'
+import { useCanSave } from '../../data/useCanSave.ts'
 import { useSaveGate } from '../../data/useSaveGate.ts'
 import { Button } from '../../ds/atoms/Button'
-import { ChatPanel, type ChatPanelMessage } from '../../ds/organisms/ChatPanel'
-import { toast } from '../toasts/useToast.ts'
-
-const TRANSCRIPT_GONE = "Can't continue this conversation: its transcript is gone."
-const INPUT_ID = 'cc-task-chat'
-const COPY_CAPTION_ID = 'cc-task-chat-copy'
+import { SessionRow } from '../../ds/molecules/SessionRow'
+import { ChatPanel } from '../../ds/organisms/ChatPanel'
+import { newTaskSessionPath } from '../projectSessions/newSession.ts'
+import { lastActiveText, rowState } from '../projectSessions/sessionList.ts'
+import { CONVERSATION_LINE, TRANSCRIPT_GONE } from '../session/general.ts'
 
 /** HH:MM on the 24-hour clock, in the computer's time zone. */
 const clock = (ms: number) => new Date(ms).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false })
 
-/** The title and details as the first message Juan can edit before sending. */
-const firstMessage = (task: Task) => (task.details.trim() ? `${task.title}\n\n${task.details.trim()}` : task.title)
+/** A saved v1 conversation: the first time its task is opened it becomes the task's chat session. `gone` is its transcript missing. */
+type Adoption = { state: 'working' } | { state: 'gone' } | { state: 'failed'; error: string }
 
 /**
- * The conversation with Claude about a task (flows/general-task-conversation.md): a general task's, or one that moved into a
- * project and kept it (TQ-004 A). The saved messages come from the store; the transcript adds what was said in a terminal.
- * A message shows at once (the server saves it before it answers), "Claude is replying…" shows while the live entry says so,
- * and the composer keeps what Juan types meanwhile without sending it.
+ * The conversation with Claude about a general task, or one that moved into a project and kept it (product/v2/flows/project-and-general-sessions.md
+ * part B, T18.02). It is the task's one chat session, shown as one row (C-SES-18) that opens the session page, with no composer here. A v1 conversation
+ * is turned into that session the first time it is shown; one whose transcript is gone shows its saved messages read-only, and Talk to Claude about this
+ * starts a fresh session. Talk to Claude about this opens the empty session page with the title and details in the box, to edit before sending.
  */
 export function TaskConversation({ task, readOnly, atConversation }: { task: Task; readOnly: boolean; atConversation: boolean }) {
+  const navigate = useNavigate()
   const canSave = useCanSave()
   const gate = useSaveGate()
-  const openIn = useFields().settings?.openIn ?? 'desktop'
-  const replying = useLiveReadings().get(task.id)?.entry.replying === true
-  const [draft, setDraft] = useState('')
-  const [talking, setTalking] = useState(false)
-  const [sending, setSending] = useState(false)
-  const [rebuilt, setRebuilt] = useState<{ messages: TaskChat['messages']; transcriptMissing: boolean }>()
+  const now = useNow()
+  const loaded = useLoaded()
+  const session = sessionsByOwner(useSessions(), { kind: 'task', taskId: task.id }).at(-1)
+  const [adoption, setAdoption] = useState<Adoption>({ state: 'working' })
+  const [attempt, setAttempt] = useState(0)
   const root = useRef<HTMLDivElement>(null)
-  /** Talk to Claude about this was pressed: its button is gone, so the composer it filled takes focus. */
-  const focusComposer = useRef(false)
   const chat = task.chat
-  const started = chat !== undefined
+  const adopting = loaded && !session && chat !== undefined
 
-  // The transcript, read again whenever the task changes (a message, a reply or a failed mark was saved).
   useEffect(() => {
-    if (!chat) return
+    if (!adopting) return
     let current = true
-    void fetchConversation(task.id).then((result) => current && setRebuilt(result))
+    void adoptConversation(task.id).then((result) => {
+      if (!current) return
+      if (result.ok) cache.settleSession(result.session)
+      else setAdoption(result.gone ? { state: 'gone' } : { state: 'failed', error: result.error })
+    })
     return () => void (current = false)
-  }, [task.id, task.rev, chat])
+  }, [adopting, task.id, attempt])
 
-  // Open conversation and the reply toast land on the conversation: scrolled into view, focus on its log.
+  // Open conversation lands on the row: scrolled into view, focus on it.
+  const found = session !== undefined
   useEffect(() => {
     if (!atConversation) return
-    const log = root.current?.querySelector<HTMLElement>('[role="log"]')
-    log?.scrollIntoView({ block: 'center' })
-    log?.focus({ preventScroll: true })
-  }, [atConversation, started])
+    const row = root.current?.querySelector<HTMLElement>('a')
+    row?.scrollIntoView({ block: 'center' })
+    row?.focus({ preventScroll: true })
+  }, [atConversation, found])
 
-  useEffect(() => {
-    if (!talking || !focusComposer.current) return
-    focusComposer.current = false
-    root.current?.querySelector<HTMLElement>('textarea')?.focus()
-  }, [talking])
+  const talk = (
+    <Button variant="primary" icon="chat" disabled={canSave && readOnly} {...gate} onClick={() => navigate(newTaskSessionPath(task.id))}>
+      Talk to Claude about this
+    </Button>
+  )
 
-  if (!chat && !talking) {
+  if (session) {
+    // Saved messages of an older conversation whose transcript is gone stay readable under the new session's row.
+    const older = chat !== undefined && chat.sessionId !== session.claudeSessionId
     return (
-      <section className="flex flex-col items-start gap-2 rounded-md border border-dashed border-line-control px-4 py-3" aria-label="Claude">
-        <p className="caption text-muted">Talk this through with Claude. The conversation is saved with the task.</p>
-        <Button variant="primary" icon="chat" disabled={canSave && readOnly} {...gate} onClick={() => {
-            focusComposer.current = true
-            setDraft(firstMessage(task))
-            setTalking(true)
-          }}>
-          Talk to Claude about this
-        </Button>
-      </section>
+      <div ref={root} className="flex flex-col gap-2">
+        <section aria-label="Claude">
+          <SessionRow
+            title={session.title}
+            state={rowState(session)}
+            view={session.view}
+            line={CONVERSATION_LINE}
+            time={lastActiveText(session, now)}
+            href={`/sessions/${encodeURIComponent(session.id)}`}
+          />
+        </section>
+        {older && <Saved task={task} note={false} />}
+      </div>
     )
   }
 
-  const stored = rebuilt?.messages ?? chat?.messages ?? []
-  const transcriptMissing = rebuilt?.transcriptMissing === true
-  const busy = sending || replying
-
-  async function send(text: string, retry: boolean) {
-    setSending(true)
-    const result = await sendToConversation(task.id, text)
-    setSending(false)
-    if (result.ok) return
-    // Another tab's message is still being answered (409): nothing failed, the text stays.
-    if (!retry) setDraft((now) => now || text)
-    if (result.status !== 409) toast({ tone: 'warning', text: result.error })
+  if (chat && (adoption.state === 'gone' || adoption.state === 'failed')) {
+    return (
+      <div ref={root} className="flex flex-col items-start gap-2">
+        <Saved task={task} note={adoption.state === 'gone' && chat.messages.some((m) => m.from === 'claude')} />
+        {adoption.state === 'failed' && (
+          <p role="alert" className="caption text-danger">
+            Couldn&apos;t open this conversation: {adoption.error}
+          </p>
+        )}
+        {adoption.state === 'failed' ? (
+          <Button variant="secondary" icon="refresh" onClick={() => {
+              setAdoption({ state: 'working' })
+              setAttempt((n) => n + 1)
+            }}>
+            Try again
+          </Button>
+        ) : (
+          talk
+        )}
+      </div>
+    )
   }
 
-  const messages: ChatPanelMessage[] = stored.map((m) => ({
-    from: m.from,
-    time: clock(m.at),
-    text: m.text,
-    failed: m.failed,
-    onRetry: m.failed && !busy && !transcriptMissing && canSave ? () => void send(m.text, true) : undefined,
-  }))
-
-  const act = async (as: 'terminal' | 'app') => {
-    const result = await openConversation(task.id, as)
-    if (!result.ok) toast({ tone: 'warning', text: result.error })
-  }
-  const canOpen = chat !== undefined && !transcriptMissing
+  if (chat) return <section aria-label="Claude" aria-busy="true" className="caption text-muted">Opening the conversation…</section>
 
   return (
-    <div ref={root} className="flex flex-col gap-2">
-      <ChatPanel
-        title="Claude"
-        inputId={INPUT_ID}
-        emptyText="Nothing said yet. Edit the message and send it."
-        messages={messages}
-        value={draft}
-        onChange={(e) => setDraft(e.target.value)}
-        onSend={() => {
-          const text = draft
-          setDraft('')
-          void send(text, false)
-        }}
-        busy={busy}
-        typeWhileBusy
-        sendDisabled={readOnly || !canSave || transcriptMissing}
-        sendTitle={canSave ? undefined : CANNOT_SAVE_REASON}
-        readOnly={readOnly}
-      />
-      {transcriptMissing && (
+    <section className="flex flex-col items-start gap-2 rounded-md border border-dashed border-line-control px-4 py-3" aria-label="Claude">
+      <p className="caption text-muted">Talk this through with Claude. The conversation is saved with the task.</p>
+      {talk}
+    </section>
+  )
+}
+
+/** The messages saved on the task, read-only, with the note that the conversation cannot be continued. */
+function Saved({ task, note }: { task: Task; note: boolean }) {
+  const messages = (task.chat?.messages ?? []).map((m) => ({ from: m.from, time: clock(m.at), text: m.text, failed: m.failed }))
+  return (
+    <>
+      <ChatPanel title="Earlier messages" inputId="cc-task-chat" messages={messages} readOnly />
+      {note && (
         <p role="status" className="caption text-muted">
           {TRANSCRIPT_GONE}
         </p>
       )}
-      {canOpen && (
-        <div className="flex flex-wrap gap-2">
-          <Button variant="secondary" icon="terminal" onClick={() => void act('terminal')}>
-            Continue in terminal
-          </Button>
-          {openIn === 'desktop' && (
-            <Button variant="secondary" icon="external" aria-describedby={COPY_CAPTION_ID} onClick={() => void act('app')}>
-              Open a copy in Claude
-            </Button>
-          )}
-        </div>
-      )}
-      {canOpen && openIn === 'desktop' && (
-        <p id={COPY_CAPTION_ID} className="caption text-muted">
-          Claude desktop imports a copy of this conversation.
-        </p>
-      )}
-    </div>
+    </>
   )
 }

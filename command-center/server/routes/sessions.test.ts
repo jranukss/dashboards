@@ -181,6 +181,41 @@ describe('session routes', () => {
     expect(made.cwd).toBe(realpathSync.native(path.join(dataDir, 'conversations')))
   })
 
+  it('T18.02 a general task gets one read-only conversation session in the conversations folder, named for the task, that never moves it (AC 2, AC 7)', async () => {
+    const before = await taskOf('t-kevin')
+    const made = await post('/api/sessions', { owner: { kind: 'task', taskId: 't-kevin' }, prompt: `${before.title}
+
+Details #scenario:tools` })
+    expect(made.status).toBe(201)
+    const session = await sessionOf(made.body.sessionId)
+    expect(session).toMatchObject({ owner: { kind: 'task', taskId: 't-kevin' }, readOnly: true, title: before.title })
+    expect(session.cwd).toBe(realpathSync.native(path.join(dataDir, 'conversations')))
+    // Claude was started with the read-only tool list only (R-CL-41).
+    await vi.waitFor(async () => expect((await call('GET', `/api/sessions/${session.id}/live`)).body.live.state).toBe('none'))
+    const turn = (await call('GET', `/api/sessions/${session.id}/history`)).body.items as ChatItem[]
+    expect(JSON.stringify(turn)).toContain('Read, Glob, Grep, WebSearch, WebFetch')
+    expect(JSON.stringify(turn)).not.toContain('Editing')
+    // The task is not linked to the session, so its status and session stay as they were (Q-022).
+    const after = await taskOf('t-kevin')
+    expect(after.status).toBe(before.status)
+    expect(after.session).toBeUndefined()
+
+    const second = await post('/api/sessions', { owner: { kind: 'task', taskId: 't-kevin' }, prompt: 'Again' })
+    expect(second.status).toBe(409)
+    expect((await state()).sessions.filter((s) => s.owner.kind === 'task' && s.owner.taskId === 't-kevin')).toHaveLength(1)
+  })
+
+  it('T18.02 a project task with a conversation session cannot be started in Claude a second time, and one that moved keeps its conversation (AC 4, negative)', async () => {
+    const made = await post('/api/sessions', { owner: { kind: 'task', taskId: 't-kevin' }, prompt: 'Any tips?' })
+    expect(made.status).toBe(201)
+    const moved = await post('/api/commands', { type: 'task.patch', payload: { id: 't-kevin', set: { projectId: 'p-playground' } }, expect: { projectId: null } })
+    expect(moved.status).toBe(200)
+    expect(await sessionOf(made.body.sessionId)).toMatchObject({ owner: { kind: 'task', taskId: 't-kevin' }, readOnly: true })
+    expect((await post('/api/sessions', { owner: { kind: 'task', taskId: 't-kevin' }, prompt: 'Start' })).status).toBe(409)
+    const sent = await post(`/api/sessions/${made.body.sessionId}/send`, { text: 'And the second ticket? #scenario:reply' })
+    expect(sent.status).toBe(200)
+  })
+
   it('T16.05 a project session or conversation is titled from the first line of its first message, unless a title is given (AC 1)', async () => {
     const long = 'Please read every file in the source folder and tell me which of them are unused'
     const project = await post('/api/sessions', { owner: { kind: 'project', projectId: 'p-playground' }, prompt: ['', `  ${long}`, 'then stop'].join('\n') })

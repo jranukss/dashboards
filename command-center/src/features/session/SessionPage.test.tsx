@@ -117,7 +117,7 @@ const json = (body: object, status = 200) => new Response(JSON.stringify(body), 
 const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
   const method = init?.method ?? 'GET'
   calls.push({ method, url, body: init?.body ? JSON.parse(String(init.body)) : undefined })
-  if (url === '/api/state') return json({ store: { ...store([project('p-play', { name: 'Playground', color: 'teal', ...(world.closedProject && { closedAt: at }) })], [task({ id: 't-1', title: 'Fix the login copy', projectId: 'p-play' })]), sessions: world.session ? [world.session] : [] }, rev: world.rev })
+  if (url === '/api/state') return json({ store: { ...store([project('p-play', { name: 'Playground', color: 'teal', ...(world.closedProject && { closedAt: at }) })], [task({ id: 't-1', title: 'Fix the login copy', projectId: 'p-play' }), task({ id: 't-gen', title: 'Help Steven' })]), sessions: world.session ? [world.session] : [] }, rev: world.rev })
   if (url === '/api/machine') return json({ checkedAt: '', rows: [{ id: 'claude-cli', label: 'Claude Code', state: world.cliFound ? 'found' : 'not-found', path: '', reason: '' }] })
   if (url === '/api/folders/check') return json(world.folderOk ? { ok: true, path: 'C:/fixtures/play' } : { ok: false, reason: 'missing' })
   if (url.startsWith('/api/sessions/s-1/history')) {
@@ -228,6 +228,15 @@ describe('T16.02 the page', () => {
     expect(await screen.findByRole('link', { name: 'Playground' })).toHaveAttribute('href', '/projects/p-play')
     expect(screen.getByRole('link', { name: 'Fix the login copy' })).toHaveAttribute('href', '/projects/p-play?task=t-1')
     expect(screen.getByText('play')).toBeInTheDocument()
+  })
+
+  test('a general task conversation names General tasks and the task, which link back to its drawer, and has no project or folder check (T18.02)', async () => {
+    world.session = record({ owner: { kind: 'task', taskId: 't-gen' }, readOnly: true, cwd: 'C:/data/conversations' })
+    await open()
+    expect(await screen.findByRole('link', { name: 'General tasks' })).toHaveAttribute('href', '/general')
+    expect(screen.getByRole('link', { name: 'Help Steven' })).toHaveAttribute('href', '/general?task=t-gen')
+    expect(screen.getByText('Read-only')).toBeInTheDocument()
+    expect(calls.filter((c) => c.url === '/api/folders/check')).toEqual([])
   })
 
   test('title follows a server change without a record fetch (T16.18 AC 5, negative: no GET /api/sessions/:id)', async () => {

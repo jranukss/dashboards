@@ -7,7 +7,7 @@ import type { Priority, Project, Status, Task } from '../../../shared/model.ts'
 import { hasSession, isWorking } from '../../../shared/runs.ts'
 import { STATUS_LABEL, lanesFor } from '../../../shared/status.ts'
 import { useNow } from '../../app/now.ts'
-import { cache, useLoaded, useProject, useProjects, useTask } from '../../data/cache.ts'
+import { cache, useLoaded, useProject, useProjects, useSessions, useTask } from '../../data/cache.ts'
 import { send } from '../../data/commands.ts'
 import type { CommandReply } from '../../data/api.ts'
 import { CANNOT_SAVE_REASON, useCanSave } from '../../data/useCanSave.ts'
@@ -29,6 +29,7 @@ import { COMBOBOX_OVER, NO_PROJECT } from '../dialogs/AddTaskDialog.tsx'
 import { toast } from '../toasts/useToast.ts'
 import { clearDraft, readDraft, writeDraft } from './draft.ts'
 import { History } from './History.tsx'
+import { conversationTaskIds } from '../session/general.ts'
 import { TaskConversation } from './TaskConversation.tsx'
 import { appSessionOf } from '../claude/respondClaude.ts'
 import { OpenConversation, OpenInClaude, WaitingBanner } from './TaskRespond.tsx'
@@ -81,6 +82,7 @@ function OpenTaskDrawer({ id }: { id: string }) {
   const loaded = useLoaded()
   const task = useTask(id)
   const project = useProject(task?.projectId)
+  const conversation = conversationTaskIds(useSessions()).has(id)
   const canSave = useCanSave()
   const gate = useSaveGate()
   const atConversation = useOpenedAtConversation()
@@ -188,7 +190,7 @@ function OpenTaskDrawer({ id }: { id: string }) {
       className={editing ? 'cc-drawer--editing-title' : undefined}
       title={task?.title ?? 'Loading task'}
       titleAction={titleAction}
-      eyebrow={task && <Eyebrow task={task} project={project} />}
+      eyebrow={task && <Eyebrow task={task} project={project} conversation={conversation} />}
       footer={
         readOnly ? (
           <span className="caption text-muted">Read-only while the project is archived</span>
@@ -214,8 +216,8 @@ function OpenTaskDrawer({ id }: { id: string }) {
           <RunFailure task={task} />
           <Details task={task} lock={lock} />
           <Fields task={task} lock={lock} />
-          {!readOnly && task.projectId !== undefined && !hasSession(task) && !task.chat && task.status !== 'done' && <NoConversation task={task} project={project} />}
-          {(task.projectId === undefined || task.chat) && <TaskConversation task={task} readOnly={readOnly} atConversation={atConversation} />}
+          {!readOnly && task.projectId !== undefined && !hasSession(task) && !task.chat && !conversation && task.status !== 'done' && <NoConversation task={task} project={project} />}
+          {(task.projectId === undefined || task.chat || conversation) && <TaskConversation task={task} readOnly={readOnly} atConversation={atConversation} />}
           {hasSession(task) && task.session!.cliSessionId && !task.session!.launch && <SessionConversation task={task} atConversation={atConversation} />}
           {hasSession(task) && !task.session!.launch && <SessionDetails task={task} now={now} />}
           <History entries={task.history} />
@@ -225,12 +227,12 @@ function OpenTaskDrawer({ id }: { id: string }) {
   )
 }
 
-function Eyebrow({ task, project }: { task: Task; project: Project | undefined }) {
+function Eyebrow({ task, project, conversation }: { task: Task; project: Project | undefined; conversation: boolean }) {
   return (
     <>
       <StatusBadge status={task.status} />
       {/* A launch still waiting for Claude desktop is not a conversation yet. */}
-      {((hasSession(task) && !task.session!.launch) || task.chat) && <Tag tone="claude">Claude</Tag>}
+      {((hasSession(task) && !task.session!.launch) || task.chat || conversation) && <Tag tone="claude">Claude</Tag>}
       {project ? (
         <a className="cc-link inline-flex items-center gap-1_5" href={`/projects/${project.id}`}>
           <ColorDot color={project.color} faded={project.closedAt !== undefined} />
@@ -294,6 +296,7 @@ function Details({ task, lock }: { task: Task; lock: Lock }) {
 function Fields({ task, lock }: { task: Task; lock: Lock }) {
   const base = useId()
   const { active, archived } = useProjects()
+  const conversation = conversationTaskIds(useSessions()).has(task.id)
   const own = task.projectId === undefined ? undefined : [...active, ...archived].find((p) => p.id === task.projectId)
   const statuses: Status[] = lanesFor(task).includes(task.status) ? [...lanesFor(task)] : [task.status, ...lanesFor(task)]
   const options = [{ value: '', label: NO_PROJECT }, ...(own && own.closedAt !== undefined ? [{ value: own.id, label: own.name, color: own.color }] : []), ...active.map((p) => ({ value: p.id, label: p.name, color: p.color }))]
@@ -312,7 +315,7 @@ function Fields({ task, lock }: { task: Task; lock: Lock }) {
     const reply = await patch(task, { projectId: value || null }, { projectId: task.projectId ?? null })
     if (reply.kind !== 'ok') return
     const target = options.find((o) => o.value === value)
-    const kept = task.session !== undefined || task.chat !== undefined
+    const kept = task.session !== undefined || task.chat !== undefined || conversation
     toast({ tone: 'success', text: target && value ? `Moved to ${target.label}.${kept ? ' The conversation stays with the task.' : ''}` : 'Moved to General tasks' })
   }
 

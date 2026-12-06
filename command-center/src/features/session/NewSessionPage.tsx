@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
-import { useConnection, useLoaded, useProject, cache } from '../../data/cache.ts'
+import { useConnection, useLoaded, useProject, useTask, cache } from '../../data/cache.ts'
 import { openProjectFolder } from '../../data/api.ts'
 import { createSession } from '../../data/sessions.ts'
 import { Button } from '../../ds/atoms/Button'
@@ -13,7 +13,7 @@ import { folderGoneText } from '../projectSessions/newSession.ts'
 import { toast } from '../toasts/useToast.ts'
 import { readDraft, writeDraft } from './drafts.ts'
 import { headerMenuItems } from './headerMenu.ts'
-import { GENERAL_CRUMB, GENERAL_NO_FOLDER, READ_ONLY } from './general.ts'
+import { firstMessage, GENERAL_CRUMB, GENERAL_NO_FOLDER, READ_ONLY } from './general.ts'
 import { describeFocus, restoreFocus } from './restoreFocus.ts'
 
 const INPUT_ID = 'cc-session-input'
@@ -23,11 +23,28 @@ const TERMINAL_LATER = { terminal: 'Comes with the terminal view' }
 /** `/conversations/new`: the empty page of a free-standing conversation (T16.12). */
 export const NewConversationRoute = () => <NewSessionPage projectId={null} />
 
-/** `/sessions/new?project=<id>`: the empty session page of a project, rebuilt when the project changes. */
+/** `/sessions/new?project=<id>`: the empty session page of a project; `?for=<task id>`: that of a general task's conversation (not `task`: that opens the task's drawer). Rebuilt when either changes. */
 export function NewSessionRoute() {
   const [params] = useSearchParams()
+  const taskId = params.get('for')
+  if (taskId !== null) return <NewTaskConversationPage key={taskId} taskId={taskId} />
   const projectId = params.get('project') ?? ''
   return <NewSessionPage key={projectId} projectId={projectId} />
+}
+
+/** The empty page of a general task's conversation (T18.02): its title and details are in the box once the task is known, to edit before sending. */
+function NewTaskConversationPage({ taskId }: { taskId: string }) {
+  const navigate = useNavigate()
+  const loaded = useLoaded()
+  const task = useTask(taskId)
+  if (!loaded) return <NewSessionPage key="loading" projectId={null} taskId={taskId} />
+  if (!task || task.projectId !== undefined)
+    return (
+      <EmptyState title="That task isn't here any more" icon="chat" headingLevel={2} action="Back to General tasks" actionIcon="home" onAction={() => navigate('/general')}>
+        It may have been deleted or moved, or the address is wrong.
+      </EmptyState>
+    )
+  return <NewSessionPage key="ready" projectId={null} taskId={taskId} initial={firstMessage(task)} />
 }
 
 /**
@@ -35,7 +52,7 @@ export function NewSessionRoute() {
  * with the box focused. Nothing is created on the server until the first message is sent, so leaving lists nothing; the first message
  * creates the session, the cache takes the answer at once, and the page becomes the session's own page without a stop in between.
  */
-export function NewSessionPage({ projectId }: { projectId: string | null }) {
+export function NewSessionPage({ projectId, taskId, initial = '' }: { projectId: string | null; taskId?: string; initial?: string }) {
   const location = useLocation()
   const navigate = useNavigate()
   const loaded = useLoaded()
@@ -43,8 +60,9 @@ export function NewSessionPage({ projectId }: { projectId: string | null }) {
   const project = useProject(projectId || undefined)
   const connection = useConnection()
   const [opener] = useState(() => describeFocus(document.activeElement))
-  const draftKey = `new:${general ? 'general' : projectId}`
-  const [draft, setDraft] = useState(() => readDraft(draftKey))
+  const task = useTask(taskId)
+  const draftKey = `new:${taskId !== undefined ? `task:${taskId}` : general ? 'general' : projectId}`
+  const [draft, setDraft] = useState(() => readDraft(draftKey) || initial)
   const [error, setError] = useState<{ text: string; reason: string }>()
   const [folderGone, setFolderGone] = useState<string>()
   const sending = useRef(false)
@@ -63,7 +81,7 @@ export function NewSessionPage({ projectId }: { projectId: string | null }) {
     )
 
   const board = `/projects/${projectId}`
-  const sessionsTab = general ? '/conversations' : `${board}/sessions`
+  const sessionsTab = taskId !== undefined ? `/general?task=${encodeURIComponent(taskId)}` : general ? '/conversations' : `${board}/sessions`
   const setText = (text: string) => {
     setDraft(text)
     writeDraft(draftKey, text)
@@ -84,7 +102,7 @@ export function NewSessionPage({ projectId }: { projectId: string | null }) {
     if (sending.current || (!general && !project)) return
     sending.current = true
     setError(undefined)
-    const made = await createSession({ owner: general ? { kind: 'general' } : { kind: 'project', projectId }, prompt: text })
+    const made = await createSession({ owner: taskId !== undefined ? { kind: 'task', taskId } : general ? { kind: 'general' } : { kind: 'project', projectId }, prompt: text })
     sending.current = false
     if (made.ok) {
       writeDraft(draftKey, '')
@@ -122,7 +140,7 @@ export function NewSessionPage({ projectId }: { projectId: string | null }) {
     <div className="cc-session">
       <SessionHeader
         title={general ? 'New conversation' : 'New session'}
-        crumbs={general ? [{ label: GENERAL_CRUMB, href: '/conversations' }, { label: 'New conversation' }] : project ? [{ label: project.name, href: board, color: project.color }, { label: 'New session' }] : []}
+        crumbs={taskId !== undefined ? [{ label: 'General tasks', href: '/general' }, ...(task ? [{ label: task.title, href: sessionsTab }] : []), { label: 'New conversation' }] : general ? [{ label: GENERAL_CRUMB, href: '/conversations' }, { label: 'New conversation' }] : project ? [{ label: project.name, href: board, color: project.color }, { label: 'New session' }] : []}
         folder={project?.folder.split(/[\\/]/).filter(Boolean).at(-1)}
         fullFolder={project?.folder}
         menu={headerMenuItems('idle', { onStop: () => undefined, onOpenFolder: () => void openFolder(), onClose: close })}

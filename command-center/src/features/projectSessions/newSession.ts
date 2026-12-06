@@ -9,6 +9,9 @@ import { waitingCount } from './sessionList.ts'
 /** The empty session page. Nothing exists on the server until its first message is sent. */
 export const newSessionPath = (projectId: string) => `/sessions/new?project=${encodeURIComponent(projectId)}`
 
+/** The empty session page of a general task's conversation, with the task's title and details in the box (T18.02). */
+export const newTaskSessionPath = (taskId: string) => `/sessions/new?for=${encodeURIComponent(taskId)}`
+
 /** C-START-19 */
 export const folderGoneText = (projectName: string) => `Couldn't start Claude: ${projectName}'s folder isn't on this machine any more.`
 

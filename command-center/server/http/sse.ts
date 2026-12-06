@@ -9,7 +9,6 @@
  *                connects gets one per entry of the LiveMaps right after `hello`, marked `snapshot: true`, so a
  *                session that does not change still shows its line after a reload (CR07.03-01). No other tab gets them.
  * - `event`      `{kind, ...}` something worth a toast (a question, a finished run)
- * - `replied`    `{taskId, at}` Claude's reply in a general task's conversation was saved (T08.01)
  * - `chat`       `{sessionId, items?, live?, prompts?}` what a chat session showed in the last 50 ms (T15.07): its new or
  *                replaced items in order, its live state and its pending requests when they changed. At most 20 a second per session.
  * - `heartbeat`  `{}` every 15 s, so a tab can tell a quiet server from a lost one
@@ -42,8 +41,8 @@ export interface Sse {
   connect(req: IncomingMessage, res: ServerResponse): void
   /** True while a connection with this id is open or inside its grace period. */
   has(connId: string): boolean
-  /** Sends a `live`, `event` or `replied` message to every tab. */
-  publish(name: 'live' | 'event' | 'replied', data: object): void
+  /** Sends a `live` or `event` message to every tab. */
+  publish(name: 'live' | 'event', data: object): void
   /** Adds what a chat session changed to its batch; the batch goes out as one `chat` event after `CHAT_BATCH_MS`. */
   chat(sessionId: string, change: ChatChange): void
   /** Ends every connection, clears the grace timers and finalizes every pending delete at once. */

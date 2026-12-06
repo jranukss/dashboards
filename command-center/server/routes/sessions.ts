@@ -10,7 +10,7 @@ import { TITLE_MAX } from '../../shared/commands.ts'
 import type { SessionFields } from '../../shared/commands.ts'
 import type { ClaudeSession } from '../../shared/model.ts'
 import { PROMPT_LIMIT } from '../../shared/prompt.ts'
-import { isRunning } from '../../shared/sessions.ts'
+import { isRunning, sessionsByOwner } from '../../shared/sessions.ts'
 import { sessionTitle } from '../../shared/sessionTitle.ts'
 import { findTranscript } from '../claude/transcript.ts'
 import { readHistory } from '../claude/sdk/history.ts'
@@ -79,7 +79,16 @@ export function sessionRoutes({ store, manager, switcher, home, conversations, c
     let title = 'New conversation'
     let taskId: string | undefined
     let linked = ''
-    if (who.kind === 'task') {
+    // A general task's conversation is read-only, like a free-standing one, and is not linked from the task: it never moves the task (T18.02, Q-022).
+    let readOnly = who.kind === 'general'
+    const general = who.kind === 'task' ? data.get().tasks.find((t) => t.id === who.taskId && t.projectId === undefined) : undefined
+    if (general) {
+      if (sessionsByOwner(data.get().sessions, { kind: 'task', taskId: general.id }).length) return send(res, 409, { error: 'This task already has a Claude conversation.' })
+      readOnly = true
+      folder = conversations
+      title = general.title
+      await fs.mkdir(folder, { recursive: true })
+    } else if (who.kind === 'task') {
       if (typeof who.taskId !== 'string') return send(res, 400, { error: 'A task session needs the task.' })
       const ready = startable(data, who.taskId, prompt)
       if (!ready.ok) return refusal(res, ready)
@@ -111,7 +120,7 @@ export function sessionRoutes({ store, manager, switcher, home, conversations, c
     let id: string
     try {
       id = data.apply((draft) => {
-        const payload = { owner, cwd: resolved.path, title: body.title ?? fromMessage ?? title, view: body.view, permissionMode: body.permissionMode, model: body.model, ...(who.kind === 'general' && { readOnly: true }) }
+        const payload = { owner, cwd: resolved.path, title: body.title ?? fromMessage ?? title, view: body.view, permissionMode: body.permissionMode, model: body.model, ...(readOnly && { readOnly }) }
         createSession(draft, payload, {}, now)
         const created = draft.sessions.at(-1)!
         const task = taskId === undefined ? undefined : draft.tasks.find((t) => t.id === taskId)

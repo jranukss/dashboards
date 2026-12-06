@@ -40,9 +40,3 @@ export type SessionEvent =
   | { kind: 'finished'; taskId: string; at: number }
   | { kind: 'question'; taskId?: undefined; sessionId: string; owner: SessionOwner; askedAt: number }
   | { kind: 'finished'; taskId?: undefined; sessionId: string; owner: SessionOwner; at: number }
-
-/** The `replied` message: Claude's reply in a general task's conversation was saved (R-CL-41). */
-export interface Replied {
-  taskId: string
-  at: number
-}

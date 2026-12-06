@@ -4,7 +4,7 @@ import type { Command, CommandConflict, CommandResult } from '../../shared/comma
 import type { CostSummary } from '../../shared/costs.ts'
 import type { HostInfo } from '../../shared/host.ts'
 import type { MachineReport } from '../../shared/machine.ts'
-import type { HooksRecord, Store, TaskChat } from '../../shared/model.ts'
+import type { ClaudeSession, HooksRecord, Store } from '../../shared/model.ts'
 import type { FolderReason } from './folderReasons.ts'
 import { FOLDER_REASON_TEXT, isFolderReason } from './folderReasons.ts'
 
@@ -214,36 +214,20 @@ export const sendToAssistant = (text: string): Promise<NotebookCall> => notebook
 /** `POST /api/notebook/undo-filed`: takes a note the Assistant filed back out of the notebook. */
 export const undoFiledNote = (entryId: string): Promise<NotebookCall> => notebookCall('undo-filed', { entryId })
 
-/** What `POST /api/conversations/:taskId/*` answered: `status` 409 is "Claude is still replying" on a send; `error` is written for Juan. Never rejects. */
-export type ConversationCall = { ok: true } | { ok: false; status?: number; error: string }
+/**
+ * `POST /api/conversations/:taskId/session`: the session of a general task's conversation, made from its saved v1 conversation the first time (T18.02).
+ * `gone` is a saved conversation whose transcript is not there any more: its messages stay on the task, read-only. Never rejects.
+ */
+export type ConversationSession = { ok: true; session: ClaudeSession } | { ok: false; gone: boolean; error: string }
 
-async function conversationCall(taskId: string, path: 'send' | 'open', payload: Record<string, string>): Promise<ConversationCall> {
-  let res: Response
+export async function adoptConversation(taskId: string): Promise<ConversationSession> {
   try {
-    res = await fetch(`/api/conversations/${encodeURIComponent(taskId)}/${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) })
+    const res = await fetch(`/api/conversations/${encodeURIComponent(taskId)}/session`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })
+    const body = await res.json().catch(() => undefined)
+    if (res.ok && body?.session) return { ok: true, session: body.session }
+    return { ok: false, gone: body?.reason === 'transcript-gone', error: String(body?.error ?? `The server answered ${res.status}.`) }
   } catch {
-    return { ok: false, error: "Command Center's server isn't reachable." }
-  }
-  if (res.ok) return { ok: true }
-  const body = await res.json().catch(() => undefined)
-  return { ok: false, status: res.status, error: String(body?.error ?? `The server answered ${res.status}.`) }
-}
-
-/** `POST /api/conversations/:taskId/send`: hands Juan's message to Claude. The reply arrives as a store change and a `replied` message. */
-export const sendToConversation = (taskId: string, text: string): Promise<ConversationCall> => conversationCall(taskId, 'send', { text })
-
-/** `POST /api/conversations/:taskId/open`: continues the conversation in a terminal, or opens a copy in the Claude desktop app. */
-export const openConversation = (taskId: string, as: 'terminal' | 'app'): Promise<ConversationCall> => conversationCall(taskId, 'open', { as })
-
-/** `GET /api/conversations/:taskId`: the conversation rebuilt from its transcript. Undefined when the server did not give one. */
-export async function fetchConversation(taskId: string): Promise<{ messages: TaskChat['messages']; transcriptMissing: boolean } | undefined> {
-  try {
-    const res = await fetch(`/api/conversations/${encodeURIComponent(taskId)}`)
-    if (!res.ok) return undefined
-    const body = await res.json()
-    return Array.isArray(body?.messages) ? { messages: body.messages, transcriptMissing: body.transcriptMissing === true } : undefined
-  } catch {
-    return undefined
+    return { ok: false, gone: false, error: "Command Center's server isn't reachable." }
   }
 }
 

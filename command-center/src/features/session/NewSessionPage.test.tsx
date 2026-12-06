@@ -1,8 +1,8 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { ClaudeSession, Store } from '../../../shared/model.ts'
-import { project, store as makeStore } from '../../../tests/store-builders.ts'
+import type { ClaudeSession, Store, Task } from '../../../shared/model.ts'
+import { project, store as makeStore, task as makeTask } from '../../../tests/store-builders.ts'
 import { cache } from '../../data/cache.ts'
 import { resetDrafts } from './drafts.ts'
 import { NewConversationRoute, NewSessionRoute } from './NewSessionPage.tsx'
@@ -60,8 +60,8 @@ vi.stubGlobal(
 
 const posts = () => calls.filter((c) => c.method === 'POST' && c.url === '/api/sessions')
 
-async function open(at = '/sessions/new?project=alpha', projects = [project('alpha')]) {
-  data = { ...makeStore(projects, []), sessions: [] }
+async function open(at = '/sessions/new?project=alpha', projects = [project('alpha')], tasks: Task[] = []) {
+  data = { ...makeStore(projects, tasks), sessions: [] }
   const view = render(
     <MemoryRouter initialEntries={['/projects/alpha/sessions', at]} initialIndex={1}>
       <Routes>
@@ -211,5 +211,45 @@ describe('T16.12 the empty conversation page', () => {
     await say('Look around')
     expect(screen.getByText("Couldn't send: The helper is busy.")).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 1, name: 'New conversation' })).toBeInTheDocument()
+  })
+})
+
+describe('T18.02 the empty page of a general-task conversation', () => {
+  const steven = makeTask({ id: 't-steven', title: 'Help Steven understand the Agent SDK', details: 'He joins on Monday.' })
+  const talk: ClaudeSession = { ...made, id: 's-steven', owner: { kind: 'task', taskId: 't-steven' }, cwd: 'C:/data/conversations', title: steven.title, permissionMode: 'default', readOnly: true }
+
+  it('opens with the title, a blank line and the details in the box, Read-only instead of a mode pill, and creates nothing (AC 6)', async () => {
+    await open('/sessions/new?for=t-steven', [], [steven])
+    expect(screen.getByRole('heading', { level: 1, name: 'New conversation' })).toBeInTheDocument()
+    expect(box()).toHaveValue('Help Steven understand the Agent SDK\n\nHe joins on Monday.')
+    expect(box()).toHaveFocus()
+    expect(screen.getByText('Read-only')).toBeInTheDocument()
+    expect(screen.queryByText(', permission mode')).toBeNull()
+    expect(screen.getByRole('link', { name: 'General tasks' })).toHaveAttribute('href', '/general')
+    expect(screen.getByRole('link', { name: steven.title })).toHaveAttribute('href', '/general?task=t-steven')
+    expect(posts()).toEqual([])
+  })
+
+  it('a task with no details starts with its title only', async () => {
+    await open('/sessions/new?for=t-steven', [], [{ ...steven, details: '  ' }])
+    expect(box()).toHaveValue('Help Steven understand the Agent SDK')
+  })
+
+  it('the edited message creates the session of the task, and the page becomes the session page', async () => {
+    created = { status: 201, body: { sessionId: talk.id, session: talk } }
+    await open('/sessions/new?for=t-steven', [], [steven])
+    await say('Explain the SDK loop')
+    expect(posts()).toHaveLength(1)
+    expect(posts()[0].body).toEqual({ owner: { kind: 'task', taskId: 't-steven' }, prompt: 'Explain the SDK loop' })
+    expect(cache.session('s-steven')).toMatchObject({ readOnly: true })
+    expect(screen.getByRole('heading', { level: 1, name: steven.title })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'General tasks' })).toHaveAttribute('href', '/general')
+    expect(screen.queryByText("That session isn't here any more")).toBeNull()
+  })
+
+  it('a task that is gone, or that moved into a project, says so instead of an empty page (negative)', async () => {
+    await open('/sessions/new?for=nope', [], [steven])
+    expect(screen.getByRole('heading', { name: "That task isn't here any more" })).toBeInTheDocument()
+    expect(screen.queryByRole('textbox', { name: 'Message to Claude' })).toBeNull()
   })
 })
