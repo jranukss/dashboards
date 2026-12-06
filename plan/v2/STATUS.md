@@ -37,7 +37,7 @@ Order after that:
 
 ## In progress (senior-engineer)
 - **T17.04** Switch a session between chat and terminal (branch `ticket/T17.04`, code review passed 2026-12-05).
-- **T20.06** Quit and stop Claude: code review round 2 passed 2026-12-05 (two non-blocking notes), now in QA. Ticket updated 2026-11-25: always ask (DQ-015, Juan), the quitting stop is an immediate force kill with no stdin close and no 3 s grace (new AC 3a), a retry keeps the previous survivors, an alive pid with an unreadable start time counts as alive.
+- **T20.06** Quit and stop Claude: code review round 2 passed 2026-12-05 (two non-blocking notes), QA passed 2026-12-05 (round 2), now in-review for Juan. Ticket updated 2026-11-25: always ask (DQ-015, Juan), the quitting stop is an immediate force kill with no stdin close and no 3 s grace (new AC 3a), a retry keeps the previous survivors, an alive pid with an unreadable start time counts as alive.
 
 ## In code review (code-reviewer)
 - (none)
@@ -46,6 +46,7 @@ Order after that:
 - (none)
 
 ## Waiting for Juan
+- **T20.06** (in-review, not merged) Quit and stop Claude: QA passed. Optional look: `dashboards-wt\T20.06\command-center	est-results\qa\T20.06\` (confirm light, dark, 360 px, busy); File → Quit and stop Claude… in `npm run app`. BUG-116 (buttons not full width at 360 px) logged.
 - **DQ-020** [non-blocking, assumed A]: at 360 to 480 px wide with a card waiting, the page scrolls up and down (about 230 px at 360 × 700), never sideways, nothing hidden. B: compact header and composer while a card waits; C: hide the conversation. T16.22 builds A. `open-questions.md`.
 - **DQ-021** [non-blocking, assumed A]: no automatic scroll to a card that arrives below the fold on a too-small window (badge and Respond instead). B: scroll unless Juan is typing or scrolled in the last 5 s; C: always scroll. `open-questions.md`.
 - **T14.05** (in-review, not merged) Native folder dialog, opener and notification click: two hand checks in the app, the real folder picker (Browse) and a real Windows toast click that restores the window and opens the drawer (lists in the ticket). Merge only after both. Note: until T18.05, notifications are on from first launch in the app (BUG-095), so the toast check needs no Turn on step.
@@ -82,7 +83,7 @@ Order after that:
 | T20.03 | Stop the helper, version changes and installers | done | T20.01, T14.07, T20.02 | 2026-11-24 |
 | T20.04 | Sessions keep running after quit and reconnect on reopen | todo | T20.02, T15.07, T17.01 | 2026-11-18 |
 | T20.05 | "Whole-window helper pages: couldn't start, keeps stopping, can't tell" | todo | T20.02, T16.11 | 2026-11-19 |
-| T20.06 | Quit and stop Claude | in-qa | T20.03, T20.02 | 2026-11-25 |
+| T20.06 | Quit and stop Claude | in-review | T20.03, T20.02 | 2026-11-25 |
 | T20.07 | The sidebar's helper line | todo | T20.02, T15.07 | 2026-11-19 |
 | T20.08 | A tray icon while the app runs, and Orca's close behaviour per platform | todo | T20.06, T20.02, T14.08, T14.07 | 2026-11-25 |
 | T20.09 | The tray shows when Claude needs Juan (attention icon, tooltip, Dock badge) | todo | T20.08, T15.06, T16.14 | 2026-11-19 |

@@ -1066,3 +1066,10 @@ Format:
 - Evidence: T20.12 ticket, Evidence ("Same with `--workers=2` …") and Code review round 1 ("Open item for the tech lead").
 - Suggested severity: minor (test infrastructure; a real app quit hang would also be worth seeing, so the fix must leave a visible trace).
 - Triage (2026-11-25, tech-lead): ticket **T20.13** (with BUG-114): `quit()` waits at most `QUIT_WAIT_MS` (20 s), then kills the Electron main process only (never the helper) and adds a `quit-forced` annotation and a warning line, so a real hang stays visible.
+
+## BUG-116 · Quit and stop confirm: buttons are not full width at 360 px
+- Found on T20.06 (QA round 2, 2026-12-05). Suggested severity: minor (cosmetic, design system Dialog layout; the engineer notes the Stop and Restart helper confirms look the same).
+- Steps: `npm run app`, window at 360 px wide, Settings → Machine → Quit and stop Claude.
+- Expected: bottom sheet with full-width buttons (handoff, T20.06 Test plan step 7).
+- Actual: bottom sheet shows, but Cancel and Stop and quit keep their natural widths side by side (98 px and 141 px in a 297 px dialog).
+- Evidence: `dashboards-wt\T20.06\command-center	est-results\qa\T20.06\step7-confirm-light-360.png`.
