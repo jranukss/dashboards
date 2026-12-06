@@ -5,6 +5,8 @@ import { fetchHistory, useSessionStream } from '../../data/sessions.ts'
 type YouItem = Extract<ChatItem, { kind: 'you' }>
 
 interface History {
+  /** The read of the conversation this history belongs to: it counts up each time the chat comes back from the terminal. */
+  round: number
   status: 'loading' | 'ready' | 'failed'
   items: readonly ChatItem[]
   /** The cursor of the page before the oldest one shown; undefined when the conversation starts there. */
@@ -18,22 +20,32 @@ interface History {
 /**
  * Everything the page shows of one conversation: the last page of history (older pages on request), then what the stream carries.
  * Juan's messages Claude has not taken are kept apart: `queued` shows above the box, `paused` waits for T16.16; neither is in `items`.
+ * When `view` goes from the terminal back to the chat, everything is read again: the terminal's turns are in the transcript now, and what
+ * the stream showed before the switch is the transcript's too (T17.04).
  */
-export function useConversation(sessionId: string) {
-  const stream = useSessionStream(sessionId)
-  const [history, setHistory] = useState<History>({ status: 'loading', items: [], earlier: undefined, gone: false, endedTurns: 0 })
+export function useConversation(sessionId: string, view: 'chat' | 'terminal' = 'chat') {
+  const [round, setRound] = useState(0)
+  const [seen, setSeen] = useState(view)
+  if (view !== seen) {
+    setSeen(view)
+    if (view === 'chat') setRound(round + 1)
+  }
+  const stream = useSessionStream(sessionId, round)
+  const [read, setHistory] = useState<History>({ round: 0, status: 'loading', items: [], earlier: undefined, gone: false, endedTurns: 0 })
+  // A history read for an earlier round is not this round's: nothing shows until the new one arrives.
+  const history: History = read.round === round ? read : { round, status: 'loading', items: [], earlier: undefined, gone: false, endedTurns: 0 }
   const [loadingOlder, setLoadingOlder] = useState(false)
 
   useEffect(() => {
     let current = true
     void fetchHistory(sessionId).then((got) => {
       if (!current) return
-      setHistory(got.ok ? { status: 'ready', items: got.items, earlier: got.earlier, gone: !!got.gone, endedTurns: got.endedTurns ?? 0 } : { status: 'failed', items: [], earlier: undefined, gone: false, endedTurns: 0 })
+      setHistory(got.ok ? { round, status: 'ready', items: got.items, earlier: got.earlier, gone: !!got.gone, endedTurns: got.endedTurns ?? 0 } : { round, status: 'failed', items: [], earlier: undefined, gone: false, endedTurns: 0 })
     })
     return () => {
       current = false
     }
-  }, [sessionId])
+  }, [sessionId, round])
 
   const earlier = history.earlier
   const loadOlder = useCallback(async () => {

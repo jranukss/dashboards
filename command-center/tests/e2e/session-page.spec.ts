@@ -33,22 +33,20 @@ async function say(page: Page, text: string) {
   await box(page).press('Enter')
 }
 
-test('T16.02 history loads newest last, focus is on the title, and Terminal is disabled', async ({ page }) => {
+test('T16.02 history loads newest last and focus is on the title; the View switch offers both views', async ({ page }) => {
   await page.goto(`${url}/sessions/s-play-1`)
   const title = page.getByRole('heading', { level: 1, name: 'Explore the calendar module' })
   await expect(title).toBeFocused()
   await expect(log(page).getByText('Tidy the README.')).toBeVisible()
   await expect(log(page).getByText('Done. I updated the checklist')).toBeVisible()
   await expect(log(page).getByText('Earlier in this conversation')).toBeVisible()
-  const terminal = page.getByRole('radio', { name: 'Terminal' })
-  await expect(terminal).toBeDisabled()
-  await expect(terminal).toHaveAttribute('title', 'Comes with the terminal view')
+  // Both views are open since T17.04 (the switch itself is tested in the unit and app specs: a switch here would start a terminal).
+  await expect(page.getByRole('radiogroup', { name: 'View' })).toBeVisible()
+  await expect(page.getByRole('radio', { name: 'Terminal' })).toBeEnabled()
   // The rename pen follows the title since T16.13; the mode and model pills are menus since T16.06.
   await expect(page.getByRole('button', { name: 'Edit title' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Accept edits, permission mode' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Sonnet, model' })).toBeVisible()
-  await page.getByRole('radio', { name: 'Chat' }).focus()
-  await page.keyboard.press('ArrowRight')
   await expect(page.getByRole('radio', { name: 'Chat' })).toHaveAttribute('aria-checked', 'true')
 })
 

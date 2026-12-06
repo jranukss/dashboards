@@ -1,7 +1,7 @@
 /**
  * The chat session routes (T15.07, ADR-013, v2 architecture §2): make a session for a task, a project or nothing, read its record, send,
  * interrupt, answer a request, change mode, model or title, close, delete (with Undo) and restore, read the earlier turns, read what is going on now,
- * and act on queued and paused messages. What a session shows streams as `chat` events (`server/http/sse.ts`); these
+ * and switch between chat and terminal, and act on queued and paused messages. What a session shows streams as `chat` events (`server/http/sse.ts`); these
  * routes answer once the manager has done what was asked. Every route passes the localhost guard in the router.
  */
 import fs from 'node:fs/promises'
@@ -18,6 +18,7 @@ import type { ChatManager, HoldResult, MessageResult } from '../claude/sdk/manag
 import { MISSING_REASON, startable } from '../claude/start.ts'
 import type { Refusal } from '../claude/start.ts'
 import { markStopped } from '../claude/sessions/ownerStop.ts'
+import type { Switcher } from '../claude/sessions/switch.ts'
 import { resolveFolder } from '../host/folders.ts'
 import type { Route, RouteContext } from '../http/router.ts'
 import { send } from '../http/router.ts'
@@ -39,6 +40,8 @@ const CANT_DELETE_TASK_SESSION = 'Delete the task to delete its session.'
 export interface SessionRoutesDeps {
   store: Promise<Store>
   manager: Promise<ChatManager>
+  /** Moves a session between the chat and the terminal (T17.04). */
+  switcher: Promise<Switcher>
   /** Claude's home, where the transcripts are. */
   home: () => string
   /** The folder general conversations run in (`<data>/conversations`). */
@@ -59,7 +62,7 @@ function heldItems(shown: ChatItem[], paused: ChatItem[]): ChatItem[] {
   return [...byId.values()].sort((a, b) => a.at - b.at)
 }
 
-export function sessionRoutes({ store, manager, home, conversations, connectionOf }: SessionRoutesDeps): Route[] {
+export function sessionRoutes({ store, manager, switcher, home, conversations, connectionOf }: SessionRoutesDeps): Route[] {
   const find = async (id: string | undefined) => (await store).get().sessions.find((s) => s.id === id)
 
   /** Makes the record (and, for a task, its link) in one change; a refused input changes nothing. */
@@ -216,6 +219,20 @@ export function sessionRoutes({ store, manager, home, conversations, connectionO
         if (!(await find(params.id))) return send(res, 404, NOT_HERE)
         await (await manager).close(params.id!)
         return send(res, 200, { ok: true })
+      },
+    },
+
+    {
+      method: 'POST',
+      path: '/api/sessions/:id/view',
+      handler: async ({ res, params, body }) => {
+        const { to, force } = objectOf(body)
+        if (to !== 'chat' && to !== 'terminal') return send(res, 400, { error: 'Switch to the chat or to the terminal.' })
+        if (force !== undefined && typeof force !== 'boolean') return send(res, 400, { error: 'force is true or false.' })
+        const switched = await (await switcher).switchView(params.id!, to, { force })
+        if (switched.ok) return send(res, 200, { view: switched.view, session: await find(params.id) })
+        if ('needsConfirm' in switched) return send(res, 200, { needsConfirm: true, reason: switched.reason, queued: switched.queued })
+        return refusal(res, switched)
       },
     },
 

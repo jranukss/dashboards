@@ -24,7 +24,7 @@ export type ChatItem =
   | { kind: 'removed'; id: string; at: number }
   /** A signal, never a row: Juan's turn made `count` paused messages queue again. `by` says which turn did (T16.16 announces it unless 'resume'). */
   | { kind: 'pauseLifted'; id: string; at: number; count: number; by: 'message' | 'send-one' | 'resume' }
-  /** The request `id` (its prompt id) was cancelled because of `reason`, not answered: the view turns its card into the receipt for that reason (C-PERM-15 for 'archive'). */
+  /** The request `id` (its prompt id) was cancelled because of `reason`, not answered: the view turns its card into the receipt for that reason (C-PERM-15 for 'archive', C-PERM-14 for 'switch'). */
   | { kind: 'cancelled'; id: string; at: number; promptKind: ChatPromptKind; reason: CancelReason; line: string }
   /**
    * The request `id` was answered, here or in another window: the receipt that stays in the log (C-PERM-8, C-Q-3, C-PLAN-4). `line` is its question
@@ -52,7 +52,7 @@ export interface AnsweredQuestion {
 }
 
 /** Why a pending request was cancelled; each reason has its own receipt wording (product/v2/copy.md C-PERM-12 to C-PERM-15). */
-export type CancelReason = 'archive'
+export type CancelReason = 'archive' | 'switch'
 
 export type ChatPromptKind = 'permission' | 'question' | 'plan'
 

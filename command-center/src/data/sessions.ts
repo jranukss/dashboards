@@ -58,6 +58,12 @@ export const interruptSession = (sessionId: string) => call<{ interrupted: boole
 
 export const closeSession = (sessionId: string) => call('POST', route(sessionId, '/close'))
 
+/** What `POST /api/sessions/:id/view` answers: the view it moved to, or that a turn runs or a request waits and Juan must confirm (`queued` messages would pause). */
+export type SwitchAnswer = { view: ClaudeSession['view']; session: ClaudeSession } | { needsConfirm: true; reason: 'working' | 'waiting'; queued: number }
+
+/** Moves the session between the chat and the terminal; `force` is Juan's Stop and switch. */
+export const switchView = (sessionId: string, to: ClaudeSession['view'], force = false) => call<SwitchAnswer>('POST', route(sessionId, '/view'), { to, ...(force && { force }) })
+
 export type PromptReply = { allow: 'once' | 'always' } | { deny: string } | { answers: Record<string, string | string[]>; response?: string } | { plan: 'acceptEdits' | 'default' }
 
 export const answerPrompt = (sessionId: string, promptId: string, reply: PromptReply) => call('POST', route(sessionId, `/prompts/${encodeURIComponent(promptId)}`), { reply })
@@ -177,9 +183,9 @@ const isChatMessage = (message: Record<string, unknown>): message is Record<stri
 /**
  * Follows the `chat` events of one session. It reads `GET /live` when it starts and again whenever the event stream
  * comes back after being lost, so the queued and paused rows, the pending requests and the live state are right even
- * after items were missed; the earlier turns come from `fetchHistory`.
+ * after items were missed; the earlier turns come from `fetchHistory`. A new `round` starts over with an empty stream (the chat came back from the terminal, T17.04).
  */
-export function useSessionStream(sessionId: string | undefined): SessionStream {
+export function useSessionStream(sessionId: string | undefined, round = 0): SessionStream {
   const [state, dispatch] = useReducer(reduce, EMPTY)
 
   useEffect(() => {
@@ -205,7 +211,7 @@ export function useSessionStream(sessionId: string | undefined): SessionStream {
       stopChat()
       stopConnection()
     }
-  }, [sessionId])
+  }, [sessionId, round])
 
   return { items: state.items, live: state.live, prompts: state.prompts, turnStartedAt: state.turnStartedAt, lift: state.lift, takeLift: () => dispatch({ type: 'take' }) }
 }

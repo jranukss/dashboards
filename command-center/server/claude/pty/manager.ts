@@ -5,7 +5,7 @@
  * Claude session id (the lock), and the pid is recorded on the session through the owned registry, so the helper's stop
  * and the sweep at start (T20.02, T20.03) end a terminal like a chat process.
  *
- * Status from hooks (`status.ts`, T17.03) and switching between chat and terminal (T17.04) are not here: the manager changes
+ * Status from hooks (`status.ts`, T17.03) and switching between chat and terminal (`sessions/switch.ts`, T17.04) are not here: the manager changes
  * nothing on the session record but its pid, and its Claude session id when the pane follows `/clear` (`follow`). With `CC_PTY_LOG=<file>` (tests only) every chunk of output is also
  * appended to that file, because ConPTY clears the screen and a test cannot read it back from the pane.
  */
@@ -18,6 +18,7 @@ import type { HostEnv } from '../../host/paths.ts'
 import type { Store } from '../../store/store.ts'
 import type { Owned } from '../owned.ts'
 import { claudeEnv } from '../sdk/env.ts'
+import { READ_ONLY_TOOLS } from '../sdk/manager.ts'
 import { killProcessTree, launchFor, NO_NODE } from '../sdk/spawn.ts'
 import type { Launch } from '../sdk/spawn.ts'
 import type { SessionLock } from '../sessions/lock.ts'
@@ -210,7 +211,7 @@ export function createPtyManager(deps: PtyDeps): PtyManager {
     let t: Terminal | undefined
     try {
       const transcript = await findTranscript(session.claudeSessionId, claudeHome(host).path)
-      const args = [transcript !== undefined ? '--resume' : '--session-id', session.claudeSessionId, '--permission-mode', session.permissionMode, ...(session.model ? ['--model', session.model] : [])]
+      const args = [transcript !== undefined ? '--resume' : '--session-id', session.claudeSessionId, '--permission-mode', session.permissionMode, ...(session.model ? ['--model', session.model] : []), ...(session.readOnly ? ['--tools', READ_ONLY_TOOLS.join(','), '--allowedTools', READ_ONLY_TOOLS.join(',')] : [])]
       const target = launchTarget(bin.path, args)
       if ('refused' in target) {
         lock.release(session.claudeSessionId, 'terminal')

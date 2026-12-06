@@ -37,8 +37,8 @@ const fetchMock = vi.fn(async (url: string) => {
 vi.stubGlobal('EventSource', FakeEventSource)
 vi.stubGlobal('fetch', fetchMock)
 
-function Probe() {
-  const conversation = useConversation('s-1')
+function Probe({ view }: { view?: 'chat' | 'terminal' }) {
+  const conversation = useConversation('s-1', view)
   return (
     <div>
       <p data-testid="loaded">{String(conversation.loaded)}</p>
@@ -52,6 +52,7 @@ const rows = () => JSON.parse(screen.getByTestId('items').textContent!) as strin
 const ids = () => rows().map((row) => row[0])
 
 beforeEach(() => {
+  fetchMock.mockClear()
   history = []
   endedTurns = undefined
   holdHistory = undefined
@@ -148,4 +149,36 @@ test('T16.21 the T16.19 cut still applies to a running turn; no endedTurns means
   render(<Probe />)
   await settled()
   expect(ids()).toEqual(['h:0', 's:1'])
+})
+
+test('T17.04 back from the terminal everything is read again: the terminal turns arrive and the old streamed copy of an earlier turn is not shown twice (AC 2)', async () => {
+  history = transcript
+  endedTurns = T1
+  const { rerender } = render(<Probe view="chat" />)
+  await settled()
+  chat(streamed)
+  expect(ids()).toEqual(['h:0', 'h:1', 'h:2', 'r1'])
+
+  // In the terminal the page keeps what it has; nothing is read.
+  rerender(<Probe view="terminal" />)
+  expect(ids()).toEqual(['h:0', 'h:1', 'h:2', 'r1'])
+  const reads = () => fetchMock.mock.calls.filter(([url]) => url === '/api/sessions/s-1/history').length
+  const before = reads()
+
+  // The terminal typed a turn; the chat that comes back no longer holds a turn count (its process was closed).
+  history = [...transcript, { kind: 'you', id: 'h:3', at: at(60), text: 'from the terminal' }]
+  endedTurns = 0
+  rerender(<Probe view="chat" />)
+  expect(screen.getByTestId('loaded').textContent).toBe('false')
+  await settled()
+  expect(reads()).toBe(before + 1)
+  expect(ids()).toEqual(['h:0', 'h:1', 'h:2', 'h:3'])
+})
+
+test('T17.04 a page that stays in the chat reads the history once (negative)', async () => {
+  history = transcript
+  const { rerender } = render(<Probe view="chat" />)
+  await settled()
+  rerender(<Probe view="chat" />)
+  expect(fetchMock.mock.calls.filter(([url]) => url === '/api/sessions/s-1/history')).toHaveLength(1)
 })

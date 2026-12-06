@@ -193,6 +193,13 @@ describe('T16.03 receipts stay in the log where the request was made', () => {
     expect(group(/Run `npm test`\? Cancelled when the project was archived\. Claude asks again when it continues\./)).toBeInTheDocument()
   })
 
+  test('a request cancelled by a switch to the terminal reads C-PERM-14, and is not drawn as a lost one', () => {
+    render(<ChatItems items={[{ kind: 'cancelled', id: 'p1', at, promptKind: 'permission', reason: 'switch', line: 'Run `npm test`?' }]} />)
+    const receipt = group(/Run `npm test`\? Cancelled when you switched to the terminal\. Claude asks again when it continues\./)
+    expect(receipt).toBeInTheDocument()
+    expect(receipt).toHaveClass('cc-prompt--cancelled')
+  })
+
   test('receipts are axe clean', async () => {
     const { container } = render(<ChatItems items={[answered(), answered({ id: 'b', result: 'denied', note: 'No' }), { kind: 'cancelled', id: 'c', at, promptKind: 'permission', reason: 'archive', line: 'Edit a.ts?' }]} />)
     expect((await axe(container)).violations).toEqual([])

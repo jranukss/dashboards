@@ -1,7 +1,7 @@
 /**
  * Puts the session managers into the server (T15.06, T15.07, T17.01): the lock and the owned-process registry that the
  * chat and the terminal managers share, the managers themselves, built once the store is open, what the chat shows sent
- * to the event stream, the session routes and the terminal's upgrade route. `createApp` calls this in one place.
+ * to the event stream, the switch between chat and terminal (T17.04), the session routes and the terminal's upgrade route. `createApp` calls this in one place.
  */
 import type { ChatItem, ChatPrompt } from '../../../shared/chat.ts'
 import type { SessionEvent, SessionLive } from '../../../shared/live.ts'
@@ -22,6 +22,7 @@ import { createTerminalStatus } from '../pty/status.ts'
 import type { TerminalStatus } from '../pty/status.ts'
 import type { HookPayload } from '../hooks/events.ts'
 import { createSessionLock } from '../sessions/lock.ts'
+import { createSwitcher } from '../sessions/switch.ts'
 import { createChatManager } from './manager.ts'
 import type { ChatManager } from './manager.ts'
 
@@ -88,7 +89,10 @@ export function wireSessions({ store, env, publishLive, publishEvent, publishCha
   terminals.catch(() => {}) // the store reported why; the upgrade is refused from it
   manager.catch(() => {}) // the store reported why; the routes answer 500 from it
 
-  const routes = sessionRoutes({ store, manager, home: () => claudeHome(host).path, conversations, connectionOf })
+  const switcher = Promise.all([shared, manager, terminals]).then(([deps, chat, ptys]) => createSwitcher({ store: deps.store, lock: deps.lock, chat, terminals: ptys, host, log }))
+  switcher.catch(() => {}) // the store reported why; the route answers 500 from it
+
+  const routes = sessionRoutes({ store, manager, switcher, home: () => claudeHome(host).path, conversations, connectionOf })
   const closeAll = () => Promise.all([running?.closeAll(), terminalsRunning?.closeAll()]).then(async () => (await terminalStatus.catch((): TerminalStatus | undefined => undefined))?.stop())
   return { live, manager, manages: (id) => running?.isOpen(id) ?? false, held: () => running?.heldMessages() ?? 0, closeAll, routes, terminals, hook: async (payload) => (await terminalStatus.catch((): TerminalStatus | undefined => undefined))?.hook(payload), upgrades: { [TERMINAL_PATH]: terminalRoute(terminals) } }
 }

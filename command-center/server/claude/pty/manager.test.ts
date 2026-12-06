@@ -136,6 +136,13 @@ describe('terminal session manager', () => {
     expect(h.spawned[0]!.args).toEqual(['--session-id', 'claude-a', '--permission-mode', 'default'])
   })
 
+  it('T17.04 a read-only session (a general conversation) runs with the read-only tools only', async () => {
+    const h = await harness([session({ readOnly: true })])
+    await h.manager.open('a', 80, 24)
+    const tools = 'Read,Glob,Grep,WebSearch,WebFetch,AskUserQuestion'
+    expect(h.spawned[0]!.args).toEqual(['--session-id', 'claude-a', '--permission-mode', 'default', '--tools', tools, '--allowedTools', tools])
+  })
+
   it('T17.01 a session with a transcript is resumed with --resume', async () => {
     const dir = path.join(home, 'projects', 'some-project')
     mkdirSync(dir, { recursive: true })
