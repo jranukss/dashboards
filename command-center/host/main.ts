@@ -13,6 +13,7 @@
  *
  * T20.03: `stop` ends every Claude process tree and records the sessions it stopped (host/stop.ts) before the helper exits.
  * T20.06: `stop` with `quitting: true` also checks that every recorded `claude` is gone and reports the ones that are not (host/stop.ts `stopAndCheck`).
+ * T20.09: the app's subscription on the control pipe is told what needs Juan (`attention`, `notify`, server/host/attention.ts) and, before the helper ends on purpose, `exiting`.
  * T17.01: the terminal WebSocket (`/api/terminal/:sessionId`) is served here, behind the upgrade guard.
  */
 import { existsSync } from 'node:fs'
@@ -20,6 +21,8 @@ import { createServer } from 'node:http'
 import path from 'node:path'
 import { createApp, listeningPort } from '../server/app.ts'
 import { loadConfig } from '../server/config.ts'
+import { createAttentionFeed } from '../server/host/attention.ts'
+import type { AttentionFeed } from '../server/host/attention.ts'
 import { controlPath, newToken, PROTOCOL, startControl, writeToken } from '../server/host/control.ts'
 import type { Hello } from '../server/host/control.ts'
 import type { QuitReport } from '../server/host/quitStop.ts'
@@ -58,11 +61,18 @@ async function main() {
   let stopAndCheck = async (): Promise<QuitReport> => ({ ok: true, survivors: [] })
   let stopSessions = async () => 0
   let stopAsked: Promise<QuitReport | undefined> | undefined
+  let pushControl = (_message: object): Promise<void> => Promise.resolve()
+  let feed: AttentionFeed | undefined
 
-  const shutdown = async (code: number, reason: string) => {
+  /** Tells the app on the pipe that this helper ends on purpose, so its crash watch does not start another (T20.09). */
+  const announceExit = (reason: 'idle' | 'stop') => pushControl({ cmd: 'exiting', reason })
+
+  const shutdown = async (code: number, reason: string, exiting?: 'idle' | 'stop') => {
     if (stopping) return
     stopping = true
     stopIdle()
+    feed?.stop()
+    if (exiting) await announceExit(exiting)
     await logHost(dataDir, `helper ${process.pid} stopping: ${reason}`)
     server.close()
     server.closeAllConnections()
@@ -90,6 +100,7 @@ async function main() {
 
   /** `stop` from the control pipe: the sessions are stopped and recorded, then the helper exits. */
   const stopRequested = async () => {
+    await announceExit('stop')
     await stopEverything(false)
     await shutdown(0, 'stop requested')
   }
@@ -100,9 +111,18 @@ async function main() {
 
   // CC_HOST_FAIL=1 (tests only): a helper that never answers hello, to see the app's error page.
   if (process.env.CC_HOST_FAIL !== '1') {
-    const control = await startControl(controlPath(dataDir), { hello: () => hello, stop: () => void stopRequested(), stopAndQuit: async () => (await stopEverything(true)) ?? { ok: true, survivors: [] } })
+    const control = await startControl(controlPath(dataDir), {
+      hello: () => hello,
+      stop: () => void stopRequested(),
+      stopAndQuit: async () => (await stopEverything(true)) ?? { ok: true, survivors: [] },
+      attention: () => {
+        const numbers = feed?.current()
+        return numbers && { cmd: 'attention', ...numbers }
+      },
+    })
     if (!control.listening) return exitWith(0, `another helper is running${control.other ? ` (pid ${control.other.pid})` : ''}: this one exits`)
     closeControl = control.close
+    pushControl = control.push
   }
 
   let clients = 0
@@ -114,13 +134,17 @@ async function main() {
     hooks: true,
     calendar: true,
     onConnections: (open) => (clients = open),
+    onEvent: (event) => feed?.event(event),
     helper: { version: helperVersion(), pid: process.pid, startedAt },
     // Before anything is served: what a helper that died left running is stopped, and its working sessions say so (T20.02). A sweep that fails is logged and never keeps the helper from starting.
     onOpen: (store) =>
       sweepAtStart({ store, host: hostEnv(), log: (message) => void logHost(dataDir, message) }).then(
         ({ killed, stopped }) => (killed || stopped ? logHost(dataDir, `sweep: stopped ${killed} Claude process tree(s) and ${stopped} session(s) left by an earlier helper`) : undefined),
         (e: Error) => logHost(dataDir, `sweep failed: ${e.stack ?? e.message}`),
-      ),
+      ).then(() => {
+        // What the app's tray shows (T20.09): from the swept store on, every change is recomputed and pushed to the subscribers.
+        feed = createAttentionFeed({ store, push: (message) => void pushControl(message) })
+      }),
   })
   closeApp = () => app.close()
   stopSessions = () => app.stopSessions()
@@ -139,7 +163,7 @@ async function main() {
   await writeToken(dataDir, token)
   hello = { version: helperVersion(), protocol: PROTOCOL, pid: process.pid, startedAt, port: listeningPort(server) }
   await logHost(dataDir, startLine(hello))
-  stopIdle = watchIdle({ idleMs: idleMsFromEnv(), clients: () => clients, processes: () => app.liveProcesses(), held: () => app.heldMessages(), onIdle: () => void shutdown(0, 'idle') })
+  stopIdle = watchIdle({ idleMs: idleMsFromEnv(), clients: () => clients, processes: () => app.liveProcesses(), held: () => app.heldMessages(), onIdle: () => void shutdown(0, 'idle', 'idle') })
 }
 
 main().catch((e: Error) => exitWith(1, `could not start: ${e.stack ?? e.message}`))

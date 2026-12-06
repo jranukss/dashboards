@@ -11,6 +11,7 @@ import type { ControlHandlers, ControlStart, Hello } from './control.ts'
 import { logHost, startLine } from './hostLog.ts'
 
 const run = promisify(execFile)
+const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 const dirs: string[] = []
 const closers: Array<() => Promise<void>> = []
 afterEach(async () => {
@@ -59,7 +60,7 @@ describe('control pipe', () => {
   it('hello reports version, protocol, pid, startedAt and port', async () => {
     const pipe = pipeFor('hello')
     await own(pipe)
-    expect(await askHello(pipe)).toEqual({ version: '1.2.3', protocol: 1, pid: process.pid, startedAt: 1_700_000_000_000, port: 4321 })
+    expect(await askHello(pipe)).toEqual({ version: '1.2.3', protocol: PROTOCOL, pid: process.pid, startedAt: 1_700_000_000_000, port: 4321 })
   })
 
   it('answers an unknown command or bad JSON with an error and keeps listening', async () => {
@@ -219,6 +220,80 @@ describe('singleton', () => {
     expect(started.listening).toBe(true)
     if (started.listening) closers.push(started.close)
     expect((await askHello(sock)).port).toBe(4321)
+  })
+})
+
+/** A client that subscribes and collects the lines the helper writes. */
+function subscriber(pipe: string) {
+  const lines: unknown[] = []
+  const socket = createConnection(pipe)
+  socket.setEncoding('utf8')
+  let pending = ''
+  socket.on('error', () => {})
+  socket.on('connect', () => socket.write('{"cmd":"subscribe"}\n'))
+  socket.on('data', (chunk: string) => {
+    pending += chunk
+    let end: number
+    while ((end = pending.indexOf('\n')) !== -1) {
+      lines.push(JSON.parse(pending.slice(0, end)))
+      pending = pending.slice(end + 1)
+    }
+  })
+  closers.push(async () => void socket.destroy())
+  return { lines, socket }
+}
+
+describe('T20.09 subscription', () => {
+  it('protocol 2: subscribe gets the last attention message, then every push (AC 1, AC 2)', async () => {
+    expect(PROTOCOL).toBe(2)
+    const pipe = pipeFor('subscribe')
+    const snapshot = { cmd: 'attention', waiting: 1, working: 2, notify: false }
+    const control = await own(pipe, { attention: () => snapshot })
+    const { lines } = subscriber(pipe)
+    await vi.waitFor(() => expect(lines).toEqual([snapshot]))
+    await control.push({ cmd: 'attention', waiting: 0, working: 2, notify: false })
+    await vi.waitFor(() => expect(lines).toEqual([snapshot, { cmd: 'attention', waiting: 0, working: 2, notify: false }]))
+  })
+
+  it('a helper with no numbers yet answers nothing, and the first push reaches the subscriber', async () => {
+    const pipe = pipeFor('subscribe-early')
+    const control = await own(pipe, { attention: () => undefined })
+    const { lines } = subscriber(pipe)
+    await pause(150)
+    expect(lines).toEqual([])
+    await control.push({ cmd: 'attention', waiting: 0, working: 0, notify: false })
+    await vi.waitFor(() => expect(lines).toHaveLength(1))
+  })
+
+  it('only a subscriber gets pushes: a hello client does not, and a push with none is a no-op', async () => {
+    const pipe = pipeFor('subscribe-only')
+    const control = await own(pipe)
+    await control.push({ cmd: 'notify' })
+    const { lines } = subscriber(pipe)
+    await pause(150)
+    await askHello(pipe)
+    await control.push({ cmd: 'exiting', reason: 'idle' })
+    await vi.waitFor(() => expect(lines).toEqual([{ cmd: 'exiting', reason: 'idle' }]))
+  })
+
+  it('exiting is written before the helper closes the pipe (AC 5)', async () => {
+    const pipe = pipeFor('exiting')
+    const control = await own(pipe)
+    const { lines, socket } = subscriber(pipe)
+    const closed = new Promise<void>((done) => socket.once('close', () => done()))
+    await pause(150)
+    await control.push({ cmd: 'exiting', reason: 'stop' })
+    await control.close()
+    await closed
+    expect(lines).toEqual([{ cmd: 'exiting', reason: 'stop' }])
+  })
+
+  it('a subscriber does not keep the helper from closing (AC 8)', async () => {
+    const pipe = pipeFor('subscribe-close')
+    const control = await own(pipe)
+    subscriber(pipe)
+    await pause(150)
+    await expect(Promise.race([control.close().then(() => 'closed'), pause(3000).then(() => 'stuck')])).resolves.toBe('closed')
   })
 })
 

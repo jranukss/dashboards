@@ -68,6 +68,7 @@ import { claudeHome, hostEnv } from './host/paths.ts'
 import { APP_VERSION } from '../host/version.ts'
 import { hostLogPath } from './host/hostLog.ts'
 import type { HostInfo } from '../shared/host.ts'
+import type { SessionEvent } from '../shared/live.ts'
 import { isRunning } from '../shared/sessions.ts'
 import { createRouter, send } from './http/router.ts'
 import type { RequestHandler, Route } from './http/router.ts'
@@ -225,6 +226,8 @@ export interface AppConfig {
   calendar?: boolean
   /** An event stream opened or closed; `open` is how many are open now. The helper watches it for its idle exit (T20.01). */
   onConnections?: (open: number, change: 'opened' | 'closed') => void
+  /** A question or a finished turn was announced (the `event` message): the helper turns it into a `notify` push on the control pipe (T20.09). */
+  onEvent?: (event: SessionEvent) => void
   /** Runs on the open store before anything is served: the helper's sweep of what a dead helper left (T20.02). A rejection is reported like a store that would not open. */
   onOpen?: (store: Store) => Promise<void>
   /** Which helper this is, for `GET /api/host`. The default is this process, as in the browser harness. */
@@ -294,7 +297,10 @@ export function createApp(config: AppConfig): App {
     else agenda?.disconnected(open)
   }
   const sse = () => (hub ??= opened.then((store) => createSse(store, { live: () => Object.assign({}, ...liveMaps.map((map) => map.all())), onConnections })))
-  const publish = (name: 'live' | 'event') => (data: object) => void sse().then((events) => events.publish(name, data))
+  const publish = (name: 'live' | 'event') => (data: object) => {
+    if (name === 'event') config.onEvent?.(data as SessionEvent)
+    void sse().then((events) => events.publish(name, data))
+  }
   const conversations = path.join(dataDir, 'conversations')
   // A delete belongs to the tab that made it, if that tab's event stream is still open.
   const ownConnection = async (header: string | string[] | undefined) => (typeof header === 'string' && (await sse()).has(header) ? header : undefined)

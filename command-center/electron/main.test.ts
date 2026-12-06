@@ -16,6 +16,7 @@ const electron = vi.hoisted(() => {
     destroyed = false
     setToolTip = vi.fn()
     setContextMenu = vi.fn()
+    setImage = vi.fn()
     on = vi.fn()
     destroy = vi.fn(() => void (this.destroyed = true))
     isDestroyed = () => this.destroyed
@@ -33,6 +34,9 @@ const electron = vi.hoisted(() => {
     webContents = { session: { setPermissionRequestHandler: vi.fn() }, on: vi.fn(), setWindowOpenHandler: vi.fn(), send: vi.fn(), getURL: () => this.currentUrl }
     loadFile = vi.fn((_file: string, _options?: { query: Record<string, string> }) => Promise.resolve())
     isMinimized = vi.fn(() => false)
+    isVisible = vi.fn(() => true)
+    isFocused = vi.fn(() => true)
+    on = vi.fn()
     restore = vi.fn()
     show = vi.fn()
     focus = vi.fn()
@@ -55,7 +59,9 @@ const electron = vi.hoisted(() => {
         whenReady: vi.fn(() => Promise.resolve()),
         getPath: vi.fn(() => 'C:/Users/me/AppData/Roaming/Command Center'),
         isPackaged: false,
+        dock: { setBadge: vi.fn() },
       },
+      nativeTheme: { shouldUseDarkColors: false, on: vi.fn(), off: vi.fn() },
       BrowserWindow: FakeWindow,
       Tray: FakeTray,
       nativeImage: { createFromPath: vi.fn((file: string) => ({ file, setTemplateImage: vi.fn(), isEmpty: () => false })) },
@@ -282,6 +288,87 @@ describe('main', () => {
         await flush()
         expect(electron.windows).toHaveLength(2)
         expect((electron.windows[1] as unknown as { loadFile: ReturnType<typeof vi.fn> }).loadFile).toHaveBeenCalledWith(expect.any(String), { query: { state: 'cant-start' } })
+      })
+    })
+
+    describe('T20.09 attention', () => {
+      type Pushes = { onPush(push: unknown): void; onDisconnect(): void }
+      type Win = { isFocused: ReturnType<typeof vi.fn>; isVisible: ReturnType<typeof vi.fn>; on: ReturnType<typeof vi.fn> }
+      const pushes = () => helper.superviseHelper.mock.calls[0][0] as Pushes
+      const windowEvent = (name: string) => (electron.windows[0] as unknown as Win).on.mock.calls.find((call) => call[0] === name)![1] as () => void
+      const tooltip = () => electron.trays[0].setToolTip.mock.lastCall![0]
+      const waiting = (waitingCount: number, working = waitingCount) => ({ cmd: 'attention', waiting: waitingCount, working, notify: false })
+      const finished = (archived = false) => ({ cmd: 'notify', kind: 'finished', sessionId: 's', title: 't', archived })
+
+      it("the helper's numbers reach the tray: image, tooltip and the Dock badge on macOS only (AC 1, AC 1a, AC 4b)", async () => {
+        await onPlatform('darwin', async () => {
+          await import('./main.ts')
+          await flush()
+          pushes().onPush(waiting(1))
+          await flush()
+          expect(tooltip()).toBe('Command Center · 1 waiting for you')
+          expect(electron.trays[0].setImage).toHaveBeenCalled()
+          expect(electron.module.app.dock.setBadge).toHaveBeenLastCalledWith('1')
+          pushes().onPush(waiting(120))
+          expect(electron.module.app.dock.setBadge).toHaveBeenLastCalledWith('99+')
+          pushes().onPush(waiting(0, 1))
+          expect(electron.module.app.dock.setBadge).toHaveBeenLastCalledWith('')
+          await flush()
+          expect(tooltip()).toBe('Command Center')
+        })
+        electron.module.app.dock.setBadge.mockClear()
+        await onPlatform('win32', async () => {
+          vi.resetModules()
+          helper.superviseHelper.mockClear()
+          electron.trays.length = 0
+          electron.windows.length = 0
+          await import('./main.ts')
+          await flush()
+          pushes().onPush(waiting(2))
+          await flush()
+          expect(tooltip()).toBe('Command Center · 2 waiting for you')
+          expect(electron.module.app.dock.setBadge).not.toHaveBeenCalled()
+        })
+      })
+
+      it('a finished turn shows attention unless the window is visible and focused; focus clears it; an archived one is ignored (AC 3, AC 3a, AC 4)', async () => {
+        await import('./main.ts')
+        await flush()
+        const win = electron.windows[0] as unknown as Win
+        // Focused: nothing to tell.
+        pushes().onPush(finished())
+        await flush()
+        expect(electron.trays[0].setToolTip).not.toHaveBeenCalledWith('Command Center · Claude finished')
+        // Behind another app.
+        win.isFocused.mockReturnValue(false)
+        pushes().onPush(finished(true))
+        await flush()
+        expect(electron.trays[0].setToolTip).not.toHaveBeenCalledWith('Command Center · Claude finished')
+        pushes().onPush(finished())
+        await flush()
+        expect(tooltip()).toBe('Command Center · Claude finished')
+        windowEvent('show')()
+        await flush()
+        expect(tooltip()).toBe('Command Center · Claude finished')
+        win.isFocused.mockReturnValue(true)
+        windowEvent('focus')()
+        await flush()
+        expect(tooltip()).toBe('Command Center')
+        // A waiting push alone changes nothing: only the numbers do.
+        pushes().onPush({ cmd: 'notify', kind: 'waiting', sessionId: 's', title: 't', archived: false })
+        await flush()
+        expect(tooltip()).toBe('Command Center')
+      })
+
+      it('a watch that closed with no exiting turns the numbers off (AC 5)', async () => {
+        await import('./main.ts')
+        await flush()
+        pushes().onPush(waiting(1))
+        await flush()
+        expect(tooltip()).toBe('Command Center · 1 waiting for you')
+        pushes().onDisconnect()
+        await flush()
+        expect(tooltip()).toBe('Command Center')
       })
     })
   })

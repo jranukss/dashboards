@@ -20,8 +20,11 @@
  *
  * T20.08: a tray icon while the app runs (electron/tray.ts) and Orca's close behaviour (electron/windowLifecycle.ts): on Windows closing the window quits the app and the
  * helper keeps the sessions; on macOS the app stays with no window, the crash watch keeps running, and Open (tray, Dock, a second launch) makes a window on the last page.
+ *
+ * T20.09: the watch on the helper's pipe also subscribes: the tray shows when Claude waits for Juan or finished while he could not see it (electron/attention.ts), and the
+ * Dock badge counts what waits (macOS).
  */
-import { app, BrowserWindow, clipboard, ipcMain, Menu, nativeImage, shell, Tray } from 'electron'
+import { app, BrowserWindow, clipboard, ipcMain, Menu, nativeImage, nativeTheme, shell, Tray } from 'electron'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { APP_VERSION } from '../host/version.ts'
@@ -32,8 +35,9 @@ import { controlPath } from '../server/host/control.ts'
 import { HOST_LOG_NAME } from '../server/host/hostLog.ts'
 import { helperEnv } from '../server/host/shellEnv.ts'
 import { stopHelperCommand, wantsStop } from './cli.ts'
+import { createAttention } from './attention.ts'
 import { ensureHelper, HelperError, readActivity, stopAndWait, superviseHelper, watchOutdated } from './helper.ts'
-import type { EnsureOptions, GiveUp, Helper, Supervisor } from './helper.ts'
+import type { EnsureOptions, GiveUp, Helper, HelperPush, Supervisor } from './helper.ts'
 import { registerHelperIpc } from './helperIpc.ts'
 import { logApp } from './log.ts'
 import { registerStartupIpc, startupState } from './ipc/startup.ts'
@@ -41,6 +45,7 @@ import { menuTemplate } from './menu.ts'
 import { createQuitAndStop } from './quitAndStop.ts'
 import type { QuitAndStop } from './quitAndStop.ts'
 import { createTray, destroyTray, trayImagePath } from './tray.ts'
+import type { TrayHandle } from './tray.ts'
 import { restrictPermissions, focusWindow, keepOnOrigin, windowOptions } from './window.ts'
 import { createOpenWindow, createRouteMemory, shouldQuitWhenAllWindowsClosed } from './windowLifecycle.ts'
 
@@ -135,6 +140,15 @@ function newWindow(): BrowserWindow {
   const window = new BrowserWindow(windowOptions(path.join(here, '..', 'preload', 'preload.cjs'), APP_VERSION))
   restrictPermissions(window.webContents.session)
   route.watch(window.webContents)
+  // What Juan can see decides whether a finished turn is unseen (T20.09): any change of the window is looked at again.
+  const changed = () => attention.windowChanged()
+  window.on('show', changed)
+  window.on('hide', changed)
+  window.on('minimize', changed)
+  window.on('restore', changed)
+  window.on('focus', changed)
+  window.on('blur', changed)
+  window.on('closed', changed)
   return window
 }
 
@@ -152,6 +166,25 @@ function tell(command: AppCommand) {
 
 /** The window, unless Juan closed it (macOS keeps the app running with none). */
 const liveWindow = () => (win && !win.isDestroyed() ? win : undefined)
+
+/** The tray's icon, tooltip and status row, and macOS's Dock badge, from the helper's numbers and the window (T20.09). */
+let trayHandle: TrayHandle | undefined
+const attention = createAttention({
+  window() {
+    const window = liveWindow()
+    return { exists: !!window, visible: !!window && window.isVisible() && !window.isMinimized(), focused: !!window && window.isFocused() }
+  },
+  onChange(view) {
+    trayHandle?.setAttention(view)
+    if (process.platform === 'darwin') app.dock?.setBadge(view.badge)
+  },
+})
+
+/** What the helper pushes on the subscription: the numbers, and a finished turn of an active project (T20.10 uses `notify` for notifications). */
+function onPush(push: HelperPush) {
+  if (push.cmd === 'attention') attention.numbers(push)
+  else if (push.cmd === 'notify' && push.kind === 'finished' && !push.archived) attention.finished()
+}
 
 /** Main's own log; a folder that cannot be worked out leaves the console line only. */
 function log(message: string) {
@@ -213,6 +246,8 @@ function watchHelper(helper: Helper, { options, dataDir }: NonNullable<typeof pr
   supervisor = superviseHelper({
     pipe: options.pipe,
     ensure: () => ensureHelper(options),
+    onPush,
+    onDisconnect: attention.disconnected,
     onRestarted: (restarted) => {
       current = restarted
       if (win && !win.isDestroyed()) void reload(win, restarted)
@@ -277,8 +312,15 @@ async function open() {
     quit: () => app.quit(),
     requestQuitAndStop,
     log,
+    isDark: () => nativeTheme.shouldUseDarkColors,
+    onThemeChange(listener) {
+      nativeTheme.on('updated', listener)
+      return () => void nativeTheme.off('updated', listener)
+    },
+    defer: setImmediate,
   })
-  // The tray's own test seam (T20.08): Playwright drives the menu through it, since a real tray click is the OS's.
+  trayHandle = shown
+  // The tray's own test seam (T20.08, T20.09 reads the image and tooltip too): Playwright drives the menu through it, since a real tray click is the OS's.
   if (shown && process.env.CC_TEST === '1') (globalThis as { __ccTray?: unknown }).__ccTray = shown
   const window = (win = newWindow())
   registerStartupIpc({
