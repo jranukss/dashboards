@@ -1142,3 +1142,11 @@ Format:
 - Expected: no horizontal scrollbar in the conversation.
 - Actual: `[role=log]` scrollWidth 315 > clientWidth 313 and a horizontal scrollbar shows under the messages; `.cc-slog__inner` and the `.cc-act` row end at x 329 / 325 beyond the log's right edge.
 - Evidence: `test-results/qa/T18.03/04-respond-chat-dark-360.png`.
+
+### BUG-127 · The sidebar footer (Settings and the status lines, now with the helper line) sits below the fold on tall pages
+- Found on: T20.07 (QA round 1), commit b897244. T20.07 does not change the layout.
+- Steps: open http://127.0.0.1:5291/ at 1280x800 (empty store); look at the bottom of the sidebar without scrolling.
+- Expected: Settings and the connection and helper lines stay in view (sidebar as tall as the viewport).
+- Actual: the sidebar is as tall as the page (nav height 1166 px, not sticky), so Settings, "Claude CLI connected" and "Background helper: n working" are only visible after scrolling the whole page; none show in 05-two-working-dark.png at 1280x800.
+- Evidence: dashboards-wt\T20.07\command-center\test-results\qa\T20.07\02-two-working-light.png and 05-two-working-dark.png.
+- Suggested severity: minor (reachable by scrolling, but a live status off-screen on Home loses its point). Ask the designer whether the sidebar should stick.
