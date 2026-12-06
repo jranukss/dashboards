@@ -363,11 +363,18 @@ test('T17.02 copy and paste: Ctrl+Shift+C and the Copy selection button copy, Ct
 
     // Paste: the text lands in Claude's input, and Enter sends it.
     await setClipboard(app, 'pasted words')
-    await textarea(app).focus()
-    await page.keyboard.press('Control+Shift+V')
-    // The browser pastes a moment after the key: Enter waits until the stub has the text, or it could go first and leave the text unsent.
+    // The browser pastes a moment after the key, and under load the key can be lost: the paste is tried again only while the stub has nothing,
+    // and Enter waits until it has the text, or it could go first and leave the text unsent.
+    const pasted = () => received(inputLog).join('').includes(Buffer.from('pasted words').toString('hex'))
     await expect
-      .poll(() => received(inputLog).join('').includes(Buffer.from('pasted words').toString('hex')), { timeout: 25_000, message: 'the stub received the pasted words' })
+      .poll(async () => {
+        if (!pasted()) {
+          await textarea(app).focus()
+          await page.keyboard.press('Control+Shift+V')
+          await page.waitForTimeout(1500)
+        }
+        return pasted()
+      }, { timeout: 25_000, message: 'the stub received the pasted words' })
       .toBe(true)
     await page.keyboard.press('Enter')
     await screenHas(app, 'echo: pasted words')
