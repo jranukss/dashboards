@@ -14,6 +14,12 @@ let run: Awaited<ReturnType<typeof startFixtureServer>>
 test.beforeAll(async () => {
   test.setTimeout(120_000)
   run = await startFixtureServer('default')
+  // `p-oldsite` is archived in the fixture and an archived project's sessions refuse the terminal (T15.13, BUG-093): the tests need it open.
+  const headers = { origin: run.url, 'content-type': 'application/json' }
+  const { store } = (await (await fetch(`${run.url}/api/state`)).json()) as { store: { projects: { id: string; rev: number }[] } }
+  const rev = store.projects.find((p) => p.id === 'p-oldsite')!.rev
+  const unarchived = await fetch(`${run.url}/api/commands`, { method: 'POST', headers, body: JSON.stringify({ type: 'project.unarchive', payload: { id: 'p-oldsite' }, expect: { rev } }) })
+  expect(unarchived.status).toBe(200)
 })
 test.afterAll(async () => {
   await run.stop()
