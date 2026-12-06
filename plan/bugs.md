@@ -1150,3 +1150,10 @@ Format:
 - Actual: the sidebar is as tall as the page (nav height 1166 px, not sticky), so Settings, "Claude CLI connected" and "Background helper: n working" are only visible after scrolling the whole page; none show in 05-two-working-dark.png at 1280x800.
 - Evidence: dashboards-wt\T20.07\command-center\test-results\qa\T20.07\02-two-working-light.png and 05-two-working-dark.png.
 - Suggested severity: minor (reachable by scrolling, but a live status off-screen on Home loses its point). Ask the designer whether the sidebar should stick.
+
+### BUG-128 · A keyboard drag cannot move the first card of a lane down when its neighbour is a long, truncated card (the drop stays at position 1)
+- Found on: T16.25 (QA round 1), commit 4bbaf67. Not caused by T16.25: reproduced on its parent 93f2e54 (same behaviour, plus the Move menu opening, which T16.25 fixes).
+- Steps: `npm run dev:fixtures -- --port 5286 --store default`, 1800 x 900. On /projects/p-playground use each card's Move menu to send "Reconcile the quarterly onboarding checklist..." then "Write onboarding checklist" to In progress, and "Fix login copy" and "Renew the staging certificate" to Waiting for you (Pending is empty; In progress is Write, Reconcile, Wire calendar refresh). Focus the grip of "Write onboarding checklist" (the first grip), press Space, ArrowDown, ArrowDown, Space.
+- Expected: the card moves down one position per ArrowDown (as "Reconcile..." does: Space, ArrowDown moved it to position 3 of 3).
+- Actual: the announcement stays "Picked up Write onboarding checklist. Position 1 of 3 in In progress." and the drop says "position 1 of 3"; the order does not change. Seen on the first card of a lane when the next card is the long truncated "Reconcile..." card; on a fresh store the first Pending card moves down as expected.
+- Evidence: scratch traces, no screenshot (live-region text above). Suggested severity: minor (keyboard drag only; the Move menu's Move down still works). Possibly dnd-kit's keyboard coordinates picking a target by distance; the designer or engineer should check.
