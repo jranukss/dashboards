@@ -95,7 +95,7 @@ test('T16.09 the accessible names a screen reader hears', async ({ page }) => {
   await expect(frame.getByRole('button', { name: 'Sonnet, model' }).first()).toBeVisible()
   await expect(frame.getByRole('radiogroup', { name: 'View' }).first()).toBeVisible()
   await expect(frame.getByRole('log', { name: 'Session messages' }).first()).toBeVisible()
-  await expect(frame.getByRole('button', { name: 'Remove queued message: Then update the changelog…' }).first()).toBeVisible()
+  await expect(frame.getByRole('group', { name: 'Queued: Then update the changelog and the readme when the tests pass' }).first().getByRole('button', { name: 'Remove' })).toBeVisible()
 })
 
 test('T16.09 reduced motion: the working line does not pulse', async ({ page }) => {
@@ -112,4 +112,41 @@ test('T16.09 the long composer grows to 220 px and then scrolls inside', async (
   const h = (await box.boundingBox())!.height
   expect(h).toBeLessThanOrEqual(222)
   expect(await box.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true)
+})
+
+const rows = (page: Page, name: string) => page.locator(section).getByRole('group', { name })
+
+test('T16.15 the paused rows: names, buttons, one edit at a time, Escape cancels without leaving the page', async ({ page }) => {
+  await open(page)
+  const frame = page.locator(section)
+  const first = rows(page, 'Paused: Also rename the helper to parseRedirect')
+  await expect(first.first().getByRole('button')).toHaveText(['Send', 'Edit', 'Remove'])
+  await expect(frame.getByRole('button', { name: 'Resume: send 3 paused messages in order' }).first()).toBeVisible()
+  await expect(frame.getByRole('button', { name: 'Remove all: remove 3 paused messages' }).first()).toBeVisible()
+  await expect(frame.getByRole('group', { name: 'Queued: Thanks' }).first().getByRole('button')).toHaveText(['Edit', 'Remove'])
+  const state = frame.locator('.ds-gallery__state', { hasText: 'Composer, one paused message' })
+  await state.getByRole('button', { name: 'Edit' }).click()
+  const box = state.getByRole('textbox', { name: 'Edit paused message' })
+  await expect(box).toBeVisible()
+  await expect(state.getByText('Save or cancel your edit first.')).toBeVisible()
+  await expect(state.getByRole('button', { name: /^Resume/ })).toBeDisabled()
+  await box.fill('')
+  await expect(state.getByRole('button', { name: 'Save' })).toBeDisabled()
+  await box.fill('one')
+  await box.press('Shift+Enter')
+  await box.pressSequentially('two')
+  await expect(box).toHaveValue('one\ntwo')
+  const url = page.url()
+  await box.press('Escape')
+  await expect(box).toBeHidden()
+  expect(page.url()).toBe(url)
+})
+
+test('T16.15 every paused-row button is at least 44 px tall and a 360 px window does not scroll sideways', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 })
+  await open(page)
+  const heights = await page.locator(`${section} .cc-composer__queue button`).evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height))
+  expect(heights.length).toBeGreaterThan(30)
+  expect(Math.min(...heights)).toBeGreaterThanOrEqual(44)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
 })

@@ -289,12 +289,12 @@ describe('T16.02 sending, the queue and Stop', () => {
     world.live = { state: 'working', startedAt: at, lastActivityAt: at }
     world.held = [you('s:7', 'Then update the changelog', { queued: true })]
     await open()
-    const queue = await screen.findByRole('group', { name: 'Queued messages' })
+    const queue = await screen.findByRole('list', { name: 'Queued messages' })
     expect(within(queue).getByText('Then update the changelog')).toBeInTheDocument()
-    await user.click(within(queue).getByRole('button', { name: /Remove queued message/ }))
+    await user.click(within(within(queue).getByRole('group', { name: 'Queued: Then update the changelog' })).getByRole('button', { name: 'Remove' }))
     expect(calls).toContainEqual({ method: 'DELETE', url: '/api/sessions/s-1/messages/s%3A7', body: undefined })
     await chat({ items: [{ kind: 'removed', id: 's:7', at }] })
-    expect(screen.queryByRole('group', { name: 'Queued messages' })).toBeNull()
+    expect(screen.queryByRole('list', { name: 'Queued messages' })).toBeNull()
     expect(sends()).toHaveLength(0)
     expect(screen.queryByText('Then update the changelog')).toBeNull()
   })
@@ -303,9 +303,9 @@ describe('T16.02 sending, the queue and Stop', () => {
     world.live = { state: 'working', startedAt: at, lastActivityAt: at }
     world.held = [you('s:7', 'Next please', { queued: true })]
     await open()
-    await screen.findByRole('group', { name: 'Queued messages' })
+    await screen.findByRole('list', { name: 'Queued messages' })
     await chat({ items: [claude('s:8', 'First reply'), you('s:7', 'Next please')], live: { state: 'working', startedAt: at, lastActivityAt: at } })
-    expect(screen.queryByRole('group', { name: 'Queued messages' })).toBeNull()
+    expect(screen.queryByRole('list', { name: 'Queued messages' })).toBeNull()
     const texts = screen.getAllByText(/^(First reply|Next please)$/).map((n) => n.textContent)
     expect(texts).toEqual(['First reply', 'Next please'])
   })
@@ -322,10 +322,10 @@ describe('T16.02 sending, the queue and Stop', () => {
     world.live = { state: 'working', startedAt: at, lastActivityAt: at }
     world.held = [you('s:7', 'Do the other thing', { queued: true })]
     await open()
-    await screen.findByRole('group', { name: 'Queued messages' })
+    await screen.findByRole('list', { name: 'Queued messages' })
     // Stop: the turn ends, the queued message turns Paused.
     await chat({ items: [{ kind: 'result', id: 's:8', at, durationMs: 1000, costUsd: 0, isError: false, interrupted: true }, you('s:7', 'Do the other thing', { paused: true })], live: { state: 'none' } })
-    expect(screen.queryByRole('group', { name: 'Queued messages' })).toBeNull()
+    expect(screen.queryByRole('list', { name: 'Queued messages' })).toBeNull()
     expect(screen.queryByText('Do the other thing')).toBeNull()
     expect(within(log()).getByText('Stopped by you. Send a message to continue.')).toBeInTheDocument()
     expect(sends()).toHaveLength(0)
@@ -337,7 +337,7 @@ describe('T16.02 sending, the queue and Stop', () => {
     await open()
     await screen.findByText('Hi there')
     expect(screen.queryByText('Do the other thing')).toBeNull()
-    expect(screen.queryByRole('group', { name: 'Queued messages' })).toBeNull()
+    expect(screen.queryByRole('list', { name: 'Queued messages' })).toBeNull()
   })
 
   test('a failed send shows the error row with Try again, which sends the same text (negative: the text is not lost)', async () => {
@@ -620,8 +620,8 @@ describe('T16.02 where focus goes when what had it goes away (round 3)', () => {
     world.live = { state: 'working', startedAt: at, lastActivityAt: at }
     world.held = [you('s:1', 'one', { queued: true }), you('s:2', 'two', { queued: true }), you('s:3', 'three', { queued: true })]
     await open()
-    const remove = (name: string) => screen.getByRole('button', { name: `Remove queued message: ${name}` })
-    await screen.findByRole('group', { name: 'Queued messages' })
+    const remove = (name: string) => within(screen.getByRole('group', { name: `Queued: ${name}` })).getByRole('button', { name: 'Remove' })
+    await screen.findByRole('list', { name: 'Queued messages' })
     remove('one').focus()
     await user.keyboard('{Enter}')
     await chat({ items: [{ kind: 'removed', id: 's:1', at }] })

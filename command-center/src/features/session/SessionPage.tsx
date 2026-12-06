@@ -205,7 +205,7 @@ export function SessionPage({ id }: { id: string }) {
     if (to === undefined) return
     afterRemove.current = undefined
     if (to < 0) document.getElementById(INPUT_ID)?.focus()
-    else root.current?.querySelectorAll<HTMLElement>('.cc-composer__qitem button')[to]?.focus()
+    else root.current?.querySelectorAll<HTMLElement>('.cc-composer__qitem .cc-composer__acts > button:last-of-type')[to]?.focus()
   }, [queuedCount])
 
   // Opening an existing session lands on its title; Respond on the oldest card's heading (once the requests are read); a session just started in the box.
