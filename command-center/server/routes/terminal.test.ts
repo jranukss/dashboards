@@ -218,6 +218,16 @@ describe('terminal WebSocket route', () => {
     expect(await c.closed).toEqual({ code: CLOSE_REFUSED, reason })
   })
 
+  it('T15.13 an archived project session closes the socket with 4001 and C-SES-11; no terminal starts (BUG-093 AC 4)', async () => {
+    const reason = 'This project is archived. Unarchive it to continue.'
+    const fake = fakeManager({ ok: false, status: 409, error: reason })
+    const c = connect(await listening(fake.manager))
+    await c.opened
+    c.send({ t: 'open' })
+    expect(await c.closed).toEqual({ code: CLOSE_REFUSED, reason })
+    expect(fake.state.running).toBe(false)
+  })
+
   it('T17.01 the terminal ending closes every client with 4000 and the exit code', async () => {
     const fake = fakeManager()
     fake.state.running = true

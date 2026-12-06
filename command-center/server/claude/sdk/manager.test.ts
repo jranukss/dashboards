@@ -598,12 +598,11 @@ function killable() {
 describe('session status drives the task (T15.06)', () => {
   const taskSession = { kind: 'app', folder: '/work', prompt: 'Go', startedAt: 1, appSessionId: 'a' } as const
 
-  async function taskHarness(over: { archived?: boolean; owner?: ClaudeSession['owner'] } = {}, extra: Partial<ManagerDeps> = {}) {
+  async function taskHarness(over: { owner?: ClaudeSession['owner'] } = {}, extra: Partial<ManagerDeps> = {}) {
     const events: SessionEvent[] = []
     const h = await harness([session({ owner: over.owner ?? { kind: 'task', taskId: 't1' } })], { publishEvent: (e) => events.push(e), ...extra })
     h.store.apply((draft) => {
       draft.tasks[0] = taskOf({ id: 't1', projectId: 'p1', title: 'Fix it', status: 'pending', session: { ...taskSession } })
-      if (over.archived) draft.projects[0]!.closedAt = 5
     })
     const t = () => h.store.get().tasks[0]!
     const answerFirst = (reply: PromptReply) => h.manager.answer('a', h.manager.prompts('a')[0]!.promptId, reply)
@@ -713,8 +712,10 @@ describe('session status drives the task (T15.06)', () => {
   })
 
   it("AC 7: an archived project's task still moves, and no event is raised (negative; Q-039)", async () => {
-    const h = await taskHarness({ archived: true })
+    const h = await taskHarness()
     await h.manager.send('a', 'go #scenario:permission')
+    // A send to an archived project's session is refused (BUG-093), so the project is archived right after it, while the turn starts.
+    h.store.apply((draft) => void (draft.projects[0]!.closedAt = 5))
     await vi.waitFor(() => expect(h.t().status).toBe('waiting'))
     await h.answerFirst({ allow: 'once' })
     await vi.waitFor(() => expect(h.t().status).toBe('review'))
@@ -754,8 +755,10 @@ describe('session status drives the task (T15.06)', () => {
   })
 
   it('AC 8: a session of an archived project raises no event (negative; Q-039)', async () => {
-    const h = await taskHarness({ owner: { kind: 'project', projectId: 'p1' }, archived: true })
+    const h = await taskHarness({ owner: { kind: 'project', projectId: 'p1' } })
     await h.manager.send('a', 'go #scenario:permission')
+    // A send to an archived project's session is refused (BUG-093), so the project is archived right after it, while the turn starts.
+    h.store.apply((draft) => void (draft.projects[0]!.closedAt = 5))
     await vi.waitFor(() => expect(h.manager.prompts('a')).toHaveLength(1))
     await h.answerFirst({ allow: 'once' })
     await vi.waitFor(() => expect(h.record().state).toBe('idle'))
@@ -1226,6 +1229,39 @@ describe('paused queue (T15.10)', () => {
     h.store.apply((d) => void delete d.projects[0]!.closedAt)
     expect(await h.manager.editMessage('a', a!.id, 'edited')).toEqual({ ok: true })
     expect(await h.manager.removeMessage('a', a!.id)).toEqual({ ok: true })
+  })
+
+  it("T15.13 an archived project's session refuses send, interrupt and reopen; nothing queued (BUG-093 AC 1, 2)", async () => {
+    const fake = gated()
+    const h = await harness([session()], { queryImpl: fake.queryImpl })
+    await running(h, [])
+    const before = h.shown().length
+    h.store.apply((d) => void (d.projects[0]!.closedAt = 5))
+    expect(await h.manager.send('a', 'y')).toEqual(ARCHIVED)
+    expect(h.manager.archivedRefusal('a')).toEqual(ARCHIVED)
+    expect(h.shown()).toHaveLength(before)
+    expect(fake.delivered).toEqual(['first #scenario:permission'])
+
+    await h.manager.close('a')
+    expect(h.manager.isOpen('a')).toBe(false)
+    expect(await h.manager.send('a', 'z')).toEqual(ARCHIVED)
+    expect(await h.manager.open('a')).toEqual(ARCHIVED)
+    await settled()
+    expect(h.manager.isOpen('a')).toBe(false)
+    expect(fake.delivered).toEqual(['first #scenario:permission'])
+  })
+
+  it('T15.13 unarchived works again; a general conversation and an unknown session are not refused (AC 5, 6)', async () => {
+    const fake = gated()
+    const h = await harness([session(), session({ id: 'g', owner: { kind: 'general' } })], { queryImpl: fake.queryImpl })
+    h.store.apply((d) => void (d.projects[0]!.closedAt = 5))
+    expect(await h.manager.send('a', 'blocked')).toEqual(ARCHIVED)
+    expect(h.manager.archivedRefusal('g')).toBeUndefined()
+    expect(h.manager.archivedRefusal('nope')).toBeUndefined()
+    expect(await h.manager.send('g', 'hello #scenario:reply')).toEqual({ ok: true })
+    h.store.apply((d) => void delete d.projects[0]!.closedAt)
+    expect(h.manager.archivedRefusal('a')).toBeUndefined()
+    expect(await h.manager.send('a', 'ok #scenario:reply')).toEqual({ ok: true })
   })
 
   it("heldMessages counts an archived project's messages and drops a deleted session's (AC 17)", async () => {

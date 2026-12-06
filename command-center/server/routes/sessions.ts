@@ -226,6 +226,8 @@ export function sessionRoutes({ store, manager, switcher, home, conversations, c
       path: '/api/sessions/:id/interrupt',
       handler: async ({ res, params }) => {
         if (!(await find(params.id))) return send(res, 404, NOT_HERE)
+        const archived = (await manager).archivedRefusal(params.id!)
+        if (archived) return refusal(res, archived)
         return send(res, 200, { ok: true, interrupted: await (await manager).interrupt(params.id!) })
       },
     },
@@ -258,6 +260,8 @@ export function sessionRoutes({ store, manager, switcher, home, conversations, c
       method: 'POST',
       path: '/api/sessions/:id/prompts/:promptId',
       handler: async ({ res, params, body }) => {
+        const archived = (await manager).archivedRefusal(params.id!)
+        if (archived) return refusal(res, archived)
         const answered = await (await manager).answer(params.id!, params.promptId!, objectOf(body).reply as never)
         return answered.ok ? send(res, 200, { ok: true }) : send(res, answered.status, { error: answered.error })
       },
@@ -277,7 +281,10 @@ export function sessionRoutes({ store, manager, switcher, home, conversations, c
       path: '/api/sessions/:id',
       handler: async ({ res, params, body }) => {
         const record = await find(params.id)
-        return record ? patch(res, record, objectOf(body)) : send(res, 404, NOT_HERE)
+        if (!record) return send(res, 404, NOT_HERE)
+        // An archived project's sessions are read-only, a rename included (sessions.md rule 22, BUG-093).
+        const archived = (await manager).archivedRefusal(record.id)
+        return archived ? refusal(res, archived) : patch(res, record, objectOf(body))
       },
     },
 

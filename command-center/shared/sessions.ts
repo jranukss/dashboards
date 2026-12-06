@@ -1,5 +1,5 @@
 /** Selectors over `Store.sessions` (v2 architecture §4). Sessions never count as tasks, so lanes and counts ignore them. */
-import type { ClaudeSession, Task } from './model.ts'
+import type { ClaudeSession, Store, Task } from './model.ts'
 
 type Owner = ClaudeSession['owner']
 
@@ -22,6 +22,13 @@ export function sessionForTask(store: { sessions: readonly ClaudeSession[] }, ta
 
 /** A session Claude is busy with or waiting on Juan for: the ones archiving or deleting an owner stops (product/v2/sessions.md rules 21, 23). */
 export const isRunning = (session: Pick<ClaudeSession, 'state'>): boolean => session.state === 'working' || session.state === 'waiting'
+
+/** Whether the session's project, or its task's project, is archived: its sessions are read-only until Unarchive (sessions.md rule 22). General conversations never are. */
+export function inArchivedProject(data: Pick<Store, 'projects' | 'tasks'>, session: Pick<ClaudeSession, 'owner'>): boolean {
+  const { owner } = session
+  const projectId = owner.kind === 'project' ? owner.projectId : owner.kind === 'task' ? data.tasks.find((t) => t.id === owner.taskId)?.projectId : undefined
+  return data.projects.find((p) => p.id === projectId)?.closedAt !== undefined
+}
 
 /** The sessions of one project, its tasks' included, that are working or waiting. The server stops exactly these and the dialogs count exactly these. */
 export function runningSessions(sessions: readonly ClaudeSession[], tasks: readonly Pick<Task, 'id' | 'projectId'>[], projectId: string): ClaudeSession[] {
