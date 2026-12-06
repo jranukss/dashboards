@@ -131,6 +131,23 @@ async function parentTable(): Promise<Map<number, number>> {
   return table
 }
 
+/** A running process for a failure message: its parent, and `pid (image name and the start of its command line)`. Undefined when it is gone. */
+export async function inspectProcess(pid: number): Promise<{ parent: number; label: string } | undefined> {
+  const id = String(Math.trunc(pid))
+  // Argument arrays, no shell string. Windows prints `parent|name command line`; `ps` prints `parent command`.
+  const [command, args] =
+    process.platform === 'win32'
+      ? ['powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', `Get-CimInstance Win32_Process -Filter "ProcessId=${id}" | ForEach-Object { "$($_.ParentProcessId)|$($_.Name) $($_.CommandLine)" }`]]
+      : ['ps', ['-p', id, '-o', 'ppid=,command=']]
+  try {
+    const { stdout } = await run(command, args, { windowsHide: true })
+    const found = (process.platform === 'win32' ? /^(\d+)\|(.+)$/ : /^\s*(\d+)\s+(.+)$/).exec(stdout.trim())
+    return found ? { parent: Number(found[1]), label: `${id} (${found[2]!.slice(0, 160)})` } : undefined
+  } catch {
+    return undefined
+  }
+}
+
 /** Waits until `pid` is gone; resolves false when `ms` passes first. */
 export async function waitForExit(pid: number, ms: number): Promise<boolean> {
   const deadline = Date.now() + ms

@@ -10,6 +10,11 @@ import { readyForAxe } from './ready-for-axe.ts'
 test.use({ viewport: { width: 1280, height: 900 } })
 let run: Awaited<ReturnType<typeof startFixtureServer>>
 
+// Every test starts its own server, and a test that restarts it starts two: under load each start and its cold first page load take seconds (the 30 s default ended T15.02).
+test.beforeEach(() => {
+  test.setTimeout(120_000)
+})
+
 test.afterEach(async () => {
   await run?.stop().catch(() => {})
 })
@@ -214,7 +219,6 @@ test('T13.08 sidebar CLI line pressed twice focuses Machine (AC 3)', async ({ pa
 })
 
 test('T20.02 Machine shows the helper row: since when, sessions working, process, log and Copy path (AC 7)', async ({ page, context }) => {
-  test.setTimeout(120_000)
   run = await startFixtureServer('default')
   const post = (route: string, body: object) => fetch(`${run.url}${route}`, { method: 'POST', headers: { origin: run.url, 'content-type': 'application/json' }, body: JSON.stringify(body) })
   const start = async (owner: object, prompt?: string) => {

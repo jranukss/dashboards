@@ -12,13 +12,15 @@ import { readHello } from '../../electron/helper.ts'
 import { askHello, askStop, controlPath, readToken } from '../../server/host/control.ts'
 import { removeSandbox } from '../fixtures/sandbox.ts'
 import type { StoreName } from '../fixtures/stores.ts'
-import { buildLaunchEnv, descendants, isAlive, launchTarget, readPtyLog, waitForExit } from './launchEnv.ts'
+import { buildLaunchEnv, descendants, inspectProcess, isAlive, launchTarget, readPtyLog, waitForExit } from './launchEnv.ts'
 import type { BuildOptions } from './launchEnv.ts'
 
 const APP_ROOT = path.resolve(import.meta.dirname, '..', '..')
 const HELLO_WAIT_MS = 20_000
 /** How long the helper and what it started get to exit once the app is closed. */
 export const EXIT_WAIT_MS = 5_000
+/** How long the helper gets to exit after `stop`: a working session is given a 3 s grace first (12 stops with two working sessions took 3.3 to 3.8 s), which left little of EXIT_WAIT_MS for a busy machine. */
+const HELPER_EXIT_WAIT_MS = 15_000
 /** How long `quit()` waits for the app process to exit after `electron.close()` before it ends that process (BUG-115). */
 export const QUIT_WAIT_MS = 20_000
 
@@ -121,23 +123,27 @@ export async function launchApp({ store, root, v1, pipe: sharedPipe, env: extra,
   }
 }
 
-/** Asks the helper to stop and gives it, and then each process it started, EXIT_WAIT_MS to exit; ends what is left, and returns the pids that were still alive. */
-async function stopHelper(pipe: string, helperPid: number, children: number[]): Promise<number[]> {
+/** Asks the helper to stop and gives it HELPER_EXIT_WAIT_MS, and then each process it started EXIT_WAIT_MS, to exit; ends what is left, and returns what was still alive, each as `pid (name command line)`. */
+async function stopHelper(pipe: string, helperPid: number, children: number[]): Promise<string[]> {
   await askStop(pipe, 1000).catch(() => undefined)
-  const left: number[] = []
-  if (!(await waitForExit(helperPid, EXIT_WAIT_MS))) {
-    left.push(helperPid)
+  const left: string[] = []
+  if (!(await waitForExit(helperPid, HELPER_EXIT_WAIT_MS))) {
+    left.push((await inspectProcess(helperPid))?.label ?? String(helperPid))
     process.kill(helperPid)
     await waitForExit(helperPid, EXIT_WAIT_MS)
   }
   // What the helper started (a terminal's pseudo-console host, its `claude`) goes a moment after the helper does: it gets the same time.
+  const family = new Set([helperPid, ...children])
   for (const pid of children) {
     if (await waitForExit(pid, EXIT_WAIT_MS)) continue
-    left.push(pid)
+    // Windows hands a freed pid to the next process that starts, and the look was taken seconds ago: a pid whose parent is not ours is another process's.
+    const found = await inspectProcess(pid)
+    if (!found || !family.has(found.parent)) continue
+    left.push(found.label)
     try {
       process.kill(pid)
     } catch {
-      // Gone since the look, or not ours (the system reused the pid): it is reported above, not fatal here.
+      // Gone since the look: it is reported above, not fatal here.
     }
   }
   return left

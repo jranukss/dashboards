@@ -260,6 +260,8 @@ test('T06.05 History shows the newest entry first, time for today and the date f
 
 test('T06.05 delete and Undo keep position (AC 1)', async ({ page }) => {
   await start(page, 'default', '/projects/p-playground')
+  // The board renders after the data arrives: read the lane once the card is there, not at the load event (BUG-092).
+  await expect(card(lane(page, /^Pending/), 'Fix login copy')).toBeVisible()
   const before = await pendingTitles(page)
   expect(before).toContain('Fix login copy')
   await card(lane(page, /^Pending/), 'Fix login copy').click()

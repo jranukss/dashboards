@@ -15,12 +15,12 @@ History: rebuilt 2026-11-18 (TQ-009 to TQ-018), 2026-11-19 (T14.01 spike, TR-035
 2. **T18.02** General-task conversations move to chat sessions (M, parallel; on the installer's path).
 3. **T16.15** Port the Composer's paused rows (M, parallel; `src/ds` only). Heads the T16.15 → T16.16 → T16.17 chain the installer needs. Build from the Composer README, `index.d.ts`, `bundle.js` and `handoff/v2/components.md` (see the ticket).
 4. **T20.13** crash.spec under load: QA passed, waiting for Juan (S, test-only; BUG-114, BUG-115). Product finding filed as BUG-122: a restarted helper exits 1 under load (the test now reports it by its text).
-5. **T19.05** e2e load-only failures (M, test-only; BUG-092, BUG-096). Makes the owed full verify trustworthy; T19.01 depends on it.
+5. **T19.05** e2e load-only failures (M, test-only; BUG-092, BUG-096). Makes the owed full verify trustworthy; T19.01 depends on it. QA passed 2026-12-06: full verify green, waiting for Juan (branch `ticket/T19.05`, commit ee20572); smoke 5 s to 20 s needs a tech-lead ruling.
 6. **T20.07** The sidebar's helper line (S): QA passed 2026-12-06 (ticket/T20.07, commit b897244), waiting for Juan.
-7. **T20.05** Whole-window helper pages (M; `electron/helper.ts`).
+7. **T20.05** Whole-window helper pages (M; `electron/helper.ts`): in QA 2026-12-06 (code review passed, ticket/T20.05, commit 85a7caa).
 8. **T16.24** Invisible Other answer keeps Send answers disabled (S; BUG-110, BUG-091): QA passed 2026-12-06, waiting for Juan (commit 0104330).
 9. **T15.13** Archived sessions refused on the server (S; BUG-093): QA passed 2026-12-06 (commit ffa4c8e), waiting for Juan.
-10. **T16.26** No sideways scroll at 360 px on the session page (S; BUG-103): in progress 2026-12-06 (senior engineer). Not with T16.22.
+10. **T16.26** No sideways scroll at 360 px on the session page (S; BUG-103): QA passed 2026-12-06 (commit 1fe45f5), waiting for Juan. Not with T16.22.
 11. **T16.25** Space drop opens no Move menu (S; BUG-086; `@drag` twice): QA passed 2026-12-06 (ticket/T16.25, commit 4bbaf67), waiting for Juan. BUG-128 filed (pre-existing keyboard-drag quirk).
 12. **T16.22** Docked cards: heading and footer in view, log and dock floors (M; TR-044 ruled, BUG-111; card markup changes). Not with T16.26.
 
@@ -40,6 +40,7 @@ Order after that:
 - **T20.06** Quit and stop Claude: code review round 2 passed 2026-12-05 (two non-blocking notes), QA passed 2026-12-05 (round 2), now in-review for Juan. Ticket updated 2026-11-25: always ask (DQ-015, Juan), the quitting stop is an immediate force kill with no stdin close and no 3 s grace (new AC 3a), a retry keeps the previous survivors, an alive pid with an unreadable start time counts as alive.
 
 ## In code review (code-reviewer)
+- **T20.05** Whole-window helper pages: ready for code review 2026-12-06 (ticket/T20.05, commit 85a7caa). Screenshots: `dashboards-wt\T20.05\command-center\test-results\shots\`. Full `npm run verify` not run (T19.05 was verifying); its parts were.
 - **T16.17** (in-review, not merged) Edit a paused or queued message in place: QA passed 2026-12-06 (commit 24ea342). Look: `dashboards-wt\T16.17\command-center\test-results\qa\T16.17\` (01-paused-edit-light, 04-queued-edit-light, 05-queued-edit-dark, 11-toolate-dark-360); `/sessions/s-play-1`: send "go #scenario:slow", queue two, Stop, Edit.
 
 ## In QA (qa-engineer)
@@ -48,6 +49,7 @@ Order after that:
 ## Waiting for Juan
 
 - **T20.07** (in-review, QA passed, not merged) The sidebar's helper line: look at `dashboards-wt\T20.07\command-center\test-results\qa\T20.07\` (02-two-working-light, 05-two-working-dark, 06-two-working-dark-360). Commit b897244.
+- **T16.26** (in-review, QA passed, not merged) No sideways scroll at 360 px on the session page (BUG-103, BUG-126): look at `dashboards-wtT16.26mmand-center	est-resultsqaT16.26` (mcp-wide-light-360, mcp-wide-dark-360, steps-expanded-dark-360, steps-dark-1440). Commit 1fe45f5. Also confirmed: e38178a fixes T16.05 `project-sessions.spec.ts:78` on the v2 tip.
 - **T18.05** (in-review, QA passed, not merged) Settings and Context wording: look at Settings (Permissions row, Notifications On / Off, data folder in the header) and a project Context tab ("Start Claude in Auto mode"). Screenshots in `dashboards-wt\T18.05\command-center\test-results\qa\T18.05\`. No hand checks needed beyond a look.
 - **T15.13** (in-review, not merged) Archived sessions refused on the server (BUG-093): QA passed 2026-12-06 (commit ffa4c8e). No UI. Evidence: `dashboards-wtT15.13command-center	est-resultsqaT15.13api-run.txt` (every mutating call 409 C-SES-11, terminal 4001, rev unchanged; unarchive works again). Full verify: unit 3058 pass; e2e 3 load-only failures pass alone; e2e:app 59 pass.
 - **T18.04** (in-review, not merged) Retire the external terminal: QA passed 2026-12-06 (commit e860819). Look: `dashboards-wt\T18.04\command-center	est-results\qa\T18.04\` (02-settings-dark, 03-settings-light-360, 01-terminal-view-dark, 01-drawer-dark). Hand check: `?task=t-waiting` on the default fixture, Open conversation, Terminal. CR18.04-02 (R-OS-4, R-OS-30 to R-OS-32 still describe the terminal) waits for the tech lead.
@@ -94,7 +96,7 @@ Order after that:
 | T20.02 | Helper crash recovery and orphan cleanup | done | T20.01, T15.02 | 2026-11-24 |
 | T20.03 | Stop the helper, version changes and installers | done | T20.01, T14.07, T20.02 | 2026-11-24 |
 | T20.04 | Sessions keep running after quit and reconnect on reopen | in-qa | T20.02, T15.07, T17.01 | 2026-11-18 |
-| T20.05 | "Whole-window helper pages: couldn't start, keeps stopping, can't tell" | todo | T20.02, T16.11 | 2026-11-19 |
+| T20.05 | "Whole-window helper pages: couldn't start, keeps stopping, can't tell" | in-qa | T20.02, T16.11 | 2026-11-19 |
 | T20.06 | Quit and stop Claude | in-review | T20.03, T20.02 | 2026-11-25 |
 | T20.07 | The sidebar's helper line | in-review | T20.02, T15.07 | 2026-11-19 |
 | T20.08 | A tray icon while the app runs, and Orca's close behaviour per platform | todo | T20.06, T20.02, T14.08, T14.07 | 2026-11-25 |
@@ -149,7 +151,7 @@ Order after that:
 | T16.23 | Project sessions and general conversations raise the "needs an answer" toast and notification | done | T16.03, T16.14 | 2026-11-25 |
 | T16.24 | An Other answer with no visible text keeps Send answers disabled (BUG-110, BUG-091) | in-review | T16.03, T15.12 | 2026-12-06 |
 | T16.25 | Dropping a card with Space does not open its Move menu (BUG-086) | in-review | none | 2026-12-06 |
-| T16.26 | The session page has no sideways scrollbar at 360 px (BUG-103) | in-progress | none | 2026-11-25 |
+| T16.26 | The session page has no sideways scrollbar at 360 px (BUG-103) | in-review | none | 2026-11-25 |
 
 ## E17 · Terminal view
 | Ticket | Title | Status | Depends on | Updated |
@@ -178,4 +180,4 @@ Order after that:
 | T19.02 | macOS .dmg built and checked on Juan's Mac | todo | T14.08, T19.01 | 2026-11-19 |
 | T19.03 | Real Claude acceptance with Juan | todo | T19.01 | 2026-11-18 |
 | T19.04 | v2 cleanup, notices and README | todo | T19.02, T19.03 | 2026-11-25 |
-| T19.05 | The e2e tests that fail only under load pass on a busy machine (BUG-092 and the recurring list) | in-qa | none | 2026-12-06 |
+| T19.05 | The e2e tests that fail only under load pass on a busy machine (BUG-092 and the recurring list) | in-review | none | 2026-12-06 |

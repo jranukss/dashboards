@@ -81,7 +81,9 @@ test('T16.05 tab count and name; a waiting session is first and changes no board
   await expect(tab.getByRole('link', { name: 'Claude sessions' })).toBeVisible()
   await expect(tab.locator('.cc-tab__count')).toHaveCount(1)
   const board = await tab.getByRole('link', { name: /^Board/ }).textContent()
-  const sidebar = await page.getByRole('navigation', { name: 'Main' }).textContent()
+  // The helper line (T20.07) counts working and waiting sessions, so it is left out of the board-count comparison.
+  const sidebarText = async () => ((await page.getByRole('navigation', { name: 'Main' }).textContent()) ?? '').replace(/Background helper: \d+ working/, '')
+  const sidebar = await sidebarText()
 
   for (const text of ['One #scenario:permission', 'Two #scenario:permission']) {
     const made = await request.post(`${run.url}/api/sessions`, { headers: origin(), data: { owner: { kind: 'project', projectId: 'p-playground' }, prompt: text } })
@@ -89,7 +91,7 @@ test('T16.05 tab count and name; a waiting session is first and changes no board
   }
   await expect(tab.getByRole('link', { name: 'Claude sessions 2 waiting for you' })).toBeVisible()
   expect(await tab.getByRole('link', { name: /^Board/ }).textContent()).toBe(board)
-  expect(await page.getByRole('navigation', { name: 'Main' }).textContent()).toBe(sidebar)
+  expect(await sidebarText()).toBe(sidebar)
 
   await page.goto(`${run.url}/projects/p-playground/sessions`)
   await expect(card(page).getByRole('link').first()).toContainText('Waiting for you')
