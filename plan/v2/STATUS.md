@@ -19,7 +19,7 @@ History: rebuilt 2026-11-18 (TQ-009 to TQ-018), 2026-11-19 (T14.01 spike, TR-035
 6. **T20.07** The sidebar's helper line (S).
 7. **T20.05** Whole-window helper pages (M; `electron/helper.ts`).
 8. **T16.24** Invisible Other answer keeps Send answers disabled (S; BUG-110, BUG-091).
-9. **T15.13** Archived sessions refused on the server (S; BUG-093): changes requested, round 1 (branch `ticket/T15.13`, 2026-12-06).
+9. **T15.13** Archived sessions refused on the server (S; BUG-093): in code review again after round 1 (branch `ticket/T15.13`, 2026-12-06).
 10. **T16.26** No sideways scroll at 360 px on the session page (S; BUG-103). Not with T16.22.
 11. **T16.25** Space drop opens no Move menu (S; BUG-086; `@drag` twice).
 12. **T16.22** Docked cards: heading and footer in view, log and dock floors (M; TR-044 ruled, BUG-111; card markup changes). Not with T16.26.
