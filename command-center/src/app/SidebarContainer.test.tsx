@@ -3,7 +3,7 @@ import { MemoryRouter, useLocation, useNavigationType } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { MachineReport } from '../../shared/machine.ts'
 import type { Store } from '../../shared/model.ts'
-import { project, store as makeStore, task } from '../../tests/store-builders.ts'
+import { claudeSession, project, store as makeStore, task } from '../../tests/store-builders.ts'
 import { cache } from '../data/cache.ts'
 import { SidebarContainer } from './SidebarContainer.tsx'
 
@@ -194,5 +194,16 @@ describe('SidebarContainer', () => {
     cache.stop()
     await open({ ...makeStore([], []), calendar: { events: [], state: 'unavailable' } })
     expect(screen.getAllByRole('link', { name: 'Google Calendar unavailable' }).length).toBeGreaterThan(0)
+  })
+
+  it('T20.07 shows the helper line only while sessions work or wait, linking to Settings, Machine', async () => {
+    const owner = { kind: 'general' } as const
+    await open({ ...makeStore([], []), sessions: [claudeSession({ owner, state: 'idle' }), claudeSession({ owner, state: 'stopped' })] })
+    expect(screen.queryByText(/Background helper/)).toBeNull()
+    cache.stop()
+    await open({ ...makeStore([], []), sessions: [claudeSession({ owner, state: 'working' }), claudeSession({ owner, state: 'waiting' }), claudeSession({ owner, state: 'idle' })] })
+    const [line] = screen.getAllByRole('link', { name: 'Background helper: 2 working' })
+    expect(line).toHaveAttribute('href', '/settings#machine')
+    expect(line.querySelector('.cc-live')).toBeInTheDocument()
   })
 })

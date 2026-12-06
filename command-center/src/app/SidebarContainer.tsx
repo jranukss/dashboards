@@ -1,7 +1,8 @@
 import { useLocation } from 'react-router'
 import type { MachineReport, MachineRow } from '../../shared/machine.ts'
 import type { CalendarCache } from '../../shared/model.ts'
-import { useDueBadge, useFields, useLoaded, useOpenCounts, useProjects } from '../data/cache.ts'
+import { isRunning } from '../../shared/sessions.ts'
+import { useDueBadge, useFields, useLoaded, useOpenCounts, useProjects, useSessions } from '../data/cache.ts'
 import { useNewProjectDialog } from '../features/dialogs/useNewProjectDialog.ts'
 import { Sidebar, type SidebarProject, type SidebarProps } from '../ds/organisms/Sidebar'
 import { activeId } from './activeId.ts'
@@ -21,9 +22,15 @@ function calendarLine(cache: CalendarCache | undefined): NonNullable<SidebarProp
   return { label: `Google Calendar unavailable${cache.fetchedAt === undefined ? '' : ` · last updated ${timeOf(cache.fetchedAt)}`}`, ok: false, href: MACHINE }
 }
 
-/** The connection lines at the bottom (Sidebar.md): Claude CLI, and the calendar from its cache, or from its machine row once that has been checked. */
-function statusLines(report: MachineReport | undefined, cache: CalendarCache | undefined): NonNullable<SidebarProps['status']> {
-  if (!report) return []
+/** The connection lines at the bottom (Sidebar.md): Claude CLI, and the calendar from its cache, or from its machine row once that has been checked; then the helper's line while sessions work (C-HLP-20). */
+function statusLines(report: MachineReport | undefined, cache: CalendarCache | undefined, working: number): NonNullable<SidebarProps['status']> {
+  const lines: NonNullable<SidebarProps['status']> = []
+  if (report) lines.push(...connectionLines(report, cache))
+  if (working > 0) lines.push({ label: `Background helper: ${working} working`, href: MACHINE, live: true })
+  return lines
+}
+
+function connectionLines(report: MachineReport, cache: CalendarCache | undefined): NonNullable<SidebarProps['status']> {
   const row = (id: MachineRow['id']) => report.rows.find((r) => r.id === id)
   const lines: NonNullable<SidebarProps['status']> = []
   const cli = row('claude-cli')
@@ -49,6 +56,8 @@ export function SidebarContainer({ onNavigate }: { onNavigate?: () => void }) {
   const fields = useFields()
   const notebook = fields.notebooks?.[0]
   const report = useMachineReport()
+  // Working or waiting, as the helper counts them: the cache follows every session event.
+  const working = useSessions().filter(isRunning).length
   const newProject = useNewProjectDialog()
   const current = activeId(pathname)
   const onArchivedPage = archived.some((p) => p.id === current)
@@ -78,7 +87,7 @@ export function SidebarContainer({ onNavigate }: { onNavigate?: () => void }) {
         projects={active.map((p) => project(p, loaded ? (open.byProject[p.id] ?? 0) : undefined))}
         archived={archived.map((p) => project(p))}
         settingsHref="/settings"
-        status={statusLines(report, fields.calendar)}
+        status={statusLines(report, fields.calendar, working)}
         onNewProject={newProject.open}
       />
     </div>

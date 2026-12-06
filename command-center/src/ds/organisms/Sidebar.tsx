@@ -1,6 +1,7 @@
 import { useId, useState } from 'react'
 import type { IconName } from '../icons'
 import { cx, type ProjectColor } from '../model'
+import { LiveDot } from '../atoms/LiveDot'
 import { NavItem } from '../molecules/NavItem'
 
 export interface SidebarProject {
@@ -26,7 +27,7 @@ export interface SidebarProps {
   archivedOpen?: boolean
   notebooks?: Array<{ id: string; label: string; meta?: string; href?: string }>
   /** Connection lines at the bottom; each links to Settings, Machine. */
-  status?: Array<{ label: string; ok?: boolean; href?: string }>
+  status?: Array<{ label: string; ok?: boolean; href?: string; /** Something is going on now: a LiveDot instead of the connection dot. */ live?: boolean }>
   /** False hides Settings. */
   settings?: boolean
   settingsHref?: string
@@ -85,7 +86,7 @@ export function Sidebar({ active = 'home', title, nav, projects = [], archived =
           {status.map((s, i) => {
             const inner = (
               <>
-                <span className={s.ok === false ? 'cc-side__off' : 'cc-side__ok'} aria-hidden="true" />
+                {s.live ? <LiveDot /> : <span className={s.ok === false ? 'cc-side__off' : 'cc-side__ok'} aria-hidden="true" />}
                 {s.label}
               </>
             )

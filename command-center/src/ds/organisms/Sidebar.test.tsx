@@ -99,6 +99,13 @@ test('T03.07 Sidebar status lines are links to Settings, with the dot hidden; a 
   expect(screen.getByText('Offline')).toBeInTheDocument()
 })
 
+test('T20.07 Sidebar status line with live shows a LiveDot instead of the connection dot', () => {
+  const { container } = render(<Sidebar status={[{ label: 'Background helper: 2 working', live: true, href: '/settings#machine' }]} />)
+  expect(screen.getByRole('link', { name: 'Background helper: 2 working' })).toBeInTheDocument()
+  expect(container.querySelector('.cc-side__statusline .cc-live')).toHaveAttribute('aria-hidden', 'true')
+  expect(container.querySelector('.cc-side__ok')).toBeNull()
+})
+
 test('T03.07 Sidebar settings={false} hides Settings, and the brand title can be changed', () => {
   render(<Sidebar settings={false} title="Work" />)
   expect(screen.queryByText('Settings')).toBeNull()
