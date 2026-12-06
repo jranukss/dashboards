@@ -15,7 +15,7 @@ History: rebuilt 2026-11-18 (TQ-009 to TQ-018), 2026-11-19 (T14.01 spike, TR-035
 2. **T18.02** General-task conversations move to chat sessions (M, parallel; on the installer's path).
 3. **T16.15** Port the Composer's paused rows (M, parallel; `src/ds` only). Heads the T16.15 → T16.16 → T16.17 chain the installer needs. Build from the Composer README, `index.d.ts`, `bundle.js` and `handoff/v2/components.md` (see the ticket).
 4. **T20.13** crash.spec under load: QA passed, waiting for Juan (S, test-only; BUG-114, BUG-115). Product finding filed as BUG-122: a restarted helper exits 1 under load (the test now reports it by its text).
-5. **T19.05** e2e load-only failures (M, test-only; BUG-092, BUG-096). Makes the owed full verify trustworthy; T19.01 depends on it.
+5. **T19.05** e2e load-only failures (M, test-only; BUG-092, BUG-096). Makes the owed full verify trustworthy; T19.01 depends on it. QA passed 2026-12-06: full verify green, waiting for Juan (branch `ticket/T19.05`, commit ee20572); smoke 5 s to 20 s needs a tech-lead ruling.
 6. **T20.07** The sidebar's helper line (S): QA passed 2026-12-06 (ticket/T20.07, commit b897244), waiting for Juan.
 7. **T20.05** Whole-window helper pages (M; `electron/helper.ts`): in QA 2026-12-06 (code review passed, ticket/T20.05, commit 85a7caa).
 8. **T16.24** Invisible Other answer keeps Send answers disabled (S; BUG-110, BUG-091): QA passed 2026-12-06, waiting for Juan (commit 0104330).
@@ -179,4 +179,4 @@ Order after that:
 | T19.02 | macOS .dmg built and checked on Juan's Mac | todo | T14.08, T19.01 | 2026-11-19 |
 | T19.03 | Real Claude acceptance with Juan | todo | T19.01 | 2026-11-18 |
 | T19.04 | v2 cleanup, notices and README | todo | T19.02, T19.03 | 2026-11-25 |
-| T19.05 | The e2e tests that fail only under load pass on a busy machine (BUG-092 and the recurring list) | in-qa | none | 2026-12-06 |
+| T19.05 | The e2e tests that fail only under load pass on a busy machine (BUG-092 and the recurring list) | in-review | none | 2026-12-06 |
