@@ -375,3 +375,11 @@ Sources: product owner (`product/v2/`, commits 2d58ac9, ed30386), ux-designer (`
 | --- | --- | --- |
 | T16.24 (senior engineer, planner's recommendation): `ANSI` moves into `shared/visibleText.ts` together with `CONTROL` (both exported, unchanged) | `hasVisibleText` strips both, and `prompts.ts` still needs both for `sanitise`; one home avoids two copies | T16.24; `shared/visibleText.ts`, `prompts.ts` |
 | T16.24: the card's Other test is the shared `hasVisibleText`, replacing `trim() !== ''`; the sent value stays as typed | the card and the server now agree (BUG-110, BUG-091) | T16.24; `QuestionCard.tsx` |
+
+## 2026-12-06 · T18.05 assumptions (senior engineer)
+| Decision or call | Why (source; expertise) | Where |
+| --- | --- | --- |
+| T18.05 (senior engineer, planner's recommendation): the Notifications switch is the existing optional `settings.notifications: 'on' \| 'off'`; absent means Off | no schema change or migration needed; default Off is what BUG-095 asks for | `shared/model.ts`, `notifications.ts` |
+| T18.05: "Start Claude in Auto mode" is the ds `Choice` checkbox (C-SET-6 as its description), the v1 warning line stays under it while on; Notifications is the On / Off `Segmented` used by Theme | the changes-to-v1 rows say "toggle" and "plain On / Off"; the design system has no switch atom | `ProjectCard.tsx`, `NotificationsRow.tsx` |
+| T18.05: a never-saved settings field is sent as `null` in `expect` | JSON drops `undefined`, and the server refuses a patch whose `expect` lacks the field | `useSettingsSave.ts` |
+| T18.05: CR18.03-02 / BUG-124 (gallery desktop launch states) and the R-OS-4, R-OS-30 to R-OS-32 terminal note in REQUIREMENTS.md are not built here | the ticket's scope is Settings and Context wording; the engineer never edits REQUIREMENTS.md | T18.05 |
