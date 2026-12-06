@@ -14,7 +14,7 @@ History: rebuilt 2026-11-18 (TQ-009 to TQ-018), 2026-11-19 (T14.01 spike, TR-035
 1. **T18.01** Background runs become app sessions: QA passed 2026-12-05, waiting for Juan (critical path to the installer; unblocks T18.06). Holds the `manager.ts` slot: not at the same time as T15.13 or T20.11 until it merges.
 2. **T18.02** General-task conversations move to chat sessions (M, parallel; on the installer's path).
 3. **T16.15** Port the Composer's paused rows (M, parallel; `src/ds` only). Heads the T16.15 → T16.16 → T16.17 chain the installer needs. Build from the Composer README, `index.d.ts`, `bundle.js` and `handoff/v2/components.md` (see the ticket).
-4. **T20.13** crash.spec under load: in code review (S, test-only; BUG-114, BUG-115). Product finding for the tech lead: proposed BUG-116, a restarted helper exits 1 under load.
+4. **T20.13** crash.spec under load: in QA (S, test-only; BUG-114, BUG-115). Product finding for the tech lead: proposed BUG-116, a restarted helper exits 1 under load.
 5. **T17.06** terminal link and copy tests refresh their row (S, test-only; CR17.02-05). After T17.04 if T17.04 edits `terminal.spec.ts`.
 6. **T19.05** e2e load-only failures (M, test-only; BUG-092, BUG-096). Makes the owed full verify trustworthy; T19.01 depends on it.
 7. **T20.07** The sidebar's helper line (S).
@@ -95,7 +95,7 @@ Order after that:
 | T20.10 | macOS notifications while the app runs with no window | todo | T20.09, T14.05, T18.05 | 2026-11-25 |
 | T20.11 | A session stopped by the app shows one stopped row, never "Stopped by you" (BUG-108) | todo | T20.03 | 2026-11-25 |
 | T20.12 | crash.spec waits for the new helper's origin before navigating (BUG-109) | done | T20.02 | 2026-11-25 |
-| T20.13 | crash.spec under load: the restart loop waits on the supervisor, and the launch helper's quit cannot hang (BUG-114, BUG-115) | in-code-review | T20.12 | 2026-12-06 |
+| T20.13 | crash.spec under load: the restart loop waits on the supervisor, and the launch helper's quit cannot hang (BUG-114, BUG-115) | in-qa | T20.12 | 2026-12-06 |
 
 ## E15 · Claude sessions in the background helper
 | Ticket | Title | Status | Depends on | Updated |
