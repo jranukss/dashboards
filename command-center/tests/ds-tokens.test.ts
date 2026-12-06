@@ -28,3 +28,9 @@ test('T16.01 chat-width is 800px as in the design system', () => {
   expect(decls(port, /^chat-width$/)).toEqual(['chat-width:800px'])
   expect(decls(source, /^chat-width$/)).toEqual(['chat-width:800px'])
 })
+
+test('T16.22 session-log-min and dock-min are as in the design system', () => {
+  for (const css of [port, source]) {
+    expect(decls(css, /^(session-log-min|dock-min)$/)).toEqual(['session-log-min:6rem', 'dock-min:15rem'])
+  }
+})

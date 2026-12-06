@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { axe } from 'vitest-axe'
 import { expect, test, vi } from 'vitest'
@@ -24,7 +24,7 @@ test('T16.08 a pending card is a section named by its heading and described by i
   expect(card).toHaveAccessibleDescription(/npm test/)
   expect(screen.getByRole('heading', { name: 'Claude wants to run a command' })).toHaveAttribute('tabindex', '-1')
   expect(screen.getByRole('region', { name: 'Command; use arrow keys to scroll' })).toHaveAttribute('tabindex', '0')
-  expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Allow once', 'Always allow', 'Deny', 'Tell Claude what to do instead'])
+  expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Tell Claude what to do instead', 'Allow once', 'Always allow', 'Deny'])
   expect(screen.getByText(/saved in this folder's local Claude settings/)).toBeInTheDocument()
   expect(await axe(container)).toHaveNoViolations()
 })
@@ -137,4 +137,43 @@ test('T16.08 a kind it does not know falls back to "other"; every kind has axe-c
     expect(await axe(container)).toHaveNoViolations()
     unmount()
   }
+})
+
+test('T16.22 docked: head, scroll and foot parts; the rule is above the actions and the note link is in the middle', () => {
+  const { container } = render(<PermissionCard {...command} docked />)
+  const card = container.querySelector<HTMLElement>('.cc-prompt--docked')!
+  expect(Array.from(card.children).map((c) => c.className.split(' ')[0])).toEqual(['cc-prompt__head', 'cc-prompt__scroll', 'cc-prompt__foot'])
+  const scroll = card.querySelector<HTMLElement>('.cc-prompt__scroll')!
+  const foot = card.querySelector<HTMLElement>('.cc-prompt__foot')!
+  expect(scroll).not.toHaveAttribute('tabindex')
+  expect(within(scroll).getByText('npm test')).toBeInTheDocument()
+  expect(within(scroll).getByRole('button', { name: 'Tell Claude what to do instead' })).toBeInTheDocument()
+  expect(Array.from(foot.children).map((c) => c.className.split(' ')[0])).toEqual(['cc-prompt__rule', 'cc-prompt__actions'])
+  expect(within(foot).getAllByRole('button').map((b) => b.textContent)).toEqual(['Allow once', 'Always allow', 'Deny'])
+})
+
+test('T16.22 docked: Tab goes heading, command, note link, Allow once, Always allow, Deny', async () => {
+  const user = userEvent.setup()
+  render(<PermissionCard {...command} docked />)
+  screen.getByRole('heading').focus()
+  const order: string[] = []
+  for (let i = 0; i < 5; i++) {
+    await user.tab()
+    order.push(document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.textContent ?? '')
+  }
+  expect(order).toEqual(['Command; use arrow keys to scroll', 'Tell Claude what to do instead', 'Allow once', 'Always allow', 'Deny'])
+})
+
+test('T16.22 the note box stays in the middle and the plan card keeps its buttons in the foot', () => {
+  const { container } = render(<PermissionCard {...command} docked noteOpen />)
+  expect(container.querySelector<HTMLElement>('.cc-prompt__scroll')!.contains(screen.getByRole('textbox'))).toBe(true)
+  const plan = render(<PermissionCard kind="plan" title="Plan ready" docked />)
+  const foot = plan.container.querySelector<HTMLElement>('.cc-prompt__foot')!
+  expect(within(foot).getAllByRole('button').map((b) => b.textContent)).toEqual(['Start with Accept edits', 'Start and ask before edits', 'Keep planning'])
+  expect(foot.querySelector('.cc-prompt__rule')).toBeNull()
+})
+
+test('T16.22 not docked: no docked class, so no scroller', () => {
+  const { container } = render(<PermissionCard {...command} />)
+  expect(container.querySelector('.cc-prompt--docked')).toBeNull()
 })

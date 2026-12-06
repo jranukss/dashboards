@@ -1,5 +1,5 @@
 /* Command Center — from design/system/project/tokens.css (1792460871-f248, generated from tokens.json).
-   Added in v2 (T16.01): --chat-width, 21 --term-* colours.
+   Added in v2 (T16.01, T16.22): --chat-width, 21 --term-* colours, --session-log-min, --dock-min.
    Added in the port (F-078, T03.01): --space-0-5/1-5/2-5, --radius-control/mark/mark-sm/bubble, --font-size-*, --chip-size.
    Font stacks lead with the self-hosted @fontsource-variable family names. */
 :root, [data-theme="light"] {
@@ -173,6 +173,9 @@
   --drawer-width: 560px;
   --lane-width: 260px;
   --chat-width: 800px;
+  /* The least height the log keeps above a docked card, and the least a docked card keeps (T16.22, TR-044); .cc-session sets dock-min to 20rem under 480px. */
+  --session-log-min: 6rem;
+  --dock-min: 15rem;
   --lane-min-height: 420px;
   --font-display: "Bricolage Grotesque Variable", "Bricolage Grotesque", "Geist Variable", "Geist", system-ui, sans-serif;
   --font-sans: "Geist Variable", "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
