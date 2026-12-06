@@ -39,13 +39,13 @@ Order after that:
 - **T20.06** Quit and stop Claude: code review round 2 passed 2026-12-05 (two non-blocking notes), QA passed 2026-12-05 (round 2), now in-review for Juan. Ticket updated 2026-11-25: always ask (DQ-015, Juan), the quitting stop is an immediate force kill with no stdin close and no 3 s grace (new AC 3a), a retry keeps the previous survivors, an alive pid with an unreadable start time counts as alive.
 
 ## In code review (code-reviewer)
-- **T20.04** Sessions keep running after quit: code review passed 2026-12-06, in QA (branch `ticket/T20.04`, commit bf6b8b2). Holds the `manager.ts` slot: not with T20.11 or T15.13.
 - **T16.17** (in-review, not merged) Edit a paused or queued message in place: QA passed 2026-12-06 (commit 24ea342). Look: `dashboards-wt\T16.17\command-center\test-results\qa\T16.17\` (01-paused-edit-light, 04-queued-edit-light, 05-queued-edit-dark, 11-toolate-dark-360); `/sessions/s-play-1`: send "go #scenario:slow", queue two, Stop, Edit.
 
 ## In QA (qa-engineer)
 - (none)
 
 ## Waiting for Juan
+- **T20.04** (in-review, not merged) Sessions keep running after quit: QA passed 2026-12-06 (commit bf6b8b2). Look: `dashboards-wt\T20.04\command-center	est-results\qa\T20.04\` (step6-chat-reopened-dark, step6-terminal-reopened-dark, step2-pending-card-light). Optional hand check in `npm run app`: start a chat, quit, reopen, it keeps streaming. Held for a merge after T20.06.
 - **T18.03** (in-review, not merged) Retire the Claude desktop hand-off: QA passed 2026-12-06 (commit f5f5278). Look: `dashboards-wt\T18.03\command-center\test-results\qa\T18.03\` (01-chat-light, 03-waiting-drawer-light, 02-cleared-launch-light, 05-settings-dark-360). Merging into v2 conflicts in `tests/e2e/general-chat.spec.ts` ~line 171: keep the branch's `/api/sessions` post expecting 409. Minor BUG-123 to BUG-126 logged.
 - **T16.16** (in-review, not merged) Paused messages on the session page: QA passed 2026-12-06 (commit 21aa268). Look: `dashboards-wt\T16.16\command-center\test-results\qa\T16.16\` (s1-paused-light, I-three-dark, I-three-light-360, A-after-send-queued-light); `/sessions/s-play-1`: send "go #scenario:slow", queue two, Stop. Edit is hidden until T16.17 (CR16.16-01, accepted). Minor BUG-121 (360 px log squeezed, older than this ticket). Overlaps T18.02 in `SessionPage.tsx`.
 - **T18.02** (in-review, not merged) General-task conversations in chat sessions: QA passed 2026-12-05 (commit 6ffb8d2). Look: `dashboards-wt\T18.02\command-center\test-results\qa\T18.02\` (ac1-drawer-row-light, ac1-session-light, ac6-talk-kevin-light, ac3-fallback-light). BUG-119 (two tabs sending first message at once make two sessions) and BUG-120 (409 text doubled stop, useless Try again) logged, minor.
