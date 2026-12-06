@@ -16,7 +16,7 @@ History: rebuilt 2026-11-18 (TQ-009 to TQ-018), 2026-11-19 (T14.01 spike, TR-035
 3. **T16.15** Port the Composer's paused rows (M, parallel; `src/ds` only). Heads the T16.15 → T16.16 → T16.17 chain the installer needs. Build from the Composer README, `index.d.ts`, `bundle.js` and `handoff/v2/components.md` (see the ticket).
 4. **T20.13** crash.spec under load: QA passed, waiting for Juan (S, test-only; BUG-114, BUG-115). Product finding filed as BUG-122: a restarted helper exits 1 under load (the test now reports it by its text).
 5. **T19.05** e2e load-only failures (M, test-only; BUG-092, BUG-096). Makes the owed full verify trustworthy; T19.01 depends on it.
-6. **T20.07** The sidebar's helper line (S): in code review (ticket/T20.07, commit b897244).
+6. **T20.07** The sidebar's helper line (S): in QA (ticket/T20.07, commit b897244).
 7. **T20.05** Whole-window helper pages (M; `electron/helper.ts`).
 8. **T16.24** Invisible Other answer keeps Send answers disabled (S; BUG-110, BUG-091): QA passed 2026-12-06, waiting for Juan (commit 0104330).
 9. **T15.13** Archived sessions refused on the server (S; BUG-093): QA passed 2026-12-06 (commit ffa4c8e), waiting for Juan.
@@ -95,7 +95,7 @@ Order after that:
 | T20.04 | Sessions keep running after quit and reconnect on reopen | in-qa | T20.02, T15.07, T17.01 | 2026-11-18 |
 | T20.05 | "Whole-window helper pages: couldn't start, keeps stopping, can't tell" | todo | T20.02, T16.11 | 2026-11-19 |
 | T20.06 | Quit and stop Claude | in-review | T20.03, T20.02 | 2026-11-25 |
-| T20.07 | The sidebar's helper line | in-code-review | T20.02, T15.07 | 2026-11-19 |
+| T20.07 | The sidebar's helper line | in-qa | T20.02, T15.07 | 2026-11-19 |
 | T20.08 | A tray icon while the app runs, and Orca's close behaviour per platform | todo | T20.06, T20.02, T14.08, T14.07 | 2026-11-25 |
 | T20.09 | The tray shows when Claude needs Juan (attention icon, tooltip, Dock badge) | todo | T20.08, T15.06, T16.14 | 2026-11-19 |
 | T20.10 | macOS notifications while the app runs with no window | todo | T20.09, T14.05, T18.05 | 2026-11-25 |
