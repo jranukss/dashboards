@@ -4,12 +4,13 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import type { Task } from '../../../shared/model.ts'
 import { CANNOT_SAVE_REASON } from '../../data/useCanSave.ts'
 import { toastStore } from '../toasts/useToast.ts'
-import { OpenInClaude, WaitingBanner } from './TaskRespond.tsx'
+import { ContinueInChat, OpenInClaude, WaitingBanner } from './TaskRespond.tsx'
 
-const api = vi.hoisted(() => ({ replyToClaude: vi.fn(), openSession: vi.fn() }))
+const api = vi.hoisted(() => ({ resumeRun: vi.fn(), openSession: vi.fn() }))
 vi.mock('../../data/api.ts', async (original) => ({ ...(await original<typeof import('../../data/api.ts')>()), ...api }))
 const openApp = vi.hoisted(() => vi.fn())
-vi.mock('../claude/useOpenAppSession.ts', () => ({ useOpenAppSession: () => openApp }))
+const openConversation = vi.hoisted(() => vi.fn())
+vi.mock('../claude/useOpenAppSession.ts', () => ({ useOpenAppSession: () => openApp, useOpenConversation: () => openConversation }))
 const canSave = vi.hoisted(() => ({ value: true }))
 vi.mock('../../data/useCanSave.ts', async (original) => ({ ...(await original<typeof import('../../data/useCanSave.ts')>()), useCanSave: () => canSave.value }))
 
@@ -21,9 +22,10 @@ const task = (kind: 'desktop' | 'background' | 'app', over: Partial<NonNullable<
 beforeEach(() => toastStore.reset())
 afterEach(() => {
   canSave.value = true
-  api.replyToClaude.mockReset()
+  api.resumeRun.mockReset()
   api.openSession.mockReset()
   openApp.mockReset()
+  openConversation.mockReset()
 })
 
 test('T07.06 saving controls are disabled with the reason while the server is unreachable', () => {
@@ -32,65 +34,54 @@ test('T07.06 saving controls are disabled with the reason while the server is un
     <>
       <WaitingBanner task={task('desktop')} readOnly={false} focusReply={false} />
       <WaitingBanner task={{ ...task('background'), id: 't2' }} readOnly={false} focusReply={false} />
+      <ContinueInChat task={task('background', { question: undefined })} />
     </>
   )
   const { rerender } = render(both())
-  const respond = screen.getByRole('button', { name: 'Respond' })
-  expect(respond).toHaveAttribute('aria-disabled', 'true')
-  expect(respond).toHaveAttribute('title', CANNOT_SAVE_REASON)
-  expect(respond).toHaveAccessibleDescription(CANNOT_SAVE_REASON)
-  fireEvent.click(respond)
-  const box = screen.getByRole('textbox', { name: 'Your answer' })
-  fireEvent.change(box, { target: { value: 'use exponential' } })
-  const send = screen.getByRole('button', { name: 'Send reply' })
-  expect(send).toHaveAttribute('aria-disabled', 'true')
-  expect(send).toHaveAttribute('title', CANNOT_SAVE_REASON)
-  expect(send).toHaveAccessibleDescription(CANNOT_SAVE_REASON)
-  fireEvent.keyDown(box, { key: 'Enter' })
+  for (const control of [...screen.getAllByRole('button', { name: 'Respond' }), screen.getByRole('button', { name: 'Open conversation' })]) {
+    expect(control).toHaveAttribute('aria-disabled', 'true')
+    expect(control).toHaveAttribute('title', CANNOT_SAVE_REASON)
+    expect(control).toHaveAccessibleDescription(CANNOT_SAVE_REASON)
+    fireEvent.click(control)
+  }
   expect(api.openSession).not.toHaveBeenCalled()
-  expect(api.replyToClaude).not.toHaveBeenCalled()
+  expect(api.resumeRun).not.toHaveBeenCalled()
 
-  // The server is back: both work again, with no reload.
+  // The server is back: all work again, with no reload.
   canSave.value = true
   rerender(both())
-  expect(screen.getByRole('button', { name: 'Respond' })).toBeEnabled()
-  expect(screen.getByRole('button', { name: 'Send reply' })).toBeEnabled()
-  expect(screen.getByRole('button', { name: 'Send reply' })).not.toHaveAttribute('title')
+  for (const control of [...screen.getAllByRole('button', { name: 'Respond' }), screen.getByRole('button', { name: 'Open conversation' })]) expect(control).toBeEnabled()
 })
 
-test('T07.06 an empty reply disables Send reply, and Enter sends nothing (negative)', async () => {
+test('T18.01 a v1 conversation that waits has Respond, which continues it in chat and opens its page, and no reply box', async () => {
+  api.resumeRun.mockResolvedValue({ ok: true, sessionId: 's-t1' })
   const user = userEvent.setup()
   render(<WaitingBanner task={task('background')} readOnly={false} focusReply={false} />)
-  const send = screen.getByRole('button', { name: 'Send reply' })
-  expect(send).toBeDisabled()
-  await user.type(screen.getByRole('textbox', { name: 'Your answer' }), '   {Enter}')
-  expect(send).toBeDisabled()
-  expect(api.replyToClaude).not.toHaveBeenCalled()
-  expect(screen.getByText('Enter sends · Shift+Enter for a new line')).toBeInTheDocument()
+  expect(screen.getByText('Retry three times, or fail fast?')).toBeInTheDocument()
+  expect(screen.queryByRole('textbox')).toBeNull()
+  await user.click(screen.getByRole('button', { name: 'Respond' }))
+  expect(api.resumeRun).toHaveBeenCalledWith('t1')
+  await waitFor(() => expect(openApp).toHaveBeenCalledWith('s-t1'))
 })
 
-test('T07.06 Enter sends, Shift+Enter adds a line, and the box clears with a toast once sent', async () => {
-  api.replyToClaude.mockResolvedValue({ ok: true, cut: false })
+test('T18.01 Respond takes focus when the drawer was opened by Respond, and a refused continue stays on the drawer with the reason (negative)', async () => {
+  api.resumeRun.mockResolvedValue({ ok: false, error: 'Claude is still working on this task.' })
   const user = userEvent.setup()
   render(<WaitingBanner task={task('background')} readOnly={false} focusReply />)
-  const box = screen.getByRole('textbox', { name: 'Your answer' })
-  await waitFor(() => expect(box).toHaveFocus())
-  await user.type(box, 'use exponential{Shift>}{Enter}{/Shift}backoff{Enter}')
-  expect(api.replyToClaude).toHaveBeenCalledWith('t1', 'use exponential\nbackoff')
-  await waitFor(() => expect(box).toHaveValue(''))
-  expect(toastStore.getState().current?.text).toBe('Reply sent. Claude is working again.')
+  const respond = screen.getByRole('button', { name: 'Respond' })
+  await waitFor(() => expect(respond).toHaveFocus())
+  await user.click(respond)
+  await waitFor(() => expect(toastStore.getState().current?.text).toBe('Claude is still working on this task.'))
+  expect(openApp).not.toHaveBeenCalled()
 })
 
-test('T07.06 a failed reply keeps the text and shows the reason (AC 6)', async () => {
-  api.replyToClaude.mockResolvedValue({ ok: false, error: "Couldn't send your reply: Claude ended with exit code 1", reason: 'Claude ended with exit code 1' })
+test('T18.01 Open conversation on an ended v1 run continues it in chat and opens the page', async () => {
+  api.resumeRun.mockResolvedValue({ ok: true, sessionId: 's-t1' })
   const user = userEvent.setup()
-  render(<WaitingBanner task={task('background')} readOnly={false} focusReply={false} />)
-  const box = screen.getByRole('textbox', { name: 'Your answer' })
-  await user.type(box, 'hello')
-  await user.click(screen.getByRole('button', { name: 'Send reply' }))
-  expect(await screen.findByRole('alert')).toHaveTextContent('Claude ended with exit code 1')
-  expect(box).toHaveValue('hello')
-  expect(toastStore.getState().current?.text).toBe("Couldn't send your reply: Claude ended with exit code 1")
+  render(<ContinueInChat task={task('background', { question: undefined })} />)
+  await user.click(screen.getByRole('button', { name: 'Open conversation' }))
+  expect(api.resumeRun).toHaveBeenCalledWith('t1')
+  await waitFor(() => expect(openConversation).toHaveBeenCalledWith('s-t1'))
 })
 
 test('T07.06 a desktop question shows the whole text, Respond and the caption, and no reply box; a read-only board shows nothing', async () => {
@@ -105,9 +96,9 @@ test('T07.06 a desktop question shows the whole text, Respond and the caption, a
   expect(container).toBeEmptyDOMElement()
 })
 
-test('T07.06 a stopped background run has the box without a question; a live one has none (negative)', () => {
+test('T07.06 a stopped v1 run has Respond without a question; one whose process is alive has none (negative)', () => {
   const { container, rerender } = render(<WaitingBanner task={task('background', { question: undefined, stopped: { by: 'archive', at: 1 } })} readOnly={false} focusReply={false} />)
-  expect(screen.getByRole('textbox', { name: 'Your answer' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Respond' })).toBeInTheDocument()
   expect(screen.queryByText(/Claude is asking/)).toBeNull()
   rerender(<WaitingBanner task={task('background', { pid: 123 })} readOnly={false} focusReply={false} />)
   expect(container).toBeEmptyDOMElement()

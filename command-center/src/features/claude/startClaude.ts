@@ -5,13 +5,14 @@
  * the line under the drawer's banner, or one toast when neither is on screen.
  */
 import { useSyncExternalStore } from 'react'
-import type { ClaudeSession, Project } from '../../../shared/model.ts'
+import type { ClaudeSession, Project, Task } from '../../../shared/model.ts'
 import { taskPrompt } from '../../../shared/prompt.ts'
 import { retryInClaude, stopRun } from '../../data/api.ts'
 import type { ClaudeCall } from '../../data/api.ts'
 import { cache } from '../../data/cache.ts'
-import { createSession } from '../../data/sessions.ts'
+import { createSession, interruptSession } from '../../data/sessions.ts'
 import { toast } from '../toasts/useToast.ts'
+import { appSessionOf } from './respondClaude.ts'
 
 export const OPENING_TOAST = 'Opening Claude desktop with this task. Press send there.'
 export const CUT_NOTE = 'Cut to fit Claude desktop. The full details stay on the task.'
@@ -137,9 +138,13 @@ export async function startClaude(taskId: string, { prompt, permissionMode, mode
   return true
 }
 
-/** Ends the background run of a task. A failure is a toast; the task stays as it was. */
-export async function stopClaude(taskId: string): Promise<boolean> {
-  const result = await stopRun(taskId)
+/**
+ * Stop on a task Claude is working on. A session the app runs is interrupted like on its page, and the server moves the task to Waiting for you
+ * (T18.01); a v1 run that is still alive is ended. A failure is a toast; the task stays as it was.
+ */
+export async function stopClaude(task: Task): Promise<boolean> {
+  const app = appSessionOf(task)
+  const result = app ? await interruptSession(app) : await stopRun(task.id)
   if (!result.ok) toast({ tone: 'warning', text: result.error })
   return result.ok
 }

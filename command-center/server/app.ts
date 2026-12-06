@@ -6,8 +6,7 @@
  * - GET  /api/health        liveness check
  * - GET  /api/state         the v1 store, `{store, rev}` (server/store/, T02.02)
  * - POST /api/chat          one turn of a general task's conversation (`claude -p`, read-only tools)
- * - POST /api/run           start Claude on a task in the project folder (background, desktop app or terminal)
- * - POST /api/reply         answer a background session (`claude -p --resume`)
+ * - POST /api/run           start Claude on a task in the project folder (desktop app or terminal)
  * - POST /api/open          show a session in the Claude desktop app, or a project's folder (`target: 'folder'`, T05.06); a task's session is opened by `target: 'conversation' | 'copy' | 'terminal'` with `taskId` (T07.06)
  * - GET  /api/claude-projects  folders Claude Code has worked in (transcripts + desktop records)
  *
@@ -29,10 +28,10 @@
  * - GET  /api/projects/:id/running-sessions  `{count}`: the Claude sessions archiving or deleting the project stops now (server/routes/projects.ts, T15.08)
  * - POST /api/conversations/:taskId/session  a general task's conversation as its chat session, made from the saved v1 conversation on first open, `{session}` (server/routes/conversations.ts, T18.02)
  * - POST /api/conversations/:taskId/open  continue it in a terminal or open a copy in the Claude desktop app (T08.02)
- * - POST /api/claude/start  open a task in the Claude desktop app, or run it in the background, `{taskId, mode: 'desktop' | 'background', prompt?}` → `{cut}` (server/routes/claude.ts, T07.04, T07.05)
+ * - POST /api/claude/start  open a task in the Claude desktop app, `{taskId, mode: 'desktop', prompt?}` → `{cut}` (server/routes/claude.ts, T07.04)
  * - POST /api/claude/retry  open the link again for a launch still pending, `{taskId}`
- * - POST /api/claude/stop   end a background run; the task goes to Waiting, `{taskId}` (T07.05)
- * - POST /api/claude/reply  resume a background session with Juan's answer, `{taskId, text}` (T07.06)
+ * - POST /api/claude/stop   end a v1 background run that is still alive; the task goes to Waiting, `{taskId}` (T07.05)
+ * - POST /api/claude/resume  give an ended v1 background run its app session, `{taskId}` → `{sessionId}` (T18.01)
  * - POST /api/notebook/send       a message to the Weekly sync Assistant; 202, the notes and the reply arrive as store changes (server/routes/notebook.ts, T10.02)
  * - POST /api/notebook/undo-filed  take a filed note back out, `{entryId}`
  * - POST /api/calendar/refresh    refresh today's meetings from Google Calendar and answer the cache; a refresh already running is joined (server/routes/calendar.ts, T09.04)
@@ -40,7 +39,6 @@
  * The session follower (server/claude/follower.ts, T07.03) runs inside the app from startup, writing to the store.
  */
 import { spawn } from 'node:child_process'
-import type { ChildProcess } from 'node:child_process'
 import { existsSync, promises as fs, readFileSync, readdirSync, realpathSync, statSync } from 'node:fs'
 import type { Server } from 'node:http'
 import os from 'node:os'
@@ -109,19 +107,11 @@ const PROMPT_SWEEP_AGAIN_MS = 60_000
 const CLAUDE_HOME = path.join(os.homedir(), '.claude')
 /** Tools for general-task conversations: read and search only, never edits. */
 const CHAT_TOOLS = ['Read', 'Glob', 'Grep', 'WebSearch', 'WebFetch']
-/** Background runs may edit files in the project folder; anything else needing approval is denied. */
-const RUN_PERMISSION_MODE = 'acceptEdits'
-/** Marker Claude ends a background turn with when it needs the user; the dashboard moves the task to Waiting. */
-export const NEEDS_INPUT = '[NEEDS INPUT]'
-const RUN_SYSTEM_PROMPT = `You are running unattended from a task dashboard; nobody sees your output until your turn ends. If you need a decision or information from the user before you can continue, ask it in your final message and end that message with a line containing exactly ${NEEDS_INPUT}. Do not use that marker otherwise.`
 
 interface Run {
-  proc?: ChildProcess
-  mode: 'background' | 'terminal' | 'desktop'
+  mode: 'terminal' | 'desktop'
   cwd: string
   startedAt: number
-  exited?: boolean
-  error?: string
   /** Desktop app: the session id it chose, found by matching the new transcript to this run. */
   linkedId?: string
 }
@@ -148,20 +138,6 @@ function claudePrint(args: string[], cwd: string, prompt: string): Promise<{ tex
     })
     proc.stdin.end(prompt)
   })
-}
-
-/** Starts a background `claude -p` turn that the dashboard follows through the transcript. */
-function startBackground(sessionId: string, cwd: string, prompt: string, resume: boolean) {
-  const args = ['-p', '--output-format', 'json', '--permission-mode', RUN_PERMISSION_MODE, '--append-system-prompt', RUN_SYSTEM_PROMPT, resume ? '--resume' : '--session-id', sessionId]
-  const proc = spawn(CLAUDE, args, { cwd, env: childEnv(), windowsHide: true })
-  const run: Run = { proc, mode: 'background', cwd, startedAt: Date.now() }
-  let err = ''
-  proc.stderr.on('data', (d) => (err += d))
-  proc.on('error', (e) => Object.assign(run, { exited: true, error: e.message }))
-  proc.on('close', (code) => Object.assign(run, { exited: true, error: code ? err.trim() || `claude exited with code ${code}` : undefined }))
-  proc.stdout.resume()
-  proc.stdin.end(prompt)
-  runs.set(sessionId, run)
 }
 
 /** Opens an interactive Claude session in a new terminal window. */
@@ -486,9 +462,7 @@ export function createApp(config: AppConfig): App {
   // Background runs (T07.05): the ones a previous server started and that are still alive are picked up here.
   const running: Promise<{ runs: Runs; hooks: ReturnType<typeof projectHooks> }> = opened.then((store) => {
     const log = (message: string) => void logServer(dataDir, 'runs', message)
-    const asked = (config.env ?? process.env).CC_REPLY_GRACE_MS // e2e only: a slow machine
-    const grace = /^\d{1,6}$/.test(asked ?? '') ? Number(asked) : undefined
-    const runs = createRuns({ store, host, env: config.env, log, replyGraceMs: grace })
+    const runs = createRuns({ store, host, log })
     runs.adopt().catch((e: Error) => log(`Could not adopt background runs: ${e.message}`))
     const sessionStops = createOwnerStop({ store, manager: sessions.manager, log: (message) => void logServer(dataDir, 'sessions', message) })
     return { runs, hooks: withSessions(projectHooks(store, runs.stop, log), sessionStops) }
@@ -602,25 +576,12 @@ export function createApp(config: AppConfig): App {
       method: 'POST',
       path: '/api/run',
       handler: ({ res, body }) => {
-        const { sessionId, folder, prompt, mode } = body as { sessionId: string; folder?: string; prompt: string; mode: 'background' | 'terminal' | 'desktop' }
+        const { sessionId, folder, prompt, mode } = body as { sessionId: string; folder?: string; prompt: string; mode: 'terminal' | 'desktop' }
+        if (mode !== 'desktop' && mode !== 'terminal') return send(res, 400, { error: 'Say where to run it: desktop or terminal.' })
         const cwd = resolveDir(folder)
         if (!cwd) return send(res, 400, { error: folder ? `Folder not found: ${folder}` : 'This project has no folder yet' })
         if (mode === 'desktop') startDesktop(sessionId, cwd, prompt)
-        else if (mode === 'terminal') startTerminal(sessionId, cwd, prompt)
-        else startBackground(sessionId, cwd, prompt, false)
-        return send(res, 200, { ok: true })
-      },
-    },
-
-    {
-      method: 'POST',
-      path: '/api/reply',
-      handler: ({ res, body }) => {
-        const { sessionId, folder, text } = body as { sessionId: string; folder?: string; text: string }
-        const cwd = runs.get(sessionId)?.cwd ?? resolveDir(folder)
-        if (!cwd) return send(res, 400, { error: 'Folder not found for this session' })
-        if (runs.get(sessionId)?.proc && !runs.get(sessionId)!.exited) return send(res, 409, { error: 'Claude is still working on this session' })
-        startBackground(sessionId, cwd, text, true)
+        else startTerminal(sessionId, cwd, prompt)
         return send(res, 200, { ok: true })
       },
     },

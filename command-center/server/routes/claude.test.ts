@@ -84,24 +84,35 @@ describe('Start in Claude routes (T07.04)', () => {
   })
 })
 
-describe('background runs and Stop (T07.05)', () => {
-  it('starts a background run, answers {cut: false}, then Stop moves the task to Waiting; a second Stop is a 409', async () => {
-    const started = await post('start', { taskId: 't-long-title', mode: 'background', prompt: 'Look around #scenario:slow' })
-    expect(started.status).toBe(200)
-    expect(await started.json()).toEqual({ cut: false })
-    expect(await taskOf('t-long-title')).toMatchObject({ status: 'progress', session: { kind: 'background', permissionMode: 'acceptEdits', pid: expect.any(Number) } })
-
-    const stopped = await post('stop', { taskId: 't-long-title' })
-    expect(stopped.status).toBe(200)
-    expect(await taskOf('t-long-title')).toMatchObject({ status: 'waiting', session: { stopped: { by: 'you' } } })
-    expect((await post('stop', { taskId: 't-long-title' })).status).toBe(409)
+describe('v1 background runs (T07.05, T18.01)', () => {
+  it('AC 5: a background start is an app session now: mode background and the reply route are gone (negative)', async () => {
+    expect((await post('start', { taskId: 't-long-title', mode: 'background', prompt: 'Look around' })).status).toBe(400)
+    expect((await post('reply', { taskId: 't-needs-input', text: 'three times' })).status).toBe(404)
+    expect((await taskOf('t-long-title')).session).toBeUndefined()
   })
 
-  it('refuses a stop without a task, for an unknown task, and from another origin (negative)', async () => {
+  it('refuses a stop without a task, for an unknown task, for a task with no run, and from another origin (negative)', async () => {
     expect((await post('stop', {})).status).toBe(400)
     expect((await post('stop', { taskId: 't-nope' })).status).toBe(404)
+    expect((await post('stop', { taskId: 't-needs-input' })).status).toBe(409)
     expect((await post('stop', { taskId: 't-login-copy' }, 'http://evil.example')).status).toBe(403)
-    expect((await post('start', { taskId: 't-login-copy', mode: 'background' }, 'http://evil.example')).status).toBe(403)
-    expect((await taskOf('t-login-copy')).session).toBeUndefined()
+  })
+
+  it('AC 3: resume gives an ended v1 conversation its app session, and answers the same one again', async () => {
+    const resumed = await post('resume', { taskId: 't-needs-input' })
+    expect(resumed.status).toBe(200)
+    expect(await resumed.json()).toEqual({ sessionId: 's-t-needs-input' })
+    expect(await taskOf('t-needs-input')).toMatchObject({ status: 'waiting', session: { kind: 'app', appSessionId: 's-t-needs-input', cliSessionId: 'fx-needs-input', question: expect.stringContaining('retry') } })
+    expect(await (await post('resume', { taskId: 't-needs-input' })).json()).toEqual({ sessionId: 's-t-needs-input' })
+    const { store } = (await (await fetch(`${base}/api/state`)).json()) as { store: { sessions: { id: string; claudeSessionId: string }[] } }
+    expect(store.sessions.filter((x) => x.id === 's-t-needs-input')).toEqual([expect.objectContaining({ claudeSessionId: 'fx-needs-input' })])
+  })
+
+  it('refuses a resume without a task, for an unknown task, for a task with no v1 conversation, and from another origin (negative)', async () => {
+    expect((await post('resume', {})).status).toBe(400)
+    expect((await post('resume', { taskId: 't-nope' })).status).toBe(404)
+    expect((await post('resume', { taskId: 't-login-copy' })).status).toBe(409)
+    expect((await post('resume', { taskId: 't-old-stopped' }, 'http://evil.example')).status).toBe(403)
+    expect((await taskOf('t-old-stopped')).session).toMatchObject({ kind: 'background' })
   })
 })

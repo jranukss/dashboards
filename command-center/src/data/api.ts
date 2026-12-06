@@ -259,10 +259,10 @@ export async function fetchTranscript(taskId: string, before?: number): Promise<
   }
 }
 
-/** What `POST /api/claude/start`, `/retry` and `/stop` answered: `cut` is set when the prompt was shortened; `reason` is the part of `error` after "Couldn't start Claude: ". Never rejects. */
+/** What `POST /api/claude/retry` and `/stop` answered: `cut` is set when the prompt was shortened; `reason` is the part of `error` after "Couldn't start Claude: ". Never rejects. */
 export type ClaudeCall = { ok: true; cut: boolean } | { ok: false; error: string; reason?: string }
 
-async function claudeCall(path: 'start' | 'retry' | 'stop' | 'reply', payload: Record<string, string>): Promise<ClaudeCall> {
+async function claudeCall(path: 'retry' | 'stop', payload: Record<string, string>): Promise<ClaudeCall> {
   let res: Response
   try {
     res = await fetch(`/api/claude/${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) })
@@ -274,23 +274,27 @@ async function claudeCall(path: 'start' | 'retry' | 'stop' | 'reply', payload: R
   return { ok: false, error: String(body?.error ?? `The server answered ${res.status}.`), ...(typeof body?.reason === 'string' && { reason: body.reason }) }
 }
 
-/** Where a start runs, and the prompt that replaces the title and details when More options edited it. */
-export interface StartOptions {
-  mode?: 'desktop' | 'background'
-  prompt?: string
-}
-
-/** `POST /api/claude/start`: opens the task in the Claude desktop app, or runs it in the background, and moves it to In progress. */
-export const startInClaude = (taskId: string, { mode = 'desktop', prompt }: StartOptions = {}): Promise<ClaudeCall> => claudeCall('start', { taskId, mode, ...(prompt !== undefined && { prompt }) })
-
-/** `POST /api/claude/stop`: ends a background run; the task goes to Waiting. */
+/** `POST /api/claude/stop`: ends a v1 background run that is still alive; the task goes to Waiting. */
 export const stopRun = (taskId: string): Promise<ClaudeCall> => claudeCall('stop', { taskId })
 
 /** `POST /api/claude/retry`: opens the link again for a launch that is still pending. */
 export const retryInClaude = (taskId: string): Promise<ClaudeCall> => claudeCall('retry', { taskId })
 
-/** `POST /api/claude/reply`: resumes a background session with Juan's answer and moves the task to In progress. `reason` is the part of `error` after "Couldn't send your reply: ". */
-export const replyToClaude = (taskId: string, text: string): Promise<ClaudeCall> => claudeCall('reply', { taskId, text })
+/** What `POST /api/claude/resume` answered: the id of the app session the conversation continues in. Never rejects. */
+export type ResumeCall = { ok: true; sessionId: string } | { ok: false; error: string }
+
+/** `POST /api/claude/resume`: gives a v1 conversation whose run ended its app session, which Juan continues in chat. */
+export async function resumeRun(taskId: string): Promise<ResumeCall> {
+  let res: Response
+  try {
+    res = await fetch('/api/claude/resume', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ taskId }) })
+  } catch {
+    return { ok: false, error: "Command Center's server isn't reachable." }
+  }
+  const body = await res.json().catch(() => undefined)
+  if (res.ok && typeof body?.sessionId === 'string') return { ok: true, sessionId: body.sessionId }
+  return { ok: false, error: String(body?.error ?? `The server answered ${res.status}.`) }
+}
 
 /** What `POST /api/open` answered for a task's session: `fellBack` is set when the app could not be opened and a terminal was. Never rejects. */
 export type OpenCall = { ok: true; fellBack?: 'terminal' } | { ok: false; error: string }

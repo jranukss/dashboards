@@ -1,73 +1,40 @@
-import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import path from 'node:path'
 import { expect, test } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
 import type { Task } from '../../shared/model.ts'
 import { startFixtureServer } from '../fixture-server.ts'
-import { tempFolder } from '../fixtures/sandbox.ts'
 
-// More options (T07.05, T16.04) and background runs (T07.05) on the `default` store, with the stub standing in for `claude` (ADR-011) and
-// its argument log on. Nothing in the UI starts a background run any more (T16.04): the old route makes one for the tests of Stop, Archive
-// and focus, which stay until E18 removes the code. Every test starts its own server, because starting writes to the store.
+// More options (T07.05, T16.04) and Stop in the drawer (T07.05, T18.01) on the `default` store, with the fake SDK standing in for `claude`. A
+// background start is an app session (T18.01): the tests of Stop and focus make one through `POST /api/sessions`, as Don't open does.
+// Every test starts its own server, because starting writes to the store.
 test.use({ viewport: { width: 1280, height: 900 } })
 let run: Awaited<ReturnType<typeof startFixtureServer>>
-let argsLog = ''
 
 const TITLE = 'Fix login copy'
 const ID = 't-login-copy'
 
-test.beforeEach(async () => {
-  test.setTimeout(120_000)
-  argsLog = path.join(tempFolder('cc-more-options-'), 'args.log')
-  writeFileSync(argsLog, '')
-})
+test.beforeEach(() => test.setTimeout(120_000))
 test.afterEach(async () => {
-  // A run a failed test left alive must not outlive it.
-  for (const task of (await run?.state().catch(() => undefined))?.tasks ?? []) {
-    if (task.session?.pid !== undefined && alive(task.session.pid)) process.kill(task.session.pid)
-  }
   await run?.stop().catch(() => {})
 })
 
-const alive = (pid: number) => {
-  try {
-    process.kill(pid, 0)
-    return true
-  } catch {
-    return false
-  }
-}
 const drawerOf = (page: Page) => page.getByRole('dialog', { name: TITLE, exact: true })
 const dialogOf = (page: Page) => page.getByRole('dialog', { name: `Start “${TITLE}” in Claude` })
 const taskOf = async (id = ID) => (await run.state()).tasks.find((t: Task) => t.id === id)!
-const calls = () =>
-  readFileSync(argsLog, 'utf8')
-    .split('\n')
-    .filter(Boolean)
-    .map((l) => JSON.parse(l) as { args: string[]; cwd: string })
-const flag = (args: string[], name: string) => args[args.indexOf(name) + 1]
-/** The process the stub's slow run started as its tool, for a Stop that must end the tree (`CC_STUB_CHILD_PID_FILE`). */
-const childPidFile = () => path.join(path.dirname(argsLog), 'child.pid')
-const toolPid = async () => {
-  // The tool exists only after the stub (a Node process) has started and started the tool in turn: two process start-ups, slow under load.
-  await expect.poll(() => existsSync(childPidFile()) && readFileSync(childPidFile(), 'utf8') !== '', { timeout: 30_000 }).toBe(true)
-  return Number(readFileSync(childPidFile(), 'utf8'))
-}
-
 async function post(route: string, body: unknown) {
   return fetch(`${run.url}${route}`, { method: 'POST', headers: { origin: run.url, 'content-type': 'application/json' }, body: JSON.stringify(body) })
 }
 
 async function start(page: Page, env: Record<string, string> = {}, route = `/projects/p-playground?task=${ID}`) {
-  run = await startFixtureServer('default', undefined, { CC_CLAUDE_ARGS_LOG: argsLog, ...env })
+  run = await startFixtureServer('default', undefined, env)
   await page.goto(`${run.url}${route}`)
   await expect(drawerOf(page)).toBeVisible()
 }
 
-/** A background run of the task, made through the old route. */
-async function startBackground(prompt: string, taskId = ID) {
-  const made = await post('/api/claude/start', { taskId, mode: 'background', prompt })
-  expect(made.status).toBe(200)
+/** An app session of the task that Juan is not looking at, as Don't open starts one; answers its id. */
+async function startSession(prompt: string, taskId = ID): Promise<string> {
+  const made = await post('/api/sessions', { owner: { kind: 'task', taskId }, prompt, permissionMode: 'acceptEdits', view: 'chat' })
+  expect(made.status).toBe(201)
+  return ((await made.json()) as { sessionId: string }).sessionId
 }
 
 const settled = (where: Locator) => expect(where).toBeVisible()
@@ -103,96 +70,21 @@ test('T07.05 More options prefills the prompt, offers no picker or Git, traps Ta
   await expect(drawerOf(page).getByRole('button', { name: 'More options' })).toBeFocused()
 })
 
-test('T07.05 a background run starts claude with acceptEdits and the task links to the session at once (AC 2)', async ({ page }) => {
+test('T07.05 Stop on a slow session ends the turn and leaves the task Waiting with "Stopped by you" (AC 4; T18.01 AC 4)', async ({ page }) => {
   await start(page)
-  await startBackground(`${TITLE} #scenario:needs-input`)
-
-  const { session } = await taskOf()
-  expect(session).toMatchObject({ kind: 'background', permissionMode: 'acceptEdits', cliSessionId: expect.stringMatching(/^[0-9a-f-]{36}$/) })
-  await expect.poll(() => calls().length).toBe(1)
-  const [call] = calls()
-  expect(call!.args.slice(0, 3)).toEqual(['-p', '--output-format', 'json'])
-  expect(flag(call!.args, '--permission-mode')).toBe('acceptEdits')
-  expect(flag(call!.args, '--session-id')).toBe(session!.cliSessionId)
-  expect(call!.args).toContain('--append-system-prompt')
-  expect(call!.cwd).toBe((await taskOf()).session!.folder)
-
-  // The stub ends its turn asking, so the follower moves the task to Waiting for you.
-  await expect.poll(async () => (await taskOf()).status, { timeout: 20_000 }).toBe('waiting')
-  expect((await taskOf()).session!.question).toBeTruthy()
-})
-
-test('T07.05 a project that allows commands runs a background run with auto (AC 3)', async ({ page }) => {
-  await start(page)
-  const playground = (await run.state()).projects.find((p) => p.id === 'p-playground')!
-  const patched = await post('/api/commands', { type: 'project.patch', payload: { id: playground.id, set: { allowCommands: true } }, expect: { allowCommands: false } })
-  expect(patched.status).toBe(200)
-  await startBackground(`${TITLE} #scenario:needs-input`)
-  await expect.poll(() => calls().length).toBe(1)
-  expect(flag(calls()[0]!.args, '--permission-mode')).toBe('auto')
-  expect((await taskOf()).session!.permissionMode).toBe('auto')
-})
-
-test('T07.05 Stop on a slow run ends the process and leaves the task Waiting with "Stopped by you" (AC 4)', async ({ page }) => {
-  await start(page, { CC_STUB_CHILD_PID_FILE: childPidFile() })
-  await startBackground(`${TITLE} #scenario:slow`)
-  await expect(drawerOf(page).getByRole('region', { name: 'Background run' })).toBeVisible()
-  const { pid } = (await taskOf()).session!
-  expect(pid).toBeGreaterThan(0)
-  expect(alive(pid!)).toBe(true)
-  const tool = await toolPid()
-  expect(alive(tool)).toBe(true)
+  const id = await startSession(`${TITLE} #scenario:slow`)
+  await expect(drawerOf(page).getByRole('region', { name: 'Claude is working' })).toBeVisible()
 
   await drawerOf(page).getByRole('button', { name: 'Stop' }).click()
-  // Stop ends the whole tree with taskkill and waits for the exit, then the change reaches the page: slow under load.
   await expect(drawerOf(page).getByText('Stopped by you', { exact: false }).first()).toBeVisible({ timeout: 30_000 })
   await expect(drawerOf(page).getByRole('button', { name: 'Stop' })).toHaveCount(0)
-  await expect.poll(() => alive(pid!), { timeout: 30_000 }).toBe(false)
-  await expect.poll(() => alive(tool), { timeout: 30_000 }).toBe(false)
   const stopped = await taskOf()
   expect(stopped.status).toBe('waiting')
-  expect(stopped.session).toMatchObject({ stopped: { by: 'you' }, cliSessionId: expect.any(String) })
-  expect(stopped.session!.pid).toBeUndefined()
+  expect(stopped.session).toMatchObject({ kind: 'app', appSessionId: id, stopped: { by: 'you' } })
   expect(stopped.history.at(-1)).toMatchObject({ status: 'waiting', text: 'Stopped by you' })
   await expect(drawerOf(page).getByText('Stopped by you', { exact: true })).toBeVisible()
-})
-
-test('T07.05 with no Claude CLI the old route says so and nothing starts (AC 6)', async ({ page }) => {
-  await start(page, { CC_FIXTURE_CLAUDE_BIN: path.join(path.dirname(argsLog), 'nowhere', 'claude') })
-  const made = await post('/api/claude/start', { taskId: ID, mode: 'background', prompt: `${TITLE} #scenario:slow` })
-  expect(made.status).toBeGreaterThanOrEqual(400)
-  expect(((await made.json()) as { error: string }).error).toContain("Couldn't start Claude: the Claude CLI wasn't found. See Settings → Machine.")
-  expect(calls()).toEqual([])
-  const task = await taskOf()
-  expect(task.status).toBe('pending')
-  expect(task.session).toBeUndefined()
-})
-
-test('T07.05 archiving or deleting the project ends its background run (AC 8)', async ({ page }) => {
-  await start(page, { CC_STUB_CHILD_PID_FILE: childPidFile() })
-  await startBackground(`${TITLE} #scenario:slow`)
-  const first = (await taskOf()).session!.pid!
-  expect(alive(first)).toBe(true)
-  const tool = await toolPid()
-  const project = (await run.state()).projects.find((p) => p.id === 'p-playground')!
-  expect((await post('/api/commands', { type: 'project.archive', payload: { id: project.id }, expect: { rev: project.rev } })).status).toBe(200)
-  await expect.poll(() => alive(first)).toBe(false)
-  await expect.poll(() => alive(tool)).toBe(false)
-  expect((await taskOf()).session).toMatchObject({ stopped: { by: 'archive' } })
-
-  // Unarchived and started again on another task, the delete does the same.
-  const archived = (await run.state()).projects.find((p) => p.id === 'p-playground')!
-  expect((await post('/api/commands', { type: 'project.unarchive', payload: { id: project.id }, expect: { rev: archived.rev } })).status).toBe(200)
-  const other = 't-onboarding'
-  rmSync(childPidFile(), { force: true })
-  expect((await post('/api/claude/start', { taskId: other, mode: 'background', prompt: 'Go #scenario:slow' })).status).toBe(200)
-  const second = (await taskOf(other)).session!.pid!
-  expect(alive(second)).toBe(true)
-  const secondTool = await toolPid()
-  const unarchived = (await run.state()).projects.find((p) => p.id === 'p-playground')!
-  expect((await post('/api/commands', { type: 'project.delete', payload: { id: project.id }, expect: { rev: unarchived.rev } })).status).toBe(200)
-  await expect.poll(() => alive(second)).toBe(false)
-  await expect.poll(() => alive(secondTool)).toBe(false)
+  // The conversation is kept: Open conversation stays.
+  await expect(drawerOf(page).getByRole('button', { name: 'Open conversation' })).toBeVisible()
 })
 
 const focused = (page: Page) => page.evaluate(() => ({ tag: document.activeElement?.tagName, inDrawer: !!document.activeElement?.closest('[role="dialog"]') }))
@@ -200,12 +92,12 @@ const focused = (page: Page) => page.evaluate(() => ({ tag: document.activeEleme
 test('T07.05 focus stays in the drawer after Stop, with the keyboard (QA07.05-01)', async ({ page }) => {
   await start(page)
   const drawer = drawerOf(page)
-  await startBackground(`${TITLE} #scenario:slow`)
-  const strip = drawer.getByRole('region', { name: 'Background run' })
+  await startSession(`${TITLE} #scenario:slow`)
+  const strip = drawer.getByRole('region', { name: 'Claude is working' })
   await strip.focus()
   await expect(strip).toBeFocused()
   await page.keyboard.press('Tab')
-  await expect(strip.getByRole('button', { name: 'Open a copy in Claude' })).toBeFocused()
+  await expect(strip.getByRole('button', { name: 'Open conversation' })).toBeFocused()
   await page.keyboard.press('Tab')
   await expect(strip.getByRole('button', { name: 'Stop' })).toBeFocused()
   await page.keyboard.press('Enter')
@@ -214,13 +106,14 @@ test('T07.05 focus stays in the drawer after Stop, with the keyboard (QA07.05-01
   expect(await focused(page)).toEqual({ tag: 'H2', inDrawer: true })
 })
 
-test('T07.05 focus stays in the drawer when the run ends while the strip has it (QA07.05-02)', async ({ page }) => {
+test('T07.05 focus stays in the drawer when the turn is stopped elsewhere while the strip has it (QA07.05-02)', async ({ page }) => {
   await start(page)
-  await startBackground(TITLE)
-  const strip = drawerOf(page).getByRole('region', { name: 'Background run' })
-  // The stub's default run finishes at once: the strip may be focused and go away under it.
-  await strip.focus().catch(() => undefined)
-  await expect.poll(async () => (await taskOf()).session?.pid, { timeout: 20_000 }).toBeUndefined()
+  const id = await startSession(`${TITLE} #scenario:slow`)
+  const strip = drawerOf(page).getByRole('region', { name: 'Claude is working' })
+  await strip.focus()
+  await expect(strip).toBeFocused()
+  // Another tab presses Stop: the strip goes away under the focus.
+  expect((await post(`/api/sessions/${id}/interrupt`, {})).status).toBe(200)
   await expect(strip).toHaveCount(0)
   await expect.poll(() => focused(page)).toEqual({ tag: 'H2', inDrawer: true })
 })

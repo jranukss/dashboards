@@ -31,8 +31,8 @@ import { clearDraft, readDraft, writeDraft } from './draft.ts'
 import { History } from './History.tsx'
 import { conversationTaskIds } from '../session/general.ts'
 import { TaskConversation } from './TaskConversation.tsx'
-import { appSessionOf } from '../claude/respondClaude.ts'
-import { OpenConversation, OpenInClaude, WaitingBanner } from './TaskRespond.tsx'
+import { appSessionOf, endedRun } from '../claude/respondClaude.ts'
+import { ContinueInChat, OpenConversation, OpenInClaude, WaitingBanner } from './TaskRespond.tsx'
 import { DesktopStillRunning, LaunchBanner, LiveBanner, NoConversation, RunFailure } from './TaskStart.tsx'
 import { SessionConversation, SessionDetails } from './TaskTranscript.tsx'
 import { TASK_PARAM, useCloseTask, useOpenedAtConversation, useOpenedAtReply } from './useOpenTask.ts'
@@ -197,7 +197,7 @@ function OpenTaskDrawer({ id }: { id: string }) {
         ) : task ? (
           <>
             {/* The live banner has this button itself while Claude is working. */}
-            {hasSession(task) && !task.session!.launch && !isWorking(task, false) && (appSessionOf(task) ? <OpenConversation sessionId={appSessionOf(task)!} /> : <OpenInClaude task={task} />)}
+            {hasSession(task) && !task.session!.launch && !isWorking(task, false) && (appSessionOf(task) ? <OpenConversation sessionId={appSessionOf(task)!} /> : endedRun(task) ? <ContinueInChat task={task} /> : <OpenInClaude task={task} />)}
             <span className="flex-1" />
             <Button variant="danger" icon="trash" {...gate} onClick={() => void remove()}>
               Delete task

@@ -62,7 +62,7 @@ test('T09.02 Waiting for you lists both, oldest first, and its count is the head
   await expect(panel).not.toContainText('Old Site')
 })
 
-test('T09.02 desktop Respond opens the epitaxy link and starts no process; a background item opens the drawer at the reply box (AC 2)', async ({ page }) => {
+test('T09.02 desktop Respond opens the epitaxy link and starts no process; a v1 background item opens the drawer at its Respond (AC 2; T18.01)', async ({ page }) => {
   const argsLog = path.join(tempFolder('cc-home-'), 'args.log')
   writeFileSync(argsLog, '')
   await serve({ CC_CLAUDE_ARGS_LOG: argsLog })
@@ -76,7 +76,7 @@ test('T09.02 desktop Respond opens the epitaxy link and starts no process; a bac
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await panel.getByRole('button', { name: 'Respond to Choose a retry policy' }).click()
   await expect(page.getByRole('dialog')).toBeVisible()
-  await expect(page.getByRole('textbox', { name: 'Your answer' })).toBeFocused()
+  await expect(page.getByRole('dialog').getByRole('button', { name: 'Respond' })).toBeFocused()
 })
 
 test('T09.02 a title opens the drawer, and /#waiting scrolls to the panel and focuses it', async ({ page }) => {

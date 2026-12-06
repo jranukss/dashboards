@@ -15,6 +15,7 @@ let argsLog = ''
 
 const DESKTOP = 't-waiting'
 const BACKGROUND = 't-needs-input'
+const LIVE = 't-working'
 const EPITAXY = 'claude://claude.ai/epitaxy/local_8e2d6b14-5c7a-4f90-b3e8-1a4c9f6d7e25'
 
 test.beforeEach(() => {
@@ -59,9 +60,6 @@ async function openBoard(page: Page) {
 const card = (page: Page, id: string) => page.locator(`[data-task-id="${id}"]`)
 const drawer = (page: Page) => page.getByRole('dialog')
 
-/** The box unmounts when the task goes to In progress: focus must stay in the open drawer, never fall to the page (QA07.06-01). */
-const focusStaysInDrawer = (page: Page) => expect.poll(() => page.evaluate(() => document.activeElement?.closest('[role="dialog"]') !== null && document.activeElement !== document.body)).toBe(true)
-
 /** Settings → Opening things = a terminal, through the command Settings itself sends. */
 async function useTerminal() {
   const reply = await post('/api/commands', { type: 'settings.patch', payload: { set: { openIn: 'terminal' } }, expect: { openIn: 'desktop' } })
@@ -78,55 +76,32 @@ test('T07.06 desktop Respond opens the epitaxy link and starts no process', asyn
   await expect(drawer(page)).toHaveCount(0)
 })
 
-test('T07.06 a background reply resumes the same session in the same folder and returns the task to In progress', async ({ page }) => {
+test('T18.01 Respond on a v1 conversation that waits continues it in chat: the drawer offers Respond, which opens its session page', async ({ page }) => {
   await serve()
   await openBoard(page)
   const before = await taskOf(BACKGROUND)
   await card(page, BACKGROUND).getByRole('button', { name: /^Respond/ }).click()
-  const box = drawer(page).getByRole('textbox', { name: 'Your answer' })
-  await expect(box).toBeFocused()
+  const respond = drawer(page).getByRole('button', { name: 'Respond' })
+  await expect(respond).toBeFocused()
   await expect(drawer(page).getByLabel('The question')).toContainText('The retry policy is not written down anywhere')
-  await expect(drawer(page).getByRole('button', { name: 'Send reply' })).toBeDisabled()
-
-  await box.fill('use exponential')
-  await box.press('Shift+Enter')
-  await box.pressSequentially('backoff #scenario:slow')
-  await box.press('Enter')
-
-  await expect(page.locator('.cc-toast-region')).toContainText('Reply sent. Claude is working again.')
-  await expect.poll(async () => (await taskOf(BACKGROUND)).status).toBe('progress')
-  const task = await taskOf(BACKGROUND)
-  expect(task.session).toMatchObject({ cliSessionId: before.session!.cliSessionId, pid: expect.any(Number) })
-  expect(task.session!.stopped).toBeUndefined()
-  const [call] = claudeCalls()
-  expect(call!.args[call!.args.indexOf('--resume') + 1]).toBe(before.session!.cliSessionId)
-  expect(path.resolve(call!.cwd)).toBe(path.resolve(before.session!.folder))
-  // The box is gone with the question: the task is working again.
   await expect(drawer(page).getByRole('textbox', { name: 'Your answer' })).toHaveCount(0)
-  await focusStaysInDrawer(page)
-  await expect(page.getByRole('region', { name: /^In progress/ }).locator(`[data-task-id="${BACKGROUND}"]`)).toBeVisible()
+
+  await respond.click()
+  await expect(page).toHaveURL(`${run.url}/sessions/s-${BACKGROUND}`)
+  const task = await taskOf(BACKGROUND)
+  expect(task.session).toMatchObject({ kind: 'app', appSessionId: `s-${BACKGROUND}`, cliSessionId: before.session!.cliSessionId, question: before.session!.question })
+  expect((await run.state()).sessions.find((x) => x.id === `s-${BACKGROUND}`)).toMatchObject({ claudeSessionId: before.session!.cliSessionId, owner: { kind: 'task', taskId: BACKGROUND }, state: 'waiting' })
+  // Nothing started a `claude -p`, and nothing opened the desktop app.
+  expect(claudeCalls()).toEqual([])
+  expect(opened()).toEqual([])
 })
 
-test('T07.06 a reply that fails keeps the text and shows the reason', async ({ page }) => {
-  // The stub's start-up can take longer than the product's 1.5 s wait for an early failure on a loaded machine: give it 30 s here.
-  await serve({ CC_REPLY_GRACE_MS: '30000' })
-  await openBoard(page)
-  await card(page, BACKGROUND).getByRole('button', { name: /^Respond/ }).click()
-  const box = drawer(page).getByRole('textbox', { name: 'Your answer' })
-  await box.fill('please #scenario:error')
-  await drawer(page).getByRole('button', { name: 'Send reply' }).click()
-  await expect(drawer(page).getByRole('alert')).toContainText('The stub was asked to fail')
-  await expect(page.locator('.cc-toast-region')).toContainText("Couldn't send your reply: The stub was asked to fail")
-  await expect(box).toHaveValue('please #scenario:error')
-  expect((await taskOf(BACKGROUND)).status).toBe('waiting')
-})
-
-test('T07.06 the terminal setting resumes a background session in a terminal; a desktop session still opens the app', async ({ page }) => {
+test('T07.06 the terminal setting resumes a live v1 run in a terminal; a desktop session still opens the app', async ({ page }) => {
   await serve()
   await useTerminal()
-  await page.goto(`${run.url}/projects/p-playground?task=${BACKGROUND}`)
+  await page.goto(`${run.url}/projects/p-playground?task=${LIVE}`)
   await drawer(page).getByRole('button', { name: 'Open in a terminal' }).click()
-  await expect.poll(opened).toEqual([expect.objectContaining({ target: 'terminal', argv: expect.arrayContaining(['--resume', 'fx-needs-input']) })])
+  await expect.poll(opened).toEqual([expect.objectContaining({ target: 'terminal', argv: expect.arrayContaining(['--resume', 'fx-working']) })])
   expect(claudeCalls()).toEqual([])
 
   await page.goto(`${run.url}/projects/p-playground?task=t-review-1`)
@@ -138,13 +113,13 @@ test('T07.06 the terminal setting resumes a background session in a terminal; a 
 
 test('T07.06 with no claude: handler the terminal opens instead and a toast says so', async ({ page }) => {
   await serve({ CC_CLAUDE_HANDLER: 'absent' })
-  await page.goto(`${run.url}/projects/p-playground?task=${BACKGROUND}`)
+  await page.goto(`${run.url}/projects/p-playground?task=${LIVE}`)
   await drawer(page).getByRole('button', { name: 'Open a copy in Claude' }).click()
   await expect(page.locator('.cc-toast-region')).toContainText("Opened in a terminal because Claude desktop didn't respond")
-  expect(opened()).toEqual([expect.objectContaining({ target: 'terminal', argv: expect.arrayContaining(['--resume', 'fx-needs-input']) })])
+  expect(opened()).toEqual([expect.objectContaining({ target: 'terminal', argv: expect.arrayContaining(['--resume', 'fx-working']) })])
 })
 
-test('T07.06 the footer says Open in Claude for a desktop session and Open a copy in Claude for a background one, never twice', async ({ page }) => {
+test('T07.06 the footer says Open in Claude for a desktop session; a live v1 run has Open a copy in Claude, an ended one Open conversation, never twice', async ({ page }) => {
   await serve()
   await page.goto(`${run.url}/projects/p-playground?task=${DESKTOP}`)
   await expect(drawer(page).getByRole('button', { name: 'Respond' })).toBeVisible()
@@ -152,53 +127,11 @@ test('T07.06 the footer says Open in Claude for a desktop session and Open a cop
   await drawer(page).getByRole('button', { name: 'Open in Claude' }).click()
   await expect.poll(opened).toEqual([expect.objectContaining({ target: EPITAXY })])
 
-  await page.goto(`${run.url}/projects/p-playground?task=${BACKGROUND}`)
+  await page.goto(`${run.url}/projects/p-playground?task=${LIVE}`)
   await expect(drawer(page).getByRole('button', { name: 'Open a copy in Claude' })).toHaveCount(1)
   await expect(drawer(page).getByRole('button', { name: 'Open in Claude' })).toHaveCount(0)
-})
 
-test('T07.06 a run Stop ended, and one archiving stopped, resume with a reply that clears `stopped`', async ({ page }) => {
-  await serve()
-  expect((await post('/api/claude/start', { taskId: 't-login-copy', mode: 'background', prompt: 'Go #scenario:slow' })).status).toBe(200)
-  const first = (await taskOf('t-login-copy')).session!
-  expect((await post('/api/claude/stop', { taskId: 't-login-copy' })).status).toBe(200)
-  await expect.poll(() => alive(first.pid!)).toBe(false)
-  expect((await taskOf('t-login-copy')).session!.stopped).toMatchObject({ by: 'you' })
-
-  await page.goto(`${run.url}/projects/p-playground`)
-  await card(page, 't-login-copy').getByRole('button', { name: /^Respond/ }).click()
-  const answer = drawer(page).getByRole('textbox', { name: 'Your answer' })
-  await answer.fill('go on #scenario:slow')
-  await answer.press('Enter')
-  await expect.poll(async () => (await taskOf('t-login-copy')).session!.stopped).toBeUndefined()
-  await expect(answer).toHaveCount(0)
-  await focusStaysInDrawer(page)
-  const resumed = await taskOf('t-login-copy')
-  expect(resumed.status).toBe('progress')
-  expect(resumed.session!.pid).not.toBe(first.pid)
-  expect(alive(resumed.session!.pid!)).toBe(true)
-  const calls = claudeCalls()
-  expect(calls[1]!.args[calls[1]!.args.indexOf('--resume') + 1]).toBe(first.cliSessionId)
-
-  // Archiving stops it again; after Undo the same card says Respond to continue and resumes.
-  await drawer(page).getByRole('button', { name: 'Close' }).click()
-  await page.getByRole('button', { name: 'Archive project' }).click()
-  await page.getByRole('dialog', { name: 'Archive Playground?' }).getByRole('button', { name: 'Archive project' }).click()
-  await expect.poll(() => alive(resumed.session!.pid!)).toBe(false)
-  await page.locator('.cc-toast-region').getByRole('button', { name: 'Undo' }).click()
-  await expect(page).toHaveURL(`${run.url}/projects/p-playground`)
-  await expect(card(page, 't-login-copy')).toContainText('Stopped when the project was archived. Respond to continue.')
-  await card(page, 't-login-copy').getByRole('button', { name: /^Respond/ }).click()
-  await drawer(page).getByRole('textbox', { name: 'Your answer' }).fill('again #scenario:slow')
-  await drawer(page).getByRole('button', { name: 'Send reply' }).click()
-  await expect.poll(async () => (await taskOf('t-login-copy')).session!.stopped).toBeUndefined()
-  await expect.poll(async () => (await taskOf('t-login-copy')).status).toBe('progress')
-})
-
-test('T07.06 a second reply while the process is alive is refused with 409 (negative)', async () => {
-  await serve()
-  expect((await post('/api/claude/start', { taskId: 't-login-copy', mode: 'background', prompt: 'Go #scenario:slow' })).status).toBe(200)
-  const reply = await post('/api/claude/reply', { taskId: 't-login-copy', text: 'hi' })
-  expect(reply.status).toBe(409)
-  await expect.poll(() => claudeCalls().length).toBe(1)
+  await page.goto(`${run.url}/projects/p-playground?task=${BACKGROUND}`)
+  await expect(drawer(page).getByRole('button', { name: 'Open conversation' })).toHaveCount(1)
+  await expect(drawer(page).getByRole('button', { name: 'Open a copy in Claude' })).toHaveCount(0)
 })
