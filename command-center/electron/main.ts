@@ -143,7 +143,11 @@ async function showWindow() {
 }
 
 async function open() {
-  Menu.setApplicationMenu(Menu.buildFromTemplate(menuTemplate({ platform: process.platform, dev: !app.isPackaged, onQuitAndStop: () => void (quitStop ? quitStop.requestQuitAndStop().catch(() => tell('confirm-quit-and-stop')) : app.quit()) })))
+  Menu.setApplicationMenu(Menu.buildFromTemplate(menuTemplate({ platform: process.platform, dev: !app.isPackaged, onQuitAndStop: () => void (quitStop ? quitStop.requestQuitAndStop().catch((e: Error) => {
+    // The window could not be brought forward: the confirm is still asked of the window that exists.
+    console.warn(`Quit and stop Claude could not show the window: ${e.message}`)
+    tell('confirm-quit-and-stop')
+  }) : app.quit()) })))
   win = newWindow()
   // Where the helper's log is, in case the settings below cannot even be read.
   let logPath = path.join(app.getPath('userData'), 'data', 'logs', HOST_LOG_NAME)

@@ -137,8 +137,7 @@ export interface ChatManager {
   removeAllPaused(sessionId: string): Promise<{ ok: true; removed: number } | Refusal>
   /** Closes every open session; their queues pause. */
   closeAll(): Promise<void>
-  /** The helper was told to stop (T20.03): closes every open session, like `closeAll`, except that an idle one stays idle, and ends every tree the helper owns within 5 s. Writes nothing into the conversations. */
-  /** The helper stops: every session is closed and every owned tree ended. `force` (Quit and stop Claude, T20.06) kills the trees first and never waits for a process to leave on its own. */
+  /** The helper was told to stop (T20.03): closes every open session, like `closeAll`, except that an idle one stays idle, and ends every tree the helper owns within 5 s. Writes nothing into the conversations. `force` (Quit and stop Claude, T20.06) kills the trees first and never waits for a process to leave on its own. */
   stopAll(options?: { force?: boolean }): Promise<void>
 }
 
