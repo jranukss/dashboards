@@ -13,6 +13,7 @@
  * - `error`: the turn fails with a usage-limit message.
  * - `long`: 200 text deltas over 10 s, then the answer (`#long-ms:<n>` in the message spreads them over n ms instead).
  * - `slow`: starts a Bash call and keeps working until `interrupt()` (or `close()`).
+ * - `wide`: a Read of a deeply nested path and a Bash call with a long command, then an answer with a 200-character unbroken word, a long path, a web address, a table and a fenced code block wider than a phone (T16.26).
  * - `plan`: asks `canUseTool('ExitPlanMode', {plan})`; on allow Claude starts, on deny Claude answers the message.
  *
  * `supportedModels()` lists Default, Opus, Sonnet and Haiku; `setModel('bad-model')` throws, as the CLI does for an unknown name.
@@ -183,10 +184,32 @@ async function ask(turn: Turn, toolUseID: string, tool: string, input: Record<st
 
 const deniedBy = (r: PermissionResult) => (r.behavior === 'deny' ? r.message : '')
 
+/** The `wide` scenario's content: things that do not fit 360 px unless the page lets them wrap or scroll in their own box. */
+export const WIDE_WORD = 'W'.repeat(200)
+const WIDE_DIR = 'src/features/very-long-folder-name/another-very-long-folder-name/yet-another-long-folder-name'
+const WIDE_COMMAND = 'npm run test -- --reporter=verbose --coverage --testPathPattern=src/features/very-long-folder-name/another-very-long-folder-name'
+export const WIDE_CODE = 'const wideLineInsideTheCodeBlock = computeSomethingVeryLong(argumentNumberOne, argumentNumberTwo, argumentNumberThree)'
+const WIDE_REPLY = [
+  `Here is a long word: ${WIDE_WORD}`,
+  'A path: C:/work/projects/very-long-folder-name/another-very-long-folder-name/file-with-a-long-name.test.tsx',
+  'A link: https://example.com/a/very/long/address/that/has/no/spaces/and/keeps/going/and/going/until/it/is/wider/than/a/phone?query=1234567890',
+  ['| Column one | Column two | Column three |', '| --- | --- | --- |', '| a long cell value number one | a long cell value number two | a long cell value number three |'].join('\n'),
+  ['```ts', WIDE_CODE, '```'].join('\n'),
+].join('\n\n')
+
 const SCRIPTS: Record<string, Script> = {
   async *reply(turn) {
     yield* say(turn, 'Hello. This is the fake Claude: nothing here costs tokens.')
     yield result(turn, 'Hello. This is the fake Claude: nothing here costs tokens.')
+  },
+
+  async *wide(turn) {
+    const read = yield* callTool(turn, 'Read', { file_path: path.join(FIXTURE_CWD, WIDE_DIR, 'README.md') })
+    yield toolResult(turn, read, 'Read', '# Playground')
+    const bash = yield* callTool(turn, 'Bash', { command: WIDE_COMMAND, description: 'Run the long command' })
+    yield toolResult(turn, bash, 'Bash', 'ok')
+    yield* say(turn, WIDE_REPLY)
+    yield result(turn, WIDE_REPLY)
   },
 
   async *tools(turn) {
