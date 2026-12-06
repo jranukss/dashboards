@@ -15,25 +15,24 @@ History: rebuilt 2026-11-18 (TQ-009 to TQ-018), 2026-11-19 (T14.01 spike, TR-035
 2. **T18.02** General-task conversations move to chat sessions (M, parallel; on the installer's path).
 3. **T16.15** Port the Composer's paused rows (M, parallel; `src/ds` only). Heads the T16.15 → T16.16 → T16.17 chain the installer needs. Build from the Composer README, `index.d.ts`, `bundle.js` and `handoff/v2/components.md` (see the ticket).
 4. **T20.13** crash.spec under load: QA passed, waiting for Juan (S, test-only; BUG-114, BUG-115). Product finding filed as BUG-122: a restarted helper exits 1 under load (the test now reports it by its text).
-5. **T17.06** terminal link and copy tests refresh their row (S, test-only; CR17.02-05). After T17.04 if T17.04 edits `terminal.spec.ts`.
-6. **T19.05** e2e load-only failures (M, test-only; BUG-092, BUG-096). Makes the owed full verify trustworthy; T19.01 depends on it.
-7. **T20.07** The sidebar's helper line (S).
-8. **T20.05** Whole-window helper pages (M; `electron/helper.ts`).
-9. **T16.24** Invisible Other answer keeps Send answers disabled (S; BUG-110, BUG-091).
-10. **T15.13** Archived sessions refused on the server (S; BUG-093). Not with T18.01 or T20.11.
-11. **T16.26** No sideways scroll at 360 px on the session page (S; BUG-103). Not with T16.22.
-12. **T16.25** Space drop opens no Move menu (S; BUG-086; `@drag` twice).
-13. **T16.22** Docked cards: heading and footer in view, log and dock floors (M; TR-044 ruled, BUG-111; card markup changes). Not with T16.26.
+5. **T19.05** e2e load-only failures (M, test-only; BUG-092, BUG-096). Makes the owed full verify trustworthy; T19.01 depends on it.
+6. **T20.07** The sidebar's helper line (S).
+7. **T20.05** Whole-window helper pages (M; `electron/helper.ts`).
+8. **T16.24** Invisible Other answer keeps Send answers disabled (S; BUG-110, BUG-091).
+9. **T15.13** Archived sessions refused on the server (S; BUG-093). Not with T18.01 or T20.11.
+10. **T16.26** No sideways scroll at 360 px on the session page (S; BUG-103). Not with T16.22.
+11. **T16.25** Space drop opens no Move menu (S; BUG-086; `@drag` twice).
+12. **T16.22** Docked cards: heading and footer in view, log and dock floors (M; TR-044 ruled, BUG-111; card markup changes). Not with T16.26.
 
 Ready but held for a merge:
 - **T20.04** Sessions keep running after quit (deps done) and **T20.11** one stopped row (deps done): after **T20.06** merges (same quit path and `stopAll`).
 
 Order after that:
-1. T20.06 → T20.08 → T20.09 → T20.10 (also T14.05 and T18.05); T20.06 → T20.04, T20.11.
-2. T17.04 → T18.03, T18.04 → T18.05; T18.01 → T18.06 (not with T18.03).
-3. T16.15 → T16.16 → T16.17.
-4. E19 with Juan: T19.01 (after all of the above, T15.13, T16.22, T16.24 to T16.26, T18.06, T19.05 and T20.11) → T19.02, T19.03 → T19.04.
-5. v1: T13.05 (v1 release, with Juan) is on v1's board; it does not block v2 work (Juan's waiver on T14.01).
+13. T20.06 → T20.08 → T20.09 → T20.10 (also T14.05 and T18.05); T20.06 → T20.04, T20.11.
+14. T17.04 → T18.03, T18.04 → T18.05; T18.01 → T18.06 (not with T18.03).
+15. T16.15 → T16.16 → T16.17.
+16. E19 with Juan: T19.01 (after all of the above, T15.13, T16.22, T16.24 to T16.26, T18.06, T19.05 and T20.11) → T19.02, T19.03 → T19.04.
+17. v1: T13.05 (v1 release, with Juan) is on v1's board; it does not block v2 work (Juan's waiver on T14.01).
 
 ## In progress (senior-engineer)
 - **T18.03** Retire the Claude desktop hand-off: in QA (branch `ticket/T18.03`, commits 7220d86, f5f5278). Not with T18.06; T18.04's scope shrinks (terminal.ts, windowFocus, focusLive deleted here).
@@ -152,7 +151,7 @@ Order after that:
 | T17.02 | The terminal pane (xterm.js in our design) | done | T17.01, T17.05, T16.11, T16.02 | 2026-11-25 |
 | T17.03 | Terminal sessions drive task status through hooks | done | T17.01, T14.06, T15.06 | 2026-11-25 |
 | T17.04 | Switch a session between chat and terminal | in-review | T17.02, T17.03, T16.02 | 2026-11-25 |
-| T17.06 | The terminal app tests for links and copy survive a repaint under load (CR17.02-05) | todo | T17.02 | 2026-11-25 |
+| T17.06 | The terminal app tests for links and copy survive a repaint under load (CR17.02-05) | in-code-review | T17.02 | 2026-12-06 |
 
 ## E18 · Retire the v1 hand-off paths
 | Ticket | Title | Status | Depends on | Updated |
