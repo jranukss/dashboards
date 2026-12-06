@@ -34,6 +34,22 @@ async function newHelper(app: App, oldPid: number, ms: number) {
   }
 }
 
+/**
+ * Waits for the supervisor's outcome after a helper death: a helper other than `oldPid` answers hello, or the window shows a startup page
+ * (a give-up), which fails with the page's text. Bounded by the test's own timeout (BUG-114).
+ */
+async function restarted(app: App, oldPid: number) {
+  for (;;) {
+    const found = await hello(app).catch(() => undefined)
+    if (found && found.pid !== oldPid) return found
+    if (app.page.url().startsWith('file:')) {
+      const text = await app.page.locator('body').innerText().catch(() => '')
+      throw new Error(`the supervisor gave up: ${text.replace(/\s+/g, ' ').trim()}`)
+    }
+    await new Promise((resolve) => setTimeout(resolve, 50))
+  }
+}
+
 const call = (port: number, route: string, init: { method?: string; body?: object } = {}) =>
   fetch(`http://127.0.0.1:${port}${route}`, { method: init.method ?? 'GET', headers: { origin: `http://127.0.0.1:${port}`, 'content-type': 'application/json' }, body: init.body ? JSON.stringify(init.body) : undefined })
 
@@ -243,9 +259,15 @@ test('T20.02 a helper that dies 4 times in 60 s is not restarted again: the wind
   const { app, spare } = await launchWithStub()
   try {
     let pid = app.helperPid
-    for (let restart = 1; restart <= 3; restart++) {
-      process.kill(pid)
-      pid = (await newHelper(app, pid, 10_000)).pid
+    try {
+      for (let restart = 1; restart <= 3; restart++) {
+        process.kill(pid)
+        pid = (await restarted(app, pid)).pid
+      }
+    } catch (e) {
+      const log = readFileSync(path.join(app.dataDir, 'logs', 'host.log'), 'utf8').split(/\r?\n/).slice(-60).join('\n')
+      await test.info().attach('host.log (tail)', { body: log, contentType: 'text/plain' })
+      throw e
     }
     process.kill(pid)
     await expect(app.page.getByRole('heading', { name: 'The background helper keeps stopping' })).toBeVisible({ timeout: 15_000 })

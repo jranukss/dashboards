@@ -5,7 +5,7 @@
  * earlier one adopts that helper. `stop()` closes the app, asks the test's helper to stop (its pid comes
  * from `hello`) and fails when any process below it is left.
  */
-import { _electron } from '@playwright/test'
+import { _electron, test } from '@playwright/test'
 import type { ElectronApplication, Page } from '@playwright/test'
 import path from 'node:path'
 import { readHello } from '../../electron/helper.ts'
@@ -19,6 +19,8 @@ const APP_ROOT = path.resolve(import.meta.dirname, '..', '..')
 const HELLO_WAIT_MS = 20_000
 /** How long the helper and what it started get to exit once the app is closed. */
 export const EXIT_WAIT_MS = 5_000
+/** How long `quit()` waits for the app process to exit after `electron.close()` before it ends that process (BUG-115). */
+export const QUIT_WAIT_MS = 20_000
 
 export interface App {
   electron: ElectronApplication
@@ -62,7 +64,19 @@ export async function launchApp({ store, root, v1, pipe: sharedPipe, env: extra 
   const proc = electron.process()
   const quit = async () => {
     closing ??= electron.close().catch(() => undefined)
-    if (proc.exitCode === null && proc.signalCode === null) await new Promise<void>((resolve) => proc.once('exit', () => resolve()))
+    if (proc.exitCode === null && proc.signalCode === null) {
+      const started = Date.now()
+      const exited = new Promise<boolean>((resolve) => proc.once('exit', () => resolve(true)))
+      const timer = new Promise<boolean>((resolve) => setTimeout(() => resolve(false), QUIT_WAIT_MS))
+      if (!(await Promise.race([exited, timer]))) {
+        // Only the app's main process is ended: the helper is a separate, detached process and must outlive it.
+        const waited = Date.now() - started
+        test.info().annotations.push({ type: 'quit-forced', description: String(waited) })
+        console.warn(`quit-forced: the app did not exit ${waited} ms after close(); its main process was ended`)
+        proc.kill()
+        await exited
+      }
+    }
   }
   const settleClose = () => (closing ? Promise.race([closing, new Promise((resolve) => setTimeout(resolve, EXIT_WAIT_MS))]) : undefined)
   try {
