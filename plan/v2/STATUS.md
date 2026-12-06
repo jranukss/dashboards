@@ -45,6 +45,7 @@ Order after that:
 - (none)
 
 ## Waiting for Juan
+- **T18.02** (in-review, not merged) General-task conversations in chat sessions: QA passed 2026-12-05 (commit 6ffb8d2). Look: `dashboards-wt\T18.02\command-center\test-results\qa\T18.02\` (ac1-drawer-row-light, ac1-session-light, ac6-talk-kevin-light, ac3-fallback-light). BUG-119 (two tabs sending first message at once make two sessions) and BUG-120 (409 text doubled stop, useless Try again) logged, minor.
 - **T16.15** (in-review, not merged) Composer paused rows: QA passed 2026-12-05 (commit 2b6b61f). Look: `dashboards-wt\T16.15\command-center\test-results\qa\T16.15\` (03-three-paused-messages-dark, 07-editing-a-queued-row-light, 315-paused-rows-with-long-text-light-360); `/__ds`, section Session frame. Edit shows on every row but does nothing until T16.16 (CR16.15-01, accepted).
 - **T17.04** (in-review, not merged) Switch a session between chat and terminal: QA passed 2026-12-05 (commit 36ee84d). Look: `dashboards-wt\T17.04\command-center\test-results\qa\T17.04\` (3-confirm-light/dark, 1-terminal-light, 2-chat-after-terminal-light). Decide: after Stop and switch the chat history says "Stopped by you" (BUG-117); the flow says it should not.
 - **T20.06** (in-review, not merged) Quit and stop Claude: QA passed. Optional look: `dashboards-wt\T20.06\command-center	est-results\qa\T20.06\` (confirm light, dark, 360 px, busy); File → Quit and stop Claude… in `npm run app`. BUG-116 (buttons not full width at 360 px) logged.
@@ -154,7 +155,7 @@ Order after that:
 | Ticket | Title | Status | Depends on | Updated |
 | --- | --- | --- | --- | --- |
 | T18.01 | Background runs become app sessions | in-qa | T16.04 | 2026-12-05 |
-| T18.02 | General-task conversations move to chat sessions | in-qa | T16.12 | 2026-12-05 |
+| T18.02 | General-task conversations move to chat sessions | in-review | T16.12 | 2026-12-05 |
 | T18.03 | Retire the Claude desktop hand-off | todo | T16.04, T17.04 | 2026-11-19 |
 | T18.04 | Retire the external terminal | todo | T17.04 | 2026-11-19 |
 | T18.05 | Settings and project Context wording for v2 | todo | T18.03, T18.04 | 2026-11-25 |

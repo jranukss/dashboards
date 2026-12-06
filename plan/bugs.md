@@ -1087,3 +1087,17 @@ Format:
 - Expected: no child process left once the view is Chat.
 - Actual: after each return to Chat one `conhost.exe --headless` stays (1 after one switch, 2 after two); the stub `node` exits.
 - Evidence: scratch probe output, 2026-12-05 (descendants listed 1.5 s and 7.5 s after the switch).
+
+## BUG-119 · Two tabs sending the first message of a general task's conversation at once make two sessions
+- Found on T18.02 (QA round 1, 2026-12-05; same as CR18.02-01). Suggested severity: minor (needs two sends within milliseconds; the drawer still shows one row, the other session is orphaned).
+- Steps: on the default fixture open `/sessions/new?for=t-kevin` in two tabs, type a message in each, press Enter in both at the same moment (scratch Playwright: `Promise.all([press, press])`; or 8 concurrent `POST /api/sessions` with `owner: {kind:'task', taskId:'t-kevin'}` and the Origin header).
+- Expected: one session; the second send is refused with the 409 "This task already has a Claude conversation."
+- Actual: two tabs gave 2 sessions for t-kevin, each tab navigated to its own session; 8 concurrent POSTs gave 8 x 201 and 8 sessions. A sequential second POST correctly gets 409.
+- Evidence: scratch output 2026-12-05 (`test-results/qa/T18.02` in the T18.02 worktree). Cause per review: `server/routes/sessions.ts` general-task branch checks `sessionsByOwner` before the awaits and does not re-check inside `data.apply`.
+
+## BUG-120 · "Talk to Claude" page for a task that already has a conversation: send fails with a doubled full stop and a Try again that cannot work
+- Found on T18.02 (QA round 1, 2026-12-05). Suggested severity: minor (reachable by a stale `/sessions/new?for=<id>` page or tab, or the losing tab of BUG-119).
+- Steps: on the default fixture with a conversation for t-steven, open `/sessions/new?for=t-steven`, type a message, press Enter.
+- Expected: a short message without a doubled stop, and a way to the existing conversation (or the page redirects to it); no Try again that repeats the same refusal.
+- Actual: alert "Couldn't send: This task already has a Claude conversation.." (server text ends with a full stop and the client adds one) with a "Try again" button that gets the same 409 every time; no link to the existing session.
+- Evidence: `qa-T1802-explore-409-light.png` (moved to `test-results/qa/T18.02/explore-409-light.png`).
