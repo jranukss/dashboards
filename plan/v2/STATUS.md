@@ -177,4 +177,4 @@ Order after that:
 | T19.02 | macOS .dmg built and checked on Juan's Mac | todo | T14.08, T19.01 | 2026-11-19 |
 | T19.03 | Real Claude acceptance with Juan | todo | T19.01 | 2026-11-18 |
 | T19.04 | v2 cleanup, notices and README | todo | T19.02, T19.03 | 2026-11-25 |
-| T19.05 | The e2e tests that fail only under load pass on a busy machine (BUG-092 and the recurring list) | in-code-review | none | 2026-12-06 |
+| T19.05 | The e2e tests that fail only under load pass on a busy machine (BUG-092 and the recurring list) | in-qa | none | 2026-12-06 |
