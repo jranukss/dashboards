@@ -1,0 +1,115 @@
+/**
+ * The tray icon (T20.08, ADR-021): while the app runs, an icon in the Windows notification area or the macOS menu bar, whose menu opens the app, quits it, or quits and stops Claude.
+ * Electron's objects are passed in, so the rules are tested with fakes. Ideas from Orca's tray: the module keeps its own reference (Electron removes the icon of a
+ * tray that is garbage collected), and every menu click is wrapped so an error is logged and never thrown into main.
+ * Windows: a left click opens the app and a right click shows the menu. macOS: a click shows the menu.
+ */
+import path from 'node:path'
+import type { Menu, MenuItemConstructorOptions, NativeImage, Tray } from 'electron'
+
+export const TRAY_TOOLTIP = 'Command Center'
+export const OPEN_LABEL = 'Open Command Center'
+export const QUIT_AND_STOP_LABEL = 'Quit and stop Claude…'
+export const QUIT_LABEL = 'Quit'
+/** macOS only: a menu item can carry a tooltip there (C-HLP-28). */
+export const QUIT_AND_STOP_HINT = 'Also stops every Claude session. Quit alone leaves them working.'
+
+/** The designer's images (build/tray, shipped as resources/tray). Windows: one icon for light and dark taskbars. macOS: a template image, tinted by the menu bar. */
+export const TRAY_IMAGE = { win32: 'tray.ico', darwin: 'trayTemplate.png' } as const
+
+/** Where a tray image is: `resources/tray/<name>` in an installed app, `build/tray/<name>` when run from the sources. */
+export function trayImagePath(name: string, { packaged, resourcesPath, appRoot }: { packaged: boolean; resourcesPath: string; appRoot: string }): string {
+  return packaged ? path.join(resourcesPath, 'tray', name) : path.join(appRoot, 'build', 'tray', name)
+}
+
+export interface TrayMenuState {
+  platform: NodeJS.Platform
+  onOpen: () => void
+  onQuit: () => void
+  onQuitAndStop: () => void
+}
+
+/** The menu, top to bottom. One function builds it, so the status row of T20.09 is added in one place; the order is the same on both platforms. */
+export function buildTrayMenu({ platform, onOpen, onQuit, onQuitAndStop }: TrayMenuState): MenuItemConstructorOptions[] {
+  return [
+    { label: OPEN_LABEL, click: onOpen },
+    { type: 'separator' },
+    { label: QUIT_AND_STOP_LABEL, click: onQuitAndStop, ...(platform === 'darwin' ? { toolTip: QUIT_AND_STOP_HINT } : {}) },
+    { label: QUIT_LABEL, click: onQuit },
+  ]
+}
+
+export interface TrayDeps {
+  platform: NodeJS.Platform
+  /** Electron's `Tray` class and `nativeImage.createFromPath`, `Menu.buildFromTemplate`. */
+  Tray: new (image: NativeImage) => Tray
+  createImage: (file: string) => NativeImage
+  buildMenu: (template: MenuItemConstructorOptions[]) => Menu
+  imagePath: (name: string) => string
+  openWindow: () => unknown
+  quit: () => void
+  requestQuitAndStop: () => unknown
+  log: (message: string) => unknown
+}
+
+/** What a test drives: the menu's words, a click on one of them (the same wrapped handler the OS calls), and whether the icon still exists. */
+export interface TrayHandle {
+  /** Every row of the menu, a separator as `-`. */
+  labels(): string[]
+  click(label: string): void
+  isAlive(): boolean
+}
+
+/** The one tray. A module variable keeps it referenced for as long as the app runs. */
+let tray: Tray | undefined
+let handle: TrayHandle | undefined
+
+/** Makes the tray on Windows and macOS (none elsewhere, and never a second one); returns what a test may drive, or undefined where there is none. */
+export function createTray(deps: TrayDeps): TrayHandle | undefined {
+  if (handle) return handle
+  const { platform } = deps
+  if (platform !== 'win32' && platform !== 'darwin') return undefined
+
+  const guard = (what: string, run: () => unknown) => () => {
+    const failed = (e: unknown) => void deps.log(`tray: ${what} failed: ${e instanceof Error ? e.message : String(e)}`)
+    try {
+      const result = run()
+      if (result instanceof Promise) result.catch(failed)
+    } catch (e) {
+      failed(e)
+    }
+  }
+  const open = guard('Open Command Center', deps.openWindow)
+  const template = buildTrayMenu({
+    platform,
+    onOpen: open,
+    onQuit: guard('Quit', deps.quit),
+    onQuitAndStop: guard('Quit and stop Claude', deps.requestQuitAndStop),
+  })
+
+  const image = deps.createImage(deps.imagePath(TRAY_IMAGE[platform]))
+  if (platform === 'darwin') image.setTemplateImage(true)
+  if (image.isEmpty()) void deps.log(`tray: the image ${TRAY_IMAGE[platform]} could not be read`)
+  const made = new deps.Tray(image)
+  made.setToolTip(TRAY_TOOLTIP)
+  made.setContextMenu(deps.buildMenu(template))
+  if (platform === 'win32') made.on('click', open)
+  tray = made
+  handle = {
+    labels: () => template.map((item) => (item.type === 'separator' ? '-' : (item.label ?? ''))),
+    click(label) {
+      const item = template.find((entry) => entry.label === label)
+      if (!item?.click) throw new Error(`No tray item "${label}"`)
+      ;(item.click as () => void)()
+    },
+    isAlive: () => !made.isDestroyed(),
+  }
+  return handle
+}
+
+/** Removes the icon (the app is quitting). */
+export function destroyTray() {
+  tray?.destroy()
+  tray = undefined
+  handle = undefined
+}

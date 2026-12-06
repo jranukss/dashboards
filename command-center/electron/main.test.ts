@@ -10,7 +10,21 @@ const electron = vi.hoisted(() => {
   const handlers = new Map<string, Handler>()
   const ipc = new Map<string, Handler>()
   const windows: Array<Record<string, ReturnType<typeof vi.fn> | unknown>> = []
+  const trays: FakeTray[] = []
   const state = { lock: true }
+  class FakeTray {
+    destroyed = false
+    setToolTip = vi.fn()
+    setContextMenu = vi.fn()
+    on = vi.fn()
+    destroy = vi.fn(() => void (this.destroyed = true))
+    isDestroyed = () => this.destroyed
+    image: unknown
+    constructor(image: unknown) {
+      this.image = image
+      trays.push(this)
+    }
+  }
   class FakeWindow {
     loadURL = vi.fn(() => Promise.resolve())
     destroyed = false
@@ -30,6 +44,7 @@ const electron = vi.hoisted(() => {
     handlers,
     ipc,
     windows,
+    trays,
     state,
     module: {
       app: {
@@ -42,6 +57,8 @@ const electron = vi.hoisted(() => {
         isPackaged: false,
       },
       BrowserWindow: FakeWindow,
+      Tray: FakeTray,
+      nativeImage: { createFromPath: vi.fn((file: string) => ({ file, setTemplateImage: vi.fn(), isEmpty: () => false })) },
       shell: { openExternal: vi.fn() },
       clipboard: { writeText: vi.fn() },
       ipcMain: { handle: vi.fn((channel: string, handler: Handler) => ipc.set(channel, handler)) },
@@ -71,6 +88,7 @@ beforeEach(() => {
   electron.handlers.clear()
   electron.ipc.clear()
   electron.windows.length = 0
+  electron.trays.length = 0
   electron.state.lock = true
   helper.ensureHelper.mockReset()
   helper.superviseHelper.mockReset()
@@ -148,6 +166,124 @@ describe('main', () => {
     expect(electron.module.app.quit).toHaveBeenCalled()
     expect(helper.ensureHelper).not.toHaveBeenCalled()
     expect(electron.windows).toHaveLength(0)
+  })
+
+  describe('T20.08 the tray and closing the window', () => {
+    const onPlatform = async (platform: NodeJS.Platform, run: () => Promise<void>) => {
+      const real = Object.getOwnPropertyDescriptor(process, 'platform')!
+      Object.defineProperty(process, 'platform', { value: platform })
+      try {
+        await run()
+      } finally {
+        Object.defineProperty(process, 'platform', real)
+      }
+    }
+
+    it('window-all-closed quits on Windows and leaves the app running on macOS (AC 2, AC 3)', async () => {
+      await onPlatform('win32', async () => {
+        await import('./main.ts')
+        await flush()
+        electron.handlers.get('window-all-closed')!()
+        expect(electron.module.app.quit).toHaveBeenCalledTimes(1)
+      })
+      vi.resetModules()
+      electron.module.app.quit.mockReset()
+      await onPlatform('darwin', async () => {
+        await import('./main.ts')
+        await flush()
+        electron.handlers.get('window-all-closed')!()
+        expect(electron.module.app.quit).not.toHaveBeenCalled()
+      })
+    })
+
+    it('makes one tray with the image and tooltip, and removes it when the app quits (AC 1, AC 6)', async () => {
+      await import('./main.ts')
+      await flush()
+      expect(electron.trays).toHaveLength(1)
+      expect(electron.trays[0].setToolTip).toHaveBeenCalledWith('Command Center')
+      expect(electron.module.nativeImage.createFromPath).toHaveBeenCalledWith(expect.stringContaining(path.join('build', 'tray', 'tray.ico')))
+      electron.handlers.get('will-quit')!()
+      expect(electron.trays[0].destroy).toHaveBeenCalledTimes(1)
+    })
+
+    it('makes no tray on linux and quits when the window closes (AC 10, negative)', async () => {
+      await onPlatform('linux', async () => {
+        await import('./main.ts')
+        await flush()
+        expect(electron.trays).toHaveLength(0)
+        electron.handlers.get('window-all-closed')!()
+        expect(electron.module.app.quit).toHaveBeenCalledTimes(1)
+      })
+    })
+
+    it('the test seam is there only when CC_TEST is 1', async () => {
+      const seam = () => (globalThis as { __ccTray?: { labels(): string[] } }).__ccTray
+      delete (globalThis as { __ccTray?: unknown }).__ccTray
+      await import('./main.ts')
+      await flush()
+      expect(seam()).toBeUndefined()
+      vi.resetModules()
+      process.env.CC_TEST = '1'
+      try {
+        await import('./main.ts')
+        await flush()
+        expect(seam()!.labels()).toEqual(['Open Command Center', '-', 'Quit and stop Claude…', 'Quit'])
+      } finally {
+        delete process.env.CC_TEST
+        delete (globalThis as { __ccTray?: unknown }).__ccTray
+      }
+    })
+
+    it('Quit and stop Claude… in the tray asks for the confirm; with no helper it just quits (AC 7)', async () => {
+      process.env.CC_TEST = '1'
+      try {
+        await import('./main.ts')
+        await flush()
+        ;(globalThis as { __ccTray?: { click(label: string): void } }).__ccTray!.click('Quit and stop Claude…')
+        await flush()
+        expect((electron.windows[0] as unknown as { webContents: { send: ReturnType<typeof vi.fn> } }).webContents.send).toHaveBeenCalledWith('cc:command', 'confirm-quit-and-stop')
+        expect(electron.module.app.quit).not.toHaveBeenCalled()
+      } finally {
+        delete process.env.CC_TEST
+        delete (globalThis as { __ccTray?: unknown }).__ccTray
+      }
+    })
+
+    it('macOS Dock click with no window ensures the helper through the supervisor, then loads the last page (AC 5)', async () => {
+      await onPlatform('darwin', async () => {
+        await import('./main.ts')
+        await flush()
+        const first = electron.windows[0] as unknown as { destroyed: boolean; webContents: { on: ReturnType<typeof vi.fn> } }
+        const navigated = first.webContents.on.mock.calls.find((call) => call[0] === 'did-navigate-in-page')![1] as (event: unknown, url: string) => void
+        navigated({}, 'http://127.0.0.1:5555/settings?tab=machine')
+        first.destroyed = true
+        const retry = vi.fn(async () => ({ hello: { port: 6666 }, adopted: false }))
+        ;(helper.superviseHelper.mock.results[0]!.value as { retry: typeof retry }).retry = retry
+        electron.handlers.get('activate')!()
+        await flush()
+        expect(retry).toHaveBeenCalledTimes(1)
+        expect(electron.windows).toHaveLength(2)
+        const second = electron.windows[1] as unknown as { loadURL: ReturnType<typeof vi.fn>; focus: ReturnType<typeof vi.fn> }
+        expect(second.loadURL).toHaveBeenCalledExactlyOnceWith('http://127.0.0.1:6666/settings?tab=machine')
+        expect(second.focus).toHaveBeenCalled()
+      })
+    })
+
+    it('a second launch brings the window forward; a closed window with no helper shows the helper page (negative)', async () => {
+      await onPlatform('darwin', async () => {
+        await import('./main.ts')
+        await flush()
+        ;(electron.windows[0] as unknown as { destroyed: boolean }).destroyed = true
+        const retry = vi.fn(async () => {
+          throw Object.assign(new helper.HelperError('it did not answer'), { kind: 'start-failed' })
+        })
+        ;(helper.superviseHelper.mock.results[0]!.value as { retry: typeof retry }).retry = retry
+        electron.handlers.get('second-instance')!()
+        await flush()
+        expect(electron.windows).toHaveLength(2)
+        expect((electron.windows[1] as unknown as { loadFile: ReturnType<typeof vi.fn> }).loadFile).toHaveBeenCalledWith(expect.any(String), { query: { state: 'cant-start' } })
+      })
+    })
   })
 
   describe('T20.05 the whole-window helper page', () => {
