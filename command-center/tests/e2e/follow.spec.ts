@@ -34,6 +34,11 @@ async function stop() {
   await exited
 }
 
+// The hook below has its own budget; each test gets the same, because its first page load and a restart of the server are inside the test.
+test.beforeEach(() => {
+  test.setTimeout(60_000)
+})
+
 test.beforeAll(async () => {
   test.setTimeout(60_000)
   fixture = withFixtureEnv(path.join(path.dirname(withFixtureEnv(process.env.CC_E2E_SANDBOX).root), `cc-follow-e2e-${process.pid}`))

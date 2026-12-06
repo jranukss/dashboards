@@ -11,6 +11,11 @@ const SESSION = 's-oldsite-1'
 const CLAUDE_SESSION = 'a8d3f6b1-0e27-4c95-b4a2-7c1e9d5f3b68'
 
 let run: Awaited<ReturnType<typeof startFixtureServer>>
+// The hook below has its own budget; each test gets the same, because its first page load and a 20 s wait for the banner are inside the test.
+test.beforeEach(() => {
+  test.setTimeout(120_000)
+})
+
 test.beforeAll(async () => {
   test.setTimeout(120_000)
   run = await startFixtureServer('default')
