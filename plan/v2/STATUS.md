@@ -152,7 +152,7 @@ Order after that:
 | T17.02 | The terminal pane (xterm.js in our design) | done | T17.01, T17.05, T16.11, T16.02 | 2026-11-25 |
 | T17.03 | Terminal sessions drive task status through hooks | done | T17.01, T14.06, T15.06 | 2026-11-25 |
 | T17.04 | Switch a session between chat and terminal | in-review | T17.02, T17.03, T16.02 | 2026-11-25 |
-| T17.06 | The terminal app tests for links and copy survive a repaint under load (CR17.02-05) | in-progress | T17.02 | 2026-12-06 |
+| T17.06 | The terminal app tests for links and copy survive a repaint under load (CR17.02-05) | in-code-review | T17.02 | 2026-12-06 |
 
 ## E18 · Retire the v1 hand-off paths
 | Ticket | Title | Status | Depends on | Updated |
