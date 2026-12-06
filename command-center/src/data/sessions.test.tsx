@@ -144,7 +144,7 @@ test('T15.07 the client calls name their route and method, answer with the refus
   expect(await sendMessage('s-1', 'x')).toEqual({ ok: false, error: "Command Center's server isn't reachable." })
 })
 
-test('T15.11 the hold calls name their route and method and answer with the server words', async () => {
+test('T15.11 the hold calls name their route and method and answer with the server words, and the refusal code', async () => {
   const calls: [string, string][] = []
   fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
     calls.push([init?.method ?? 'GET', url])
@@ -153,7 +153,7 @@ test('T15.11 the hold calls name their route and method and answer with the serv
   })
   expect(await holdMessage('s-1', 'm 1')).toEqual({ ok: true, until: 5 })
   expect(await releaseHold('s-1', 'm 1')).toMatchObject({ ok: true })
-  expect(await holdMessage('s-1', 'late')).toEqual({ ok: false, status: 409, error: 'Claude already has this message.' })
+  expect(await holdMessage('s-1', 'late')).toEqual({ ok: false, status: 409, error: 'Claude already has this message.', code: 'taken' })
   expect(calls).toEqual([
     ['POST', '/api/sessions/s-1/messages/m%201/hold'],
     ['DELETE', '/api/sessions/s-1/messages/m%201/hold'],

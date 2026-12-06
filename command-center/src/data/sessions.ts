@@ -10,8 +10,8 @@ import type { SessionLive } from '../../shared/live.ts'
 import type { ClaudeSession } from '../../shared/model.ts'
 import { cache } from './cache.ts'
 
-/** A refusal keeps the server's `reason` (a folder that is gone, a CLI that is missing) when it sent one. */
-export type SessionCall<T = object> = ({ ok: true } & T) | { ok: false; status?: number; error: string; reason?: string }
+/** A refusal keeps the server's `reason` (a folder that is gone, a CLI that is missing) and `code` (`taken`: Claude already has the message) when it sent one. */
+export type SessionCall<T = object> = ({ ok: true } & T) | { ok: false; status?: number; error: string; reason?: string; code?: string }
 
 async function call<T>(method: 'GET' | 'POST' | 'PATCH' | 'DELETE', path: string, payload?: object): Promise<SessionCall<T>> {
   let res: Response
@@ -31,6 +31,7 @@ async function call<T>(method: 'GET' | 'POST' | 'PATCH' | 'DELETE', path: string
     status: res.status,
     error: String(body?.error ?? `The server answered ${res.status}.`),
     ...(typeof body?.reason === 'string' && { reason: body.reason }),
+    ...(typeof body?.code === 'string' && { code: body.code }),
   }
 }
 

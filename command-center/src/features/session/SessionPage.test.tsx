@@ -156,7 +156,7 @@ const hello = () => act(async () => FakeEventSource.last.emit('hello', { connId:
 const chat = (data: object) => act(() => FakeEventSource.last.emit('chat', { sessionId: 's-1', ...data }))
 
 async function open(path = '/sessions/s-1', state?: object) {
-  render(
+  const view = render(
     <MemoryRouter initialEntries={[{ pathname: path, state }]}>
       <Routes>
         <Route path="/sessions/:id" element={<SessionRoute />} />
@@ -167,6 +167,7 @@ async function open(path = '/sessions/s-1', state?: object) {
     </MemoryRouter>,
   )
   await hello()
+  return view
 }
 const box = () => screen.getByRole('textbox', { name: 'Message to Claude' })
 const log = () => screen.getByRole('log', { name: 'Session messages' })
@@ -635,17 +636,20 @@ describe('T16.02 where focus goes when what had it goes away (round 3)', () => {
     world.live = { state: 'working', startedAt: at, lastActivityAt: at }
     world.held = [you('s:1', 'one', { queued: true }), you('s:2', 'two', { queued: true }), you('s:3', 'three', { queued: true })]
     await open()
-    const remove = (name: string) => within(screen.getByRole('group', { name: `Queued: ${name}` })).getByRole('button', { name: 'Remove' })
+    const group = (name: string) => within(screen.getByRole('group', { name: `Queued: ${name}` }))
+    const remove = (name: string) => group(name).getByRole('button', { name: 'Remove' })
+    const edit = (name: string) => group(name).getByRole('button', { name: 'Edit' })
     await screen.findByRole('list', { name: 'Queued messages' })
     remove('one').focus()
     await user.keyboard('{Enter}')
     await chat({ items: [{ kind: 'removed', id: 's:1', at }] })
-    await waitFor(() => expect(remove('two')).toHaveFocus())
+    await waitFor(() => expect(edit('two')).toHaveFocus())
     // The last row goes: the one before it takes the focus.
     remove('three').focus()
     await user.keyboard('{Enter}')
     await chat({ items: [{ kind: 'removed', id: 's:3', at }] })
-    await waitFor(() => expect(remove('two')).toHaveFocus())
+    await waitFor(() => expect(edit('two')).toHaveFocus())
+    remove('two').focus()
     await user.keyboard('{Enter}')
     await chat({ items: [{ kind: 'removed', id: 's:2', at }] })
     await waitFor(() => expect(box()).toHaveFocus())
@@ -1467,7 +1471,7 @@ describe('T16.16 paused messages on the page', () => {
     expect(announced()).toBe("Claude hasn't read this message yet. It goes after your next message, or press Resume.")
   })
 
-  test('two queued rows turn Paused in order, with the plural line and no Edit button that does nothing (AC 1)', async () => {
+  test('two queued rows turn Paused in order, with the plural line and an Edit on each (AC 1; T16.17)', async () => {
     world.live = working
     world.held = [queuedRow('q:1', 'first'), queuedRow('q:2', 'second')]
     await open()
@@ -1476,7 +1480,7 @@ describe('T16.16 paused messages on the page', () => {
     const groups = within(screen.getByRole('list', { name: 'Paused messages' })).getAllByRole('group')
     expect(groups.map((g) => g.getAttribute('aria-label'))).toEqual(['Paused: first', 'Paused: second'])
     expect(document.querySelector('.cc-composer__ptext')).toHaveTextContent("Claude hasn't read these 2 messages yet. They go in order after your next message, or press Resume.")
-    expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull()
+    expect(screen.getAllByRole('button', { name: 'Edit' })).toHaveLength(2)
     expect(within(log()).queryByText('first')).toBeNull()
     expect(announced()).toMatch(/^Claude hasn't read these 2 messages yet\./)
   })
@@ -1711,5 +1715,257 @@ describe('T16.16 paused messages on the page', () => {
     await chat({ items: [{ kind: 'removed', id: 'p:d', at }] })
     await user.click(removeAll(3))
     expect(box()).toHaveValue('my draft')
+  })
+})
+
+describe('T16.17 edit a paused or queued message in place', () => {
+  const paused = (id: string, text: string) => you(id, text, { paused: true })
+  const queuedRow = (id: string, text: string) => you(id, text, { queued: true })
+  const rowButton = (kind: 'Paused' | 'Queued', text: string, name: string) => within(screen.getByRole('group', { name: `${kind}: ${text}` })).getByRole('button', { name })
+  const editBox = (kind: 'paused' | 'queued') => screen.getByRole('textbox', { name: `Edit ${kind} message` })
+  const announced = () => document.querySelector('.cc-slog > [role="status"]')?.textContent
+  const held = (url: string, method?: string) => calls.filter((c) => c.url === `/api/sessions/s-1/${url}` && (method === undefined || c.method === method))
+  const working = { state: 'working', startedAt: at, lastActivityAt: at }
+  const stopped = { kind: 'result' as const, id: 's:stop', at, durationMs: 1000, costUsd: 0, isError: false, interrupted: true }
+  const forced = 'Save or cancel your edit first.'
+  /** Time passes the way it does with the helper up: its heartbeat arrives every 15 s. */
+  const pass = async (ms: number) => {
+    for (let left = ms; left > 0; left -= 15_000) {
+      await act(() => vi.advanceTimersByTimeAsync(Math.min(15_000, left)))
+      act(() => FakeEventSource.last.emit('heartbeat', {}))
+    }
+  }
+
+  beforeEach(() => toastStore.reset())
+  afterEach(() => vi.useRealTimers())
+
+  test('Edit on a paused row, Enter saves in place, nothing is sent, focus goes back to Edit (AC 1)', async () => {
+    const user = userEvent.setup()
+    world.held = [paused('p:a', 'A'), paused('p:b', 'B')]
+    await open()
+    await screen.findByRole('group', { name: 'Paused: B' })
+    await user.click(rowButton('Paused', 'A', 'Edit'))
+    expect(editBox('paused')).toHaveFocus()
+    expect(editBox('paused')).toHaveAccessibleDescription('Enter saves · Shift+Enter for a new line · Esc cancels')
+    expect(held('messages/p%3Aa/hold')).toHaveLength(0)
+    await user.type(editBox('paused'), ' edited')
+    await user.keyboard('{Enter}')
+    await waitFor(() => expect(held('messages/p%3Aa', 'PATCH')).toHaveLength(1))
+    expect(held('messages/p%3Aa', 'PATCH')[0]!.body).toEqual({ text: 'A edited' })
+    await chat({ items: [paused('p:a', 'A edited')] })
+    expect(screen.getByRole('group', { name: 'Paused: A edited' })).toBeInTheDocument()
+    expect(screen.queryByRole('textbox', { name: /^Edit / })).toBeNull()
+    await waitFor(() => expect(rowButton('Paused', 'A edited', 'Edit')).toHaveFocus())
+    expect(sends()).toHaveLength(0)
+    expect(held('messages/p%3Aa/send')).toHaveLength(0)
+  })
+
+  test('Escape cancels, keeps the old text and the page (AC 2, negative)', async () => {
+    const user = userEvent.setup()
+    world.held = [paused('p:a', 'A')]
+    await open()
+    await user.click(await within(await screen.findByRole('group', { name: 'Paused: A' })).findByRole('button', { name: 'Edit' }))
+    await user.type(editBox('paused'), ' changed')
+    await user.keyboard('{Escape}')
+    expect(screen.getByRole('group', { name: 'Paused: A' })).toBeInTheDocument()
+    expect(screen.queryByRole('textbox', { name: /^Edit / })).toBeNull()
+    expect(screen.getByRole('heading', { level: 1, name: 'Explore the calendar' })).toBeInTheDocument()
+    expect(held('messages/p%3Aa', 'PATCH')).toHaveLength(0)
+    await waitFor(() => expect(rowButton('Paused', 'A', 'Edit')).toHaveFocus())
+  })
+
+  test('a blank box disables Save with no reason; Resume, Remove all and other rows\' Edit say why; other Send and Remove work (AC 3)', async () => {
+    const user = userEvent.setup()
+    world.held = [paused('p:a', 'A'), paused('p:b', 'B')]
+    await open()
+    await screen.findByRole('group', { name: 'Paused: B' })
+    await user.click(rowButton('Paused', 'A', 'Edit'))
+    await user.clear(editBox('paused'))
+    const save = screen.getByRole('button', { name: 'Save' })
+    expect(save).toBeDisabled()
+    expect(save).not.toHaveAccessibleDescription()
+    await user.type(editBox('paused'), '   ')
+    expect(save).toBeDisabled()
+    await user.keyboard('{Enter}')
+    expect(held('messages/p%3Aa', 'PATCH')).toHaveLength(0)
+    for (const button of [screen.getByRole('button', { name: /^Resume/ }), screen.getByRole('button', { name: /^Remove all/ }), rowButton('Paused', 'B', 'Edit')]) {
+      expect(button).toBeDisabled()
+      expect(button).toHaveAccessibleDescription(forced)
+    }
+    expect(rowButton('Paused', 'B', 'Send')).toBeEnabled()
+    expect(rowButton('Paused', 'B', 'Remove')).toBeEnabled()
+  })
+
+  test('Edit on a queued row holds it, renews every 30 s, Save sends the new text and focus goes to the next row (AC 4)', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+    world.live = working
+    world.held = [queuedRow('q:a', 'A'), queuedRow('q:b', 'B')]
+    await open()
+    await screen.findByRole('list', { name: 'Queued messages' })
+    await user.click(rowButton('Queued', 'A', 'Edit'))
+    expect(held('messages/q%3Aa/hold', 'POST')).toHaveLength(1)
+    await waitFor(() => expect(editBox('queued')).toHaveFocus())
+    await pass(30_000)
+    expect(held('messages/q%3Aa/hold', 'POST')).toHaveLength(2)
+    await pass(30_000)
+    expect(held('messages/q%3Aa/hold', 'POST')).toHaveLength(3)
+    await user.clear(editBox('queued'))
+    await user.type(editBox('queued'), 'A, edited')
+    await user.keyboard('{Enter}')
+    await waitFor(() => expect(held('messages/q%3Aa', 'PATCH')).toHaveLength(1))
+    expect(held('messages/q%3Aa', 'PATCH')[0]!.body).toEqual({ text: 'A, edited' })
+    // The server sends it at once: it joins the conversation and B stays queued.
+    await chat({ items: [you('q:a', 'A, edited')], live: working })
+    expect(screen.getByRole('group', { name: 'Queued: B' })).toBeInTheDocument()
+    await waitFor(() => expect(rowButton('Queued', 'B', 'Edit')).toHaveFocus())
+    await pass(60_000)
+    expect(held('messages/q%3Aa/hold', 'POST')).toHaveLength(3)
+  })
+
+  test('Cancel on a queued edit releases the hold and keeps the old text (AC 5)', async () => {
+    const user = userEvent.setup()
+    world.live = working
+    world.held = [queuedRow('q:a', 'A'), queuedRow('q:b', 'B')]
+    await open()
+    await screen.findByRole('list', { name: 'Queued messages' })
+    await user.click(rowButton('Queued', 'B', 'Edit'))
+    await user.type(editBox('queued'), ' typed')
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(held('messages/q%3Ab/hold', 'DELETE')).toHaveLength(1))
+    expect(screen.getByRole('group', { name: 'Queued: B' })).toBeInTheDocument()
+    expect(held('messages/q%3Ab', 'PATCH')).toHaveLength(0)
+    await waitFor(() => expect(rowButton('Queued', 'B', 'Edit')).toHaveFocus())
+  })
+
+  test('a Stop while a queued row is edited keeps the box, renamed; Save keeps it Paused and sends nothing; renewing stops (AC 6, negative)', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+    world.live = working
+    world.held = [queuedRow('q:a', 'A')]
+    await open()
+    await screen.findByRole('list', { name: 'Queued messages' })
+    await user.click(rowButton('Queued', 'A', 'Edit'))
+    await waitFor(() => expect(editBox('queued')).toHaveFocus())
+    await user.type(editBox('queued'), ' more')
+    await chat({ items: [stopped, paused('q:a', 'A')], live: { state: 'none' } })
+    expect(editBox('paused')).toHaveValue('A more')
+    expect(editBox('paused')).toHaveFocus()
+    await pass(90_000)
+    expect(held('messages/q%3Aa/hold', 'POST')).toHaveLength(1)
+    await user.keyboard('{Enter}')
+    await waitFor(() => expect(held('messages/q%3Aa', 'PATCH')).toHaveLength(1))
+    await chat({ items: [paused('q:a', 'A more')] })
+    expect(screen.getByRole('group', { name: 'Paused: A more' })).toBeInTheDocument()
+    expect(held('messages/q%3Aa/send')).toHaveLength(0)
+    expect(sends()).toHaveLength(0)
+  })
+
+  test('a pause that lifts while a paused row is open holds it from then on (AC 6 reverse)', async () => {
+    const user = userEvent.setup()
+    world.held = [paused('p:a', 'A')]
+    await open()
+    await user.click(await within(await screen.findByRole('group', { name: 'Paused: A' })).findByRole('button', { name: 'Edit' }))
+    expect(held('messages/p%3Aa/hold')).toHaveLength(0)
+    await chat({ items: [queuedRow('p:a', 'A'), { kind: 'pauseLifted', id: 's:lift', at, count: 1, by: 'message' }], live: working })
+    expect(editBox('queued')).toBeInTheDocument()
+    await waitFor(() => expect(held('messages/p%3Aa/hold', 'POST')).toHaveLength(1))
+  })
+
+  test('Edit pressed as Claude takes the message: no box, the note for 5 s, said once, focus in the message box (AC 7, negative)', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+    world.live = working
+    world.held = [queuedRow('q:a', 'A')]
+    world.answer = (_method, url) => (url.endsWith('/hold') ? { status: 409, body: { error: 'Claude already has this message.', code: 'taken' } } : undefined)
+    await open()
+    await screen.findByRole('list', { name: 'Queued messages' })
+    await user.click(rowButton('Queued', 'A', 'Edit'))
+    expect(screen.queryByRole('textbox', { name: /^Edit / })).toBeNull()
+    expect(document.querySelector('.cc-composer__note')).toHaveTextContent('Claude already has this message.')
+    expect(announced()).toBe('Claude already has this message.')
+    expect(box()).toHaveFocus()
+    await act(() => vi.advanceTimersByTimeAsync(5000))
+    expect(document.querySelector('.cc-composer__note')).toBeNull()
+  })
+
+  test('leaving the page stops renewing without releasing; coming back reopens the box with the unsaved text and holds again (AC 8, AC 9)', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+    world.live = working
+    world.held = [queuedRow('q:a', 'A'), paused('p:b', 'B')]
+    const first = await open()
+    await screen.findByRole('list', { name: 'Queued and paused messages' })
+    await user.click(rowButton('Queued', 'A', 'Edit'))
+    await user.type(editBox('queued'), ' unsaved')
+    first.unmount()
+    await pass(120_000)
+    expect(held('messages/q%3Aa/hold', 'POST')).toHaveLength(1)
+    expect(held('messages/q%3Aa/hold', 'DELETE')).toHaveLength(0)
+    await open()
+    await waitFor(() => expect(editBox('queued')).toHaveValue('A unsaved'))
+    await waitFor(() => expect(held('messages/q%3Aa/hold', 'POST')).toHaveLength(2))
+  })
+
+  test('an unsaved edit on a paused row survives Home and back; a message that left meanwhile drops it without a word (AC 9)', async () => {
+    const user = userEvent.setup()
+    world.held = [paused('p:a', 'A')]
+    const first = await open()
+    await user.click(await within(await screen.findByRole('group', { name: 'Paused: A' })).findByRole('button', { name: 'Edit' }))
+    await user.type(editBox('paused'), ' later')
+    first.unmount()
+    const second = await open()
+    await waitFor(() => expect(editBox('paused')).toHaveValue('A later'))
+    second.unmount()
+    world.held = []
+    await open()
+    await screen.findByText('Hi there')
+    await waitFor(() => expect(screen.queryByRole('textbox', { name: /^Edit / })).toBeNull())
+    expect(screen.queryByRole('group', { name: /^Paused:/ })).toBeNull()
+    expect(toastStore.getState().current).toBeNull()
+  })
+
+  test('archiving the project closes the edit and the row reads the old text, read-only (AC 10, negative)', async () => {
+    const user = userEvent.setup()
+    world.held = [paused('p:a', 'A')]
+    await open()
+    await user.click(await within(await screen.findByRole('group', { name: 'Paused: A' })).findByRole('button', { name: 'Edit' }))
+    await user.type(editBox('paused'), ' changed')
+    world.closedProject = true
+    await act(async () => FakeEventSource.last.emit('changes', { rev: ++world.rev, tasks: [], projects: [project('p-play', { name: 'Playground', color: 'teal', closedAt: at, rev: 3 })], sessions: [], deleted: { projects: [], tasks: [], sessions: [] }, fields: {} }))
+    await waitFor(() => expect(screen.queryByRole('textbox', { name: /^Edit / })).toBeNull())
+    expect(screen.getByRole('group', { name: 'Paused: A' })).toBeInTheDocument()
+    expect(within(screen.getByRole('group', { name: 'Paused: A' })).queryAllByRole('button')).toHaveLength(0)
+    expect(held('messages/p%3Aa', 'PATCH')).toHaveLength(0)
+  })
+
+  test('Save refused with 409 closes the edit and says nothing more; another failure keeps the box and its text (negative)', async () => {
+    const user = userEvent.setup()
+    world.held = [paused('p:a', 'A'), paused('p:b', 'B')]
+    await open()
+    await screen.findByRole('group', { name: 'Paused: B' })
+    world.answer = (method) => (method === 'PATCH' ? { status: 500, body: { error: 'The server answered 500.' } } : undefined)
+    await user.click(rowButton('Paused', 'A', 'Edit'))
+    await user.type(editBox('paused'), ' x')
+    await user.keyboard('{Enter}')
+    await waitFor(() => expect(toastStore.getState().current?.text).toBe('The server answered 500.'))
+    expect(editBox('paused')).toHaveValue('A x')
+    world.answer = (method) => (method === 'PATCH' ? { status: 409, body: { error: 'That message was already sent or removed.' } } : undefined)
+    toastStore.reset()
+    await user.keyboard('{Enter}')
+    await waitFor(() => expect(screen.queryByRole('textbox', { name: /^Edit / })).toBeNull())
+    expect(toastStore.getState().current).toBeNull()
+  })
+
+  test('with the helper unreachable Save is off and the edit keeps its text (C-CHAT-15)', async () => {
+    const user = userEvent.setup()
+    world.held = [paused('p:a', 'A')]
+    await open()
+    await user.click(await within(await screen.findByRole('group', { name: 'Paused: A' })).findByRole('button', { name: 'Edit' }))
+    await user.type(editBox('paused'), ' kept')
+    await act(async () => void FakeEventSource.last.emit('error', {}))
+    await screen.findByText("Can't send right now: Command Center is reconnecting to its background helper.")
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
+    expect(editBox('paused')).toHaveValue('A kept')
   })
 })

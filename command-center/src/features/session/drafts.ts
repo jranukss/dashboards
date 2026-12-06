@@ -8,5 +8,18 @@ export function writeDraft(sessionId: string, text: string) {
   else drafts.delete(sessionId)
 }
 
-/** Forgets every draft. For tests. */
-export const resetDrafts = () => drafts.clear()
+/** The paused or queued message Juan has open for editing in a session, with the text he typed and has not saved: one per session, kept like a draft (T16.17). */
+const edits = new Map<string, { id: string; text: string }>()
+
+export const readEdit = (sessionId: string) => edits.get(sessionId)
+
+export function writeEdit(sessionId: string, edit: { id: string; text: string } | undefined) {
+  if (edit) edits.set(sessionId, edit)
+  else edits.delete(sessionId)
+}
+
+/** Forgets every draft and open edit. For tests. */
+export const resetDrafts = () => {
+  drafts.clear()
+  edits.clear()
+}

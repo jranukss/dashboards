@@ -8,3 +8,6 @@ export const sendFailedLine = (reason: string) => `Couldn't send: ${reason}. Pre
 export const removedAllLine = (count: number) => (count > 1 ? `Removed ${count} paused messages.` : 'Removed the paused message.')
 
 export const liftedLine = (count: number) => (count > 1 ? 'Your paused messages go to Claude after this turn.' : 'Your paused message goes to Claude after this turn.')
+
+/** Edit pressed on a queued message Claude has just taken: announced once and shown beside the queue for 5 s. */
+export const takenLine = 'Claude already has this message.'

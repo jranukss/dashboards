@@ -152,6 +152,7 @@ export function SessionPage({ id }: { id: string }) {
     loaded: conversation.loaded,
     lift: conversation.lift,
     takeLift: conversation.takeLift,
+    archived,
     base: `${liveState}|${prompts.map((prompt) => prompt.promptId).join(',')}`,
   })
 
@@ -436,6 +437,12 @@ export function SessionPage({ id }: { id: string }) {
               onSendPaused={held.onSendPaused}
               onRemovePaused={held.onRemovePaused}
               onRemoveQueued={held.onRemoveQueued}
+              onEdit={held.onEdit}
+              editing={held.editing}
+              onEditChange={held.onEditChange}
+              onEditSave={held.onEditSave}
+              onEditCancel={held.onEditCancel}
+              note={held.note}
               onResume={held.onResume}
               onRemoveAllPaused={held.onRemoveAllPaused}
               pausedBusy={held.pausedBusy}
