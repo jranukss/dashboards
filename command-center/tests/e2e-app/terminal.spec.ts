@@ -86,9 +86,9 @@ async function screenHas(app: App, text: string): Promise<number> {
 
 /**
  * Tries `attempt(row)` until it returns `expected`. A miss is first tried again on the same row (a link or a selection takes a moment);
- * after 5 misses the row is looked up afresh, because a late repaint may have moved it. A failure names the row used and the row found now.
+ * after 5 misses the row is looked up afresh, because a late repaint may have moved it. Resolves to the row that worked. A failure names the row used and the row found now.
  */
-async function retryOnRow<T>(app: App, text: string, firstRow: number, attempt: (row: number) => Promise<T>, expected: T, what: string) {
+async function retryOnRow<T>(app: App, text: string, firstRow: number, attempt: (row: number) => Promise<T>, expected: T, what: string): Promise<number> {
   let row = firstRow
   let misses = 0
   try {
@@ -99,6 +99,7 @@ async function retryOnRow<T>(app: App, text: string, firstRow: number, attempt: 
         return value
       }, { timeout: 25_000, message: what })
       .toBe(expected)
+    return row
   } catch (error) {
     const now = await rowWith(app, text)
     throw new Error(`${what}: the test acted on row ${row}, and "${text}" is on row ${now} now.
@@ -317,14 +318,17 @@ test('T17.02 a web address in the output opens in the default browser (AC 6)', a
     // The address starts at column 4 of its row: hovering inside it makes xterm show its link cursor, and a click there opens it.
     // xterm finds the link a moment after the pointer arrives: the pointer move is tried again, and the row is looked up afresh after a few misses.
     const point = { x: g.x + g.cellWidth * 10, y: g.y + (row + 0.5) * g.cellHeight }
-    await retryOnRow(app, 'https://example.com/stub-link', row, async (current) => {
+    const linkRow = await retryOnRow(app, 'https://example.com/stub-link', row, async (current) => {
       const y = g.y + (current + 0.5) * g.cellHeight
+      // xterm asks for the links of a row once and keeps the answer while the pointer stays on that row: an answer given before the
+      // output was complete stays empty. Visiting another row first makes xterm ask again.
+      await page.mouse.move(point.x, y + (current === 0 ? 1 : -1) * g.cellHeight)
       await page.mouse.move(point.x - 20, y)
       await page.mouse.move(point.x, y)
       await page.waitForTimeout(200)
       return page.locator('.xterm-screen.xterm-cursor-pointer').count()
     }, 1, 'the pointer over the web address shows the link cursor')
-    await page.mouse.click(point.x, point.y)
+    await page.mouse.click(point.x, g.y + (linkRow + 0.5) * g.cellHeight)
     await expect.poll(() => app.electron.evaluate(() => (globalThis as { __opened?: string[] }).__opened)).toEqual(['https://example.com/stub-link'])
     // The page itself did not navigate.
     await expect(frame(app)).toBeVisible()
