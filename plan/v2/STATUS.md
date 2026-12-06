@@ -20,7 +20,7 @@ History: rebuilt 2026-11-18 (TQ-009 to TQ-018), 2026-11-19 (T14.01 spike, TR-035
 7. **T20.05** Whole-window helper pages (M; `electron/helper.ts`): in progress 2026-12-06 (senior engineer).
 8. **T16.24** Invisible Other answer keeps Send answers disabled (S; BUG-110, BUG-091): QA passed 2026-12-06, waiting for Juan (commit 0104330).
 9. **T15.13** Archived sessions refused on the server (S; BUG-093): QA passed 2026-12-06 (commit ffa4c8e), waiting for Juan.
-10. **T16.26** No sideways scroll at 360 px on the session page (S; BUG-103): in progress 2026-12-06 (senior engineer). Not with T16.22.
+10. **T16.26** No sideways scroll at 360 px on the session page (S; BUG-103): in code review 2026-12-06 (commit 1fe45f5). Not with T16.22.
 11. **T16.25** Space drop opens no Move menu (S; BUG-086; `@drag` twice): QA passed 2026-12-06 (ticket/T16.25, commit 4bbaf67), waiting for Juan. BUG-128 filed (pre-existing keyboard-drag quirk).
 12. **T16.22** Docked cards: heading and footer in view, log and dock floors (M; TR-044 ruled, BUG-111; card markup changes). Not with T16.26.
 
@@ -149,7 +149,7 @@ Order after that:
 | T16.23 | Project sessions and general conversations raise the "needs an answer" toast and notification | done | T16.03, T16.14 | 2026-11-25 |
 | T16.24 | An Other answer with no visible text keeps Send answers disabled (BUG-110, BUG-091) | in-review | T16.03, T15.12 | 2026-12-06 |
 | T16.25 | Dropping a card with Space does not open its Move menu (BUG-086) | in-review | none | 2026-12-06 |
-| T16.26 | The session page has no sideways scrollbar at 360 px (BUG-103) | in-progress | none | 2026-11-25 |
+| T16.26 | The session page has no sideways scrollbar at 360 px (BUG-103) | in-code-review | none | 2026-11-25 |
 
 ## E17 · Terminal view
 | Ticket | Title | Status | Depends on | Updated |
