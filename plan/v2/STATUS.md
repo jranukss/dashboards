@@ -49,6 +49,8 @@ Order after that:
 
 ## Waiting for Juan
 
+- **T20.09** (in-review, QA passed 2026-12-06, commit f6ca0c3, not merged) The tray shows when Claude needs Juan: no screenshots (the tray is the OS's); automated tray specs all pass. Still to look at by hand on Windows: the amber dot at 100/150/200% scale on a light and dark taskbar, and clicking the icon. macOS stays in T19.02.
+
 - **T20.08** (in-review, QA passed 2026-12-06, commit 160a61e, not merged) Tray icon and close behaviour (Windows): look at `dashboards-wt\T20.08\command-center\test-results\qa\T20.08\` (overflow-light, menu-light, stop-confirm-light). macOS stays in T19.02. MERGED into v2 2026-12-06.
 
 - **T20.07** (in-review, QA passed, not merged) The sidebar's helper line: look at `dashboards-wt\T20.07\command-center\test-results\qa\T20.07\` (02-two-working-light, 05-two-working-dark, 06-two-working-dark-360). Commit b897244.
@@ -103,7 +105,7 @@ Order after that:
 | T20.06 | Quit and stop Claude | in-review | T20.03, T20.02 | 2026-11-25 |
 | T20.07 | The sidebar's helper line | in-review | T20.02, T15.07 | 2026-11-19 |
 | T20.08 | A tray icon while the app runs, and Orca's close behaviour per platform | in-qa | T20.06, T20.02, T14.08, T14.07 | 2026-11-25 |
-| T20.09 | The tray shows when Claude needs Juan (attention icon, tooltip, Dock badge) | in-qa | T20.08, T15.06, T16.14 | 2026-11-19 |
+| T20.09 | The tray shows when Claude needs Juan (attention icon, tooltip, Dock badge) | in-review | T20.08, T15.06, T16.14 | 2026-11-19 |
 | T20.10 | macOS notifications while the app runs with no window | todo | T20.09, T14.05, T18.05 | 2026-11-25 |
 | T20.11 | A session stopped by the app shows one stopped row, never "Stopped by you" (BUG-108) | in-review | T20.03 | 2026-12-06 |
 | T20.12 | crash.spec waits for the new helper's origin before navigating (BUG-109) | done | T20.02 | 2026-11-25 |
