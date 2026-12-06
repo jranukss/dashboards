@@ -35,6 +35,7 @@ Order after that:
 5. v1: T13.05 (v1 release, with Juan) is on v1's board; it does not block v2 work (Juan's waiver on T14.01).
 
 ## In progress (senior-engineer)
+- **T18.06** Drawer Session details read the app session: QA passed 2026-12-06 (branch `ticket/T18.06`, commit 40e1642), waiting for Juan. No bugs; a session whose record is missing shows Folder and Started only (CR18.06-02, accepted).
 - **T18.03** Retire the Claude desktop hand-off: in review, QA passed 2026-12-06 (branch `ticket/T18.03`, commits 7220d86, f5f5278). Not with T18.06; T18.04's scope shrinks (terminal.ts, windowFocus, focusLive deleted here).
 - **T20.06** Quit and stop Claude: code review round 2 passed 2026-12-05 (two non-blocking notes), QA passed 2026-12-05 (round 2), now in-review for Juan. Ticket updated 2026-11-25: always ask (DQ-015, Juan), the quitting stop is an immediate force kill with no stdin close and no 3 s grace (new AC 3a), a retry keeps the previous survivors, an alive pid with an unreadable start time counts as alive.
 
@@ -165,7 +166,7 @@ Order after that:
 | T18.03 | Retire the Claude desktop hand-off | in-review | T16.04, T17.04 | 2026-12-06 |
 | T18.04 | Retire the external terminal | in-review | T17.04 | 2026-12-06 |
 | T18.05 | Settings and project Context wording for v2 | todo | T18.03, T18.04 | 2026-11-25 |
-| T18.06 | The drawer's Session details read the task's app session (BUG-085, BUG-097) | in-qa | T18.01 | 2026-12-06 |
+| T18.06 | The drawer's Session details read the task's app session (BUG-085, BUG-097) | in-review | T18.01 | 2026-12-06 |
 
 ## E19 · v2 release
 | Ticket | Title | Status | Depends on | Updated |
