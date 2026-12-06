@@ -83,6 +83,25 @@ test('T16.03 question answers with Other are sent and listed; Send answers waits
   await expect(card).toHaveCount(0)
 })
 
+test('T16.24 an invisible Other answer cannot be sent; axe clean, light and dark (AC 1, AC 6)', async ({ page }) => {
+  const id = await start('Ask me #scenario:question')
+  const posts: string[] = []
+  page.on('request', (req) => { if (req.method() === 'POST' && req.url().includes('/prompts/')) posts.push(req.url()) })
+  for (const scheme of ['light', 'dark'] as const) {
+    await readyForAxe(page, scheme, () => page.goto(`${run.url}/sessions/${id}`))
+    const card = page.getByRole('region', { name: 'Claude has 2 questions' })
+    const send = card.getByRole('button', { name: 'Send answers' })
+    await card.getByRole('radio', { name: /Keep it/ }).check()
+    await card.getByRole('checkbox', { name: 'Other' }).check()
+    await card.getByRole('textbox', { name: 'Your answer to: Which checks should run?' }).click()
+    await page.keyboard.insertText('\u200b\u200b')
+    await expect(send).toBeDisabled()
+    await expect(card.getByText('Answer every question to send.')).toBeVisible()
+    expect((await realPageAxe(page).analyze()).violations).toEqual([])
+  }
+  expect(posts).toEqual([])
+})
+
 test('T16.03 plan approval with Accept edits sets the mode and Claude starts (AC 6)', async ({ page }) => {
   const id = await start('Plan it #scenario:plan')
   await page.goto(`${run.url}/sessions/${id}`)

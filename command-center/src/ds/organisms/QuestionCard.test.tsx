@@ -52,6 +52,32 @@ test('T16.08 single questions use radios, multi questions use checkboxes, and Ot
   expect(branch.getByRole('radio', { name: 'develop' })).not.toBeChecked()
 })
 
+test('T16.24 Other with only zero-width spaces, a lone mark or a blank keeps Send answers disabled', async () => {
+  const user = userEvent.setup()
+  render(<Harness />)
+  const send = screen.getByRole('button', { name: 'Send answers' })
+  await user.click(within(screen.getByRole('group', { name: /Which branch/ })).getByRole('radio', { name: 'develop' }))
+  await user.click(within(screen.getByRole('group', { name: /Which checks/ })).getByRole('checkbox', { name: 'Other' }))
+  const other = screen.getByRole('textbox', { name: /Which checks/ })
+  for (const text of ['\u200b\u200b', '\ufe0f', '\u0301', '\u2800', '\u3164']) {
+    await user.clear(other)
+    await user.click(other)
+    await user.paste(text)
+    expect(send, JSON.stringify(text)).toBeDisabled()
+    expect(screen.getByText('Answer every question to send.')).toBeVisible()
+  }
+})
+
+test('T16.24 Other with a combining accent on a letter enables it', async () => {
+  const user = userEvent.setup()
+  render(<Harness />)
+  await user.click(within(screen.getByRole('group', { name: /Which branch/ })).getByRole('radio', { name: 'develop' }))
+  await user.click(within(screen.getByRole('group', { name: /Which checks/ })).getByRole('checkbox', { name: 'Other' }))
+  await user.click(screen.getByRole('textbox', { name: /Which checks/ }))
+  await user.paste('e\u0301')
+  expect(screen.getByRole('button', { name: 'Send answers' })).toBeEnabled()
+})
+
 test('T16.08 Send answers stays disabled, with its reason as its description, until every question is answered; empty Other does not count', async () => {
   const user = userEvent.setup()
   const onSubmit = vi.fn()
