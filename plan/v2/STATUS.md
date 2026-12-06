@@ -154,7 +154,7 @@ Order after that:
 | Ticket | Title | Status | Depends on | Updated |
 | --- | --- | --- | --- | --- |
 | T18.01 | Background runs become app sessions | in-progress | T16.04 | 2026-12-05 |
-| T18.02 | General-task conversations move to chat sessions | in-progress | T16.12 | 2026-12-05 |
+| T18.02 | General-task conversations move to chat sessions | in-code-review | T16.12 | 2026-12-05 |
 | T18.03 | Retire the Claude desktop hand-off | todo | T16.04, T17.04 | 2026-11-19 |
 | T18.04 | Retire the external terminal | todo | T17.04 | 2026-11-19 |
 | T18.05 | Settings and project Context wording for v2 | todo | T18.03, T18.04 | 2026-11-25 |
