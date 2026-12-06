@@ -11,7 +11,7 @@
  * - `question`: asks `canUseTool('AskUserQuestion', …)` with two questions (the second is multi-select); the answers come back in Claude's next text.
  * - `ask-text`: ends the turn with a question in plain text.
  * - `error`: the turn fails with a usage-limit message.
- * - `long`: 200 text deltas over 10 s, then the answer.
+ * - `long`: 200 text deltas over 10 s, then the answer (`#long-ms:<n>` in the message spreads them over n ms instead).
  * - `slow`: starts a Bash call and keeps working until `interrupt()` (or `close()`).
  * - `plan`: asks `canUseTool('ExitPlanMode', {plan})`; on allow Claude starts, on deny Claude answers the message.
  *
@@ -59,6 +59,8 @@ interface Turn {
   partial: boolean
   /** How long a tool call runs before its result (`tools` scenario). */
   stepMs: number
+  /** How long the `long` scenario streams. */
+  longMs: number
   /** Appends lines to this session's transcript. */
   log(...lines: TranscriptLine[]): void
   w: Transcript
@@ -262,7 +264,7 @@ const SCRIPTS: Record<string, Script> = {
   async *long(turn) {
     const words = Array.from({ length: LONG_DELTAS }, (_, i) => `word${i + 1} `)
     for (const word of words) {
-      if (await pause(LONG_MS / LONG_DELTAS, turn.signal)) return yield* interrupted(turn, 'aborted_streaming')
+      if (await pause(turn.longMs / LONG_DELTAS, turn.signal)) return yield* interrupted(turn, 'aborted_streaming')
       if (turn.partial) yield delta(turn, word)
     }
     const text = words.join('').trim()
@@ -343,6 +345,7 @@ export function fakeQuery({ prompt, options = {} }: FakeQueryParams): Query {
         options,
         partial: options.includePartialMessages === true,
         stepMs: Number(/#step-ms:(\d+)/.exec(text)?.[1] ?? 0),
+        longMs: Number(/#long-ms:(\d+)/.exec(text)?.[1] ?? LONG_MS),
         log: (...lines) => appendLines(file, lines),
         w,
         model: () => model,

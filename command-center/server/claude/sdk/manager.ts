@@ -47,6 +47,12 @@ import type { ClaudeSpawner } from './spawn.ts'
 /** A chat process with no turn running and no prompt pending is closed after this long (architecture §5.1). */
 export const IDLE_CLOSE_MS = 10 * 60 * 1000
 
+/** `CC_CHAT_IDLE_MS` (tests and QA), else ten minutes. */
+export function chatIdleMsFromEnv(env: NodeJS.ProcessEnv = process.env): number {
+  const given = /^\d+$/.test(env.CC_CHAT_IDLE_MS ?? '') ? Number(env.CC_CHAT_IDLE_MS) : 0
+  return given > 0 ? given : IDLE_CLOSE_MS
+}
+
 /** A queued message being edited is held for this long; the page renews it while the edit box is open (T15.11, Q-075 A). */
 export const HOLD_MS = 120_000
 
@@ -122,6 +128,8 @@ export interface ChatManager {
   paused(sessionId: string): YouItem[]
   /** Paused messages of sessions that still exist, archived projects' included: the helper does not idle out while any is held. */
   heldMessages(): number
+  /** Permission, question and plan prompts waiting for Juan in open sessions: the helper does not idle out while any is pending (T20.04). */
+  pendingPrompts(): number
   /** Sends one paused message now (opening the process if needed); the other paused messages queue behind it. */
   sendPaused(sessionId: string, messageId: string): Promise<MessageResult>
   /** Sends the oldest paused message now; the rest queue behind it. */
@@ -917,6 +925,12 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
       return rt?.turnRunning ? rt.items.filter((item) => item.id === rt.turnYou || rt.turnIds.has(item.id)) : []
     },
     paused: (sessionId) => (heldBy.get(sessionId) ?? []).map(({ item }) => item),
+
+    pendingPrompts() {
+      let count = 0
+      for (const sessionId of runtimes.keys()) count += prompts.pending(sessionId).length
+      return count
+    },
 
     heldMessages() {
       const known = new Set(store.get().sessions.map((s) => s.id))

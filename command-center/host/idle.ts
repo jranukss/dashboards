@@ -1,6 +1,6 @@
 /**
  * The helper's idle exit (ADR-020): nothing runs forever for nothing. After `idleMs` with no window connected
- * (no event stream open), no Claude process alive and no paused message held, `onIdle` is called once. Anything that shows up in
+ * (no event stream open), no Claude process alive, no paused message held and no prompt waiting for an answer, `onIdle` is called once. Anything that shows up in
  * between starts the wait over.
  */
 export const IDLE_MS = 10 * 60_000
@@ -11,7 +11,7 @@ export interface IdleOptions {
   clients: () => number
   /** Claude processes alive now. Reading their start times takes a moment, so it may answer late; checks never overlap. */
   processes: () => number | Promise<number>
-  /** Paused messages Juan has not dealt with: they live as long as the helper, so it stays up for them (T15.10). */
+  /** Paused messages and pending prompts Juan has not dealt with: they live as long as the helper, so it stays up for them (T15.10, T20.04). */
   held: () => number
   onIdle: () => void
   /** How often the state is looked at (default: a quarter of `idleMs`, at most a second). */
