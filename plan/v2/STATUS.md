@@ -37,7 +37,7 @@ Order after that:
 
 ## In progress (senior-engineer)
 - **T17.04** Switch a session between chat and terminal (branch `ticket/T17.04`, started 2026-11-25).
-- **T20.06** Quit and stop Claude: back in progress after code review round 1 (rounds 1). The engineer is fixing CR20.06-01 to -06. Ticket updated 2026-11-25: always ask (DQ-015, Juan), the quitting stop is an immediate force kill with no stdin close and no 3 s grace (new AC 3a), a retry keeps the previous survivors, an alive pid with an unreadable start time counts as alive.
+- **T20.06** Quit and stop Claude: back in code review after round 1 fixes (rounds 1; engineer handed off 2026-12-05). The engineer is fixing CR20.06-01 to -06. Ticket updated 2026-11-25: always ask (DQ-015, Juan), the quitting stop is an immediate force kill with no stdin close and no 3 s grace (new AC 3a), a retry keeps the previous survivors, an alive pid with an unreadable start time counts as alive.
 
 ## In code review (code-reviewer)
 - (none)
@@ -82,7 +82,7 @@ Order after that:
 | T20.03 | Stop the helper, version changes and installers | done | T20.01, T14.07, T20.02 | 2026-11-24 |
 | T20.04 | Sessions keep running after quit and reconnect on reopen | todo | T20.02, T15.07, T17.01 | 2026-11-18 |
 | T20.05 | "Whole-window helper pages: couldn't start, keeps stopping, can't tell" | todo | T20.02, T16.11 | 2026-11-19 |
-| T20.06 | Quit and stop Claude | in-progress | T20.03, T20.02 | 2026-11-25 |
+| T20.06 | Quit and stop Claude | in-code-review | T20.03, T20.02 | 2026-11-25 |
 | T20.07 | The sidebar's helper line | todo | T20.02, T15.07 | 2026-11-19 |
 | T20.08 | A tray icon while the app runs, and Orca's close behaviour per platform | todo | T20.06, T20.02, T14.08, T14.07 | 2026-11-25 |
 | T20.09 | The tray shows when Claude needs Juan (attention icon, tooltip, Dock badge) | todo | T20.08, T15.06, T16.14 | 2026-11-19 |
