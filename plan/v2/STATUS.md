@@ -40,6 +40,7 @@ Order after that:
 - **T20.06** Quit and stop Claude: code review round 2 passed 2026-12-05 (two non-blocking notes), QA passed 2026-12-05 (round 2), now in-review for Juan. Ticket updated 2026-11-25: always ask (DQ-015, Juan), the quitting stop is an immediate force kill with no stdin close and no 3 s grace (new AC 3a), a retry keeps the previous survivors, an alive pid with an unreadable start time counts as alive.
 
 ## In code review (code-reviewer)
+- **T20.08** Tray icon and Orca's close behaviour: ready for code review 2026-12-06 (ticket/T20.08, commits 90f34e8, 160a61e; branched from T20.05, v2 merged in). Windows tested; macOS by unit tests, real check in T19.02.
 - **T20.05** Whole-window helper pages: ready for code review 2026-12-06 (ticket/T20.05, commit 85a7caa). Screenshots: `dashboards-wt\T20.05\command-center\test-results\shots\`. Full `npm run verify` not run (T19.05 was verifying); its parts were.
 - **T16.17** (in-review, not merged) Edit a paused or queued message in place: QA passed 2026-12-06 (commit 24ea342). Look: `dashboards-wt\T16.17\command-center\test-results\qa\T16.17\` (01-paused-edit-light, 04-queued-edit-light, 05-queued-edit-dark, 11-toolate-dark-360); `/sessions/s-play-1`: send "go #scenario:slow", queue two, Stop, Edit.
 
@@ -99,7 +100,7 @@ Order after that:
 | T20.05 | "Whole-window helper pages: couldn't start, keeps stopping, can't tell" | in-review | T20.02, T16.11 | 2026-11-19 |
 | T20.06 | Quit and stop Claude | in-review | T20.03, T20.02 | 2026-11-25 |
 | T20.07 | The sidebar's helper line | in-review | T20.02, T15.07 | 2026-11-19 |
-| T20.08 | A tray icon while the app runs, and Orca's close behaviour per platform | in-progress | T20.06, T20.02, T14.08, T14.07 | 2026-11-25 |
+| T20.08 | A tray icon while the app runs, and Orca's close behaviour per platform | in-code-review | T20.06, T20.02, T14.08, T14.07 | 2026-11-25 |
 | T20.09 | The tray shows when Claude needs Juan (attention icon, tooltip, Dock badge) | todo | T20.08, T15.06, T16.14 | 2026-11-19 |
 | T20.10 | macOS notifications while the app runs with no window | todo | T20.09, T14.05, T18.05 | 2026-11-25 |
 | T20.11 | A session stopped by the app shows one stopped row, never "Stopped by you" (BUG-108) | in-review | T20.03 | 2026-12-06 |
