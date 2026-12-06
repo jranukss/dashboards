@@ -663,7 +663,7 @@ test.describe('T13.02 sweep', () => {
       await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
       await tabExactly(page, [
         /^a:Skip to content$/,
-        // The sidebar: Home, Due dates, General tasks, General conversations (T16.12), the notebook, the projects, New project, Archived projects, Settings, then the two status links.
+        // The sidebar: Home, Due dates, General tasks, General conversations (T16.12), the notebook, the projects, New project, Archived projects, Settings, then the status links (the helper's while sessions run: the default store has waiting ones).
         /^a:Home$/,
         /^a:Due dates /,
         /^a:General tasks /,
@@ -677,6 +677,7 @@ test.describe('T13.02 sweep', () => {
         /^a:Settings$/,
         /^a:Claude CLI /,
         /^a:Google Calendar /,
+        /^a:Background helper: \d+ working$/,
         // The hooks notice, above the header: Open Settings, then Close.
         /^a:Open Settings$/,
         /^button:Close$/,
