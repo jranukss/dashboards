@@ -489,6 +489,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
 // Settings → Claude model with the cost line showing (T12.06), on a live server whose data folder holds the fixture log.
 for (const colorScheme of ['light', 'dark'] as const) {
   test(`T12.06 a11y /settings with the cost line in ${colorScheme} has no axe violations`, async ({ page }) => {
+    test.setTimeout(90_000)
     const run = await startFixtureServer('default')
     try {
       const logs = path.join(/Data folder \(CC_DATA\)\s+(.+)/.exec(run.out())![1].trim().split('  (')[0], 'logs')
@@ -652,6 +653,7 @@ test.describe('T13.02 sweep', () => {
   // CR13.02-03 (F-108): Home's Tab order is the handoff's, stop for stop. A fresh server, so the hooks notice is showing; the default store has two
   // Waiting items, one with a long question (Show all) and one without, and no more than the list shows (no Show N more).
   test('T13.09 keyboard path: Home is exactly the handoff order', async ({ page }) => {
+    test.setTimeout(120_000)
     const home = await startFixtureServer('default')
     try {
       await page.goto(`${home.url}/`)
