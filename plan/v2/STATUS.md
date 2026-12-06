@@ -28,11 +28,11 @@ Ready but held for a merge:
 - **T20.04** Sessions keep running after quit (deps done) and **T20.11** one stopped row (deps done): after **T20.06** merges (same quit path and `stopAll`).
 
 Order after that:
-13. T20.06 → T20.08 → T20.09 → T20.10 (also T14.05 and T18.05); T20.06 → T20.04, T20.11.
-14. T17.04 → T18.03, T18.04 → T18.05; T18.01 → T18.06 (not with T18.03).
-15. T16.15 → T16.16 → T16.17.
-16. E19 with Juan: T19.01 (after all of the above, T15.13, T16.22, T16.24 to T16.26, T18.06, T19.05 and T20.11) → T19.02, T19.03 → T19.04.
-17. v1: T13.05 (v1 release, with Juan) is on v1's board; it does not block v2 work (Juan's waiver on T14.01).
+1. T20.06 → T20.08 → T20.09 → T20.10 (also T14.05 and T18.05); T20.06 → T20.04, T20.11.
+2. T17.04 → T18.03, T18.04 → T18.05; T18.01 → T18.06 (not with T18.03).
+3. T16.15 → T16.16 → T16.17.
+4. E19 with Juan: T19.01 (after all of the above, T15.13, T16.22, T16.24 to T16.26, T18.06, T19.05 and T20.11) → T19.02, T19.03 → T19.04.
+5. v1: T13.05 (v1 release, with Juan) is on v1's board; it does not block v2 work (Juan's waiver on T14.01).
 
 ## In progress (senior-engineer)
 - **T18.03** Retire the Claude desktop hand-off: in QA (branch `ticket/T18.03`, commits 7220d86, f5f5278). Not with T18.06; T18.04's scope shrinks (terminal.ts, windowFocus, focusLive deleted here).
