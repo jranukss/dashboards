@@ -19,7 +19,7 @@ History: rebuilt 2026-11-18 (TQ-009 to TQ-018), 2026-11-19 (T14.01 spike, TR-035
 6. **T20.07** The sidebar's helper line (S).
 7. **T20.05** Whole-window helper pages (M; `electron/helper.ts`).
 8. **T16.24** Invisible Other answer keeps Send answers disabled (S; BUG-110, BUG-091).
-9. **T15.13** Archived sessions refused on the server (S; BUG-093). Not with T18.01 or T20.11.
+9. **T15.13** Archived sessions refused on the server (S; BUG-093): in code review (branch `ticket/T15.13`, 2026-12-06).
 10. **T16.26** No sideways scroll at 360 px on the session page (S; BUG-103). Not with T16.22.
 11. **T16.25** Space drop opens no Move menu (S; BUG-086; `@drag` twice).
 12. **T16.22** Docked cards: heading and footer in view, log and dock floors (M; TR-044 ruled, BUG-111; card markup changes). Not with T16.26.
@@ -114,7 +114,7 @@ Order after that:
 | T15.08 | Archiving or deleting stops the Claude sessions it owns | done | T15.07 | 2026-11-23 |
 | T15.09 | What Juan approves is complete and clean (prompt summaries, sanitising, every question answered) | done | T15.05 | 2026-11-21 |
 | T15.12 | An answer of only invisible characters is refused, and a long tool name cannot stretch the summary | done | T15.09 | 2026-11-23 |
-| T15.13 | An archived project's sessions refuse send, stop, settings changes, answers and the terminal on the server (BUG-093) | todo | T15.07, T16.13 | 2026-11-25 |
+| T15.13 | An archived project's sessions refuse send, stop, settings changes, answers and the terminal on the server (BUG-093) | in-code-review | T15.07, T16.13 | 2026-12-06 |
 
 ## E16 · Chat view
 | Ticket | Title | Status | Depends on | Updated |
