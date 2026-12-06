@@ -93,71 +93,75 @@ export function QuestionCard(p: QuestionCardProps) {
         <span className="cc-prompt__icon" aria-hidden="true"><Icon name="question" size={16} /></span>
         <h3 id={`${id}-t`} className="cc-prompt__title heading" tabIndex={-1}>{heading}</h3>
       </div>
-      <div className="cc-prompt__qs">
-        {p.questions.map((q) => {
-          const a = answers[q.id] ?? { values: [], other: null }
-          const otherOn = a.other !== null
-          const name = `${id}-${q.id}`
-          const multi = !!q.multi
-          const type = multi ? 'checkbox' : 'radio'
-          return (
-            <fieldset key={q.id} className="cc-q">
-              <legend className="cc-q__legend body-strong">
-                {q.header ? <Tag tone="outline">{q.header}</Tag> : null}
-                <span className="cc-q__text">{q.question}</span>
-              </legend>
-              {multi ? <span className="cc-q__hint caption">Choose all that apply</span> : null}
-              <div className="cc-q__opts">
-                {q.options.map((o) => {
-                  const on = a.values.includes(o.label)
-                  return (
-                    <Choice
-                      key={o.label}
-                      type={type}
-                      name={name}
-                      value={o.label}
-                      label={o.label}
-                      description={o.description}
-                      checked={on}
-                      disabled={p.busy}
-                      onChange={() => set(q, multi ? { values: on ? a.values.filter((v) => v !== o.label) : [...a.values, o.label], other: a.other } : { values: [o.label], other: null })}
-                    />
-                  )
-                })}
-                <Choice
-                  type={type}
-                  name={name}
-                  value="__other"
-                  label="Other"
-                  checked={otherOn}
-                  disabled={p.busy}
-                  onChange={() => set(q, multi ? { values: a.values, other: otherOn ? null : '' } : { values: [], other: '' })}
-                >
-                  {otherOn ? (
-                    <TextInput
-                      className="cc-q__other"
-                      aria-label={`Your answer to: ${q.question}`}
-                      value={a.other ?? ''}
-                      placeholder="Type your answer"
-                      onChange={(e) => set(q, { values: a.values, other: e.target.value })}
-                    />
-                  ) : null}
-                </Choice>
-              </div>
-            </fieldset>
-          )
-        })}
+      <div className="cc-prompt__scroll">
+        <div className="cc-prompt__qs">
+          {p.questions.map((q) => {
+            const a = answers[q.id] ?? { values: [], other: null }
+            const otherOn = a.other !== null
+            const name = `${id}-${q.id}`
+            const multi = !!q.multi
+            const type = multi ? 'checkbox' : 'radio'
+            return (
+              <fieldset key={q.id} className="cc-q">
+                <legend className="cc-q__legend body-strong">
+                  {q.header ? <Tag tone="outline">{q.header}</Tag> : null}
+                  <span className="cc-q__text">{q.question}</span>
+                </legend>
+                {multi ? <span className="cc-q__hint caption">Choose all that apply</span> : null}
+                <div className="cc-q__opts">
+                  {q.options.map((o) => {
+                    const on = a.values.includes(o.label)
+                    return (
+                      <Choice
+                        key={o.label}
+                        type={type}
+                        name={name}
+                        value={o.label}
+                        label={o.label}
+                        description={o.description}
+                        checked={on}
+                        disabled={p.busy}
+                        onChange={() => set(q, multi ? { values: on ? a.values.filter((v) => v !== o.label) : [...a.values, o.label], other: a.other } : { values: [o.label], other: null })}
+                      />
+                    )
+                  })}
+                  <Choice
+                    type={type}
+                    name={name}
+                    value="__other"
+                    label="Other"
+                    checked={otherOn}
+                    disabled={p.busy}
+                    onChange={() => set(q, multi ? { values: a.values, other: otherOn ? null : '' } : { values: [], other: '' })}
+                  >
+                    {otherOn ? (
+                      <TextInput
+                        className="cc-q__other"
+                        aria-label={`Your answer to: ${q.question}`}
+                        value={a.other ?? ''}
+                        placeholder="Type your answer"
+                        onChange={(e) => set(q, { values: a.values, other: e.target.value })}
+                      />
+                    ) : null}
+                  </Choice>
+                </div>
+              </fieldset>
+            )
+          })}
+        </div>
       </div>
       <div className="cc-prompt__foot">
-        <Button variant="primary" icon="send" disabled={unanswered} loading={p.busy} onClick={p.onSubmit} aria-describedby={unanswered ? `${id}-why` : undefined}>
-          Send answers
-        </Button>
-        {unanswered ? (
-          <span id={`${id}-why`} className="cc-prompt__why caption">
-            <Icon name="alert" size={12} />
-            Answer every question to send.
-          </span>
-        ) : null}
+        <div className="cc-prompt__actions">
+          <Button variant="primary" icon="send" disabled={unanswered} loading={p.busy} onClick={p.onSubmit} aria-describedby={unanswered ? `${id}-why` : undefined}>
+            Send answers
+          </Button>
+          {unanswered ? (
+            <span id={`${id}-why`} className="cc-prompt__why caption">
+              <Icon name="alert" size={12} />
+              Answer every question to send.
+            </span>
+          ) : null}
+        </div>
       </div>
     </section>
   )

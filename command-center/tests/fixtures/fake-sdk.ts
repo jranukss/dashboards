@@ -15,6 +15,8 @@
  * - `slow`: starts a Bash call and keeps working until `interrupt()` (or `close()`).
  * - `wide`: a Read of a deeply nested path and a Bash call with a long command, then an answer with a 200-character unbroken word, a long path, a web address, a table and a fenced code block wider than a phone (T16.26).
  * - `plan`: asks `canUseTool('ExitPlanMode', {plan})`; on allow Claude starts, on deny Claude answers the message.
+ * - `edit`: asks `canUseTool('Edit', …)` with a 30-line change, so the card's diff is taller than the dock allows (T16.22); on allow the edit runs, on deny Claude answers the denial.
+ * - `three`: asks three Bash permissions at once, so three cards dock together (T16.22); the turn ends when all three are answered.
  *
  * `supportedModels()` lists Default, Opus, Sonnet and Haiku; `setModel('bad-model')` throws, as the CLI does for an unknown name.
  *
@@ -249,6 +251,39 @@ const SCRIPTS: Record<string, Script> = {
     const text = `Understood, I did not run the tests. ${deniedBy(answer)}`.trim()
     yield* say(turn, text)
     yield result(turn, text)
+  },
+
+  async *edit(turn) {
+    const input = {
+      file_path: path.join(FIXTURE_CWD, 'README.md'),
+      old_string: Array.from({ length: 30 }, (_, i) => `old line ${i + 1}`).join('\n'),
+      new_string: Array.from({ length: 30 }, (_, i) => `new line ${i + 1}`).join('\n'),
+    }
+    const id = yield* callTool(turn, 'Edit', input)
+    const answer = await ask(turn, id, 'Edit', input)
+    if (!answer) return yield* interrupted(turn, 'aborted_tools')
+    if (answer.behavior === 'allow') {
+      yield toolResult(turn, id, 'Edit', 'The file README.md has been updated.')
+      yield* say(turn, 'I made the change.')
+      return yield result(turn, 'I made the change.')
+    }
+    yield toolResult(turn, id, 'Edit', `The user doesn't want to proceed with this tool use. ${deniedBy(answer)}`)
+    const text = `Understood, I did not edit the file. ${deniedBy(answer)}`.trim()
+    yield* say(turn, text)
+    yield result(turn, text)
+  },
+
+  async *three(turn) {
+    const inputs = ['npm test', 'npm run lint', 'npm run build'].map((command) => ({ command }))
+    const ids: string[] = []
+    for (const input of inputs) ids.push(yield* callTool(turn, 'Bash', input))
+    const answers = await Promise.all(inputs.map((input, i) => ask(turn, ids[i]!, 'Bash', input)))
+    if (answers.some((answer) => !answer)) return yield* interrupted(turn, 'aborted_tools')
+    for (const [i, answer] of answers.entries()) {
+      yield toolResult(turn, ids[i]!, 'Bash', answer!.behavior === 'allow' ? 'ok' : `The user doesn't want to proceed with this tool use. ${deniedBy(answer!)}`)
+    }
+    yield* say(turn, 'All three are answered.')
+    yield result(turn, 'All three are answered.')
   },
 
   async *question(turn) {

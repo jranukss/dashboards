@@ -132,3 +132,16 @@ test('T16.08 cancelled and lost receipts say so in words', async () => {
   expect(screen.getByRole('group', { name: /Cancelled when the background helper stopped/ })).toBeInTheDocument()
   expect(await axe(view.container)).toHaveNoViolations()
 })
+
+test('T16.22 docked: the questions are in the middle, Send answers and its reason in the foot', () => {
+  const { container } = render(<QuestionCard questions={questions} docked />)
+  const card = container.querySelector<HTMLElement>('.cc-prompt--docked')!
+  expect(Array.from(card.children).map((c) => c.className.split(' ')[0])).toEqual(['cc-prompt__head', 'cc-prompt__scroll', 'cc-prompt__foot'])
+  const scroll = card.querySelector<HTMLElement>('.cc-prompt__scroll')!
+  const foot = card.querySelector<HTMLElement>('.cc-prompt__foot')!
+  expect(scroll).not.toHaveAttribute('tabindex')
+  expect(within(scroll).getAllByRole('group')).toHaveLength(2)
+  expect(within(foot).getByRole('button', { name: 'Send answers' })).toBeDisabled()
+  expect(within(foot).getByText('Answer every question to send.')).toBeInTheDocument()
+  expect(foot.querySelector('.cc-prompt__actions')).not.toBeNull()
+})

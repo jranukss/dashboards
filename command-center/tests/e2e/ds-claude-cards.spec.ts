@@ -27,7 +27,7 @@ test('T16.08 at 360 px nothing scrolls the page sideways, buttons stack and are 
   await open(page)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
   const card = page.getByRole('region', { name: 'Claude wants to run a command' }).first()
-  const buttons = card.locator('.cc-prompt__foot > .cc-btn')
+  const buttons = card.locator('.cc-prompt__actions > .cc-btn')
   const boxes = await buttons.evaluateAll((els) => els.map((e) => e.getBoundingClientRect()))
   expect(boxes.length).toBe(3)
   for (const b of boxes) expect(b.height).toBeGreaterThanOrEqual(44)
@@ -37,18 +37,19 @@ test('T16.08 at 360 px nothing scrolls the page sideways, buttons stack and are 
   expect((await diff.boundingBox())!.width).toBeLessThanOrEqual(360)
 })
 
-test('T16.08 Tab order in a pending command card: heading, command, Allow once, Always allow, Deny, note; Escape changes nothing', async ({ page }) => {
+test('T16.08 Tab order in a pending command card: heading, command, note link, Allow once, Always allow, Deny; Escape changes nothing (T16.22)', async ({ page }) => {
   await open(page)
   const card = page.getByRole('region', { name: 'Claude wants to run a command' }).first()
   await card.getByRole('heading').focus()
   await page.keyboard.press('Tab')
   await expect(card.getByRole('region', { name: 'Command; use arrow keys to scroll' })).toBeFocused()
-  for (const name of ['Allow once', 'Always allow', 'Deny', 'Tell Claude what to do instead']) {
+  for (const name of ['Tell Claude what to do instead', 'Allow once', 'Always allow', 'Deny']) {
     await page.keyboard.press('Tab')
     await expect(card.getByRole('button', { name })).toBeFocused()
   }
   await page.keyboard.press('Escape')
   await expect(card).toBeVisible()
+  await card.getByRole('button', { name: 'Tell Claude what to do instead' }).focus()
   await page.keyboard.press('Enter')
   await expect(card.getByRole('textbox', { name: /Tell Claude what to do instead/ })).toBeFocused()
 })

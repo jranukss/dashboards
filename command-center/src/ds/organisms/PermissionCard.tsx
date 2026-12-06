@@ -108,41 +108,31 @@ export function PermissionCard(p: PermissionCardProps) {
         <h3 id={`${id}-t`} className="cc-prompt__title heading" tabIndex={-1}>{p.title}</h3>
         {p.tool ? <Tag tone="outline" mono>{p.tool}</Tag> : null}
       </div>
-      <div id={`${id}-s`} className="cc-prompt__body">
-        {p.summary ? <p className="cc-prompt__summary small">{p.summary}</p> : null}
-        {p.code ? <pre className="cc-prompt__code mono" tabIndex={0} role="region" aria-label="Command; use arrow keys to scroll">{p.code}</pre> : null}
-        {p.path ? <p className="cc-prompt__path mono-sm"><Icon name="file" size={12} />{p.path}</p> : null}
-        {p.diff ? (
-          <>
-            <p className="cc-prompt__summary small">{`${p.diff.file}: ${p.diff.removed || 0} removed, ${p.diff.added || 0} added`}</p>
-            <DiffView diff={p.diff} />
-          </>
-        ) : null}
-        {p.children || null}
-      </div>
-      {noteOpen ? (
-        <div className="cc-prompt__note">
-          <label className="cc-prompt__notelabel small" htmlFor={noteId} style={{ fontWeight: 600 }}>
-            {noteLabel}
-            <span className="cc-field__hint caption"> (optional)</span>
-          </label>
-          <TextArea id={noteId} rows={2} value={p.note} onChange={p.onNoteChange} />
+      <div className="cc-prompt__scroll">
+        <div id={`${id}-s`} className="cc-prompt__body">
+          {p.summary ? <p className="cc-prompt__summary small">{p.summary}</p> : null}
+          {p.code ? <pre className="cc-prompt__code mono" tabIndex={0} role="region" aria-label="Command; use arrow keys to scroll">{p.code}</pre> : null}
+          {p.path ? <p className="cc-prompt__path mono-sm"><Icon name="file" size={12} />{p.path}</p> : null}
+          {p.diff ? (
+            <>
+              <p className="cc-prompt__summary small">{`${p.diff.file}: ${p.diff.removed || 0} removed, ${p.diff.added || 0} added`}</p>
+              <DiffView diff={p.diff} />
+            </>
+          ) : null}
+          {p.children || null}
         </div>
-      ) : null}
-      <div className="cc-prompt__foot">
-        <Button variant="primary" icon="check" loading={p.busy} disabled={p.disabled} onClick={p.onAllow}>
-          {p.allowLabel || (plan ? 'Start with Accept edits' : 'Allow once')}
-        </Button>
-        {plan ? (
-          <Button variant="secondary" disabled={blocked} onClick={p.onAllowAsk}>Start and ask before edits</Button>
-        ) : p.rule ? (
-          <Button variant="secondary" disabled={blocked} onClick={p.onAlways} aria-describedby={`${id}-rule`}>Always allow</Button>
-        ) : null}
-        <Button variant="secondary" disabled={blocked} onClick={p.onDeny}>{p.denyLabel || (plan ? 'Keep planning' : 'Deny')}</Button>
-        {noteOpen ? null : (
+        {noteOpen ? (
+          <div className="cc-prompt__note">
+            <label className="cc-prompt__notelabel small" htmlFor={noteId} style={{ fontWeight: 600 }}>
+              {noteLabel}
+              <span className="cc-field__hint caption"> (optional)</span>
+            </label>
+            <TextArea id={noteId} rows={2} value={p.note} onChange={p.onNoteChange} />
+          </div>
+        ) : (
           <button
             type="button"
-            className="cc-link caption cc-focus"
+            className="cc-link caption cc-focus cc-prompt__notelink"
             aria-expanded={false}
             aria-controls={noteId}
             onClick={() => {
@@ -156,12 +146,25 @@ export function PermissionCard(p: PermissionCardProps) {
           </button>
         )}
       </div>
-      {p.rule && !plan ? (
-        <p id={`${id}-rule`} className="cc-prompt__rule caption">
-          <b>{p.rule}</b>
-          {p.ruleScope ? ` · saved in ${p.ruleScope}` : null}
-        </p>
-      ) : null}
+      <div className="cc-prompt__foot">
+        {p.rule && !plan ? (
+          <p id={`${id}-rule`} className="cc-prompt__rule caption">
+            <b>{p.rule}</b>
+            {p.ruleScope ? ` · saved in ${p.ruleScope}` : null}
+          </p>
+        ) : null}
+        <div className="cc-prompt__actions">
+          <Button variant="primary" icon="check" loading={p.busy} disabled={p.disabled} onClick={p.onAllow}>
+            {p.allowLabel || (plan ? 'Start with Accept edits' : 'Allow once')}
+          </Button>
+          {plan ? (
+            <Button variant="secondary" disabled={blocked} onClick={p.onAllowAsk}>Start and ask before edits</Button>
+          ) : p.rule ? (
+            <Button variant="secondary" disabled={blocked} onClick={p.onAlways} aria-describedby={`${id}-rule`}>Always allow</Button>
+          ) : null}
+          <Button variant="secondary" disabled={blocked} onClick={p.onDeny}>{p.denyLabel || (plan ? 'Keep planning' : 'Deny')}</Button>
+        </div>
+      </div>
     </section>
   )
 }

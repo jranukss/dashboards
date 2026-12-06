@@ -413,7 +413,7 @@ test('T16.08 the sample props from index.d.ts render through PermissionCard and 
     answers: { q: { values: ['A'], other: '' } }, onChange: () => {}, onSubmit: () => {}, state: 'pending', busy: false, title: 'Asking', docked: true, time: '10:42', id: 'q', className: 'x',
   } satisfies DS.QuestionCardProps
   const html = renderToStaticMarkup(createElement('div', null, createElement(PermissionCard, perm), createElement(QuestionCard, question)))
-  for (const cls of ['cc-prompt--permission', 'cc-prompt--docked', 'cc-diff__line--add', 'cc-prompt__rule', 'cc-prompt--question', 'cc-q__legend', 'cc-q__opts', 'Choose all that apply']) {
+  for (const cls of ['cc-prompt--permission', 'cc-prompt--docked', 'cc-diff__line--add', 'cc-prompt__rule', 'cc-prompt__head', 'cc-prompt__scroll', 'cc-prompt__foot', 'cc-prompt__actions', 'cc-prompt--question', 'cc-q__legend', 'cc-q__opts', 'Choose all that apply']) {
     expect(html).toContain(cls)
   }
 })
