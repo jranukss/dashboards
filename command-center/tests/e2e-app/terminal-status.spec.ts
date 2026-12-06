@@ -6,6 +6,7 @@ import type { ClaudeSession, Store, Task } from '../../shared/model.ts'
 import { hooksDir } from '../../server/claude/hooks/install.ts'
 import { launchApp } from './launch.ts'
 import type { App } from './launch.ts'
+import { hasPrompt } from './prompt.ts'
 
 // T17.03: Claude's hook events move the card of a task whose session runs in the terminal, the stub `claude` in a real
 // pseudo-terminal. Events are posted to the helper as the hook script does (the token in a header, no Origin). The
@@ -46,7 +47,7 @@ async function openTerminal(app: App) {
   const state = { text: '' }
   terminal.onData((data) => (state.text += data))
   terminal.open(100, 30)
-  await until(() => state.text.includes('> '), 'the prompt')
+  await until(() => hasPrompt(state.text), 'the prompt')
   return { terminal, state, sessionId, claudeSessionId: session.claudeSessionId }
 }
 
@@ -110,7 +111,7 @@ test('T17.03 the terminal ending marks the session stopped and the card stays (A
     terminal.send('/exit\r')
     await until(async () => (await store(app)).sessions.find((s) => s.id === sessionId)?.state === 'stopped', 'the session stopped')
     expect((await taskOf(app)).status).toBe('progress')
-    expect(state.text).toContain('> ')
+    expect(hasPrompt(state.text)).toBe(true)
   } finally {
     await app.stop()
   }

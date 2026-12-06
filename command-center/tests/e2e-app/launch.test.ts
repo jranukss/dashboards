@@ -3,8 +3,9 @@ import { existsSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { removeSandbox } from '../fixtures/sandbox.ts'
-import { assertIsolated, buildLaunchEnv, descendants, isAlive, launchTarget, readPtyLog, waitForExit } from './launchEnv.ts'
+import { assertIsolated, buildLaunchEnv, descendants, inspectProcess, isAlive, launchTarget, readPtyLog, waitForExit } from './launchEnv.ts'
 import type { LaunchEnv } from './launchEnv.ts'
+import { hasPrompt } from './prompt.ts'
 
 const launched: LaunchEnv[] = []
 const launch = (parent?: NodeJS.ProcessEnv) => {
@@ -108,5 +109,27 @@ describe('T14.03 app e2e launch helper', () => {
     }
     expect(await waitForExit(pid, 2000)).toBe(true)
     expect(await waitForExit(childPid, 2000)).toBe(true)
+  })
+
+  // A look at the process table takes seconds on Windows, so this test waits longer than the default.
+  it('names a running process with its parent, and finds none for a pid that is gone', { timeout: 30_000 }, async () => {
+    const found = await inspectProcess(process.pid)
+    expect(found?.parent).toBe(process.ppid)
+    expect(found?.label.startsWith(`${process.pid} (`)).toBe(true)
+    expect(found?.label).toMatch(/node/i)
+    const gone = spawn(process.execPath, ['-e', ''], { stdio: 'ignore' })
+    await new Promise((resolve) => gone.once('exit', resolve))
+    expect(await inspectProcess(gone.pid as number)).toBeUndefined()
+  })
+})
+
+describe('T19.05 the stub claude prompt in terminal output', () => {
+  it('is the literal prompt, or the cursor-forward ConPTY draws in place of its space, and nothing else', () => {
+    const esc = String.fromCharCode(27)
+    const eol = String.fromCharCode(13, 10)
+    expect(hasPrompt(`Stub Claude Code${eol}> `)).toBe(true)
+    expect(hasPrompt(`cwd /x${eol}>${esc}[1C${esc}]0;node${String.fromCharCode(7)}`)).toBe(true)
+    expect(hasPrompt(`Stub Claude Code${eol}cwd /x${eol}>`)).toBe(false)
+    expect(hasPrompt(`>${esc}[2C`)).toBe(false)
   })
 })
