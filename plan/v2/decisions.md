@@ -316,3 +316,9 @@ Sources: product owner (`product/v2/`, commits 2d58ac9, ed30386), ux-designer (`
 | --- | --- | --- |
 | T16.16 (senior engineer, taking the planner's recommendation on each gray area): the Composer shows Edit only when `onEdit` is given, so paused and queued rows have no Edit button until T16.17 wires it; focus after Send or Remove goes to the next row's first button, which is Edit once T16.17 lands | Scope and Out of scope of T16.16 (Edit is T16.17); a button that does nothing is worse than none | T16.16 |
 | An announcement for paused messages replaces the status region's turn sentence until the live state or the requests change; C-CHAT-26 and C-CHAT-29 arriving together are said as one sentence; a send that never reached the server also shows a warning toast | one status region (the Composer has no live region); nothing is said twice | T16.16 |
+
+## 2026-12-06 · T20.13 assumptions (senior engineer)
+| Decision or call | Why (source; expertise) | Where |
+| --- | --- | --- |
+| T20.13 (senior engineer, planner's recommendation): a give-up is recognised by the window leaving `http:` for a `file:` page (the notice page), and its body text becomes the failure message; `quit()`'s forced kill ends only the Electron main process | no product hook exposes the supervisor's outcome to a test; the notice page is the only observable result, and the helper must outlive the app | T20.13 |
+| T20.13: a restarted helper that exits 1 under load is reported as proposed BUG-116 (3 in 75 runs), not worked around in the test | the ticket says a give-up is a product finding and must not be masked | T20.13 |
