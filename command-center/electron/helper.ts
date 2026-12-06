@@ -20,6 +20,8 @@ export const HELLO_TIMEOUT_MS = 10_000
 export const STOP_WAIT_MS = 5_000
 const PROBE_MS = 2_000
 const RETRY_MS = 100
+/** A pushed line longer than this is not the helper's: the subscription is dropped (and the crash watch restarts it like any close). */
+const MAX_PUSH_LINE = 16_384
 
 export interface HelperExit {
   code: number | null
@@ -187,12 +189,55 @@ export interface Watch {
   close(): void
 }
 
-/** Connects to `pipe` and calls `onClose` once when the connection ends, also when nothing listens. `close()` ends it without a call. */
-export function openWatch(pipe: string, onClose: () => void): Watch {
+/** What the helper pushes to a subscriber (T20.09): the numbers the tray shows, one `notify` per question and per finished turn, and the notice that it ends on purpose. */
+export type HelperPush =
+  | { cmd: 'attention'; waiting: number; working: number; notify: boolean }
+  | { cmd: 'notify'; kind: 'waiting' | 'finished'; sessionId: string; taskId?: string; title: string; archived: boolean }
+  | { cmd: 'exiting'; reason: 'idle' | 'stop' }
+
+const count = (value: unknown) => Number.isInteger(value) && (value as number) >= 0
+
+/** One line the helper sent, or undefined when it is not a push this app knows (nothing in it is trusted further than its shape). */
+export function parsePush(line: string): HelperPush | undefined {
+  let push: Record<string, unknown>
+  try {
+    push = JSON.parse(line) as Record<string, unknown>
+  } catch {
+    return undefined
+  }
+  if (typeof push !== 'object' || push === null) return undefined
+  if (push.cmd === 'attention' && count(push.waiting) && count(push.working) && typeof push.notify === 'boolean') return { cmd: 'attention', waiting: push.waiting as number, working: push.working as number, notify: push.notify }
+  if (push.cmd === 'exiting' && (push.reason === 'idle' || push.reason === 'stop')) return { cmd: 'exiting', reason: push.reason }
+  if (push.cmd === 'notify' && (push.kind === 'waiting' || push.kind === 'finished') && typeof push.sessionId === 'string' && typeof push.title === 'string' && typeof push.archived === 'boolean' && (push.taskId === undefined || typeof push.taskId === 'string')) {
+    return { cmd: 'notify', kind: push.kind, sessionId: push.sessionId, ...(push.taskId === undefined ? {} : { taskId: push.taskId }), title: push.title, archived: push.archived }
+  }
+  return undefined
+}
+
+/**
+ * Connects to `pipe` and calls `onClose` once when the connection ends, also when nothing listens. `close()` ends it without a call. With `onPush` the
+ * connection also subscribes (T20.09): every push the helper writes is parsed and passed on, in order, before the close that may follow it.
+ */
+export function openWatch(pipe: string, onClose: () => void, onPush?: (push: HelperPush) => void): Watch {
   const socket = createConnection(pipe)
   let wanted = true
   socket.on('error', () => {})
   socket.once('close', () => wanted && onClose())
+  if (onPush) {
+    socket.setEncoding('utf8')
+    socket.once('connect', () => socket.write('{"cmd":"subscribe"}\n'))
+    let pending = ''
+    socket.on('data', (chunk: string) => {
+      pending += chunk
+      let end: number
+      while ((end = pending.indexOf('\n')) !== -1) {
+        const push = parsePush(pending.slice(0, end))
+        pending = pending.slice(end + 1)
+        if (push && wanted) onPush(push)
+      }
+      if (pending.length > MAX_PUSH_LINE) socket.destroy()
+    })
+  }
   return {
     close() {
       wanted = false
@@ -274,11 +319,15 @@ export interface SuperviseOptions {
   pipe: string
   /** Adopts or starts a helper: `ensureHelper` with the app's options. */
   ensure: () => Promise<Helper>
-  watch?: (pipe: string, onClose: () => void) => Watch
+  watch?: (pipe: string, onClose: () => void, onPush?: (push: HelperPush) => void) => Watch
   /** A new helper is running (it has a new port and token). */
   onRestarted: (helper: Helper) => void
   /** The helper will not be restarted: it kept dying, or the restart itself failed, with the reason in words. */
   onGiveUp: (kind: GiveUp, reason: string) => void
+  /** Everything the helper pushes on the watch (T20.09), `exiting` too: that one is also taken as a stop on purpose, so no restart follows it. */
+  onPush?: (push: HelperPush) => void
+  /** The watch of the helper that was shown is gone (it ended, was stopped or replaced): what it told is no longer true until the next helper's first `attention`. */
+  onDisconnect?: () => void
   restartDelayMs?: number
   maxRestarts?: number
   windowMs?: number
@@ -308,7 +357,7 @@ export interface Supervisor {
  * after that is reported instead (ADR-020 Crashes). Nothing here needs a window: on macOS the app keeps running with
  * none, and a crash then is handled the same way (ADR-021). Call it once the helper is up.
  */
-export function superviseHelper({ pipe, ensure, watch = openWatch, onRestarted, onGiveUp, restartDelayMs = RESTART_DELAY_MS, maxRestarts = MAX_RESTARTS, windowMs = RESTART_WINDOW_MS }: SuperviseOptions): Supervisor {
+export function superviseHelper({ pipe, ensure, watch = openWatch, onRestarted, onGiveUp, onPush, onDisconnect, restartDelayMs = RESTART_DELAY_MS, maxRestarts = MAX_RESTARTS, windowMs = RESTART_WINDOW_MS }: SuperviseOptions): Supervisor {
   let deaths: number[] = []
   let current: Watch | undefined
   let expected = false
@@ -331,6 +380,7 @@ export function superviseHelper({ pipe, ensure, watch = openWatch, onRestarted, 
 
   function died() {
     if (stopped) return
+    onDisconnect?.()
     if (held) {
       diedWhileHeld = true
       return
@@ -346,7 +396,10 @@ export function superviseHelper({ pipe, ensure, watch = openWatch, onRestarted, 
   }
 
   function attach() {
-    current = watch(pipe, died)
+    current = watch(pipe, died, (push) => {
+      if (push.cmd === 'exiting') expected = true
+      onPush?.(push)
+    })
   }
   attach()
   return {
@@ -367,6 +420,7 @@ export function superviseHelper({ pipe, ensure, watch = openWatch, onRestarted, 
     async retry() {
       clearTimeout(timer)
       current?.close()
+      onDisconnect?.()
       deaths = []
       const helper = await ensure()
       if (!stopped) {
@@ -378,6 +432,7 @@ export function superviseHelper({ pipe, ensure, watch = openWatch, onRestarted, 
     async replace(stopOld) {
       clearTimeout(timer)
       current?.close()
+      onDisconnect?.()
       try {
         await stopOld()
         const helper = await ensure()

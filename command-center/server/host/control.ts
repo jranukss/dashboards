@@ -1,7 +1,7 @@
 /**
  * The helper's control pipe (ADR-020, T14.02, T20.01): a per-user named pipe on Windows, a socket file in
  * the data folder elsewhere. The app asks it `hello` to learn the helper's port, and `stop` to end
- * it. One JSON object per line each way. Listening on the pipe is the singleton lock: a second helper finds
+ * it, and `subscribe` to be told what needs Juan's attention (server/host/attention.ts). One JSON object per line each way. Listening on the pipe is the singleton lock: a second helper finds
  * the pipe taken, asks the owner `hello` and exits when it answers. "Can't tell" (a timeout, a permission
  * error) is never treated as "not running": nothing is stolen then.
  */
@@ -13,7 +13,8 @@ import os from 'node:os'
 import path from 'node:path'
 import type { QuitReport } from './quitStop.ts'
 
-export const PROTOCOL = 1
+/** 2 (T20.09): `subscribe`, and the `attention`, `notify` and `exiting` pushes. */
+export const PROTOCOL = 2
 
 export interface Hello {
   version: string
@@ -81,9 +82,11 @@ export interface ControlHandlers {
   stop(): void
   /** `stop` with `quitting: true` (T20.06): kills every Claude tree at once and reports which pids are still alive after the poll window. The helper ends after the report is written. */
   stopAndQuit(): Promise<QuitReport>
+  /** The last `attention` message, sent to a client that subscribes; undefined while the helper has none yet (the first push reaches it then). */
+  attention?(): object | undefined
 }
 
-type Answer = { reply: unknown; stop?: boolean; quit?: undefined } | { quit: true }
+type Answer = { reply: unknown; stop?: boolean; quit?: undefined; subscribe?: undefined } | { quit: true; subscribe?: undefined } | { subscribe: true }
 
 function answer(line: string, { hello }: ControlHandlers): Answer {
   let parsed: unknown
@@ -94,14 +97,16 @@ function answer(line: string, { hello }: ControlHandlers): Answer {
   }
   const request = typeof parsed === 'object' && parsed !== null ? (parsed as { cmd?: unknown; quitting?: unknown }) : {}
   if (request.cmd === 'hello') return { reply: hello() ?? { error: 'starting' } }
+  if (request.cmd === 'subscribe') return { subscribe: true }
   if (request.cmd === 'stop') return request.quitting === true ? { quit: true } : { reply: { ok: true }, stop: true }
   return { reply: { error: 'Unknown command' } }
 }
 
-function serve(socket: Socket, handlers: ControlHandlers) {
+function serve(socket: Socket, handlers: ControlHandlers, subscribers: Set<Socket>) {
   socket.setEncoding('utf8')
   let pending = ''
   socket.on('error', () => socket.destroy())
+  socket.once('close', () => subscribers.delete(socket))
   socket.on('data', (chunk: string) => {
     pending += chunk
     let end: number
@@ -109,6 +114,12 @@ function serve(socket: Socket, handlers: ControlHandlers) {
       const line = pending.slice(0, end)
       pending = pending.slice(end + 1)
       const result = answer(line, handlers)
+      if (result.subscribe) {
+        subscribers.add(socket)
+        const snapshot = handlers.attention?.()
+        if (snapshot) socket.write(JSON.stringify(snapshot) + '\n')
+        continue
+      }
       if (result.quit) {
         const report = (body: QuitReport) => socket.write(JSON.stringify({ cmd: 'stopped', ...body }) + '\n', () => handlers.stop())
         handlers.stopAndQuit().then(report, () => report({ ok: false, survivors: [] }))
@@ -189,21 +200,25 @@ export async function askQuitStop(pipe: string, timeoutMs: number): Promise<Quit
 }
 
 /** Listening: this process owns the pipe. Otherwise another helper does: `other` is its hello, or undefined while it is still starting. */
-export type ControlStart = { listening: true; close(): Promise<void> } | { listening: false; other: Hello | undefined }
+export type ControlStart = { listening: true; close(): Promise<void>; push(message: object): Promise<void> } | { listening: false; other: Hello | undefined }
 
-function listen(pipe: string, handlers: ControlHandlers): Promise<{ close(): Promise<void> }> {
+function listen(pipe: string, handlers: ControlHandlers): Promise<{ close(): Promise<void>; push(message: object): Promise<void> }> {
   const sockets = new Set<Socket>()
+  const subscribers = new Set<Socket>()
   const server: Server = createServer((socket) => {
     sockets.add(socket)
     socket.once('close', () => sockets.delete(socket))
-    serve(socket, handlers)
+    serve(socket, handlers, subscribers)
   })
+  /** One line to every subscriber; resolves once each was written (or its socket is gone), so `exiting` is out before the helper ends. */
+  const push = (message: object) =>
+    Promise.all([...subscribers].map((socket) => new Promise<void>((done) => (socket.writable ? socket.write(JSON.stringify(message) + '\n', () => done()) : done())))).then(() => undefined)
   return new Promise((resolve, reject) => {
     server.once('error', reject)
     server.listen(pipe, () => {
       server.off('error', reject)
       // Closing ends the connections too, so a client that is still connected cannot keep the helper from exiting.
-      const ready = () => resolve({ close: () => new Promise((done) => (server.close(() => done()), sockets.forEach((socket) => socket.destroy()))) })
+      const ready = () => resolve({ close: () => new Promise((done) => (server.close(() => done()), sockets.forEach((socket) => socket.destroy()))), push })
       if (process.platform === 'win32') return ready()
       // A socket file is made with the process's umask: only the user may connect (ADR-020). A Windows pipe has no file mode.
       chmod(pipe, 0o600).then(ready, (e: Error) => (server.close(), reject(e)))

@@ -7,8 +7,8 @@ import path from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { controlPath, PROTOCOL, ProbeError, startControl } from '../server/host/control.ts'
 import type { Hello } from '../server/host/control.ts'
-import { ensureHelper, HelperError, openWatch, readActivity, readHello, stopAndWait, superviseHelper, watchOutdated } from './helper.ts'
-import type { EnsureOptions, Helper, HelperExit, SuperviseOptions } from './helper.ts'
+import { ensureHelper, HelperError, openWatch, parsePush, readActivity, readHello, stopAndWait, superviseHelper, watchOutdated } from './helper.ts'
+import type { EnsureOptions, Helper, HelperExit, HelperPush, SuperviseOptions } from './helper.ts'
 
 const dirs: string[] = []
 const closers: Array<() => Promise<void>> = []
@@ -557,5 +557,99 @@ describe('openWatch (T20.02)', () => {
     watch.close()
     await new Promise((resolve) => setTimeout(resolve, 150))
     expect(closed).not.toHaveBeenCalled()
+  })
+})
+
+describe('T20.09 the subscription on the watch', () => {
+  it('parsePush reads the three pushes and nothing else', () => {
+    expect(parsePush('{"cmd":"attention","waiting":2,"working":3,"notify":true}')).toEqual({ cmd: 'attention', waiting: 2, working: 3, notify: true })
+    expect(parsePush('{"cmd":"exiting","reason":"idle"}')).toEqual({ cmd: 'exiting', reason: 'idle' })
+    expect(parsePush('{"cmd":"notify","kind":"finished","sessionId":"s1","taskId":"t1","title":"Fix","archived":false}')).toEqual({ cmd: 'notify', kind: 'finished', sessionId: 's1', taskId: 't1', title: 'Fix', archived: false })
+    expect(parsePush('{"cmd":"notify","kind":"waiting","sessionId":"s1","title":"Fix","archived":true}')).toEqual({ cmd: 'notify', kind: 'waiting', sessionId: 's1', title: 'Fix', archived: true })
+    for (const bad of ['nope', 'null', '5', '{}', '{"cmd":"attention","waiting":-1,"working":0,"notify":true}', '{"cmd":"attention","waiting":1.5,"working":0,"notify":true}', '{"cmd":"attention","waiting":1,"working":0}', '{"cmd":"exiting","reason":"crash"}', '{"cmd":"notify","kind":"other","sessionId":"s","title":"t","archived":false}', '{"error":"Unknown command"}']) {
+      expect(parsePush(bad), bad).toBeUndefined()
+    }
+  })
+
+  it('openWatch with onPush subscribes, passes the snapshot and later pushes in order, and exiting arrives before the close (AC 1, AC 5)', async () => {
+    const pipe = pipeFor('push')
+    const snapshot = { cmd: 'attention', waiting: 1, working: 1, notify: false }
+    const control = await startControl(pipe, { hello: () => hello, stop: () => {}, stopAndQuit: async () => ({ ok: true, survivors: [] }), attention: () => snapshot })
+    if (!control.listening) throw new Error('the pipe was taken')
+    const order: string[] = []
+    const pushes: HelperPush[] = []
+    const watch = openWatch(
+      pipe,
+      () => order.push('closed'),
+      (push) => (order.push(push.cmd), pushes.push(push)),
+    )
+    await vi.waitFor(() => expect(pushes).toHaveLength(1))
+    await control.push({ cmd: 'notify', kind: 'finished', sessionId: 's', title: 't', archived: false })
+    await control.push({ cmd: 'garbage' })
+    await control.push({ cmd: 'exiting', reason: 'idle' })
+    await control.close()
+    await vi.waitFor(() => expect(order).toEqual(['attention', 'notify', 'exiting', 'closed']))
+    watch.close()
+  })
+
+  it('a watch without onPush does not subscribe', async () => {
+    const pipe = pipeFor('nopush')
+    const control = await startControl(pipe, { hello: () => hello, stop: () => {}, stopAndQuit: async () => ({ ok: true, survivors: [] }), attention: () => ({ cmd: 'attention', waiting: 1, working: 1, notify: false }) })
+    if (!control.listening) throw new Error('the pipe was taken')
+    const closed = vi.fn()
+    const watch = openWatch(pipe, closed)
+    await new Promise((resolve) => setTimeout(resolve, 150))
+    await control.close()
+    await vi.waitFor(() => expect(closed).toHaveBeenCalledTimes(1))
+    watch.close()
+  })
+
+  describe('supervisor', () => {
+    const found: Helper = { hello, adopted: false }
+    function supervised() {
+      vi.useFakeTimers()
+      const sinks: Array<{ close: () => void; push: (push: HelperPush) => void }> = []
+      const ensure = vi.fn(async () => found)
+      const onPush = vi.fn()
+      const onDisconnect = vi.fn()
+      const supervisor = superviseHelper({
+        pipe: 'p',
+        ensure,
+        watch: (_pipe, onClose, onPushed) => (sinks.push({ close: onClose, push: onPushed! }), { close: vi.fn() }),
+        onRestarted: vi.fn(),
+        onGiveUp: vi.fn(),
+        onPush,
+        onDisconnect,
+      })
+      return { supervisor, ensure, onPush, onDisconnect, last: () => sinks.at(-1)! }
+    }
+    afterEach(() => vi.useRealTimers())
+
+    it('passes every push on, and an exiting push means the close that follows is no crash: nothing restarts (AC 5)', async () => {
+      const { ensure, onPush, onDisconnect, last } = supervised()
+      last().push({ cmd: 'attention', waiting: 1, working: 1, notify: false })
+      last().push({ cmd: 'exiting', reason: 'idle' })
+      expect(onPush).toHaveBeenCalledTimes(2)
+      last().close()
+      await vi.advanceTimersByTimeAsync(5_000)
+      expect(ensure).not.toHaveBeenCalled()
+      expect(onDisconnect).toHaveBeenCalledTimes(1)
+    })
+
+    it('a close with no exiting is a crash: it is restarted and the numbers go off (AC 5)', async () => {
+      const { ensure, onDisconnect, last } = supervised()
+      last().close()
+      expect(onDisconnect).toHaveBeenCalledTimes(1)
+      await vi.advanceTimersByTimeAsync(500)
+      expect(ensure).toHaveBeenCalledTimes(1)
+    })
+
+    it('a replaced or retried helper turns the numbers off until the next one speaks', async () => {
+      const { supervisor, onDisconnect } = supervised()
+      await supervisor.replace(async () => undefined)
+      expect(onDisconnect).toHaveBeenCalledTimes(1)
+      await supervisor.retry()
+      expect(onDisconnect).toHaveBeenCalledTimes(2)
+    })
   })
 })

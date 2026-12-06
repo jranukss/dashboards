@@ -29,6 +29,9 @@ class FakeTray {
   isDestroyed() {
     return this.destroyed
   }
+  setImage(image: unknown) {
+    this.image = image
+  }
 }
 
 type Row = { label?: string; type?: string; toolTip?: string; click?: () => void }
@@ -46,6 +49,9 @@ function fakes(platform: NodeJS.Platform, extra: Partial<TrayDeps> = {}) {
     quit: calls.quit,
     requestQuitAndStop: calls.quitAndStop,
     log: calls.log,
+    isDark: () => false,
+    onThemeChange: () => () => undefined,
+    defer: (run) => run(),
     ...extra,
   }
   const rows = () => (FakeTray.made.at(-1)!.menu as { template: Row[] }).template
@@ -161,5 +167,126 @@ describe('T20.08 tray', () => {
     const { deps } = fakes('linux')
     expect(createTray(deps)).toBeUndefined()
     expect(FakeTray.made).toHaveLength(0)
+  })
+})
+
+type Img = { file: string; template: boolean; setTemplateImage(on: boolean): void; isEmpty(): boolean }
+
+/** Fakes whose images are one object per file, so a test can see which file the icon shows and whether it is a template. */
+function withImages(platform: NodeJS.Platform, missing: string[] = []) {
+  let dark = false
+  const themeListeners = new Set<() => void>()
+  const deferred: Array<() => void> = []
+  const made = fakes(platform, {
+    createImage: (file) => {
+      const img: Img = { file, template: false, setTemplateImage: (on) => void (img.template = on), isEmpty: () => missing.some((name) => file.endsWith(name)) }
+      return img as never
+    },
+    isDark: () => dark,
+    onThemeChange: (listener) => (themeListeners.add(listener), () => void themeListeners.delete(listener)),
+    defer: (run) => deferred.push(run),
+  })
+  const flush = () => deferred.splice(0).forEach((run) => run())
+  const shownImage = () => FakeTray.made.at(-1)!.image as Img
+  return { ...made, flush, shownImage, setDark: (on: boolean) => (dark = on), changeTheme: () => themeListeners.forEach((listener) => listener()), themeListeners }
+}
+
+const on = (tooltip: string, statusRow?: string) => ({ attention: true, tooltip, statusRow, badge: '' })
+const off = { attention: false, tooltip: 'Command Center', statusRow: undefined, badge: '' }
+
+describe('T20.09 tray attention', () => {
+  it('menu gains the disabled status row and a separator, and loses them again (AC 1, AC 4a)', () => {
+    const { deps, rows, flush } = withImages('win32')
+    const handle = createTray(deps)!
+    handle.setAttention(on('Command Center · 1 waiting for you', '1 waiting for you'))
+    flush()
+    expect(rows().map((row) => row.type ?? row.label)).toEqual(['1 waiting for you', 'separator', 'Open Command Center', 'separator', 'Quit and stop Claude…', 'Quit'])
+    expect(rows()[0]).toMatchObject({ label: '1 waiting for you', enabled: false })
+    expect(handle.labels()).toEqual(['1 waiting for you', '-', 'Open Command Center', '-', 'Quit and stop Claude…', 'Quit'])
+    expect(FakeTray.made[0].tooltip).toBe('Command Center · 1 waiting for you')
+    handle.click('Open Command Center')
+    handle.setAttention(off)
+    flush()
+    expect(handle.labels()).toEqual(['Open Command Center', '-', 'Quit and stop Claude…', 'Quit'])
+    expect(FakeTray.made[0].tooltip).toBe('Command Center')
+  })
+
+  it('buildTrayMenu puts the status row first only when it has text', () => {
+    const none = () => undefined
+    const base = { platform: 'win32' as const, onOpen: none, onQuit: none, onQuitAndStop: none }
+    expect(buildTrayMenu({ ...base, statusRow: '' }).map((item) => item.label ?? item.type)).toEqual(['Open Command Center', 'separator', 'Quit and stop Claude…', 'Quit'])
+    expect(buildTrayMenu({ ...base, statusRow: 'Claude finished' }).slice(0, 3).map((item) => item.label ?? item.type)).toEqual(['Claude finished', 'separator', 'Open Command Center'])
+  })
+
+  it('Windows swaps tray.ico and tray-attention.ico, changing nothing until the deferred update runs (AC 1, AC 2)', () => {
+    const { deps, flush, shownImage } = withImages('win32')
+    const handle = createTray(deps)!
+    expect(handle.image()).toBe('tray.ico')
+    handle.setAttention(on('Command Center · Claude finished', 'Claude finished'))
+    expect(handle.image()).toBe('tray.ico')
+    flush()
+    expect(handle.image()).toBe('tray-attention.ico')
+    expect(handle.tooltip()).toBe('Command Center · Claude finished')
+    expect(shownImage().file).toBe('/resources/tray/tray-attention.ico')
+    handle.setAttention(off)
+    flush()
+    expect(shownImage().file).toBe('/resources/tray/tray.ico')
+    expect(handle.image()).toBe('tray.ico')
+  })
+
+  it('darwin chooses the light or dark attention image, not a template, and re-chooses on theme change (AC 6)', () => {
+    const { deps, flush, shownImage, setDark, changeTheme } = withImages('darwin')
+    const handle = createTray(deps)!
+    expect(shownImage().template).toBe(true)
+    handle.setAttention(on('Command Center · 1 waiting for you', '1 waiting for you'))
+    flush()
+    expect(shownImage()).toMatchObject({ file: '/resources/tray/tray-attention-light.png', template: false })
+    setDark(true)
+    changeTheme()
+    flush()
+    expect(shownImage()).toMatchObject({ file: '/resources/tray/tray-attention-dark.png', template: false })
+    handle.setAttention(off)
+    flush()
+    expect(shownImage()).toMatchObject({ file: '/resources/tray/trayTemplate.png', template: true })
+    // With attention off a theme change leaves the template image alone.
+    setDark(false)
+    changeTheme()
+    flush()
+    expect(shownImage().file).toBe('/resources/tray/trayTemplate.png')
+  })
+
+  it('destroyTray stops listening to the theme', () => {
+    const { deps, themeListeners } = withImages('darwin')
+    createTray(deps)
+    expect(themeListeners.size).toBe(1)
+    destroyTray()
+    expect(themeListeners.size).toBe(0)
+  })
+
+  it('a missing attention image falls back to the plain icon and logs, on both platforms (AC 7, negative)', () => {
+    for (const [platform, missing, plain] of [
+      ['win32', 'tray-attention.ico', 'tray.ico'],
+      ['darwin', 'tray-attention-light.png', 'trayTemplate.png'],
+    ] as const) {
+      destroyTray()
+      const { deps, calls, flush, shownImage } = withImages(platform, [missing])
+      const handle = createTray(deps)!
+      handle.setAttention(on('Command Center · 1 waiting for you', '1 waiting for you'))
+      expect(() => flush()).not.toThrow()
+      expect(calls.log).toHaveBeenCalledWith(`tray: the image ${missing} could not be read`)
+      expect(handle.image()).toBe(plain)
+      expect(shownImage().file).toBe(`/resources/tray/${plain}`)
+      // The tooltip and the row still say what is going on.
+      expect(handle.tooltip()).toBe('Command Center · 1 waiting for you')
+      expect(handle.labels()[0]).toBe('1 waiting for you')
+    }
+  })
+
+  it('an update that arrives after the tray was destroyed does nothing', () => {
+    const { deps, flush } = withImages('win32')
+    const handle = createTray(deps)!
+    handle.setAttention(on('Command Center · Claude finished', 'Claude finished'))
+    destroyTray()
+    expect(() => flush()).not.toThrow()
   })
 })
