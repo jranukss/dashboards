@@ -55,6 +55,15 @@ const objectOf = (body: unknown): Body => (typeof body === 'object' && body !== 
 const refusal = (res: Parameters<typeof send>[0], r: Refusal) => send(res, r.status, { error: r.error, ...(r.reason !== undefined && { reason: r.reason }), ...(r.code !== undefined && { code: r.code }) })
 const answer = (res: Parameters<typeof send>[0], r: MessageResult) => (r.ok ? send(res, 200, { ok: true }) : refusal(res, r))
 
+/**
+ * A turn Command Center stopped (archive, delete, helper stop): the CLI's interrupt marker after the last `you` item is not "Stopped by you",
+ * so it is not drawn; the record's reason row stands for it (BUG-108).
+ */
+function withoutAppStop(items: ChatItem[]): ChatItem[] {
+  const lastYou = items.findLastIndex((item) => item.kind === 'you')
+  return items.filter((item, i) => i < lastYou || !(item.kind === 'result' && item.interrupted))
+}
+
 /** The page's earlier items: the queued and paused `you` items of the live items and the paused list together, once each, oldest first. */
 function heldItems(shown: ChatItem[], paused: ChatItem[]): ChatItem[] {
   const byId = new Map<string, ChatItem>()
@@ -313,7 +322,10 @@ export function sessionRoutes({ store, manager, switcher, home, conversations, c
         // The latest page says which turns had ended: read before the transcript, so a turn that ends during the read is never counted as in the file (T16.21).
         const ended = cursor === null ? { endedTurns: (await manager).endedTurns(record.id) } : {}
         const file = await findTranscript(record.claudeSessionId, home())
-        if (file) return send(res, 200, { ...(await readHistory(file, cursor === null ? undefined : Number(cursor))), ...ended })
+        if (file) {
+          const page = await readHistory(file, cursor === null ? undefined : Number(cursor))
+          return send(res, 200, { ...(cursor === null && record.stopped ? { ...page, items: withoutAppStop(page.items) } : page), ...ended })
+        }
         // Claude has worked here (so there was a transcript), the process is closed and the file is not there: the page says so (C-CHAT-18).
         // A session open in this run may be ahead of its transcript (Claude writes it a moment after a turn starts), so it is never gone.
         return send(res, 200, { items: [], ...ended, ...(record.lastActivityAt !== undefined && !(await manager).isOpen(record.id) && { gone: true }) })

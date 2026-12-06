@@ -393,6 +393,34 @@ ${long}`
     expect(new Set([...last.body.items, ...middle.body.items, ...first.body.items].map((i: ChatItem) => i.id)).size).toBe(120)
   })
 
+  it('T20.11 the latest history page drops a trailing interrupt when the record has stopped; keeps it without stopped; older pages untouched (AC 1, AC 3, AC 5)', async () => {
+    const id = (await post('/api/sessions', { owner: { kind: 'project', projectId: 'p-playground' }, prompt: 'Go #scenario:slow' })).body.sessionId as string
+    await vi.waitFor(async () => expect((await liveOf(id)).live.state).toBe('working'))
+    // The fake Claude's own transcript of the turn goes: this one stands for the conversation.
+    rmSync(path.join(claudeHome, 'projects'), { recursive: true, force: true })
+    const dir = path.join(claudeHome, 'projects', 'stopped')
+    mkdirSync(dir, { recursive: true })
+    const at = (i: number) => new Date(1_700_000_000_000 + i * 1000).toISOString()
+    const you = (i: number, text: string) => JSON.stringify({ type: 'user', timestamp: at(i), message: { role: 'user', content: text } })
+    const marker = '[Request interrupted by user]'
+    const lines = [you(0, 'first'), you(1, marker), ...Array.from({ length: 50 }, (_, i) => you(2 + i, `later ${i}`)), you(52, 'Go'), you(53, marker)]
+    writeFileSync(path.join(dir, `${(await sessionOf(id)).claudeSessionId}.jsonl`), lines.join('\n') + '\n')
+    const latest = async () => (await call('GET', `/api/sessions/${id}/history`)).body
+
+    // Stopped by Juan: the record has no reason, so the marker is "Stopped by you".
+    expect((await latest()).items.at(-1)).toMatchObject({ kind: 'result', interrupted: true })
+
+    const project = (await state()).projects.find((p) => p.id === 'p-playground')!
+    expect((await post('/api/commands', { type: 'project.archive', payload: { id: 'p-playground' }, expect: { rev: project.rev } })).status).toBe(200)
+    expect((await sessionOf(id)).stopped).toMatchObject({ by: 'archive' })
+    const page = await latest()
+    expect(page.items.at(-1)).toMatchObject({ kind: 'you', text: 'Go' })
+    expect(page.items.some((i: ChatItem) => i.kind === 'result')).toBe(false)
+
+    const older = (await call('GET', `/api/sessions/${id}/history?before=${page.earlier}`)).body
+    expect(older.items.some((i: ChatItem) => i.kind === 'result' && i.interrupted)).toBe(true)
+  })
+
   it('T15.07 history of a session with no transcript is empty; a bad cursor or an unknown session is refused (negative)', async () => {
     expect((await call('GET', '/api/sessions/s-general-1/history')).body).toEqual({ items: [], endedTurns: 0, gone: true })
     expect((await call('GET', '/api/sessions/s-play-1/history?before=abc')).status).toBe(400)

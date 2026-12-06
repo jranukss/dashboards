@@ -62,6 +62,24 @@ test('T15.08 archive with sessions, unarchive, resume (AC 1, AC 2, AC 7)', async
   expect((await taskOf('t-login-copy')).session).not.toHaveProperty('stopped')
 })
 
+test('T20.11 an archived project\'s working sessions show C-CHAT-11 only, never Stopped by you (AC 2, BUG-102)', async ({ page }) => {
+  const project = await start({ kind: 'project', projectId: 'p-playground' }, 'Go #scenario:slow')
+  const task = await start({ kind: 'task', taskId: 't-login-copy' }, 'Fix the copy #scenario:slow')
+  await expect.poll(async () => [(await sessionOf(project)).state, (await sessionOf(task)).state]).toEqual(['working', 'working'])
+
+  await page.goto(`${run.url}/projects/p-playground`)
+  await page.getByRole('button', { name: 'Archive project' }).click()
+  await page.getByRole('dialog', { name: 'Archive Playground?' }).getByRole('button', { name: 'Archive project' }).click()
+  await expect.poll(async () => [(await sessionOf(project)).state, (await sessionOf(task)).state], { timeout: 5000 }).toEqual(['stopped', 'stopped'])
+
+  for (const id of [project, task]) {
+    await page.goto(`${run.url}/sessions/${id}`)
+    const log = page.getByRole('log', { name: 'Session messages' })
+    await expect(log.getByText('Stopped when the project was archived. Send a message to continue.')).toBeVisible()
+    await expect(log.getByText('Stopped by you.')).toHaveCount(0)
+  }
+})
+
 test('T15.08 archiving a project whose only running session is the migrated desktop question says 1, and an idle session adds nothing (AC 4)', async ({ page }) => {
   await start({ kind: 'project', projectId: 'p-playground' })
   await page.goto(`${run.url}/projects/p-playground`)
