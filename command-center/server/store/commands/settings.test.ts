@@ -38,7 +38,7 @@ describe('settings.patch', () => {
   it('changes the settings it names and nothing else', async () => {
     const { run, store } = await setup()
     const result = ok(run('settings.patch', { set: { theme: 'dark', notifications: 'on' } }, { theme: 'system', notifications: undefined }))
-    expect(store.get().settings).toEqual({ terminal: 'wt', assistantModel: 'opus', theme: 'dark', notifications: 'on' })
+    expect(store.get().settings).toEqual({ assistantModel: 'opus', theme: 'dark', notifications: 'on' })
     expect(result.fields.settings).toEqual(store.get().settings)
   })
 
@@ -47,13 +47,14 @@ describe('settings.patch', () => {
     const stale = run('settings.patch', { set: { theme: 'light' } }, { theme: 'dark' })
     expect(stale.status).toBe(409)
     expect((stale.body as CommandConflict).fields).toEqual({ settings: store.get().settings })
-    ok(run('settings.patch', { set: { terminal: 'cmd' } }, { terminal: 'wt' }))
+    ok(run('settings.patch', { set: { assistantModel: 'haiku' } }, { assistantModel: 'opus' }))
     expect(store.get().settings.theme).toBe('system')
   })
 
   it('refuses an unknown setting, a value that is not a choice and a missing expectation (negative)', async () => {
     const { run, store } = await setup()
     expect(refused(run('settings.patch', { set: { colour: 'x' } }, { colour: 'y' }))).toMatch(/can't be changed/)
+    expect(refused(run('settings.patch', { set: { terminal: 'wt' } }, { terminal: 'wt' }))).toMatch(/can't be changed/)
     expect(refused(run('settings.patch', { set: { theme: 'neon' } }, { theme: 'system' }))).toMatch(/theme/)
     expect(refused(run('settings.patch', { set: { assistantModel: 3 } }, { assistantModel: 'opus' }))).toMatch(/assistantModel/)
     expect(refused(run('settings.patch', { set: { theme: 'dark' } }, {}))).toMatch(/expected/)

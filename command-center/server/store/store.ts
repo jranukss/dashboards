@@ -48,7 +48,7 @@ export function emptyStore(): StoreData {
     notebooks: [],
     deletedFolders: [],
     pendingDeletes: [],
-    settings: { terminal: 'wt', assistantModel: 'opus', theme: 'system' },
+    settings: { assistantModel: 'opus', theme: 'system' },
     meta: {},
   }
 }

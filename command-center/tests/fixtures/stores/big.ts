@@ -68,7 +68,7 @@ export function bigStore(): Store {
     notebooks: [{ id: 'weekly-sync', name: 'Weekly sync notes', dueWeekday: 2, clients: [], instructions: '', entries: [] }],
     deletedFolders: [],
     pendingDeletes: [],
-    settings: { terminal: 'wt', assistantModel: 'opus', theme: 'system' },
+    settings: { assistantModel: 'opus', theme: 'system' },
     meta: {},
   }
 }

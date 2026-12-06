@@ -169,7 +169,6 @@ export interface Notebook {
 }
 
 export interface Settings {
-  terminal: 'wt' | 'cmd'
   assistantModel: 'opus' | 'sonnet' | 'haiku'
   theme: 'system' | 'light' | 'dark'
   notifications?: 'on' | 'off'

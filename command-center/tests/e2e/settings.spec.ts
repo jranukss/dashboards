@@ -37,11 +37,11 @@ test('T12.01 the Settings item opens the page and is active (AC 1)', async ({ pa
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /^Settings/ }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible()
   await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /^Settings/ })).toHaveAttribute('aria-current', 'page')
-  for (const name of ['Machine', 'Opening things', 'Claude', 'Claude model', 'Appearance']) await expect(page.getByRole('heading', { level: 2, name, exact: true })).toBeVisible()
+  for (const name of ['Machine', 'Claude', 'Claude model', 'Appearance']) await expect(page.getByRole('heading', { level: 2, name, exact: true })).toBeVisible()
   await expect(page.getByText('Saved on this computer in data/.')).toBeVisible()
 })
 
-test('T18.03 no desktop row: Machine has no Claude desktop app line and no "not installed", and Opening things has no Open in Claude choice (AC 3, negative; BUG-077)', async ({ page }) => {
+test('T18.03 no desktop row: Machine has no Claude desktop app line and no "not installed", and no Open in Claude choice (AC 3, negative; BUG-077)', async ({ page }) => {
   run = await startFixtureServer('default')
   await page.goto(`${run.url}/settings#machine`)
   const machine = page.getByRole('region', { name: 'Machine' })
@@ -86,13 +86,14 @@ test('T15.02 with the CLI missing Machine shows no version line, only the not fo
   await expect(machine).not.toContainText('Claude Code version')
 })
 
-test('T12.01 with CC_TERMINAL set, Terminal is disabled and says why (AC 3, negative)', async ({ page }) => {
-  run = await startFixtureServer('default', undefined, { CC_TERMINAL: 'cmd' })
+test('T18.04 no terminal choice: Settings has no Terminal field, no Opening things card and no Terminal row in Machine (AC 2, negative)', async ({ page }) => {
+  run = await startFixtureServer('default')
   await page.goto(`${run.url}/settings`)
-  const terminal = page.getByRole('combobox', { name: 'Terminal' })
-  await expect(terminal).toBeDisabled()
-  await expect(page.getByRole('region', { name: 'Opening things' })).toContainText('Set by CC_TERMINAL')
-  await expect(terminal).toHaveValue('cmd')
+  await expect(page.getByRole('heading', { level: 2, name: 'Claude model' })).toBeVisible()
+  await expect(page.getByRole('combobox', { name: 'Terminal' })).toHaveCount(0)
+  await expect(page.getByRole('heading', { level: 2, name: 'Opening things' })).toHaveCount(0)
+  await expect(page.getByRole('region', { name: 'Machine' })).not.toContainText(/Terminal|Command Prompt/)
+  expect((await run.state()).settings).not.toHaveProperty('terminal')
 })
 
 test('T12.01 picking Sonnet saves with a Saved caption, no toast, and survives a reload (AC 4)', async ({ page }) => {

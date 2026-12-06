@@ -290,7 +290,17 @@ describe('desktop links retired (T18.03 AC 1, 2)', () => {
   })
 
   it('drops settings.openIn and keeps the other settings', () => {
-    expect(store.settings).toEqual({ terminal: 'wt', assistantModel: 'opus', theme: 'system' })
+    expect(store.settings).toEqual({ assistantModel: 'opus', theme: 'system' })
     expect(JSON.stringify(store)).not.toContain('desktopSessionId')
+  })
+
+  it('T18.04 settings.terminal dropped: a v4 file and a schema-5 store that still has it load without it, and loading again changes nothing', () => {
+    expect(JSON.stringify(v4().settings)).toContain('terminal')
+    expect(store.settings).not.toHaveProperty('terminal')
+    const v5 = structuredClone(store) as any
+    v5.settings = { ...v5.settings, terminal: 'cmd', openIn: 'terminal', theme: 'dark' }
+    const loaded = migrate(v5, NOW + 5, () => false)
+    expect(loaded.settings).toEqual({ assistantModel: 'opus', theme: 'dark' })
+    expect(migrate(structuredClone(loaded), NOW + 9, () => false)).toEqual(loaded)
   })
 })

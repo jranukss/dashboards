@@ -153,7 +153,7 @@ function fromPoc(raw: Obj, now: number): Obj {
     notebooks: list(raw.notebooks).map((nb) => notebook(nb, now)),
     deletedFolders: Array.isArray(raw.ignoredFolders) ? raw.ignoredFolders.filter((x): x is string => typeof x === 'string') : [],
     pendingDeletes: [],
-    settings: { terminal: 'wt', assistantModel: 'opus', theme: 'system' },
+    settings: { assistantModel: 'opus', theme: 'system' },
     meta: {},
   }
 }
@@ -213,11 +213,14 @@ function v4ToV5(raw: Obj, alive: (pid: number) => boolean): Obj {
 export const HIST_LAUNCH_CANCELLED = 'Claude desktop launch cancelled: Claude now runs inside Command Center'
 export const HIST_MOVED_IN = 'Conversation moved from Claude desktop. It continues here.'
 
+/** Settings fields no version reads any more; a load drops them. */
+const RETIRED_SETTINGS = ['openIn', 'terminal']
+
 /**
  * TQ-009 A (T18.03), run on every load: a task v1 linked to a Claude desktop session continues in the app. With a `cliSessionId` it gets an
  * app session record (`claude --resume` continues it) and C-HIST-2; a launch that never found its session is dropped, so the card offers Start
  * in Claude, with C-HIST-1. A store with nothing to retire comes back as it is, so running this twice changes nothing. The `settings.openIn`
- * choice between the desktop app and a terminal is gone too.
+ * choice between the desktop app and a terminal is gone too, and so is `settings.terminal` (T18.04: the in-app terminal replaces Windows Terminal and cmd).
  */
 function retireDesktop(raw: Obj, now: number): Obj {
   const sessions = Array.isArray(raw.sessions) ? [...(raw.sessions as ClaudeSession[])] : []
@@ -237,9 +240,9 @@ function retireDesktop(raw: Obj, now: number): Obj {
     return { ...task, history: history(HIST_MOVED_IN), session: linkedSession(rec, s) }
   })
   const settings = typeof raw.settings === 'object' && raw.settings !== null ? { ...(raw.settings as Obj) } : undefined
-  const hadOpenIn = settings !== undefined && 'openIn' in settings
-  if (hadOpenIn) delete settings.openIn
-  if (!retired && !hadOpenIn) return raw
+  const gone = settings ? RETIRED_SETTINGS.filter((field) => field in settings) : []
+  for (const field of gone) delete settings![field]
+  if (!retired && !gone.length) return raw
   return { ...raw, tasks, sessions, ...(settings && { settings }) }
 }
 

@@ -63,6 +63,6 @@ export const store = (projects: Project[], tasks: Task[]): Store => ({
   notebooks: [],
   deletedFolders: [],
   pendingDeletes: [],
-  settings: { terminal: 'wt', assistantModel: 'sonnet', theme: 'system' },
+  settings: { assistantModel: 'sonnet', theme: 'system' },
   meta: {},
 })
