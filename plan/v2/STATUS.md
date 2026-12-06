@@ -36,7 +36,7 @@ Order after that:
 5. v1: T13.05 (v1 release, with Juan) is on v1's board; it does not block v2 work (Juan's waiver on T14.01).
 
 ## In progress (senior-engineer)
-- **T17.04** Switch a session between chat and terminal (branch `ticket/T17.04`, ready for code review 2026-12-05).
+- **T17.04** Switch a session between chat and terminal (branch `ticket/T17.04`, code review passed 2026-12-05).
 - **T20.06** Quit and stop Claude: code review round 2 passed 2026-12-05 (two non-blocking notes), now in QA. Ticket updated 2026-11-25: always ask (DQ-015, Juan), the quitting stop is an immediate force kill with no stdin close and no 3 s grace (new AC 3a), a retry keeps the previous survivors, an alive pid with an unreadable start time counts as alive.
 
 ## In code review (code-reviewer)
@@ -145,7 +145,7 @@ Order after that:
 | T17.05 | Programs started by the app do not inherit ELECTRON_RUN_AS_NODE, and the terminal input cap counts bytes | done | T17.01 | 2026-11-25 |
 | T17.02 | The terminal pane (xterm.js in our design) | done | T17.01, T17.05, T16.11, T16.02 | 2026-11-25 |
 | T17.03 | Terminal sessions drive task status through hooks | done | T17.01, T14.06, T15.06 | 2026-11-25 |
-| T17.04 | Switch a session between chat and terminal | in-code-review | T17.02, T17.03, T16.02 | 2026-11-25 |
+| T17.04 | Switch a session between chat and terminal | in-qa | T17.02, T17.03, T16.02 | 2026-11-25 |
 | T17.06 | The terminal app tests for links and copy survive a repaint under load (CR17.02-05) | todo | T17.02 | 2026-11-25 |
 
 ## E18 · Retire the v1 hand-off paths
