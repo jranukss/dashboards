@@ -11,7 +11,7 @@ History: rebuilt 2026-11-18 (TQ-009 to TQ-018), 2026-11-19 (T14.01 spike, TR-035
 **Owed:** one full `npm run verify` on the v2 tip (every merge so far was verified on its own branch, with load-only e2e failures re-run alone). Run it once with the machine quiet; T19.05 makes it trustworthy under load.
 
 ## Next up (dependencies all done; in flight: T17.04 and T20.06, both in progress, so one slot is free)
-1. **T18.01** Background runs become app sessions (M; critical path to the installer; unblocks T18.06). Not at the same time as T15.13 or T20.11 (all edit `manager.ts`).
+1. **T18.01** Background runs become app sessions: in code review since 2026-12-05 (critical path to the installer; unblocks T18.06). Holds the `manager.ts` slot: not at the same time as T15.13 or T20.11 until it merges.
 2. **T18.02** General-task conversations move to chat sessions (M, parallel; on the installer's path).
 3. **T16.15** Port the Composer's paused rows (M, parallel; `src/ds` only). Heads the T16.15 → T16.16 → T16.17 chain the installer needs. Build from the Composer README, `index.d.ts`, `bundle.js` and `handoff/v2/components.md` (see the ticket).
 4. **T20.13** crash.spec under load: supervisor-outcome wait and a bounded `quit()` (S, test-only; BUG-114, BUG-115). Check T20.06's diff for `launch.ts` first.
@@ -153,7 +153,7 @@ Order after that:
 ## E18 · Retire the v1 hand-off paths
 | Ticket | Title | Status | Depends on | Updated |
 | --- | --- | --- | --- | --- |
-| T18.01 | Background runs become app sessions | in-progress | T16.04 | 2026-12-05 |
+| T18.01 | Background runs become app sessions | in-code-review | T16.04 | 2026-12-05 |
 | T18.02 | General-task conversations move to chat sessions | in-code-review | T16.12 | 2026-12-05 |
 | T18.03 | Retire the Claude desktop hand-off | todo | T16.04, T17.04 | 2026-11-19 |
 | T18.04 | Retire the external terminal | todo | T17.04 | 2026-11-19 |

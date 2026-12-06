@@ -298,6 +298,11 @@ Sources: product owner (`product/v2/`, commits 2d58ac9, ed30386), ux-designer (`
 | Not sent, recorded for the main thread to relay: CR-V2-09 resend (option a recommended: caption "Edit paused message" / "Edit queued message"), CR-V2-10 (session-view item 1, AC 12, new AC 12a), TR-043, TR-045, TR-046 | product owner not reachable from this run | requests.md |
 | STATUS rebuilt from the ticket files: T16.15 todo; Next up widened (T18.01, T18.02, T20.13, T17.06, T19.05, T20.07, T20.05, T16.24, T15.13, T16.26, T16.25, T16.22, T16.15); T17.04 and T20.06 in progress | board truth | STATUS.md |
 
+## 2026-12-05 · T18.01 assumptions (senior engineer)
+| Decision or call | Why (source; expertise) | Where |
+| --- | --- | --- |
+| T18.01 (senior engineer, taking the planner's recommendation on each gray area): a v1 conversation becomes an app session when Juan continues it (`POST /api/claude/resume`), not when its process ends; "Stop on a card" is the drawer's strip Stop; the Stop task effect is recorded when the interrupted turn ends and overrides a manual move, as v1's did; an ended v1 conversation offers Open conversation instead of a copy or a terminal; the reply box and v1 failure recording are gone | the ticket says "adopt and the follower keep following" and "once it ends ... resume in chat"; the card has no Stop control; BUG-100 says a Stop by Juan does move the task | T18.01 progress log |
+
 ## 2026-12-05 · T18.02 assumptions (senior engineer)
 | Decision or call | Why (source; expertise) | Where |
 | --- | --- | --- |
@@ -306,7 +311,6 @@ Sources: product owner (`product/v2/`, commits 2d58ac9, ed30386), ux-designer (`
 | "Talk to Claude about this" opens `/sessions/new?for=<taskId>` (not `?task=`, which opens the drawer on any page) with the title, a blank line and the details in the box; the first message creates the session (`POST /api/sessions` owner task, read-only, conversations folder). The command bar's "talk about" uses the same call | the ticket's Scope; `?task=` is the drawer's address | T18.02 |
 | The `replied` event and its toast ("Claude replied about ...") go away with the send path; the conversation is read on its session page. `POST /api/conversations/:taskId/open` stays for T18.03 and T18.04 to retire, and the drawer no longer offers Continue in terminal or Open a copy (the View switch replaces the first, T18.03 retires the second) | the ticket removes the send path; nothing else raised that event | T18.02, T18.03, T18.04 |
 | A task that owns a conversation session cannot be started in Claude a second time (409, as for `task.chat`), and its card and drawer keep the Claude tag and Open conversation after a move into a project | TQ-004 and AC 4: the conversation keeps working | T18.02 |
-
 ## 2026-12-05 · T16.16 assumptions (senior engineer)
 | Decision or call | Why (source; expertise) | Where |
 | --- | --- | --- |
