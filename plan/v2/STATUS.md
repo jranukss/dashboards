@@ -114,7 +114,7 @@ Order after that:
 | T15.08 | Archiving or deleting stops the Claude sessions it owns | done | T15.07 | 2026-11-23 |
 | T15.09 | What Juan approves is complete and clean (prompt summaries, sanitising, every question answered) | done | T15.05 | 2026-11-21 |
 | T15.12 | An answer of only invisible characters is refused, and a long tool name cannot stretch the summary | done | T15.09 | 2026-11-23 |
-| T15.13 | An archived project's sessions refuse send, stop, settings changes, answers and the terminal on the server (BUG-093) | in-progress | T15.07, T16.13 | 2026-12-06 |
+| T15.13 | An archived project's sessions refuse send, stop, settings changes, answers and the terminal on the server (BUG-093) | in-code-review | T15.07, T16.13 | 2026-12-06 |
 
 ## E16 · Chat view
 | Ticket | Title | Status | Depends on | Updated |
