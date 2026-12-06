@@ -388,3 +388,11 @@ Sources: product owner (`product/v2/`, commits 2d58ac9, ed30386), ux-designer (`
 | Decision or call | Why (source; expertise) | Where |
 | --- | --- | --- |
 | T16.25 (senior engineer, planner's recommendation): the fix stops ArrowUp / ArrowDown opening the grip's Move menu while the card is dragged, instead of swallowing a Space-keyup click | an event trace shows no click after the drop's Space; the Menu trigger opens on the arrows and takes focus, so the drop ends with the menu open (BUG-086). Escape and ArrowLeft/Right never opened it | `DragBoard.tsx` SortableCard; T16.25 |
+
+## 2026-12-06 · T20.07 assumptions (senior engineer)
+| Decision or call | Why (source; expertise) | Where |
+| --- | --- | --- |
+| T20.07 (senior engineer, planner's recommendation): the line's count comes from the client cache's session records (`useSessions().filter(isRunning)`, working or waiting), not from `GET /api/host` | the cache already follows every session event, so no new fetch or poll; `isRunning` is the helper's own rule (`/api/host` `activeSessions`), so the two numbers agree | `SidebarContainer.tsx` |
+| T20.07 (senior engineer, planner's recommendation): the ds Sidebar's status item gets an optional `live` flag that draws a LiveDot instead of the connection dot | handoff `session-lists.md` asks for the line with a LiveDot; a flag keeps the line one of the existing status links (link, title, focus) | `ds/organisms/Sidebar.tsx` |
+| T20.07 (senior engineer, planner's recommendation): the sidebar's "Claude CLI connected · saving to data/" wording is not T20.07's; left as it is | the ticket's Scope names only the helper line and T18.05 listed the wording as out of scope; owner to be decided by the tech lead | T18.05 notes |
+| T20.07 (senior engineer): QA step 1 ("no helper line at the start") needs the `empty` store: the `default` store loads t-waiting as a waiting session, so the line shows "1 working" there. Two existing e2e tests that run on `default` were adapted (T16.12 AC 6 compares the sidebar counts without the helper line; T13.09's Home Tab order lists the helper link) | `default` has a waiting session by design (T18.03) | `general-sessions.spec.ts`, `a11y.spec.ts`; T20.07 |
