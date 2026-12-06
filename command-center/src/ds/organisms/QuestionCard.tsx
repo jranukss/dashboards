@@ -1,6 +1,7 @@
 import { useId } from 'react'
 import { Fragment } from 'react'
 import { cx } from '../model'
+import { hasVisibleText } from '../../../shared/visibleText.ts'
 import { Button } from '../atoms/Button'
 import { Choice } from '../atoms/Choice'
 import { Icon } from '../atoms/Icon'
@@ -37,7 +38,7 @@ export interface QuestionCardProps {
 
 /** Other with no text does not count as an answer. */
 function answerCount(a?: QuestionAnswer) {
-  return (a?.values.length ?? 0) + (a?.other != null && a.other.trim() !== '' ? 1 : 0)
+  return (a?.values.length ?? 0) + (a?.other != null && hasVisibleText(a.other) ? 1 : 0)
 }
 
 /** Claude asks 1 to 4 questions with 2 to 4 options each, plus "Other". Send stays off, with the reason shown, until every question has an answer (TR-024 pattern). */

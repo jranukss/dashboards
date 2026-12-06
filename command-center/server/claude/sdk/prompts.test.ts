@@ -512,6 +512,23 @@ describe('prompts', () => {
       }
     })
 
+    it('T16.24 an answer of only U+FE0F, U+0301 or U+2800 is refused and stays pending', async () => {
+      const r = registry()
+      void r.ask('AskUserQuestion', { questions: [questions[0]!] })
+      const id = r.only().promptId
+      for (const value of ['\ufe0f', '\u0301', '\u2800', ' \u0301\ufe0f ']) {
+        expect(await r.reg.answer('s', id, { answers: { 'One?': value } })).toEqual(ANSWER_ALL)
+        expect(r.reg.pending('s').map((p) => p.promptId)).toEqual([id])
+      }
+    })
+
+    it('T16.24 e + U+0301 is accepted, sent as given', async () => {
+      const r = registry()
+      const result = r.ask('AskUserQuestion', { questions: [questions[0]!] })
+      expect(await r.reg.answer('s', r.only().promptId, { answers: { 'One?': 'e\u0301' } })).toEqual({ ok: true })
+      expect(await result).toMatchObject({ behavior: 'allow', updatedInput: { answers: { 'One?': 'e\u0301' } } })
+    })
+
     it('T15.12 visible text with an invisible character is accepted, and sent as given', async () => {
       const r = registry()
       const result = r.ask('AskUserQuestion', { questions: [questions[0]!] })

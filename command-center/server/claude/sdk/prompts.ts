@@ -18,6 +18,7 @@ import type { CanUseTool, PermissionResult, PermissionUpdate } from '@anthropic-
 import type { AnsweredQuestion, ChatItem } from '../../../shared/chat.ts'
 import type { ClaudeSession } from '../../../shared/model.ts'
 import { ruleWords } from '../../../shared/promptRule.ts'
+import { ANSI, CONTROL, hasVisibleText } from '../../../shared/visibleText.ts'
 import { describeTool } from '../transcript.ts'
 
 export type PermissionModeName = ClaudeSession['permissionMode']
@@ -61,16 +62,6 @@ const LINE_CAP = 80
 
 export const UNREADABLE = 'Command Center could not read this request.'
 const DENIED = 'The user denied this request.'
-
-// oxlint-disable-next-line no-control-regex
-const ANSI = /(?:\u001b(?:\[[0-?]*[ -/]*[@-~]|\][^\u0007\u001b]*(?:\u0007|\u001b\\)?|[P^_X][^\u001b]*(?:\u001b\\)?|[@-Z\\-_])|\u009b[0-?]*[ -/]*[@-~])/g
-// C0 except tab and newline, DEL, C1, soft hyphen, zero-width characters, the bidirectional controls that can reorder
-// text, line and paragraph separators, invisible operators and deprecated format characters, the invisible fillers
-// (combining grapheme joiner, Hangul fillers, Mongolian vowel separator), the interlinear annotation and object
-// replacement characters, the BOM, the Unicode tag block and variation selectors 17 to 256 (hidden text). U+FE00 to
-// U+FE0F stay: they select emoji presentation. The 8-bit C1 CSI (U+009B) goes with its parameters in `ANSI`.
-// oxlint-disable-next-line no-control-regex, no-misleading-character-class
-const CONTROL = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u00ad\u034f\u061c\u115f\u1160\u180e\u200b-\u200f\u2028-\u202e\u2060-\u206f\u3164\ufeff\uffa0\ufff9-\ufffc\u{e0000}-\u{e007f}\u{e0100}-\u{e01ef}]/gu
 
 /** `text` without ANSI escapes and control characters. */
 export function sanitise(text: string): string {
@@ -307,7 +298,7 @@ export function createPromptRegistry(deps: PromptRegistryDeps): PromptRegistry {
       if (Array.isArray(value) && !question.multiSelect) return 'That question takes one answer.'
       out[question.question] = value
     }
-    const visible = (text: string) => !!sanitise(text).trim()
+    const visible = hasVisibleText
     const answered = (value: string | string[] | undefined) =>
       typeof value === 'string' ? visible(value) : !!value?.length && value.every(visible)
     if (!entry.questions.every((q) => answered(out[q.question]))) return 'Answer every question to send.'
