@@ -99,6 +99,38 @@ test('T20.03 Stop background helper: Cancel keeps the sessions; Stop helper ends
   }
 })
 
+test('T20.11 a working session stopped by Stop background helper shows C-CHAT-9 and no Stopped by you; Stop in the next turn shows it (AC 1, AC 4)', async () => {
+  const { app, spare } = await launchWithStub()
+  try {
+    const created = await call(app.helperPort, '/api/sessions', { method: 'POST', body: { owner: { kind: 'project', projectId: 'p-playground' }, prompt: 'Go #scenario:slow' } })
+    expect(created.status, await created.clone().text()).toBe(201)
+    const { sessionId } = (await created.json()) as { sessionId: string }
+    await expect.poll(async () => sessionIn(await stateOf(app.helperPort), sessionId).state).toBe('working')
+
+    await openSettings(app.page)
+    await app.page.getByRole('button', { name: 'Stop background helper' }).click()
+    await app.page.getByRole('alertdialog').getByRole('button', { name: 'Stop helper' }).click()
+    const fresh = await newHelper(app, app.helperPid, 10_000)
+    await expect.poll(() => new URL(app.page.url()).port, { timeout: 15_000 }).toBe(String(fresh.port))
+
+    await app.page.goto(`http://127.0.0.1:${fresh.port}/sessions/${sessionId}`)
+    const log = app.page.getByRole('log', { name: 'Session messages' })
+    await expect(log.getByText('Stopped when the background helper was stopped. Send a message to continue.')).toBeVisible()
+    await expect(log.getByText('Stopped by you.')).toHaveCount(0)
+
+    // The next turn is Juan's: its Stop says so, and the helper's reason leaves with the new turn.
+    const box = app.page.getByRole('textbox', { name: 'Message to Claude' })
+    await box.fill('Again #scenario:slow')
+    await box.press('Enter')
+    await app.page.getByRole('button', { name: 'Stop' }).click()
+    await expect(log.getByText('Stopped by you. Send a message to continue.')).toBeVisible()
+    await expect(log.getByText('Stopped when the background helper was stopped.')).toHaveCount(0)
+  } finally {
+    await app.stop()
+    rmSync(spare, { recursive: true, force: true })
+  }
+})
+
 test('T20.03 Stop background helper with nothing working asks nothing and restarts the helper (AC 2a)', async () => {
   const { app, spare } = await launchWithStub()
   try {

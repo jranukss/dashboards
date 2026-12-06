@@ -1411,6 +1411,23 @@ describe('what the routes need from the manager (T15.07)', () => {
     expect(h.delivered).toEqual(['go #scenario:slow'])
   })
 
+  it('T20.11 stopAll and archive close emit no interrupted result item; Juan\'s Stop still does (AC 1, AC 2, AC 3)', async () => {
+    const h = await harness([session(), session({ id: 'b', claudeSessionId: 'claude-b' }), session({ id: 'c', claudeSessionId: 'claude-c' })])
+    await h.manager.send('c', 'go #scenario:slow')
+    await vi.waitFor(() => expect(h.shown().some((i) => i.kind === 'activity')).toBe(true))
+    expect(await h.manager.interrupt('c')).toBe(true)
+    await vi.waitFor(() => expect(ended(h.shown())).toBe(1))
+    await h.manager.send('a', 'go #scenario:slow')
+    await h.manager.send('b', 'go #scenario:slow')
+    await vi.waitFor(() => expect(h.record('b').state).toBe('working'))
+    await h.manager.close('b', { reason: 'archive' })
+    await h.manager.stopAll()
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(ended(h.shown())).toBe(1)
+    expect(h.record('a').state).toBe('stopped')
+    expect(h.record('b').state).toBe('stopped')
+  })
+
   it('T20.03 stopAll ends every open process and every owned tree, and an idle session stays idle', async () => {
     const h = await harness([session(), session({ id: 'b', claudeSessionId: 'claude-b' })])
     const stopTrees = vi.spyOn(h.owned, 'stopAll')

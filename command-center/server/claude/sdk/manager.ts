@@ -571,7 +571,8 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
     if (runtimes.get(rt.session.id) === rt) runtimes.delete(rt.session.id)
   }
 
-  function closeRuntime(rt: Runtime, why: 'user' | 'idle', reason?: CancelReason, force = false): Promise<void> {
+  /** Command Center closes the process (`app`: Stop helper, archive, delete, quit) or its idle time ran out. Juan's Stop is `interrupt`, which keeps its result item ("Stopped by you"), so a close never emits one (BUG-108). */
+  function closeRuntime(rt: Runtime, why: 'app' | 'idle', reason?: CancelReason, force = false): Promise<void> {
     rt.closing ??= (async () => {
       clearTimeout(rt.idle)
       pauseQueue(rt)
@@ -756,7 +757,7 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
     async close(sessionId, options) {
       await opening.get(sessionId)?.catch(() => undefined)
       const rt = runtimes.get(sessionId)
-      if (rt) await closeRuntime(rt, 'user', options?.reason)
+      if (rt) await closeRuntime(rt, 'app', options?.reason)
     },
 
     async sendPaused(sessionId, messageId) {
@@ -902,13 +903,13 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
     },
 
     async closeAll() {
-      await Promise.all([...runtimes.values()].map((rt) => closeRuntime(rt, 'user')))
+      await Promise.all([...runtimes.values()].map((rt) => closeRuntime(rt, 'app')))
     },
 
     async stopAll({ force = false } = {}) {
       const idle = new Set(store.get().sessions.filter((s) => s.state === 'idle').map((s) => s.id))
       if (force) await owned.stopAll('helper-stop')
-      await Promise.all([...runtimes.values()].map((rt) => closeRuntime(rt, idle.has(rt.session.id) ? 'idle' : 'user', undefined, force)))
+      await Promise.all([...runtimes.values()].map((rt) => closeRuntime(rt, idle.has(rt.session.id) ? 'idle' : 'app', undefined, force)))
       await owned.stopAll('helper-stop')
     },
 
