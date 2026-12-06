@@ -19,7 +19,7 @@ History: rebuilt 2026-11-18 (TQ-009 to TQ-018), 2026-11-19 (T14.01 spike, TR-035
 6. **T20.07** The sidebar's helper line (S).
 7. **T20.05** Whole-window helper pages (M; `electron/helper.ts`).
 8. **T16.24** Invisible Other answer keeps Send answers disabled (S; BUG-110, BUG-091).
-9. **T15.13** Archived sessions refused on the server (S; BUG-093): code review passed round 2, in QA (branch `ticket/T15.13`, 2026-12-06).
+9. **T15.13** Archived sessions refused on the server (S; BUG-093): QA passed 2026-12-06 (commit ffa4c8e), waiting for Juan.
 10. **T16.26** No sideways scroll at 360 px on the session page (S; BUG-103). Not with T16.22.
 11. **T16.25** Space drop opens no Move menu (S; BUG-086; `@drag` twice).
 12. **T16.22** Docked cards: heading and footer in view, log and dock floors (M; TR-044 ruled, BUG-111; card markup changes). Not with T16.26.
@@ -45,6 +45,7 @@ Order after that:
 - (none)
 
 ## Waiting for Juan
+- **T15.13** (in-review, not merged) Archived sessions refused on the server (BUG-093): QA passed 2026-12-06 (commit ffa4c8e). No UI. Evidence: `dashboards-wtT15.13command-center	est-resultsqaT15.13api-run.txt` (every mutating call 409 C-SES-11, terminal 4001, rev unchanged; unarchive works again). Full verify: unit 3058 pass; e2e 3 load-only failures pass alone; e2e:app 59 pass.
 - **T18.04** (in-review, not merged) Retire the external terminal: QA passed 2026-12-06 (commit e860819). Look: `dashboards-wt\T18.04\command-center	est-results\qa\T18.04\` (02-settings-dark, 03-settings-light-360, 01-terminal-view-dark, 01-drawer-dark). Hand check: `?task=t-waiting` on the default fixture, Open conversation, Terminal. CR18.04-02 (R-OS-4, R-OS-30 to R-OS-32 still describe the terminal) waits for the tech lead.
 - **T20.11** (in-review, not merged) One stopped row after an app stop: QA passed 2026-12-06 (commit fac9f02). Look: `dashboards-wt\T20.11\command-center\test-results\qa\T20.11\` (ac1-plain-dark, ac1-permission-light-360, ac4-stopped-by-you-light).
 - **T20.04** (in-review, not merged) Sessions keep running after quit: QA passed 2026-12-06 (commit bf6b8b2). Look: `dashboards-wt\T20.04\command-center	est-results\qa\T20.04\` (step6-chat-reopened-dark, step6-terminal-reopened-dark, step2-pending-card-light). Optional hand check in `npm run app`: start a chat, quit, reopen, it keeps streaming. Held for a merge after T20.06.
@@ -114,7 +115,7 @@ Order after that:
 | T15.08 | Archiving or deleting stops the Claude sessions it owns | done | T15.07 | 2026-11-23 |
 | T15.09 | What Juan approves is complete and clean (prompt summaries, sanitising, every question answered) | done | T15.05 | 2026-11-21 |
 | T15.12 | An answer of only invisible characters is refused, and a long tool name cannot stretch the summary | done | T15.09 | 2026-11-23 |
-| T15.13 | An archived project's sessions refuse send, stop, settings changes, answers and the terminal on the server (BUG-093) | in-qa | T15.07, T16.13 | 2026-12-06 |
+| T15.13 | An archived project's sessions refuse send, stop, settings changes, answers and the terminal on the server (BUG-093) | in-review | T15.07, T16.13 | 2026-12-06 |
 
 ## E16 · Chat view
 | Ticket | Title | Status | Depends on | Updated |
