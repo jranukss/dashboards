@@ -43,5 +43,9 @@ export async function startFixtureServer(name: string, onPort?: number, env: Rec
   }
   /** The file the opener appends what it would have opened to (CC_OPENER_LOG), as the script prints it. */
   const openerLog = () => /Opener log \(CC_OPENER_LOG\)\s+(.+)/.exec(out)?.[1].trim() ?? ''
-  return { url, state, out: () => out, openerLog, stop }
+  /** The Claude home (CC_CLAUDE_HOME) and the data folder (CC_DATA) the server runs on, as the script prints them. */
+  const printed = (line: RegExp) => line.exec(out)?.[1]?.replace(/\s+\((--store \w+|empty)\)\s*$/, '').trim() ?? ''
+  const claudeHome = () => printed(/\(CC_CLAUDE_HOME\)\s+(.+)/)
+  const dataDir = () => printed(/\(CC_DATA\)\s+(.+)/)
+  return { url, state, out: () => out, openerLog, claudeHome, dataDir, stop }
 }

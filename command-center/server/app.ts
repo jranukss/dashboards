@@ -20,15 +20,14 @@
  * - POST /api/hooks          one Claude Code hook event from the hook script, token instead of Origin (server/claude/hooks/endpoint.ts, T12.04)
  * - POST /api/commands       one typed command on the store, `{type, payload, expect}` (ADR-003, T02.04)
  * - POST /api/command/parse  command bar text → one proposed action, `{text, currentProjectId?}` (server/command/, T11.01)
- * - GET  /api/events         server-sent events: changes, reload, live, event, replied, heartbeat (server/http/sse.ts, T02.06)
+ * - GET  /api/events         server-sent events: changes, reload, live, event, heartbeat (server/http/sse.ts, T02.06)
  * - GET  /api/folders/suggestions  folders Claude worked in that are not projects (server/routes/folders.ts, T05.01)
  * - POST /api/folders/check  one folder: usable (with `claudeMd`), used by a project, or never a project
  * - POST /api/folders/pick   Browse: `{path}`, `{cancelled: true}`, or an error; the native Windows dialog, 409 while one is open; `CC_FOLDER_PICK_RESULT` stands in for tests (T05.03, T05.04)
  * - GET  /api/projects/:id/claude-md  whether the project's folder is here and holds a CLAUDE.md, `{exists, folderMissing}` (server/routes/projects.ts, T05.02)
  * - PUT  /api/projects/:id/claude-md  create the project's CLAUDE.md from `{text}`; never replaces one (T05.03)
  * - GET  /api/projects/:id/running-sessions  `{count}`: the Claude sessions archiving or deleting the project stops now (server/routes/projects.ts, T15.08)
- * - POST /api/conversations/:taskId/send  a message in a general task's conversation; 202, the reply comes as `replied` (server/routes/conversations.ts, T08.01)
- * - GET  /api/conversations/:taskId  the conversation rebuilt from its transcript, `{messages, transcriptMissing}`
+ * - POST /api/conversations/:taskId/session  a general task's conversation as its chat session, made from the saved v1 conversation on first open, `{session}` (server/routes/conversations.ts, T18.02)
  * - POST /api/conversations/:taskId/open  continue it in a terminal or open a copy in the Claude desktop app (T08.02)
  * - POST /api/claude/start  open a task in the Claude desktop app, or run it in the background, `{taskId, mode: 'desktop' | 'background', prompt?}` → `{cut}` (server/routes/claude.ts, T07.04, T07.05)
  * - POST /api/claude/retry  open the link again for a launch still pending, `{taskId}`
@@ -51,9 +50,7 @@ import type { Agenda } from './calendar/agenda.ts'
 import { createAssistant } from './notebook/assistant.ts'
 import type { Assistant } from './notebook/assistant.ts'
 import { sweepPromptFiles } from './claude/cli.ts'
-import { createConversations } from './claude/conversation.ts'
 import { createCliVersionCheck, readCliVersion } from './claude/version.ts'
-import type { Conversations } from './claude/conversation.ts'
 import { createFollower } from './claude/follower.ts'
 import { hookRoute, hookToken } from './claude/hooks/endpoint.ts'
 import { createHookFeed } from './claude/hooks/events.ts'
@@ -89,6 +86,7 @@ import { createImporter } from './projects/import.ts'
 import type { Classify } from './projects/import.ts'
 import { appFolders } from './host/folders.ts'
 import { openConversation } from './claude/conversationOpen.ts'
+import { adoptConversation } from './claude/sessions/conversation.ts'
 import { createSessionOpener } from './claude/openSession.ts'
 import { claudeRoutes, isSessionTarget, openRoute } from './routes/claude.ts'
 import { conversationRoutes } from './routes/conversations.ts'
@@ -433,7 +431,7 @@ export function createApp(config: AppConfig): App {
     else agenda?.disconnected(open)
   }
   const sse = () => (hub ??= opened.then((store) => createSse(store, { live: () => Object.assign({}, ...liveMaps.map((map) => map.all())), onConnections })))
-  const publish = (name: 'live' | 'event' | 'replied') => (data: object) => void sse().then((events) => events.publish(name, data))
+  const publish = (name: 'live' | 'event') => (data: object) => void sse().then((events) => events.publish(name, data))
   const conversations = path.join(dataDir, 'conversations')
   // A delete belongs to the tab that made it, if that tab's event stream is still open.
   const ownConnection = async (header: string | string[] | undefined) => (typeof header === 'string' && (await sse()).has(header) ? header : undefined)
@@ -472,19 +470,6 @@ export function createApp(config: AppConfig): App {
     },
     () => undefined,
   )
-  const talking: Promise<Conversations> = opened.then((store) => {
-    const talk = createConversations({
-      store,
-      home: claudeHome(host).path,
-      cwd: conversations,
-      claude: () => ({ bin: claudeBin(hostEnv(config.env)).path, dataDir, env: childEnv(config.env) }),
-      publishLive: publish('live'),
-      publishReplied: publish('replied'),
-    })
-    liveMaps.push(talk.live)
-    return talk
-  })
-  talking.catch(() => {}) // `opened` reported why; the routes answer 500 from it
   const assisting: Promise<Assistant> = opened.then((store) =>
     createAssistant({ store, home: claudeHome(host).path, cwd: path.join(dataDir, 'notebooks', 'weekly-sync'), claude: () => ({ bin: claudeBin(hostEnv(config.env)).path, dataDir, env: childEnv(config.env) }) }),
   )
@@ -584,8 +569,10 @@ export function createApp(config: AppConfig): App {
 
     ...projectRoutes(opened),
 
-    ...conversationRoutes(talking, async (taskId, as) =>
-      openConversation({ store: await opened, home: claudeHome(host).path, cwd: conversations, bin: () => claudeBin(hostEnv(config.env)).path, host }, taskId, as),
+    ...conversationRoutes(
+      async (taskId) => adoptConversation({ store: await opened, home: claudeHome(host).path, cwd: conversations }, taskId),
+      async (taskId, as) =>
+        openConversation({ store: await opened, home: claudeHome(host).path, cwd: conversations, bin: () => claudeBin(hostEnv(config.env)).path, host }, taskId, as),
     ),
 
     ...claudeRoutes(starting, runsOnly),

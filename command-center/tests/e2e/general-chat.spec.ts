@@ -1,193 +1,179 @@
-import { readFileSync } from 'node:fs'
+import { appendFileSync, mkdirSync, readdirSync, readFileSync, realpathSync } from 'node:fs'
+import path from 'node:path'
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
-import type { Task } from '../../shared/model.ts'
+import type { ClaudeSession, Task } from '../../shared/model.ts'
+import { projectDirName, transcriptWriter } from '../fixtures/claude-lines.mjs'
 import { startFixtureServer } from '../fixture-server.ts'
 
-// The drawer chat of a general task (T08.02) on the `default` store with the stub claude (ADR-011): Kevin has no conversation,
-// Steven has a saved one whose transcript is not on disk. Every test starts its own server, because sending writes to the store.
+// T18.02: a general task's conversation is its chat session (read-only tools, the conversations folder) on the `default` store and the fake SDK
+// (`#scenario:<name>` ends a message). Kevin has no conversation; Steven has a saved v1 one (`fx-chat`) whose transcript the store does not ship, so
+// the tests that need it write it into the server's Claude home first. Every test starts its own server, because sending writes to the store.
 test.use({ viewport: { width: 1280, height: 900 } })
 let run: Awaited<ReturnType<typeof startFixtureServer>>
-let sends: string[]
 
 const KEVIN = 'Give Kevin feedback about undocumented Jira tickets'
-const REPLY = 'Done. I updated the checklist, added the two missing steps and ran the tests; they pass.'
 const STEVEN = 'Help Steven understand the Agent SDK'
+const ASKED = 'What is the quickest way to explain the Agent SDK to someone new?'
+const ANSWERED = 'Start with the loop: it sends a prompt, the model asks for tools, the SDK runs them and feeds results back until the model answers.'
+const HELLO = 'Hello. This is the fake Claude: nothing here costs tokens.'
 
-test.beforeEach(async ({ page }) => {
-  test.setTimeout(120_000)
-  sends = []
-  page.on('request', (r) => {
-    if (r.method() === 'POST' && r.url().includes('/api/conversations/') && r.url().endsWith('/send')) sends.push(r.postData() ?? '')
-  })
-})
-
+test.beforeEach(() => test.setTimeout(120_000))
 test.afterEach(async () => {
   await run?.stop().catch(() => {})
 })
 
-async function start(page: Page, path: string) {
+async function start(page: Page, route: string) {
   run = await startFixtureServer('default')
-  await page.goto(`${run.url}${path}`)
+  await page.goto(`${run.url}${route}`)
 }
 
 const drawer = (page: Page, name: string) => page.getByRole('dialog', { name })
-const composer = (page: Page) => page.getByRole('textbox', { name: 'Message' })
+const box = (page: Page) => page.getByRole('textbox', { name: 'Message to Claude' })
+const log = (page: Page) => page.getByRole('log', { name: 'Session messages' })
 const taskOf = async (id: string) => (await run.state()).tasks.find((t: Task) => t.id === id)!
+const sessionsOf = async (taskId: string) => (await run.state()).sessions.filter((s: ClaudeSession) => s.owner.kind === 'task' && s.owner.taskId === taskId)
 
-/** Types `text` in the composer and presses Enter. */
 async function say(page: Page, text: string) {
-  await composer(page).fill(text)
-  await composer(page).press('Enter')
+  await box(page).fill(text)
+  await box(page).press('Enter')
 }
 
-test('T08.02 Talk to Claude prefills title and details, and sends nothing', async ({ page }) => {
+/** Claude's transcript of Steven's conversation, where the session will look for it: under the conversations folder's project directory. */
+function writeTranscript() {
+  const cwd = path.join(realpathSync.native(run.dataDir()), 'conversations')
+  const dir = path.join(run.claudeHome(), 'projects', projectDirName(cwd))
+  mkdirSync(dir, { recursive: true })
+  const w = transcriptWriter({ sessionId: 'fx-chat', cwd })
+  appendFileSync(path.join(dir, 'fx-chat.jsonl'), [w.user(ASKED), w.text(ANSWERED)].map((l) => JSON.stringify(l) + '\n').join(''))
+  return path.join(dir, 'fx-chat.jsonl')
+}
+
+test('T18.02 t-steven history then continue: the drawer opens his conversation as one session, the earlier messages show and a new one continues the same Claude session', async ({ page }) => {
+  run = await startFixtureServer('default')
+  const transcript = writeTranscript()
+  await page.goto(`${run.url}/general?task=t-steven`)
+  const d = drawer(page, STEVEN)
+  const row = d.getByRole('link', { name: /Help Steven understand the Agent SDK/ })
+  await expect(row).toHaveAttribute('href', /^\/sessions\//)
+  await expect(row).toContainText("Claude can read files and search the web. It can't change anything.")
+  // One row and no composer in the drawer.
+  await expect(d.getByRole('textbox', { name: /Message/ })).toHaveCount(0)
+  await expect(d.getByRole('link', { name: /Help Steven/ })).toHaveCount(1)
+  await expect.poll(async () => (await sessionsOf('t-steven')).length).toBe(1)
+  const made = (await sessionsOf('t-steven'))[0]!
+  expect(made).toMatchObject({ claudeSessionId: 'fx-chat', readOnly: true, owner: { kind: 'task', taskId: 't-steven' } })
+
+  await row.click()
+  await expect(page).toHaveURL(new RegExp(`/sessions/${made.id}$`))
+  await expect(log(page).getByText(ASKED)).toBeVisible()
+  await expect(log(page).getByText(ANSWERED)).toBeVisible()
+  await expect(page.getByText('Read-only')).toBeVisible()
+  await expect(page.getByRole('link', { name: 'General tasks', exact: true })).toHaveAttribute('href', '/general')
+
+  await say(page, 'and hooks? #scenario:reply')
+  await expect(log(page).getByText(HELLO).first()).toBeVisible()
+  const after = await sessionsOf('t-steven')
+  expect(after.map((s) => s.claudeSessionId)).toEqual(['fx-chat'])
+  expect(readFileSync(transcript, 'utf8')).toContain('and hooks?')
+  // Same transcript file, no second one.
+  expect(readdirSync(path.dirname(transcript))).toEqual(['fx-chat.jsonl'])
+})
+
+test('T18.02 no transcript fallback: the old messages show read-only with the note, and a new message starts a fresh session', async ({ page }) => {
+  await start(page, '/general?task=t-steven')
+  const d = drawer(page, STEVEN)
+  await expect(d.getByText("Can't continue this conversation: its transcript is gone.")).toBeVisible()
+  await expect(d.getByText(ASKED)).toBeVisible()
+  await expect(d.getByText(ANSWERED)).toBeVisible()
+  await expect(d.getByRole('textbox', { name: /Message/ })).toHaveCount(0)
+  expect(await sessionsOf('t-steven')).toEqual([])
+
+  await d.getByRole('button', { name: 'Talk to Claude about this' }).click()
+  await expect(page).toHaveURL(/\/sessions\/new\?for=t-steven$/)
+  await say(page, 'Let us start again #scenario:reply')
+  await expect(log(page).getByText(HELLO).first()).toBeVisible()
+  const [fresh] = await sessionsOf('t-steven')
+  expect(fresh!.claudeSessionId).not.toBe('fx-chat')
+  expect((await taskOf('t-steven')).chat?.sessionId).toBe('fx-chat')
+})
+
+test('T18.02 drawer shows one session row; Talk to Claude prefills title and details, sends nothing, and keeps the task where it was', async ({ page }) => {
   await start(page, '/general?task=t-kevin')
   const d = drawer(page, KEVIN)
   await d.getByLabel('Details').fill('Three tickets have no steps to reproduce.')
   await d.getByLabel('Details').blur()
   await expect.poll(async () => (await taskOf('t-kevin')).details).toBe('Three tickets have no steps to reproduce.')
+  const before = await taskOf('t-kevin')
   await d.getByRole('button', { name: 'Talk to Claude about this' }).click()
-  await expect(composer(page)).toHaveValue(`${KEVIN}\n\nThree tickets have no steps to reproduce.`)
-  // The button is gone: focus is in the composer, not on the body (QA08.02-01).
-  await expect(composer(page)).toBeFocused()
-  expect(sends).toEqual([])
-  expect((await taskOf('t-kevin')).chat).toBeUndefined()
+  await expect(page).toHaveURL(/\/sessions\/new\?for=t-kevin$/)
+  await expect(box(page)).toHaveValue(`${KEVIN}\n\nThree tickets have no steps to reproduce.`)
+  await expect(box(page)).toBeFocused()
+  await expect(page.getByText('Read-only')).toBeVisible()
+  expect(await sessionsOf('t-kevin')).toEqual([])
+
+  await box(page).press('End')
+  await page.keyboard.type(' #scenario:tools')
+  await box(page).press('Enter')
+  // Claude has only the reading and web tools, and the Edit call is not made (R-CL-41).
+  await expect(log(page).getByText(/Read, Glob, Grep, WebSearch, WebFetch/)).toBeVisible()
+  await expect(log(page).getByText(/Editing /)).toHaveCount(0)
+  await expect.poll(async () => (await sessionsOf('t-kevin')).length).toBe(1)
+  const [session] = await sessionsOf('t-kevin')
+  expect(session).toMatchObject({ readOnly: true, title: KEVIN })
+
+  // Back in the drawer: one row, no composer; the task's status and card did not change by the conversation (Q-022).
+  await page.getByRole('link', { name: KEVIN }).click()
+  await expect(page).toHaveURL(/\/general\?task=t-kevin$/)
+  await expect(d.getByRole('link', { name: new RegExp(KEVIN) })).toHaveCount(1)
+  await expect(d.getByRole('textbox', { name: /Message/ })).toHaveCount(0)
+  const after = await taskOf('t-kevin')
+  expect(after.status).toBe(before.status)
+  expect(after.session).toBeUndefined()
 })
 
-test('T08.02 Talk to Claude about this by keyboard leaves focus in the composer, and the copy caption names what Open a copy does', async ({ page }) => {
+test('T18.02 the conversation does not change the status of the task (AC 7)', async ({ page }) => {
   await start(page, '/general?task=t-kevin')
-  const d = drawer(page, KEVIN)
-  await d.getByRole('button', { name: 'Talk to Claude about this' }).focus()
-  await page.keyboard.press('Enter')
-  await expect(composer(page)).toBeFocused()
-  await composer(page).press('Enter')
-  await expect(d.getByRole('log').getByText(REPLY)).toBeVisible()
-  const copy = d.getByRole('button', { name: 'Open a copy in Claude' })
-  await expect(copy).toHaveAccessibleDescription('Claude desktop imports a copy of this conversation.')
-  await expect(d.getByText('Claude desktop imports a copy of this conversation.')).toBeVisible()
+  const before = (await taskOf('t-kevin')).status
+  await page.goto(`${run.url}/sessions/new?for=t-kevin`)
+  await say(page, `${KEVIN} #scenario:reply`)
+  await expect(log(page).getByText(HELLO).first()).toBeVisible()
+  await expect.poll(async () => (await sessionsOf('t-kevin'))[0]?.state).toBe('idle')
+  expect((await taskOf('t-kevin')).status).toBe(before)
+  await say(page, 'One more #scenario:reply')
+  await expect.poll(async () => (await sessionsOf('t-kevin'))[0]?.lastActivityAt).toBeGreaterThan(0)
+  expect((await taskOf('t-kevin')).status).toBe(before)
 })
 
-test('T08.02 a reply with the drawer closed shows a toast with Open, which opens the conversation', async ({ page }) => {
-  await start(page, '/general')
-  // Sent from the page, as another tab would: no drawer is open when the reply arrives.
-  await page.evaluate(() => fetch('/api/conversations/t-kevin/send', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: 'Any tips?' }) }))
-  const toast = page.getByRole('status').filter({ hasText: `Claude replied about “${KEVIN}”` })
-  await expect(toast).toBeVisible()
-  await toast.getByRole('button', { name: 'Open' }).click()
-  const d = drawer(page, KEVIN)
-  await expect(d).toBeVisible()
-  await expect(d.getByRole('log')).toBeFocused()
-  await expect(d.getByRole('log').getByText(REPLY)).toBeVisible()
-})
-
-test('T08.02 no toast when the reply arrives while the drawer of that task is open', async ({ page }) => {
+test('T18.02 moved into a project: the conversation keeps working, the card keeps its tag, and the task cannot be started a second time', async ({ page }) => {
   await start(page, '/general?task=t-kevin')
+  await page.goto(`${run.url}/sessions/new?for=t-kevin`)
+  await say(page, `${KEVIN} #scenario:reply`)
+  await expect(log(page).getByText(HELLO).first()).toBeVisible()
+  const [session] = await sessionsOf('t-kevin')
+
+  await page.goto(`${run.url}/general?task=t-kevin`)
   const d = drawer(page, KEVIN)
-  await d.getByRole('button', { name: 'Talk to Claude about this' }).click()
-  await composer(page).press('Enter')
-  await expect(d.getByRole('log').getByText(REPLY)).toBeVisible()
-  await expect(page.getByText(/Claude replied about/)).toHaveCount(0)
-})
-
-test('T08.02 with #scenario:error the message shows Not sent · Try again and the text is kept', async ({ page }) => {
-  await start(page, '/general?task=t-kevin')
-  const d = drawer(page, KEVIN)
-  await d.getByRole('button', { name: 'Talk to Claude about this' }).click()
-  const text = `${KEVIN} #scenario:error`
-  await say(page, text)
-  const log = d.getByRole('log')
-  await expect(log.getByText(/Not sent/)).toBeVisible()
-  await expect(log.getByText(text)).toBeVisible()
-  await expect(d.getByRole('button', { name: 'Try again' })).toBeVisible()
-  expect((await taskOf('t-kevin')).chat?.messages.some((m) => m.text === text && m.failed)).toBe(true)
-})
-
-test('T08.02 the card shows the Claude tag and Open conversation, which opens the drawer at the conversation', async ({ page }) => {
-  await start(page, '/general')
-  const card = page.locator('.cc-task', { hasText: STEVEN })
-  await expect(card.getByText('Claude', { exact: true })).toBeVisible()
-  await expect(page.locator('.cc-task', { hasText: KEVIN }).getByRole('button', { name: 'Open conversation' })).toHaveCount(0)
-  await card.getByRole('button', { name: 'Open conversation' }).click()
-  const d = drawer(page, STEVEN)
-  await expect(d).toBeVisible()
-  await expect(d.getByRole('log')).toBeFocused()
-  await expect(d.getByText('What is the quickest way to explain the Agent SDK to someone new?')).toBeVisible()
-  // The fixture's transcript is not on disk.
-  await expect(d.getByText("Can't continue this conversation: its transcript is gone.")).toBeVisible()
-  await expect(d.getByRole('button', { name: 'Send' })).toBeDisabled()
-})
-
-test('T08.02 the card shows the live line "Claude is replying…" only while a reply is pending', async ({ page }) => {
-  await start(page, '/general?task=t-kevin')
-  const d = drawer(page, KEVIN)
-  await d.getByRole('button', { name: 'Talk to Claude about this' }).click()
-  await composer(page).press('Enter')
-  const card = page.locator('.cc-task', { hasText: KEVIN })
-  await expect(card.getByText('Claude is replying…')).toBeVisible()
-  await expect(d.getByRole('log').getByText(REPLY)).toBeVisible()
-  await expect(card.getByText('Claude is replying…')).toHaveCount(0)
-  await expect(card.getByRole('button', { name: 'Open conversation' })).toBeVisible()
-})
-
-test('T08.02 a task moved into a project keeps its conversation and the composer still sends', async ({ page }) => {
-  await start(page, '/general?task=t-kevin')
-  const d = drawer(page, KEVIN)
-  await d.getByRole('button', { name: 'Talk to Claude about this' }).click()
-  await composer(page).press('Enter')
-  await expect(d.getByRole('button', { name: 'Open conversation' })).toHaveCount(0)
-  await expect.poll(async () => (await taskOf('t-kevin')).chat?.messages.length).toBe(2)
-
   await d.getByLabel('Project', { exact: true }).selectOption({ label: 'Playground' })
   await expect.poll(async () => (await taskOf('t-kevin')).projectId).toBe('p-playground')
-  await expect(page.getByRole('region', { name: 'Claude' })).toBeVisible()
-  await say(page, 'And what about the second ticket?')
-  await expect.poll(async () => (await taskOf('t-kevin')).chat?.messages.length).toBe(4)
-  expect(sends).toHaveLength(2)
+  // The drawer still shows the conversation, and does not offer to start Claude on the task.
+  await expect(d.getByRole('link', { name: new RegExp(KEVIN) })).toHaveCount(1)
+  await expect(d.getByRole('button', { name: /Start in Claude/ })).toHaveCount(0)
+
+  await d.getByRole('link', { name: new RegExp(KEVIN) }).click()
+  await expect(page).toHaveURL(new RegExp(`/sessions/${session!.id}$`))
+  await expect(page.getByRole('link', { name: 'Playground', exact: true })).toBeVisible()
+  await say(page, 'And the second ticket? #scenario:reply')
+  await expect(log(page).getByText('And the second ticket?')).toBeVisible()
+  await expect(log(page).getByText(HELLO)).toHaveCount(2)
+  expect((await sessionsOf('t-kevin')).map((s) => s.id)).toEqual([session!.id])
+
+  const res = await page.request.post(`${run.url}/api/claude/start`, { headers: { origin: run.url }, data: { taskId: 't-kevin', mode: 'background' } })
+  expect(res.status()).toBe(409)
 })
 
-test('T08.02 composer does not send while a reply is pending', async ({ page }) => {
-  await start(page, '/general?task=t-kevin')
-  const d = drawer(page, KEVIN)
-  await d.getByRole('button', { name: 'Talk to Claude about this' }).click()
-  await say(page, 'Take your time #scenario:slow')
-  await expect(d.getByText('Claude is replying…')).toBeVisible()
-  await composer(page).fill('One more thing')
-  await composer(page).press('Enter')
-  await expect(d.getByRole('button', { name: 'Send' })).toBeDisabled()
-  await expect(composer(page)).toHaveValue('One more thing')
-  await page.waitForTimeout(500)
-  expect(sends).toHaveLength(1)
-  await expect(d.getByText(/Not sent/)).toHaveCount(0)
-})
-
-test('T08.02 Continue in terminal records claude --resume in the conversations folder; Shift+Enter adds a line and focus stays in the composer', async ({ page }) => {
-  await start(page, '/general?task=t-kevin')
-  const d = drawer(page, KEVIN)
-  await expect(d.getByRole('button', { name: 'Continue in terminal' })).toHaveCount(0)
-  await d.getByRole('button', { name: 'Talk to Claude about this' }).click()
-  await composer(page).press('Control+A')
-  await composer(page).pressSequentially('line one')
-  await composer(page).press('Shift+Enter')
-  await composer(page).pressSequentially('line two')
-  await expect(composer(page)).toHaveValue('line one\nline two')
-  await composer(page).press('Enter')
-  await expect(composer(page)).toBeFocused()
-  await expect.poll(async () => (await taskOf('t-kevin')).chat?.messages.length).toBe(2)
-
-  await d.getByRole('button', { name: 'Continue in terminal' }).click()
-  const sessionId = (await taskOf('t-kevin')).chat!.sessionId
-  await expect
-    .poll(() => {
-      try {
-        return readFileSync(run.openerLog(), 'utf8')
-      } catch {
-        return ''
-      }
-    })
-    .toContain('--resume')
-  const entry = JSON.parse(readFileSync(run.openerLog(), 'utf8').trim().split('\n').at(-1)!)
-  expect(entry.target).toBe('terminal')
-  expect(entry.argv.slice(-2)).toEqual(['--resume', sessionId])
-  expect(entry.folder).toMatch(/conversations$/)
+test('T18.02 the old send route answers 404', async ({ page }) => {
+  await start(page, '/general')
+  const res = await page.request.post(`${run.url}/api/conversations/t-kevin/send`, { headers: { origin: run.url }, data: { text: 'hi' } })
+  expect(res.status()).toBe(404)
 })

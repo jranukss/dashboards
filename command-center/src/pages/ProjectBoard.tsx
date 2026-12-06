@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { useNow } from '../app/now.ts'
 import { useToday } from '../app/today.ts'
-import { useCounts, useFields, useLane, useLoaded, useOpenCounts, useProject } from '../data/cache.ts'
+import { useCounts, useFields, useLane, useLoaded, useOpenCounts, useProject, useSessions } from '../data/cache.ts'
 import { useFolderFacts } from '../data/claudeMd.ts'
 import { useLiveReadings } from '../data/live.ts'
 import { useCanSave } from '../data/useCanSave.ts'
@@ -19,6 +19,7 @@ import { useOpenTask } from '../features/drawer/useOpenTask.ts'
 import { DragBoard } from '../features/board/DragBoard.tsx'
 import { toast } from '../features/toasts/useToast.ts'
 import { STATUS_LABEL } from '../../shared/status.ts'
+import { conversationTaskIds } from '../features/session/general.ts'
 import { boardSummary, cardAction, cardLive, cardProps, launchTryAgainAt } from './boardCards.ts'
 import { Placeholder } from './Placeholder.tsx'
 import { ProjectHeader } from './ProjectHeader.tsx'
@@ -52,6 +53,7 @@ export function ProjectBoard() {
   const counts = useCounts(scope)
   const open = useOpenCounts().byProject[id] ?? 0
   const liveEntries = useLiveReadings()
+  const conversations = conversationTaskIds(useSessions())
   const canSave = useCanSave()
   const openIn = useFields().settings?.openIn ?? 'desktop'
   const startState = useStartState()
@@ -83,6 +85,7 @@ export function ProjectBoard() {
       return {
         ...cardProps(task, today),
         ...cardAction(task, now),
+        ...(conversations.has(task.id) && { claude: true, action: 'open' as const }),
         ...live,
         ...(startState.starting.has(task.id) && { actionLoading: true }),
         ...(pulsing.has(task.id) && { livePulse: true }),

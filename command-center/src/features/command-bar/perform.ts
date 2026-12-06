@@ -6,10 +6,11 @@ import type { NavigateFunction } from 'react-router'
 import type { Proposal } from '../../../shared/commandBar.ts'
 import type { Task } from '../../../shared/model.ts'
 import { STATUS_LABEL } from '../../../shared/status.ts'
-import { sendToAssistant, sendToConversation } from '../../data/api.ts'
+import { sendToAssistant } from '../../data/api.ts'
 import type { CommandReply } from '../../data/api.ts'
 import { cache } from '../../data/cache.ts'
 import { send } from '../../data/commands.ts'
+import { createSession } from '../../data/sessions.ts'
 import { CANNOT_SAVE_REASON } from '../../data/useCanSave.ts'
 import { unarchiveProject } from '../archive/projectArchive.ts'
 import { appSessionOf } from '../claude/respondClaude.ts'
@@ -83,7 +84,8 @@ async function talkAbout(proposal: Proposal, env: Env): Promise<Outcome> {
   const title = proposal.title ?? ''
   const created = await send({ type: 'task.create', payload: { id, title, priority: 'none' } })
   if (created.kind !== 'ok') return outcomeOf(created)
-  const sent = await sendToConversation(id, title)
+  // A general task's conversation is its chat session; it is read-only, in the conversations folder, and never moves the task (T18.02).
+  const sent = await createSession({ owner: { kind: 'task', taskId: id }, prompt: title })
   if (!sent.ok) {
     // The task exists: its drawer offers Try again, so say where it went and why the message did not.
     toast({ tone: 'warning', text: sent.error, action: { label: 'Open', run: () => env.openTask(id, { atConversation: true }) } })

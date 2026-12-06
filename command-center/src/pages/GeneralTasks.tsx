@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNow } from '../app/now.ts'
 import { useToday } from '../app/today.ts'
-import { useLane, useLoaded } from '../data/cache.ts'
+import { useLane, useLoaded, useSessions } from '../data/cache.ts'
 import { useLiveReadings } from '../data/live.ts'
 import { Button } from '../ds/atoms/Button'
 import { EmptyState } from '../ds/molecules/EmptyState'
@@ -10,6 +10,7 @@ import { PageHeader } from '../ds/organisms/PageHeader'
 import { DragBoard } from '../features/board/DragBoard.tsx'
 import { useAddTaskDialog } from '../features/dialogs/useAddTaskDialog.ts'
 import { useOpenTask } from '../features/drawer/useOpenTask.ts'
+import { conversationTaskIds } from '../features/session/general.ts'
 import { toast } from '../features/toasts/useToast.ts'
 import { STATUS_LABEL } from '../../shared/status.ts'
 import { cardLive, cardProps } from './boardCards.ts'
@@ -26,6 +27,7 @@ export function GeneralTasks() {
   const openTask = useOpenTask()
   const loaded = useLoaded()
   const liveEntries = useLiveReadings()
+  const conversations = conversationTaskIds(useSessions())
   const now = useNow()
   const today = new Date(`${useToday()}T00:00:00`)
   const [showOlder, setShowOlder] = useState(false)
@@ -40,7 +42,7 @@ export function GeneralTasks() {
     status,
     tasks: lanes[status].map((task) => {
       const { state: _state, ...live } = cardLive(task, liveEntries.get(task.id)?.entry, now)
-      return { ...cardProps(task, today), ...(task.chat && { claude: true, action: 'open' as const }), ...live }
+      return { ...cardProps(task, today), ...((task.chat || conversations.has(task.id)) && { claude: true, action: 'open' as const }), ...live }
     }),
     ...(status === 'done' && { olderCount: older, olderOpen: showOlder, onShowOlder: () => setShowOlder((v) => !v) }),
   }))

@@ -10,14 +10,12 @@ import { hostEnv } from '../host/paths.ts'
 import type { HostEnv } from '../host/paths.ts'
 import { openTerminal } from '../host/terminal.ts'
 import type { Store } from '../store/store.ts'
-import { TRANSCRIPT_GONE } from './conversation.ts'
 import { focusLive } from './focusLive.ts'
+import { NO_CONVERSATION, TRANSCRIPT_GONE } from './sessions/conversation.ts'
 import { findTranscript } from './transcript.ts'
 
 export type OpenAs = 'terminal' | 'app'
 export type OpenOutcome = { ok: true } | { ok: false; status: 404 | 409 | 500; error: string }
-
-export const NO_CONVERSATION = 'There is no conversation to open yet.'
 
 export interface OpenConversationOptions {
   store: Store

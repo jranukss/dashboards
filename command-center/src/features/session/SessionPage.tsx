@@ -117,7 +117,8 @@ export function SessionPage({ id }: { id: string }) {
 
   const cwd = session?.cwd
   useEffect(() => {
-    if (!cwd || owner?.kind === 'general') return
+    // A conversation runs in the app's own folder, not in a project's.
+    if (!cwd || owner?.kind === 'general' || session?.readOnly) return
     let current = true
     checkFolder(cwd).then(
       (result) => current && setFolderGone(!result.ok),
@@ -245,9 +246,9 @@ export function SessionPage({ id }: { id: string }) {
       </EmptyState>
     )
 
-  const ownerHref = owner?.kind === 'task' && task ? `/projects/${task.projectId}?task=${task.id}` : projectId ? `/projects/${projectId}` : owner?.kind === 'general' ? '/conversations' : '/general'
+  const ownerHref = owner?.kind === 'task' && task ? (task.projectId === undefined ? `/general?task=${task.id}` : `/projects/${task.projectId}?task=${task.id}`) : projectId ? `/projects/${projectId}` : owner?.kind === 'general' ? '/conversations' : '/general'
   const crumbs = [
-    ...(project ? [{ label: project.name, href: `/projects/${project.id}`, color: project.color }] : owner?.kind === 'general' ? [{ label: GENERAL_CRUMB, href: '/conversations' }] : []),
+    ...(project ? [{ label: project.name, href: `/projects/${project.id}`, color: project.color }] : owner?.kind === 'general' ? [{ label: GENERAL_CRUMB, href: '/conversations' }] : task ? [{ label: 'General tasks', href: '/general' }] : []),
     ...(task ? [{ label: task.title, href: ownerHref }] : []),
     ...(session ? [{ label: session.title }] : []),
   ]

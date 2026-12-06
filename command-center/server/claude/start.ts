@@ -57,7 +57,8 @@ export function startable(store: Store, taskId: string, prompt?: unknown): { ok:
   const project = store.get().projects.find((p) => p.id === task.projectId)
   if (!project) return { ok: false, status: 409, error: 'Only a project task can be started in Claude.' }
   if (project.closedAt !== undefined) return { ok: false, status: 409, error: `${project.name} is archived. Unarchive it to start Claude.` }
-  if (hasSession(task) || task.chat) return { ok: false, status: 409, error: 'This task already has a Claude conversation.' }
+  const conversation = store.get().sessions.some((s) => s.readOnly && s.owner.kind === 'task' && s.owner.taskId === taskId)
+  if (hasSession(task) || task.chat || conversation) return { ok: false, status: 409, error: 'This task already has a Claude conversation.' }
   if (task.status === 'done') return { ok: false, status: 409, error: 'A task that is done cannot be started in Claude.' }
   return { ok: true, project, prompt: prompt ?? taskPrompt(task) }
 }
