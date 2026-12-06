@@ -401,3 +401,73 @@ test('T16.02 lists in Claude\'s text get disc, circle and number markers (design
   expect(await marker('.cc-prose ul ul')).toBe('circle')
   expect(await marker('.cc-prose > ol')).toBe('decimal')
 })
+
+// T16.26 (BUG-103, BUG-126): nothing in the log is wider than the log; only code, diffs, tables and the terminal scroll sideways inside their own boxes.
+const sideways = (page: Page) =>
+  page.evaluate(() => {
+    const scroller = document.querySelector('[role=log]') as HTMLElement
+    return { log: scroller.scrollWidth - scroller.clientWidth, page: document.documentElement.scrollWidth - document.documentElement.clientWidth }
+  })
+
+/** A stopped session with one step row (a Bash call the Stop cut) and the stopped row. */
+async function stoppedWithStep(page: Page, request: APIRequestContext) {
+  await page.goto(`${url}/sessions/${await newSession(request)}`)
+  await say(page, 'Go slowly #scenario:slow')
+  await page.getByRole('button', { name: 'Stop' }).click()
+  await expect(log(page).getByText('Stopped by you. Send a message to continue.')).toBeVisible({ timeout: 2000 })
+  await expect(log(page).getByRole('button', { name: /^Steps/ })).toBeVisible()
+}
+
+for (const width of [360, 320]) {
+  test(`T16.26 at ${width} px the log has no sideways scroll with a step row and a stopped row`, async ({ page, request }) => {
+    await page.setViewportSize({ width, height: 700 })
+    await stoppedWithStep(page, request)
+    expect(await sideways(page)).toEqual({ log: 0, page: 0 })
+    await page.goto(`${url}/sessions/s-play-1`)
+    await expect(log(page).getByRole('button', { name: /^Steps/ })).toBeVisible()
+    expect(await sideways(page)).toEqual({ log: 0, page: 0 })
+  })
+}
+
+test('T16.26 a long word and path wrap; a wide code block scrolls in its own box (negative: its text is not wrapped or cut)', async ({ page, request }) => {
+  await page.setViewportSize({ width: 360, height: 700 })
+  await page.goto(`${url}/sessions/${await newSession(request)}`)
+  await say(page, 'Show me #scenario:wide')
+  await expect(log(page).getByText(/W{200}/)).toBeVisible({ timeout: 20_000 })
+  await log(page).getByRole('button', { name: /^Steps/ }).click()
+  expect(await sideways(page)).toEqual({ log: 0, page: 0 })
+
+  const code = log(page).locator('.cc-code__pre')
+  await expect(code).toHaveCount(1)
+  const pre = await code.evaluate((el) => ({ scroll: el.scrollWidth, shown: el.clientWidth, height: el.getBoundingClientRect().height, line: parseFloat(getComputedStyle(el).lineHeight), white: getComputedStyle(el).whiteSpace }))
+  expect(pre.scroll).toBeGreaterThan(pre.shown)
+  expect(pre.white).toBe('pre')
+  expect(pre.height).toBeLessThan(pre.line * 2 + 40)
+  await expect(code).toContainText('const wideLineInsideTheCodeBlock = computeSomethingVeryLong(argumentNumberOne, argumentNumberTwo, argumentNumberThree)')
+})
+
+test('T16.26 at 1440 px the steps row sits inside the log column and nothing scrolls sideways (negative: no change to the wide layout)', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto(`${url}/sessions/s-play-1`)
+  const steps = log(page).getByRole('button', { name: /^Steps/ })
+  await expect(steps).toBeVisible()
+  expect(await sideways(page)).toEqual({ log: 0, page: 0 })
+  const rows = await page.evaluate(() => {
+    const inner = document.querySelector('.cc-slog__inner')!.getBoundingClientRect()
+    const head = document.querySelector('.cc-act__head')!.getBoundingClientRect()
+    return { headLeft: head.left - inner.left, headRight: inner.right - head.right }
+  })
+  // The pill hangs 6 px to the left of the text column (padding 4 px, margin -6 px) and ends at the column's content edge.
+  expect(rows).toEqual({ headLeft: -2, headRight: 4 })
+})
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`T16.26 axe is clean at 360 px in ${colorScheme} with the wide reply`, async ({ page, request }) => {
+    await page.setViewportSize({ width: 360, height: 700 })
+    const id = await newSession(request)
+    await readyForAxe(page, colorScheme, () => page.goto(`${url}/sessions/${id}`))
+    await say(page, 'Show me #scenario:wide')
+    await expect(log(page).getByText(/W{200}/)).toBeVisible({ timeout: 20_000 })
+    expect((await realPageAxe(page).analyze()).violations).toEqual([])
+  })
+}
