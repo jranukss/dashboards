@@ -1157,3 +1157,11 @@ Format:
 - Expected: the card moves down one position per ArrowDown (as "Reconcile..." does: Space, ArrowDown moved it to position 3 of 3).
 - Actual: the announcement stays "Picked up Write onboarding checklist. Position 1 of 3 in In progress." and the drop says "position 1 of 3"; the order does not change. Seen on the first card of a lane when the next card is the long truncated "Reconcile..." card; on a fresh store the first Pending card moves down as expected.
 - Evidence: scratch traces, no screenshot (live-region text above). Suggested severity: minor (keyboard drag only; the Move menu's Move down still works). Possibly dnd-kit's keyboard coordinates picking a target by distance; the designer or engineer should check.
+
+### BUG-129 · The "couldn't start" helper page has no navigation guard: a page script (or a dropped link) can send the whole window to another origin
+- Found on: T20.05 (QA round 1), commit 85a7caa; known as CR20.05-03 in the code review.
+- Steps: launch the built app with `CC_HOST_FAIL_START=1` and a `fail-start` file in the data folder (the "couldn't start" page shows); in the window run `location.href = 'http://127.0.0.1:<port of any local web page>/'`.
+- Expected: the window stays on the startup page (as it does on the helper's origin, where `keepOnOrigin` sends other links to the browser).
+- Actual: the window navigates to that page (`page.url()` becomes `http://127.0.0.1:50160/`, which gets the preload's `window.cc` object but no `startup`); a reload after the page is gone shows `chrome-error://chromewebdata/`, with no Try again. Going back returns to the startup page. The IPC sender check still refuses every `cc:startup-*` call from other pages, so it is not exploitable. A real file or link dropped on the window was not tried (Playwright cannot drop onto the native window); it would take the same path.
+- Evidence: `dashboards-wt\T20.05\command-center\test-results\qa\T20.05\qa.log` ("navigate-away" and "after reload" lines).
+- Suggested severity: minor (needs a page script or a drop; the fix is to register the guard for the file page in `electron/main.ts`).
