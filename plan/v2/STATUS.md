@@ -40,12 +40,13 @@ Order after that:
 - **T20.06** Quit and stop Claude: code review round 2 passed 2026-12-05 (two non-blocking notes), QA passed 2026-12-05 (round 2), now in-review for Juan. Ticket updated 2026-11-25: always ask (DQ-015, Juan), the quitting stop is an immediate force kill with no stdin close and no 3 s grace (new AC 3a), a retry keeps the previous survivors, an alive pid with an unreadable start time counts as alive.
 
 ## In code review (code-reviewer)
-- **T16.16** Paused messages on the session page: code review passed 2026-12-05, in QA (branch `ticket/T16.16`, commits 00ca6e5, 21aa268); overlaps T18.02 in `SessionPage.tsx`.
+- (none)
 
 ## In QA (qa-engineer)
 - (none)
 
 ## Waiting for Juan
+- **T16.16** (in-review, not merged) Paused messages on the session page: QA passed 2026-12-06 (commit 21aa268). Look: `dashboards-wt\T16.16\command-center\test-results\qa\T16.16\` (s1-paused-light, I-three-dark, I-three-light-360, A-after-send-queued-light); `/sessions/s-play-1`: send "go #scenario:slow", queue two, Stop. Edit is hidden until T16.17 (CR16.16-01, accepted). Minor BUG-121 (360 px log squeezed, older than this ticket). Overlaps T18.02 in `SessionPage.tsx`.
 - **T18.02** (in-review, not merged) General-task conversations in chat sessions: QA passed 2026-12-05 (commit 6ffb8d2). Look: `dashboards-wt\T18.02\command-center\test-results\qa\T18.02\` (ac1-drawer-row-light, ac1-session-light, ac6-talk-kevin-light, ac3-fallback-light). BUG-119 (two tabs sending first message at once make two sessions) and BUG-120 (409 text doubled stop, useless Try again) logged, minor.
 - **T16.15** (in-review, not merged) Composer paused rows: QA passed 2026-12-05 (commit 2b6b61f). Look: `dashboards-wt\T16.15\command-center\test-results\qa\T16.15\` (03-three-paused-messages-dark, 07-editing-a-queued-row-light, 315-paused-rows-with-long-text-light-360); `/__ds`, section Session frame. Edit shows on every row but does nothing until T16.16 (CR16.15-01, accepted).
 - **T17.04** (in-review, not merged) Switch a session between chat and terminal: QA passed 2026-12-05 (commit 36ee84d). Look: `dashboards-wt\T17.04\command-center\test-results\qa\T17.04\` (3-confirm-light/dark, 1-terminal-light, 2-chat-after-terminal-light). Decide: after Stop and switch the chat history says "Stopped by you" (BUG-117); the flow says it should not.
@@ -132,7 +133,7 @@ Order after that:
 | T16.12 | General conversations page and New conversation | done | T16.05, T16.18 | 2026-11-25 |
 | T16.13 | Rename a session and delete project or general sessions with Undo | done | T16.05, T16.18 | 2026-11-25 |
 | T16.14 | "Sessions on Home: Waiting rows with tags, owner lines and counts" | done | T16.03, T16.05, T16.11, T16.18 | 2026-11-25 |
-| T16.16 | Paused messages on the session page (Send, Remove, Resume, Remove all; Juan's next turn sends them) | in-qa | T16.02, T16.15, T15.07 | 2026-11-25 |
+| T16.16 | Paused messages on the session page (Send, Remove, Resume, Remove all; Juan's next turn sends them) | in-review | T16.02, T16.15, T15.07 | 2026-11-25 |
 | T16.17 | Edit a paused or queued message in place (the queue waits while a queued message is edited) | todo | T16.16, T15.11 | 2026-11-25 |
 | T16.20 | The board stays still when only a session changes (BUG-101) | done | T16.18 | 2026-11-24 |
 | T16.21 | A turn that ends before the session page loads shows once (BUG-104) | done | T16.05 | 2026-11-25 |

@@ -1101,3 +1101,10 @@ Format:
 - Expected: a short message without a doubled stop, and a way to the existing conversation (or the page redirects to it); no Try again that repeats the same refusal.
 - Actual: alert "Couldn't send: This task already has a Claude conversation.." (server text ends with a full stop and the client adds one) with a "Try again" button that gets the same 409 every time; no link to the existing session.
 - Evidence: `qa-T1802-explore-409-light.png` (moved to `test-results/qa/T18.02/explore-409-light.png`).
+
+## BUG-121 · At 360 px with three queued or paused rows the conversation shrinks to a 32 px strip and its last line paints over the composer
+- Found on T16.16 (QA round 1, 2026-12-06). Suggested severity: minor (needs a 360 x 800 window and three rows; the page scrolls, nothing is lost; the same happens with three Queued rows, so it predates T16.16).
+- Steps: default fixture, 360 x 800 viewport, new session in Playground; send "Go slowly #scenario:slow", queue "one", "two", "three", press Stop (or leave them Queued).
+- Expected: the conversation keeps a usable height (the page scrolls, or the composer's rows scroll), and nothing paints over the composer.
+- Actual: `[role=log]` clientHeight 32 px (scrollHeight 200); the "You · 23:40" line of the last message shows at the top right of the composer, over the first row. Page scrollHeight 895 (paused) / 806 (queued) at 800 px.
+- Evidence: `test-results/qa/T16.16/X-three-queued-360.png`, `X-three-paused-360.png`, `I-three-light-360.png` in the T16.16 worktree.
