@@ -20,6 +20,16 @@ const queued = [
   { id: 'a', text: 'Then update the changelog and the readme when the tests pass' },
   { id: 'b', text: 'Thanks' },
 ]
+const pausedOne = [{ id: 'p1', text: 'Also rename the helper to parseRedirect' }]
+const pausedThree = [
+  { id: 'p1', text: 'Also rename the helper to parseRedirect' },
+  { id: 'p2', text: 'Then add a test for a relative path' },
+  { id: 'p3', text: 'And update the changelog' },
+]
+const pausedLong = [
+  { id: 'p1', text: `${'A message that keeps going so its row has to wrap and then be cut after four lines. '.repeat(6)}\nAnd a second paragraph.` },
+  { id: 'p2', text: `https://example.com/${'a-very-long-single-word-that-has-no-break/'.repeat(4)}` },
+]
 const crumbs = [
   { label: 'Playground', href: '#', color: 'teal' },
   { label: 'Claude sessions', href: '#' },
@@ -59,6 +69,45 @@ function LiveComposer(props: ComposerProps & { start?: string }) {
       />
       {sent.length ? <p className="caption ds-gallery__muted">{`Sent: ${JSON.stringify(sent[sent.length - 1])} (${sent.length} so far)`}</p> : null}
     </div>
+  )
+}
+
+interface PausedRow {
+  id: string
+  text: string
+  sendError?: string
+}
+
+/** A composer whose paused and queued rows work the way a page will wire them: Send and Remove take a row out, Edit opens the box, Save keeps the text. */
+function PausedComposer(props: ComposerProps & { rows?: PausedRow[]; later?: PausedRow[]; edit?: { id: string; text: string } }) {
+  const { rows = [], later = [], edit, ...rest } = props
+  const [paused, setPaused] = useState(rows)
+  const [queuedRows, setQueuedRows] = useState(later)
+  const [editing, setEditing] = useState(edit)
+  const find = (id: string) => [...paused, ...queuedRows].find((r) => r.id === id)
+  const save = () => {
+    if (!editing) return
+    const apply = (list: PausedRow[]) => list.map((r) => (r.id === editing.id ? { ...r, text: editing.text.trim(), sendError: undefined } : r))
+    setPaused(apply)
+    setQueuedRows(apply)
+    setEditing(undefined)
+  }
+  return (
+    <LiveComposer
+      {...rest}
+      paused={paused}
+      queued={queuedRows}
+      editing={editing}
+      onSendPaused={(id) => setPaused((l) => l.filter((r) => r.id !== id))}
+      onRemovePaused={(id) => setPaused((l) => l.filter((r) => r.id !== id))}
+      onRemoveQueued={(id) => setQueuedRows((l) => l.filter((r) => r.id !== id))}
+      onResume={() => setPaused([])}
+      onRemoveAllPaused={() => setPaused([])}
+      onEdit={(id) => setEditing({ id, text: find(id)?.text ?? '' })}
+      onEditChange={(e) => setEditing((cur) => (cur ? { ...cur, text: e.target.value } : cur))}
+      onEditSave={save}
+      onEditCancel={() => setEditing(undefined)}
+    />
   )
 }
 
@@ -160,6 +209,55 @@ export function SessionFrameGallery() {
       <State label="Composer, narrow (a 320 px box; below a 480 px window the buttons fill the row)">
         <div className="ds-gallery__narrowbox">
           <LiveComposer working queued={queued} start="Next" onStop={none} onRemoveQueued={none} />
+        </div>
+      </State>
+      <State label="Composer, one paused message (the paused line, Resume and Remove all, Send, Edit, Remove)">
+        <PausedComposer rows={pausedOne} />
+      </State>
+      <State label="Composer, three paused messages and one queued below">
+        <PausedComposer rows={pausedThree} later={[{ id: 'q1', text: 'Thanks' }]} working />
+      </State>
+      <State label="Composer, a failed send (C-CHAT-29)">
+        <PausedComposer rows={[{ id: 'p1', text: 'Also rename the helper to parseRedirect', sendError: 'the helper is not reachable' }, ...pausedThree.slice(1, 2)]} />
+      </State>
+      <State label="Composer, editing a paused row (the other row's Edit, Resume and Remove all are off)">
+        <PausedComposer rows={pausedThree.slice(0, 2)} edit={{ id: 'p1', text: pausedThree[0].text }} />
+      </State>
+      <State label="Composer, editing a paused row with a blank box (Save is off)">
+        <PausedComposer rows={pausedThree.slice(0, 2)} edit={{ id: 'p1', text: '' }} />
+      </State>
+      <State label="Composer, editing a queued row">
+        <PausedComposer rows={pausedOne} later={[{ id: 'q1', text: 'Then update the changelog and the readme when the tests pass' }]} working edit={{ id: 'q1', text: 'Then update the changelog and the readme when the tests pass' }} />
+      </State>
+      <State label="Composer, the too-late note (C-CHAT-33)">
+        <PausedComposer rows={pausedOne} note="Claude already has this message." />
+      </State>
+      <State label="Composer, paused rows with the helper unreachable (C-CHAT-15: every button off)">
+        <PausedComposer rows={pausedThree.slice(0, 2)} later={[{ id: 'q1', text: 'Thanks' }]} pausedDisabled={{ all: true }} disabledReason="Can't send right now: Command Center is reconnecting to its background helper." />
+      </State>
+      <State label="Composer, paused rows with the folder missing (C-CHAT-16: Send and Resume off)">
+        <PausedComposer rows={pausedThree.slice(0, 2)} pausedDisabled={{ send: true }} disabledReason="Can't send: Playground's folder isn't on this machine any more." />
+      </State>
+      <State label="Composer, paused rows while switching view (C-CHAT-17)">
+        <PausedComposer rows={pausedOne} pausedDisabled={{ send: true }} disabledReason="Switching to the terminal…" />
+      </State>
+      <State label="Composer, paused rows in an archived project (read-only: rows without buttons, no paused line)">
+        <PausedComposer rows={pausedThree.slice(0, 2)} later={[{ id: 'q1', text: 'Thanks' }]} readOnly disabledReason="This project is archived. Unarchive it to continue." />
+      </State>
+      <State label="Composer, a press on its way (Resume shows its spinner, Remove all is off)">
+        <PausedComposer rows={pausedThree} pausedBusy="resume" />
+      </State>
+      <State label="Composer, paused rows with long text (four lines, then cut; a very long word wraps)">
+        <PausedComposer rows={pausedLong} />
+      </State>
+      <State label="Composer, paused rows narrow (a 320 px box: the buttons wrap under the text)">
+        <div className="ds-gallery__narrowbox">
+          <PausedComposer rows={pausedThree.slice(0, 2)} later={[{ id: 'q1', text: 'Thanks' }]} />
+        </div>
+      </State>
+      <State label="Composer, editing narrow (a 320 px box)">
+        <div className="ds-gallery__narrowbox">
+          <PausedComposer rows={pausedThree.slice(0, 2)} edit={{ id: 'p1', text: pausedThree[0].text }} />
         </div>
       </State>
       <State label="SessionHeader, working (Stop in the menu). Narrow: below 640 px the View switch and menu sit under the title (the narrow shots)">

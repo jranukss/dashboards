@@ -136,8 +136,7 @@ same<Same<CodeBlockProps, DS.CodeBlockProps>>()
 same<Same<PermissionCardProps, DS.PermissionCardProps>>()
 same<Same<QuestionCardProps, DS.QuestionCardProps>>()
 same<Same<PermissionMode, DS.PermissionMode>>()
-// TR-041: the design Composer has paused rows (paused, onSendPaused, onRemovePaused, onResume, onRemoveAllPaused, pausedBusy, pausedDisabled, note, editing, onEdit, onEditChange, onEditSave, onEditCancel) the app does not port yet; drop the Omit once a ticket ports them.
-same<Same<ComposerProps, Omit<DS.ComposerProps, 'paused' | 'onSendPaused' | 'onRemovePaused' | 'onResume' | 'onRemoveAllPaused' | 'pausedBusy' | 'pausedDisabled' | 'note' | 'editing' | 'onEdit' | 'onEditChange' | 'onEditSave' | 'onEditCancel'>>>()
+same<Same<ComposerProps, DS.ComposerProps>>()
 // SessionHeader adds `onCancel` (Escape in the title field, AC 8 of T16.09): the bundle leaves Escape to the app and has no prop for it.
 // TR-042: SessionHeader gained `disabledViews` and `hideView` (T16.02) before design/system index.d.ts has it; drop the Omit once it does.
 same<Same<Omit<SessionHeaderProps, 'onCancel' | 'disabledViews' | 'hideView'>, DS.SessionHeaderProps>>()
@@ -451,7 +450,9 @@ test('T16.09 the sample props from index.d.ts render through Composer, SessionHe
   const composer = {
     value: 'hi', onChange: () => {}, onSend: () => {}, onStop: () => {}, onKeyDown: () => {}, working: true, waiting: true, readOnly: false,
     disabledReason: 'Why', disabledAction: 'Act', mode: 'plan', onModeChange: () => {}, models: [{ value: 'm', label: 'M', desc: 'd' }], model: 'm', onModelChange: () => {},
-    queued: [{ id: 'q', text: 'later' }], onRemoveQueued: () => {}, lockedMode: { label: 'Read-only', description: 'd' }, placeholder: 'p', hint: 'h', sendLabel: 'Go', inputId: 'in', inputLabel: 'Label', className: 'x',
+    queued: [{ id: 'q', text: 'later', busy: false }], paused: [{ id: 'p', text: 'held', sendError: 'it failed', busy: false }, { id: 'e', text: 'edit me' }], onSendPaused: () => {}, onRemovePaused: () => {}, onRemoveQueued: () => {},
+    onEdit: () => {}, onResume: () => {}, onRemoveAllPaused: () => {}, pausedBusy: 'resume', pausedDisabled: { all: false, send: false }, editing: { id: 'e', text: 'edit me', busy: false },
+    onEditChange: () => {}, onEditSave: () => {}, onEditCancel: () => {}, note: 'Claude already has this message.', lockedMode: { label: 'Read-only', description: 'd' }, placeholder: 'p', hint: 'h', sendLabel: 'Go', inputId: 'in', inputLabel: 'Label', className: 'x',
   } satisfies DS.ComposerProps
   const header = {
     title: 'T', crumbs: [{ label: 'P', href: '/p', color: 'teal' }, { label: 'Here' }], state: 'working', pulse: true, activity: 'Editing', folder: 'f', fullFolder: 'C:/f', view: 'terminal',
@@ -461,7 +462,7 @@ test('T16.09 the sample props from index.d.ts render through Composer, SessionHe
     children: 'text', working: { activity: 'Editing', elapsed: '2 min', pulse: true }, waiting: 'Waiting for you', jump: true, jumpLabel: 'Jump', onJump: () => {}, status: 'Done', label: 'Messages', className: 'x',
   } satisfies DS.SessionLogProps
   const html = renderToStaticMarkup(createElement('div', null, createElement(Composer, composer), createElement(SessionHeader, header), createElement(SessionLog, log)))
-  for (const cls of ['cc-composer--disabled', 'cc-composer__qitem', 'cc-composer__why', 'cc-pill', 'cc-shead__titlerow', 'cc-shead__folder', 'cc-shead__act', 'cc-head__crumbs', 'cc-slog__scroll', 'cc-slog__work--waiting', 'cc-slog__jump', 'cc-slog__time']) {
+  for (const cls of ['cc-composer--disabled', 'cc-composer__qitem', 'cc-composer__qitem--paused', 'cc-composer__qitem--editing', 'cc-composer__pline', 'cc-composer__pbtns', 'cc-composer__hold', 'cc-composer__note', 'cc-composer__editbox', 'cc-composer__err', 'cc-composer__why', 'cc-pill', 'cc-shead__titlerow', 'cc-shead__folder', 'cc-shead__act', 'cc-head__crumbs', 'cc-slog__scroll', 'cc-slog__work--waiting', 'cc-slog__jump', 'cc-slog__time']) {
     expect(html).toContain(cls)
   }
 })
