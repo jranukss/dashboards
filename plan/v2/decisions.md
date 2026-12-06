@@ -323,6 +323,16 @@ Sources: product owner (`product/v2/`, commits 2d58ac9, ed30386), ux-designer (`
 | T20.13 (senior engineer, planner's recommendation): a give-up is recognised by the window leaving `http:` for a `file:` page (the notice page), and its body text becomes the failure message; `quit()`'s forced kill ends only the Electron main process | no product hook exposes the supervisor's outcome to a test; the notice page is the only observable result, and the helper must outlive the app | T20.13 |
 | T20.13: a restarted helper that exits 1 under load is reported as proposed BUG-116 (3 in 75 runs), not worked around in the test | the ticket says a give-up is a product finding and must not be masked | T20.13 |
 
+## 2026-12-06 · T18.03 assumptions (senior engineer)
+| Decision or call | Why (source; expertise) | Where |
+| --- | --- | --- |
+| T18.03 (senior engineer, planner's recommendation): the retire pass `retireDesktop` runs on every load in `migrate`, not only in the v4 step, and the schema stays 5 | architecture §3 puts desktop links in the v4 to v5 migration, but the fixture and any dev store are already schema 5 with desktop links (AC 1 names `t-review-1`); the pass is idempotent, so a loaded store migrates to itself | T18.03; server/store/migrate.ts |
+| T18.03: history lines use the text of `product/v2/copy.md` by meaning: a launch that never found its session gets C-HIST-1 (cancelled), a moved-in conversation C-HIST-2; the ticket's scope had the two ids the other way round | copy.md is the source of the words; the ids in the ticket text were swapped | T18.03; server/store/migrate.ts |
+| T18.03: the Settings choice `openIn` is removed with its row and field (dropped on load); Terminal stays for T18.04 and the whole section for T18.05 | with the desktop option gone the choice had one value and nothing read it once Open in Claude and Open a copy went | T18.03; src/features/settings/SettingsCards.tsx |
+| T18.03: `openSession.ts`, `conversationOpen.ts`, `POST /api/open` for tasks, `POST /api/conversations/:taskId/open`, and the modules only they used (`focusLive`, `registry`, `windowFocus`, `host/terminal.ts`) are deleted here, so T18.04 keeps the Settings terminal choice, its machine row and the client side | the reviewer note on T18.02 asked for the unreachable route to be retired; deleting the only callers left those modules dead code | T18.03; T18.04 scope shrinks |
+| T18.03: a migrated desktop question is a `waiting` session record with no process, so archive, delete and the helper's stop count it like T18.01's migrated background ones | same migration rule as T18.01; the count is what the server stops, as the dialogs promise | T18.03; migrate.ts |
+| T18.03: tasks inside `pendingDeletes` are not converted; their Undo toast lives for seconds and is tied to one connection | a restart in that window is the only way to reach it, and the restored task keeps its v1 record | T18.03 |
+
 ## 2026-12-06 · T16.17 assumptions (senior engineer)
 | Decision or call | Why (source; expertise) | Where |
 | --- | --- | --- |
