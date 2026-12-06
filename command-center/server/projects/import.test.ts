@@ -16,7 +16,6 @@ import type { Classify } from './import.ts'
 
 let root = ''
 let claudeHome = ''
-let desktopDir = ''
 let dataDir = ''
 let work = ''
 let store: Store
@@ -26,7 +25,6 @@ let fake: { home: string; temp: string; appData: string; scratch: string }
 beforeEach(async () => {
   root = tempFolder('cc-import-')
   claudeHome = path.join(root, 'claude')
-  desktopDir = path.join(root, 'desktop')
   dataDir = path.join(root, 'data')
   work = path.join(root, 'work')
   fake = { home: path.join(root, 'home'), temp: path.join(root, 'faketemp'), appData: path.join(root, 'AppData', 'Local'), scratch: path.join(root, 'scratchpad') }
@@ -46,7 +44,7 @@ const classify: Classify = (folder, excluded) => {
 }
 
 const importer = (options: { classify?: Classify | null } = {}) =>
-  createImporter({ claudeHome, desktopDir, dataDir, store, classify: options.classify === null ? undefined : (options.classify ?? classify) })
+  createImporter({ claudeHome, dataDir, store, classify: options.classify === null ? undefined : (options.classify ?? classify) })
 
 const folder = (...parts: string[]) => {
   const dir = path.join(work, ...parts)
@@ -85,13 +83,10 @@ describe('the project import', () => {
     expect(projects()[1]).toMatchObject({ folder: folder('Command Center'), color: PROJECT_COLORS[1] })
   })
 
-  it('T05.01 reads the folder from the desktop app records too, and from a later line than the first', async () => {
-    const recordsDir = path.join(desktopDir, 'claude-code-sessions', 'account', 'org')
-    mkdirSync(recordsDir, { recursive: true })
-    writeFileSync(path.join(recordsDir, 'local_0e1f2a3b-0000-4000-8000-000000000001.json'), JSON.stringify({ sessionId: 'local_0e1f2a3b-0000-4000-8000-000000000001', cwd: folder('From Desktop'), createdAt: 5 }))
+  it('T05.01 reads the folder from a later line than the first', async () => {
     transcript(folder('From Transcript'))
     await importer().run()
-    expect(projects().map((p) => p.name).sort()).toEqual(['From Desktop', 'From Transcript'])
+    expect(projects().map((p) => p.name)).toEqual(['From Transcript'])
   })
 
   it('T05.01 skips folders the classifier rejects (AC 2)', async () => {

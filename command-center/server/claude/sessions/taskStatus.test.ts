@@ -119,6 +119,6 @@ describe('taskTransition', () => {
     expect(taskTransition(session({ id: 's2' }), working, request, undefined, appTask(), NOW)).toBeNull()
     expect(taskTransition(session(), working, request, undefined, appTask({}, { stopped: { by: 'you', at: 1 } }), NOW)).toBeNull()
     expect(taskTransition(session(), working, request, undefined, appTask({}, { failed: { at: 1, reason: 'x', exitCode: 1 } }), NOW)).toBeNull()
-    expect(taskTransition(session(), working, request, undefined, task({ id: 't1', session: { kind: 'desktop', folder: '/w', prompt: 'p', startedAt: 1, cliSessionId: 'c1' } }), NOW)).toBeNull()
+    expect(taskTransition(session(), working, request, undefined, task({ id: 't1', session: { kind: 'background', folder: '/w', prompt: 'p', startedAt: 1, cliSessionId: 'c1' } }), NOW)).toBeNull()
   })
 })

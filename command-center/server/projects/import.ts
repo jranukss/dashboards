@@ -1,12 +1,11 @@
 /**
  * Automatic project import (R-PROJ-1, R-PROJ-2, R-PROJ-3): every folder Claude has worked in becomes
  * a project, unless it is temporary or the home folder, no longer exists, was deleted before, or a
- * project already uses it. The folders come from the `cwd` near the start of each CLI transcript and
- * from the desktop app's session records. Ported from the POC's `claudeProjects`.
+ * project already uses it. The folders come from the `cwd` near the start of each CLI transcript.
+ * Ported from the POC's `claudeProjects`.
  */
 import fs from 'node:fs/promises'
 import path from 'node:path'
-import { listDesktopRecords } from '../claude/desktop.ts'
 import { appFolders, notProjectKind, resolveFolder, sameFolder } from '../host/folders.ts'
 import { readHead } from '../host/files.ts'
 import { logServer } from '../host/log.ts'
@@ -25,8 +24,6 @@ const HEAD_BYTES = 32 * 1024
 export interface ImporterOptions {
   /** Claude CLI's home, which holds `projects/`. */
   claudeHome: string
-  /** The desktop app's data folder (holds `claude-code-sessions/`); empty when it is not installed. */
-  desktopDir?: string
   dataDir: string
   store: Store
   classify?: Classify
@@ -59,7 +56,7 @@ interface HeadCache {
   cwd: Promise<string | undefined>
 }
 
-export function createImporter({ claudeHome, desktopDir, dataDir, store, classify = notProjectKind, intervalMs = IMPORT_INTERVAL_MS }: ImporterOptions): Importer {
+export function createImporter({ claudeHome, dataDir, store, classify = notProjectKind, intervalMs = IMPORT_INTERVAL_MS }: ImporterOptions): Importer {
   const heads = new Map<string, HeadCache>()
   const log = (job: string, message: string) => logServer(dataDir, job, message)
 
@@ -85,7 +82,7 @@ export function createImporter({ claudeHome, desktopDir, dataDir, store, classif
     }
   }
 
-  /** Each folder named by a transcript or desktop record, as written, with its last activity. */
+  /** Each folder named by a transcript, as written, with its last activity. */
   async function cwds(job: string): Promise<Map<string, number>> {
     const found = new Map<string, number>()
     const add = (cwd: string, at: number) => found.set(cwd, Math.max(found.get(cwd) ?? 0, at))
@@ -116,13 +113,6 @@ export function createImporter({ claudeHome, desktopDir, dataDir, store, classif
       )
     }
     for (const file of heads.keys()) if (!seen.has(file)) heads.delete(file)
-    if (desktopDir) {
-      try {
-        for (const record of await listDesktopRecords(desktopDir)) if (record.cwd) add(record.cwd, record.lastActivityAt ?? record.createdAt ?? 0)
-      } catch (error) {
-        await log(job, `Could not read the desktop session records in ${desktopDir}: ${errorReason(error)}`)
-      }
-    }
     return found
   }
 

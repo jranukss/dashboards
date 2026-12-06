@@ -21,8 +21,6 @@ export interface TranscriptInfo {
   lastText?: string
   /** Claude's last entry is text with no tool call or user entry after it: it handed the turn back. */
   endedTurn: boolean
-  /** The session runs in the Claude desktop app. */
-  desktop: boolean
   /** When the file last changed, in epoch milliseconds. */
   lastActivityAt: number
   /** Tool calls seen in the part that was read. */
@@ -82,7 +80,6 @@ interface Entry {
   isMeta?: boolean
   isSidechain?: boolean
   timestamp?: string
-  entrypoint?: string
   message?: { content?: unknown }
 }
 
@@ -96,7 +93,7 @@ interface Content {
 /** The latest activity, the last text and whether Claude ended its turn, from the end of a transcript. */
 export async function readTranscriptTail(file: string): Promise<TranscriptInfo> {
   const { mtimeMs } = await fs.stat(file)
-  const info: TranscriptInfo = { endedTurn: false, desktop: false, lastActivityAt: mtimeMs, turns: 0 }
+  const info: TranscriptInfo = { endedTurn: false, lastActivityAt: mtimeMs, turns: 0 }
   for (const line of await readTail(file, TAIL_BYTES)) {
     let entry: Entry
     try {
@@ -104,7 +101,6 @@ export async function readTranscriptTail(file: string): Promise<TranscriptInfo> 
     } catch {
       continue
     }
-    if (entry.entrypoint === 'claude-desktop') info.desktop = true
     if (entry.type === 'user' && !entry.isMeta) info.endedTurn = false
     if (entry.type !== 'assistant' || !Array.isArray(entry.message?.content)) continue
     for (const c of entry.message.content as Content[]) {

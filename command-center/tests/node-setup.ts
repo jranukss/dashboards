@@ -11,7 +11,7 @@ import { afterAll, beforeAll, vi } from 'vitest'
 let sandbox = ''
 beforeAll(() => {
   sandbox = mkdtempSync(path.join(os.tmpdir(), 'cc-unit-'))
-  for (const name of ['USERPROFILE', 'HOME', 'APPDATA', 'LOCALAPPDATA', 'CC_CLAUDE_HOME', 'CC_CLAUDE_DESKTOP']) vi.stubEnv(name, sandbox)
+  for (const name of ['USERPROFILE', 'HOME', 'APPDATA', 'LOCALAPPDATA', 'CC_CLAUDE_HOME']) vi.stubEnv(name, sandbox)
   vi.stubEnv('CLAUDE_CONFIG_DIR', '')
 })
 afterAll(() => {

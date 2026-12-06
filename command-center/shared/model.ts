@@ -70,17 +70,14 @@ export interface Task {
 }
 
 export interface TaskSession {
-  kind: 'desktop' | 'background' | 'app'
+  kind: 'background' | 'app'
   folder: string
   prompt: string
   startedAt: number
   /** `kind: 'app'`: the `ClaudeSession` that runs this task's work. */
   appSessionId?: string
-  /** Desktop launch still pending (R-CL-4, R-CL-5). */
-  launch?: { at: number }
   /** R-CL-12 */
   cliSessionId?: string
-  desktopSessionId?: string
   permissionMode?: 'acceptEdits' | 'auto'
   model?: string
   pid?: number
@@ -172,7 +169,6 @@ export interface Notebook {
 }
 
 export interface Settings {
-  openIn: 'desktop' | 'terminal'
   terminal: 'wt' | 'cmd'
   assistantModel: 'opus' | 'sonnet' | 'haiku'
   theme: 'system' | 'light' | 'dark'

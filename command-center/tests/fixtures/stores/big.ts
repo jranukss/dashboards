@@ -8,7 +8,7 @@
 import { writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
-import type { Priority, Project, ProjectColor, Status, Store, Task } from '../../../shared/model.ts'
+import type { Priority, Project, ProjectColor, Status, Store, Task, TaskSession } from '../../../shared/model.ts'
 
 const PROJECTS = 50
 const TASKS = 500
@@ -53,7 +53,8 @@ export function bigStore(): Store {
     if (status === 'done') task.doneAt = moved
     if (sessions < SESSIONS && (status === 'progress' || status === 'waiting' || status === 'review')) {
       sessions++
-      task.session = { kind: sessions % 3 === 0 ? 'desktop' : 'background', folder: project.folder, prompt: task.title, startedAt: moved, cliSessionId: `fx-big-${String(sessions).padStart(2, '0')}`, lastActivityAt: moved }
+      // A v1 file: every third link is a Claude desktop one, which loads as an app session (T18.03).
+      task.session = { kind: (sessions % 3 === 0 ? 'desktop' : 'background') as TaskSession['kind'], folder: project.folder, prompt: task.title, startedAt: moved, cliSessionId: `fx-big-${String(sessions).padStart(2, '0')}`, lastActivityAt: moved }
       if (status === 'waiting') Object.assign(task.session, { question: `Which approach for ${task.title.toLowerCase()}?`, askedAt: moved })
       if (status === 'review') task.session.finalText = 'Done. The change is ready to look at.'
     }
@@ -67,7 +68,7 @@ export function bigStore(): Store {
     notebooks: [{ id: 'weekly-sync', name: 'Weekly sync notes', dueWeekday: 2, clients: [], instructions: '', entries: [] }],
     deletedFolders: [],
     pendingDeletes: [],
-    settings: { openIn: 'desktop', terminal: 'wt', assistantModel: 'opus', theme: 'system' },
+    settings: { terminal: 'wt', assistantModel: 'opus', theme: 'system' },
     meta: {},
   }
 }

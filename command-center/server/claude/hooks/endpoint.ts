@@ -57,7 +57,7 @@ export function hookRoute({ feed, token, store, follower, onEvent, log, now = Da
       log(`${payload.event} ${shortId(payload.sessionId)}`)
       send(res, 204)
       // The answer is out: the script aborts after 700 ms, and the follower's poll can take longer.
-      void follower.then((f) => f?.hookEvent(payload.sessionId))
+      void follower.then((f) => f?.nudge())
       void onEvent?.(payload).catch(() => undefined)
       if (at - recordedAt < RECORD_EVERY_MS) return
       recordedAt = at

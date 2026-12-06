@@ -125,7 +125,7 @@ export function SessionDetails({ task, now }: { task: Task; now: number }) {
   if (!session) return null
   const rows: Array<[string, string]> = [
     ['Folder', session.folder],
-    ['Runs in', session.kind === 'desktop' ? 'Claude desktop app' : 'The background'],
+    ['Runs in', 'The background'],
     ['Model', session.model ?? 'Not known yet'],
     ['Started', entryTime(session.startedAt, now)],
   ]

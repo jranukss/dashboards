@@ -127,10 +127,10 @@ describe('stop', () => {
     await until(() => !isAlive(child))
   })
 
-  it('refuses a task with no run, a desktop conversation, an unknown task and a run that already finished (negative)', async () => {
-    const { runs } = await setup([task('t-none'), task('t-desktop', { session: { kind: 'desktop', folder, prompt: 'p', startedAt: 1, cliSessionId: 'x' } }), running('t-done', 0)])
+  it('refuses a task with no run, a task on an app session, an unknown task and a run that already finished (negative)', async () => {
+    const { runs } = await setup([task('t-none'), task('t-app', { session: { kind: 'app', folder, prompt: 'p', startedAt: 1, cliSessionId: 'x' } }), running('t-done', 0)])
     expect(await runs.stop('t-none')).toMatchObject({ ok: false, status: 409 })
-    expect(await runs.stop('t-desktop')).toMatchObject({ ok: false, status: 409 })
+    expect(await runs.stop('t-app')).toMatchObject({ ok: false, status: 409 })
     expect(await runs.stop('nope')).toMatchObject({ ok: false, status: 404 })
   })
 })
@@ -254,11 +254,11 @@ describe('adopt', () => {
     expect(store.get().pendingDeletes[0].tasks![0].session!.pid).toBeUndefined()
   })
 
-  it('leaves a stopped run and a desktop conversation alone', async () => {
+  it('leaves a stopped run and a task on an app session alone', async () => {
     const pid = stray()
     const stopped = recorded('t-stopped', pid)
     stopped.session!.stopped = { by: 'you', at: 2 }
-    const { runs, get } = await setup([stopped, task('t-desktop', { session: { kind: 'desktop', folder, prompt: 'p', startedAt: 1 } })])
+    const { runs, get } = await setup([stopped, task('t-app', { session: { kind: 'app', folder, prompt: 'p', startedAt: 1 } })])
     await runs.adopt()
     expect(get('t-stopped').session!.pid).toBe(pid)
     expect(await runs.stop('t-stopped')).toMatchObject({ ok: false, status: 409 })
@@ -267,7 +267,7 @@ describe('adopt', () => {
 })
 
 describe('archiving and deleting stop runs (AC 8)', () => {
-  const tasks = () => [running('t-a', 111), running('t-b', 222), task('t-desktop', { status: 'progress', session: { kind: 'desktop', folder, prompt: 'p', startedAt: 1, cliSessionId: 'c' } }), task('t-idle'), running('t-ended', 0, { session: { kind: 'background', folder, prompt: 'p', startedAt: 1, cliSessionId: 'e' } }), running('t-other', 333, { projectId: 'p-other' })]
+  const tasks = () => [running('t-a', 111), running('t-b', 222), task('t-app', { status: 'progress', session: { kind: 'app', folder, prompt: 'p', startedAt: 1, cliSessionId: 'c' } }), task('t-idle'), running('t-ended', 0, { session: { kind: 'background', folder, prompt: 'p', startedAt: 1, cliSessionId: 'e' } }), running('t-other', 333, { projectId: 'p-other' })]
   const projects = [project(), project({ id: 'p-other', name: 'Other' })]
 
   async function commands(stop: Runs['stop']) {
@@ -277,7 +277,7 @@ describe('archiving and deleting stop runs (AC 8)', () => {
     return { store, log, hooks: projectHooks(store, stop, log) }
   }
 
-  it('project.archive calls stop once for each live background run of the project, never for desktop sessions', async () => {
+  it('project.archive calls stop once for each live background run of the project, never for app sessions', async () => {
     const stop = vi.fn(async () => ({ ok: true as const }))
     const { store, hooks } = await commands(stop)
     const outcome = runCommand(store, { type: 'project.archive', payload: { id: 'p-play' }, expect: { rev: 1 } }, NOW, hooks)
@@ -379,10 +379,10 @@ describe('T18.01 an ended v1 run becomes an app session', () => {
   })
 
   it('refuses an unknown task, a task with no v1 conversation, and an archived project (negative)', async () => {
-    const { runs, store } = await setup([task('t-none'), task('t-desktop', { session: { kind: 'desktop', folder, prompt: 'p', startedAt: 1, cliSessionId: 'x' } }), ended('t-old', { projectId: 'p-closed' })], [project(), project({ id: 'p-closed', name: 'Old', closedAt: 5 })])
+    const { runs, store } = await setup([task('t-none'), task('t-app', { session: { kind: 'app', folder, prompt: 'p', startedAt: 1, cliSessionId: 'x' } }), ended('t-old', { projectId: 'p-closed' })], [project(), project({ id: 'p-closed', name: 'Old', closedAt: 5 })])
     expect(await runs.resume('nope')).toMatchObject({ ok: false, status: 404 })
     expect(await runs.resume('t-none')).toMatchObject({ ok: false, status: 409 })
-    expect(await runs.resume('t-desktop')).toMatchObject({ ok: false, status: 409 })
+    expect(await runs.resume('t-app')).toMatchObject({ ok: false, status: 409 })
     expect(await runs.resume('t-old')).toMatchObject({ ok: false, status: 409, error: 'Old is archived. Unarchive it to continue Claude.' })
     expect(store.get().sessions).toEqual([])
   })

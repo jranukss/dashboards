@@ -5,7 +5,7 @@ import { useSaveGate } from '../../data/useSaveGate.ts'
 import { Button } from '../../ds/atoms/Button'
 import { Banner } from '../../ds/organisms/Banner'
 import { archivedOn } from './archivedOn.ts'
-import { bannerSentences, desktopRunning, stoppedRuns } from './archiveFacts.ts'
+import { bannerSentences, stoppedRuns } from './archiveFacts.ts'
 import { unarchiveProject } from './projectArchive.ts'
 import { useProjectTasks } from './useProjectTasks.ts'
 
@@ -26,7 +26,7 @@ export function ArchivedBanner({ project }: { project: Project }) {
         </Button>
       }
     >
-      Hidden from the sidebar, Home and Due dates. Nothing was deleted. {bannerSentences(stoppedRuns(tasks), desktopRunning(tasks), liveRuns(tasks).length).join(' ')}
+      Hidden from the sidebar, Home and Due dates. Nothing was deleted. {bannerSentences(stoppedRuns(tasks), liveRuns(tasks).length).join(' ')}
     </Banner>
   )
 }

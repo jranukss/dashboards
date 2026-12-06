@@ -6,9 +6,8 @@
  * - GET  /api/health        liveness check
  * - GET  /api/state         the v1 store, `{store, rev}` (server/store/, T02.02)
  * - POST /api/chat          one turn of a general task's conversation (`claude -p`, read-only tools)
- * - POST /api/run           start Claude on a task in the project folder (desktop app or terminal)
- * - POST /api/open          show a session in the Claude desktop app, or a project's folder (`target: 'folder'`, T05.06); a task's session is opened by `target: 'conversation' | 'copy' | 'terminal'` with `taskId` (T07.06)
- * - GET  /api/claude-projects  folders Claude Code has worked in (transcripts + desktop records)
+ * - POST /api/open          show a project's folder in the file manager, `{target: 'folder', projectId}` (T05.06)
+ * - GET  /api/claude-projects  folders Claude Code has worked in (transcripts)
  *
  * v1 routes:
  *
@@ -27,9 +26,6 @@
  * - PUT  /api/projects/:id/claude-md  create the project's CLAUDE.md from `{text}`; never replaces one (T05.03)
  * - GET  /api/projects/:id/running-sessions  `{count}`: the Claude sessions archiving or deleting the project stops now (server/routes/projects.ts, T15.08)
  * - POST /api/conversations/:taskId/session  a general task's conversation as its chat session, made from the saved v1 conversation on first open, `{session}` (server/routes/conversations.ts, T18.02)
- * - POST /api/conversations/:taskId/open  continue it in a terminal or open a copy in the Claude desktop app (T08.02)
- * - POST /api/claude/start  open a task in the Claude desktop app, `{taskId, mode: 'desktop', prompt?}` → `{cut}` (server/routes/claude.ts, T07.04)
- * - POST /api/claude/retry  open the link again for a launch still pending, `{taskId}`
  * - POST /api/claude/stop   end a v1 background run that is still alive; the task goes to Waiting, `{taskId}` (T07.05)
  * - POST /api/claude/resume  give an ended v1 background run its app session, `{taskId}` → `{sessionId}` (T18.01)
  * - POST /api/notebook/send       a message to the Weekly sync Assistant; 202, the notes and the reply arrive as store changes (server/routes/notebook.ts, T10.02)
@@ -39,7 +35,7 @@
  * The session follower (server/claude/follower.ts, T07.03) runs inside the app from startup, writing to the store.
  */
 import { spawn } from 'node:child_process'
-import { existsSync, promises as fs, readFileSync, readdirSync, realpathSync, statSync } from 'node:fs'
+import { existsSync, promises as fs, readFileSync, realpathSync, statSync } from 'node:fs'
 import type { Server } from 'node:http'
 import os from 'node:os'
 import path from 'node:path'
@@ -60,8 +56,6 @@ import type { QuitReport } from './host/quitStop.ts'
 import { createRuns, projectHooks } from './claude/runs.ts'
 import { createOwnerStop, withSessions } from './claude/sessions/ownerStop.ts'
 import type { Runs } from './claude/runs.ts'
-import { createStarter } from './claude/start.ts'
-import type { Starter } from './claude/start.ts'
 import type { Follower } from './claude/follower.ts'
 import type { LiveMap } from './claude/live.ts'
 import { parseCommand, MAX_TEXT_CHARS } from './command/parse.ts'
@@ -70,7 +64,7 @@ import { logServer } from './host/log.ts'
 import { childEnv } from './host/processes.ts'
 import { createMachine, importNote } from './host/machine.ts'
 import type { ImportFailure } from './host/machine.ts'
-import { claudeHome, desktopData, hostEnv } from './host/paths.ts'
+import { claudeHome, hostEnv } from './host/paths.ts'
 import { APP_VERSION } from '../host/version.ts'
 import { hostLogPath } from './host/hostLog.ts'
 import type { HostInfo } from '../shared/host.ts'
@@ -83,10 +77,8 @@ import type { UpgradeRoute } from './http/wsGuard.ts'
 import { createImporter } from './projects/import.ts'
 import type { Classify } from './projects/import.ts'
 import { appFolders } from './host/folders.ts'
-import { openConversation } from './claude/conversationOpen.ts'
 import { adoptConversation } from './claude/sessions/conversation.ts'
-import { createSessionOpener } from './claude/openSession.ts'
-import { claudeRoutes, isSessionTarget, openRoute } from './routes/claude.ts'
+import { claudeRoutes } from './routes/claude.ts'
 import { conversationRoutes } from './routes/conversations.ts'
 import { transcriptRoutes } from './routes/transcript.ts'
 import { notebookRoutes } from './routes/notebook.ts'
@@ -108,17 +100,6 @@ const CLAUDE_HOME = path.join(os.homedir(), '.claude')
 /** Tools for general-task conversations: read and search only, never edits. */
 const CHAT_TOOLS = ['Read', 'Glob', 'Grep', 'WebSearch', 'WebFetch']
 
-interface Run {
-  mode: 'terminal' | 'desktop'
-  cwd: string
-  startedAt: number
-  /** Desktop app: the session id it chose, found by matching the new transcript to this run. */
-  linkedId?: string
-}
-
-const runs = new Map<string, Run>()
-const transcriptPaths = new Map<string, string>()
-
 /** Runs `claude -p` to completion with the prompt on stdin and returns its JSON result. */
 function claudePrint(args: string[], cwd: string, prompt: string): Promise<{ text: string; isError: boolean }> {
   return new Promise((resolve, reject) => {
@@ -138,99 +119,6 @@ function claudePrint(args: string[], cwd: string, prompt: string): Promise<{ tex
     })
     proc.stdin.end(prompt)
   })
-}
-
-/** Opens an interactive Claude session in a new terminal window. */
-function startTerminal(sessionId: string, cwd: string, prompt: string) {
-  if (process.platform !== 'win32') throw new Error('Terminal mode is only wired up for Windows in this POC')
-  // Windows Terminal treats ';' as a command separator.
-  const proc = spawn('wt.exe', ['-d', cwd, CLAUDE, '--session-id', sessionId, prompt.replace(/;/g, '\\;')], { detached: true, stdio: 'ignore', env: childEnv() })
-  proc.unref()
-  runs.set(sessionId, { mode: 'terminal', cwd, startedAt: Date.now() })
-}
-
-/**
- * Opens a new Claude Code session in the Claude desktop app with the prompt prefilled. The app asks
- * you to confirm the folder and you press send; it picks its own session id, linked later by findDesktopSession.
- */
-function startDesktop(sessionId: string, cwd: string, prompt: string) {
-  if (process.platform !== 'win32') throw new Error('Desktop mode is only wired up for Windows in this POC')
-  openUrl(`claude://code/new?q=${encodeURIComponent(prompt)}&folder=${encodeURIComponent(cwd)}`)
-  runs.set(sessionId, { mode: 'desktop', cwd, startedAt: Date.now() })
-}
-
-/**
- * Where the desktop app keeps one record per Code session (local_<uuid>.json, pairing its own id with
- * the CLI transcript id). Classic install: %APPDATA%\Claude. Microsoft Store (MSIX) install: redirected
- * into Packages\Claude_*\LocalCache\Roaming\Claude. Same lookup as bot-crossing's claude-code adapter.
- */
-function desktopSessionsDir(): string | undefined {
-  const roaming = path.join(process.env.APPDATA ?? path.join(os.homedir(), 'AppData', 'Roaming'), 'Claude')
-  const packages = path.join(process.env.LOCALAPPDATA ?? path.join(os.homedir(), 'AppData', 'Local'), 'Packages')
-  const candidates = [roaming]
-  try {
-    for (const e of readdirSync(packages, { withFileTypes: true })) {
-      if (e.isDirectory() && e.name.startsWith('Claude_')) candidates.push(path.join(packages, e.name, 'LocalCache', 'Roaming', 'Claude'))
-    }
-  } catch {
-    /* no Store apps */
-  }
-  return candidates.map((d) => path.join(d, 'claude-code-sessions')).find((d) => existsSync(d))
-}
-
-interface DesktopRecord {
-  sessionId: string
-  cliSessionId?: string
-  cwd?: string
-  createdAt?: number
-  title?: string
-}
-
-/** Every desktop session record (the folder nests them by account and organization). */
-async function desktopRecords(): Promise<DesktopRecord[]> {
-  const root = desktopSessionsDir()
-  if (!root) return []
-  const out: DesktopRecord[] = []
-  const walk = async (dir: string, depth: number) => {
-    for (const e of await fs.readdir(dir, { withFileTypes: true }).catch(() => [])) {
-      const p = path.join(dir, e.name)
-      if (e.isDirectory() && depth < 4) await walk(p, depth + 1)
-      else if (e.name.startsWith('local_') && e.name.endsWith('.json')) {
-        try {
-          out.push(JSON.parse(await fs.readFile(p, 'utf8')))
-        } catch {
-          /* being written */
-        }
-      }
-    }
-  }
-  await walk(root, 0)
-  return out
-}
-
-/** URL that shows this session in the desktop app: navigate to its own thread, or import the CLI transcript. */
-async function desktopUrlFor(cliSessionId: string): Promise<{ url: string; via: 'thread' | 'import' }> {
-  const rec = (await desktopRecords()).find((r) => r.cliSessionId === cliSessionId && /^local_[0-9a-f-]{36}$/i.test(r.sessionId))
-  if (rec) return { url: `claude://claude.ai/epitaxy/${rec.sessionId}`, via: 'thread' }
-  return { url: `claude://resume?session=${cliSessionId}`, via: 'import' }
-}
-
-function openUrl(url: string) {
-  // FileProtocolHandler opens the URL with its registered app, with no shell parsing of '&'.
-  spawn('rundll32.exe', ['url.dll,FileProtocolHandler', url], { detached: true, stdio: 'ignore' }).unref()
-}
-
-async function findTranscript(id: string): Promise<string | undefined> {
-  const cached = transcriptPaths.get(id)
-  if (cached && existsSync(cached)) return cached
-  const root = path.join(CLAUDE_HOME, 'projects')
-  for (const dir of await fs.readdir(root).catch(() => [] as string[])) {
-    const p = path.join(root, dir, `${id}.jsonl`)
-    if (existsSync(p)) {
-      transcriptPaths.set(id, p)
-      return p
-    }
-  }
 }
 
 /* ------------------------------------------------------- claude projects */
@@ -264,7 +152,7 @@ function gitInfo(folder: string): { isRepo: boolean; branch?: string } {
 
 /**
  * Every folder Claude Code has worked in on this machine, like bot-crossing's colony: the `cwd` of
- * each CLI transcript in ~/.claude/projects plus each desktop app session record. Read-only.
+ * each CLI transcript in ~/.claude/projects. Read-only.
  */
 async function claudeProjects(excluded: string[]): Promise<ClaudeProject[]> {
   const byFolder = new Map<string, { folder: string; sessions: number; last: number }>()
@@ -290,7 +178,6 @@ async function claudeProjects(excluded: string[]): Promise<ClaudeProject[]> {
       if (m) add(JSON.parse(`"${m[1]}"`), statSync(p).mtimeMs)
     }
   }
-  for (const r of await desktopRecords()) add(r.cwd, (r as DesktopRecord & { lastActivityAt?: number }).lastActivityAt ?? r.createdAt ?? 0)
 
   const out: ClaudeProject[] = []
   for (const e of byFolder.values()) {
@@ -390,7 +277,7 @@ export function createApp(config: AppConfig): App {
   sweepAgain.unref()
   // The folders Claude worked in become projects: now, and every two minutes (T05.01).
   const ready = opened.then((store) => {
-    const importer = createImporter({ claudeHome: claudeHome(host).path, desktopDir: desktopData(host).path, dataDir, store, classify: config.classify })
+    const importer = createImporter({ claudeHome: claudeHome(host).path, dataDir, store, classify: config.classify })
     importer.start()
     return { store, importer }
   })
@@ -431,10 +318,6 @@ export function createApp(config: AppConfig): App {
       const follower = createFollower({
         store,
         home: claudeHome(host).path,
-        desktopDir: () => {
-          const desktop = desktopData(host)
-          return desktop.state === 'found' ? desktop.path : undefined
-        },
         publishLive: publish('live'),
         publishEvent: publish('event'),
         hooks: hookFeed,
@@ -455,10 +338,6 @@ export function createApp(config: AppConfig): App {
     return agenda
   })
   calendarAgenda.catch(() => {}) // `opened` reported why; the routes answer 500 from it
-  const opening = opened.then((store) => createSessionOpener({ store, host }))
-  opening.catch(() => {}) // `opened` reported why; the routes answer 500 from it
-  const starting: Promise<Starter> = opened.then((store) => createStarter({ store, host }))
-  starting.catch(() => {}) // `opened` reported why; the routes answer 500 from it
   // Background runs (T07.05): the ones a previous server started and that are still alive are picked up here.
   const running: Promise<{ runs: Runs; hooks: ReturnType<typeof projectHooks> }> = opened.then((store) => {
     const log = (message: string) => void logServer(dataDir, 'runs', message)
@@ -543,13 +422,9 @@ export function createApp(config: AppConfig): App {
 
     ...projectRoutes(opened),
 
-    ...conversationRoutes(
-      async (taskId) => adoptConversation({ store: await opened, home: claudeHome(host).path, cwd: conversations }, taskId),
-      async (taskId, as) =>
-        openConversation({ store: await opened, home: claudeHome(host).path, cwd: conversations, bin: () => claudeBin(hostEnv(config.env)).path, host }, taskId, as),
-    ),
+    ...conversationRoutes(async (taskId) => adoptConversation({ store: await opened, home: claudeHome(host).path, cwd: conversations }, taskId)),
 
-    ...claudeRoutes(starting, runsOnly),
+    ...claudeRoutes(runsOnly),
 
     ...costsRoutes(dataDir),
 
@@ -573,20 +448,6 @@ export function createApp(config: AppConfig): App {
     },
 
     {
-      method: 'POST',
-      path: '/api/run',
-      handler: ({ res, body }) => {
-        const { sessionId, folder, prompt, mode } = body as { sessionId: string; folder?: string; prompt: string; mode: 'terminal' | 'desktop' }
-        if (mode !== 'desktop' && mode !== 'terminal') return send(res, 400, { error: 'Say where to run it: desktop or terminal.' })
-        const cwd = resolveDir(folder)
-        if (!cwd) return send(res, 400, { error: folder ? `Folder not found: ${folder}` : 'This project has no folder yet' })
-        if (mode === 'desktop') startDesktop(sessionId, cwd, prompt)
-        else startTerminal(sessionId, cwd, prompt)
-        return send(res, 200, { ok: true })
-      },
-    },
-
-    {
       method: 'GET',
       path: '/api/claude-projects',
       // Our own conversations folder is Claude's workspace for general tasks, not a project.
@@ -597,15 +458,9 @@ export function createApp(config: AppConfig): App {
       method: 'POST',
       path: '/api/open',
       handler: async ({ res, body }) => {
-        const { target: opens, projectId, sessionId } = body as { target?: string; projectId?: unknown; sessionId: string }
+        const { target: opens, projectId } = (body ?? {}) as { target?: string; projectId?: unknown }
         if (opens === 'folder') return openProjectFolder(opened, res, projectId, host)
-        if (isSessionTarget(opens)) return openRoute(res, await opening, body)
-        // "Open in Claude": show the session in the desktop app.
-        const id = runs.get(sessionId)?.linkedId ?? sessionId
-        if (!/^[0-9a-f-]{36}$/i.test(id) || !(await findTranscript(id))) return send(res, 404, { error: 'Claude hasn’t saved this session yet' })
-        const target = await desktopUrlFor(id)
-        openUrl(target.url)
-        return send(res, 200, target)
+        return send(res, 400, { error: 'Say what to open: a project folder.' })
       },
     },
   ]

@@ -1,8 +1,7 @@
 /**
  * The machine report (R-OS-5, R-OS-6): every location Command Center depends on, resolved once when
  * the server starts. `recheck()` (Settings → Check again) re-runs only what can change without a
- * restart: the CLI and terminal lookups and whether the resolved folders can be read. The desktop
- * folder is not looked up again; installing the app while running needs a restart.
+ * restart: the CLI and terminal lookups and whether the resolved folders can be read.
  */
 import path from 'node:path'
 import type { MachineReport, MachineRow } from '../../shared/machine.ts'
@@ -10,9 +9,9 @@ import type { HooksRecord, ImportedV1 } from '../../shared/model.ts'
 import { REASON } from '../claude/hooks/install.ts'
 import type { CliVersion } from '../claude/version.ts'
 import { claudeBin, findExecutable, isExecutableFile, pathDirs } from './locate.ts'
-import { claudeHome, dataFolder, desktopData, envVar, hostEnv, probeDesktop, probeFolder } from './paths.ts'
+import { claudeHome, dataFolder, envVar, hostEnv, probeFolder } from './paths.ts'
 import { SHELL_PATH_ERROR } from './shellEnv.ts'
-import type { DesktopData, HostEnv, Located } from './paths.ts'
+import type { HostEnv, Located } from './paths.ts'
 
 export interface Machine {
   /** The report from the last check. */
@@ -27,9 +26,8 @@ export function createMachine(dataDir: string, host: HostEnv = hostEnv(), hooks:
   const frozen: HostEnv = { ...host, env }
   const home = claudeHome(frozen)
   const data = dataFolder(dataDir, frozen)
-  const desktop = desktopData(frozen)
   const check = (): MachineReport => ({
-    rows: [cliRow(frozen), homeRow(home), desktopRow(desktop), terminalRow(frozen), dataRow(data), ...pendingRows],
+    rows: [cliRow(frozen), homeRow(home), terminalRow(frozen), dataRow(data), ...pendingRows],
     checkedAt: new Date().toISOString(),
   })
   let report = check()
@@ -86,16 +84,6 @@ function homeRow(home: Located): MachineRow {
   const probe = probeFolder(home.path)
   const reason = probe.state === 'found' ? (home.setBy ? `Set by ${home.setBy}` : 'The default, ~/.claude') : probe.reason
   return { id: 'claude-home', label: 'Claude CLI home', path: home.path, setBy: home.setBy, state: probe.state, reason }
-}
-
-function desktopRow(desktop: DesktopData): MachineRow {
-  const probe = desktop.path ? probeDesktop(desktop.path) : desktop
-  const reason = probe.state !== 'found' ? probe.reason : desktop.setBy ? `Set by ${desktop.setBy}` : desktopInstall(desktop.path)
-  return { id: 'claude-desktop', label: 'Claude desktop app data', path: desktop.path, setBy: desktop.setBy, state: probe.state, reason }
-}
-
-function desktopInstall(dir: string): string {
-  return /[\\/]Packages[\\/]Claude_[^\\/]+[\\/]/i.test(dir) ? 'Microsoft Store install' : 'Found session records'
 }
 
 /** CC_TERMINAL picks `wt` or `cmd`; without it, Windows Terminal, else Command Prompt (R-OS-30, R-OS-31). */

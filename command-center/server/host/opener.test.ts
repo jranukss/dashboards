@@ -9,16 +9,16 @@ const root = mkdtempSync(path.join(os.tmpdir(), 'cc-opener-'))
 afterAll(() => rmSync(root, { recursive: true, force: true }))
 
 describe('open', () => {
-  it.skipIf(process.platform !== 'win32')('answers a link past the command-line limit with a reason written for Juan, instead of throwing (BUG-064)', async () => {
-    const result = await open(`claude://code/new?q=${'a'.repeat(40_000)}`, { host: hostEnv({}, 'win32'), opener: process.execPath })
-    expect(result).toEqual({ ok: false, reason: "Couldn't open it: the task is too long for Claude desktop to open. Shorten its details" })
+  it.skipIf(process.platform !== 'win32')('answers a target past the command-line limit with a reason, instead of throwing (BUG-064)', async () => {
+    const result = await open(`https://example.test/?q=${'a'.repeat(40_000)}`, { host: hostEnv({}, 'win32'), opener: process.execPath })
+    expect(result).toEqual({ ok: false, reason: expect.stringMatching(/^Couldn't open it: /) })
   })
 
   it('T01.06 CC_OPENER_LOG records the exact target and launches nothing', async () => {
     const log = path.join(root, 'opener.log')
     writeFileSync(log, '')
     const host = hostEnv({ CC_OPENER_LOG: log })
-    const targets = ['claude://x?a=1&b=2', 'https://example.com/a b?q=100%25&r=x', 'C:\\Users\\Juan Ramirez\\My Folder']
+    const targets = ['app://x?a=1&b=2', 'https://example.com/a b?q=100%25&r=x', 'C:\\Users\\Juan Ramirez\\My Folder']
     for (const target of targets) expect(await open(target, { host })).toEqual({ ok: true })
     const lines = readFileSync(log, 'utf8').trim().split('\n').map((l) => JSON.parse(l))
     expect(lines.map((l) => l.target)).toEqual(targets)

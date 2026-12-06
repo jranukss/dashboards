@@ -41,6 +41,16 @@ test('T12.01 the Settings item opens the page and is active (AC 1)', async ({ pa
   await expect(page.getByText('Saved on this computer in data/.')).toBeVisible()
 })
 
+test('T18.03 no desktop row: Machine has no Claude desktop app line and no "not installed", and Opening things has no Open in Claude choice (AC 3, negative; BUG-077)', async ({ page }) => {
+  run = await startFixtureServer('default')
+  await page.goto(`${run.url}/settings#machine`)
+  const machine = page.getByRole('region', { name: 'Machine' })
+  await expect(machine).toContainText('Claude CLI home')
+  await expect(machine).not.toContainText(/desktop app|not installed/i)
+  await expect(page.getByRole('radiogroup', { name: /Open in Claude/ })).toHaveCount(0)
+  await expect(page.getByRole('radio', { name: /desktop app/i })).toHaveCount(0)
+})
+
 test('T12.01 with the CLI missing, the sidebar status line lands on Machine and the row says where it looked (AC 2)', async ({ page }) => {
   run = await startFixtureServer('default', undefined, { CC_FIXTURE_CLAUDE_BIN: 'C:/nope/nothing/claude.exe' })
   await page.goto(`${run.url}/`)
@@ -173,18 +183,18 @@ test('T20.02 Machine shows the helper row: since when, sessions working, process
     expect(res.status, await res.clone().text()).toBe(201)
     return ((await res.json()) as { sessionId: string }).sessionId
   }
-  // Two sessions working or waiting on Juan, and one that finished its turn: only the first two count.
+  // Two sessions working or waiting on Juan, plus t-waiting (a v1 desktop question that loads as a waiting app session, T18.03), and one that finished its turn: only those three count.
   await start({ kind: 'task', taskId: 't-login-copy' }, 'Fix the copy #scenario:slow')
   await start({ kind: 'project', projectId: 'p-playground' }, 'Run the tests #scenario:permission')
   await start({ kind: 'project', projectId: 'p-playground' })
   await expect
     .poll(async () => (await run.state()).sessions.filter((s) => s.state === 'working' || s.state === 'waiting').length)
-    .toBe(2)
+    .toBe(3)
 
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   await page.goto(`${run.url}/settings#machine`)
   const helper = page.getByRole('region', { name: 'Machine' }).locator('dt', { hasText: 'Background helper' }).locator('xpath=..')
-  await expect(helper).toContainText(/Running since \d\d:\d\d · 2 Claude sessions working/)
+  await expect(helper).toContainText(/Running since \d\d:\d\d · 3 Claude sessions working/)
   await expect(helper).toContainText(/Process \d+ · Log: .*host\.log/)
   await helper.getByRole('button', { name: 'Copy path' }).click()
   await expect(page.getByText('Copied path')).toBeVisible()

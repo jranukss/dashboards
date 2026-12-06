@@ -64,13 +64,13 @@ describe('findTranscript', () => {
 describe('readTranscriptTail', () => {
   it('reads the last text, the turn state, the desktop flag and the file time', async () => {
     const info = await readTranscriptTail((await findTranscript('fx-finished', fixture.claudeHome))!)
-    expect(info).toMatchObject({ endedTurn: true, desktop: true, turns: 2, activity: 'Writing a reply', lastText: 'Done. I updated the checklist, added the two missing steps and ran the tests; they pass.' })
+    expect(info).toMatchObject({ endedTurn: true, turns: 2, activity: 'Writing a reply', lastText: 'Done. I updated the checklist, added the two missing steps and ran the tests; they pass.' })
     expect(info.lastActivityAt).toBeGreaterThan(0)
   })
 
   it('a background transcript mid-turn is not desktop and has not ended its turn', async () => {
     const info = await readTranscriptTail((await findTranscript('fx-working', fixture.claudeHome))!)
-    expect(info).toMatchObject({ endedTurn: false, desktop: false, turns: 2, activity: 'Editing calendar.ts', lastText: 'I will look at how the calendar is loaded first.' })
+    expect(info).toMatchObject({ endedTurn: false, turns: 2, activity: 'Editing calendar.ts', lastText: 'I will look at how the calendar is loaded first.' })
   })
 
   it('AC 5: a half-written last line is ignored, never thrown on', async () => {

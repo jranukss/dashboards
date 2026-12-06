@@ -8,14 +8,12 @@ import { useLiveReadings } from '../../data/live.ts'
 import { useCanSave } from '../../data/useCanSave.ts'
 import { useSaveGate } from '../../data/useSaveGate.ts'
 import { Button } from '../../ds/atoms/Button'
-import { Icon } from '../../ds/atoms/Icon'
 import { LiveDot } from '../../ds/atoms/LiveDot'
-import { LAUNCH_WAIT_MS, launchTryAgainAt, pendingLaunch } from '../../pages/boardCards.ts'
 import { MoreOptionsDialog } from '../dialogs/MoreOptionsDialog.tsx'
-import { REMEDY_LABEL, remedyFor, remedyPath, retryClaude, startClaude, stopClaude, useStartState } from '../claude/startClaude.ts'
+import { REMEDY_LABEL, remedyFor, remedyPath, startClaude, stopClaude, useStartState } from '../claude/startClaude.ts'
 import { appSessionOf } from '../claude/respondClaude.ts'
 import { HELPER_UNREACHABLE } from '../session/chatText.ts'
-import { OpenConversation, OpenInClaude } from './TaskRespond.tsx'
+import { OpenConversation } from './TaskRespond.tsx'
 
 /** Inline under the banner (or the dashed card) when a start failed: the task is as it was. Change folder and Settings go where the reason says. */
 function StartError({ task }: { task: Task }) {
@@ -37,64 +35,16 @@ function StartError({ task }: { task: Task }) {
   )
 }
 
-/**
- * The launch banner (handoff/screens/task-drawer.md, "Task drawer states" #4): the link was opened and Claude desktop has not started
- * the session. Under 2 minutes it says what to do there; after that, Try again. The launch never times out (Q-024).
- */
-export function LaunchBanner({ task }: { task: Task }) {
-  const launch = pendingLaunch(task)
-  const tryAgainAt = launchTryAgainAt(task)
-  const now = useNow(tryAgainAt === undefined ? [] : [tryAgainAt])
-  const gate = useSaveGate()
-  const starting = useStartState().starting.has(task.id)
-  if (!launch) return null
-  const waited = now - launch.at
-  const stalled = waited >= LAUNCH_WAIT_MS
-  const ago = duration(waited, now)
-
-  return (
-    <section className="flex flex-col items-start gap-2 rounded-md bg-surface-2 px-4 py-3" aria-label="Claude launch">
-      <p className="small inline-flex items-center gap-1_5 text-ink-2">
-        <Icon name="clock" size={14} />
-        {stalled ? `Opened in Claude desktop ${ago === 'now' ? 'just now' : `${ago} ago`}.` : 'Opened in Claude desktop · confirm the folder and press send'}
-      </p>
-      {stalled && (
-        <>
-          <p className="caption text-muted">Not started yet? Press send in Claude desktop, or try again. Moving this task out of In progress cancels it.</p>
-          <Button variant="secondary" icon="refresh" loading={starting} {...gate} onClick={() => void retryClaude(task.id, 'drawer')}>
-            Try again
-          </Button>
-        </>
-      )}
-      <StartError task={task} />
-    </section>
-  )
-}
-
-/** An archived project's task whose conversation is in the Claude desktop app and still running there (task-drawer.md, "Archived project"). */
-export function DesktopStillRunning({ task, readOnly }: { task: Task; readOnly: boolean }) {
-  const { session } = task
-  if (!readOnly || session?.kind !== 'desktop' || session.stopped || !['progress', 'waiting'].includes(task.status)) return null
-  return (
-    <div className="flex flex-col items-start gap-2 rounded-md bg-surface-2 px-4 py-3">
-      <p className="small text-ink-2" role="status">
-        Still running in the Claude desktop app.
-      </p>
-      <OpenInClaude task={task} />
-    </div>
-  )
-}
-
-/** "Claude is working. Editing calc.py, started 2 min ago in the Claude desktop app." (handoff/screens/task-drawer.md, the Working banner). */
+/** "Claude is working. Editing calc.py, started 2 min ago." (handoff/screens/task-drawer.md, the Working banner). */
 function workingText(session: TaskSession, activity: string | undefined, now: number): string {
   const ago = duration(now - session.startedAt, now)
   const started = ago === 'now' ? 'just now' : `${ago} ago`
-  return `Claude is working${activity ? `. ${activity}` : ''}, started ${started}${session.kind === 'app' ? '' : session.kind === 'desktop' ? ' in the Claude desktop app' : ' in the background'}.`
+  return `Claude is working${activity ? `. ${activity}` : ''}, started ${started}${session.kind === 'app' ? '' : ' in the background'}.`
 }
 
 /**
- * The live banner of a task Claude is working on (R-CL-24): what it is doing now and since when, Open conversation (Open in Claude, a copy, for a
- * v1 background run) and Stop (R-CL-34). "Stopped by you" shows in its place once a run was stopped.
+ * The live banner of a task Claude is working on (R-CL-24): what it is doing now and since when, Open conversation (a session the app runs) and
+ * Stop (R-CL-34). "Stopped by you" shows in its place once a run was stopped.
  */
 export function LiveBanner({ task, readOnly }: { task: Task; readOnly: boolean }) {
   const gate = useSaveGate()
@@ -151,7 +101,7 @@ export function LiveBanner({ task, readOnly }: { task: Task; readOnly: boolean }
         {workingText(session, activity, now)}
       </p>
       <div className="flex flex-wrap items-center gap-2">
-        {app ? <OpenConversation sessionId={app} /> : <OpenInClaude task={task} />}
+        {app && <OpenConversation sessionId={app} />}
         {(app || (session.kind === 'background' && session.pid !== undefined)) && (
           <Button
             variant="secondary"

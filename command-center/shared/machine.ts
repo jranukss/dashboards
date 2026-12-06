@@ -4,9 +4,9 @@
  * status lines read it.
  */
 
-export type MachineRowId = 'claude-cli' | 'claude-version' | 'claude-home' | 'claude-desktop' | 'terminal' | 'data' | 'calendar' | 'hooks'
+export type MachineRowId = 'claude-cli' | 'claude-version' | 'claude-home' | 'terminal' | 'data' | 'calendar' | 'hooks'
 
-/** `not-installed` is the desktop app's normal "absent" state; `pending` marks rows a later feature fills. */
+/** `not-installed` is a row's normal "absent" state (the hooks after Remove hooks); `pending` marks rows a later feature fills. */
 export type MachineState = 'found' | 'not-found' | 'cant-read' | 'not-installed' | 'pending'
 
 export interface MachineRow {

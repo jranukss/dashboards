@@ -53,7 +53,7 @@ describe('PUT /api/projects/:id/claude-md', () => {
     store.apply((d) => void d.projects.push({ id: 'p', name: 'P', color: 'cobalt', folder: dir, createdAt: 1, rev: 1 }))
     await store.close()
     const holder = { port: 0 }
-    app = createApp({ dataDir, port: () => holder.port, env: { ...process.env, CC_CLAUDE_HOME: path.join(root, 'claude'), CC_CLAUDE_DESKTOP: path.join(root, 'no-desktop') } })
+    app = createApp({ dataDir, port: () => holder.port, env: { ...process.env, CC_CLAUDE_HOME: path.join(root, 'claude') } })
     server = createServer(app)
     await new Promise<void>((resolve) => server!.listen(0, '127.0.0.1', resolve))
     holder.port = (server.address() as AddressInfo).port

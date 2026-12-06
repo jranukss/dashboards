@@ -279,7 +279,7 @@ test.describe('project board', () => {
     }
   }
 
-  // The Waiting banner (T07.06): a desktop question with Respond, and a background one with the reply box; shots of drawer states #1 and #2.
+  // The Waiting banner (T07.06): a v1 desktop question (an app session now) with Respond, and a background one with the reply box; shots of drawer states #1 and #2.
   for (const [route, name, shot] of [
     ['/projects/p-playground?task=t-waiting', 'Pick a date library', 'waiting-desktop'],
     ['/projects/p-playground?task=t-needs-input', 'Choose a retry policy', 'waiting-background'],
@@ -298,7 +298,7 @@ test.describe('project board', () => {
     }
   }
 
-  // The drawer's live banner, conversation and session details (T07.07): a background run working, and a desktop session in review (state #7).
+  // The drawer's live banner, conversation and session details (T07.07): a background run working, and a v1 desktop conversation in review that loads as an app session (state #7).
   for (const [route, name, shot] of [
     ['/projects/p-playground?task=t-working', 'Wire calendar refresh', 'main'],
     ['/projects/p-playground?task=t-review-1', 'Tidy the README', 'in-review'],
@@ -310,7 +310,7 @@ test.describe('project board', () => {
         await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme)
         await expect(page.getByRole('dialog', { name })).toBeVisible()
         await expect(page.getByRole('heading', { name, level: 2 })).toBeFocused()
-        await expect(page.getByRole('log')).toContainText(shot === 'main' ? 'Edited calendar.ts' : 'Done. I updated the checklist')
+        if (shot === 'main') await expect(page.getByRole('log')).toContainText('Edited calendar.ts')
         await expect(page.getByRole('region', { name: 'Session' })).toBeVisible()
         await page.screenshot({ path: `test-results/shots/T07.07-drawer-${shot}-${colorScheme}.png` })
         const results = await realPageAxe(page).analyze()
@@ -635,7 +635,7 @@ test.describe('T13.02 sweep', () => {
     { screen: 'General tasks', route: '/general', path: [/^button:Add task/, /^button:Give Kevin feedback/, /^button:Move Give Kevin feedback/, /^button:Add task to General tasks/, /^button:Help Steven/, /^button:Open conversation: Help Steven/] },
     { screen: 'Due dates', route: '/due', path: [/^select:/, /^button:Add task/, /^button:\d{1,2} [A-Z][a-z]{2}/, /^button:\d{1,2} [A-Z][a-z]{2}/, /^button:No due date/] },
     { screen: 'Weekly sync notes', route: '/notebooks/weekly-sync', path: [/^button:Copy this week/, /^button:Notebook settings and clients/, /^button:Edit note: /, /^button:Previous weeks/, /^textarea:/] },
-    { screen: 'Settings', route: '/settings', path: [/^button:Check again/, /^radio:Claude desktop app/, /^select:Windows Terminal/, /^button:Remove hooks/, /^select:Opus/, /^radio:System/] },
+    { screen: 'Settings', route: '/settings', path: [/^button:Check again/, /^select:Windows Terminal/, /^button:Remove hooks/, /^select:Opus/, /^radio:System/] },
   ]
 
   for (const { screen, route, prepare, path } of keyboardPaths) {

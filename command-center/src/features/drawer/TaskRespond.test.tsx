@@ -4,9 +4,9 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import type { Task } from '../../../shared/model.ts'
 import { CANNOT_SAVE_REASON } from '../../data/useCanSave.ts'
 import { toastStore } from '../toasts/useToast.ts'
-import { ContinueInChat, OpenInClaude, WaitingBanner } from './TaskRespond.tsx'
+import { ContinueInChat, WaitingBanner } from './TaskRespond.tsx'
 
-const api = vi.hoisted(() => ({ resumeRun: vi.fn(), openSession: vi.fn() }))
+const api = vi.hoisted(() => ({ resumeRun: vi.fn() }))
 vi.mock('../../data/api.ts', async (original) => ({ ...(await original<typeof import('../../data/api.ts')>()), ...api }))
 const openApp = vi.hoisted(() => vi.fn())
 const openConversation = vi.hoisted(() => vi.fn())
@@ -14,16 +14,15 @@ vi.mock('../claude/useOpenAppSession.ts', () => ({ useOpenAppSession: () => open
 const canSave = vi.hoisted(() => ({ value: true }))
 vi.mock('../../data/useCanSave.ts', async (original) => ({ ...(await original<typeof import('../../data/useCanSave.ts')>()), useCanSave: () => canSave.value }))
 
-const task = (kind: 'desktop' | 'background' | 'app', over: Partial<NonNullable<Task['session']>> = {}): Task => ({
+const task = (kind: 'background' | 'app', over: Partial<NonNullable<Task['session']>> = {}): Task => ({
   id: 't1', projectId: 'p', title: 'Choose a retry policy', details: '', status: 'waiting', priority: 'none', order: 1, createdAt: 1, updatedAt: 1, history: [], rev: 1,
-  session: { kind, folder: 'C:/p', prompt: 'x', startedAt: 1, cliSessionId: 'cli-1', desktopSessionId: kind === 'desktop' ? 'local_1' : undefined, question: 'Retry three times, or fail fast?', askedAt: Date.now() - 120_000, ...over },
+  session: { kind, folder: 'C:/p', prompt: 'x', startedAt: 1, cliSessionId: 'cli-1', question: 'Retry three times, or fail fast?', askedAt: Date.now() - 120_000, ...over },
 })
 
 beforeEach(() => toastStore.reset())
 afterEach(() => {
   canSave.value = true
   api.resumeRun.mockReset()
-  api.openSession.mockReset()
   openApp.mockReset()
   openConversation.mockReset()
 })
@@ -32,7 +31,7 @@ test('T07.06 saving controls are disabled with the reason while the server is un
   canSave.value = false
   const both = () => (
     <>
-      <WaitingBanner task={task('desktop')} readOnly={false} focusReply={false} />
+      <WaitingBanner task={{ ...task('background'), id: 't0' }} readOnly={false} focusReply={false} />
       <WaitingBanner task={{ ...task('background'), id: 't2' }} readOnly={false} focusReply={false} />
       <ContinueInChat task={task('background', { question: undefined })} />
     </>
@@ -44,7 +43,6 @@ test('T07.06 saving controls are disabled with the reason while the server is un
     expect(control).toHaveAccessibleDescription(CANNOT_SAVE_REASON)
     fireEvent.click(control)
   }
-  expect(api.openSession).not.toHaveBeenCalled()
   expect(api.resumeRun).not.toHaveBeenCalled()
 
   // The server is back: all work again, with no reload.
@@ -84,15 +82,12 @@ test('T18.01 Open conversation on an ended v1 run continues it in chat and opens
   await waitFor(() => expect(openConversation).toHaveBeenCalledWith('s-t1'))
 })
 
-test('T07.06 a desktop question shows the whole text, Respond and the caption, and no reply box; a read-only board shows nothing', async () => {
-  const { container, rerender } = render(<WaitingBanner task={task('desktop')} readOnly={false} focusReply={false} />)
+test('T07.06 a v1 question shows the whole text, Respond and no reply box; a read-only board shows nothing', () => {
+  const { container, rerender } = render(<WaitingBanner task={task('background')} readOnly={false} focusReply={false} />)
   expect(screen.getByText('Retry three times, or fail fast?')).toBeInTheDocument()
-  expect(screen.getByText('Opens this conversation in the Claude desktop app. Answer there.')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Respond' })).toBeInTheDocument()
   expect(screen.queryByRole('textbox')).toBeNull()
-  api.openSession.mockResolvedValue({ ok: true })
-  await userEvent.click(screen.getByRole('button', { name: 'Respond' }))
-  expect(api.openSession).toHaveBeenCalledWith('t1', 'conversation')
-  rerender(<WaitingBanner task={task('desktop')} readOnly focusReply={false} />)
+  rerender(<WaitingBanner task={task('background')} readOnly focusReply={false} />)
   expect(container).toBeEmptyDOMElement()
 })
 
@@ -104,16 +99,6 @@ test('T07.06 a stopped v1 run has Respond without a question; one whose process 
   expect(container).toBeEmptyDOMElement()
 })
 
-test('T07.06 Open in Claude reads by session kind and Settings, and a fallback says so', async () => {
-  api.openSession.mockResolvedValue({ ok: true, fellBack: 'terminal' })
-  const { rerender } = render(<OpenInClaude task={task('desktop')} />)
-  expect(screen.getByRole('button', { name: 'Open in Claude' })).toBeEnabled()
-  rerender(<OpenInClaude task={task('background')} />)
-  await userEvent.click(screen.getByRole('button', { name: 'Open a copy in Claude' }))
-  expect(api.openSession).toHaveBeenCalledWith('t1', 'copy')
-  await waitFor(() => expect(toastStore.getState().current?.text).toBe("Opened in a terminal because Claude desktop didn't respond"))
-})
-
 test('T16.03 a session the app runs has Respond, which opens its page and shows no reply box', async () => {
   const user = userEvent.setup()
   render(<WaitingBanner task={task('app', { appSessionId: 's-7' })} readOnly={false} focusReply={false} />)
@@ -121,7 +106,6 @@ test('T16.03 a session the app runs has Respond, which opens its page and shows 
   expect(screen.queryByRole('textbox', { name: 'Your answer' })).toBeNull()
   await user.click(screen.getByRole('button', { name: 'Respond' }))
   expect(openApp).toHaveBeenCalledWith('s-7')
-  expect(api.openSession).not.toHaveBeenCalled()
 })
 
 test('T16.03 an app task without its session record, or one that is not waiting, shows no banner (negative)', () => {

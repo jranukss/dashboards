@@ -102,10 +102,9 @@ describe('T09.02 working rows', () => {
     expect(workingTasks([first], [playground], new Map())).toEqual([])
   })
 
-  test('an archived project, a quiet entry and a desktop launch not yet sent are not listed (negative; Q-039, R-CL-4)', () => {
+  test('an archived project and a quiet entry are not listed (negative; Q-039)', () => {
     const old = task({ projectId: 'old', status: 'progress', session: session() })
-    const launching = task({ projectId: 'playground', status: 'progress', session: session({ kind: 'desktop', launch: { at: NOW } }) })
-    const live = new Map([[old.id, entry()], [first.id, entry({ quiet: true })], [launching.id, entry()]])
-    expect(workingTasks([old, first, launching], [playground], live)).toEqual([])
+    const live = new Map([[old.id, entry()], [first.id, entry({ quiet: true })]])
+    expect(workingTasks([old, first], [playground], live)).toEqual([])
   })
 })

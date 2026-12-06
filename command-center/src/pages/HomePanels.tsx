@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { MouseEvent, RefObject } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { useNow } from '../app/now.ts'
-import { useFields, useLoaded, useProjects, useSessions, useTasks } from '../data/cache.ts'
+import { useLoaded, useProjects, useSessions, useTasks } from '../data/cache.ts'
 import { useLiveReadings } from '../data/live.ts'
 import { useLiveChange } from '../data/useLiveChange.ts'
 import { AttentionPanel } from '../ds/organisms/AttentionPanel'
@@ -73,7 +73,6 @@ function useCutQuestions(list: RefObject<HTMLElement | null>, shown: readonly Wa
 export function WaitingPanel({ pulse }: { pulse: boolean }) {
   const loaded = useLoaded()
   const { active } = useProjects()
-  const openIn = useFields().settings?.openIn ?? 'desktop'
   const openTask = useOpenTask()
   const openApp = useOpenAppSession()
   const now = useNow()
@@ -104,7 +103,7 @@ export function WaitingPanel({ pulse }: { pulse: boolean }) {
       expanded,
       onToggle: () => setOpen((before) => (before.has(row.id!) ? new Set([...before].filter((id) => id !== row.id)) : new Set(before).add(row.id!))),
       onOpen: () => (item.kind === 'task' ? openTask(item.task.id) : openApp(item.session.id)),
-      onRespond: () => (item.kind === 'task' ? respondTo(item.task, openIn, openTask, openApp) : openApp(item.session.id)),
+      onRespond: () => (item.kind === 'task' ? respondTo(item.task, openTask, openApp) : openApp(item.session.id)),
     }
   })
   return (

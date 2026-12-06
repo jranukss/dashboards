@@ -28,7 +28,8 @@ interface Rig {
   store: Store
   feed: HookFeed
   logs: string[]
-  nudged: string[]
+  /** How many times a hook event nudged the follower. */
+  nudged: number
   heard: HookPayload[]
   clock: { now: number }
   post(body: string, headers?: Record<string, string>): Promise<{ status: number; body: string }>
@@ -42,15 +43,15 @@ async function startRig(): Promise<Rig> {
   const store = await openStore(fileBackend(path.join(root, `data-${count++}`), { log: () => undefined }))
   store.apply((d) => {
     d.projects.push(project('p'))
-    d.tasks.push(task({ id: 'a', projectId: 'p', status: 'progress', session: { kind: 'desktop', folder: 'C:\\fixtures\\playground', prompt: 'p', startedAt: 1, cliSessionId: 'cli-a' } }))
+    d.tasks.push(task({ id: 'a', projectId: 'p', status: 'progress', session: { kind: 'background', folder: 'C:\\fixtures\\playground', prompt: 'p', startedAt: 1, cliSessionId: 'cli-a' } }))
     d.meta.hooks = { state: 'installed', at: 1000 }
   })
   const feed = createHookFeed(0)
   const logs: string[] = []
-  const nudged: string[] = []
+  let nudged = 0
   const heard: HookPayload[] = []
   const clock = { now: 50_000 }
-  const follower = { hookEvent: async (id: string) => void nudged.push(id) } as unknown as Follower
+  const follower = { nudge: async () => void nudged++ } as unknown as Follower
   const handler = createRouter([hookRoute({ feed, token: () => TOKEN, store: Promise.resolve(store), follower: Promise.resolve(follower), onEvent: async (payload) => void heard.push(payload), log: (m) => logs.push(m), now: () => clock.now })], { port: () => port })
   const server: Server = createServer((req, res) => void handler(req, res))
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
@@ -60,7 +61,9 @@ async function startRig(): Promise<Rig> {
     store,
     feed,
     logs,
-    nudged,
+    get nudged() {
+      return nudged
+    },
     heard,
     clock,
     post: (body, headers = HEADERS) => rawRequest(port, { method: 'POST', path: '/api/hooks', headers, body }),
@@ -86,13 +89,13 @@ describe('POST /api/hooks', () => {
     // A web page's request carries an Origin that is not ours.
     expect((await rig.post(fixture, { ...HEADERS, origin: 'http://evil.example' })).status).toBe(403)
     expect(rig.feed.recent()).toEqual([])
-    expect(rig.nudged).toEqual([])
+    expect(rig.nudged).toBe(0)
   })
 
   it('T12.04 answers 204 to the whole payload with its extra keys, and keeps the event (AC 6)', async () => {
     expect((await rig.post(fixture)).status).toBe(204)
     expect(rig.feed.recent()).toEqual([{ event: 'Stop', session: 'b1eff7d7', at: 50_000 }])
-    await vi.waitFor(() => expect(rig.nudged).toEqual(['b1eff7d7-440b-4e81-b858-1dce450199a4']))
+    await vi.waitFor(() => expect(rig.nudged).toBe(1))
   })
 
   it('T17.03 hands every event, with the tool and the app session the script picked, to the terminal status', async () => {
@@ -110,7 +113,7 @@ describe('POST /api/hooks', () => {
     expect((await rig.post('[]')).status).toBe(400)
     expect((await rig.post('{}')).status).toBe(400)
     expect(rig.feed.recent()).toEqual([])
-    expect(rig.nudged).toEqual([])
+    expect(rig.nudged).toBe(0)
   })
 
   it('T12.04 accepts optional fields of the wrong type without a 400', async () => {
@@ -124,14 +127,14 @@ describe('POST /api/hooks', () => {
     const body = JSON.stringify({ hook_event_name: 'UserPromptSubmit', session_id: 'terminal-session', cwd: 'C:\\somewhere\\else' })
     expect((await rig.post(body)).status).toBe(204)
     expect(rig.store.get().tasks).toEqual(before)
-    await vi.waitFor(() => expect(rig.nudged).toEqual(['terminal-session']))
+    await vi.waitFor(() => expect(rig.nudged).toBe(1))
   })
 
   it('T12.04 logs and stored events hold no payload text, only the event name and 8 characters of the session id (AC 10, negative)', async () => {
     await rig.post(fixture)
     await rig.post(JSON.stringify({ ...JSON.parse(fixture), hook_event_name: 'Notification', notification_type: 'idle_prompt' }))
     expect(rig.logs).toEqual(['Stop b1eff7d7', 'Notification b1eff7d7'])
-    const everything = JSON.stringify([rig.logs, rig.feed.recent(), rig.feed.starts(), rig.store.get().meta])
+    const everything = JSON.stringify([rig.logs, rig.feed.recent(), rig.store.get().meta])
     expect(everything).not.toMatch(/FAKE-|confidential|onboarding/)
     expect(JSON.stringify([rig.logs, rig.feed.recent()])).not.toContain('440b-4e81')
   })

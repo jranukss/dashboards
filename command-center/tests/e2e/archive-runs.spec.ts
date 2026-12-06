@@ -5,7 +5,7 @@ import type { Task } from '../../shared/model.ts'
 import { startFixtureServer } from '../fixture-server.ts'
 
 // Archiving and deleting stop a task's background session (T07.09, T18.01) on the `default` store, with the fake SDK standing in for `claude`.
-// Playground has one desktop conversation (t-waiting); Fix login copy gets the session. Every test starts its own server, because starting
+// Playground has one v1 desktop conversation (t-waiting), which loads as an app session; Fix login copy gets the session. Every test starts its own server, because starting
 // a session writes to the store.
 test.use({ viewport: { width: 1280, height: 900 } })
 let run: Awaited<ReturnType<typeof startFixtureServer>>
@@ -58,17 +58,18 @@ async function openDeleteDialog(page: Page) {
   return page.getByRole('alertdialog')
 }
 
-test('T07.09 archive stops the background session, desktop untouched', async ({ page }) => {
+test('T07.09 archive stops the sessions, the migrated desktop conversation among them, and opens nothing outside the app', async ({ page }) => {
   const sid = await withRun()
   const dialog = await openArchiveDialog(page)
-  await expect(dialog.getByText('1 Claude session stops now; its conversation is kept.')).toBeVisible()
-  await expect(dialog.getByText('1 conversation in the Claude desktop app keeps running there.')).toBeVisible()
+  // The slow session and t-waiting, a v1 desktop question that loaded as a waiting app session (T18.03).
+  await expect(dialog.getByText('2 Claude sessions stop now; their conversations are kept.')).toBeVisible()
+  await expect(dialog).not.toContainText(/desktop/i)
   await dialog.getByRole('button', { name: 'Archive project' }).click()
   await expect(page).toHaveURL(`${run.url}/`)
   await expect(toasts(page)).toContainText('Archived Playground')
 
   await expect.poll(() => stateOf(sid)).toBe('stopped')
-  // The desktop conversations were sent nothing and the desktop app was not opened.
+  // The desktop app was not opened.
   expect(openerCalls()).toEqual([])
 })
 
@@ -86,7 +87,7 @@ test('T07.09 the stopped task waits on the archived board with no pulse or Respo
   await expect(card).not.toContainText('Respond')
   await expect(card.getByRole('button', { name: /Respond/ })).toHaveCount(0)
   await expect(card.locator('.cc-task__live--waiting, .cc-pulse, [data-pulse]')).toHaveCount(0)
-  await expect(page.getByText(/1 background run was stopped; its conversation is kept\./)).toBeVisible()
+  await expect(page.getByText(/2 background runs were stopped; their conversations are kept\./)).toBeVisible()
   expect(await taskOf()).toMatchObject({ status: 'waiting', session: { stopped: { by: 'archive' } } })
 
   // Home no longer carries the project, so the stopped task is not in any count there.
@@ -112,7 +113,7 @@ test('T07.09 unarchive keeps the task in Waiting with Respond to continue', asyn
 test('T07.09 delete stops the background session, and Undo starts nothing', async ({ page }) => {
   const sid = await withRun()
   const dialog = await openDeleteDialog(page)
-  await expect(dialog.getByText(/1 Claude session stops\./)).toBeVisible()
+  await expect(dialog.getByText(/2 Claude sessions stop\./)).toBeVisible()
   await dialog.getByRole('button', { name: 'Delete project' }).click()
   await expect(toasts(page)).toContainText('Deleted Playground')
   await expect.poll(() => stateOf(sid)).toBe('stopped')
@@ -128,7 +129,7 @@ test.describe('Cancel and Escape stop nothing', () => {
   test('T07.09 Archive dialog', async ({ page }) => {
     const sid = await withRun()
     const dialog = await openArchiveDialog(page)
-    await expect(dialog.getByText('1 Claude session stops now; its conversation is kept.')).toBeVisible()
+    await expect(dialog.getByText('2 Claude sessions stop now; their conversations are kept.')).toBeVisible()
     await dialog.getByRole('button', { name: 'Cancel' }).click()
     await expect(dialog).toHaveCount(0)
     await page.getByRole('button', { name: 'Archive project' }).click()

@@ -39,7 +39,7 @@ function expectValidStore(store: Store) {
     expect(t.doneAt !== undefined, `${t.id} doneAt only when done`).toBe(t.status === 'done')
     for (const h of t.history) expect([typeof h.at, STATUSES.includes(h.status), typeof h.text], t.id).toEqual(['number', true, 'string'])
     if (t.session) {
-      expect(['desktop', 'background', 'app'], t.id).toContain(t.session.kind)
+      expect(['background', 'app'], t.id).toContain(t.session.kind)
       if (t.session.kind === 'app') expect(ids(store.sessions), t.id).toContain(t.session.appSessionId)
       expect([typeof t.session.folder, typeof t.session.prompt, typeof t.session.startedAt], t.id).toEqual(['string', 'string', 'number'])
     }
@@ -60,10 +60,21 @@ describe('named fixture stores (T02.08)', () => {
     for (const name of STORE_NAMES) expect(readFixtureStore(name), name).toMatchObject({ schemaVersion: 5 })
   })
 
-  it.each(STORE_NAMES)('%s loads through migrate with no change and validates against the model (AC 1)', (name) => {
-    const store = loadFixtureStore(name, sandbox(), NOW)
-    expect(migrate(structuredClone(store))).toEqual(store)
-    expectValidStore(store)
+  it.each(STORE_NAMES)('%s loads through migrate, once, and validates against the model (AC 1)', (name) => {
+    const migrated = migrate(loadFixtureStore(name, sandbox(), NOW), NOW.getTime())
+    expect(migrate(structuredClone(migrated), NOW.getTime())).toEqual(migrated)
+    expectValidStore(migrated)
+  })
+
+  it('default and big hold v1 Claude desktop links, which load as app sessions (T18.03)', () => {
+    for (const name of ['default', 'big'] as const) {
+      const raw = loadFixtureStore(name, sandbox(), NOW)
+      const desktop = raw.tasks.filter((t) => (t.session?.kind as string) === 'desktop')
+      expect(desktop.length, name).toBeGreaterThan(0)
+      const migrated = migrate(raw, NOW.getTime())
+      expect(migrated.tasks.filter((t) => (t.session?.kind as string) === 'desktop'), name).toEqual([])
+      expect(migrated.sessions.length - raw.sessions.length, name).toBe(desktop.length)
+    }
   })
 
   it('big.json is what big.ts generates (regenerate it when they differ)', () => {

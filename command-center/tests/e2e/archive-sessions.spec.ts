@@ -40,7 +40,8 @@ test('T15.08 archive with sessions, unarchive, resume (AC 1, AC 2, AC 7)', async
   await page.goto(`${run.url}/projects/p-playground`)
   await page.getByRole('button', { name: 'Archive project' }).click()
   const dialog = page.getByRole('dialog', { name: 'Archive Playground?' })
-  await expect(dialog.getByText('2 Claude sessions stop now; their conversations are kept.')).toBeVisible()
+  // The working and the waiting session, and t-waiting: a v1 desktop question that loads as a waiting app session (T18.03).
+  await expect(dialog.getByText('3 Claude sessions stop now; their conversations are kept.')).toBeVisible()
   await dialog.getByRole('button', { name: 'Archive project' }).click()
 
   await expect.poll(async () => [(await sessionOf(working)).state, (await sessionOf(waiting)).state], { timeout: 5000 }).toEqual(['stopped', 'stopped'])
@@ -52,7 +53,7 @@ test('T15.08 archive with sessions, unarchive, resume (AC 1, AC 2, AC 7)', async
   await expect(page.getByRole('button', { name: 'Archive project' })).toBeVisible()
   const card = lane(page, /^Waiting for you/).getByText('Fix login copy')
   await expect(card).toBeVisible()
-  await expect(lane(page, /^Waiting for you/).getByText('Stopped when the project was archived. Respond to continue.')).toBeVisible()
+  await expect(lane(page, /^Waiting for you/).getByText('Stopped when the project was archived. Respond to continue.').first()).toBeVisible()
 
   expect((await post(`/api/sessions/${working}/send`, { text: 'go on #scenario:reply' })).status).toBe(200)
   await expect(lane(page, /^In review/).getByText('Fix login copy')).toBeVisible()
@@ -61,13 +62,13 @@ test('T15.08 archive with sessions, unarchive, resume (AC 1, AC 2, AC 7)', async
   expect((await taskOf('t-login-copy')).session).not.toHaveProperty('stopped')
 })
 
-test('T15.08 archiving a project with nothing running shows no sessions line (AC 4)', async ({ page }) => {
+test('T15.08 archiving a project whose only running session is the migrated desktop question says 1, and an idle session adds nothing (AC 4)', async ({ page }) => {
   await start({ kind: 'project', projectId: 'p-playground' })
   await page.goto(`${run.url}/projects/p-playground`)
   await page.getByRole('button', { name: 'Archive project' }).click()
   const dialog = page.getByRole('dialog', { name: 'Archive Playground?' })
   await expect(dialog.getByText(/open tasks? stays?|stay as they are/)).toBeVisible()
-  await expect(dialog.getByText(/Claude sessions? stops?/)).toHaveCount(0)
+  await expect(dialog.getByText(/Claude sessions? stops?/)).toHaveText('1 Claude session stops now; its conversation is kept.')
 })
 
 test('T15.08 delete task with Undo (AC 5)', async ({ page }) => {

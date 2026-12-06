@@ -246,6 +246,39 @@
      }
     ]
    }
+  },
+  {
+   "id": "t-launch",
+   "title": "Task t-launch",
+   "details": "",
+   "status": "progress",
+   "priority": "none",
+   "order": 2048,
+   "createdAt": 1000,
+   "updatedAt": 2000,
+   "history": [
+    {
+     "at": 1000,
+     "status": "pending",
+     "text": "Created"
+    },
+    {
+     "at": 1500,
+     "status": "progress",
+     "text": "Moved to In progress"
+    }
+   ],
+   "rev": 3,
+   "projectId": "p-1",
+   "session": {
+    "kind": "desktop",
+    "folder": "C:\\fixtures\\p-1",
+    "prompt": "Not sent yet",
+    "startedAt": 1500,
+    "launch": {
+     "at": 1500
+    }
+   }
   }
  ],
  "notebooks": [],

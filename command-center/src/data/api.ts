@@ -259,26 +259,21 @@ export async function fetchTranscript(taskId: string, before?: number): Promise<
   }
 }
 
-/** What `POST /api/claude/retry` and `/stop` answered: `cut` is set when the prompt was shortened; `reason` is the part of `error` after "Couldn't start Claude: ". Never rejects. */
-export type ClaudeCall = { ok: true; cut: boolean } | { ok: false; error: string; reason?: string }
+/** What `POST /api/claude/stop` answered; `reason` is the part of `error` after "Couldn't start Claude: " when there is one. Never rejects. */
+export type ClaudeCall = { ok: true } | { ok: false; error: string; reason?: string }
 
-async function claudeCall(path: 'retry' | 'stop', payload: Record<string, string>): Promise<ClaudeCall> {
+/** `POST /api/claude/stop`: ends a v1 background run that is still alive; the task goes to Waiting. */
+export async function stopRun(taskId: string): Promise<ClaudeCall> {
   let res: Response
   try {
-    res = await fetch(`/api/claude/${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) })
+    res = await fetch('/api/claude/stop', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ taskId }) })
   } catch {
     return { ok: false, error: "Command Center's server isn't reachable." }
   }
+  if (res.ok) return { ok: true }
   const body = await res.json().catch(() => undefined)
-  if (res.ok) return { ok: true, cut: body?.cut === true }
   return { ok: false, error: String(body?.error ?? `The server answered ${res.status}.`), ...(typeof body?.reason === 'string' && { reason: body.reason }) }
 }
-
-/** `POST /api/claude/stop`: ends a v1 background run that is still alive; the task goes to Waiting. */
-export const stopRun = (taskId: string): Promise<ClaudeCall> => claudeCall('stop', { taskId })
-
-/** `POST /api/claude/retry`: opens the link again for a launch that is still pending. */
-export const retryInClaude = (taskId: string): Promise<ClaudeCall> => claudeCall('retry', { taskId })
 
 /** What `POST /api/claude/resume` answered: the id of the app session the conversation continues in. Never rejects. */
 export type ResumeCall = { ok: true; sessionId: string } | { ok: false; error: string }
@@ -293,21 +288,5 @@ export async function resumeRun(taskId: string): Promise<ResumeCall> {
   }
   const body = await res.json().catch(() => undefined)
   if (res.ok && typeof body?.sessionId === 'string') return { ok: true, sessionId: body.sessionId }
-  return { ok: false, error: String(body?.error ?? `The server answered ${res.status}.`) }
-}
-
-/** What `POST /api/open` answered for a task's session: `fellBack` is set when the app could not be opened and a terminal was. Never rejects. */
-export type OpenCall = { ok: true; fellBack?: 'terminal' } | { ok: false; error: string }
-
-/** `POST /api/open {target, taskId}`: shows a session in the Claude desktop app, imports a copy of it there, or resumes it in a terminal. */
-export async function openSession(taskId: string, target: 'conversation' | 'copy' | 'terminal'): Promise<OpenCall> {
-  let res: Response
-  try {
-    res = await fetch('/api/open', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ target, taskId }) })
-  } catch {
-    return { ok: false, error: "Command Center's server isn't reachable." }
-  }
-  const body = await res.json().catch(() => undefined)
-  if (res.ok) return { ok: true, ...(body?.fellBack === 'terminal' && { fellBack: 'terminal' as const }) }
   return { ok: false, error: String(body?.error ?? `The server answered ${res.status}.`) }
 }

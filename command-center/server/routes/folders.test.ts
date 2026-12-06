@@ -60,7 +60,7 @@ async function start(seed: (store: Store) => void = () => {}, extraEnv: NodeJS.P
   seed(store)
   await store.close()
   const holder = { port: 0 }
-  app = createApp({ dataDir, port: () => holder.port, env: { ...process.env, CC_CLAUDE_HOME: claudeHome, CC_CLAUDE_DESKTOP: path.join(root, 'no-desktop'), ...extraEnv }, classify })
+  app = createApp({ dataDir, port: () => holder.port, env: { ...process.env, CC_CLAUDE_HOME: claudeHome, ...extraEnv }, classify })
   server = createServer(app)
   await new Promise<void>((resolve) => server!.listen(0, '127.0.0.1', resolve))
   holder.port = (server.address() as AddressInfo).port
@@ -207,7 +207,7 @@ describe('the data folder is never a project (BUG-022)', () => {
 
   async function startReal(ccData: string) {
     const holder = { port: 0 }
-    app = createApp({ dataDir: ccData, port: () => holder.port, env: { ...process.env, CC_CLAUDE_HOME: claudeHome, CC_CLAUDE_DESKTOP: path.join(root, 'no-desktop') } })
+    app = createApp({ dataDir: ccData, port: () => holder.port, env: { ...process.env, CC_CLAUDE_HOME: claudeHome } })
     server = createServer(app)
     await new Promise<void>((resolve) => server!.listen(0, '127.0.0.1', resolve))
     holder.port = (server.address() as AddressInfo).port

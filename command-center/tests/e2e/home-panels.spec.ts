@@ -12,7 +12,6 @@ import { tempFolder } from '../fixtures/sandbox.ts'
 // progress with a followed session (fx-working), and t-old-stopped waits in the archived Old Site.
 test.use({ viewport: { width: 1280, height: 900 } })
 
-const EPITAXY = 'claude://claude.ai/epitaxy/local_8e2d6b14-5c7a-4f90-b3e8-1a4c9f6d7e25'
 let run: Awaited<ReturnType<typeof startFixtureServer>>
 
 test.afterEach(async () => {
@@ -62,18 +61,17 @@ test('T09.02 Waiting for you lists both, oldest first, and its count is the head
   await expect(panel).not.toContainText('Old Site')
 })
 
-test('T09.02 desktop Respond opens the epitaxy link and starts no process; a v1 background item opens the drawer at its Respond (AC 2; T18.01)', async ({ page }) => {
+test('T18.03 Respond on a migrated desktop question opens its chat session and starts no process; a v1 background item opens the drawer at its Respond (AC 2; T18.01)', async ({ page }) => {
   const argsLog = path.join(tempFolder('cc-home-'), 'args.log')
   writeFileSync(argsLog, '')
   await serve({ CC_CLAUDE_ARGS_LOG: argsLog })
   await page.goto(`${run.url}/`)
   const panel = waitingPanel(page)
   await panel.getByRole('button', { name: 'Respond to Pick a date library' }).click()
-  await expect
-    .poll(() => (existsSync(run.openerLog()) ? readFileSync(run.openerLog(), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l) as { target: string }) : []))
-    .toEqual([expect.objectContaining({ target: EPITAXY })])
+  await expect(page).toHaveURL(`${run.url}/sessions/s-t-waiting`)
   expect(readFileSync(argsLog, 'utf8')).toBe('')
-  await expect(page.getByRole('dialog')).toHaveCount(0)
+  expect(existsSync(run.openerLog()) ? readFileSync(run.openerLog(), 'utf8') : '').toBe('')
+  await page.goto(`${run.url}/`)
   await panel.getByRole('button', { name: 'Respond to Choose a retry policy' }).click()
   await expect(page.getByRole('dialog')).toBeVisible()
   await expect(page.getByRole('dialog').getByRole('button', { name: 'Respond' })).toBeFocused()

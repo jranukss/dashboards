@@ -40,9 +40,8 @@ export async function open(target: string, options: OpenOptions = {}): Promise<O
     try {
       child = spawn(exe, args, { detached: true, stdio: 'ignore', windowsHide: true, env: childEnv(host.env) })
     } catch (error) {
-      // Some failures throw instead of raising `error`: a link past the command-line limit is ENAMETOOLONG.
-      const code = (error as NodeJS.ErrnoException).code
-      resolve({ ok: false, reason: `Couldn't open it: ${code === 'ENAMETOOLONG' ? 'the task is too long for Claude desktop to open. Shorten its details' : (error as Error).message}` })
+      // Some failures throw instead of raising `error`: a target past the command-line limit is ENAMETOOLONG.
+      resolve({ ok: false, reason: `Couldn't open it: ${(error as Error).message}` })
       return
     }
     child.once('error', (error) => resolve({ ok: false, reason: `Couldn't open it: ${(error as NodeJS.ErrnoException).code === 'ENOENT' ? `${path.basename(exe)} was not found` : error.message}` }))

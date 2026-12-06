@@ -32,8 +32,8 @@ import { History } from './History.tsx'
 import { conversationTaskIds } from '../session/general.ts'
 import { TaskConversation } from './TaskConversation.tsx'
 import { appSessionOf, endedRun } from '../claude/respondClaude.ts'
-import { ContinueInChat, OpenConversation, OpenInClaude, WaitingBanner } from './TaskRespond.tsx'
-import { DesktopStillRunning, LaunchBanner, LiveBanner, NoConversation, RunFailure } from './TaskStart.tsx'
+import { ContinueInChat, OpenConversation, WaitingBanner } from './TaskRespond.tsx'
+import { LiveBanner, NoConversation, RunFailure } from './TaskStart.tsx'
 import { SessionConversation, SessionDetails } from './TaskTranscript.tsx'
 import { TASK_PARAM, useCloseTask, useOpenedAtConversation, useOpenedAtReply } from './useOpenTask.ts'
 
@@ -197,7 +197,7 @@ function OpenTaskDrawer({ id }: { id: string }) {
         ) : task ? (
           <>
             {/* The live banner has this button itself while Claude is working. */}
-            {hasSession(task) && !task.session!.launch && !isWorking(task, false) && (appSessionOf(task) ? <OpenConversation sessionId={appSessionOf(task)!} /> : endedRun(task) ? <ContinueInChat task={task} /> : <OpenInClaude task={task} />)}
+            {hasSession(task) && !isWorking(task, false) && (appSessionOf(task) ? <OpenConversation sessionId={appSessionOf(task)!} /> : endedRun(task) ? <ContinueInChat task={task} /> : null)}
             <span className="flex-1" />
             <Button variant="danger" icon="trash" {...gate} onClick={() => void remove()}>
               Delete task
@@ -209,17 +209,15 @@ function OpenTaskDrawer({ id }: { id: string }) {
     >
       {task && (
         <>
-          <LaunchBanner task={task} />
           <LiveBanner task={task} readOnly={readOnly} />
           <WaitingBanner task={task} readOnly={readOnly} focusReply={atReply} />
-          <DesktopStillRunning task={task} readOnly={readOnly} />
           <RunFailure task={task} />
           <Details task={task} lock={lock} />
           <Fields task={task} lock={lock} />
           {!readOnly && task.projectId !== undefined && !hasSession(task) && !task.chat && !conversation && task.status !== 'done' && <NoConversation task={task} project={project} />}
           {(task.projectId === undefined || task.chat || conversation) && <TaskConversation task={task} readOnly={readOnly} atConversation={atConversation} />}
-          {hasSession(task) && task.session!.cliSessionId && !task.session!.launch && <SessionConversation task={task} atConversation={atConversation} />}
-          {hasSession(task) && !task.session!.launch && <SessionDetails task={task} now={now} />}
+          {hasSession(task) && task.session!.cliSessionId && <SessionConversation task={task} atConversation={atConversation} />}
+          {hasSession(task) && <SessionDetails task={task} now={now} />}
           <History entries={task.history} />
         </>
       )}
@@ -231,8 +229,7 @@ function Eyebrow({ task, project, conversation }: { task: Task; project: Project
   return (
     <>
       <StatusBadge status={task.status} />
-      {/* A launch still waiting for Claude desktop is not a conversation yet. */}
-      {((hasSession(task) && !task.session!.launch) || task.chat || conversation) && <Tag tone="claude">Claude</Tag>}
+      {(hasSession(task) || task.chat || conversation) && <Tag tone="claude">Claude</Tag>}
       {project ? (
         <a className="cc-link inline-flex items-center gap-1_5" href={`/projects/${project.id}`}>
           <ColorDot color={project.color} faded={project.closedAt !== undefined} />

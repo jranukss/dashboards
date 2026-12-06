@@ -49,7 +49,7 @@ export function useSessionEvents() {
   useEffect(() => {
     listenForClaims()
 
-    const respond = (task: Task) => respondTo(task, cache.fields().settings?.openIn ?? 'desktop', latest.current.openTask, latest.current.openApp)
+    const respond = (task: Task) => respondTo(task, latest.current.openTask, latest.current.openApp)
 
     const respondToItem = (item: WaitingItem) => (item.kind === 'task' ? respond(item.task) : latest.current.openApp(item.session.id))
 

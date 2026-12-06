@@ -38,7 +38,7 @@ describe('settings.patch', () => {
   it('changes the settings it names and nothing else', async () => {
     const { run, store } = await setup()
     const result = ok(run('settings.patch', { set: { theme: 'dark', notifications: 'on' } }, { theme: 'system', notifications: undefined }))
-    expect(store.get().settings).toEqual({ openIn: 'desktop', terminal: 'wt', assistantModel: 'opus', theme: 'dark', notifications: 'on' })
+    expect(store.get().settings).toEqual({ terminal: 'wt', assistantModel: 'opus', theme: 'dark', notifications: 'on' })
     expect(result.fields.settings).toEqual(store.get().settings)
   })
 

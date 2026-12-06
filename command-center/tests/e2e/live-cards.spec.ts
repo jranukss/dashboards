@@ -9,7 +9,7 @@ import { startFixtureServer } from '../fixture-server.ts'
 import { readyForAxe } from './ready-for-axe.ts'
 
 // Live lines and dots on the Playground board of the `default` fixture store (T07.08). One server for the file, tests in order:
-// Claude's sessions (fx-working, fx-asked, fx-needs-input) are followed by the server, and each test moves fx-working on.
+// Claude's v1 sessions (fx-working, fx-needs-input) are followed by the server (fx-asked is an app session since T18.03, with no live dot), and each test moves fx-working on.
 const CACHE = '/src/data/cache.ts'
 let run: Awaited<ReturnType<typeof startFixtureServer>>
 let url = ''
@@ -22,7 +22,7 @@ test.beforeAll(async () => {
   run = await startFixtureServer('default')
   url = `${run.url}/projects/p-playground`
   // The follower reads the sessions at start: wait until a tab that connects is told about all three, so no test opens the board before that.
-  await expect.poll(async () => (await liveOnConnect()).length, { timeout: 30_000 }).toBeGreaterThanOrEqual(3)
+  await expect.poll(async () => (await liveOnConnect()).length, { timeout: 30_000 }).toBeGreaterThanOrEqual(2)
 })
 
 test.afterAll(async () => {
@@ -74,7 +74,7 @@ test('T07.08 waiting cards open steady, with "Asked N min ago" and the question 
   await expect(asked.locator('.cc-task__live')).toHaveText(/^Asked (just now|\d+ min ago)$/)
   await expect(asked.locator('.cc-task__question')).toHaveText(/^The retry policy is not written down anywhere\..*or stop at the first failure\?$/s)
   await expect(page.locator('.cc-task__question', { hasText: 'NEEDS INPUT' })).toHaveCount(0)
-  await expect(waiting.locator('.cc-live--waiting')).toHaveCount(2)
+  await expect(waiting.locator('.cc-live--waiting')).toHaveCount(1)
   await page.waitForTimeout(500)
   await expect(page.locator('.cc-live--pulse')).toHaveCount(0)
   expect(await moving(page)).toBe(0)
@@ -102,7 +102,7 @@ test('T07.08 an answered question leaves no waiting dot for it within one poll (
   sim('fx-working', 'work')
   // One poll is 3 s; the board follows the store, and the dot follows the card.
   await expect(card(waiting, 'Wire calendar refresh')).toHaveCount(0, { timeout: 6_000 })
-  await expect(waiting.locator('.cc-live--waiting')).toHaveCount(2)
+  await expect(waiting.locator('.cc-live--waiting')).toHaveCount(1)
   await expect(card(lane(page, /^In progress/), 'Wire calendar refresh').locator('.cc-live--progress')).toBeVisible()
 })
 
@@ -154,7 +154,7 @@ test('T07.08 an unchanged working session shows its line after reload, steady, a
 for (const colorScheme of ['light', 'dark'] as const) {
   test(`T07.08 a11y: the board with live lines and questions in ${colorScheme} has no axe violations`, async ({ page }) => {
     await readyForAxe(page, colorScheme, () => open(page))
-    await expect(page.locator('.cc-task__live')).toHaveCount(3)
+    await expect(page.locator('.cc-task__live')).toHaveCount(2)
     await page.screenshot({ path: `test-results/shots/T07.08-board-live-${colorScheme}.png`, fullPage: true })
     expect((await realPageAxe(page).analyze()).violations).toEqual([])
   })

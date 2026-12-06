@@ -126,7 +126,7 @@ describe('project.patch', () => {
 
 describe('project.changeFolder (AC 3, Q-030)', () => {
   it('changes the folder, leaves linked sessions on the old one and drops it from deletedFolders', async () => {
-    const linked = task('t-1', { status: 'review', session: { kind: 'desktop', folder: 'C:\\work\\p-play', prompt: 'x', startedAt: 1 } })
+    const linked = task('t-1', { status: 'review', session: { kind: 'background', folder: 'C:\\work\\p-play', prompt: 'x', startedAt: 1 } })
     const { run, get, store } = await setup([project('p-play')], [linked], { deletedFolders: ['C:\\NEW'] })
     ok(run('project.changeFolder', { id: 'p-play', folder: 'C:\\new' }, { rev: 1 }))
     expect(get('p-play')!.folder).toBe('C:\\new')
