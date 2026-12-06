@@ -54,6 +54,11 @@ async function spyOnNotifications(context: BrowserContext, permission: Notificat
     Object.defineProperty(window, 'Notification', { value: Spy, configurable: true })
   }, permission)
 }
+/** Turns the Notifications switch On, as Juan does in Settings (T18.05: the stored switch decides, not the permission). */
+async function switchOn() {
+  const reply = await fetch(`${run.url}/api/commands`, { method: 'POST', headers: { origin: run.url, 'content-type': 'application/json' }, body: JSON.stringify({ type: 'settings.patch', payload: { set: { notifications: 'on' } }, expect: { notifications: null } }) })
+  expect(reply.ok).toBe(true)
+}
 const notes = (page: Page) => page.evaluate(() => (window as unknown as { __notes: { shown: { title: string; body?: string }[]; asked: number } }).__notes)
 
 test('T07.10 a question while Juan is on another page shows one merged toast, not one per poll (AC 1, 2)', async ({ page }) => {
@@ -73,6 +78,7 @@ test('T07.10 a question while Juan is on another page shows one merged toast, no
 test('T07.10 with the permission granted and two tabs open, one Windows notification shows per question (AC 1, 3)', async ({ context, page }) => {
   await context.grantPermissions(['notifications'], { origin: run.url })
   await spyOnNotifications(context, 'granted')
+  await switchOn()
   const other = await context.newPage()
   await page.goto(`${run.url}/general`)
   await other.goto(`${run.url}/`)
@@ -83,6 +89,17 @@ test('T07.10 with the permission granted and two tabs open, one Windows notifica
   await page.waitForTimeout(1_500)
   const all = [...(await notes(page)).shown, ...(await notes(other)).shown]
   expect(all).toEqual([{ title: 'Claude needs an answer', body: 'Wire calendar refresh · Playground' }])
+})
+
+test('T18.05 with the permission granted but the switch Off, a question raises the toast and no notification (negative)', async ({ context, page }) => {
+  await context.grantPermissions(['notifications'], { origin: run.url })
+  await spyOnNotifications(context, 'granted')
+  await page.goto(`${run.url}/general`)
+  await expect(page.getByRole('heading', { name: 'General tasks', level: 1 })).toBeVisible()
+  ask()
+  await expect(page.getByRole('alert').filter({ hasText: 'Claude needs answers in 3 tasks' })).toBeVisible({ timeout: 15_000 })
+  await page.waitForTimeout(1_500)
+  expect((await notes(page)).shown).toEqual([])
 })
 
 test('T07.10 without a permission no prompt is asked on its own (AC 4, negative)', async ({ page }) => {

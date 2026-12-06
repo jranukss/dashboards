@@ -69,19 +69,21 @@ describe('Project card', () => {
     expect(sent).toEqual([{ type: 'project.patch', payload: { id: 'p-1', set: { name: 'Playground 2' } }, expect: { name: 'Playground' } }])
   })
 
-  it('T05.06 picking a colour saves it; Allow commands saves allowCommands and shows the warning (AC 5)', async () => {
+  it('T05.06 picking a colour saves it; T18.05 Start Claude in Auto mode saves allowCommands and shows the warning (AC 5)', async () => {
     const user = userEvent.setup()
     const { rerender } = render(<ProjectCard project={project} />)
     expect(screen.queryByText('Claude can run commands in this folder without asking.')).toBeNull()
+    expect(screen.queryByRole('radio', { name: /Allow commands|Use the default/ })).toBeNull()
+    expect(screen.getByRole('checkbox', { name: /^Start Claude in Auto mode/ })).toHaveAccessibleDescription('Claude edits and runs commands without asking, checking each step for risk. Use it only for folders you trust.')
     await user.click(screen.getByRole('radio', { name: /green/i }))
-    await user.click(screen.getByRole('radio', { name: 'Allow commands (auto)' }))
+    await user.click(screen.getByRole('checkbox', { name: /^Start Claude in Auto mode/ }))
     expect(sent).toEqual([
       { type: 'project.patch', payload: { id: 'p-1', set: { color: 'green' } }, expect: { color: 'cobalt' } },
       { type: 'project.patch', payload: { id: 'p-1', set: { allowCommands: true } }, expect: { allowCommands: false } },
     ])
     rerender(<ProjectCard project={{ ...project, allowCommands: true }} />)
     expect(screen.getByText('Claude can run commands in this folder without asking.')).toBeInTheDocument()
-    expect(screen.getByRole('radio', { name: 'Allow commands (auto)' })).toBeChecked()
+    expect(screen.getByRole('checkbox', { name: /^Start Claude in Auto mode/ })).toBeChecked()
   })
 })
 
@@ -98,16 +100,16 @@ describe('saving controls while the server is unreachable', () => {
     const { rerender } = render(both())
     const swatches = screen.getAllByRole('radio').filter((r) => r.classList.contains('cc-swatch'))
     expect(swatches.map((r) => r.getAttribute('aria-label'))).toEqual(['Cobalt', 'Violet', 'Green', 'Amber', 'Rose', 'Teal'])
-    const options = screen.getAllByRole('radio').filter((r) => !r.classList.contains('cc-swatch'))
-    const saving = [screen.getByRole('button', { name: 'Change folder' }), screen.getByRole('textbox', { name: 'Name' }), ...swatches, ...options]
+    const toggle = screen.getByRole('checkbox', { name: /^Start Claude in Auto mode/ })
+    const saving = [screen.getByRole('button', { name: 'Change folder' }), screen.getByRole('textbox', { name: 'Name' }), ...swatches, toggle]
     const change = screen.getByRole('button', { name: 'Change folder' })
     expect(change).toHaveAttribute('aria-disabled', 'true')
     expect(change).toHaveAccessibleDescription(CANNOT_SAVE_REASON)
     for (const control of saving.filter((c) => c !== change)) expect(control).toBeDisabled()
     // The control's own title is the reason; a swatch is still named by its colour (QA05.06-01).
     for (const control of [screen.getByRole('button', { name: 'Change folder' }), screen.getByRole('textbox', { name: 'Name' }), ...swatches]) expect(control).toHaveAttribute('title', CANNOT_SAVE_REASON)
-    for (const control of options) expect(control.parentElement?.parentElement).toHaveAttribute('title', CANNOT_SAVE_REASON)
-    await user.click(screen.getByRole('radio', { name: 'Allow commands (auto)' }))
+    expect(toggle.closest('[title]')).toHaveAttribute('title', CANNOT_SAVE_REASON)
+    await user.click(screen.getByRole('checkbox', { name: /^Start Claude in Auto mode/ }))
     expect(sent).toEqual([])
     expect(calls).toEqual([])
 
@@ -115,7 +117,7 @@ describe('saving controls while the server is unreachable', () => {
     rerender(both())
     for (const control of saving) expect(control).toBeEnabled()
     expect(swatches.map((r) => r.getAttribute('title'))).toEqual(['Cobalt', 'Violet', 'Green', 'Amber', 'Rose', 'Teal'])
-    await user.click(screen.getByRole('radio', { name: 'Allow commands (auto)' }))
+    await user.click(screen.getByRole('checkbox', { name: /^Start Claude in Auto mode/ }))
     expect(sent).toHaveLength(1)
   })
 

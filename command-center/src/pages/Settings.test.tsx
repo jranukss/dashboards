@@ -155,16 +155,84 @@ describe('Settings', () => {
     expect(screen.getByText('Not on PATH or in ~/.local/bin or ~/.claude/local')).toBeInTheDocument()
   })
 
-  it('T12.01 only projects that allow commands are listed, as links to their Context tab', async () => {
+  it('T18.05 C-SET-5 both forms: the projects set to Auto are links to their Context tab; none says so (AC 2)', async () => {
     await renderPage()
+    const row = screen.getByText(/^New sessions start in/)
+    expect(row).toHaveTextContent('New sessions start in Accept edits. Projects set to Auto: Playground.')
     expect(screen.getByRole('link', { name: 'Playground' })).toHaveAttribute('href', '/projects/p-1/context')
     expect(screen.queryByRole('link', { name: 'Quiet' })).toBeNull()
-  })
-
-  it('T12.01 no project allowing commands says so', async () => {
+    cleanup()
     projects = [plain]
     await renderPage()
-    expect(screen.getByText('No project allows commands.')).toBeInTheDocument()
+    expect(screen.getByText(/^New sessions start in/)).toHaveTextContent('New sessions start in Accept edits. No project starts in Auto.')
+    expect(screen.queryByText(/Allow commands|allows commands/)).toBeNull()
+  })
+
+  it('T18.05 several Auto projects are listed with commas', async () => {
+    projects = [lax, { ...lax, id: 'p-3', name: 'Dashboards' }, plain]
+    await renderPage()
+    expect(screen.getByText(/^New sessions start in/)).toHaveTextContent('Projects set to Auto: Playground, Dashboards.')
+  })
+
+  it('T18.05 no Opening things section and no Windows notifications wording (AC 1, negative)', async () => {
+    await renderPage()
+    expect(screen.queryByText('Opening things')).toBeNull()
+    expect(screen.queryByText(/Windows notifications|Background runs/)).toBeNull()
+  })
+
+  it('T18.05 C-SET-7: the Notifications caption reads exactly as revised, and the switch is Off by default (AC 3a)', async () => {
+    await renderPage()
+    const group = screen.getByRole('radiogroup', { name: 'Notifications' })
+    expect(group).toHaveAccessibleDescription('Shown while Command Center is running (on a Mac, also with its window closed). After you quit it, nothing is shown; you see what happened when you open it again.')
+    expect(within(group).getByRole('radio', { name: 'Off' })).toBeChecked()
+    expect(within(group).getByRole('radio', { name: 'On' })).not.toBeChecked()
+  })
+
+  it('T18.05 Notifications switch has no permission step in the app: On is one save and the browser is not asked (AC 3)', async () => {
+    const user = userEvent.setup()
+    const ask = vi.fn(async () => 'granted')
+    vi.stubGlobal('Notification', Object.assign(function () {}, { permission: 'default', requestPermission: ask }))
+    vi.stubGlobal('cc', {})
+    await renderPage()
+    await user.click(screen.getByRole('radio', { name: 'On' }))
+    expect(ask).not.toHaveBeenCalled()
+    expect(sent).toEqual([{ type: 'settings.patch', payload: { set: { notifications: 'on' } }, expect: { notifications: null } }])
+    expect(screen.queryByText(/Blocked|can't show notifications/)).toBeNull()
+  })
+
+  it('T18.05 in the browser harness the switch asks the browser once, and a refusal leaves it Off and says why', async () => {
+    const user = userEvent.setup()
+    const note = Object.assign(function () {}, { permission: 'default', requestPermission: vi.fn(async () => ((note.permission = 'denied'), 'denied')) })
+    vi.stubGlobal('Notification', note)
+    await renderPage()
+    await user.click(screen.getByRole('radio', { name: 'On' }))
+    expect(note.requestPermission).toHaveBeenCalledTimes(1)
+    expect(sent).toEqual([])
+    expect(await screen.findByText(/^Blocked in the browser's site settings/)).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: 'Off' })).toBeChecked()
+  })
+
+  it('T18.05 in the browser harness a granted answer saves On', async () => {
+    const user = userEvent.setup()
+    const note = Object.assign(function () {}, { permission: 'default', requestPermission: vi.fn(async () => ((note.permission = 'granted'), 'granted')) })
+    vi.stubGlobal('Notification', note)
+    await renderPage()
+    await user.click(screen.getByRole('radio', { name: 'On' }))
+    await waitFor(() => expect(sent).toHaveLength(1))
+    expect(sent[0]).toEqual({ type: 'settings.patch', payload: { set: { notifications: 'on' } }, expect: { notifications: null } })
+  })
+
+  it('T18.05 the header names the data folder (AC 4)', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (String(url) === '/api/host') return new Response(JSON.stringify({ dataPath: 'C:/Users/me/AppData/Roaming/Command Center/data' }))
+        return String(url).startsWith('/api/claude/costs') ? new Response(JSON.stringify(costs)) : new Response(JSON.stringify(machine))
+      }),
+    )
+    await renderPage()
+    expect(await screen.findByText('Saved on this computer in C:/Users/me/AppData/Roaming/Command Center/data.')).toBeInTheDocument()
+    expect(screen.queryByText(/in data\//)).toBeNull()
   })
 
   it.each(["settings file isn't valid JSON", "settings file isn't in the format Claude Code uses"])('T12.05 the Machine hooks row says the reason once: %s', async (reason) => {

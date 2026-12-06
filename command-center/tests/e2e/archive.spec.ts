@@ -179,7 +179,7 @@ test('T05.07 the archived Context tab is read-only', async ({ page }) => {
   const folder = page.getByRole('region', { name: 'Folder' })
   await expect(folder.getByRole('button')).toHaveText(['Open folder', 'Copy path'])
   const project = page.getByRole('region', { name: 'Project' })
-  await expect(project.getByRole('term')).toHaveText(['Name', 'Color', 'Background runs'])
+  await expect(project.getByRole('term')).toHaveText(['Name', 'Color', 'Start Claude in Auto mode'])
   await expect(project.getByRole('definition').first()).toHaveText('Old Site')
   await expect(page.getByText("Archive and delete aren't offered here. Unarchive the project first.")).toBeVisible()
 })

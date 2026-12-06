@@ -92,7 +92,7 @@ describe('T05.07 archived ProjectContext', () => {
     expect(screen.queryByRole('textbox')).toBeNull()
     expect(screen.queryByRole('button', { name: /^(Save|Discard|Change folder|Archive project|Delete project)$/ })).toBeNull()
     expect(within(screen.getByRole('region', { name: 'Folder' })).getAllByRole('button').map((b) => b.textContent)).toEqual(['Open folder', 'Copy path'])
-    expect(within(screen.getByRole('region', { name: 'Project' })).getAllByRole('term').map((t) => t.textContent)).toEqual(['Name', 'Color', 'Background runs'])
+    expect(within(screen.getByRole('region', { name: 'Project' })).getAllByRole('term').map((t) => t.textContent)).toEqual(['Name', 'Color', 'Start Claude in Auto mode'])
     expect(screen.getByText("Archive and delete aren't offered here. Unarchive the project first.")).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Unarchive project' })).toBeInTheDocument()
   })
