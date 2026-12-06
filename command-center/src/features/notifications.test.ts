@@ -26,6 +26,10 @@ class FakeNotification {
   }
 }
 
+// The stored Notifications switch (`settings.notifications`), read through the cache.
+let stored: 'on' | 'off' | undefined
+vi.mock('../data/cache.ts', () => ({ cache: { fields: () => ({ settings: { assistantModel: 'opus', theme: 'system', notifications: stored } }) } }))
+
 const tab = async () => {
   vi.resetModules()
   return import('./notifications.ts')
@@ -37,6 +41,7 @@ beforeEach(() => {
   FakeChannel.all.clear()
   shown.length = 0
   FakeNotification.permission = 'granted'
+  stored = 'on'
   vi.stubGlobal('BroadcastChannel', FakeChannel)
   vi.stubGlobal('Notification', FakeNotification)
 })
@@ -163,4 +168,38 @@ it('T16.23 a general conversation names General in the body, and a click runs on
   shown[0]!.onclick!()
   expect(focus).toHaveBeenCalled()
   expect(onClick).toHaveBeenCalled()
+})
+
+it('T18.05 the switch Off raises nothing in a browser, although the permission is granted', async () => {
+  stored = 'off'
+  const one = await tab()
+  one.notifyQuestion(notice, () => {})
+  stored = undefined
+  one.notifyQuestion({ ...notice, askedAt: 6 }, () => {})
+  await vi.advanceTimersByTimeAsync(one.CLAIM_WINDOW_MS + 10)
+  expect(shown).toEqual([])
+})
+
+it('T18.05 in a browser the switch On is not enough: the permission has to be granted too', async () => {
+  FakeNotification.permission = 'default'
+  const one = await tab()
+  one.notifyQuestion(notice, () => {})
+  await vi.advanceTimersByTimeAsync(one.CLAIM_WINDOW_MS + 10)
+  expect(shown).toEqual([])
+})
+
+it('T18.05 in the app the switch decides, not the page permission (BUG-095)', async () => {
+  vi.stubGlobal('cc', {})
+  const one = await tab()
+  // Electron grants the permission at first launch: with the switch Off (the default) nothing shows.
+  stored = undefined
+  one.notifyQuestion(notice, () => {})
+  await vi.advanceTimersByTimeAsync(one.CLAIM_WINDOW_MS + 10)
+  expect(shown).toEqual([])
+  // On shows one, whatever the page permission says.
+  stored = 'on'
+  FakeNotification.permission = 'default'
+  one.notifyQuestion({ ...notice, askedAt: 6 }, () => {})
+  await vi.advanceTimersByTimeAsync(one.CLAIM_WINDOW_MS + 10)
+  expect(shown).toHaveLength(1)
 })

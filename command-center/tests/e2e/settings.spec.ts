@@ -3,6 +3,8 @@ import path from 'node:path'
 import { expect, test } from '@playwright/test'
 import type { BrowserContext, Page } from '@playwright/test'
 import { startFixtureServer } from '../fixture-server.ts'
+import { realPageAxe } from './axe.ts'
+import { readyForAxe } from './ready-for-axe.ts'
 
 // The Settings page (T12.01) on the `default` store.
 test.use({ viewport: { width: 1280, height: 900 } })
@@ -12,22 +14,30 @@ test.afterEach(async () => {
   await run?.stop().catch(() => {})
 })
 
-/** `Notification.permission` as given (headless Chromium reports 'denied' whatever the context granted); asks are counted. */
-async function spyOnNotifications(context: BrowserContext, permission: NotificationPermission) {
-  await context.addInitScript((initial) => {
-    const log = { asked: 0 }
-    ;(window as unknown as { __asked: typeof log }).__asked = log
-    class Spy {
-      static get permission() {
-        return initial
+/**
+ * `Notification.permission` as given (headless Chromium reports 'denied' whatever the context granted); asks are counted,
+ * and an ask answers `answer`, which then is the permission.
+ */
+async function spyOnNotifications(context: BrowserContext, permission: NotificationPermission, answer: NotificationPermission = permission) {
+  await context.addInitScript(
+    ([initial, reply]) => {
+      const log = { asked: 0 }
+      ;(window as unknown as { __asked: typeof log }).__asked = log
+      let current = initial
+      class Spy {
+        static get permission() {
+          return current
+        }
+        static async requestPermission() {
+          log.asked++
+          current = reply!
+          return current
+        }
       }
-      static async requestPermission() {
-        log.asked++
-        return initial
-      }
-    }
-    Object.defineProperty(window, 'Notification', { value: Spy, configurable: true })
-  }, permission)
+      Object.defineProperty(window, 'Notification', { value: Spy, configurable: true })
+    },
+    [permission, answer] as const,
+  )
 }
 const asked = (page: Page) => page.evaluate(() => (window as unknown as { __asked: { asked: number } }).__asked.asked)
 
@@ -38,7 +48,7 @@ test('T12.01 the Settings item opens the page and is active (AC 1)', async ({ pa
   await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible()
   await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /^Settings/ })).toHaveAttribute('aria-current', 'page')
   for (const name of ['Machine', 'Claude', 'Claude model', 'Appearance']) await expect(page.getByRole('heading', { level: 2, name, exact: true })).toBeVisible()
-  await expect(page.getByText('Saved on this computer in data/.')).toBeVisible()
+  await expect(page.getByText(`Saved on this computer in ${dataFolder()}.`)).toBeVisible()
 })
 
 test('T18.03 no desktop row: Machine has no Claude desktop app line and no "not installed", and no Open in Claude choice (AC 3, negative; BUG-077)', async ({ page }) => {
@@ -118,28 +128,56 @@ test('T12.01 the theme applies at once and no git, gh, branch or pull request se
   expect(await page.getByRole('main').innerText()).not.toMatch(/\bgit\b|\bgh\b|branch|pull request/i)
 })
 
-test('T12.01 notifications Off: the button asks for the permission; Blocked has no button (AC 6)', async ({ page }) => {
+test('T18.05 Notifications is Off by default, with the C-SET-7 caption; in a browser turning it On asks once, saves On and keeps it after a reload (AC 3, 3a)', async ({ page }) => {
   run = await startFixtureServer('default')
-  await spyOnNotifications(page.context(), 'default')
+  await spyOnNotifications(page.context(), 'default', 'granted')
   await page.goto(`${run.url}/settings`)
-  await expect(page.getByText('Off', { exact: true })).toBeVisible()
+  const group = page.getByRole('radiogroup', { name: 'Notifications' })
+  await expect(group.getByRole('radio', { name: 'Off' })).toBeChecked()
+  await expect(group).toHaveAccessibleDescription('Shown while Command Center is running (on a Mac, also with its window closed). After you quit it, nothing is shown; you see what happened when you open it again.')
   expect(await asked(page)).toBe(0)
-  await page.getByRole('button', { name: 'Turn on notifications' }).click()
-  await expect.poll(() => asked(page)).toBe(1)
+  await group.getByRole('radio', { name: 'On' }).click()
+  await expect.poll(async () => (await run.state()).settings.notifications).toBe('on')
+  expect(await asked(page)).toBe(1)
+  await page.reload()
+  await expect(group.getByRole('radio', { name: 'On' })).toBeChecked()
+  await group.getByRole('radio', { name: 'Off' }).click()
+  await expect.poll(async () => (await run.state()).settings.notifications).toBe('off')
+  // The reload gave the page a new spy: turning it Off asks nothing.
+  expect(await asked(page)).toBe(0)
 })
 
-test('T12.01 notifications Blocked shows the fix, and On shows once the permission is granted and the window is focused again (AC 6)', async ({ page }) => {
+test('T18.05 a browser that refuses leaves Notifications Off and shows the fix; granting it later clears the text (AC 3)', async ({ page }) => {
   run = await startFixtureServer('default')
   await spyOnNotifications(page.context(), 'denied')
   await page.goto(`${run.url}/settings`)
-  await expect(page.getByText("Blocked in the browser's site settings. Allow notifications for this site there, then come back.")).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Turn on notifications' })).toHaveCount(0)
+  const blocked = page.getByText("Blocked in the browser's site settings. Allow notifications for this site there, then come back.")
+  await expect(blocked).toBeVisible()
+  await page.getByRole('radio', { name: 'On' }).click()
+  await expect(page.getByRole('radio', { name: 'Off' })).toBeChecked()
+  expect((await run.state()).settings.notifications).toBeUndefined()
   await page.evaluate(() => {
     Object.defineProperty(window.Notification, 'permission', { get: () => 'granted', configurable: true })
     window.dispatchEvent(new Event('focus'))
   })
-  await expect(page.getByText('On', { exact: true })).toBeVisible()
+  await expect(blocked).toHaveCount(0)
 })
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  for (const width of [1280, 360]) {
+    test(`T18.05 a11y /settings with the Auto project and Notifications On in ${colorScheme} at ${width} px has no axe violations (AC 7)`, async ({ page }) => {
+      run = await startFixtureServer('default')
+      const project = (await run.state()).projects.find((p) => p.id === 'p-playground')!
+      const patch = (data: object) => page.request.post(`${run.url}/api/commands`, { headers: { Origin: run.url }, data })
+      expect((await patch({ type: 'project.patch', payload: { id: project.id, set: { allowCommands: true } }, expect: { allowCommands: false } })).ok()).toBe(true)
+      expect((await patch({ type: 'settings.patch', payload: { set: { notifications: 'on' } }, expect: { notifications: null } })).ok()).toBe(true)
+      await page.setViewportSize({ width, height: 900 })
+      await readyForAxe(page, colorScheme, () => page.goto(`${run.url}/settings`))
+      await expect(page.getByText('Projects set to Auto: Playground.')).toBeVisible()
+      expect((await realPageAxe(page).analyze()).violations).toEqual([])
+    })
+  }
+}
 
 /** The server's data folder, as the fixture script prints it. */
 const dataFolder = () => /Data folder \(CC_DATA\)\s+(.+)/.exec(run.out())![1].trim().split('  (')[0]

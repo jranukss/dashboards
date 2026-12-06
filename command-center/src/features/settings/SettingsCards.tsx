@@ -26,29 +26,40 @@ const THEMES = [
   { value: 'dark', label: 'Dark' },
 ]
 
-/** Claude: what background runs may do, with the projects that allow commands, the hooks and the notifications. */
-export function ClaudeCard({ projects }: { projects: readonly Project[] }) {
-  const allowing = projects.filter((p) => p.allowCommands)
+/** C-SET-5: where new sessions start and which projects start in Auto (each name links to its Context tab). */
+function PermissionsRow({ projects }: { projects: readonly Project[] }) {
+  const auto = projects.filter((p) => p.allowCommands)
   return (
-    <SettingsCard id="claude" title="Claude">
-      <div className="flex flex-col gap-1.5">
-        <span className="small">Background runs</span>
-        <p className="small"><b>Accept edits</b></p>
-        <p className="caption text-muted">Claude can edit files; anything else that needs approval is refused. Allow commands is turned on per project, on its Context tab.</p>
-        {allowing.length ? (
-          <ul className="small m-0 flex list-none flex-col gap-1 p-0">
-            {allowing.map((p) => (
-              <li key={p.id}>
-                <a href={`/projects/${p.id}/context`}>{p.name}</a> allows commands
-              </li>
+    <div className="flex flex-col gap-1.5">
+      <span className="small">Permissions</span>
+      <p className="small">
+        New sessions start in <b>Accept edits</b>.{' '}
+        {auto.length ? (
+          <>
+            Projects set to Auto:{' '}
+            {auto.map((p, i) => (
+              <span key={p.id}>
+                {i > 0 && ', '}
+                <a href={`/projects/${p.id}/context`}>{p.name}</a>
+              </span>
             ))}
-          </ul>
+            .
+          </>
         ) : (
-          <p className="caption text-muted">No project allows commands.</p>
+          'No project starts in Auto.'
         )}
-      </div>
+      </p>
+    </div>
+  )
+}
+
+/** Claude: the permissions new sessions start with, the hooks and the notifications. */
+export function ClaudeCard({ projects, settings, saved, save }: CardProps & { projects: readonly Project[] }) {
+  return (
+    <SettingsCard id="claude" title="Claude" section="claude" saved={saved}>
+      <PermissionsRow projects={projects} />
       <HooksRow />
-      <NotificationsRow />
+      <NotificationsRow settings={settings} save={(value) => save('claude', 'notifications', value)} />
     </SettingsCard>
   )
 }

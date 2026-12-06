@@ -1,13 +1,23 @@
+import { cache } from '../data/cache.ts'
+import { ccBridge } from './helper/bridge.ts'
+
 /**
- * Windows notifications for Claude's questions (R-CL-25, ADR-010): the browser's Notification API, one per question
- * (task or session, and askedAt) across every open tab. The permission is asked only from a click (`requestPermission`, called by the
- * Settings button), never on its own; it is read again whenever the window gets focus, because the Blocked text tells
- * Juan to change it in the browser and come back.
+ * Notifications for Claude's questions (R-CL-25, ADR-010): the page's Notification API, one per question (task or session,
+ * and askedAt) across every open tab. What decides is the Notifications switch in Settings, stored as `settings.notifications`
+ * (default Off, BUG-095). In the desktop app main grants the page's permission, so the page's permission decides nothing there;
+ * in a browser (the test harness) it also has to be granted. The browser's permission is asked only from the switch
+ * (`requestPermission`), never on its own, and read again whenever the window gets focus.
  */
 
 export type PermissionState = 'granted' | 'denied' | 'default' | 'unsupported'
 
 export const permission = (): PermissionState => (typeof Notification === 'undefined' ? 'unsupported' : Notification.permission)
+
+/** True in the desktop app, whose preload exposes `window.cc`: there is no browser permission step. */
+export const inApp = (): boolean => ccBridge() !== undefined
+
+/** The stored switch; an absent value is Off. */
+const switchedOn = (): boolean => cache.fields().settings?.notifications === 'on'
 
 /** Asks the browser for the permission. Call it only from a click: the browser then shows its prompt. */
 export async function requestPermission(): Promise<PermissionState> {
@@ -93,11 +103,11 @@ export function listenForClaims(): BroadcastChannel | undefined {
 }
 
 /**
- * Shows "Claude needs an answer" for this question if notifications are allowed and this tab wins among the tabs that
- * heard it. `onClick` runs when Juan clicks the notification, after the window is focused.
+ * Shows "Claude needs an answer" for this question if the switch is On (and, in a browser, the permission is granted) and
+ * this tab wins among the tabs that heard it. `onClick` runs when Juan clicks the notification, after the window is focused.
  */
 export function notifyQuestion(notice: QuestionNotice, onClick: () => void): void {
-  if (permission() !== 'granted') return
+  if (!switchedOn() || (!inApp() && permission() !== 'granted')) return
   const key = keyOf(notice)
   if (decided.has(key)) return
   const show = () => {

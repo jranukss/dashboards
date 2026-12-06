@@ -4,17 +4,16 @@ import type { Project, ProjectColor } from '../../../shared/model.ts'
 import type { ProjectFields } from '../../../shared/commands.ts'
 import { send } from '../../data/commands.ts'
 import { CANNOT_SAVE_REASON, useCanSave } from '../../data/useCanSave.ts'
+import { Choice } from '../../ds/atoms/Choice'
 import { ColorDot } from '../../ds/atoms/ColorDot'
 import { Icon } from '../../ds/atoms/Icon'
 import { TextInput } from '../../ds/atoms/TextInput'
 import { Field } from '../../ds/molecules/Field'
-import { Segmented } from '../../ds/molecules/Segmented'
 import { SwatchGroup } from '../../ds/molecules/SwatchGroup'
 
-const BACKGROUND_OPTIONS = [
-  { value: 'default', label: 'Use the default (Accept edits)' },
-  { value: 'allow', label: 'Allow commands (auto)' },
-]
+/** C-SET-6: the toggle's name and its caption. */
+const AUTO_LABEL = 'Start Claude in Auto mode'
+const AUTO_CAPTION = 'Claude edits and runs commands without asking, checking each step for risk. Use it only for folders you trust.'
 
 type Control = 'name' | 'color' | 'background'
 
@@ -45,8 +44,8 @@ function ProjectFacts({ project }: { project: Project }) {
           <ColorDot color={project.color} faded />
           <span className="capitalize">{project.color}</span>
         </dd>
-        <dt className="text-muted">Background runs</dt>
-        <dd className="m-0">{project.allowCommands ? 'Allow commands (auto)' : 'Use the default (Accept edits)'}</dd>
+        <dt className="text-muted">{AUTO_LABEL}</dt>
+        <dd className="m-0">{project.allowCommands ? 'On' : 'Off'}</dd>
       </dl>
     </section>
   )
@@ -54,7 +53,7 @@ function ProjectFacts({ project }: { project: Project }) {
 
 /**
  * The Project card of the Context tab: Name (saved when the field is left, Esc or an empty name puts the old one back,
- * Q-013), the colour (saved on pick) and the permission mode for background runs (Q-040, Q-041, Q-045). Every change is
+ * Q-013), the colour (saved on pick) and the Start Claude in Auto mode toggle, stored as `allowCommands` (Q-040, Q-041, Q-045, C-SET-6). Every change is
  * one `project.patch` that expects the field it replaces; the cache shows it at once and takes the server's answer.
  */
 export function ProjectCard({ project, readOnly }: { project: Project; readOnly?: boolean }) {
@@ -108,18 +107,17 @@ export function ProjectCard({ project, readOnly }: { project: Project; readOnly?
       <SwatchGroup value={project.color} disabled={!canSave} disabledTitle={CANNOT_SAVE_REASON} onChange={(color: ProjectColor) => color !== project.color && void patch('color', { color }, { color: project.color })} />
       <ErrorLine>{errors.color}</ErrorLine>
       <div className="flex flex-col gap-1.5">
-        <span className="small">Background runs</span>
         <div title={reason}>
-          <Segmented
-            label="Background runs"
-            options={BACKGROUND_OPTIONS}
-            value={allow ? 'allow' : 'default'}
+          <Choice
+            type="checkbox"
+            label={AUTO_LABEL}
+            description={AUTO_CAPTION}
+            checked={allow}
             disabled={!canSave}
-            onChange={(value) => void patch('background', { allowCommands: value === 'allow' }, { allowCommands: allow })}
+            onChange={(e) => void patch('background', { allowCommands: e.target.checked }, { allowCommands: allow })}
           />
         </div>
         <ErrorLine>{errors.background}</ErrorLine>
-        <p className="caption text-muted">The permission mode Claude uses when it works on a task in the background. The default lets it edit files and asks before running commands.</p>
         {allow && (
           <p className="small inline-flex items-center gap-1.5 text-ink-2">
             <Icon name="alert" size={14} />
