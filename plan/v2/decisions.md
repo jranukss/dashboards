@@ -383,3 +383,8 @@ Sources: product owner (`product/v2/`, commits 2d58ac9, ed30386), ux-designer (`
 | T18.05: "Start Claude in Auto mode" is the ds `Choice` checkbox (C-SET-6 as its description), the v1 warning line stays under it while on; Notifications is the On / Off `Segmented` used by Theme | the changes-to-v1 rows say "toggle" and "plain On / Off"; the design system has no switch atom | `ProjectCard.tsx`, `NotificationsRow.tsx` |
 | T18.05: a never-saved settings field is sent as `null` in `expect` | JSON drops `undefined`, and the server refuses a patch whose `expect` lacks the field | `useSettingsSave.ts` |
 | T18.05: CR18.03-02 / BUG-124 (gallery desktop launch states) and the R-OS-4, R-OS-30 to R-OS-32 terminal note in REQUIREMENTS.md are not built here | the ticket's scope is Settings and Context wording; the engineer never edits REQUIREMENTS.md | T18.05 |
+
+## 2026-12-06 · T16.25 assumptions (senior engineer)
+| Decision or call | Why (source; expertise) | Where |
+| --- | --- | --- |
+| T16.25 (senior engineer, planner's recommendation): the fix stops ArrowUp / ArrowDown opening the grip's Move menu while the card is dragged, instead of swallowing a Space-keyup click | an event trace shows no click after the drop's Space; the Menu trigger opens on the arrows and takes focus, so the drop ends with the menu open (BUG-086). Escape and ArrowLeft/Right never opened it | `DragBoard.tsx` SortableCard; T16.25 |
