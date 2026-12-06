@@ -9,6 +9,7 @@ import type { TerminalConnection } from '../../src/data/terminal.ts'
 import { STUB_CLAUDE, tempFolder } from '../fixtures/sandbox.ts'
 import { launchApp } from './launch.ts'
 import type { App } from './launch.ts'
+import { hasPrompt } from './prompt.ts'
 import { isAlive, waitForExit } from './launchEnv.ts'
 
 // T20.04: Claude keeps working while the app is closed (the helper outlives it, T20.01), and the app on the next start finds
@@ -158,7 +159,7 @@ test('T20.04 terminal output while closed is replayed, and typing works (AC 3)',
     }
     const before = open(first)
     before.terminal.open(100, 30)
-    await until(() => before.state.text.includes('> '), 'the prompt')
+    await until(() => hasPrompt(before.state.text), 'the prompt')
     before.terminal.send('count 60\r')
     await until(() => counted(before.state.text).includes(2), 'the first numbers')
     before.terminal.close()

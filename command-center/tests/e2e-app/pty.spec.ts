@@ -6,6 +6,7 @@ import type { TerminalConnection, TerminalEnd } from '../../src/data/terminal.ts
 import { tempFolder } from '../fixtures/sandbox.ts'
 import { launchApp } from './launch.ts'
 import type { App } from './launch.ts'
+import { hasPrompt } from './prompt.ts'
 import { descendants, isAlive } from './launchEnv.ts'
 
 // T17.01: the terminal in the background helper, on the stub `claude` in a real pseudo-terminal (Electron-as-Node, node-pty).
@@ -58,7 +59,7 @@ test('T17.01 open runs the stub in a terminal in the session folder, input is ec
     expect(await descendants(app.helperPid)).not.toHaveLength(0)
     terminal.close()
   } finally {
-    // `stop` fails when the helper or anything below it (the terminal's claude) is still there after 5 s.
+    // `stop` fails when the helper or anything below it (the terminal's claude) is still there once it has had time to exit (launch.ts).
     await app.stop()
     rmSync(argsFolder, { recursive: true, force: true })
   }
@@ -69,7 +70,7 @@ test('T17.01 a second open while the terminal runs starts nothing new; /exit end
   try {
     const { terminal, state } = watch(app)
     terminal.open()
-    await until(() => state.text.includes('> '), 'the prompt')
+    await until(() => hasPrompt(state.text), 'the prompt')
     const before = await descendants(app.helperPid)
     terminal.open()
     await new Promise((resolve) => setTimeout(resolve, 500))
@@ -87,7 +88,7 @@ test('T17.01 quit the app with a terminal running: it keeps running in the helpe
   try {
     const first = watch(app)
     first.terminal.open(100, 30)
-    await until(() => first.state.text.includes('> '), 'the prompt')
+    await until(() => hasPrompt(first.state.text), 'the prompt')
     first.terminal.send('count 60\r')
     await until(() => /\r\n2\r\n/.test(first.state.text), 'the first numbers')
     first.terminal.close()

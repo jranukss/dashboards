@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process'
 import path from 'node:path'
 import { expect, test } from '@playwright/test'
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 import { median } from '../perf.ts'
 import { startFixtureServer } from '../fixture-server.ts'
 
@@ -128,6 +128,20 @@ function mainThreadTasks(trace: { traceEvents: TraceEvent[] }): number[] {
   return trace.traceEvents.filter((e) => e.name === 'RunTask' && e.ph === 'X' && mains.has(e.tid)).map((e) => (e.dur ?? 0) / 1000)
 }
 
+/** The box of `locator` once two reads in a row agree: the board has stopped moving, so a box taken now is where the pointer will find the element. */
+async function settledBox(locator: Locator) {
+  let last = ''
+  await expect
+    .poll(async () => {
+      const now = JSON.stringify(await locator.boundingBox())
+      const settled = now !== 'null' && now === last
+      last = now
+      return settled
+    })
+    .toBe(true)
+  return (await locator.boundingBox())!
+}
+
 test('T13.01 @drag dragging a card across lanes on the biggest board has no frame over 16 ms', async ({ page, browser }, testInfo) => {
   const project = await biggestProject()
   await page.goto(`${run.url}/projects/${project}`)
@@ -135,8 +149,8 @@ test('T13.01 @drag dragging a card across lanes on the biggest board has no fram
   await expect(source).toBeVisible()
   const lanes = page.getByRole('region', { name: /^(Pending|In progress|Waiting|In review|Done)/ })
   const target = lanes.nth(2)
-  const from = (await source.boundingBox())!
-  const to = (await target.boundingBox())!
+  const from = await settledBox(source)
+  const to = await settledBox(target)
   const start = { x: from.x + from.width / 2, y: from.y + from.height / 2 }
 
   // A first lift and cancel warms the code paths, as the app is by Juan's second drag of the day.

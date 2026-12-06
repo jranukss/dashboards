@@ -24,6 +24,15 @@ const bar = (page: Page) => page.getByRole('dialog', { name: 'Command bar' })
 const field = (page: Page) => page.getByLabel('Tell Claude what to do')
 const toasts = (page: Page) => page.locator('.cc-toast-region')
 
+/**
+ * Opens `path` and waits for the sidebar's project list: Ctrl+K is a window listener that React adds after its first render, which
+ * under load can come after the load event, and a key pressed before it is lost.
+ */
+async function open(page: Page, path: string) {
+  await page.goto(`${run.url}${path}`)
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /^Playground/ }).waitFor()
+}
+
 /** Types a sentence and presses Enter once: Claude reads it. */
 async function ask(page: Page, sentence: string) {
   await field(page).fill(sentence)
@@ -31,7 +40,7 @@ async function ask(page: Page, sentence: string) {
 }
 
 test('T11.02 Ctrl+K anywhere, even in a text field (AC 1)', async ({ page }) => {
-  await page.goto(`${run.url}/notebooks/weekly-sync`)
+  await open(page, '/notebooks/weekly-sync')
   const message = page.getByRole('textbox', { name: 'Message' })
   await message.click()
   await message.pressSequentially('half a sentence')
@@ -43,7 +52,7 @@ test('T11.02 Ctrl+K anywhere, even in a text field (AC 1)', async ({ page }) => 
   await expect(bar(page).getByRole('list', { name: 'Examples' })).toContainText('add a task to')
   for (const url of ['/', '/general', '/due', '/projects/p-playground']) {
     await page.keyboard.press('Escape')
-    await page.goto(`${run.url}${url}`)
+    await open(page, url)
     await page.keyboard.press('Control+k')
     await expect(field(page)).toBeFocused()
   }
@@ -52,7 +61,7 @@ test('T11.02 Ctrl+K anywhere, even in a text field (AC 1)', async ({ page }) => 
 test('T11.02 an understood command changes nothing before Enter (AC 2)', async ({ page }) => {
   const writes: string[] = []
   page.on('request', (r) => r.method() === 'POST' && r.url().endsWith('/api/commands') && writes.push(r.url()))
-  await page.goto(`${run.url}/projects/p-playground`)
+  await open(page, '/projects/p-playground')
   const before = (await run.state()).tasks.length
   await page.keyboard.press('Control+k')
   await ask(page, scripted('add a task to Dashboards: hook up calendar, due Friday', { action: 'add_task', title: 'Hook up calendar', projectId: 'p-dashboards', due: '2026-11-13' }))
@@ -74,7 +83,7 @@ test('T11.02 an understood command changes nothing before Enter (AC 2)', async (
 })
 
 test('T11.02 Escape closes the bar without acting and focus returns to the field (AC 3)', async ({ page }) => {
-  await page.goto(`${run.url}/notebooks/weekly-sync`)
+  await open(page, '/notebooks/weekly-sync')
   const before = (await run.state()).tasks.length
   const message = page.getByRole('textbox', { name: 'Message' })
   await message.click()
@@ -88,7 +97,7 @@ test('T11.02 Escape closes the bar without acting and focus returns to the field
 })
 
 test('T11.02 sync: goes to the Assistant and the toast offers Open (AC 4)', async ({ page }) => {
-  await page.goto(`${run.url}/projects/p-playground`)
+  await open(page, '/projects/p-playground')
   const filed = { reply: 'Filed it.', add: [{ client: 'Initech', text: 'Kickoff moved to November.' }], newClients: [] }
   const note = { action: 'note', text: scripted('initech pushed the kickoff to nov', filed) }
   await page.keyboard.press('Control+k')
@@ -105,7 +114,7 @@ test('T11.02 sync: goes to the Assistant and the toast offers Open (AC 4)', asyn
 test('T11.02 Reading… ignores Enter, and after 20 s it is Couldn’t reach Claude with Edit in form (AC 5)', async ({ page }) => {
   const parses: string[] = []
   page.on('request', (r) => r.url().endsWith('/api/command/parse') && parses.push(r.url()))
-  await page.goto(`${run.url}/`)
+  await open(page, '/')
   await page.keyboard.press('Control+k')
   await field(page).fill('add a task about the calendar #scenario:slow')
   await field(page).press('Enter')
@@ -119,7 +128,7 @@ test('T11.02 Reading… ignores Enter, and after 20 s it is Couldn’t reach Cla
 })
 
 test('T11.02 Edit in form replaces the bar with Add task, prefilled (AC 6)', async ({ page }) => {
-  await page.goto(`${run.url}/projects/p-dashboards`)
+  await open(page, '/projects/p-dashboards')
   await page.keyboard.press('Control+k')
   await ask(page, scripted('what is the weather', { understood: false }))
   await expect(bar(page).getByRole('alert')).toContainText("Couldn't tell what to do. Try “add a task to")
@@ -147,7 +156,7 @@ test('T11.02 Unarchive uses the marker’s id; a second archived project with th
     const closed = (await run.state()).projects.filter((p) => p.name === 'Old Site')
     expect(closed.map((p) => p.closedAt !== undefined)).toEqual([true, true])
 
-    await page.goto(`${run.url}/`)
+    await open(page, '/')
     await page.keyboard.press('Control+k')
     // The marker names the original, which was archived first: a lookup by name would find the twin instead.
     await ask(page, scripted('add a task to Old Site', { action: 'add_task', title: 'A', projectId: 'p-oldsite' }))
@@ -165,7 +174,7 @@ test('T11.02 Unarchive uses the marker’s id; a second archived project with th
 })
 
 test('T11.02 an ambiguous move lists up to 5 tasks, arrows pick, Enter confirms the preview and the move happens only after that', async ({ page }) => {
-  await page.goto(`${run.url}/projects/p-playground`)
+  await open(page, '/projects/p-playground')
   await page.keyboard.press('Control+k')
   await ask(page, scripted('move the readme thing to done', { action: 'move', taskIds: ['t-review-1', 't-review-2', 't-review-3'], status: 'done' }))
   const options = bar(page).getByRole('listbox', { name: 'Which task?' }).getByRole('option')
@@ -184,7 +193,7 @@ test('T11.02 an ambiguous move lists up to 5 tasks, arrows pick, Enter confirms 
 })
 
 test('T11.02 open goes to the page, and Ctrl+K with another dialog open does not stack the bar', async ({ page }) => {
-  await page.goto(`${run.url}/`)
+  await open(page, '/')
   await page.keyboard.press('Control+k')
   await ask(page, scripted('show my due dates', { action: 'open', target: 'due' }))
   await expect(bar(page).getByRole('button', { name: 'Go to Due dates' })).toBeVisible()

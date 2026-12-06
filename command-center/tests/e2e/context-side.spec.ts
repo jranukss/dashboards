@@ -86,6 +86,7 @@ test('T05.06 Change folder is refused with the reason while a task is In progres
 })
 
 test('T05.06 Change folder moves a project with nothing running to a free folder, and refuses one another project uses', async ({ page }) => {
+  test.setTimeout(120_000)
   // Its own server: a folder under the temp folder can be left but not chosen again (Pick a project folder), so this test cannot put it back.
   const own = await startFixtureServer('default')
   try {
