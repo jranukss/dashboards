@@ -168,7 +168,7 @@ test('T18.02 moved into a project: the conversation keeps working, the card keep
   await expect(log(page).getByText(HELLO)).toHaveCount(2)
   expect((await sessionsOf('t-kevin')).map((s) => s.id)).toEqual([session!.id])
 
-  const res = await page.request.post(`${run.url}/api/claude/start`, { headers: { origin: run.url }, data: { taskId: 't-kevin', mode: 'background' } })
+  const res = await page.request.post(`${run.url}/api/claude/start`, { headers: { origin: run.url }, data: { taskId: 't-kevin', mode: 'desktop' } })
   expect(res.status()).toBe(409)
 })
 
