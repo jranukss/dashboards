@@ -216,7 +216,7 @@ function OpenTaskDrawer({ id }: { id: string }) {
           <Fields task={task} lock={lock} />
           {!readOnly && task.projectId !== undefined && !hasSession(task) && !task.chat && !conversation && task.status !== 'done' && <NoConversation task={task} project={project} />}
           {(task.projectId === undefined || task.chat || conversation) && <TaskConversation task={task} readOnly={readOnly} atConversation={atConversation} />}
-          {hasSession(task) && task.session!.cliSessionId && <SessionConversation task={task} atConversation={atConversation} />}
+          {hasSession(task) && task.session!.kind === 'background' && task.session!.cliSessionId && <SessionConversation task={task} atConversation={atConversation} />}
           {hasSession(task) && <SessionDetails task={task} now={now} />}
           <History entries={task.history} />
         </>

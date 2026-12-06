@@ -121,7 +121,7 @@ test('T03.04 Segmented options, Menu items and NavItems are 44 px tall and show 
 test('T03.04 Segmented options fill the width below 400 px (360 px viewport)', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 })
   await open(page)
-  const seg = page.getByRole('radiogroup', { name: 'Runs in' })
+  const seg = page.getByRole('radiogroup', { name: 'Opens in' })
   const parent = await seg.evaluate((el) => el.parentElement!.getBoundingClientRect().width)
   expect((await seg.boundingBox())!.width).toBe(parent)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)

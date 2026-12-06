@@ -128,7 +128,7 @@ export function MoleculesGallery() {
         </State>
         <State label="Narrow: under 400 px the options fill the width (resize the window)">
           <div className="ds-gallery__narrow">
-            <Segmented label="Runs in" options={[{ value: 'desktop', label: 'Claude desktop' }, { value: 'terminal', label: 'Terminal' }]} defaultValue="desktop" />
+            <Segmented label="Opens in" options={[{ value: 'chat', label: 'Chat' }, { value: 'terminal', label: 'Terminal' }]} defaultValue="chat" />
           </div>
         </State>
       </Section>
