@@ -344,3 +344,10 @@ Sources: product owner (`product/v2/`, commits 2d58ac9, ed30386), ux-designer (`
 | T20.04: `CC_CHAT_IDLE_MS` sets the chat idle close (default 10 min), like `CC_HOST_IDLE_MS` | the ticket's QA step 5 names it and it did not exist | T20.04; `manager.ts` `chatIdleMsFromEnv`, `wire.ts` |
 | T20.04: a pending prompt is counted in the helper idle watch through `manager.pendingPrompts()` (added to `held` in `wire.ts`); the chat idle close needed no change | a real `claude` already counts as a live process, but the helper must also stay up for a prompt on its own (fake SDK, a process the records lose); the chat close already skips a running turn, and a pending prompt is a running turn | T20.04 AC 5 |
 | T17.06 (senior engineer, planner's recommendation): the link and copy tests look the row up again after every 5th miss, poll 25 s | the ticket says "after about 5 misses" and "about 20 to 25 s"; refreshing every 5th miss also recovers a second repaint | T17.06; `terminal.spec.ts` `retryOnRow` |
+
+## 2026-12-06 · T18.04 assumptions (senior engineer)
+| Decision or call | Why (source; expertise) | Where |
+| --- | --- | --- |
+| T18.04 (senior engineer, planner's recommendation): `settings.terminal` is dropped by the on-load retire pass (`RETIRED_SETTINGS`, with `openIn`), the schema stays 5 | the ticket says "v5 migration step"; T18.03 already runs its retire pass on every load, and a store saved by v2 builds at schema 5 can still hold the field | T18.04; `server/store/migrate.ts` |
+| T18.04: the Opening things card is removed whole, and the `terminal` machine row and `CC_TERMINAL` with it | Terminal was the card's only field after T18.03 took Open in Claude; the row only described the launch path that is gone | T18.04; `SettingsCards.tsx`, `machine.ts` |
+| T18.04: no old-link redirect was written | T18.03 removed the routes and no link names a terminal action any more, so there is nothing to redirect; the e2e-app test shows the drawer has none and the in-app pane opens | T18.04; `tests/e2e-app/terminal-open.spec.ts` |
