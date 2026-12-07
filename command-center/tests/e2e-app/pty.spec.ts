@@ -6,6 +6,7 @@ import type { TerminalConnection, TerminalEnd } from '../../src/data/terminal.ts
 import { tempFolder } from '../fixtures/sandbox.ts'
 import { launchApp } from './launch.ts'
 import type { App } from './launch.ts'
+import { switchToTerminal } from './view.ts'
 import { hasPrompt } from './prompt.ts'
 import { descendants, isAlive } from './launchEnv.ts'
 
@@ -45,6 +46,7 @@ test('T17.01 open runs the stub in a terminal in the session folder, input is ec
   const argsLog = path.join(argsFolder, 'args.jsonl')
   const app = await launchApp({ store: 'default', env: { CC_CLAUDE_ARGS_LOG: argsLog } })
   try {
+    await switchToTerminal(app, SESSION)
     const { terminal, state } = watch(app)
     terminal.open(100, 30)
     await until(() => state.text.includes('Stub Claude Code'), 'the banner')
@@ -68,6 +70,7 @@ test('T17.01 open runs the stub in a terminal in the session folder, input is ec
 test('T17.01 a second open while the terminal runs starts nothing new; /exit ends the terminal and tells the client its exit code', async () => {
   const app = await launchApp({ store: 'default' })
   try {
+    await switchToTerminal(app, SESSION)
     const { terminal, state } = watch(app)
     terminal.open()
     await until(() => hasPrompt(state.text), 'the prompt')
@@ -86,6 +89,7 @@ test('T17.01 a second open while the terminal runs starts nothing new; /exit end
 test('T17.01 quit the app with a terminal running: it keeps running in the helper, and a new connection replays what it printed meanwhile (AC 4, 7)', async () => {
   const app = await launchApp({ store: 'default' })
   try {
+    await switchToTerminal(app, SESSION)
     const first = watch(app)
     first.terminal.open(100, 30)
     await until(() => hasPrompt(first.state.text), 'the prompt')
