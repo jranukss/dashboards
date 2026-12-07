@@ -1242,3 +1242,11 @@ Format:
 - Actual: about 1 run in 3, one of the two scenarios fails at `session-page.spec.ts:199` (`getByRole('log').getByText(/^Worked for/)` visible, 20 s timeout) and passes on the next run. T18.07 worktree: 1 failed of 4 runs (plus once in the full file run); v2-main: 1 of 3. The engineer also saw it once under load.
 - Evidence: QA of T18.07 (ticket QA section); Playwright traces under `test-results\e2e\session-page-T16-21-...` in each worktree.
 - Suggested severity: minor (test robustness; may hide a real race where the end of the first turn of a brand-new session is missed).
+
+## BUG-137 · Zero-delay bursts of arrow keys during a keyboard drag lose steps and can strand the card
+- Found on T16.28 (QA round 1, 2026-12-07); also seen on the parent code (e4c166c9), so not caused by T16.28 (CR16.28-03 predicted it).
+- Steps: `npm run dev:fixtures -- --port 5286 --store default`, 1800 x 900, `/projects/p-playground`. Move "Reconcile the quarterly..." then "Write onboarding checklist" to In progress and "Fix login copy" and "Renew the staging certificate" to Waiting for you with their Move menus. Focus the Write grip, Space, wait 600 ms, then send ArrowUp x4 and ArrowDown x4 with no pause between presses (`page.keyboard.press` in a loop), wait 600 ms, press ArrowDown once more.
+- Expected: the card ends at position 3 of 3, or at least each press moves it one step.
+- Actual: only one of the four ArrowDown presses takes effect (position 2 of 3); in several runs the card stays at position 1 and a further ArrowDown does nothing (announcement stays "position 1 of 3") until ArrowUp is pressed. Presses 30 to 120 ms apart (auto-repeat speed) always worked.
+- Evidence: QA of T16.28 (ticket QA section); scratch scripts `seq.cjs` runs described there; screenshots in `dashboards-wt\T16.28\command-center\test-results\qa\T16.28\`.
+- Suggested severity: minor (needs presses faster than a person can make; the layout read in the coordinate getter is from the last render).

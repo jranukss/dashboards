@@ -27,7 +27,7 @@ Not ready: **T20.15** blocked on TR-047 (ux-designer); **T20.17** waits for T19.
 
 ## In progress (senior-engineer)
 - **T20.16** startup pages navigation guard (BUG-129) · in code review (`ticket/T20.16`, af15c522)
-- **T16.28** keyboard drag past a long card (BUG-128) · code review passed (round 2), in QA
+- (none)
 
 ## In code review (code-reviewer)
 - **T17.08** no conhost.exe left after a terminal (BUG-118), option 2 per Juan · branch ticket/T17.08 (524243aa)
@@ -37,6 +37,9 @@ Not ready: **T20.15** blocked on TR-047 (ux-designer); **T20.17** waits for T19.
 - (none)
 
 ## Waiting for Juan
+
+In review (approve, then the main thread merges `ticket/T16.28` into `v2`):
+- **T16.28** keyboard drag past a long card (BUG-128): QA passed 2026-12-07 (commit f45b3062), branch ticket/T16.28. Minor BUG-137 logged. Look at: Playground board, Move the long card and Write to In progress, then keyboard drag Write down with Space, ArrowDown, ArrowDown, Space.
 
 Hand checks
 - (none for T20.14: no UI change; QA ran the Electron suites and the logs by hand.)
@@ -141,7 +144,7 @@ Assumed answers on record (no action unless Juan wants to change them): Q-074 A,
 | T16.25 | Dropping a card with Space does not open its Move menu (BUG-086) | done | none | 2026-12-06 |
 | T16.26 | The session page has no sideways scrollbar at 360 px (BUG-103) | done | none | 2026-12-06 |
 | T16.27 | v2 polish: confirm buttons at 360 px, Waiting for you header, no desktop gallery states, disabled Choice cursor (BUG-116, BUG-123, BUG-124, BUG-130) | todo | none | 2026-12-06 |
-| T16.28 | A keyboard drag moves the first card down past a long, truncated neighbour (BUG-128) | in-qa | none | 2026-12-07 |
+| T16.28 | A keyboard drag moves the first card down past a long, truncated neighbour (BUG-128) | in-review | none | 2026-12-07 |
 
 ## E17 · Terminal view
 | Ticket | Title | Status | Depends on | Updated |
