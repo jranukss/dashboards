@@ -144,7 +144,7 @@ Assumed answers on record (no action unless Juan wants to change them): Q-074 A,
 | T16.25 | Dropping a card with Space does not open its Move menu (BUG-086) | done | none | 2026-12-06 |
 | T16.26 | The session page has no sideways scrollbar at 360 px (BUG-103) | done | none | 2026-12-06 |
 | T16.27 | v2 polish: confirm buttons at 360 px, Waiting for you header, no desktop gallery states, disabled Choice cursor (BUG-116, BUG-123, BUG-124, BUG-130) | todo | none | 2026-12-06 |
-| T16.28 | A keyboard drag moves the first card down past a long, truncated neighbour (BUG-128) | in-review | none | 2026-12-07 |
+| T16.28 | A keyboard drag moves the first card down past a long, truncated neighbour (BUG-128) | done | none | 2026-12-07 |
 
 ## E17 · Terminal view
 | Ticket | Title | Status | Depends on | Updated |
@@ -156,7 +156,7 @@ Assumed answers on record (no action unless Juan wants to change them): Q-074 A,
 | T17.04 | Switch a session between chat and terminal | done | T17.02, T17.03, T16.02 | 2026-12-06 |
 | T17.06 | The terminal app tests for links and copy survive a repaint under load (CR17.02-05) | done | T17.02 | 2026-12-06 |
 | T17.07 | After Stop and switch the chat shows no "Stopped by you", and a cancelled request leaves its C-PERM-14 receipt (BUG-117) | done | T17.04 | 2026-12-06 |
-| T17.08 | Closing a terminal leaves no conhost.exe behind on Windows (BUG-118) | in-review | none | 2026-12-07 |
+| T17.08 | Closing a terminal leaves no conhost.exe behind on Windows (BUG-118) | done | none | 2026-12-07 |
 | T17.09 | Two switches in a row on one session run one after the other (BUG-133) | blocked | T17.08 | 2026-12-07 |
 
 ## E18 · Retire the v1 hand-off paths
