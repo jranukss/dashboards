@@ -18,7 +18,7 @@ Suggested build order (agent tickets; up to three at a time where `parallel` all
 2. **T17.08** (M, in review: QA passed 2026-12-07, commit 524243aa; Juan ruled option 2, Windows console host cleanup) no conhost.exe left after a terminal (BUG-118), then **T17.09** (S) switches of one session run in order (BUG-133).
 3. **T18.07** (S, done, merged 2026-12-07) one conversation per general task; stale Talk to Claude page leads to it (BUG-119, BUG-120). Parallel with 2.
 4. **T16.28** (S) keyboard drag past a long card (BUG-128). Parallel with 2 and 3.
-5. **T16.27** (M, in QA, code review passed round 2, commit 137f0793) polish: confirm buttons at 360 px, Waiting for you header, gallery, Choice cursor (BUG-116, BUG-123, BUG-124, BUG-130).
+5. **T16.27** (M, in review: QA passed 2026-12-07, commit 137f0793) polish: confirm buttons at 360 px, Waiting for you header, gallery, Choice cursor (BUG-116, BUG-123, BUG-124, BUG-130).
 6. **T20.16** (S) startup pages navigation guard (BUG-129); after T20.14 or rebased on it (both touch electron/main.ts).
 7. **T19.06** (M, test-only) terminal link/copy and crash.spec under load (BUG-125, T17.02 clipboard flake, BUG-114); after T20.14, and best last so it measures the settled suite.
 Then T19.01 (with Juan): its `depends_on` is unchanged, so it can start any time; building 1 to 7 first means Juan installs the fixed app.
@@ -37,6 +37,7 @@ Not ready: **T20.15** blocked on TR-047 (ux-designer); **T20.17** waits for T19.
 ## Waiting for Juan
 
 In review (approve, then the main thread merges `ticket/T16.28` into `v2`):
+- **T16.27** v2 polish (BUG-116, BUG-123, BUG-124, BUG-130): QA passed 2026-12-07 (commit 137f0793), branch ticket/T16.27. No bugs logged. Look at: Settings → Machine → Quit and stop Claude at 360 px (buttons side by side, equal), `/sessions/s-t-waiting` header "Waiting for you", `/__ds` without desktop states. Screenshots in `dashboards-wt/T16.27/command-center/test-results/qa/T16.27/`.
 - **T20.16** startup pages cannot be navigated away (BUG-129): QA passed 2026-12-07 (commit af15c522), branch ticket/T20.16. No bugs logged. No UI change, no screenshots. Hand check: launch with `CC_HOST_FAIL_START=1` and a `fail-start` file in the data folder; the couldn't-start page stays put whatever it is told to open, web addresses go to the browser, Try again still works once the file is removed.
 - **T17.08** no conhost.exe left after a terminal (BUG-118, Juan's option 2): QA passed 2026-12-07 (commit 524243aa), branch ticket/T17.08. No bugs logged. No UI change, no screenshots; the process listings are in the ticket's QA section. Hand check: open a terminal on a session, switch Chat/Terminal twice, then `Get-CimInstance Win32_Process -Filter "Name='conhost.exe'"` shows none under the Command Center helper.
 - **T16.28** keyboard drag past a long card (BUG-128): QA passed 2026-12-07 (commit f45b3062), branch ticket/T16.28. Minor BUG-137 logged. Look at: Playground board, Move the long card and Write to In progress, then keyboard drag Write down with Space, ArrowDown, ArrowDown, Space.
@@ -143,7 +144,7 @@ Assumed answers on record (no action unless Juan wants to change them): Q-074 A,
 | T16.24 | An Other answer with no visible text keeps Send answers disabled (BUG-110, BUG-091) | done | T16.03, T15.12 | 2026-12-06 |
 | T16.25 | Dropping a card with Space does not open its Move menu (BUG-086) | done | none | 2026-12-06 |
 | T16.26 | The session page has no sideways scrollbar at 360 px (BUG-103) | done | none | 2026-12-06 |
-| T16.27 | v2 polish: confirm buttons at 360 px, Waiting for you header, no desktop gallery states, disabled Choice cursor (BUG-116, BUG-123, BUG-124, BUG-130) | in-qa | none | 2026-12-07 |
+| T16.27 | v2 polish: confirm buttons at 360 px, Waiting for you header, no desktop gallery states, disabled Choice cursor (BUG-116, BUG-123, BUG-124, BUG-130) | in-review | none | 2026-12-07 |
 | T16.28 | A keyboard drag moves the first card down past a long, truncated neighbour (BUG-128) | done | none | 2026-12-07 |
 
 ## E17 · Terminal view
