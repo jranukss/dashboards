@@ -1,6 +1,6 @@
 # E19 · v2 release
 
-Status: in progress (2026-12-06: T19.05 merged 17ccc3c; T19.01 to T19.04 todo, with Juan; T19.01 waits on T14.05)
+Status: in progress (2026-12-06: T19.05 merged 17ccc3c; T19.01 to T19.04 todo, with Juan; T19.06 todo (load flakes, Juan's bug triage))
 
 ## Goal
 Juan installs Command Center v2 on Windows with his real data, builds and opens it on his Mac, and has checked the real Claude flows himself.
@@ -19,3 +19,4 @@ Juan installs Command Center v2 on Windows with his real data, builds and opens 
 | [T19.03](T19.03-real-claude-acceptance-with-juan.md) | Real Claude acceptance with Juan | T19.01 | with Juan | M | no |
 | [T19.04](T19.04-v2-cleanup-and-docs.md) | v2 cleanup, notices and README | T19.02, T19.03 | agent | S | no |
 | [T19.05](T19.05-e2e-load-flakes.md) | The e2e tests that fail only under load pass on a busy machine (BUG-092, BUG-096; test-only) | none | agent | M | yes |
+| [T19.06](T19.06-terminal-and-crash-specs-under-load.md) | The terminal link and copy tests and crash.spec "dies 4 times" pass on a busy machine (BUG-125, T17.02 clipboard flake, BUG-114; test-only) | T20.14 | agent | M | yes |

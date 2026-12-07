@@ -1,6 +1,6 @@
 # E16 · Chat view
 
-Status: done (2026-12-06: T16.01 to T16.26 all merged into v2)
+Status: in progress (2026-12-06: T16.01 to T16.26 merged into v2; reopened for T16.27 polish and T16.28 keyboard drag, Juan's bug triage)
 
 ## Goal
 Juan opens a Claude session from a task, a project or a general conversation and talks to Claude right there in our design: a full session page at `/sessions/:id` with streaming replies, tool activity, docked permission, question and plan cards, stop, and mode and model controls.
@@ -54,3 +54,5 @@ Session UI (needs E15's API):
 | [T16.24](T16.24-other-answer-visible-text.md) | An Other answer with no visible text keeps Send answers disabled (BUG-110, BUG-091) | T16.03, T15.12 | agent | S | yes |
 | [T16.25](T16.25-space-drop-no-move-menu.md) | Dropping a card with Space does not open its Move menu (BUG-086; board fix, also on v1) | none | agent | S | yes |
 | [T16.26](T16.26-session-page-no-sideways-scroll.md) | The session page has no sideways scrollbar at 360 px (BUG-103) | none | agent | S | yes (not with T16.22) |
+| [T16.27](T16.27-v2-polish-bundle.md) | v2 polish: full-width confirm buttons at 360 px, "Waiting for you" on a migrated waiting conversation, no desktop states in the gallery, not-allowed cursor on a disabled Choice (BUG-116, BUG-123, BUG-124, BUG-130) | none | agent | M | yes |
+| [T16.28](T16.28-keyboard-drag-past-long-card.md) | A keyboard drag moves the first card down past a long, truncated neighbour (BUG-128; board fix, also on v1) | none | agent | S | yes (not with another DragBoard.tsx ticket) |

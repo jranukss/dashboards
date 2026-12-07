@@ -1057,6 +1057,7 @@ Format:
 - Evidence: `C:\Users\Juan Ramirez\Documents\dashboards-wt\T20.12\command-center\test-results\e2e-app\...AC-5-negative--repeat1\error-context.md` (run overwritten by later runs; the error line is in the QA section of the ticket).
 - Suggested severity: minor (test-only; fix by waiting on a condition, not a longer timeout, since T20.12 forbids raising timeouts: for example wait for the supervisor's restart log line or the new pid in `host.log`, or find why a restart takes over 10 s under load).
 - Triage (2026-11-25, tech-lead): ticket **T20.13** (E20, S, test-only) with BUG-115: the restart loop waits on the supervisor's outcome (new helper or a give-up page) within the test's own timeout, never a raised constant; a give-up fails with its text.
+- Re-triage (2026-12-06, tech-lead, Juan's decision): still seen under load after T20.13; re-measured and finished in **T19.06** (after T20.14, BUG-122).
 
 ### BUG-115 · e2e-app launch helper: `quit()` hung 120 s because the Electron app did not exit after `electron.close()` under load
 - Found on: T20.12 (engineer's evidence, `--workers=2` under `npm test` load), commit dbd7267. Logged by the tech lead from the engineer's and code reviewer's notes; QA did not reproduce it in 150 runs at `--workers=1`.
@@ -1073,6 +1074,7 @@ Format:
 - Expected: bottom sheet with full-width buttons (handoff, T20.06 Test plan step 7).
 - Actual: bottom sheet shows, but Cancel and Stop and quit keep their natural widths side by side (98 px and 141 px in a 297 px dialog).
 - Evidence: `dashboards-wt\T20.06\command-center	est-results\qa\T20.06\step7-confirm-light-360.png`.
+- Triage (2026-12-06, tech-lead, Juan's decision): ticket **T16.27** (E16, polish) with BUG-123, BUG-124, BUG-130: the narrow Dialog footer rule reaches every confirm's buttons (Quit and stop Claude, Stop and Restart helper).
 
 ## BUG-117 · After Stop and switch, the chat history shows "Stopped by you"; a cancelled permission request leaves no C-PERM-14 receipt
 - Found on T17.04 (QA round 1, 2026-12-05; code review note CR17.04-01 and CR17.04-02). Suggested severity: minor (wording; product flow says the switch is not shown as "Stopped by you").
@@ -1088,6 +1090,7 @@ Format:
 - Expected: no child process left once the view is Chat.
 - Actual: after each return to Chat one `conhost.exe --headless` stays (1 after one switch, 2 after two); the stub `node` exits.
 - Evidence: scratch probe output, 2026-12-05 (descendants listed 1.5 s and 7.5 s after the switch).
+- Triage (2026-12-06, tech-lead, Juan's decision): ticket **T17.08** (E17, S): the PTY manager releases the pty (closes the pseudoconsole) after every end of a terminal, so no conhost.exe is left.
 
 ## BUG-119 · Two tabs sending the first message of a general task's conversation at once make two sessions
 - Found on T18.02 (QA round 1, 2026-12-05; same as CR18.02-01). Suggested severity: minor (needs two sends within milliseconds; the drawer still shows one row, the other session is orphaned).
@@ -1095,6 +1098,7 @@ Format:
 - Expected: one session; the second send is refused with the 409 "This task already has a Claude conversation."
 - Actual: two tabs gave 2 sessions for t-kevin, each tab navigated to its own session; 8 concurrent POSTs gave 8 x 201 and 8 sessions. A sequential second POST correctly gets 409.
 - Evidence: scratch output 2026-12-05 (`test-results/qa/T18.02` in the T18.02 worktree). Cause per review: `server/routes/sessions.ts` general-task branch checks `sessionsByOwner` before the awaits and does not re-check inside `data.apply`.
+- Triage (2026-12-06, tech-lead, Juan's decision): ticket **T18.07** (E18, S) with BUG-120: the one-conversation check is repeated inside the store write; the loser starts nothing and gets 409 with the existing `sessionId`.
 
 ## BUG-120 · "Talk to Claude" page for a task that already has a conversation: send fails with a doubled full stop and a Try again that cannot work
 - Found on T18.02 (QA round 1, 2026-12-05). Suggested severity: minor (reachable by a stale `/sessions/new?for=<id>` page or tab, or the losing tab of BUG-119).
@@ -1102,6 +1106,7 @@ Format:
 - Expected: a short message without a doubled stop, and a way to the existing conversation (or the page redirects to it); no Try again that repeats the same refusal.
 - Actual: alert "Couldn't send: This task already has a Claude conversation.." (server text ends with a full stop and the client adds one) with a "Try again" button that gets the same 409 every time; no link to the existing session.
 - Evidence: `qa-T1802-explore-409-light.png` (moved to `test-results/qa/T18.02/explore-409-light.png`).
+- Triage (2026-12-06, tech-lead, Juan's decision): ticket **T18.07** with BUG-119: a stale `/sessions/new?for=` page replaces itself with the existing conversation; a refused send shows one full stop, keeps the text, and offers Open conversation instead of Try again.
 
 ## BUG-121 · At 360 px with three queued or paused rows the conversation shrinks to a 32 px strip and its last line paints over the composer
 - Found on T16.16 (QA round 1, 2026-12-06). Suggested severity: minor (needs a 360 x 800 window and three rows; the page scrolls, nothing is lost; the same happens with three Queued rows, so it predates T16.16).
@@ -1109,6 +1114,7 @@ Format:
 - Expected: the conversation keeps a usable height (the page scrolls, or the composer's rows scroll), and nothing paints over the composer.
 - Actual: `[role=log]` clientHeight 32 px (scrollHeight 200); the "You · 23:40" line of the last message shows at the top right of the composer, over the first row. Page scrollHeight 895 (paused) / 806 (queued) at 800 px.
 - Evidence: `test-results/qa/T16.16/X-three-queued-360.png`, `X-three-paused-360.png`, `I-three-light-360.png` in the T16.16 worktree.
+- Triage (2026-12-06, tech-lead): fixed by **T16.22** (log floor `--session-log-min`; e2e at 360 x 800 with three queued rows), merged into v2. Closed.
 
 ## BUG-122 · Under load a restarted helper exits with code 1 and the supervisor gives up (start-failed) before the 4th death
 - Found on T20.13 (engineer's evidence, 3 of 75 runs; QA round 1, 2026-12-06: 5 of 10 "dies 4 times" runs failed this way under heavy machine load, 1 of 10 at `--workers=2`, 0 of 10 alone). Suggested severity: minor for the test suite; possibly real for Juan if a restart after a crash can fail the same way (needs a tech-lead look: product code in `electron/helper.ts` or `host/`).
@@ -1124,6 +1130,7 @@ Format:
 - Expected: the session page tells Juan Claude is waiting for his answer (or at least not "Idle"), like the board card.
 - Actual: the header chip reads "Idle" (the page takes its state from a live process, and a migrated record has none), while the card and the Home list say "Waiting for you". The long question is the last Claude message.
 - Evidence: `test-results/qa/T18.03/04-respond-chat-light.png` in the T18.03 worktree.
+- Triage (2026-12-06, tech-lead, Juan's decision): ticket **T16.27** (polish): with no live process the header uses the record's state, so a migrated waiting conversation says "Waiting for you".
 
 ## BUG-124 · T18.03: the design gallery still shows the desktop launch states ("Launching in the desktop app", "Still waiting for the desktop app")
 - Found on T18.03 (QA round 1, 2026-12-06). Suggested severity: trivial (gallery only; code review CR18.03-02 noted the same for MoleculesGallery's "Claude desktop" option).
@@ -1131,12 +1138,14 @@ Format:
 - Expected: no desktop wording once the hand-off is retired (T18.05 wording pass).
 - Actual: both sample cards still show desktop-app text and a retry action.
 - Evidence: `git grep -n -i desktop -- command-center/src/ds/gallery` on branch ticket/T18.03.
+- Triage (2026-12-06, tech-lead, Juan's decision): ticket **T16.27** (polish): the desktop launch states and the "Claude desktop" option leave the galleries.
 
 ## BUG-125 · T17.02 e2e-app "a web address in the output opens in the default browser" fails when other Electron or Playwright suites run on the same machine
 - Found on T18.03 (QA round 1, 2026-12-06): failed in the full `npm run e2e:app` and again alone right after it (60 s poll for xterm's link cursor never became 1), while a T16.17 and a T20.04 suite were running; then passed 5 of 5 (alone, and `--repeat-each=4`), and passes on the base v2 tip. Suggested severity: minor (test flake; same family as BUG-114 and BUG-122). Not caused by T18.03.
 - Steps: `npm run e2e:app -- tests/e2e-app/terminal.spec.ts -g "web address"` while other agents run browser or Electron suites.
 - Expected: passes; Actual: `expect(received).toBe(expected)` Expected 1, Received 0 at terminal.spec.ts:305. The test uses the real mouse (`page.mouse.move`), which another suite's window can disturb.
 - Evidence: `test-results/qa/T18.03/e2eapp.log` in the T18.03 worktree.
+- Triage (2026-12-06, tech-lead, Juan's decision): ticket **T19.06** (E19, M, test-only) with the T17.02 clipboard copy/paste flake and BUG-114: diagnose under load, then wait on the terminal's state; no product change, no raised timeouts.
 
 ## BUG-126 · The conversation log scrolls sideways by 2 px at 360 px when a "Steps" row is shown
 - Found on T18.03 (QA round 1, 2026-12-06). Suggested severity: cosmetic (older than this ticket; the session page and Steps row are untouched by it).
@@ -1144,6 +1153,7 @@ Format:
 - Expected: no horizontal scrollbar in the conversation.
 - Actual: `[role=log]` scrollWidth 315 > clientWidth 313 and a horizontal scrollbar shows under the messages; `.cc-slog__inner` and the `.cc-act` row end at x 329 / 325 beyond the log's right edge.
 - Evidence: `test-results/qa/T18.03/04-respond-chat-dark-360.png`.
+- Triage (2026-12-06, tech-lead): fixed by **T16.26** (same cause as BUG-103: `.cc-act__head` right margin), merged into v2. Closed.
 
 ### BUG-127 · The sidebar footer (Settings and the status lines, now with the helper line) sits below the fold on tall pages
 - Found on: T20.07 (QA round 1), commit b897244. T20.07 does not change the layout.
@@ -1152,6 +1162,7 @@ Format:
 - Actual: the sidebar is as tall as the page (nav height 1166 px, not sticky), so Settings, "Claude CLI connected" and "Background helper: n working" are only visible after scrolling the whole page; none show in 05-two-working-dark.png at 1280x800.
 - Evidence: dashboards-wt\T20.07\command-center\test-results\qa\T20.07\02-two-working-light.png and 05-two-working-dark.png.
 - Suggested severity: minor (reachable by scrolling, but a live status off-screen on Home loses its point). Ask the designer whether the sidebar should stick.
+- Triage (2026-12-06, tech-lead, Juan's decision): ticket **T20.15** (E20, S), **blocked** until the ux-designer rules on the sticky sidebar (TR-047, `plan/v2/requests.md`, not sent: designer not reachable). Proposed: sticky full-height sidebar, nav scrolls inside, footer pinned (Orca's way).
 
 ### BUG-128 · A keyboard drag cannot move the first card of a lane down when its neighbour is a long, truncated card (the drop stays at position 1)
 - Found on: T16.25 (QA round 1), commit 4bbaf67. Not caused by T16.25: reproduced on its parent 93f2e54 (same behaviour, plus the Move menu opening, which T16.25 fixes).
@@ -1159,6 +1170,7 @@ Format:
 - Expected: the card moves down one position per ArrowDown (as "Reconcile..." does: Space, ArrowDown moved it to position 3 of 3).
 - Actual: the announcement stays "Picked up Write onboarding checklist. Position 1 of 3 in In progress." and the drop says "position 1 of 3"; the order does not change. Seen on the first card of a lane when the next card is the long truncated "Reconcile..." card; on a fresh store the first Pending card moves down as expected.
 - Evidence: scratch traces, no screenshot (live-region text above). Suggested severity: minor (keyboard drag only; the Move menu's Move down still works). Possibly dnd-kit's keyboard coordinates picking a target by distance; the designer or engineer should check.
+- Triage (2026-12-06, tech-lead, Juan's decision): ticket **T16.28** (E16, S, `@drag` tests): ArrowDown steps to the next item's slot, not a fixed distance; drag must not regress.
 
 ### BUG-129 · The "couldn't start" helper page has no navigation guard: a page script (or a dropped link) can send the whole window to another origin
 - Found on: T20.05 (QA round 1), commit 85a7caa; known as CR20.05-03 in the code review.
@@ -1167,6 +1179,7 @@ Format:
 - Actual: the window navigates to that page (`page.url()` becomes `http://127.0.0.1:50160/`, which gets the preload's `window.cc` object but no `startup`); a reload after the page is gone shows `chrome-error://chromewebdata/`, with no Try again. Going back returns to the startup page. The IPC sender check still refuses every `cc:startup-*` call from other pages, so it is not exploitable. A real file or link dropped on the window was not tried (Playwright cannot drop onto the native window); it would take the same path.
 - Evidence: `dashboards-wt\T20.05\command-center\test-results\qa\T20.05\qa.log` ("navigate-away" and "after reload" lines).
 - Suggested severity: minor (needs a page script or a drop; the fix is to register the guard for the file page in `electron/main.ts`).
+- Triage (2026-12-06, tech-lead, Juan's decision): ticket **T20.16** (E20, S): the startup pages allow renderer navigation only to the startup file; web links go to the browser.
 
 ### BUG-130 · A disabled Choice (checkbox or radio row) shows the pointer cursor, not "not-allowed"
 - Found on: T16.22 (QA round 1), commit 57b7948; follows CR16.22-01 (the `.cc-choice__input` now covers its row).
@@ -1175,6 +1188,7 @@ Format:
 - Actual: the input now covers the row and carries `cursor: pointer`, so the element under the pointer reports `pointer` (the label itself still says `not-allowed`). Enabled rows are fine: hover colours, one toggle per click, focus ring and the Space key all work.
 - Evidence: observed values on a Choice with `disabled` and `cc-choice--disabled` applied: hit element `cc-choice__input`, cursor `pointer`, label cursor `not-allowed`. Fix: `.cc-choice__input:disabled { cursor: not-allowed }`.
 - Suggested severity: minor (cosmetic).
+- Triage (2026-12-06, tech-lead, Juan's decision): ticket **T16.27** (polish): `.cc-choice__input:disabled { cursor: not-allowed }`.
 
 ### BUG-131 · Clicking a macOS notification for a task that has no app session opens a page that does not exist
 - Found on: T20.10 (QA round 1), commit 3b0b737; known as CR20.10-01 in the code review. Seen in the code only (no Mac).
@@ -1183,6 +1197,7 @@ Format:
 - Actual: `server/host/attention.ts` falls back to the task id as the session id, so the click opens `/sessions/<taskId>`, which has no page (not-found state).
 - Evidence: `server/host/attention.ts` notifyOf; `electron/notify.ts` click target; the code-review note.
 - Suggested severity: minor (rare; mark whether the id is a real session and open the task otherwise).
+- Triage (2026-12-06, tech-lead, Juan's decision): ticket **T20.17** (E20, S) with BUG-132, after T19.02: the payload carries an app `sessionId` or else a `taskId`, and a task click opens its drawer.
 
 ### BUG-132 · A clicked macOS notification only opens the window when it shows the helper's notice page
 - Found on: T20.10 (QA round 1), commit 3b0b737; known as CR20.10-02 in the code review. Seen in the code only (no Mac).
@@ -1191,6 +1206,7 @@ Format:
 - Actual: `tell` only reaches the helper's origin, so the `open-session` command is dropped; the window opens on the notice page.
 - Evidence: `electron/main.ts` `tell` and `openSession`.
 - Suggested severity: minor (a notification needs the helper, so this only happens in a race).
+- Triage (2026-12-06, tech-lead, Juan's decision): ticket **T20.17** with BUG-131: a click while a notice page shows is kept and applied once the window is on the helper's origin.
 
 ### BUG-133 · Switching back to the chat right after a forced switch to the terminal can fail with "This session is already open in the terminal"
 - Found on: T17.07 (QA round 1), commit 4e9aa18. Probably older than T17.07 (the terminal start and close in `switch.ts` / T17.04; not re-checked on `v2` without the ticket).
@@ -1199,6 +1215,7 @@ Format:
 - Actual: 500 `Couldn't switch: This session is already open in the terminal`; the session stays in the terminal view.
 - Evidence: scratch Playwright spec (deleted), output "D back failed at i=1 ... switchesSoFar=2". Retry after a moment works.
 - Suggested severity: minor (needs API speed; a click cannot be that fast).
+- Triage (2026-12-06, tech-lead, Juan's decision): ticket **T17.09** (E17, S): switches of one session are serialised (a second waits for the first to settle, never refused).
 
 ### BUG-134 · Juan's own Stop within 2 s of a switch shows "Stopped by you" live, and it is gone after a reload
 - Found on: T17.07 (QA round 1), commit 4e9aa18; this is CR17.07-02, accepted by the ticket's design.
@@ -1207,3 +1224,4 @@ Format:
 - Actual: the note is there live, then the history drops the CLI marker because it falls inside `[at - 2 s, until + 2 s]`; after the reload there is no "Stopped by you".
 - Evidence: `dashboards-wt\T17.07\command-center\test-results\qa\T17.07\c-own-stop-within-2s-after-reload-light.png`; observed counts live 1, after reload 0.
 - Suggested severity: minor (needs a Stop within about 2 s of a switch; narrowing the window to the marker's time after `until` would fix most of it).
+- Triage (2026-12-06, tech-lead, Juan's decision): **accepted as the design edge** of T17.07 (CR17.07-02); won't fix. Closed.

@@ -1,6 +1,6 @@
 # E20 · Background helper
 
-Status: in progress (2026-12-06: T20.01 to T20.13 merged into v2; T20.14 todo (BUG-122); Windows tray hand check from T20.09 still with Juan, macOS checks in T19.02)
+Status: in progress (2026-12-06: T20.01 to T20.13 merged into v2; T20.14 todo (BUG-122); T20.15 blocked on TR-047 (BUG-127), T20.16 todo (BUG-129), T20.17 todo after T19.02 (BUG-131, BUG-132); Windows tray hand check from T20.09 still with Juan, macOS checks in T19.02)
 
 ## Goal
 Claude sessions keep running when Juan quits the app (TQ-012 = B, 2026-11-18). One lean background helper per user owns the server, the store and every Claude session. The app starts or adopts it, it recovers from crashes without leaving orphans, it can be stopped, it survives updates safely, and reopening the app shows everything exactly where it is.
@@ -32,6 +32,9 @@ ADR-020; `plan/v2/architecture.md` §2.1. Orca's `src/main/daemon/` was read as 
 | [T20.12](T20.12-crash-spec-flake.md) | crash.spec waits for the new helper's origin before navigating (BUG-109) | T20.02 | agent | S | yes |
 | [T20.13](T20.13-crash-spec-load-waits.md) | crash.spec under load: the restart loop waits on the supervisor, and the launch helper's quit cannot hang (BUG-114, BUG-115; test-only) | T20.12 | agent | S | yes (not with T20.06 if it edits launch.ts) |
 | [T20.14](T20.14-crash-spec-kill-after-adopt.md) | crash.spec kills a restarted helper only after the app adopted it, and a helper that fails to start leaves a line in host.log (BUG-122; test plus one log line) | T20.13 | agent | S | yes (not with another ticket editing electron/helper.ts or crash.spec.ts) |
+| [T20.15](T20.15-sidebar-sticks.md) | The sidebar stays in view, so Settings and the status lines are always visible (BUG-127; blocked on TR-047, ux-designer) | TR-047 answered | agent | S | yes |
+| [T20.16](T20.16-startup-page-navigation-guard.md) | The helper's startup pages cannot be navigated away (BUG-129) | none | agent | S | yes (not with T20.14 on electron/main.ts unless rebased) |
+| [T20.17](T20.17-macos-notification-click-edges.md) | A clicked macOS notification lands on the task without an app session, and on the session once the helper is back (BUG-131, BUG-132) | T19.02, T20.10 | agent | S | yes |
 
 Copy and design come from `product/v2/flows/background-helper.md`, `product/v2/copy.md` (C-HLP-*) and `handoff/v2/screens/background-helper.md` (answered 2026-11-19). Product rule (2026-11-18): only sessions that were working or waiting get a stopped reason and count in the helper's number.
 

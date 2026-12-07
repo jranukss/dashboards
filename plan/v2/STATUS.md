@@ -1,21 +1,28 @@
 # v2 status
 
-2026-12-06 · 79 tickets in 7 epics · todo 5 · blocked 0 · in-progress 0 · in-code-review 0 · in-qa 0 · in-review 0 · done 74 (counts from the ticket files)
+2026-12-06 · 88 tickets in 7 epics · todo 13 · blocked 1 · in-progress 0 · in-code-review 0 · in-qa 0 · in-review 0 · done 74 (counts from the ticket files)
 
-Rebuilt 2026-12-06 (tech lead) from the ticket files and `git branch --merged v2`: every ticket whose branch is merged into `v2` is done. 22 ticket files said in-review (or older) though merged; set to done with the merge commit in each progress log. `ticket/T14.05` merged 2026-12-06 after Juan's hand checks; only the T14.01 spike branch (done by Juan's waiver) is not merged. E15, E16, E17 and E18 are complete; E20 reopened 2026-12-06 for T20.14 (BUG-122).
+Rebuilt 2026-12-06 (tech lead) from the ticket files and `git branch --merged v2`: every ticket whose branch is merged into `v2` is done. 22 ticket files said in-review (or older) though merged; set to done with the merge commit in each progress log. `ticket/T14.05` merged 2026-12-06 after Juan's hand checks; only the T14.01 spike branch (done by Juan's waiver) is not merged. E15 is complete. Juan triaged the open v2 bugs on 2026-12-06: nine new tickets (T16.27, T16.28, T17.08, T17.09, T18.07, T19.06, T20.15, T20.16, T20.17) reopen E16, E17, E18 and add to E19 and E20; E20 also has T20.14 (BUG-122).
 
 Pipeline and rules: `README.md` (same as v1's `plan/README.md`). Ticket worktrees branch from `v2`; this board and the plan files are committed on `v2` (worktree `dashboards-wt\v2-main`). Up to three agents at a time.
 
-History: rebuilt 2026-11-18, 11-19, 11-20, 11-21, 11-22, 11-23, 11-24, 11-25 (twice) and 12-06. Details in `decisions.md`.
+History: rebuilt 2026-11-18, 11-19, 11-20, 11-21, 11-22, 11-23, 11-24, 11-25 (twice) and 12-06 (twice: merge state, then Juan's bug triage). Details in `decisions.md`.
 
 **Owed (agents, no Juan needed):**
 - One full `npm run verify` on the v2 tip (9460dbd or later) with the machine quiet: every merge was verified on its own branch; T19.05 made the suite trustworthy under load.
-- Bug triage (tech lead): BUG-116, BUG-118 to BUG-120, BUG-123 to BUG-125 and BUG-127 to BUG-134 have no triage outcome in `plan/bugs.md` (see Bugs). BUG-122 triaged 2026-12-06 → T20.14.
 - Tech-lead rulings left open by reviews: CR19.05-02 (smoke spec exit bound 5 s raised to 20 s vs T14.03 AC 3), CR18.04-02 (R-OS-4, R-OS-30 to R-OS-32 in `REQUIREMENTS.md` still describe the external terminal).
 
 ## Next up (dependencies all done)
-- **T20.14** (agent, S) crash.spec kills a restarted helper only after the app adopted it; a helper that fails to start leaves a line in host.log (BUG-122).
-- T19.01 (with Juan) has no open dependency now: T19.01 → T19.02, T19.03 → T19.04.
+Suggested build order (agent tickets; up to three at a time where `parallel` allows):
+1. **T20.14** (S) crash.spec kills a restarted helper only after the app adopted it; start failures logged (BUG-122).
+2. **T17.08** (S) no conhost.exe left after a terminal (BUG-118), then **T17.09** (S) switches of one session run in order (BUG-133).
+3. **T18.07** (S) one conversation per general task; stale Talk to Claude page leads to it (BUG-119, BUG-120). Parallel with 2.
+4. **T16.28** (S) keyboard drag past a long card (BUG-128). Parallel with 2 and 3.
+5. **T16.27** (M) polish: confirm buttons at 360 px, Waiting for you header, gallery, Choice cursor (BUG-116, BUG-123, BUG-124, BUG-130).
+6. **T20.16** (S) startup pages navigation guard (BUG-129); after T20.14 or rebased on it (both touch electron/main.ts).
+7. **T19.06** (M, test-only) terminal link/copy and crash.spec under load (BUG-125, T17.02 clipboard flake, BUG-114); after T20.14, and best last so it measures the settled suite.
+Then T19.01 (with Juan): its `depends_on` is unchanged, so it can start any time; building 1 to 7 first means Juan installs the fixed app.
+Not ready: **T20.15** blocked on TR-047 (ux-designer); **T20.17** waits for T19.02 (Juan's Mac).
 - v1: T13.05 (v1 release, with Juan) is on v1's board; it does not block v2 (Juan's waiver on T14.01).
 
 ## In progress (senior-engineer)
@@ -41,15 +48,14 @@ Screenshots worth a look (all merged; optional)
 Decisions with Juan
 - **E19:** T19.01 Windows installer and the move from v1, T19.02 macOS .dmg on Juan's Mac, T19.03 real Claude acceptance, T19.04 cleanup, notices and README (all `mode: with Juan`, todo).
 - **T13.05** v1 release (v1 board).
-- **Open bugs he listed** (minor, untriaged): BUG-130 disabled Choice shows the pointer cursor; BUG-131 macOS notification for a task with no app session opens a missing page; BUG-132 clicked macOS notification only opens the window on the helper's notice page; BUG-133 switching back to chat right after a forced switch can 500; BUG-134 Juan's own Stop within 2 s of a switch loses "Stopped by you" after reload.
 
-Assumed answers on record (no action unless Juan wants to change them): Q-074 A, Q-075 A, Q-057 A; DQ-014 B, DQ-016 to DQ-019 A, DQ-020 A and DQ-021 A (Juan). Requests still marked not sent in `requests.md` for the main thread to relay: CR-V2-09, CR-V2-10, TR-042, TR-043, TR-045, TR-046.
+Assumed answers on record (no action unless Juan wants to change them): Q-074 A, Q-075 A, Q-057 A; DQ-014 B, DQ-016 to DQ-019 A, DQ-020 A and DQ-021 A (Juan). Requests still marked not sent in `requests.md` for the main thread to relay: CR-V2-09, CR-V2-10, TR-042, TR-043, TR-045, TR-046, TR-047 (sticky sidebar, ux-designer; unblocks T20.15).
 
 ## Blocked
-- (none)
+- **T20.15** The sidebar stays in view (BUG-127): waits for the ux-designer's ruling on the sticky sidebar, TR-047 (`requests.md`, not sent). Unblocks when the answer is written into the ticket.
 
 ## Bugs
-- Open, not triaged (v2): **15**: BUG-116, BUG-118, BUG-119, BUG-120, BUG-123, BUG-124, BUG-125, BUG-127, BUG-128, BUG-129, BUG-130, BUG-131, BUG-132, BUG-133, BUG-134 (no outcome recorded in `plan/bugs.md`; most filed as minor). BUG-122 → T20.14 (todo). Fixed since the last triage: BUG-117 (T17.07), BUG-121 (T16.22), BUG-126 (T16.26).
+- Open, not triaged (v2): **0**. Juan's triage 2026-12-06: BUG-116, BUG-123, BUG-124, BUG-130 → T16.27; BUG-118 → T17.08; BUG-119, BUG-120 → T18.07; BUG-125 (+ T17.02 clipboard flake, BUG-114) → T19.06; BUG-127 → T20.15 (blocked, TR-047); BUG-128 → T16.28; BUG-129 → T20.16; BUG-131, BUG-132 → T20.17; BUG-133 → T17.09; BUG-134 closed (accepted design edge). BUG-122 → T20.14; BUG-117 fixed by T17.07; BUG-121 by T16.22; BUG-126 by T16.26.
 - Triaged 2026-11-25 and earlier: see `decisions.md` (BUG-085 to BUG-115).
 
 ## E14 · Electron foundation
@@ -81,6 +87,9 @@ Assumed answers on record (no action unless Juan wants to change them): Q-074 A,
 | T20.12 | crash.spec waits for the new helper's origin before navigating (BUG-109) | done | T20.02 | 2026-11-25 |
 | T20.13 | crash.spec under load: the restart loop waits on the supervisor, and the launch helper's quit cannot hang (BUG-114, BUG-115) | done | T20.12 | 2026-12-06 |
 | T20.14 | crash.spec kills a restarted helper only after the app adopted it, and a helper that fails to start leaves a line in host.log (BUG-122) | todo | T20.13 | 2026-12-06 |
+| T20.15 | The sidebar stays in view, so Settings and the status lines are always visible (BUG-127) | blocked (TR-047) | TR-047 | 2026-12-06 |
+| T20.16 | The helper's startup pages cannot be navigated away (BUG-129) | todo | none | 2026-12-06 |
+| T20.17 | A clicked macOS notification lands on the task without an app session, and on the session once the helper is back (BUG-131, BUG-132) | todo | T19.02, T20.10 | 2026-12-06 |
 
 ## E15 · Claude sessions in the background helper
 | Ticket | Title | Status | Depends on | Updated |
@@ -128,6 +137,8 @@ Assumed answers on record (no action unless Juan wants to change them): Q-074 A,
 | T16.24 | An Other answer with no visible text keeps Send answers disabled (BUG-110, BUG-091) | done | T16.03, T15.12 | 2026-12-06 |
 | T16.25 | Dropping a card with Space does not open its Move menu (BUG-086) | done | none | 2026-12-06 |
 | T16.26 | The session page has no sideways scrollbar at 360 px (BUG-103) | done | none | 2026-12-06 |
+| T16.27 | v2 polish: confirm buttons at 360 px, Waiting for you header, no desktop gallery states, disabled Choice cursor (BUG-116, BUG-123, BUG-124, BUG-130) | todo | none | 2026-12-06 |
+| T16.28 | A keyboard drag moves the first card down past a long, truncated neighbour (BUG-128) | todo | none | 2026-12-06 |
 
 ## E17 · Terminal view
 | Ticket | Title | Status | Depends on | Updated |
@@ -139,6 +150,8 @@ Assumed answers on record (no action unless Juan wants to change them): Q-074 A,
 | T17.04 | Switch a session between chat and terminal | done | T17.02, T17.03, T16.02 | 2026-12-06 |
 | T17.06 | The terminal app tests for links and copy survive a repaint under load (CR17.02-05) | done | T17.02 | 2026-12-06 |
 | T17.07 | After Stop and switch the chat shows no "Stopped by you", and a cancelled request leaves its C-PERM-14 receipt (BUG-117) | done | T17.04 | 2026-12-06 |
+| T17.08 | Closing a terminal leaves no conhost.exe behind on Windows (BUG-118) | todo | none | 2026-12-06 |
+| T17.09 | Two switches in a row on one session run one after the other (BUG-133) | todo | T17.08 | 2026-12-06 |
 
 ## E18 · Retire the v1 hand-off paths
 | Ticket | Title | Status | Depends on | Updated |
@@ -149,6 +162,7 @@ Assumed answers on record (no action unless Juan wants to change them): Q-074 A,
 | T18.04 | Retire the external terminal | done | T17.04 | 2026-12-06 |
 | T18.05 | Settings and project Context wording for v2 | done | T18.03, T18.04 | 2026-12-06 |
 | T18.06 | The drawer's Session details read the task's app session (BUG-085, BUG-097) | done | T18.01 | 2026-12-06 |
+| T18.07 | A general task gets one conversation even when two tabs send at once; a stale Talk to Claude page leads to it (BUG-119, BUG-120) | todo | none | 2026-12-06 |
 
 ## E19 · v2 release
 | Ticket | Title | Status | Depends on | Updated |
@@ -158,3 +172,4 @@ Assumed answers on record (no action unless Juan wants to change them): Q-074 A,
 | T19.03 | Real Claude acceptance with Juan | todo | T19.01 | 2026-11-18 |
 | T19.04 | v2 cleanup, notices and README | todo | T19.02, T19.03 | 2026-11-25 |
 | T19.05 | The e2e tests that fail only under load pass on a busy machine (BUG-092 and the recurring list) | done | none | 2026-12-06 |
+| T19.06 | The terminal link and copy tests and crash.spec "dies 4 times" pass on a busy machine (BUG-125, T17.02 clipboard flake, BUG-114) | todo | T20.14 | 2026-12-06 |
