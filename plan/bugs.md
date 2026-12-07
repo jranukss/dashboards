@@ -1190,3 +1190,19 @@ Format:
 - Actual: `tell` only reaches the helper's origin, so the `open-session` command is dropped; the window opens on the notice page.
 - Evidence: `electron/main.ts` `tell` and `openSession`.
 - Suggested severity: minor (a notification needs the helper, so this only happens in a race).
+
+### BUG-133 · Switching back to the chat right after a forced switch to the terminal can fail with "This session is already open in the terminal"
+- Found on: T17.07 (QA round 1), commit 4e9aa18. Probably older than T17.07 (the terminal start and close in `switch.ts` / T17.04; not re-checked on `v2` without the ticket).
+- Steps: with the helper running, a chat session working on `#scenario:slow`; `POST /api/sessions/<id>/view` `{to:'terminal', force:true}`, then at once (no wait) `POST .../view` `{to:'chat'}`. Repeat a few times (it failed on the second round of a loop of 22; it never failed with 1.5 s between the two calls, nor through the UI by clicking Terminal then Chat in quick succession).
+- Expected: 200 and the chat view.
+- Actual: 500 `Couldn't switch: This session is already open in the terminal`; the session stays in the terminal view.
+- Evidence: scratch Playwright spec (deleted), output "D back failed at i=1 ... switchesSoFar=2". Retry after a moment works.
+- Suggested severity: minor (needs API speed; a click cannot be that fast).
+
+### BUG-134 · Juan's own Stop within 2 s of a switch shows "Stopped by you" live, and it is gone after a reload
+- Found on: T17.07 (QA round 1), commit 4e9aa18; this is CR17.07-02, accepted by the ticket's design.
+- Steps: chat working on `#scenario:slow`; Terminal, Stop and switch; Chat at once; send "again #scenario:slow" and press Stop within about 2 s of the switch; the log shows "Stopped by you"; reload.
+- Expected: the note stays (Juan pressed that Stop himself).
+- Actual: the note is there live, then the history drops the CLI marker because it falls inside `[at - 2 s, until + 2 s]`; after the reload there is no "Stopped by you".
+- Evidence: `dashboards-wt\T17.07\command-center\test-results\qa\T17.07\c-own-stop-within-2s-after-reload-light.png`; observed counts live 1, after reload 0.
+- Suggested severity: minor (needs a Stop within about 2 s of a switch; narrowing the window to the marker's time after `until` would fix most of it).
