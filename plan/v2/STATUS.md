@@ -26,7 +26,6 @@ Not ready: **T20.15** blocked on TR-047 (ux-designer); **T20.17** waits for T19.
 - v1: T13.05 (v1 release, with Juan) is on v1's board; it does not block v2 (Juan's waiver on T14.01).
 
 ## In progress (senior-engineer)
-- **T20.16** startup pages navigation guard (BUG-129) · in QA (code review passed 2026-12-07) (`ticket/T20.16`, af15c522)
 - (none)
 
 ## In code review (code-reviewer)
@@ -38,6 +37,7 @@ Not ready: **T20.15** blocked on TR-047 (ux-designer); **T20.17** waits for T19.
 ## Waiting for Juan
 
 In review (approve, then the main thread merges `ticket/T16.28` into `v2`):
+- **T20.16** startup pages cannot be navigated away (BUG-129): QA passed 2026-12-07 (commit af15c522), branch ticket/T20.16. No bugs logged. No UI change, no screenshots. Hand check: launch with `CC_HOST_FAIL_START=1` and a `fail-start` file in the data folder; the couldn't-start page stays put whatever it is told to open, web addresses go to the browser, Try again still works once the file is removed.
 - **T17.08** no conhost.exe left after a terminal (BUG-118, Juan's option 2): QA passed 2026-12-07 (commit 524243aa), branch ticket/T17.08. No bugs logged. No UI change, no screenshots; the process listings are in the ticket's QA section. Hand check: open a terminal on a session, switch Chat/Terminal twice, then `Get-CimInstance Win32_Process -Filter "Name='conhost.exe'"` shows none under the Command Center helper.
 - **T16.28** keyboard drag past a long card (BUG-128): QA passed 2026-12-07 (commit f45b3062), branch ticket/T16.28. Minor BUG-137 logged. Look at: Playground board, Move the long card and Write to In progress, then keyboard drag Write down with Space, ArrowDown, ArrowDown, Space.
 
@@ -94,7 +94,7 @@ Assumed answers on record (no action unless Juan wants to change them): Q-074 A,
 | T20.13 | crash.spec under load: the restart loop waits on the supervisor, and the launch helper's quit cannot hang (BUG-114, BUG-115) | done | T20.12 | 2026-12-06 |
 | T20.14 | crash.spec kills a restarted helper only after the app adopted it, and a helper that fails to start leaves a line in host.log (BUG-122) | in-review | T20.13 | 2026-12-06 |
 | T20.15 | The sidebar stays in view, so Settings and the status lines are always visible (BUG-127) | blocked (TR-047) | TR-047 | 2026-12-06 |
-| T20.16 | The helper's startup pages cannot be navigated away (BUG-129) | in-qa | none | 2026-12-07 |
+| T20.16 | The helper's startup pages cannot be navigated away (BUG-129) | in-review | none | 2026-12-07 |
 | T20.17 | A clicked macOS notification lands on the task without an app session, and on the session once the helper is back (BUG-131, BUG-132) | todo | T19.02, T20.10 | 2026-12-06 |
 
 ## E15 · Claude sessions in the background helper
