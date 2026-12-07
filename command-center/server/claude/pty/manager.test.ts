@@ -4,6 +4,8 @@ import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ClaudeSession, Project } from '../../../shared/model.ts'
 import { hostEnv } from '../../host/paths.ts'
+import type { HostEnv } from '../../host/paths.ts'
+import type { ChildInfo } from '../../host/processes.ts'
 import type { StoreBackend } from '../../store/backend.ts'
 import { emptyStore, openStore } from '../../store/store.ts'
 import type { Store } from '../../store/store.ts'
@@ -52,6 +54,9 @@ class FakePty implements PtyProcess {
   readonly written: string[] = []
   readonly resized: [number, number][] = []
   killed = false
+  kills = 0
+  /** Makes `kill` throw, as node-pty does on a pty it already released. */
+  killThrows = false
   private dataListeners: ((data: string) => void)[] = []
   private exitListeners: ((event: { exitCode: number }) => void)[] = []
   /** Ends the terminal when this text is written to it. */
@@ -76,6 +81,8 @@ class FakePty implements PtyProcess {
   }
   kill() {
     this.killed = true
+    this.kills++
+    if (this.killThrows) throw new Error('already released')
   }
   print(data: string) {
     for (const listener of this.dataListeners) listener(data)
@@ -85,15 +92,20 @@ class FakePty implements PtyProcess {
   }
 }
 
-async function harness(sessions: ClaudeSession[] = [session()], extra: { log?: (m: string) => void; env?: NodeJS.ProcessEnv; found?: boolean } = {}) {
+async function harness(sessions: ClaudeSession[] = [session()], extra: { log?: (m: string) => void; env?: NodeJS.ProcessEnv; found?: boolean; platform?: NodeJS.Platform } = {}) {
   const project = { id: 'p1', name: 'Playground', folder } as Project
   const backend: StoreBackend = { load: async () => ({ ...emptyStore(), projects: [project], sessions }), save: async () => {}, watch: () => () => {} }
   const store = await openStore(backend)
   stores.push(store)
-  const host = hostEnv({ ...process.env, CC_CLAUDE_HOME: home, ...extra.env })
+  const host = hostEnv({ ...process.env, CC_CLAUDE_HOME: home, ...extra.env }, extra.platform)
   const lock = createSessionLock()
   const owned = createOwned({ store, host, startTime: async () => 1 })
   const spawned: FakePty[] = []
+  const spawnedAt: number[] = []
+  /** The `conhost.exe` children the fake listing returns; a test fills it. */
+  const consoleHosts: ChildInfo[] = []
+  const listChildren = vi.fn(async (_parent: number, _name: string, _host: HostEnv) => [...consoleHosts])
+  const killPid = vi.fn()
   const killTree = vi.fn(async () => true)
   const started: string[] = []
   const ended: [string, number][] = []
@@ -106,15 +118,18 @@ async function harness(sessions: ClaudeSession[] = [session()], extra: { log?: (
     spawnPty: async () => (file, args, options) => {
       const pty = new FakePty(file, args, options)
       spawned.push(pty)
+      spawnedAt.push(Date.now())
       return pty
     },
     locate: () => (extra.found === false ? { path: '', found: false } : { path: '/fake/claude', found: true }),
     killTree,
+    childrenNamed: listChildren,
+    killPid,
     onStarted: (id) => started.push(id),
     onEnded: (id, code) => ended.push([id, code]),
   })
   const record = (id = 'a') => store.get().sessions.find((s) => s.id === id)!
-  return { store, manager, lock, owned, spawned, killTree, record, started, ended }
+  return { store, manager, lock, owned, spawned, spawnedAt, consoleHosts, listChildren, killPid, killTree, record, started, ended }
 }
 
 describe('terminal session manager', () => {
@@ -390,6 +405,153 @@ describe('terminal session manager', () => {
       expect(h.manager.isOpen('a')).toBe(false)
       expect(h.lock.holder('claude-a')).toBeUndefined()
       expect(logged.join('\n')).toContain('did not report an exit')
+    })
+
+    it('T17.08 close releases the pty once after a successful tree kill (AC 3)', async () => {
+      vi.useFakeTimers()
+      const h = await harness()
+      await h.manager.open('a', 80, 24)
+      const pty = h.spawned[0]!
+      h.killTree.mockImplementationOnce(async () => {
+        pty.exit(1)
+        return true
+      })
+      const closing = h.manager.close('a')
+      await vi.advanceTimersByTimeAsync(CLOSE_GRACE_MS + 200)
+      await closing
+      expect(h.killTree).toHaveBeenCalledTimes(1)
+      expect(pty.kills).toBe(1)
+    })
+
+    it('T17.08 a natural exit releases the pty once (AC 2)', async () => {
+      const h = await harness()
+      await h.manager.open('a', 80, 24)
+      const pty = h.spawned[0]!
+      pty.exit(0)
+      expect(pty.kills).toBe(1)
+      expect(h.killTree).not.toHaveBeenCalled()
+    })
+
+    it('T17.08 a start that fails after the spawn releases the pty once', async () => {
+      const h = await harness()
+      vi.spyOn(h.owned, 'register').mockRejectedValueOnce(new Error('no start time'))
+      await h.manager.open('a', 80, 24)
+      expect(h.spawned[0]!.kills).toBe(1)
+    })
+
+    it('T17.08 releasing twice is harmless: a throwing kill is swallowed and closing again resolves (AC 4)', async () => {
+      const h = await harness()
+      await h.manager.open('a', 80, 24)
+      const pty = h.spawned[0]!
+      pty.killThrows = true
+      pty.exit(0)
+      pty.exit(0)
+      await h.manager.close('a')
+      await h.manager.close('a')
+      expect(pty.kills).toBe(1)
+      expect(h.killTree).not.toHaveBeenCalled()
+      expect(h.manager.isOpen('a')).toBe(false)
+    })
+
+    it('T17.08 closing one terminal leaves another open and running (AC 5)', async () => {
+      vi.useFakeTimers()
+      const h = await harness([session(), session({ id: 'b', claudeSessionId: 'claude-b' })])
+      await h.manager.open('a', 80, 24)
+      await h.manager.open('b', 80, 24)
+      const [first, second] = h.spawned as [FakePty, FakePty]
+      first.exitOn = ''
+      await h.manager.close('a')
+      const got: string[] = []
+      h.manager.onData('b', (data) => got.push(data))
+      second.print('still here')
+      expect(h.manager.isOpen('b')).toBe(true)
+      expect(second.kills).toBe(0)
+      expect(got).toEqual(['still here'])
+      expect(h.manager.write('b', 'x')).toBe(true)
+    })
+
+    describe('T17.08 the console host (Windows)', () => {
+      it('a natural exit ends the console host created inside the spawn call (AC 2)', async () => {
+        const h = await harness([session()], { platform: 'win32' })
+        await h.manager.open('a', 80, 24)
+        h.consoleHosts.push({ pid: 4242, createdAt: h.spawnedAt[0]! })
+        h.spawned[0]!.exit(0)
+        await vi.waitFor(() => expect(h.killPid).toHaveBeenCalledTimes(1))
+        expect(h.killPid).toHaveBeenCalledWith(4242)
+        expect(h.listChildren).toHaveBeenCalledWith(process.pid, 'conhost.exe', expect.anything())
+      })
+
+      it('a close by the app ends it after the tree kill (AC 1)', async () => {
+        vi.useFakeTimers()
+        const h = await harness([session()], { platform: 'win32' })
+        await h.manager.open('a', 80, 24)
+        h.consoleHosts.push({ pid: 4242, createdAt: h.spawnedAt[0]! })
+        h.killTree.mockImplementationOnce(async () => {
+          h.spawned[0]!.exit(1)
+          return true
+        })
+        const closing = h.manager.close('a')
+        await vi.advanceTimersByTimeAsync(CLOSE_GRACE_MS + 200)
+        await closing
+        await vi.waitFor(() => expect(h.killPid).toHaveBeenCalledWith(4242))
+        expect(h.killPid).toHaveBeenCalledTimes(1)
+      })
+
+      it('a start that fails after the spawn ends it too', async () => {
+        const h = await harness([session()], { platform: 'win32' })
+        h.consoleHosts.push({ pid: 4242, createdAt: Date.now() })
+        vi.spyOn(h.owned, 'register').mockRejectedValueOnce(new Error('no start time'))
+        await h.manager.open('a', 80, 24)
+        await vi.waitFor(() => expect(h.killPid).toHaveBeenCalledWith(4242))
+      })
+
+      it('leaves a console host that was created outside the spawn call, such as another terminal or a reused pid (AC 5)', async () => {
+        const h = await harness([session()], { platform: 'win32' })
+        await h.manager.open('a', 80, 24)
+        h.consoleHosts.push({ pid: 1, createdAt: h.spawnedAt[0]! - 60_000 }, { pid: 2, createdAt: h.spawnedAt[0]! + 60_000 })
+        h.spawned[0]!.exit(0)
+        await vi.waitFor(() => expect(h.listChildren).toHaveBeenCalled())
+        await Promise.resolve()
+        expect(h.killPid).not.toHaveBeenCalled()
+      })
+
+      it('ends nothing when two hosts fit the window', async () => {
+        const h = await harness([session()], { platform: 'win32' })
+        await h.manager.open('a', 80, 24)
+        h.consoleHosts.push({ pid: 1, createdAt: h.spawnedAt[0]! }, { pid: 2, createdAt: h.spawnedAt[0]! })
+        h.spawned[0]!.exit(0)
+        await vi.waitFor(() => expect(h.listChildren).toHaveBeenCalled())
+        await Promise.resolve()
+        expect(h.killPid).not.toHaveBeenCalled()
+      })
+
+      it('a listing or a kill that fails is swallowed (AC 4)', async () => {
+        const h = await harness([session()], { platform: 'win32' })
+        await h.manager.open('a', 80, 24)
+        h.consoleHosts.push({ pid: 4242, createdAt: h.spawnedAt[0]! })
+        h.killPid.mockImplementationOnce(() => {
+          throw new Error('ESRCH')
+        })
+        h.spawned[0]!.exit(0)
+        await vi.waitFor(() => expect(h.killPid).toHaveBeenCalledTimes(1))
+        h.listChildren.mockRejectedValueOnce(new Error('powershell failed'))
+        await h.manager.open('a', 80, 24)
+        h.spawned[1]!.exit(0)
+        await vi.waitFor(() => expect(h.listChildren).toHaveBeenCalledTimes(2))
+        await h.manager.close('a')
+        expect(h.manager.isOpen('a')).toBe(false)
+      })
+
+      it('macOS and Linux never list or kill a process', async () => {
+        for (const platform of ['darwin', 'linux'] as const) {
+          const h = await harness([session()], { platform })
+          await h.manager.open('a', 80, 24)
+          h.spawned[0]!.exit(0)
+          await Promise.resolve()
+          expect(h.listChildren).not.toHaveBeenCalled()
+          expect(h.killPid).not.toHaveBeenCalled()
+        }
+      })
     })
 
     it('T17.01 an open that arrives while the terminal closes waits, then starts a new one', async () => {

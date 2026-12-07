@@ -6,6 +6,7 @@ import type { ClaudeSession, Store } from '../../shared/model.ts'
 import { tempFolder } from '../fixtures/sandbox.ts'
 import { launchApp } from './launch.ts'
 import type { App } from './launch.ts'
+import { consoleHostsBelow } from './launchEnv.ts'
 
 // T17.04: switching one session between the chat (the fake SDK) and the terminal (the stub `claude` in a real pseudo-terminal) in the
 // app window. Both write their turns under the same fixture Claude home, so the history shows what was typed in either view.
@@ -319,6 +320,26 @@ test('T17.07 Stop by Juan still shows Stopped by you, after a switch away and ba
     await expect(log(app).getByText('Stopped by you')).toBeVisible()
     await page.reload()
     await expect(log(app).getByText('Stopped by you')).toBeVisible()
+  } finally {
+    await stopApp(app)
+  }
+})
+
+test('T17.08 no process is left after Terminal and back (AC 1)', async () => {
+  test.skip(process.platform !== 'win32', 'ConPTY starts a conhost.exe per terminal; macOS and Linux have none')
+  const app = await launchApp({ store: 'default' })
+  try {
+    const id = await openSession(app, { owner: PROJECT, title: 'Release me', prompt: 'hi there #scenario:reply' })
+    await expect(log(app).getByText('hi there')).toBeVisible()
+    await expect.poll(async () => (await sessionOf(app, id)).state).toBe('idle')
+    for (let round = 0; round < 2; round++) {
+      await radio(app, 'Terminal').click()
+      await expect(frame(app)).toBeVisible()
+      await expect.poll(() => app.ptyLog()).toContain('Stub Claude Code')
+      await radio(app, 'Chat').click()
+      await expect(box(app)).toBeFocused()
+    }
+    await expect.poll(() => consoleHostsBelow(app.helperPid), { timeout: 10_000, intervals: [500] }).toEqual([])
   } finally {
     await stopApp(app)
   }

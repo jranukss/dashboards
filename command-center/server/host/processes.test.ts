@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { afterAll, describe, expect, it, vi } from 'vitest'
-import { childEnv, isAlive, killTree, processStartTime, spawnChild } from './processes.ts'
+import { childEnv, childrenNamed, isAlive, killTree, processStartTime, spawnChild } from './processes.ts'
 import { hostEnv } from './paths.ts'
 
 const root = mkdtempSync(path.join(os.tmpdir(), 'cc-processes-'))
@@ -198,5 +198,36 @@ describe('processStartTime on macOS', () => {
     const garbled = ((_e: string, _a: string[], _o: object, done: (error: Error | null, stdout: string) => void) => done(null, 'not a date')) as never
     expect(await processStartTime(321, mac, failing)).toBeUndefined()
     expect(await processStartTime(321, mac, garbled)).toBeUndefined()
+  })
+})
+
+describe('childrenNamed', () => {
+  const win = hostEnv({ SystemRoot: 'C:/Windows' }, 'win32')
+  const answer = (stdout: string, error: Error | null = null) => vi.fn((_exe: string, _args: readonly string[], _options: object, done: (error: Error | null, stdout: string) => void) => done(error, stdout)) as never
+
+  it('T17.08 lists the pid and creation time of the named children with one PowerShell call (argument array)', async () => {
+    const run = answer('4242 1765100000123\r\n77 1765100000999\r\n')
+    expect(await childrenNamed(900, 'conhost.exe', win, run)).toEqual([
+      { pid: 4242, createdAt: 1765100000123 },
+      { pid: 77, createdAt: 1765100000999 },
+    ])
+    const [exe, args] = (run as unknown as ReturnType<typeof vi.fn>).mock.calls[0]!
+    expect(exe).toMatch(/powershell\.exe$/)
+    expect(args.slice(0, 3)).toEqual(['-NoProfile', '-NonInteractive', '-Command'])
+    expect(args[3]).toContain('ParentProcessId=900 AND Name=\'conhost.exe\'')
+  })
+
+  it('is empty on macOS and Linux without starting anything, and for ids or names that are not plain (negative)', async () => {
+    const run = answer('1 2')
+    expect(await childrenNamed(900, 'conhost.exe', hostEnv({}, 'darwin'), run)).toEqual([])
+    expect(await childrenNamed(900, 'conhost.exe', hostEnv({}, 'linux'), run)).toEqual([])
+    expect(await childrenNamed(0, 'conhost.exe', win, run)).toEqual([])
+    expect(await childrenNamed(900, "x' OR 1=1 --", win, run)).toEqual([])
+    expect(run).not.toHaveBeenCalled()
+  })
+
+  it('is empty when the call fails, and skips lines it cannot read (negative)', async () => {
+    expect(await childrenNamed(900, 'conhost.exe', win, answer('', new Error('boom')))).toEqual([])
+    expect(await childrenNamed(900, 'conhost.exe', win, answer('garbage\n\n12 nope\n5 1765100000000'))).toEqual([{ pid: 5, createdAt: 1765100000000 }])
   })
 })

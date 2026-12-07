@@ -116,6 +116,12 @@ export async function descendants(pid: number): Promise<number[]> {
   return found
 }
 
+/** The labels (`pid (conhost.exe ...)`) of the pseudo-console hosts below `pid`: on Windows each terminal has one until it is released (BUG-118). */
+export async function consoleHostsBelow(pid: number): Promise<string[]> {
+  const found = await Promise.all((await descendants(pid)).map((child) => inspectProcess(child)))
+  return found.flatMap((process) => (process && /^\d+ \(conhost\.exe/i.test(process.label) ? [process.label] : []))
+}
+
 /** Process id to parent process id, for every running process. */
 async function parentTable(): Promise<Map<number, number>> {
   const [command, args] =
