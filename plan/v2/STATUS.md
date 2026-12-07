@@ -24,7 +24,7 @@ History: rebuilt 2026-11-18 (TQ-009 to TQ-018), 2026-11-19 (T14.01 spike, TR-035
 11. **T16.25** Space drop opens no Move menu (S; BUG-086; `@drag` twice): QA passed 2026-12-06 (ticket/T16.25, commit 4bbaf67), waiting for Juan. BUG-128 filed (pre-existing keyboard-drag quirk).
 12. **T16.22** Docked cards: heading and footer in view, log and dock floors (M; TR-044 ruled, BUG-111; card markup changes). Not with T16.26. QA passed 2026-12-06 (ticket/T16.22, commit 57b7948), waiting for Juan.
 
-13. **T17.07** No "Stopped by you" after Stop and switch, and the C-PERM-14 receipt (M, parallel; BUG-117, Juan 2026-12-06). Touches `switch.ts`, the history route and `Receipts.tsx`; no `manager.ts`.
+13. **T17.07** In code review (ticket/T17.07, commit 4e9aa18): No "Stopped by you" after Stop and switch, and the C-PERM-14 receipt (M, parallel; BUG-117, Juan 2026-12-06). Touches `switch.ts`, the history route and `Receipts.tsx`; no `manager.ts`.
 
 Ready but held for a merge:
 - **T20.04** Sessions keep running after quit (deps done) and **T20.11** one stopped row (deps done): after **T20.06** merges (same quit path and `stopAll`).
@@ -169,7 +169,7 @@ Order after that:
 | T17.03 | Terminal sessions drive task status through hooks | done | T17.01, T14.06, T15.06 | 2026-11-25 |
 | T17.04 | Switch a session between chat and terminal | in-review | T17.02, T17.03, T16.02 | 2026-11-25 |
 | T17.06 | The terminal app tests for links and copy survive a repaint under load (CR17.02-05) | in-review | T17.02 | 2026-12-06 |
-| T17.07 | After Stop and switch the chat shows no "Stopped by you"; a cancelled request leaves its C-PERM-14 receipt (BUG-117) | todo | T17.04 | 2026-12-06 |
+| T17.07 | After Stop and switch the chat shows no "Stopped by you"; a cancelled request leaves its C-PERM-14 receipt (BUG-117) | in-code-review | T17.04 | 2026-12-06 |
 
 ## E18 · Retire the v1 hand-off paths
 | Ticket | Title | Status | Depends on | Updated |
