@@ -1225,3 +1225,11 @@ Format:
 - Evidence: `dashboards-wt\T17.07\command-center\test-results\qa\T17.07\c-own-stop-within-2s-after-reload-light.png`; observed counts live 1, after reload 0.
 - Suggested severity: minor (needs a Stop within about 2 s of a switch; narrowing the window to the marker's time after `until` would fix most of it).
 - Triage (2026-12-06, tech-lead, Juan's decision): **accepted as the design edge** of T17.07 (CR17.07-02); won't fix. Closed.
+
+## BUG-135 · Unit suite (`npm test`) has many timing-dependent tests that fail when the machine is loaded (CR20.14-02 identified)
+- Found on T20.14 (QA round 1, 2026-12-06), while measuring BUG-122 under load.
+- Steps: in the T20.14 worktree, start 6 concurrent `npm test` runs (one shell each or background loops) on a machine that is also running an Electron suite.
+- Expected: the unit suite passes or at worst fails a test or two rarely, as `npm run verify` did on a quiet machine (3214 passed).
+- Actual: each of the 6 runs had 3 to 11 failures. Most frequent: `server/app.test.ts` "T20.02 liveProcesses leaves out a pid that now belongs to an unrelated program" (4 of 6), `server/routes/archiveRuns.test.ts` T07.09 dead stored pids (4), `server/routes/sessions.test.ts` T17.04 (4), `server/claude/hooks/script.test.ts` T12.04 (4), `NewProjectDialog.test.tsx` T05.03, `QuestionCard.test.tsx` T16.08/T16.24, `PromptDock.test.tsx` T16.03, `Combobox.test.tsx` T03.04/T03.15, `server/host/files.test.ts` "fails cleanly when the hold outlasts the budget", `server/store/store.test.ts` 50 ms debounce, `server/store/backups.test.ts`, `tests/fixtures/stub-claude.test.ts`, `fake-sdk.test.ts`, `tests/spike-calendar.test.ts`. None are in `electron/`; the same files re-run alone passed. This is the "one-off unit failure under load" the T20.14 evidence and CR20.14-02 mention.
+- Evidence: `dashboards-wt\T20.14\command-center\test-results\qa\T20.14\load-1-1.log` to `load-6-1.log`.
+- Suggested severity: minor (test robustness; 5 s default timeouts and fixed sleeps; same class as BUG-114 and BUG-125; fits T19.06 or a new test-hardening ticket).

@@ -14,7 +14,7 @@ History: rebuilt 2026-11-18, 11-19, 11-20, 11-21, 11-22, 11-23, 11-24, 11-25 (tw
 
 ## Next up (dependencies all done)
 Suggested build order (agent tickets; up to three at a time where `parallel` allows):
-1. **T20.14** (S, in QA) crash.spec kills a restarted helper only after the app adopted it; start failures logged (BUG-122).
+1. **T20.14** (S, in review: QA passed 2026-12-06) crash.spec kills a restarted helper only after the app adopted it; start failures logged (BUG-122).
 2. **T17.08** (S) no conhost.exe left after a terminal (BUG-118), then **T17.09** (S) switches of one session run in order (BUG-133).
 3. **T18.07** (S, in code review) one conversation per general task; stale Talk to Claude page leads to it (BUG-119, BUG-120). Parallel with 2.
 4. **T16.28** (S) keyboard drag past a long card (BUG-128). Parallel with 2 and 3.
@@ -37,9 +37,10 @@ Not ready: **T20.15** blocked on TR-047 (ux-designer); **T20.17** waits for T19.
 ## Waiting for Juan
 
 Hand checks
-- (none)
+- (none for T20.14: no UI change; QA ran the Electron suites and the logs by hand.)
 
 Screenshots worth a look (all merged; optional)
+- **T20.14** (QA passed, unmerged, branch `ticket/T20.14`) no screenshots (no UI change); read the host.log lines in the ticket's QA section: `dashboards-wt\T20.14\command-center\test-results\qa\T20.14\probe.log`.
 - **T17.07** (merged 0302b9d) No "Stopped by you" after Stop and switch, C-PERM-14 receipt: `dashboards-wt\T17.07\command-center\test-results\qa\T17.07\` (4-terminal-stop-switch-chat-light, 2-permission-receipt-dark, 7-receipt-dark-360; BUG-134 evidence: c-own-stop-within-2s-after-reload-light).
 - **T16.17** (merged 1f25058) Edit a paused or queued message in place: `dashboards-wt\T16.17\command-center\test-results\qa\T16.17\` (01-paused-edit-light, 04-queued-edit-light, 05-queued-edit-dark, 11-toolate-dark-360).
 - **T20.04** (merged 4036c65) Sessions keep running after quit: `dashboards-wt\T20.04\command-center\test-results\qa\T20.04\` (step6-chat-reopened-dark, step6-terminal-reopened-dark, step2-pending-card-light).
@@ -87,7 +88,7 @@ Assumed answers on record (no action unless Juan wants to change them): Q-074 A,
 | T20.11 | A session stopped by the app shows one stopped row, never "Stopped by you" (BUG-108) | done | T20.03 | 2026-12-06 |
 | T20.12 | crash.spec waits for the new helper's origin before navigating (BUG-109) | done | T20.02 | 2026-11-25 |
 | T20.13 | crash.spec under load: the restart loop waits on the supervisor, and the launch helper's quit cannot hang (BUG-114, BUG-115) | done | T20.12 | 2026-12-06 |
-| T20.14 | crash.spec kills a restarted helper only after the app adopted it, and a helper that fails to start leaves a line in host.log (BUG-122) | in-qa | T20.13 | 2026-12-06 |
+| T20.14 | crash.spec kills a restarted helper only after the app adopted it, and a helper that fails to start leaves a line in host.log (BUG-122) | in-review | T20.13 | 2026-12-06 |
 | T20.15 | The sidebar stays in view, so Settings and the status lines are always visible (BUG-127) | blocked (TR-047) | TR-047 | 2026-12-06 |
 | T20.16 | The helper's startup pages cannot be navigated away (BUG-129) | todo | none | 2026-12-06 |
 | T20.17 | A clicked macOS notification lands on the task without an app session, and on the session once the helper is back (BUG-131, BUG-132) | todo | T19.02, T20.10 | 2026-12-06 |
