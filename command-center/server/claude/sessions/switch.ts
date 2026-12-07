@@ -49,6 +49,8 @@ export interface SwitchDeps {
 export interface Switcher {
   /** Moves the session to `to`. A running turn or a waiting request needs `force` (Juan confirmed). */
   switchView(sessionId: string, to: View, options?: { force?: boolean }): Promise<SwitchResult>
+  /** Resolves once no switch of the session is running or waiting; at once when none is. */
+  settled(sessionId: string): Promise<void>
 }
 
 const NOT_HERE: Refusal = { ok: false, status: 404, error: 'That session is not here any more.' }
@@ -173,6 +175,10 @@ export function createSwitcher(deps: SwitchDeps): Switcher {
       chains.set(sessionId, tail)
       void tail.then(() => chains.get(sessionId) === tail && chains.delete(sessionId))
       return next
+    },
+    async settled(sessionId) {
+      // A switch queued while we waited has replaced the chain's tail: wait for that one too.
+      for (let tail = chains.get(sessionId); tail; tail = chains.get(sessionId)) await tail
     },
   }
 }

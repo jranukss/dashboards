@@ -59,12 +59,12 @@ afterEach(() => {
   }
 })
 
-async function listening(manager: PtyManager) {
+async function listening(manager: PtyManager, view: { current?: 'chat' | 'terminal' } = { current: 'terminal' }, settled: (id: string) => Promise<void> = () => Promise.resolve()) {
   const server = createServer((_req, res) => res.end())
   servers.push(server)
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
   const { port } = server.address() as AddressInfo
-  guardUpgrades(server, () => ({ port, token: TOKEN }), { [TERMINAL_PATH]: terminalRoute(Promise.resolve(manager)) })
+  guardUpgrades(server, () => ({ port, token: TOKEN }), { [TERMINAL_PATH]: terminalRoute(Promise.resolve(manager), Promise.resolve({ viewOf: (id) => (id === 's1' ? view.current : undefined), settled })) })
   return port
 }
 
@@ -137,8 +137,36 @@ describe('terminal WebSocket route', () => {
     const { port } = server.address() as AddressInfo
     const failing = Promise.reject(new Error('no store'))
     failing.catch(() => {})
-    guardUpgrades(server, () => ({ port, token: TOKEN }), { [TERMINAL_PATH]: terminalRoute(failing) })
+    guardUpgrades(server, () => ({ port, token: TOKEN }), { [TERMINAL_PATH]: terminalRoute(failing, failing) })
     expect(await attempt(port, { [WS_TOKEN_HEADER]: TOKEN })).toBe(503)
+  })
+
+  it('T17.09 open while the session is in the chat view is refused and starts nothing (BUG-133)', async () => {
+    const fake = fakeManager()
+    const view: { current?: 'chat' | 'terminal' } = { current: 'chat' }
+    const c = connect(await listening(fake.manager, view))
+    await c.opened
+    c.send({ t: 'open' })
+    expect((await c.closed).code).toBe(CLOSE_REFUSED)
+    expect(fake.open).not.toHaveBeenCalled()
+    expect(fake.state.running).toBe(false)
+  })
+
+  it('T17.09 open waits for the switches of the session to settle, then follows the view they left (BUG-133)', async () => {
+    const fake = fakeManager()
+    const view: { current?: 'chat' | 'terminal' } = { current: 'terminal' }
+    let settle = () => {}
+    const switching = new Promise<void>((resolve) => (settle = resolve))
+    const c = connect(await listening(fake.manager, view, () => switching))
+    await c.opened
+    c.send({ t: 'open' })
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    // The switch back to the chat is still running: the socket has not started anything yet.
+    expect(fake.open).not.toHaveBeenCalled()
+    view.current = 'chat'
+    settle()
+    expect((await c.closed).code).toBe(CLOSE_REFUSED)
+    expect(fake.open).not.toHaveBeenCalled()
   })
 
   it('T17.01 open starts the terminal and its output reaches the client; input and resize reach the terminal', async () => {

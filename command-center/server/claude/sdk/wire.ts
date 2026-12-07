@@ -12,6 +12,7 @@ import type { UpgradeRoute } from '../../http/wsGuard.ts'
 import { sessionRoutes } from '../../routes/sessions.ts'
 import type { SessionRoutesDeps } from '../../routes/sessions.ts'
 import { TERMINAL_PATH, terminalRoute } from '../../routes/terminal.ts'
+import type { ViewGate } from '../../routes/terminal.ts'
 import type { Store } from '../../store/store.ts'
 import { createLiveMap } from '../live.ts'
 import type { LiveMap } from '../live.ts'
@@ -93,7 +94,10 @@ export function wireSessions({ store, env, publishLive, publishEvent, publishCha
   const switcher = Promise.all([shared, manager, terminals]).then(([deps, chat, ptys]) => createSwitcher({ store: deps.store, lock: deps.lock, chat, terminals: ptys, host, log }))
   switcher.catch(() => {}) // the store reported why; the route answers 500 from it
 
+  const viewGate = Promise.all([shared, switcher]).then(([{ store: opened }, switching]): ViewGate => ({ viewOf: (id) => opened.get().sessions.find((s) => s.id === id)?.view, settled: (id) => switching.settled(id) }))
+  viewGate.catch(() => {}) // the store reported why; the upgrade is refused from it
+
   const routes = sessionRoutes({ store, manager, switcher, home: () => claudeHome(host).path, conversations, connectionOf })
   const closeAll = () => Promise.all([running?.closeAll(), terminalsRunning?.closeAll()]).then(async () => (await terminalStatus.catch((): TerminalStatus | undefined => undefined))?.stop())
-  return { live, manager, manages: (id) => running?.isOpen(id) ?? false, held: () => (running?.heldMessages() ?? 0) + (running?.pendingPrompts() ?? 0), closeAll, routes, terminals, hook: async (payload) => (await terminalStatus.catch((): TerminalStatus | undefined => undefined))?.hook(payload), upgrades: { [TERMINAL_PATH]: terminalRoute(terminals) } }
+  return { live, manager, manages: (id) => running?.isOpen(id) ?? false, held: () => (running?.heldMessages() ?? 0) + (running?.pendingPrompts() ?? 0), closeAll, routes, terminals, hook: async (payload) => (await terminalStatus.catch((): TerminalStatus | undefined => undefined))?.hook(payload), upgrades: { [TERMINAL_PATH]: terminalRoute(terminals, viewGate) } }
 }

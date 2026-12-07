@@ -4,6 +4,7 @@ import { expect, test } from '@playwright/test'
 import { connectTerminal } from '../../src/data/terminal.ts'
 import { STUB_CLAUDE, tempFolder } from '../fixtures/sandbox.ts'
 import { launchApp } from './launch.ts'
+import { switchToTerminal } from './view.ts'
 import { waitForExit } from './launchEnv.ts'
 import type { Store } from '../../shared/model.ts'
 
@@ -42,6 +43,7 @@ test('T17.05 chat and terminal claude see no ELECTRON_RUN_AS_NODE (AC 2)', async
     await waitForExit(chatPid, 5_000)
 
     // Terminal: the PTY manager starts the stub in a pseudo-terminal.
+    await switchToTerminal(app, 's-play-1')
     const terminal = connectTerminal('s-play-1', { baseUrl: `ws://127.0.0.1:${app.helperPort}`, token: app.helperToken })
     let ended = false
     terminal.onExit(() => (ended = true))

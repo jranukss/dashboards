@@ -61,6 +61,9 @@ function userLines(): string[] {
 
 test('T17.01 open starts the stub in a terminal, input is echoed and reaches the transcript, output made while away is replayed, /exit ends it (AC 1, 3, 4)', async ({ page }) => {
   await page.goto(run.url)
+  // The socket only opens a terminal for a session whose view is the terminal (T17.09): the switch puts it there and starts the stub, the open frame attaches.
+  const switched = await fetch(`${run.url}/api/sessions/${SESSION}/view`, { method: 'POST', headers: { origin: run.url, 'content-type': 'application/json' }, body: JSON.stringify({ to: 'terminal' }) })
+  expect(switched.status).toBe(200)
   await connect(page)
   await send(page, { t: 'open', cols: 100, rows: 30 })
   await expect.poll(() => output(page), { timeout: 20_000 }).toContain('Stub Claude Code')
