@@ -346,6 +346,8 @@ test('T17.08 no process is left after Terminal and back (AC 1)', async () => {
 })
 
 test('T17.09 force to terminal then straight back to chat, 20 times (AC 1, 6)', async () => {
+  // Stopping the slow turn takes the switch about 5 s, so a round is about 7 s.
+  test.setTimeout(240_000)
   const app = await launchApp({ store: 'default' })
   try {
     const id = await openSession(app, { owner: PROJECT, title: 'Round trips', prompt: 'Go #scenario:slow' })

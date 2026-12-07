@@ -4,7 +4,7 @@
  * refuses an id the store does not know before anything starts, then bridges one socket to the session's terminal.
  *
  * Frames: text from the server is the terminal's output, the buffered output first. From the client, JSON:
- * `{ t: 'open', cols?, rows? }` starts the terminal when none runs (and attaches) while the session's view is the terminal, `{ t: 'in', d }` sends keystrokes
+ * `{ t: 'open', cols?, rows? }` starts the terminal when none runs (and attaches) once the session's switches have settled and its view is the terminal,`{ t: 'in', d }` sends keystrokes
  * (at most 64 KB), `{ t: 'resize', cols, rows }`. The server has no frame of its own, so what the pane must be told
  * leaves as a close code: 4000 with reason `exit:<code>` when the terminal ended, 4001 with the reason when `open` was
  * refused (the session's view is the chat, the folder is gone, Claude is not installed), 1009 for too much input and
@@ -66,11 +66,16 @@ function parseFrame(raw: RawData, isBinary: boolean): { frame: Frame } | { close
   return { close: CLOSE_BAD_FRAME, reason: 'Unknown frame' }
 }
 
-/** The view a session is in now, or undefined when the store does not know it. */
-export type ViewOf = (sessionId: string) => ClaudeSession['view'] | undefined
+/** What the socket needs to know about the session's view: where it is, and when no switch is still moving it. */
+export interface ViewGate {
+  /** The view a session is in now, or undefined when the store does not know it. */
+  viewOf(sessionId: string): ClaudeSession['view'] | undefined
+  /** Resolves once no switch of the session is running or waiting. */
+  settled(sessionId: string): Promise<void>
+}
 
 /** Bridges one socket to the terminal of `sessionId`. */
-function serve(ws: WebSocket, terminals: PtyManager, viewOf: ViewOf, sessionId: string) {
+function serve(ws: WebSocket, terminals: PtyManager, gate: ViewGate, sessionId: string) {
   let detach: (() => void) | undefined
   let unsubscribeExit: (() => void) | undefined
 
@@ -91,8 +96,11 @@ function serve(ws: WebSocket, terminals: PtyManager, viewOf: ViewOf, sessionId: 
     if (frame.t === 'in') terminals.write(sessionId, frame.d)
     else if (frame.t === 'resize') terminals.resize(sessionId, frame.cols, frame.rows)
     else {
-      // A switch opens the terminal itself and saves the view after; a socket that opens late, once the view is back in the chat, must not start one.
-      if (viewOf(sessionId) !== 'terminal') return ws.close(CLOSE_REFUSED, 'This session is not in the terminal view')
+      // A switch opens the terminal itself and saves the view only after it succeeded: wait for the switches of the session to settle, so a socket
+      // that opens late, once the view is back in the chat, does not start a terminal (BUG-133).
+      await gate.settled(sessionId)
+      if (ws.readyState !== ws.OPEN) return
+      if (gate.viewOf(sessionId) !== 'terminal') return ws.close(CLOSE_REFUSED, 'This session is not in the terminal view')
       const opened = await terminals.open(sessionId, frame.cols, frame.rows)
       if (ws.readyState !== ws.OPEN) return
       if (opened.ok) bind()
@@ -111,15 +119,15 @@ function serve(ws: WebSocket, terminals: PtyManager, viewOf: ViewOf, sessionId: 
   bind()
 }
 
-/** The upgrade route for `TERMINAL_PATH`. `terminals` and `viewOf` resolve once the store is open. */
-export function terminalRoute(terminals: Promise<PtyManager>, viewOf: Promise<ViewOf>): UpgradeRoute {
+/** The upgrade route for `TERMINAL_PATH`. `terminals` and `gate` resolve once the store is open. */
+export function terminalRoute(terminals: Promise<PtyManager>, gate: Promise<ViewGate>): UpgradeRoute {
   const server = new WebSocketServer({ noServer: true, perMessageDeflate: false, maxPayload: 2 * INPUT_CAP })
   return (req, socket, head) => {
-    void Promise.all([terminals, viewOf]).then(
-      ([manager, view]) => {
+    void Promise.all([terminals, gate]).then(
+      ([manager, views]) => {
         const sessionId = sessionIdOf(req)
         if (sessionId === undefined || !manager.known(sessionId)) return refuseUpgrade(socket, 404, 'That session is not here any more.')
-        server.handleUpgrade(req, socket, head, (ws) => serve(ws, manager, view, sessionId))
+        server.handleUpgrade(req, socket, head, (ws) => serve(ws, manager, views, sessionId))
       },
       () => refuseUpgrade(socket, 503, 'Command Center could not open its data'),
     )

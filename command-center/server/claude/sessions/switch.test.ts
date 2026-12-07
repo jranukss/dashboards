@@ -509,4 +509,38 @@ describe('switches of one session run one after the other (T17.09)', () => {
     expect(await second).toEqual({ ok: true, view: 'terminal' })
     expect(h.ptys.open).toHaveBeenCalledTimes(1)
   })
+
+  it('settled resolves at once when no switch runs', async () => {
+    const h = await harness()
+    await expect(h.switcher.settled('a')).resolves.toBeUndefined()
+  })
+
+  it('settled waits for the running switch and the ones queued behind it, and for another session it does not wait', async () => {
+    const h = await harness()
+    await h.real.open('a')
+    const release = slowOpen(h)
+    const first = h.switcher.switchView('a', 'terminal')
+    const second = h.switcher.switchView('a', 'chat')
+    let done = false
+    const settled = h.switcher.settled('a').then(() => (done = true))
+    await expect(h.switcher.settled('b')).resolves.toBeUndefined()
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(done).toBe(false)
+    release()
+    await settled
+    // Nothing is left running when it resolves: the view is saved and the chain is gone.
+    expect(h.record().view).toBe('chat')
+    expect(await first).toEqual({ ok: true, view: 'terminal' })
+    expect(await second).toEqual({ ok: true, view: 'chat' })
+    await h.real.close('a')
+  })
+
+  it('settled also resolves after a switch that failed', async () => {
+    const h = await harness()
+    await h.real.open('a')
+    h.ptys.open.mockResolvedValueOnce({ ok: false as const, status: 422 as never, error: 'x', reason: 'nope' })
+    const failing = h.switcher.switchView('a', 'terminal')
+    await h.switcher.settled('a')
+    expect(await failing).toMatchObject({ ok: false })
+  })
 })
