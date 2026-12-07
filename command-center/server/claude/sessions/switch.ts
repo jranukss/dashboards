@@ -3,12 +3,14 @@
  * Claude conversation, one process at a time. The old view's process is closed through its manager (which pauses the queued
  * messages), given 5 s to leave and then killed with its tree; only when the lock shows nobody holds the conversation does
  * the other view start with `resume`, and only then is `view` saved. The switch never writes "Stopped by you", never moves the
- * task and never changes its status: Juan is still in the session.
+ * task and never changes its status: Juan is still in the session. A switch that stopped a turn or a request keeps a `SwitchMark`
+ * on the session (T17.07), so the chat history does not show the CLI's interrupt marker as "Stopped by you" and shows the
+ * cancelled requests as receipts.
  *
  * Nothing here calls the chat manager's `send`, `sendPaused` or `resume`, and the terminal path never does either, so a
  * turn typed in the terminal never lifts the pause (Q-074 A, assumed).
  */
-import type { ClaudeSession } from '../../../shared/model.ts'
+import type { ClaudeSession, SwitchMark } from '../../../shared/model.ts'
 import { hostEnv } from '../../host/paths.ts'
 import type { HostEnv } from '../../host/paths.ts'
 import type { Store } from '../../store/store.ts'
@@ -17,6 +19,7 @@ import type { ChatManager } from '../sdk/manager.ts'
 import { killProcessTree } from '../sdk/spawn.ts'
 import type { Refusal } from '../start.ts'
 import type { SessionLock } from './lock.ts'
+import { withMark } from './switchMarks.ts'
 
 /** How long the old process gets to leave before its tree is killed. */
 export const SWITCH_WAIT_MS = 5000
@@ -127,6 +130,10 @@ export function createSwitcher(deps: SwitchDeps): Switcher {
     return holder === from ? `the ${from} did not stop` : undefined
   }
 
+  function markOf(at: number, from: View, to: View, cancelled: NonNullable<SwitchMark['cancelled']>): SwitchMark {
+    return { at, until: Date.now(), from, to, ...(cancelled.length > 0 && { cancelled }) }
+  }
+
   async function run(sessionId: string, to: View, force: boolean): Promise<SwitchResult> {
     const session = sessionOf(sessionId)
     if (!session) return NOT_HERE
@@ -136,15 +143,19 @@ export function createSwitcher(deps: SwitchDeps): Switcher {
     const busy = activity(session)
     if (busy && !force) return { ok: false, needsConfirm: true, ...busy }
 
+    // A mark only when something was stopped: the requests are read before the close takes them (they only wait in the chat).
+    const at = Date.now()
+    const cancelled = busy && from === 'chat' ? chat.prompts(sessionId).map((p) => ({ promptKind: p.kind, line: p.line, at: p.at })) : []
     const stuck = await closeOld(session, from, busy?.reason)
+    const marked = busy ? { switches: withMark(sessionOf(sessionId)?.switches, markOf(at, from, to, cancelled)) } : {}
     const started = stuck === undefined ? await open(sessionId, to) : failed(stuck)
     if (!started.ok) {
       // The old process is gone: the session stays in the view it was in, idle, and the next message continues there.
-      patch(sessionId, { state: 'idle', question: undefined, asking: undefined })
+      patch(sessionId, { state: 'idle', question: undefined, asking: undefined, ...marked })
       return started
     }
     // The old view's exit marks the session stopped; the switch is not a stop.
-    patch(sessionId, { view: to, state: 'idle', question: undefined, asking: undefined, error: undefined })
+    patch(sessionId, { view: to, state: 'idle', question: undefined, asking: undefined, error: undefined, ...marked })
     return { ok: true, view: to }
   }
 

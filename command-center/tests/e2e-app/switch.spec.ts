@@ -131,11 +131,12 @@ test('T17.04 confirm while working; Cancel keeps the turn; Stop and switch leave
     const task = (await store(app)).tasks.find((t) => t.id === 't-overdue')!
     expect(task.status).toBe('progress')
     expect(task.session).not.toHaveProperty('stopped')
-    await expect(page.getByText('Stopped by you')).toHaveCount(0)
 
-    // Back in the chat the message waits, paused, and nothing was delivered.
+    // Back in the chat the message waits, paused, and nothing was delivered; the stopped step is not "Stopped by you" (T17.07, CR17.04-01).
     await radio(app, 'Chat').click()
     await expect(box(app)).toBeFocused()
+    await expect(log(app).getByText('Start')).toBeVisible()
+    await expect(page.getByText('Stopped by you')).toHaveCount(0)
     const live = (await (await call(app, `/api/sessions/${id}/live`)).json()) as { live: { state: string }; items: { text: string; paused?: true }[] }
     expect(live.live.state).toBe('none')
     expect(live.items).toEqual([expect.objectContaining({ text: 'queued for later', paused: true })])
@@ -234,6 +235,90 @@ test('T17.04 the switch confirm has no axe violations, light and dark (AC 10)', 
         )
         .toEqual([])
     }
+  } finally {
+    await stopApp(app)
+  }
+})
+
+const RECEIPT = /^Run `npm test`\? Cancelled when you switched to the terminal\. Claude asks again when it continues\.$/
+
+async function axeViolations(app: App, scheme: 'light' | 'dark') {
+  await app.page.emulateMedia({ colorScheme: scheme })
+  await expect.poll(() => app.page.evaluate(() => document.documentElement.dataset.theme)).toBe(scheme)
+  return app.page.evaluate(async () => {
+    const axe = (window as unknown as { axe: { run(options: object): Promise<{ violations: { id: string }[] }> } }).axe
+    return (await axe.run({ rules: { 'target-size': { enabled: true } } })).violations.map((violation) => violation.id)
+  })
+}
+
+test('T17.07 Stop and switch, back to Chat: no Stopped by you in the chat history, also after a reload (AC 1, 3, 10)', async () => {
+  const app = await launchApp({ store: 'default' })
+  try {
+    const { page } = app
+    const id = await openSession(app, { owner: { kind: 'task', taskId: 't-overdue' }, prompt: 'Start #scenario:slow' })
+    await expect(page.getByRole('button', { name: 'Stop' })).toBeVisible()
+    await radio(app, 'Terminal').click()
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Stop and switch' }).click()
+    await expect(frame(app)).toBeVisible()
+    await radio(app, 'Chat').click()
+    await expect(box(app)).toBeFocused()
+    await expect(log(app).getByText('Start')).toBeVisible()
+    await expect(page.getByText('Stopped by you')).toHaveCount(0)
+    expect((await sessionOf(app, id)).switches).toHaveLength(1)
+
+    await page.reload()
+    await expect(log(app).getByText('Start')).toBeVisible()
+    await expect(page.getByText('Stopped by you')).toHaveCount(0)
+    expect((await sessionOf(app, id)).state).not.toBe('stopped')
+    expect((await store(app)).tasks.find((t) => t.id === 't-overdue')!.status).toBe('progress')
+  } finally {
+    await stopApp(app)
+  }
+})
+
+test('T17.07 permission card, Stop and switch, back to Chat: the C-PERM-14 receipt shows, after a reload too, axe clean light and dark (AC 2, 3, 11)', async () => {
+  const app = await launchApp({ store: 'default' })
+  try {
+    const { page } = app
+    await openSession(app, { owner: PROJECT, title: 'Ask me', prompt: 'Go #scenario:permission' })
+    await expect(page.getByRole('button', { name: 'Allow once' })).toBeVisible()
+    await radio(app, 'Terminal').click()
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Stop and switch' }).click()
+    await expect(frame(app)).toBeVisible()
+    await radio(app, 'Chat').click()
+    await expect(box(app)).toBeFocused()
+
+    await expect(page.getByRole('group', { name: RECEIPT })).toHaveCount(1)
+    await expect(page.getByText('Stopped by you')).toHaveCount(0)
+    await page.reload()
+    await expect(page.getByRole('group', { name: RECEIPT })).toHaveCount(1)
+    await expect(page.getByText('Stopped by you')).toHaveCount(0)
+
+    await page.evaluate(AXE_SOURCE)
+    for (const scheme of ['light', 'dark'] as const) await expect.poll(() => axeViolations(app, scheme), { message: scheme }).toEqual([])
+  } finally {
+    await stopApp(app)
+  }
+})
+
+test('T17.07 Stop by Juan still shows Stopped by you, after a switch away and back and a reload (AC 5, 6)', async () => {
+  const app = await launchApp({ store: 'default' })
+  try {
+    const { page } = app
+    const id = await openSession(app, { owner: { kind: 'task', taskId: 't-overdue' }, prompt: 'Start #scenario:slow' })
+    await page.getByRole('button', { name: 'Stop' }).click()
+    await expect(log(app).getByText('Stopped by you')).toBeVisible()
+    await expect.poll(async () => (await sessionOf(app, id)).state).not.toBe('working')
+
+    // Idle now: the switch needs no confirm and records no mark.
+    await radio(app, 'Terminal').click()
+    await expect(frame(app)).toBeVisible()
+    await radio(app, 'Chat').click()
+    await expect(box(app)).toBeFocused()
+    expect(await sessionOf(app, id)).not.toHaveProperty('switches')
+    await expect(log(app).getByText('Stopped by you')).toBeVisible()
+    await page.reload()
+    await expect(log(app).getByText('Stopped by you')).toBeVisible()
   } finally {
     await stopApp(app)
   }
