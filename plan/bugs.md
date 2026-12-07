@@ -1174,3 +1174,19 @@ Format:
 - Actual: the input now covers the row and carries `cursor: pointer`, so the element under the pointer reports `pointer` (the label itself still says `not-allowed`). Enabled rows are fine: hover colours, one toggle per click, focus ring and the Space key all work.
 - Evidence: observed values on a Choice with `disabled` and `cc-choice--disabled` applied: hit element `cc-choice__input`, cursor `pointer`, label cursor `not-allowed`. Fix: `.cc-choice__input:disabled { cursor: not-allowed }`.
 - Suggested severity: minor (cosmetic).
+
+### BUG-131 · Clicking a macOS notification for a task that has no app session opens a page that does not exist
+- Found on: T20.10 (QA round 1), commit 3b0b737; known as CR20.10-01 in the code review. Seen in the code only (no Mac).
+- Steps: a task run through the v1 CLI (no app session) asks or finishes while the macOS app has no window; click the notification.
+- Expected: the window opens on the task (or just opens).
+- Actual: `server/host/attention.ts` falls back to the task id as the session id, so the click opens `/sessions/<taskId>`, which has no page (not-found state).
+- Evidence: `server/host/attention.ts` notifyOf; `electron/notify.ts` click target; the code-review note.
+- Suggested severity: minor (rare; mark whether the id is a real session and open the task otherwise).
+
+### BUG-132 · A clicked macOS notification only opens the window when it shows the helper's notice page
+- Found on: T20.10 (QA round 1), commit 3b0b737; known as CR20.10-02 in the code review. Seen in the code only (no Mac).
+- Steps: with the helper unreachable (the window shows the "couldn't start" or similar notice page), click a notification.
+- Expected: the window opens and, once the helper is back, shows the session.
+- Actual: `tell` only reaches the helper's origin, so the `open-session` command is dropped; the window opens on the notice page.
+- Evidence: `electron/main.ts` `tell` and `openSession`.
+- Suggested severity: minor (a notification needs the helper, so this only happens in a race).
