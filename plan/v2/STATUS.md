@@ -94,7 +94,7 @@ Assumed answers on record (no action unless Juan wants to change them): Q-074 A,
 | T20.13 | crash.spec under load: the restart loop waits on the supervisor, and the launch helper's quit cannot hang (BUG-114, BUG-115) | done | T20.12 | 2026-12-06 |
 | T20.14 | crash.spec kills a restarted helper only after the app adopted it, and a helper that fails to start leaves a line in host.log (BUG-122) | in-review | T20.13 | 2026-12-06 |
 | T20.15 | The sidebar stays in view, so Settings and the status lines are always visible (BUG-127) | blocked (TR-047) | TR-047 | 2026-12-06 |
-| T20.16 | The helper's startup pages cannot be navigated away (BUG-129) | in-review | none | 2026-12-07 |
+| T20.16 | The helper's startup pages cannot be navigated away (BUG-129) | done | none | 2026-12-07 |
 | T20.17 | A clicked macOS notification lands on the task without an app session, and on the session once the helper is back (BUG-131, BUG-132) | todo | T19.02, T20.10 | 2026-12-06 |
 
 ## E15 · Claude sessions in the background helper
