@@ -54,9 +54,16 @@ export interface StartupBridge {
   copyLogPath(): Promise<{ ok: true }>
 }
 
+/** The native folder dialog's answer (T14.05): the chosen path, or `cancelled`. */
+export type PickFolderAnswer = { path: string } | { cancelled: true }
+
 export interface CcBridge {
   version: string
   platform: string
+  /** Opens the native folder dialog (Browse). Rejects when the dialog could not open. */
+  pickFolder(): Promise<PickFolderAnswer>
+  /** Brings the window forward, restoring it when minimised: what a click on a Claude notification needs (T14.05). */
+  focusWindow(): Promise<void>
   helper: HelperBridge
   startup?: StartupBridge
   /** Calls `listener` for each command main sends, including those sent before it was set. Returns the function that stops listening. */
@@ -71,6 +78,11 @@ export const HELPER_CHANNELS = {
   quitAndStop: 'cc:helper:quit-and-stop',
   cancelQuitAndStop: 'cc:helper:cancel-quit-and-stop',
   command: 'cc:command',
+} as const
+
+export const WINDOW_CHANNELS = {
+  pickFolder: 'cc:pick-folder',
+  focusWindow: 'cc:focus-window',
 } as const
 
 export const STARTUP_CHANNELS = {

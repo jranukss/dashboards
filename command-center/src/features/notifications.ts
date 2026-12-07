@@ -114,6 +114,8 @@ export function notifyQuestion(notice: QuestionNotice, onClick: () => void): voi
     const shown = new Notification('Claude needs an answer', { body: bodyOf(notice), tag: key })
     shown.onclick = () => {
       window.focus()
+      // The app's window.focus() leaves a minimised window minimised; main restores it (T14.05). The harness has no `window.cc`.
+      void (window as { cc?: { focusWindow?: () => Promise<void> } }).cc?.focusWindow?.().catch(() => {})
       shown.close()
       onClick()
     }

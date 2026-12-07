@@ -146,8 +146,14 @@ export async function folderSuggestions(): Promise<FolderSuggestion[]> {
   return res.json()
 }
 
-/** `POST /api/folders/pick` (Browse): the folder Juan chose, or `cancelled`. Throws when the picker could not open. */
+/**
+ * Browse: the folder Juan chose, or `cancelled`. In the app (`window.cc.pickFolder`, T14.05) main opens the native dialog;
+ * in the browser harness `POST /api/folders/pick` does, as in v1. Throws when the picker could not open. The caller checks
+ * the path with `checkFolder`.
+ */
 export async function pickFolder(): Promise<{ path: string } | { cancelled: true }> {
+  const native = (window as { cc?: { pickFolder?: () => Promise<{ path: string } | { cancelled: true }> } }).cc?.pickFolder
+  if (native) return native()
   const res = await fetch('/api/folders/pick', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })
   if (!res.ok) throw new Error(`The server answered ${res.status}`)
   return res.json()

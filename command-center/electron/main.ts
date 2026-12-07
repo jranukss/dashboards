@@ -24,7 +24,7 @@
  * T20.09: the watch on the helper's pipe also subscribes: the tray shows when Claude waits for Juan or finished while he could not see it (electron/attention.ts), and the
  * Dock badge counts what waits (macOS).
  */
-import { app, BrowserWindow, clipboard, ipcMain, Menu, nativeImage, nativeTheme, Notification, shell, Tray } from 'electron'
+import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeImage, nativeTheme, Notification, shell, Tray } from 'electron'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { APP_VERSION } from '../host/version.ts'
@@ -40,6 +40,8 @@ import { ensureHelper, HelperError, readActivity, stopAndWait, superviseHelper, 
 import type { EnsureOptions, GiveUp, Helper, HelperPush, Supervisor } from './helper.ts'
 import { registerHelperIpc } from './helperIpc.ts'
 import { logApp } from './log.ts'
+import { registerFocusWindow } from './ipc/focusWindow.ts'
+import { registerPickFolder } from './ipc/pickFolder.ts'
 import { registerStartupIpc, startupState } from './ipc/startup.ts'
 import { menuTemplate } from './menu.ts'
 import { createNotifier } from './notify.ts'
@@ -367,6 +369,10 @@ async function open() {
       }
     },
   })
+  // The helper's origin follows a restart (`current`); until a helper is known the page's calls are refused (architecture 2.3).
+  const pageOrigin = () => (current ? originOf(current) : undefined)
+  registerPickFolder({ ipc: ipcMain, dialog, window: liveWindow, origin: pageOrigin, env: process.env })
+  registerFocusWindow({ ipc: ipcMain, window: liveWindow, origin: pageOrigin })
   try {
     await startHelper(window)
   } catch (e) {

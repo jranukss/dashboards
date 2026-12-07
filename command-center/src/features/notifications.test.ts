@@ -112,6 +112,23 @@ it('T07.10 clicking the notification focuses the window, closes it and runs Resp
   expect(respond).toHaveBeenCalledOnce()
 })
 
+it('T14.05 in the app, clicking the notification also asks main to restore the window (AC 4); a refused call changes nothing', async () => {
+  const one = await tab()
+  vi.spyOn(window, 'focus').mockImplementation(() => {})
+  const focusWindow = vi.fn(() => Promise.reject(new Error('refused')))
+  ;(window as unknown as { cc?: unknown }).cc = { focusWindow }
+  try {
+    const respond = vi.fn()
+    one.notifyQuestion(notice, respond)
+    await vi.advanceTimersByTimeAsync(one.CLAIM_WINDOW_MS + 10)
+    shown[0]!.onclick!()
+    expect(focusWindow).toHaveBeenCalledOnce()
+    expect(respond).toHaveBeenCalledOnce()
+  } finally {
+    delete (window as unknown as { cc?: unknown }).cc
+  }
+})
+
 it('T07.10 AC 4: without the permission nothing shows and the browser is never asked (negative)', async () => {
   FakeNotification.permission = 'default'
   const one = await tab()
