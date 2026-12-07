@@ -1,8 +1,8 @@
 # v2 status
 
-2026-12-06 · 78 tickets in 7 epics · todo 4 · blocked 0 · in-progress 0 · in-code-review 0 · in-qa 0 · in-review 0 · done 74 (counts from the ticket files)
+2026-12-06 · 79 tickets in 7 epics · todo 5 · blocked 0 · in-progress 0 · in-code-review 0 · in-qa 0 · in-review 0 · done 74 (counts from the ticket files)
 
-Rebuilt 2026-12-06 (tech lead) from the ticket files and `git branch --merged v2`: every ticket whose branch is merged into `v2` is done. 22 ticket files said in-review (or older) though merged; set to done with the merge commit in each progress log. `ticket/T14.05` merged 2026-12-06 after Juan's hand checks; only the T14.01 spike branch (done by Juan's waiver) is not merged. E15, E16, E17, E18 and E20 are complete.
+Rebuilt 2026-12-06 (tech lead) from the ticket files and `git branch --merged v2`: every ticket whose branch is merged into `v2` is done. 22 ticket files said in-review (or older) though merged; set to done with the merge commit in each progress log. `ticket/T14.05` merged 2026-12-06 after Juan's hand checks; only the T14.01 spike branch (done by Juan's waiver) is not merged. E15, E16, E17 and E18 are complete; E20 reopened 2026-12-06 for T20.14 (BUG-122).
 
 Pipeline and rules: `README.md` (same as v1's `plan/README.md`). Ticket worktrees branch from `v2`; this board and the plan files are committed on `v2` (worktree `dashboards-wt\v2-main`). Up to three agents at a time.
 
@@ -10,11 +10,12 @@ History: rebuilt 2026-11-18, 11-19, 11-20, 11-21, 11-22, 11-23, 11-24, 11-25 (tw
 
 **Owed (agents, no Juan needed):**
 - One full `npm run verify` on the v2 tip (9460dbd or later) with the machine quiet: every merge was verified on its own branch; T19.05 made the suite trustworthy under load.
-- Bug triage (tech lead): BUG-116, BUG-118 to BUG-120, BUG-122 to BUG-125 and BUG-127 to BUG-134 have no triage outcome in `plan/bugs.md` (see Bugs). Look first at **BUG-122** (a restarted helper can exit 1 under load and the supervisor gives up; may be real for Juan after a crash).
+- Bug triage (tech lead): BUG-116, BUG-118 to BUG-120, BUG-123 to BUG-125 and BUG-127 to BUG-134 have no triage outcome in `plan/bugs.md` (see Bugs). BUG-122 triaged 2026-12-06 → T20.14.
 - Tech-lead rulings left open by reviews: CR19.05-02 (smoke spec exit bound 5 s raised to 20 s vs T14.03 AC 3), CR18.04-02 (R-OS-4, R-OS-30 to R-OS-32 in `REQUIREMENTS.md` still describe the external terminal).
 
 ## Next up (dependencies all done)
-- (none an agent can start) T19.01 (with Juan) has no open dependency now: T19.01 → T19.02, T19.03 → T19.04.
+- **T20.14** (agent, S) crash.spec kills a restarted helper only after the app adopted it; a helper that fails to start leaves a line in host.log (BUG-122).
+- T19.01 (with Juan) has no open dependency now: T19.01 → T19.02, T19.03 → T19.04.
 - v1: T13.05 (v1 release, with Juan) is on v1's board; it does not block v2 (Juan's waiver on T14.01).
 
 ## In progress (senior-engineer)
@@ -48,7 +49,7 @@ Assumed answers on record (no action unless Juan wants to change them): Q-074 A,
 - (none)
 
 ## Bugs
-- Open, not triaged (v2): **16**: BUG-116, BUG-118, BUG-119, BUG-120, BUG-122, BUG-123, BUG-124, BUG-125, BUG-127, BUG-128, BUG-129, BUG-130, BUG-131, BUG-132, BUG-133, BUG-134 (no outcome recorded in `plan/bugs.md`; most filed as minor). Fixed since the last triage: BUG-117 (T17.07), BUG-121 (T16.22), BUG-126 (T16.26).
+- Open, not triaged (v2): **15**: BUG-116, BUG-118, BUG-119, BUG-120, BUG-123, BUG-124, BUG-125, BUG-127, BUG-128, BUG-129, BUG-130, BUG-131, BUG-132, BUG-133, BUG-134 (no outcome recorded in `plan/bugs.md`; most filed as minor). BUG-122 → T20.14 (todo). Fixed since the last triage: BUG-117 (T17.07), BUG-121 (T16.22), BUG-126 (T16.26).
 - Triaged 2026-11-25 and earlier: see `decisions.md` (BUG-085 to BUG-115).
 
 ## E14 · Electron foundation
@@ -79,6 +80,7 @@ Assumed answers on record (no action unless Juan wants to change them): Q-074 A,
 | T20.11 | A session stopped by the app shows one stopped row, never "Stopped by you" (BUG-108) | done | T20.03 | 2026-12-06 |
 | T20.12 | crash.spec waits for the new helper's origin before navigating (BUG-109) | done | T20.02 | 2026-11-25 |
 | T20.13 | crash.spec under load: the restart loop waits on the supervisor, and the launch helper's quit cannot hang (BUG-114, BUG-115) | done | T20.12 | 2026-12-06 |
+| T20.14 | crash.spec kills a restarted helper only after the app adopted it, and a helper that fails to start leaves a line in host.log (BUG-122) | todo | T20.13 | 2026-12-06 |
 
 ## E15 · Claude sessions in the background helper
 | Ticket | Title | Status | Depends on | Updated |
