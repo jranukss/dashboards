@@ -159,7 +159,7 @@ Assumed answers on record (no action unless Juan wants to change them): Q-074 A,
 | T17.06 | The terminal app tests for links and copy survive a repaint under load (CR17.02-05) | done | T17.02 | 2026-12-06 |
 | T17.07 | After Stop and switch the chat shows no "Stopped by you", and a cancelled request leaves its C-PERM-14 receipt (BUG-117) | done | T17.04 | 2026-12-06 |
 | T17.08 | Closing a terminal leaves no conhost.exe behind on Windows (BUG-118) | done | none | 2026-12-07 |
-| T17.09 | Two switches in a row on one session run one after the other (BUG-133) | in-review | T17.08 | 2026-12-07 |
+| T17.09 | Two switches in a row on one session run one after the other (BUG-133) | done | T17.08 | 2026-12-07 |
 
 ## E18 · Retire the v1 hand-off paths
 | Ticket | Title | Status | Depends on | Updated |
