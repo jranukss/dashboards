@@ -51,7 +51,7 @@ Order after that:
 
 ## Waiting for Juan
 
-- **T20.10** (in-review, QA passed 2026-12-06, commit 3b0b737, not merged) macOS notifications with no window: nothing to see on Windows (main posts nothing there); proved through the test seam (one "Claude needs an answer" / "Claude finished" record windowless, none with a window, none with the switch Off or on win32); screenshots in `dashboards-wt\T20.10\command-center	est-results\qa\T20.10\`. The real macOS check is T19.02.
+- **T20.10** (done, merged into v2 2026-12-06) macOS notifications with no window: nothing to see on Windows (main posts nothing there); proved through the test seam (one "Claude needs an answer" / "Claude finished" record windowless, none with a window, none with the switch Off or on win32); screenshots in `dashboards-wt\T20.10\command-center	est-results\qa\T20.10\`. The real macOS check is T19.02.
 
 - **T20.09** (done, merged into v2 2026-12-06) The tray shows when Claude needs Juan: no screenshots (the tray is the OS's); automated tray specs all pass. Still to look at by hand on Windows: the amber dot at 100/150/200% scale on a light and dark taskbar, and clicking the icon. macOS stays in T19.02.
 
@@ -110,7 +110,7 @@ Order after that:
 | T20.07 | The sidebar's helper line | in-review | T20.02, T15.07 | 2026-11-19 |
 | T20.08 | A tray icon while the app runs, and Orca's close behaviour per platform | in-qa | T20.06, T20.02, T14.08, T14.07 | 2026-11-25 |
 | T20.09 | The tray shows when Claude needs Juan (attention icon, tooltip, Dock badge) | done | T20.08, T15.06, T16.14 | 2026-11-19 |
-| T20.10 | macOS notifications while the app runs with no window | in-review | T20.09, T14.05, T18.05 | 2026-11-25 |
+| T20.10 | macOS notifications while the app runs with no window | done | T20.09, T14.05, T18.05 | 2026-11-25 |
 | T20.11 | A session stopped by the app shows one stopped row, never "Stopped by you" (BUG-108) | in-review | T20.03 | 2026-12-06 |
 | T20.12 | crash.spec waits for the new helper's origin before navigating (BUG-109) | done | T20.02 | 2026-11-25 |
 | T20.13 | crash.spec under load: the restart loop waits on the supervisor, and the launch helper's quit cannot hang (BUG-114, BUG-115) | in-review | T20.12 | 2026-12-06 |
