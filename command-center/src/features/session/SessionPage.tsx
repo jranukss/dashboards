@@ -258,7 +258,9 @@ export function SessionPage({ id }: { id: string }) {
     ...(session ? [{ label: session.title }] : []),
   ]
 
-  const state = working ? 'working' : waiting ? 'waiting' : session?.state === 'stopped' || session?.state === 'failed' ? 'stopped' : 'idle'
+  // The live state wins; a record with no live state (none, or a conversation moved in from v1) says what the card says (BUG-123).
+  const shown = (liveState === 'none' ? undefined : liveState) ?? (session?.state === 'working' || session?.state === 'waiting' ? session.state : undefined)
+  const state = shown === 'working' ? 'working' : shown === 'waiting' ? 'waiting' : session?.state === 'stopped' || session?.state === 'failed' ? 'stopped' : 'idle'
   const menuState: HeaderMenuState = archived ? 'archived' : working ? 'working' : waiting ? 'waiting' : session?.state === 'failed' ? 'error' : session?.state === 'stopped' ? 'stopped' : 'idle'
 
   const close = () => {

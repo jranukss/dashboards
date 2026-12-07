@@ -59,16 +59,6 @@ export function CardMoleculesGallery() {
             <TaskCard title="Choose the SSO provider" status="waiting" claude live="Waiting for you" question="Which provider should we use, Okta or Auth0?" project={acme} priority="high" action="respond" onOpen={none} onAction={none} />
           </div>
         </State>
-        <State label="Launch pending (desktop app is opening it; no action yet)">
-          <div className="ds-gallery__cards">
-            <TaskCard title="Draft the release notes" status="progress" claude live="Launching in the desktop app" liveTone="idle" onOpen={none} />
-          </div>
-        </State>
-        <State label="Launch over 2 minutes: Try again">
-          <div className="ds-gallery__cards">
-            <TaskCard title="Draft the release notes" status="progress" claude live="Still waiting for the desktop app" liveTone="idle" action="retry" onOpen={none} onAction={none} />
-          </div>
-        </State>
         <State label="Start failed (red with an alert icon)">
           <div className="ds-gallery__cards">
             <TaskCard title="Draft the release notes" status="pending" live="Could not start Claude" liveTone="error" action="retry" onOpen={none} onAction={none} />
