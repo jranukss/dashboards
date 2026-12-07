@@ -1,4 +1,5 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { createServer as createHttpServer } from 'node:http'
 import { createServer } from 'node:net'
 import { createRequire } from 'node:module'
 import path from 'node:path'
@@ -226,5 +227,106 @@ test('T20.05 the page has no axe violations in each state, light and dark, and d
     await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible()
   } finally {
     await stopAndClean(app, root)
+  }
+})
+
+/** A local page the window could be sent to, and a record of what main's browser opener was asked to open (nothing opens on the machine). */
+async function withLocalPage(app: App, run: (url: string, opened: () => Promise<string[]>) => Promise<void>) {
+  const server = createHttpServer((_request, response) => void response.end('<title>elsewhere</title>'))
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+  try {
+    await app.electron.evaluate(({ shell }) => {
+      const opened: string[] = ((globalThis as { __opened?: string[] }).__opened = [])
+      shell.openExternal = async (url: string) => void opened.push(url)
+    })
+    const { port } = server.address() as import('node:net').AddressInfo
+    await run(`http://127.0.0.1:${port}/`, () => app.electron.evaluate(() => (globalThis as { __opened?: string[] }).__opened ?? []))
+  } finally {
+    await new Promise((resolve) => server.close(resolve))
+  }
+}
+
+/**
+ * The page tries to leave: the window stays on the same page, a web address goes to the opener and nothing else does (T20.16, BUG-129).
+ * Playwright keeps waiting for a navigation that main refused, so its locators are not used after this: the page is read and clicked with `evaluate`.
+ */
+async function expectPageHolds(app: App) {
+  const { page } = app
+  const before = page.url()
+  await withLocalPage(app, async (local, opened) => {
+    await page.evaluate((to) => void (location.href = to), local)
+    await expect.poll(opened).toEqual([local])
+    expect(page.url()).toBe(before)
+    for (const to of ['file:///C:/Windows/win.ini', 'javascript:document.title="moved"', 'data:text/html,moved']) {
+      await page.evaluate((target) => void (location.href = target), to)
+    }
+    // A refused navigation is synchronous in main: a short settle shows nothing came after it.
+    await page.waitForTimeout(500)
+    expect(page.url()).toBe(before)
+    expect(await opened()).toEqual([local])
+    expect(await page.title()).not.toBe('moved')
+  })
+}
+
+const pageText = (page: Page) => page.evaluate(() => document.querySelector('h1')?.textContent ?? '')
+const pressTryAgain = (page: Page) => page.evaluate(() => [...document.querySelectorAll('button')].find((button) => button.textContent?.trim() === 'Try again')?.click())
+
+test('T20.16 the couldn’t-start page stays put when it is told to go to another page; a web address goes to the browser, nothing else opens (AC 1, AC 2)', async () => {
+  const { app, root } = await launchBroken()
+  try {
+    await expect(app.page.getByRole('heading', { level: 1, name: CANT_START })).toBeVisible({ timeout: 20_000 })
+    await expectPageHolds(app)
+    expect(await pageText(app.page)).toBe(CANT_START)
+  } finally {
+    await stopAndClean(app, root)
+  }
+})
+
+test('T20.16 window.open from the helper page makes no window (AC 6, negative)', async () => {
+  const { app, root } = await launchBroken()
+  try {
+    const { page } = app
+    await expect(page.getByRole('heading', { level: 1, name: CANT_START })).toBeVisible({ timeout: 20_000 })
+    await withLocalPage(app, async (local, opened) => {
+      await page.evaluate((to) => void window.open(to), local)
+      await expect.poll(opened).toEqual([local])
+    })
+    await page.evaluate(() => void window.open('about:blank'))
+    await page.waitForTimeout(500)
+    expect(await app.electron.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().length)).toBe(1)
+  } finally {
+    await stopAndClean(app, root)
+  }
+})
+
+test('T20.16 Try again still leaves the page for the app once the cause is gone, with the guard in place (AC 3)', async () => {
+  const { app, root, flag } = await launchBroken()
+  try {
+    const { page } = app
+    await expect(page.getByRole('heading', { level: 1, name: CANT_START })).toBeVisible({ timeout: 20_000 })
+    await expectPageHolds(app)
+    rmSync(flag)
+    await pressTryAgain(page)
+    await expect(page.getByRole('main').getByRole('link', { name: /^Playground/ })).toBeVisible({ timeout: 30_000 })
+    expect(new URL(page.url()).origin).toBe(`http://127.0.0.1:${(await hello(app)).port}`)
+  } finally {
+    await stopAndClean(app, root)
+  }
+})
+
+test('T20.16 the "keeps stopping" page holds too (AC 4)', async () => {
+  const app = await launchApp({ store: 'default' })
+  try {
+    let pid = app.helperPid
+    for (let death = 1; death <= 4; death++) {
+      process.kill(pid)
+      if (death === 4) break
+      pid = await newHelperPid(app, pid)
+    }
+    await expect(app.page.getByRole('heading', { level: 1, name: KEEPS_STOPPING })).toBeVisible({ timeout: 20_000 })
+    await expectPageHolds(app)
+    expect(await pageText(app.page)).toBe(KEEPS_STOPPING)
+  } finally {
+    await app.stop()
   }
 })

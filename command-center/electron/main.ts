@@ -144,6 +144,8 @@ function wireUpdates(first: Helper, pipe: string, supervisor: ReturnType<typeof 
 function newWindow(): BrowserWindow {
   const window = new BrowserWindow(windowOptions(path.join(here, '..', 'preload', 'preload.cjs'), APP_VERSION))
   restrictPermissions(window.webContents.session)
+  // Every window, whatever it shows first: the helper's origin, or the helper page when there is no helper (T20.16). `current` is set before a window loads a helper.
+  keepOnOrigin(window.webContents, () => (current ? originOf(current) : ''), (url) => shell.openExternal(url), STARTUP_PAGE)
   route.watch(window.webContents)
   // What Juan can see decides whether a finished turn is unseen (T20.09): any change of the window is looked at again.
   const changed = () => attention.windowChanged()
@@ -247,7 +249,6 @@ const openWindow = createOpenWindow<BrowserWindow>({
   route: route.get,
   async create(helper, page) {
     const window = (win = newWindow())
-    keepOnOrigin(window.webContents, () => originOf(current ?? helper), (url) => shell.openExternal(url))
     await window.loadURL(`${originOf(helper)}${page}`)
     return window
   },
@@ -303,7 +304,6 @@ function watchHelper(helper: Helper, { options, dataDir }: NonNullable<typeof pr
 /** The first helper is up: watch it and load the window on its origin. */
 async function begin(window: BrowserWindow, helper: Helper, ready: NonNullable<typeof prepared>) {
   watchHelper(helper, ready)
-  keepOnOrigin(window.webContents, () => originOf(current ?? helper), (url) => shell.openExternal(url))
   await window.loadURL(`${originOf(helper)}/`)
 }
 
