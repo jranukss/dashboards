@@ -52,6 +52,7 @@ Decisions with Juan
 Assumed answers on record (no action unless Juan wants to change them): Q-074 A, Q-075 A, Q-057 A; DQ-014 B, DQ-016 to DQ-019 A, DQ-020 A and DQ-021 A (Juan). Requests still marked not sent in `requests.md` for the main thread to relay: CR-V2-09, CR-V2-10, TR-042, TR-043, TR-045, TR-046, TR-047 (sticky sidebar, ux-designer; unblocks T20.15).
 
 ## Blocked
+- **T17.08** No conhost.exe left after a terminal (BUG-118): `pty.kill()` cannot release the conhost once the shell has exited (node-pty 1.1.0); needs the tech lead's choice among the options in the ticket's Evidence. Work in progress on `ticket/T17.08` (40f33702).
 - **T20.15** The sidebar stays in view (BUG-127): waits for the ux-designer's ruling on the sticky sidebar, TR-047 (`requests.md`, not sent). Unblocks when the answer is written into the ticket.
 
 ## Bugs
