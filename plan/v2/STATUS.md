@@ -14,7 +14,7 @@ History: rebuilt 2026-11-18, 11-19, 11-20, 11-21, 11-22, 11-23, 11-24, 11-25 (tw
 
 ## Next up (dependencies all done)
 Suggested build order (agent tickets; up to three at a time where `parallel` allows):
-1. **T20.14** (S, in code review) crash.spec kills a restarted helper only after the app adopted it; start failures logged (BUG-122).
+1. **T20.14** (S, in QA) crash.spec kills a restarted helper only after the app adopted it; start failures logged (BUG-122).
 2. **T17.08** (S) no conhost.exe left after a terminal (BUG-118), then **T17.09** (S) switches of one session run in order (BUG-133).
 3. **T18.07** (S, in progress) one conversation per general task; stale Talk to Claude page leads to it (BUG-119, BUG-120). Parallel with 2.
 4. **T16.28** (S) keyboard drag past a long card (BUG-128). Parallel with 2 and 3.
@@ -86,7 +86,7 @@ Assumed answers on record (no action unless Juan wants to change them): Q-074 A,
 | T20.11 | A session stopped by the app shows one stopped row, never "Stopped by you" (BUG-108) | done | T20.03 | 2026-12-06 |
 | T20.12 | crash.spec waits for the new helper's origin before navigating (BUG-109) | done | T20.02 | 2026-11-25 |
 | T20.13 | crash.spec under load: the restart loop waits on the supervisor, and the launch helper's quit cannot hang (BUG-114, BUG-115) | done | T20.12 | 2026-12-06 |
-| T20.14 | crash.spec kills a restarted helper only after the app adopted it, and a helper that fails to start leaves a line in host.log (BUG-122) | in-code-review | T20.13 | 2026-12-06 |
+| T20.14 | crash.spec kills a restarted helper only after the app adopted it, and a helper that fails to start leaves a line in host.log (BUG-122) | in-qa | T20.13 | 2026-12-06 |
 | T20.15 | The sidebar stays in view, so Settings and the status lines are always visible (BUG-127) | blocked (TR-047) | TR-047 | 2026-12-06 |
 | T20.16 | The helper's startup pages cannot be navigated away (BUG-129) | todo | none | 2026-12-06 |
 | T20.17 | A clicked macOS notification lands on the task without an app session, and on the session once the helper is back (BUG-131, BUG-132) | todo | T19.02, T20.10 | 2026-12-06 |
