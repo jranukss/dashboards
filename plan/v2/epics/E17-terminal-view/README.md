@@ -20,3 +20,4 @@ Juan can run any session in the real `claude` CLI inside the app, with the card 
 | [T17.03](T17.03-terminal-status-from-hooks.md) | Terminal sessions drive task status through hooks | T17.01, T14.06, T15.06 | agent | S | yes |
 | [T17.04](T17.04-switch-chat-terminal.md) | Switch a session between chat and terminal | T17.02, T17.03, T16.02 | agent | M | no |
 | [T17.06](T17.06-terminal-spec-row-refresh.md) | The terminal app tests for links and copy survive a repaint under load (CR17.02-05; test-only) | T17.02 | agent | S | yes |
+| [T17.07](T17.07-switch-not-stopped-by-you.md) | After Stop and switch the chat shows no "Stopped by you"; a cancelled request leaves its C-PERM-14 receipt (BUG-117) | T17.04 | agent | M | yes |

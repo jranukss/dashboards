@@ -1080,6 +1080,7 @@ Format:
 - Expected: history shows the interrupted step without "Stopped by you" (switch-view.md), and for a pending permission card a "Cancelled when you switched to the terminal. Claude asks again when it continues." receipt (C-PERM-14).
 - Actual: "Stopped by you. Send a message to continue." under the step; with a permission card no cancelled receipt at all (the same "Stopped by you" note instead). The task card and Home show nothing wrong.
 - Evidence: `dashboards-wt\T17.04\command-center\test-results\qa\T17.04\5-chat-after-stop-switch-light.png`, `dashboards-wt\T17.04\command-center\test-results\qa\T17.04\16-perm-back-in-chat-light.png`.
+- Triage (2026-12-06, tech-lead): Juan decided to fix it. Ticket T17.07 (E17), depends on T17.04; CR17.04-02 folded in.
 
 ## BUG-118 · Each switch to Terminal leaves a headless conhost.exe under the helper
 - Found on T17.04 (QA round 1, 2026-12-05). Suggested severity: minor (Windows only; no second Claude process; cleared when the helper stops; may predate T17.04).

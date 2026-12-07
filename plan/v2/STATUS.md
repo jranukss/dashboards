@@ -24,6 +24,8 @@ History: rebuilt 2026-11-18 (TQ-009 to TQ-018), 2026-11-19 (T14.01 spike, TR-035
 11. **T16.25** Space drop opens no Move menu (S; BUG-086; `@drag` twice): QA passed 2026-12-06 (ticket/T16.25, commit 4bbaf67), waiting for Juan. BUG-128 filed (pre-existing keyboard-drag quirk).
 12. **T16.22** Docked cards: heading and footer in view, log and dock floors (M; TR-044 ruled, BUG-111; card markup changes). Not with T16.26. QA passed 2026-12-06 (ticket/T16.22, commit 57b7948), waiting for Juan.
 
+13. **T17.07** No "Stopped by you" after Stop and switch, and the C-PERM-14 receipt (M, parallel; BUG-117, Juan 2026-12-06). Touches `switch.ts`, the history route and `Receipts.tsx`; no `manager.ts`.
+
 Ready but held for a merge:
 - **T20.04** Sessions keep running after quit (deps done) and **T20.11** one stopped row (deps done): after **T20.06** merges (same quit path and `stopAll`).
 
@@ -64,7 +66,7 @@ Order after that:
 - **T16.16** (in-review, not merged) Paused messages on the session page: QA passed 2026-12-06 (commit 21aa268). Look: `dashboards-wt\T16.16\command-center\test-results\qa\T16.16\` (s1-paused-light, I-three-dark, I-three-light-360, A-after-send-queued-light); `/sessions/s-play-1`: send "go #scenario:slow", queue two, Stop. Edit is hidden until T16.17 (CR16.16-01, accepted). Minor BUG-121 (360 px log squeezed, older than this ticket). Overlaps T18.02 in `SessionPage.tsx`.
 - **T18.02** (in-review, not merged) General-task conversations in chat sessions: QA passed 2026-12-05 (commit 6ffb8d2). Look: `dashboards-wt\T18.02\command-center\test-results\qa\T18.02\` (ac1-drawer-row-light, ac1-session-light, ac6-talk-kevin-light, ac3-fallback-light). BUG-119 (two tabs sending first message at once make two sessions) and BUG-120 (409 text doubled stop, useless Try again) logged, minor.
 - **T16.15** (in-review, not merged) Composer paused rows: QA passed 2026-12-05 (commit 2b6b61f). Look: `dashboards-wt\T16.15\command-center\test-results\qa\T16.15\` (03-three-paused-messages-dark, 07-editing-a-queued-row-light, 315-paused-rows-with-long-text-light-360); `/__ds`, section Session frame. Edit shows on every row but does nothing until T16.16 (CR16.15-01, accepted).
-- **T17.04** (in-review, not merged) Switch a session between chat and terminal: QA passed 2026-12-05 (commit 36ee84d). Look: `dashboards-wt\T17.04\command-center\test-results\qa\T17.04\` (3-confirm-light/dark, 1-terminal-light, 2-chat-after-terminal-light). Juan decided 2026-12-06: fix BUG-117, no "Stopped by you" after Stop and switch (needs a fix ticket). Was: after Stop and switch the chat history says "Stopped by you" (BUG-117); the flow says it should not.
+- **T17.04** (in-review, not merged) Switch a session between chat and terminal: QA passed 2026-12-05 (commit 36ee84d). Look: `dashboards-wt\T17.04\command-center\test-results\qa\T17.04\` (3-confirm-light/dark, 1-terminal-light, 2-chat-after-terminal-light). Juan decided 2026-12-06: fix BUG-117, no "Stopped by you" after Stop and switch: fix ticket **T17.07** (todo; T17.04 is merged, d4f4867). Was: after Stop and switch the chat history says "Stopped by you" (BUG-117); the flow says it should not.
 - **T20.06** (in-review, not merged) Quit and stop Claude: QA passed. Optional look: `dashboards-wt\T20.06\command-center	est-results\qa\T20.06\` (confirm light, dark, 360 px, busy); File → Quit and stop Claude… in `npm run app`. BUG-116 (buttons not full width at 360 px) logged.
 - **DQ-020** [answered A by Juan 2026-12-06]: at 360 to 480 px wide with a card waiting, the page scrolls up and down (about 230 px at 360 × 700), never sideways, nothing hidden. B: compact header and composer while a card waits; C: hide the conversation. T16.22 builds A. `open-questions.md`.
 - **DQ-021** [answered A by Juan 2026-12-06]: no automatic scroll to a card that arrives below the fold on a too-small window (badge and Respond instead). B: scroll unless Juan is typing or scrolled in the last 5 s; C: always scroll. `open-questions.md`.
@@ -167,6 +169,7 @@ Order after that:
 | T17.03 | Terminal sessions drive task status through hooks | done | T17.01, T14.06, T15.06 | 2026-11-25 |
 | T17.04 | Switch a session between chat and terminal | in-review | T17.02, T17.03, T16.02 | 2026-11-25 |
 | T17.06 | The terminal app tests for links and copy survive a repaint under load (CR17.02-05) | in-review | T17.02 | 2026-12-06 |
+| T17.07 | After Stop and switch the chat shows no "Stopped by you"; a cancelled request leaves its C-PERM-14 receipt (BUG-117) | todo | T17.04 | 2026-12-06 |
 
 ## E18 · Retire the v1 hand-off paths
 | Ticket | Title | Status | Depends on | Updated |
