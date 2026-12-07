@@ -13,6 +13,8 @@ import { appendFileSync } from 'node:fs'
 import { resolveFolder } from '../../host/folders.ts'
 import { claudeBin, findExecutable } from '../../host/locate.ts'
 import { claudeHome, hostEnv } from '../../host/paths.ts'
+import { childrenNamed } from '../../host/processes.ts'
+import type { ChildInfo } from '../../host/processes.ts'
 import type { ClaudeBin } from '../../host/locate.ts'
 import type { HostEnv } from '../../host/paths.ts'
 import { inArchivedProject } from '../../../shared/sessions.ts'
@@ -36,6 +38,8 @@ const KILL_WAIT_MS = 2000
 /** The second Ctrl+C follows the first by this much, so Claude reads two key presses. */
 const CTRL_C_GAP_MS = 100
 const CTRL_C = String.fromCharCode(3)
+/** How far outside the spawn call a console host's creation time may read and still count as made by it (clock granularity). */
+const CREATED_SLACK_MS = 100
 
 /** The part of node-pty's `IPty` the manager uses; tests stand in for it. */
 export interface PtyProcess {
@@ -76,6 +80,10 @@ export interface PtyDeps {
   locate?: (host: HostEnv) => ClaudeBin
   killTree?: (pid: number, host: HostEnv) => Promise<boolean>
   closeGraceMs?: number
+  /** The children of a process with this image name (Windows); replaced in tests. */
+  childrenNamed?: (parentPid: number, name: string, host: HostEnv) => Promise<ChildInfo[]>
+  /** `process.kill`; replaced in tests. */
+  killPid?: (pid: number) => void
   /** A terminal is running for the session (T17.03 starts following its status). */
   onStarted?: (sessionId: string) => void
   /** The terminal ended, by itself or closed, with its exit code (T17.03). */
@@ -121,6 +129,8 @@ interface Terminal {
   exited: boolean
   /** The pseudo-terminal was closed (once is enough). */
   released?: boolean
+  /** Windows: when the synchronous spawn call began and ended; the pseudo-console host was created inside that window. */
+  spawnedBetween?: [number, number]
   /** Resolves when the terminal has ended. */
   gone: Promise<void>
   end: () => void
@@ -137,16 +147,13 @@ export function createPtyManager(deps: PtyDeps): PtyManager {
   const loadSpawn = deps.spawnPty ?? loadPty
   const kill = deps.killTree ?? killProcessTree
   const graceMs = deps.closeGraceMs ?? CLOSE_GRACE_MS
+  const listChildren = deps.childrenNamed ?? childrenNamed
+  const killPid = deps.killPid ?? ((pid: number) => process.kill(pid))
   const terminals = new Map<string, Terminal>()
   const opening = new Map<string, Promise<OpenResult>>()
   const logFile = host.env.CC_PTY_LOG
 
-  /**
-   * Closes the pseudo-terminal itself. On Windows ConPTY runs a `conhost.exe --headless` as a child of the helper that
-   * ends only when the pseudoconsole is closed (BUG-118); elsewhere it only frees handles. node-pty closes it only while
-   * the shell still runs, so a close by the app releases before the tree kill; a natural exit may leave the host until
-   * the helper's orphan sweep (T20.02) or stop removes it.
-   */
+  /** Closes the pseudo-terminal itself (once is enough). It frees what node-pty holds; on Windows that does not include the console host once the shell has ended, which `endConsoleHost` removes. */
   function releasePty(t: Terminal) {
     if (t.released) return
     t.released = true
@@ -157,11 +164,29 @@ export function createPtyManager(deps: PtyDeps): PtyManager {
     }
   }
 
+  /**
+   * Windows (BUG-118): ConPTY runs a `conhost.exe --headless` as a child of the helper for each terminal, and node-pty
+   * leaves it running once the shell has ended, however it ended. `spawn` is synchronous, so the host is the one
+   * created inside that call: among the helper's `conhost.exe` children, the one whose creation time falls in
+   * `spawnedBetween` (and is the only one there, so a neighbour or a reused pid is never hit) is ended.
+   */
+  async function endConsoleHost(t: Terminal) {
+    if (!t.spawnedBetween) return
+    const [from, to] = t.spawnedBetween
+    try {
+      const mine = (await listChildren(process.pid, 'conhost.exe', host)).filter((c) => c.createdAt >= from - CREATED_SLACK_MS && c.createdAt <= to + CREATED_SLACK_MS)
+      if (mine.length === 1) killPid(mine[0]!.pid)
+    } catch {
+      // The host already ended with its terminal, or cannot be ended: it goes with the helper.
+    }
+  }
+
   /** The terminal ended, by itself or by being closed: everything it held is given back. */
   function finish(t: Terminal, exitCode: number) {
     if (t.exited) return
     t.exited = true
     releasePty(t)
+    void endConsoleHost(t)
     if (terminals.get(t.sessionId) === t) terminals.delete(t.sessionId)
     owned.release(t.sessionId)
     lock.release(t.claudeSessionId, 'terminal')
@@ -195,7 +220,6 @@ export function createPtyManager(deps: PtyDeps): PtyManager {
       const stillRunning = !(await ended)
       clearTimeout(second)
       if (!stillRunning) return
-      releasePty(t)
       await kill(t.pty.pid, host).catch(() => false)
       if (await endedWithin(t, KILL_WAIT_MS)) return
       // The kill was sent but no exit came: stop waiting, so the lock is free for the next open.
@@ -235,10 +259,12 @@ export function createPtyManager(deps: PtyDeps): PtyManager {
         return refused(NO_NODE)
       }
       const spawnPty = await loadSpawn()
+      const spawnStart = Date.now()
       const pty = spawnPty(target.command, target.args, { name: 'xterm-256color', cols, rows, cwd: folder.path, env: { ...claudeEnv(host.env, host.platform), TERM: 'xterm-256color', CC_APP_SESSION: sessionId } })
+      const spawnEnd = Date.now()
       let end = () => {}
       const gone = new Promise<void>((resolve) => (end = resolve))
-      const made: Terminal = { sessionId, claudeSessionId: session.claudeSessionId, pty, ring: createRing(), data: new Set(), exits: new Set(), exited: false, gone, end }
+      const made: Terminal = { sessionId, claudeSessionId: session.claudeSessionId, pty, ring: createRing(), data: new Set(), exits: new Set(), exited: false, spawnedBetween: host.platform === 'win32' ? [spawnStart, spawnEnd] : undefined, gone, end }
       t = made
       terminals.set(sessionId, made)
       pty.onData((data) => {

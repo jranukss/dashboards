@@ -122,6 +122,34 @@ const START_TOLERANCE_MS = 2000
 /** Whether the start time now read for a pid is the one recorded when Command Center started that process; a pid that cannot be read is not. */
 export const sameStart = (recorded: number, actual: number | undefined): boolean => actual !== undefined && Math.abs(actual - recorded) <= START_TOLERANCE_MS
 
+export interface ChildInfo {
+  pid: number
+  /** When the process was created, in epoch milliseconds. */
+  createdAt: number
+}
+
+/**
+ * The running children of `parentPid` whose image is `name` (for example `conhost.exe`), with their creation time. Windows
+ * only (one `Get-CimInstance` call, an argument array, read-only); elsewhere, and when the list cannot be read, empty.
+ * `name` is a plain file name, never user text.
+ */
+export function childrenNamed(parentPid: number, name: string, host: HostEnv = hostEnv(), run: typeof execFile = execFile): Promise<ChildInfo[]> {
+  if (host.platform !== 'win32' || !Number.isInteger(parentPid) || parentPid <= 0 || !/^[\w.-]+$/.test(name)) return Promise.resolve([])
+  const exe = path.win32.join(envVar(host, 'SystemRoot') ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe')
+  const script = `Get-CimInstance Win32_Process -Filter "ParentProcessId=${parentPid} AND Name='${name}'" | ForEach-Object { "$($_.ProcessId) $(([DateTimeOffset]$_.CreationDate).ToUnixTimeMilliseconds())" }`
+  return new Promise((resolve) => {
+    run(exe, ['-NoProfile', '-NonInteractive', '-Command', script], { windowsHide: true, timeout: 10_000 }, (error, stdout) => {
+      if (error) return resolve([])
+      const found: ChildInfo[] = []
+      for (const line of String(stdout).split(/\r?\n/)) {
+        const [pid, createdAt] = line.trim().split(' ').map(Number)
+        if (Number.isInteger(pid) && pid! > 0 && Number.isFinite(createdAt) && createdAt! > 0) found.push({ pid: pid!, createdAt: createdAt! })
+      }
+      resolve(found)
+    })
+  })
+}
+
 /** Whether a process with this id exists. */
 export function isAlive(pid: number): boolean {
   if (!Number.isInteger(pid) || pid <= 0) return false

@@ -6,7 +6,7 @@ import { askHello, controlPath } from '../../server/host/control.ts'
 import { tempFolder } from '../fixtures/sandbox.ts'
 import { launchApp } from './launch.ts'
 import type { App } from './launch.ts'
-import { descendants } from './launchEnv.ts'
+import { consoleHostsBelow, descendants } from './launchEnv.ts'
 
 // T17.02: the terminal pane in the app window, on the stub `claude` in a real pseudo-terminal (T17.01). A session saved in the terminal
 // view opens the pane. The pane is drawn by the WebGL renderer, so its text is not in the page: the tests read it by selecting a row
@@ -529,6 +529,21 @@ test('T17.02 at 360 px the page never scrolls sideways; the terminal scrolls ins
     })
     expect(sizes.page).toBeLessThanOrEqual(0)
     expect(sizes.inner).toBeGreaterThan(0)
+  } finally {
+    await stopApp(app)
+  }
+})
+
+test('T17.08 exit leaves no process (AC 2)', async () => {
+  test.skip(process.platform !== 'win32', 'ConPTY starts a conhost.exe per terminal; macOS and Linux have none')
+  const app = await launchApp({ store: 'default' })
+  try {
+    await openTerminalSession(app)
+    await expect.poll(() => app.ptyLog()).toContain('Stub Claude Code')
+    await expect.poll(() => consoleHostsBelow(app.helperPid), { message: 'the running terminal has its console host' }).toHaveLength(1)
+    await typeLine(app, '/exit')
+    await expect(status(app)).toContainText('Claude Code exited. Start again continues this conversation.')
+    await expect.poll(() => consoleHostsBelow(app.helperPid), { timeout: 10_000, intervals: [500] }).toEqual([])
   } finally {
     await stopApp(app)
   }

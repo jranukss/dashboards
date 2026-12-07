@@ -4,6 +4,8 @@ import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ClaudeSession, Project } from '../../../shared/model.ts'
 import { hostEnv } from '../../host/paths.ts'
+import type { HostEnv } from '../../host/paths.ts'
+import type { ChildInfo } from '../../host/processes.ts'
 import type { StoreBackend } from '../../store/backend.ts'
 import { emptyStore, openStore } from '../../store/store.ts'
 import type { Store } from '../../store/store.ts'
@@ -90,15 +92,20 @@ class FakePty implements PtyProcess {
   }
 }
 
-async function harness(sessions: ClaudeSession[] = [session()], extra: { log?: (m: string) => void; env?: NodeJS.ProcessEnv; found?: boolean } = {}) {
+async function harness(sessions: ClaudeSession[] = [session()], extra: { log?: (m: string) => void; env?: NodeJS.ProcessEnv; found?: boolean; platform?: NodeJS.Platform } = {}) {
   const project = { id: 'p1', name: 'Playground', folder } as Project
   const backend: StoreBackend = { load: async () => ({ ...emptyStore(), projects: [project], sessions }), save: async () => {}, watch: () => () => {} }
   const store = await openStore(backend)
   stores.push(store)
-  const host = hostEnv({ ...process.env, CC_CLAUDE_HOME: home, ...extra.env })
+  const host = hostEnv({ ...process.env, CC_CLAUDE_HOME: home, ...extra.env }, extra.platform)
   const lock = createSessionLock()
   const owned = createOwned({ store, host, startTime: async () => 1 })
   const spawned: FakePty[] = []
+  const spawnedAt: number[] = []
+  /** The `conhost.exe` children the fake listing returns; a test fills it. */
+  const consoleHosts: ChildInfo[] = []
+  const listChildren = vi.fn(async (_parent: number, _name: string, _host: HostEnv) => [...consoleHosts])
+  const killPid = vi.fn()
   const killTree = vi.fn(async () => true)
   const started: string[] = []
   const ended: [string, number][] = []
@@ -111,15 +118,18 @@ async function harness(sessions: ClaudeSession[] = [session()], extra: { log?: (
     spawnPty: async () => (file, args, options) => {
       const pty = new FakePty(file, args, options)
       spawned.push(pty)
+      spawnedAt.push(Date.now())
       return pty
     },
     locate: () => (extra.found === false ? { path: '', found: false } : { path: '/fake/claude', found: true }),
     killTree,
+    childrenNamed: listChildren,
+    killPid,
     onStarted: (id) => started.push(id),
     onEnded: (id, code) => ended.push([id, code]),
   })
   const record = (id = 'a') => store.get().sessions.find((s) => s.id === id)!
-  return { store, manager, lock, owned, spawned, killTree, record, started, ended }
+  return { store, manager, lock, owned, spawned, spawnedAt, consoleHosts, listChildren, killPid, killTree, record, started, ended }
 }
 
 describe('terminal session manager', () => {
@@ -397,13 +407,12 @@ describe('terminal session manager', () => {
       expect(logged.join('\n')).toContain('did not report an exit')
     })
 
-    it('T17.08 close releases the pty once, before the tree kill (AC 3)', async () => {
+    it('T17.08 close releases the pty once after a successful tree kill (AC 3)', async () => {
       vi.useFakeTimers()
       const h = await harness()
       await h.manager.open('a', 80, 24)
       const pty = h.spawned[0]!
       h.killTree.mockImplementationOnce(async () => {
-        expect(pty.kills).toBe(1)
         pty.exit(1)
         return true
       })
@@ -459,6 +468,90 @@ describe('terminal session manager', () => {
       expect(second.kills).toBe(0)
       expect(got).toEqual(['still here'])
       expect(h.manager.write('b', 'x')).toBe(true)
+    })
+
+    describe('T17.08 the console host (Windows)', () => {
+      it('a natural exit ends the console host created inside the spawn call (AC 2)', async () => {
+        const h = await harness([session()], { platform: 'win32' })
+        await h.manager.open('a', 80, 24)
+        h.consoleHosts.push({ pid: 4242, createdAt: h.spawnedAt[0]! })
+        h.spawned[0]!.exit(0)
+        await vi.waitFor(() => expect(h.killPid).toHaveBeenCalledTimes(1))
+        expect(h.killPid).toHaveBeenCalledWith(4242)
+        expect(h.listChildren).toHaveBeenCalledWith(process.pid, 'conhost.exe', expect.anything())
+      })
+
+      it('a close by the app ends it after the tree kill (AC 1)', async () => {
+        vi.useFakeTimers()
+        const h = await harness([session()], { platform: 'win32' })
+        await h.manager.open('a', 80, 24)
+        h.consoleHosts.push({ pid: 4242, createdAt: h.spawnedAt[0]! })
+        h.killTree.mockImplementationOnce(async () => {
+          h.spawned[0]!.exit(1)
+          return true
+        })
+        const closing = h.manager.close('a')
+        await vi.advanceTimersByTimeAsync(CLOSE_GRACE_MS + 200)
+        await closing
+        await vi.waitFor(() => expect(h.killPid).toHaveBeenCalledWith(4242))
+        expect(h.killPid).toHaveBeenCalledTimes(1)
+      })
+
+      it('a start that fails after the spawn ends it too', async () => {
+        const h = await harness([session()], { platform: 'win32' })
+        h.consoleHosts.push({ pid: 4242, createdAt: Date.now() })
+        vi.spyOn(h.owned, 'register').mockRejectedValueOnce(new Error('no start time'))
+        await h.manager.open('a', 80, 24)
+        await vi.waitFor(() => expect(h.killPid).toHaveBeenCalledWith(4242))
+      })
+
+      it('leaves a console host that was created outside the spawn call, such as another terminal or a reused pid (AC 5)', async () => {
+        const h = await harness([session()], { platform: 'win32' })
+        await h.manager.open('a', 80, 24)
+        h.consoleHosts.push({ pid: 1, createdAt: h.spawnedAt[0]! - 60_000 }, { pid: 2, createdAt: h.spawnedAt[0]! + 60_000 })
+        h.spawned[0]!.exit(0)
+        await vi.waitFor(() => expect(h.listChildren).toHaveBeenCalled())
+        await Promise.resolve()
+        expect(h.killPid).not.toHaveBeenCalled()
+      })
+
+      it('ends nothing when two hosts fit the window', async () => {
+        const h = await harness([session()], { platform: 'win32' })
+        await h.manager.open('a', 80, 24)
+        h.consoleHosts.push({ pid: 1, createdAt: h.spawnedAt[0]! }, { pid: 2, createdAt: h.spawnedAt[0]! })
+        h.spawned[0]!.exit(0)
+        await vi.waitFor(() => expect(h.listChildren).toHaveBeenCalled())
+        await Promise.resolve()
+        expect(h.killPid).not.toHaveBeenCalled()
+      })
+
+      it('a listing or a kill that fails is swallowed (AC 4)', async () => {
+        const h = await harness([session()], { platform: 'win32' })
+        await h.manager.open('a', 80, 24)
+        h.consoleHosts.push({ pid: 4242, createdAt: h.spawnedAt[0]! })
+        h.killPid.mockImplementationOnce(() => {
+          throw new Error('ESRCH')
+        })
+        h.spawned[0]!.exit(0)
+        await vi.waitFor(() => expect(h.killPid).toHaveBeenCalledTimes(1))
+        h.listChildren.mockRejectedValueOnce(new Error('powershell failed'))
+        await h.manager.open('a', 80, 24)
+        h.spawned[1]!.exit(0)
+        await vi.waitFor(() => expect(h.listChildren).toHaveBeenCalledTimes(2))
+        await h.manager.close('a')
+        expect(h.manager.isOpen('a')).toBe(false)
+      })
+
+      it('macOS and Linux never list or kill a process', async () => {
+        for (const platform of ['darwin', 'linux'] as const) {
+          const h = await harness([session()], { platform })
+          await h.manager.open('a', 80, 24)
+          h.spawned[0]!.exit(0)
+          await Promise.resolve()
+          expect(h.listChildren).not.toHaveBeenCalled()
+          expect(h.killPid).not.toHaveBeenCalled()
+        }
+      })
     })
 
     it('T17.01 an open that arrives while the terminal closes waits, then starts a new one', async () => {
