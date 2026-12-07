@@ -1,6 +1,6 @@
 # E16 · Chat view
 
-Status: in progress (2026-11-25: T16.01 to T16.14, T16.18 to T16.21 and T16.23 done; T16.15 to T16.17, T16.22, T16.24 to T16.26 todo; TR-041 found designed 2026-11-21 and TQ-024 closed, TR-044 ruled 2026-11-25)
+Status: done (2026-12-06: T16.01 to T16.26 all merged into v2)
 
 ## Goal
 Juan opens a Claude session from a task, a project or a general conversation and talks to Claude right there in our design: a full session page at `/sessions/:id` with streaming replies, tool activity, docked permission, question and plan cards, stop, and mode and model controls.

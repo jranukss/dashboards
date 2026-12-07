@@ -1,6 +1,6 @@
 # E20 · Background helper
 
-Status: in progress (2026-11-25: T20.01, T20.02, T20.03, T20.12 done; T20.06 in code review; T20.13 added from BUG-114 and BUG-115)
+Status: done (2026-12-06: T20.01 to T20.13 all merged into v2; Windows tray hand check from T20.09 still with Juan, macOS checks in T19.02)
 
 ## Goal
 Claude sessions keep running when Juan quits the app (TQ-012 = B, 2026-11-18). One lean background helper per user owns the server, the store and every Claude session. The app starts or adopts it, it recovers from crashes without leaving orphans, it can be stopped, it survives updates safely, and reopening the app shows everything exactly where it is.

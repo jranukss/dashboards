@@ -1,6 +1,6 @@
 # E15 · Claude sessions in the background helper
 
-Status: in progress (T15.01 to T15.12 done; T15.13 added 2026-11-25 from BUG-093)
+Status: done (2026-12-06: T15.01 to T15.13 all merged into v2; T15.13 merged ea8ebb8)
 
 ## Goal
 The app can run Claude Code sessions itself through the Agent SDK on Juan's installed `claude`: start or resume, stream messages, hold permission and question prompts until answered, drive task status, and stop every process it owns. No new screens yet; all of it is reachable through `/api/sessions` and SSE.

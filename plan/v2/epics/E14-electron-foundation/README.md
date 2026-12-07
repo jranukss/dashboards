@@ -1,6 +1,6 @@
 # E14 · Electron foundation
 
-Status: in progress (T14.01 done 2026-11-19; Juan approved starting before v1's T13.05). Pinned versions: `plan/v2/architecture.md` §2.2.
+Status: in progress (2026-12-06: all done except T14.05, in-review, not merged: two hand checks with Juan, the Browse dialog and a real Windows toast click). Pinned versions: `plan/v2/architecture.md` §2.2.
 
 ## Goal
 Command Center opens as a desktop app on Windows with all of v1 working inside it, served by the v1 server running in a helper process (made long-lived in E20). Its data lives in the app's own folder, hooks work from the app, a Windows package builds, and the host code is ready for macOS.

@@ -1,6 +1,6 @@
 # E17 · Terminal view
 
-Status: in progress (2026-11-25: T17.01, T17.02, T17.03, T17.05 done; T17.04 in progress; T17.06 todo)
+Status: done (2026-12-06: T17.01 to T17.07 all merged into v2; T17.07 merged 0302b9d)
 
 ## Goal
 Juan can run any session in the real `claude` CLI inside the app, with the card following its status through hooks, and switch the same session between chat and terminal.

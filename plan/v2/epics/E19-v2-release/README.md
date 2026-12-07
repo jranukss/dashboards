@@ -1,6 +1,6 @@
 # E19 · v2 release
 
-Status: todo
+Status: in progress (2026-12-06: T19.05 merged 17ccc3c; T19.01 to T19.04 todo, with Juan; T19.01 waits on T14.05)
 
 ## Goal
 Juan installs Command Center v2 on Windows with his real data, builds and opens it on his Mac, and has checked the real Claude flows himself.
