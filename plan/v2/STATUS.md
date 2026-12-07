@@ -144,7 +144,7 @@ Assumed answers on record (no action unless Juan wants to change them): Q-074 A,
 | T16.24 | An Other answer with no visible text keeps Send answers disabled (BUG-110, BUG-091) | done | T16.03, T15.12 | 2026-12-06 |
 | T16.25 | Dropping a card with Space does not open its Move menu (BUG-086) | done | none | 2026-12-06 |
 | T16.26 | The session page has no sideways scrollbar at 360 px (BUG-103) | done | none | 2026-12-06 |
-| T16.27 | v2 polish: confirm buttons at 360 px, Waiting for you header, no desktop gallery states, disabled Choice cursor (BUG-116, BUG-123, BUG-124, BUG-130) | in-review | none | 2026-12-07 |
+| T16.27 | v2 polish: confirm buttons at 360 px, Waiting for you header, no desktop gallery states, disabled Choice cursor (BUG-116, BUG-123, BUG-124, BUG-130) | done | none | 2026-12-07 |
 | T16.28 | A keyboard drag moves the first card down past a long, truncated neighbour (BUG-128) | done | none | 2026-12-07 |
 
 ## E17 · Terminal view
