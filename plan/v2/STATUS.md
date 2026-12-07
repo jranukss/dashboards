@@ -1,6 +1,6 @@
 # v2 status
 
-2026-12-07 · 88 tickets in 7 epics · todo 13 · blocked 0 · in-progress 0 · in-code-review 2 · in-qa 0 · in-review 0 · done 73 (counts from the ticket files)
+2026-12-07 · 88 tickets in 7 epics · todo 13 · blocked 0 · in-progress 1 · in-code-review 2 · in-qa 0 · in-review 0 · done 73 (counts from the ticket files)
 
 Rebuilt 2026-12-06 (tech lead) from the ticket files and `git branch --merged v2`: every ticket whose branch is merged into `v2` is done. 22 ticket files said in-review (or older) though merged; set to done with the merge commit in each progress log. `ticket/T14.05` merged 2026-12-06 after Juan's hand checks; only the T14.01 spike branch (done by Juan's waiver) is not merged. E15 is complete. Juan triaged the open v2 bugs on 2026-12-06: nine new tickets (T16.27, T16.28, T17.08, T17.09, T18.07, T19.06, T20.15, T20.16, T20.17) reopen E16, E17, E18 and add to E19 and E20; E20 also has T20.14 (BUG-122).
 
@@ -180,4 +180,4 @@ Assumed answers on record (no action unless Juan wants to change them): Q-074 A,
 | T19.03 | Real Claude acceptance with Juan | todo | T19.01 | 2026-11-18 |
 | T19.04 | v2 cleanup, notices and README | todo | T19.02, T19.03 | 2026-11-25 |
 | T19.05 | The e2e tests that fail only under load pass on a busy machine (BUG-092 and the recurring list) | done | none | 2026-12-06 |
-| T19.06 | The terminal link and copy tests and crash.spec "dies 4 times" pass on a busy machine (BUG-125, T17.02 clipboard flake, BUG-114) | in-qa | T20.14 | 2026-12-07 |
+| T19.06 | The terminal link and copy tests and crash.spec "dies 4 times" pass on a busy machine (BUG-125, T17.02 clipboard flake, BUG-114) | in-progress | T20.14 | 2026-12-07 |
