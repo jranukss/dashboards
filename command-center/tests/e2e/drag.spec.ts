@@ -982,3 +982,104 @@ for (const colorScheme of ['light', 'dark'] as const) {
     expect(results.violations).toEqual([])
   })
 }
+
+// T16.28 (BUG-128): the bug's board at 1800 x 900. Pending is empty, In progress is Write, Reconcile (long, truncated), Wire,
+// and Waiting for you holds Fix login copy and Renew the staging certificate, which sit lower than In progress's cards.
+test.describe('T16.28 keyboard drag in a lane with a long card', () => {
+  test.use({ viewport: { width: 1800, height: 900 } })
+
+  /** Picks `title` up, presses `keys` (a pause after each, so the sensor sees them), and drops it. */
+  async function keyboardMove(page: Page, title: string, keys: string[]) {
+    const live = liveRegion(page)
+    await page.getByRole('button', { name: new RegExp(`^Move ${title}`) }).focus()
+    await page.keyboard.press('Space')
+    await expect(live).toHaveText(/^Picked up/)
+    await firstMove(page, keys[0]!)
+    for (const key of keys.slice(1)) {
+      await page.keyboard.press(key)
+      await page.waitForTimeout(150)
+    }
+    await page.keyboard.press('Space')
+    await expect(live).toHaveText(/^Dropped/)
+  }
+
+  async function bugBoard(page: Page) {
+    await open(page)
+    const inProgress = lane(page, /^In progress/)
+    await keyboardMove(page, 'Fix login copy', ['ArrowRight', 'ArrowRight'])
+    await keyboardMove(page, 'Renew the staging certificate', ['ArrowRight', 'ArrowRight'])
+    await keyboardMove(page, 'Reconcile the quarterly', ['ArrowRight'])
+    await keyboardMove(page, 'Write onboarding checklist', ['ArrowRight'])
+    await keyboardMove(page, 'Wire calendar refresh', ['ArrowDown'])
+    await expect.poll(() => titles(inProgress)).toEqual(['Write onboarding checklist', RECONCILE, 'Wire calendar refresh'])
+    return inProgress
+  }
+
+  test('T16.28 @drag keyboard drag moves the first card down past a long card', async ({ page }) => {
+    const inProgress = await bugBoard(page)
+    const live = liveRegion(page)
+    await grip(page, 'Write onboarding checklist').focus()
+    await page.keyboard.press('Space')
+    await expect(live).toHaveText('Picked up Write onboarding checklist. Position 1 of 3 in In progress.')
+    await firstMove(page, 'ArrowDown')
+    await expect(live).toHaveText('Moved to In progress, position 2 of 3.')
+    await page.keyboard.press('ArrowDown')
+    await expect(live).toHaveText('Moved to In progress, position 3 of 3.')
+    await page.keyboard.press('Space')
+    await expect(live).toHaveText('Dropped Write onboarding checklist in In progress, position 3 of 3.')
+    await expectNoMoveMenu(page, 'Write onboarding checklist')
+    const order = [RECONCILE, 'Wire calendar refresh', 'Write onboarding checklist']
+    await expect.poll(() => titles(inProgress)).toEqual(order)
+    await page.reload()
+    await expect(card(inProgress, 'Wire calendar refresh')).toBeVisible()
+    expect(await titles(inProgress)).toEqual(order)
+    await page.screenshot({ path: 'test-results/shots/T16.28-after.png' })
+  })
+
+  test('T16.28 @drag keyboard drag moves up past a long card', async ({ page }) => {
+    const inProgress = await bugBoard(page)
+    const live = liveRegion(page)
+    await grip(page, 'Wire calendar refresh').focus()
+    await page.keyboard.press('Space')
+    await expect(live).toHaveText(/^Picked up Wire calendar refresh/)
+    await firstMove(page, 'ArrowUp')
+    await expect(live).toHaveText('Moved to In progress, position 2 of 3.')
+    await page.keyboard.press('ArrowUp')
+    await expect(live).toHaveText('Moved to In progress, position 1 of 3.')
+    await page.keyboard.press('Escape')
+    await expect(live).toHaveText('Cancelled. Wire calendar refresh is back in In progress.')
+    await expect.poll(() => titles(inProgress)).toEqual(['Write onboarding checklist', RECONCILE, 'Wire calendar refresh'])
+  })
+
+  test('T16.28 @drag last position: ArrowDown does nothing and a Space drop opens no menu', async ({ page }) => {
+    const inProgress = await bugBoard(page)
+    const live = liveRegion(page)
+    await grip(page, 'Wire calendar refresh').focus()
+    await page.keyboard.press('Space')
+    await expect(live).toHaveText(/^Picked up Wire calendar refresh/)
+    const picked = await live.textContent()
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('ArrowDown')
+    await page.waitForTimeout(300)
+    await expect(live).toHaveText(picked!)
+    await page.keyboard.press('Space')
+    await expect(live).toHaveText('Dropped Wire calendar refresh in In progress, position 3 of 3.')
+    await expectNoMoveMenu(page, 'Wire calendar refresh')
+    expect(await titles(inProgress)).toEqual(['Write onboarding checklist', RECONCILE, 'Wire calendar refresh'])
+  })
+})
+
+test('T16.28 @drag short cards still move one step per key', async ({ page }) => {
+  await open(page)
+  const live = liveRegion(page)
+  const waiting = lane(page, /^Waiting/)
+  const [first, second] = await titles(waiting)
+  await grip(page, first!).focus()
+  await page.keyboard.press('Space')
+  await expect(live).toHaveText(/^Picked up/)
+  await firstMove(page, 'ArrowDown')
+  await expect(live).toHaveText('Moved to Waiting for you, position 2 of 2.')
+  await page.keyboard.press('Space')
+  await expect(live).toHaveText(/^Dropped/)
+  await expect.poll(() => titles(waiting)).toEqual([second, first])
+})

@@ -4,7 +4,7 @@ import {
   DndContext, DragOverlay, KeyboardSensor, MouseSensor, TouchSensor, getFirstCollision, closestCenter, pointerWithin, rectIntersection, useDroppable, useSensor, useSensors,
 } from '@dnd-kit/core'
 import type { Announcements, ClientRect, CollisionDetection, DroppableContainer, DragEndEvent, DragOverEvent, DragStartEvent, KeyboardCoordinateGetter } from '@dnd-kit/core'
-import { SortableContext, sortableKeyboardCoordinates, useSortable } from '@dnd-kit/sortable'
+import { SortableContext, useSortable } from '@dnd-kit/sortable'
 import type { SortingStrategy } from '@dnd-kit/sortable'
 import type { Status } from '../../../shared/model.ts'
 import { STATUS_LABEL } from '../../../shared/status.ts'
@@ -21,6 +21,7 @@ import type { BoardLane, BoardProps } from '../../ds/organisms/Board'
 import { BoardColumn } from '../../ds/organisms/BoardColumn'
 import { isLaneDropId, laneDropId, laneOf, laneOfDropId, moveInLayout, neighbours, positionOf } from './placement.ts'
 import type { Layout } from './placement.ts'
+import { centredTop, neighbourInLane } from './keyboardStep.ts'
 
 export interface DragBoardProps extends Pick<BoardProps, 'onOpenTask' | 'onTaskAction' | 'onAdd' | 'addLabel' | 'empty' | 'loading' | 'readOnly' | 'className'> {
   /** Whose tasks the lanes hold: a drop is placed among every task of the lane, the hidden older Done ones too. */
@@ -288,12 +289,23 @@ export function DragBoard({ scope, columns, onOpenTask, onTaskAction, onMoved, o
     return [{ id: overId }]
   }, [])
 
-  // Left and Right jump to the neighbouring lane at the same height; Up and Down move within the lane.
+  // Left and Right jump to the neighbouring lane at the same height; Up and Down step to the next card of the same lane,
+  // whatever its height: dnd-kit's own getter picks the closest corner among every card below, which can be another lane's (BUG-128).
   const keyboardCoordinates: KeyboardCoordinateGetter = useCallback((event, args) => {
+    const { active, collisionRect, droppableRects, droppableContainers } = args.context
+    const rows = event.code === 'ArrowDown' ? 1 : event.code === 'ArrowUp' ? -1 : 0
+    if (rows) {
+      event.preventDefault()
+      const held = dragRef.current
+      const target = active && held ? neighbourInLane(held.layout, String(active.id), rows) : undefined
+      const node = target === undefined ? undefined : droppableContainers.get(target)?.node.current
+      if (!collisionRect || !node) return undefined
+      const rect = clientRect(node)
+      return { x: collisionRect.left, y: centredTop(rect, collisionRect.height) }
+    }
     const step = event.code === 'ArrowRight' ? 1 : event.code === 'ArrowLeft' ? -1 : 0
-    if (!step) return sortableKeyboardCoordinates(event, args)
+    if (!step) return undefined
     event.preventDefault()
-    const { active, collisionRect, droppableRects } = args.context
     const lanes = props.current.columns.map((lane) => lane.status)
     const current = active && dragRef.current ? laneOf(dragRef.current.layout, String(active.id)) : undefined
     const next = current && lanes[lanes.indexOf(current) + step]
