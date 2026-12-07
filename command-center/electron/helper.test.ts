@@ -58,8 +58,8 @@ describe('readHello', () => {
 describe('ensureHelper', () => {
   const absent = () => new ProbeError('absent', 'No helper is listening')
 
-  function fakeChild() {
-    const child = Object.assign(new EventEmitter(), { unref: vi.fn(), kill: vi.fn(() => true) })
+  function fakeChild(pid?: number) {
+    const child = Object.assign(new EventEmitter(), { pid, unref: vi.fn(), kill: vi.fn(() => true) })
     const spawn = vi.fn(() => child)
     return { child, spawn, start: spawn as unknown as NonNullable<EnsureOptions['start']> }
   }
@@ -168,6 +168,49 @@ describe('ensureHelper', () => {
     await new Promise((resolve) => setTimeout(resolve, 50))
     child.emit('error', new Error('spawn electron.exe ENOENT'))
     expect(await started).toMatchObject({ kind: 'start-failed', message: 'it could not be started: spawn electron.exe ENOENT' })
+  })
+
+  it('launch logs the pid and the exit when the new helper exits before hello', async () => {
+    const { child, start } = fakeChild(4321)
+    const log = vi.fn()
+    const started = ensureHelper(options({ ask: () => Promise.reject(absent()), start, log, timeoutMs: 5000 })).catch((e: unknown) => e)
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    child.emit('exit', 1, null)
+    expect(await started).toMatchObject({ kind: 'start-failed' })
+    expect(log).toHaveBeenCalledTimes(1)
+    expect(log.mock.calls[0][0]).toContain('4321')
+    expect(log.mock.calls[0][0]).toContain('exited with code 1')
+  })
+
+  it('launch logs a helper that never answers and still ends it', async () => {
+    const { child, start } = fakeChild(4321)
+    const log = vi.fn()
+    await expect(ensureHelper(options({ ask: () => Promise.reject(absent()), start, log, timeoutMs: 300 }))).rejects.toMatchObject({ kind: 'start-failed' })
+    expect(log).toHaveBeenCalledTimes(1)
+    expect(log.mock.calls[0][0]).toContain('4321')
+    expect(log.mock.calls[0][0]).toContain('did not answer within')
+    expect(child.kill).toHaveBeenCalled()
+  })
+
+  it('launch logs a spawn error with no pid', async () => {
+    const { child, start } = fakeChild()
+    const log = vi.fn()
+    const started = ensureHelper(options({ ask: () => Promise.reject(absent()), start, log, timeoutMs: 5000 })).catch((e: unknown) => e)
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    child.emit('error', new Error('spawn ENOENT'))
+    await started
+    expect(log).toHaveBeenCalledTimes(1)
+    expect(log.mock.calls[0][0]).toContain('no pid')
+    expect(log.mock.calls[0][0]).toContain('could not be started: spawn ENOENT')
+  })
+
+  it('no log when the helper answers, or when log is left out', async () => {
+    const log = vi.fn()
+    await ensureHelper(options({ ask: () => Promise.resolve(hello), start: fakeChild(4321).start, log }))
+    const ask = vi.fn<(pipe: string) => Promise<Hello>>().mockRejectedValueOnce(absent()).mockRejectedValueOnce(absent()).mockResolvedValue(hello)
+    await ensureHelper(options({ ask, start: fakeChild(4321).start, log }))
+    expect(log).not.toHaveBeenCalled()
+    await expect(ensureHelper(options({ ask: () => Promise.reject(absent()), start: fakeChild(4321).start, timeoutMs: 300 }))).rejects.toMatchObject({ kind: 'start-failed' })
   })
 })
 

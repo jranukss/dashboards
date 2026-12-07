@@ -35,13 +35,14 @@ async function newHelper(app: App, oldPid: number, ms: number) {
 }
 
 /**
- * Waits for the supervisor's outcome after a helper death: a helper other than `oldPid` answers hello, or the window shows a startup page
+ * Waits for the supervisor's outcome after a helper death: a helper other than `oldPid` answers hello and the window is on that helper's
+ * origin (the app has adopted it, so the next kill is a crash the supervisor counts, BUG-122), or the window shows a startup page
  * (a give-up), which fails with the page's text. Bounded by the test's own timeout (BUG-114).
  */
 async function restarted(app: App, oldPid: number) {
   for (;;) {
     const found = await hello(app).catch(() => undefined)
-    if (found && found.pid !== oldPid) return found
+    if (found && found.pid !== oldPid && app.page.url().startsWith(`http://127.0.0.1:${found.port}/`)) return found
     if (app.page.url().startsWith('file:')) {
       const text = await app.page.locator('body').innerText().catch(() => '')
       throw new Error(`the supervisor gave up: ${text.replace(/\s+/g, ' ').trim()}`)
@@ -266,7 +267,13 @@ test('T20.02 a helper that dies 4 times in 60 s is not restarted again: the wind
         pid = (await restarted(app, pid)).pid
       }
     } catch (e) {
-      const log = readFileSync(path.join(app.dataDir, 'logs', 'host.log'), 'utf8').split(/\r?\n/).slice(-60).join('\n')
+      const log = (() => {
+        try {
+          return readFileSync(path.join(app.dataDir, 'logs', 'host.log'), 'utf8').split(/\r?\n/).slice(-60).join('\n')
+        } catch {
+          return ''
+        }
+      })()
       await test.info().attach('host.log (tail)', { body: log, contentType: 'text/plain' })
       throw e
     }
