@@ -108,7 +108,7 @@ Order after that:
 | T20.07 | The sidebar's helper line | in-review | T20.02, T15.07 | 2026-11-19 |
 | T20.08 | A tray icon while the app runs, and Orca's close behaviour per platform | in-qa | T20.06, T20.02, T14.08, T14.07 | 2026-11-25 |
 | T20.09 | The tray shows when Claude needs Juan (attention icon, tooltip, Dock badge) | done | T20.08, T15.06, T16.14 | 2026-11-19 |
-| T20.10 | macOS notifications while the app runs with no window | in-code-review | T20.09, T14.05, T18.05 | 2026-11-25 |
+| T20.10 | macOS notifications while the app runs with no window | in-qa | T20.09, T14.05, T18.05 | 2026-11-25 |
 | T20.11 | A session stopped by the app shows one stopped row, never "Stopped by you" (BUG-108) | in-review | T20.03 | 2026-12-06 |
 | T20.12 | crash.spec waits for the new helper's origin before navigating (BUG-109) | done | T20.02 | 2026-11-25 |
 | T20.13 | crash.spec under load: the restart loop waits on the supervisor, and the launch helper's quit cannot hang (BUG-114, BUG-115) | in-review | T20.12 | 2026-12-06 |
