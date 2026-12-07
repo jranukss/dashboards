@@ -344,3 +344,26 @@ test('T17.08 no process is left after Terminal and back (AC 1)', async () => {
     await stopApp(app)
   }
 })
+
+test('T17.09 force to terminal then straight back to chat, 20 times (AC 1, 6)', async () => {
+  const app = await launchApp({ store: 'default' })
+  try {
+    const id = await openSession(app, { owner: PROJECT, title: 'Round trips', prompt: 'Go #scenario:slow' })
+    await expect.poll(async () => (await sessionOf(app, id)).state).toBe('working')
+    for (let round = 0; round < 20; round++) {
+      // Both posts leave together; the server must run them one after the other.
+      const there = call(app, `/api/sessions/${id}/view`, { method: 'POST', body: { to: 'terminal', force: true } })
+      const back = call(app, `/api/sessions/${id}/view`, { method: 'POST', body: { to: 'chat' } })
+      const [first, second] = await Promise.all([there, back])
+      const failure = [first, second].find((r) => r.status !== 200)
+      expect([round, failure?.status, failure && (await failure.text())]).toEqual([round, undefined, undefined])
+      expect([round, (await sessionOf(app, id)).view]).toEqual([round, 'chat'])
+      // The next round has a turn to stop again.
+      expect((await call(app, `/api/sessions/${id}/send`, { method: 'POST', body: { text: 'Again #scenario:slow' } })).status).toBe(200)
+      await expect.poll(async () => (await sessionOf(app, id)).state).toBe('working')
+    }
+    expect(await (await call(app, `/api/sessions/${id}/history`)).text()).not.toContain('Stopped by you')
+  } finally {
+    await stopApp(app)
+  }
+})
