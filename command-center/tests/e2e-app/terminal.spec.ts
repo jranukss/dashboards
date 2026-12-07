@@ -63,47 +63,69 @@ async function selectRow(app: App, row: number) {
   await app.page.mouse.up()
 }
 
-/** The row of the screen that holds `text`, found by selecting each row and copying it with Ctrl+Shift+C; undefined when none does. */
-async function rowWith(app: App, text: string): Promise<number | undefined> {
+/**
+ * The text of every row of the screen, one line per row: one drag from the first cell to the last and one Ctrl+Shift+C, so one try is a
+ * single trip through the clipboard however many rows there are (walking the rows one by one cost seconds on a busy machine).
+ */
+async function screenLines(app: App): Promise<string[]> {
   const g = await geometry(app)
-  for (let row = 0; (row + 1) * g.cellHeight <= g.height + 1; row++) {
-    await app.electron.evaluate(({ clipboard: board }) => board.clear())
-    await selectRow(app, row)
-    await app.page.keyboard.press('Control+Shift+C')
-    if ((await clipboard(app)).includes(text)) return row
-  }
-  return undefined
+  await app.electron.evaluate(({ clipboard: board }) => board.clear())
+  await app.page.mouse.move(g.x + 1, g.y + 1)
+  await app.page.mouse.down()
+  await app.page.mouse.move(g.x + g.width - 2, g.y + g.height - 2, { steps: 4 })
+  await app.page.mouse.up()
+  await app.page.keyboard.press('Control+Shift+C')
+  return (await clipboard(app)).split(/\r?\n/)
 }
 
-/** Waits until a row of the screen contains `text`; resolves to its row. */
+/** The row of the screen that holds `text`; undefined when none does. */
+async function rowWith(app: App, text: string): Promise<number | undefined> {
+  const found = (await screenLines(app)).findIndex((line) => line.includes(text))
+  return found < 0 ? undefined : found
+}
+
+/** The screen as a failure message shows it: each row with its number, blank rows left out. */
+async function screenReport(app: App): Promise<string> {
+  const lines = await screenLines(app).catch((error: Error) => [`(the screen could not be read: ${error.message})`])
+  return lines.flatMap((line, row) => (line.trim() ? [`  row ${row}: ${line}`] : [])).join('\n') || '  (every row is blank)'
+}
+
+/** Waits until a row of the screen contains `text`; resolves to its row. A failure shows the rows the screen had. */
 async function screenHas(app: App, text: string): Promise<number> {
   let found: number | undefined
-  await expect
-    .poll(async () => (found = await rowWith(app, text)), { timeout: 60_000, message: `the screen shows "${text}"` })
-    .toBeDefined()
+  try {
+    await expect.poll(async () => (found = await rowWith(app, text)), { timeout: 60_000, message: `the screen shows "${text}"` }).toBeDefined()
+  } catch (error) {
+    throw new Error(`${(error as Error).message}
+The rows on screen at the end:
+${await screenReport(app)}`)
+  }
   return found!
 }
 
 /**
  * Tries `attempt(row)` until it returns `expected`. A miss is first tried again on the same row (a link or a selection takes a moment);
- * after 5 misses the row is looked up afresh, because a late repaint may have moved it. Resolves to the row that worked. A failure names the row used and the row found now.
+ * after 5 misses the row is looked up afresh, because a late repaint may have moved it. Resolves to the row that worked.
+ * A failure names what was waited for, the row used, the last value the attempt gave and the rows on screen.
  */
 async function retryOnRow<T>(app: App, text: string, firstRow: number, attempt: (row: number) => Promise<T>, expected: T, what: string): Promise<number> {
   let row = firstRow
   let misses = 0
+  let last: T | undefined
   try {
     await expect
       .poll(async () => {
-        const value = await attempt(row)
-        if (value !== expected && ++misses % 5 === 0) row = (await rowWith(app, text)) ?? row
-        return value
+        last = await attempt(row)
+        if (last !== expected && ++misses % 5 === 0) row = (await rowWith(app, text)) ?? row
+        return last
       }, { timeout: 25_000, message: what })
       .toBe(expected)
     return row
   } catch (error) {
-    const now = await rowWith(app, text)
-    throw new Error(`${what}: the test acted on row ${row}, and "${text}" is on row ${now} now.
-${(error as Error).message}`)
+    throw new Error(`${what}: waited for ${JSON.stringify(expected)}, the last try gave ${JSON.stringify(last)} on row ${row} after ${misses} misses.
+${(error as Error).message}
+The rows on screen at the end:
+${await screenReport(app)}`)
   }
 }
 
@@ -329,7 +351,9 @@ test('T17.02 a web address in the output opens in the default browser (AC 6)', a
       return page.locator('.xterm-screen.xterm-cursor-pointer').count()
     }, 1, 'the pointer over the web address shows the link cursor')
     await page.mouse.click(point.x, g.y + (linkRow + 0.5) * g.cellHeight)
-    await expect.poll(() => app.electron.evaluate(() => (globalThis as { __opened?: string[] }).__opened)).toEqual(['https://example.com/stub-link'])
+    await expect
+      .poll(() => app.electron.evaluate(() => (globalThis as { __opened?: string[] }).__opened), { message: 'the click on the web address handed it to the default browser (the opener got these addresses)' })
+      .toEqual(['https://example.com/stub-link'])
     // The page itself did not navigate.
     await expect(frame(app)).toBeVisible()
   } finally {
@@ -362,20 +386,29 @@ test('T17.02 copy and paste: Ctrl+Shift+C and the Copy selection button copy, Ct
     }, 'echo: hello', 'Copy selection copies the row')
 
     // Paste: the text lands in Claude's input, and Enter sends it.
-    await setClipboard(app, 'pasted words')
+    // The clipboard belongs to the whole machine: another app's copy (a suite running beside this one) replaces what was set here (T19.06).
+    // So the words are set just before each press, not once for the whole wait.
     // The browser pastes a moment after the key, and under load the key can be lost: the paste is tried again only while the stub has nothing,
     // and Enter waits until it has the text, or it could go first and leave the text unsent.
     const pasted = () => received(inputLog).join('').includes(Buffer.from('pasted words').toString('hex'))
-    await expect
-      .poll(async () => {
-        if (!pasted()) {
-          await textarea(app).focus()
-          await page.keyboard.press('Control+Shift+V')
-          await page.waitForTimeout(1500)
-        }
-        return pasted()
-      }, { timeout: 25_000, message: 'the stub received the pasted words' })
-      .toBe(true)
+    let presses = 0
+    try {
+      await expect
+        .poll(async () => {
+          if (!pasted()) {
+            presses++
+            await textarea(app).focus()
+            await setClipboard(app, 'pasted words')
+            await page.keyboard.press('Control+Shift+V')
+            await page.waitForTimeout(1500)
+          }
+          return pasted()
+        }, { timeout: 25_000, message: 'the stub received the pasted words' })
+        .toBe(true)
+    } catch (error) {
+      throw new Error(`${(error as Error).message}
+Ctrl+Shift+V was pressed ${presses} times with "${await clipboard(app)}" in the clipboard (expected "pasted words"); the stub received ${JSON.stringify(Buffer.from(received(inputLog).join(''), 'hex').toString('latin1'))}.`)
+    }
     await page.keyboard.press('Enter')
     await screenHas(app, 'echo: pasted words')
   } finally {
