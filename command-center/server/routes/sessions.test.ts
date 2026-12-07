@@ -482,6 +482,35 @@ ${long}`
     expect((await liveOf(id)).live.state).toBe('none')
   })
 
+  it('T17.07 history applies switch marks on every page, before withoutAppStop (AC 1, AC 2, AC 9)', async () => {
+    const created = await post('/api/sessions', { owner: { kind: 'task', taskId: 't-overdue' }, prompt: 'Go #scenario:permission' })
+    const id = created.body.sessionId as string
+    await vi.waitFor(async () => expect((await liveOf(id)).prompts).toHaveLength(1))
+    expect((await post(`/api/sessions/${id}/view`, { to: 'terminal', force: true })).status).toBe(200)
+    const [mark] = (await sessionOf(id)).switches!
+    expect(mark!.cancelled).toEqual([expect.objectContaining({ promptKind: 'permission', line: 'Run `npm test`?' })])
+    const asked = mark!.cancelled![0]!.at
+
+    // The fake Claude's own transcript goes: 60 lines, the request between lines 20 and 21, Claude's marker just after the switch, and Juan's own Stop at the very end.
+    rmSync(path.join(claudeHome, 'projects'), { recursive: true, force: true })
+    const dir = path.join(claudeHome, 'projects', 'marks')
+    mkdirSync(dir, { recursive: true })
+    const line = (at: number, text: string) => JSON.stringify({ type: 'user', timestamp: new Date(at).toISOString(), message: { role: 'user', content: text } })
+    const marker = '[Request interrupted by user]'
+    const lines = Array.from({ length: 60 }, (_, i) => line(asked - 21_000 + i * 1000, `line ${i}`))
+    lines.splice(30, 0, line(mark!.until + 500, marker))
+    lines.push(line(mark!.until + 60_000, marker))
+    writeFileSync(path.join(dir, `${(await sessionOf(id)).claudeSessionId}.jsonl`), lines.join(String.fromCharCode(10)) + String.fromCharCode(10))
+
+    const latest = (await call('GET', `/api/sessions/${id}/history`)).body
+    const older = (await call('GET', `/api/sessions/${id}/history?before=${latest.earlier}`)).body
+    const all = [...older.items, ...latest.items] as ChatItem[]
+    // The receipt shows once, with the view Juan switched to, and Claude's marker inside the switch is gone; Juan's own, a minute later, stays.
+    expect(all.filter((i) => i.kind === 'cancelled')).toEqual([expect.objectContaining({ id: `sw:${mark!.at}:0`, reason: 'switch', switchedTo: 'terminal', line: 'Run `npm test`?' })])
+    expect(all.filter((i) => i.kind === 'result')).toHaveLength(1)
+    expect(all.at(-1)).toMatchObject({ kind: 'result', interrupted: true })
+  })
+
   it('T15.07 send, interrupt and close answer for a session that is here and refuse one that is not (negative)', async () => {
     const id = (await post('/api/sessions', { owner: { kind: 'project', projectId: 'p-playground' } })).body.sessionId as string
     expect((await post(`/api/sessions/${id}/send`, { text: '  ' })).status).toBe(400)

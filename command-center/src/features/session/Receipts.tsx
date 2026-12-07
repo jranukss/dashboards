@@ -5,7 +5,7 @@ import { QuestionCard, type QuestionAnswer, type QuestionItem } from '../../ds/o
 
 const AGAIN = 'Claude asks again when it continues.'
 
-/** Why Command Center cancelled a request (C-PERM-12 to C-PERM-15). A request only waits in the chat, so a switch always leaves it for the terminal. */
+/** Why Command Center cancelled a request (C-PERM-12 to C-PERM-15). A switch names the view Juan switched to. */
 const CANCELLED: Record<CancelReason | 'helper-stop' | 'helper-restart', string> = {
   'helper-stop': `Cancelled when the background helper stopped. ${AGAIN}`,
   'helper-restart': `Cancelled because the background helper restarted. ${AGAIN}`,
@@ -14,8 +14,8 @@ const CANCELLED: Record<CancelReason | 'helper-stop' | 'helper-restart', string>
 }
 
 /** A request Command Center cancelled, as the one-line receipt the cards use: the request line, then the reason. */
-export function CancelledReceipt({ line, reason, time }: { line: string; reason: keyof typeof CANCELLED; time?: string }) {
-  const text = CANCELLED[reason]
+export function CancelledReceipt({ line, reason, switchedTo, time }: { line: string; reason: keyof typeof CANCELLED; switchedTo?: 'chat' | 'terminal'; time?: string }) {
+  const text = reason === 'switch' && switchedTo === 'chat' ? `Cancelled when you switched to the chat. ${AGAIN}` : CANCELLED[reason]
   const helper = reason.startsWith('helper')
   return (
     <div className={`cc-prompt cc-prompt--receipt cc-prompt--${helper ? 'lost' : 'cancelled'}`} role="group" aria-label={`${line} ${text}`}>
@@ -46,7 +46,7 @@ type Receipt = Extract<ChatItem, { kind: 'answered' | 'withdrawn' | 'cancelled' 
 /** What a request left in the log: the card turned into one line (C-PERM-8, C-PERM-9, C-PERM-14, C-PERM-15, C-Q-3, C-PLAN-4). */
 export function RequestReceipt({ item, time }: { item: Receipt; time?: string }) {
   const plan = item.promptKind === 'plan'
-  if (item.kind === 'cancelled') return <CancelledReceipt line={item.line} reason={item.reason} time={time} />
+  if (item.kind === 'cancelled') return <CancelledReceipt line={item.line} reason={item.reason} switchedTo={item.switchedTo} time={time} />
   if (item.promptKind === 'question') {
     if (item.kind === 'withdrawn') return <QuestionCard state="cancelled" title={item.line} questions={[]} />
     return <QuestionCard state="answered" time={time} {...answeredQuestions(item.answers)} />

@@ -97,6 +97,18 @@ export interface TaskSession {
   failed?: { at: number; reason: string; exitCode: number | null }
 }
 
+/**
+ * One Stop and switch (T17.07): Command Center's own record that the interrupt marker the CLI wrote between `at` and `until` is
+ * not Juan's Stop, and which requests the switch cancelled. The transcript is never written (R-DATA-2).
+ */
+export interface SwitchMark {
+  at: number
+  until: number
+  from: 'chat' | 'terminal'
+  to: 'chat' | 'terminal'
+  cancelled?: { promptKind: 'permission' | 'question' | 'plan'; line: string; at: number }[]
+}
+
 /** A Claude Code session the app runs (v2 architecture §4). `claudeSessionId` is Claude Code's own id. */
 export interface ClaudeSession {
   id: string
@@ -124,6 +136,8 @@ export interface ClaudeSession {
    * `request` is the line of the request that was pending (C-PERM-13 is drawn from it). T20.03 writes `helper-stop`.
    */
   stopped?: { by: 'archive' | 'delete' | 'helper-restart' | 'helper-stop'; at: number; request?: string }
+  /** The last 20 forced switches, oldest first; a save from before T17.07 has none. */
+  switches?: SwitchMark[]
   createdAt: number
   updatedAt: number
   lastActivityAt?: number

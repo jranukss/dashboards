@@ -19,6 +19,7 @@ import { MISSING_REASON, startable } from '../claude/start.ts'
 import type { Refusal } from '../claude/start.ts'
 import { markStopped } from '../claude/sessions/ownerStop.ts'
 import type { Switcher } from '../claude/sessions/switch.ts'
+import { applySwitchMarks } from '../claude/sessions/switchMarks.ts'
 import { resolveFolder } from '../host/folders.ts'
 import type { Route, RouteContext } from '../http/router.ts'
 import { send } from '../http/router.ts'
@@ -331,7 +332,10 @@ export function sessionRoutes({ store, manager, switcher, home, conversations, c
         const file = await findTranscript(record.claudeSessionId, home())
         if (file) {
           const page = await readHistory(file, cursor === null ? undefined : Number(cursor))
-          return send(res, 200, { ...(cursor === null && record.stopped ? { ...page, items: withoutAppStop(page.items) } : page), ...ended })
+          // A page that is not the newest ends where the next newer one starts: that line's time bounds the receipts it shows (T17.07).
+          const until = cursor === null ? undefined : (await readHistory(file, Number(cursor) + 1)).items.at(-1)?.at
+          const marked = { ...page, items: applySwitchMarks(page.items, record.switches, { first: page.earlier === undefined, latest: cursor === null, ...(until !== undefined && { until }) }) }
+          return send(res, 200, { ...(cursor === null && record.stopped ? { ...marked, items: withoutAppStop(marked.items) } : marked), ...ended })
         }
         // Claude has worked here (so there was a transcript), the process is closed and the file is not there: the page says so (C-CHAT-18).
         // A session open in this run may be ahead of its transcript (Claude writes it a moment after a turn starts), so it is never gone.

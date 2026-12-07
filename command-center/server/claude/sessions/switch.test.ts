@@ -359,4 +359,77 @@ describe('switching a session between the chat and the terminal (T17.04)', () =>
     expect(h.running.size).toBe(0)
     await h.real.close('a')
   })
+
+  describe('the record of a forced switch (T17.07, BUG-117)', () => {
+    it('a forced switch records a mark with at, until, from, to (AC 1, AC 4)', async () => {
+      const h = await harness()
+      await h.real.send('a', 'go #scenario:slow')
+      await vi.waitFor(() => expect(h.real.liveOf('a')).toBeDefined())
+      const before = Date.now()
+      await h.switcher.switchView('a', 'terminal', { force: true })
+      expect(h.record().switches).toEqual([{ at: expect.any(Number), until: expect.any(Number), from: 'chat', to: 'terminal' }])
+      const [mark] = h.record().switches!
+      expect(mark!.at).toBeGreaterThanOrEqual(before)
+      expect(mark!.until).toBeGreaterThanOrEqual(mark!.at)
+
+      // A terminal turn stopped by the switch is marked too, with no requests.
+      h.store.apply((draft) => {
+        draft.sessions.find((s) => s.id === 'a')!.state = 'working'
+      })
+      await h.switcher.switchView('a', 'chat', { force: true })
+      expect(h.record().switches?.[1]).toMatchObject({ from: 'terminal', to: 'chat' })
+      expect(h.record().switches?.[1]).not.toHaveProperty('cancelled')
+      await h.real.close('a')
+    })
+
+    it('a forced switch while waiting records the pending prompts as cancelled (AC 2)', async () => {
+      const h = await harness()
+      await h.real.send('b', 'go #scenario:permission')
+      await vi.waitFor(() => expect(h.real.prompts('b')).toHaveLength(1))
+      const asked = h.real.prompts('b')[0]!
+      await h.switcher.switchView('b', 'terminal', { force: true })
+      expect(h.record('b').switches).toEqual([{ at: expect.any(Number), until: expect.any(Number), from: 'chat', to: 'terminal', cancelled: [{ promptKind: 'permission', line: 'Run `npm test`?', at: asked.at }] }])
+    })
+
+    it('an idle switch records no mark (AC 6)', async () => {
+      const h = await harness()
+      await h.real.open('a')
+      await h.switcher.switchView('a', 'terminal')
+      await h.switcher.switchView('a', 'chat')
+      expect(h.record()).not.toHaveProperty('switches')
+      await h.real.close('a')
+    })
+
+    it('the mark is written on the start-failure path too', async () => {
+      const h = await harness()
+      await h.real.send('a', 'go #scenario:slow')
+      await vi.waitFor(() => expect(h.real.liveOf('a')).toBeDefined())
+      h.ptys.open.mockResolvedValueOnce({ ok: false as const, status: 422 as never, error: 'x', reason: 'nope' })
+      expect(await h.switcher.switchView('a', 'terminal', { force: true })).toMatchObject({ ok: false })
+      expect(h.record().switches).toEqual([expect.objectContaining({ from: 'chat', to: 'terminal' })])
+    })
+
+    it('keeps the last 20 marks (AC 8)', async () => {
+      const old = Array.from({ length: 20 }, (_, i) => ({ at: i, until: i, from: 'chat' as const, to: 'terminal' as const }))
+      const h = await harness({ sessions: [{ switches: old }] })
+      await h.real.send('a', 'go #scenario:slow')
+      await vi.waitFor(() => expect(h.real.liveOf('a')).toBeDefined())
+      await h.switcher.switchView('a', 'terminal', { force: true })
+      const kept = h.record().switches!
+      expect(kept).toHaveLength(20)
+      expect(kept[0]!.at).toBe(1)
+      expect(kept[19]!.at).toBeGreaterThan(19)
+    })
+
+    it('never writes stopped or moves the task', async () => {
+      const h = await harness()
+      await h.real.send('a', 'go #scenario:slow')
+      await vi.waitFor(() => expect(h.real.liveOf('a')).toBeDefined())
+      await vi.waitFor(() => expect(h.task().status).toBe('progress'))
+      await h.switcher.switchView('a', 'terminal', { force: true })
+      expect(h.record()).not.toHaveProperty('stopped')
+      expect(h.record().state).toBe('idle')
+      expect(h.task().status).toBe('progress')
+    })
+  })
 })

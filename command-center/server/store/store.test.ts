@@ -77,6 +77,24 @@ describe('first start (T02.02 AC 1)', () => {
   })
 })
 
+describe('switch marks (T17.07)', () => {
+  it('a session with switches loads and saves unchanged, and one without loads too (AC 3, AC 8)', async () => {
+    const dataDir = newDataDir()
+    await open(dataDir)
+    const base = { id: 's1', claudeSessionId: 'c1', owner: { kind: 'general' }, cwd: '/w', title: 'T', view: 'chat', permissionMode: 'default', state: 'idle', createdAt: 1, updatedAt: 1, rev: 1 }
+    const switches = [{ at: 5, until: 9, from: 'chat', to: 'terminal', cancelled: [{ promptKind: 'permission', line: 'Run it?', at: 4 }] }]
+    writeFileSync(path.join(dataDir, STORE_FILE), JSON.stringify({ ...emptyStore(), sessions: [{ ...base, switches }, { ...base, id: 's2' }] }))
+    const store = await open(dataDir)
+    expect(store.get().sessions[0]!.switches).toEqual(switches)
+    expect(store.get().sessions[1]).not.toHaveProperty('switches')
+    store.apply((d) => void (d.sessions[1]!.title = 'Renamed'))
+    await store.close()
+    const saved = readFile(dataDir)
+    expect(saved.sessions[0]!.switches).toEqual(switches)
+    expect(saved.sessions[1]).not.toHaveProperty('switches')
+  })
+})
+
 describe('apply', () => {
   it('bumps the rev of changed and new records only, and reports them', async () => {
     const dataDir = newDataDir()
