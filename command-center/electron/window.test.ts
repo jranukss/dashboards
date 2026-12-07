@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import { fileURLToPath } from 'node:url'
 import { restrictPermissions, focusWindow, keepOnOrigin, windowOptions } from './window.ts'
 
 const ORIGIN = 'http://127.0.0.1:5555'
@@ -44,6 +45,53 @@ describe('keepOnOrigin', () => {
     }
     expect(navigate('will-redirect', 'https://evil.example/')).toHaveBeenCalled()
     expect(openExternal.mock.calls.map(([url]) => url)).toEqual(['http://127.0.0.1:5556/', 'http://127.0.0.1:5556/', 'http://localhost:5555/', 'http://localhost:5555/', 'https://evil.example/'])
+  })
+})
+
+describe('keepOnOrigin on the helper page (T20.16)', () => {
+  const STARTUP_FILE = fileURLToPath('file:///C:/app/renderer/startup/index.html')
+  const STARTUP_URL = 'file:///C:/app/renderer/startup/index.html?state=cant-start'
+
+  function onStartup(shown = STARTUP_URL) {
+    const openExternal = vi.fn()
+    const fake = fakeContents()
+    keepOnOrigin({ ...(fake.contents as object), getURL: () => shown } as never, () => '', openExternal, STARTUP_FILE)
+    return { openExternal, ...fake }
+  }
+
+  it('on the startup page, navigation to another origin is refused and a web link opened', () => {
+    const { openExternal, navigate, open } = onStartup()
+    expect(navigate('will-navigate', 'http://127.0.0.1:1234/')).toHaveBeenCalled()
+    expect(navigate('will-redirect', 'https://example.com/')).toHaveBeenCalled()
+    expect(open('http://127.0.0.1:1234/')).toEqual({ action: 'deny' })
+    expect(openExternal.mock.calls.map(([url]) => url)).toEqual(['http://127.0.0.1:1234/', 'https://example.com/', 'http://127.0.0.1:1234/'])
+  })
+
+  it('another file or a javascript: or data: URL is refused, nothing opened', () => {
+    const { openExternal, navigate, open } = onStartup()
+    for (const url of ['file:///C:/Windows/win.ini', 'file:///C:/app/renderer/startup/other.html', 'javascript:alert(1)', 'data:text/html,hi', 'not a url']) {
+      expect(navigate('will-navigate', url)).toHaveBeenCalled()
+      expect(open(url)).toEqual({ action: 'deny' })
+    }
+    expect(openExternal).not.toHaveBeenCalled()
+  })
+
+  it('the startup file itself is allowed, with another query', () => {
+    const { openExternal, navigate } = onStartup()
+    expect(navigate('will-navigate', 'file:///C:/app/renderer/startup/index.html?state=keeps-stopping')).not.toHaveBeenCalled()
+    expect(navigate('will-navigate', 'file:///C:/app/renderer/startup/index.html')).not.toHaveBeenCalled()
+    expect(openExternal).not.toHaveBeenCalled()
+  })
+
+  it('the helper origin is not reachable from the startup page, and off the startup page the origin rules hold', () => {
+    const fromStartup = onStartup()
+    expect(fromStartup.navigate('will-navigate', 'http://127.0.0.1:5555/projects')).toHaveBeenCalled()
+    const openExternal = vi.fn()
+    const fake = fakeContents()
+    keepOnOrigin({ ...(fake.contents as object), getURL: () => `${ORIGIN}/projects` } as never, ORIGIN, openExternal, STARTUP_FILE)
+    expect(fake.navigate('will-navigate', `${ORIGIN}/sessions`)).not.toHaveBeenCalled()
+    expect(fake.navigate('will-navigate', STARTUP_URL)).toHaveBeenCalled()
+    expect(fake.navigate('will-navigate', 'http://127.0.0.1:5556/')).toHaveBeenCalled()
   })
 })
 

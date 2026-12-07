@@ -3,6 +3,7 @@
  * from the helper's own origin and never navigating off it. Electron's objects are passed in, so the
  * rules are tested with fakes.
  */
+import { pathToFileURL } from 'node:url'
 import type { BrowserWindow, BrowserWindowConstructorOptions, Event, Session, WebContents } from 'electron'
 
 export const WINDOW_TITLE = 'Command Center'
@@ -28,16 +29,36 @@ function isWebLink(url: string): boolean {
   }
 }
 
-/** Keeps `contents` on `origin`: a navigation anywhere else is refused, and a web link goes to the default browser. A function follows the helper's origin when a new helper has another port. */
-export function keepOnOrigin(contents: Pick<WebContents, 'on' | 'setWindowOpenHandler'>, origin: string | (() => string), openExternal: (url: string) => unknown) {
-  const refuse = (event: Pick<Event, 'preventDefault'>, url: string) => {
-    let sameOrigin = false
+/** True when `url` is the startup page file itself: its query and hash may change, nothing else of the file system is allowed. */
+function isStartupFile(url: string, startupFile: string): boolean {
+  try {
+    const target = new URL(url)
+    return target.protocol === 'file:' && target.pathname === pathToFileURL(startupFile).pathname
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Keeps `contents` on `origin`: a navigation anywhere else is refused, and a web link goes to the default browser. A function follows the helper's origin when a new helper has another port.
+ * While the window shows `startupFile` (the helper page, T20.16) it may only go to that same file; the helper's origin is not reachable from it except by main's own load.
+ */
+export function keepOnOrigin(
+  contents: Pick<WebContents, 'on' | 'setWindowOpenHandler'> & Partial<Pick<WebContents, 'getURL'>>,
+  origin: string | (() => string),
+  openExternal: (url: string) => unknown,
+  startupFile?: string,
+) {
+  const allowed = (url: string) => {
+    if (startupFile && contents.getURL && isStartupFile(contents.getURL(), startupFile)) return isStartupFile(url, startupFile)
     try {
-      sameOrigin = new URL(url).origin === (typeof origin === 'function' ? origin() : origin)
+      return new URL(url).origin === (typeof origin === 'function' ? origin() : origin)
     } catch {
-      // Not a URL: refused.
+      return false
     }
-    if (sameOrigin) return
+  }
+  const refuse = (event: Pick<Event, 'preventDefault'>, url: string) => {
+    if (allowed(url)) return
     event.preventDefault()
     if (isWebLink(url)) void openExternal(url)
   }
