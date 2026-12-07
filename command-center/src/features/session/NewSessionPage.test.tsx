@@ -60,8 +60,8 @@ vi.stubGlobal(
 
 const posts = () => calls.filter((c) => c.method === 'POST' && c.url === '/api/sessions')
 
-async function open(at = '/sessions/new?project=alpha', projects = [project('alpha')], tasks: Task[] = []) {
-  data = { ...makeStore(projects, tasks), sessions: [] }
+async function open(at = '/sessions/new?project=alpha', projects = [project('alpha')], tasks: Task[] = [], sessions: ClaudeSession[] = []) {
+  data = { ...makeStore(projects, tasks), sessions }
   const view = render(
     <MemoryRouter initialEntries={['/projects/alpha/sessions', at]} initialIndex={1}>
       <Routes>
@@ -245,6 +245,36 @@ describe('T18.02 the empty page of a general-task conversation', () => {
     expect(screen.getByRole('heading', { level: 1, name: steven.title })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'General tasks' })).toHaveAttribute('href', '/general')
     expect(screen.queryByText("That session isn't here any more")).toBeNull()
+  })
+
+  it('T18.07 for= a task that has a conversation opens that conversation instead of the empty page (AC 3, BUG-120)', async () => {
+    await open('/sessions/new?for=t-steven', [], [steven], [talk])
+    expect(screen.getByRole('heading', { level: 1, name: steven.title })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { level: 1, name: 'New conversation' })).toBeNull()
+    expect(posts()).toEqual([])
+  })
+
+  it('T18.07 refused because a conversation exists: one full stop, Open conversation, no Try again, text kept (AC 2, AC 7)', async () => {
+    created = { status: 409, body: { error: 'This task already has a Claude conversation.', sessionId: 's-steven' } }
+    await open('/sessions/new?for=t-steven', [], [steven])
+    await say('Explain the SDK loop')
+    const note = screen.getByRole('alert')
+    expect(note).toHaveTextContent("Couldn't send: This task already has a Claude conversation.")
+    expect(note.textContent).not.toContain('..')
+    expect(screen.getByRole('link', { name: 'Open conversation' })).toHaveAttribute('href', '/sessions/s-steven')
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull()
+    expect(box()).toHaveValue('Explain the SDK loop')
+    expect(screen.getByRole('heading', { level: 1, name: 'New conversation' })).toBeInTheDocument()
+  })
+
+  it('T18.07 other send failures keep Try again and end with one full stop (AC 4)', async () => {
+    created = { status: 500, body: { error: "Command Center's helper isn't reachable." } }
+    await open('/sessions/new?for=t-steven', [], [steven])
+    await say('Explain the SDK loop')
+    expect(screen.getByRole('alert')).toHaveTextContent("Couldn't send: Command Center's helper isn't reachable.")
+    expect(screen.getByRole('alert').textContent).not.toContain('..')
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Open conversation' })).toBeNull()
   })
 
   it('a task that is gone, or that moved into a project, says so instead of an empty page (negative)', async () => {

@@ -177,3 +177,40 @@ test('T18.02 the old send route answers 404', async ({ page }) => {
   const res = await page.request.post(`${run.url}/api/conversations/t-kevin/send`, { headers: { origin: run.url }, data: { text: 'hi' } })
   expect(res.status()).toBe(404)
 })
+
+test('T18.07 two tabs send at once: one conversation, the other tab keeps its words and offers Open conversation', async ({ page, context }) => {
+  run = await startFixtureServer('default')
+  const other = await context.newPage()
+  await Promise.all([page.goto(`${run.url}/sessions/new?for=t-kevin`), other.goto(`${run.url}/sessions/new?for=t-kevin`)])
+  await box(page).fill('First tab #scenario:reply')
+  await box(other).fill('Second tab #scenario:reply')
+  await Promise.all([box(page).press('Enter'), box(other).press('Enter')])
+
+  await expect.poll(async () => (await sessionsOf('t-kevin')).length).toBe(1)
+  const [session] = await sessionsOf('t-kevin')
+  const pages = [page, other]
+  await expect.poll(() => pages.filter((p) => p.url().endsWith(`/sessions/${session!.id}`)).length).toBe(1)
+  const loser = pages.find((p) => p.url().includes('/sessions/new'))!
+  const note = loser.getByRole('alert')
+  await expect(note).toHaveText(/^Couldn't send: This task already has a Claude conversation\.(?!\.)/)
+  await expect(loser.getByRole('button', { name: 'Try again' })).toHaveCount(0)
+  expect(await box(loser).inputValue()).toMatch(/ tab #scenario:reply$/)
+
+  const link = loser.getByRole('link', { name: 'Open conversation' })
+  await expect(link).toHaveAttribute('href', `/sessions/${session!.id}`)
+  await link.click()
+  await expect(loser).toHaveURL(new RegExp(`/sessions/${session!.id}$`))
+  expect((await sessionsOf('t-kevin')).map((s) => s.id)).toEqual([session!.id])
+})
+
+test('T18.07 a stale Talk to Claude page goes to the conversation, and Back does not return to it', async ({ page }) => {
+  run = await startFixtureServer('default')
+  const made = await page.request.post(`${run.url}/api/sessions`, { headers: { origin: run.url }, data: { owner: { kind: 'task', taskId: 't-kevin' }, prompt: 'Hello #scenario:reply' } })
+  const { sessionId } = (await made.json()) as { sessionId: string }
+  await page.goto(`${run.url}/general`)
+  await page.goto(`${run.url}/sessions/new?for=t-kevin`)
+  await expect(page).toHaveURL(new RegExp(`/sessions/${sessionId}$`))
+  await expect(log(page).getByText(HELLO).first()).toBeVisible()
+  await page.goBack()
+  await expect(page).toHaveURL(/\/general$/)
+})
