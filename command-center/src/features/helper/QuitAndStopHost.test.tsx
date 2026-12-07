@@ -1,5 +1,6 @@
 import { act, cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AppCommand, HelperBridge } from '../../../shared/bridge.ts'
 import type { ClaudeSession } from '../../../shared/model.ts'
@@ -41,11 +42,17 @@ afterEach(() => {
   delete (window as { cc?: unknown }).cc
 })
 
+const inRouter = () => (
+  <MemoryRouter>
+    <QuitAndStopHost />
+  </MemoryRouter>
+)
+const renderHost = () => render(inRouter())
 const command = (name: AppCommand) => act(async () => send!(name))
 
 describe('T20.06 QuitAndStopHost', () => {
   it('shows nothing until main asks, then the confirm with the live count: working and waiting both count (AC 2, AC 7)', async () => {
-    render(<QuitAndStopHost />)
+    renderHost()
     expect(screen.queryByRole('alertdialog')).toBeNull()
     await command('confirm-quit-and-stop')
     const dialog = screen.getByRole('alertdialog', { name: 'Quit and stop Claude?' })
@@ -54,24 +61,24 @@ describe('T20.06 QuitAndStopHost', () => {
   })
 
   it('body follows the live count: a third session starting changes the body and the dialog stays (AC 4b)', async () => {
-    const { rerender } = render(<QuitAndStopHost />)
+    const { rerender } = renderHost()
     await command('confirm-quit-and-stop')
     cache.sessions = [...cache.sessions, session('d', 'working')]
-    rerender(<QuitAndStopHost />)
+    rerender(inRouter())
     expect(screen.getByRole('alertdialog')).toHaveAccessibleDescription(/^3 Claude sessions stop now/)
     // Everything finished: the dialog still stays, and says nothing is working.
     cache.sessions = []
-    rerender(<QuitAndStopHost />)
+    rerender(inRouter())
     expect(screen.getByRole('alertdialog')).toHaveAccessibleDescription('No Claude sessions are working. Command Center quits and stops the background helper.')
   })
 
   it('once Stop and quit is pressed the body keeps what it said while the sessions stop, and after a failure (AC 4a)', async () => {
     const user = userEvent.setup()
-    const { rerender } = render(<QuitAndStopHost />)
+    const { rerender } = renderHost()
     await command('confirm-quit-and-stop')
     await user.click(screen.getByRole('button', { name: 'Stop and quit' }))
     cache.sessions = [session('a', 'stopped'), session('b', 'stopped')]
-    rerender(<QuitAndStopHost />)
+    rerender(inRouter())
     expect(screen.getByRole('alertdialog')).toHaveAccessibleDescription(/^2 Claude sessions stop now/)
     await command('quit-and-stop-failed')
     expect(screen.getByRole('alertdialog')).toHaveAccessibleDescription(/^2 Claude sessions stop now/)
@@ -83,14 +90,14 @@ describe('T20.06 QuitAndStopHost', () => {
 
   it('shows nothing before the first state has arrived, so a 0 that means "not loaded" is never read (negative)', async () => {
     cache.loaded = false
-    render(<QuitAndStopHost />)
+    renderHost()
     await command('confirm-quit-and-stop')
     expect(screen.queryByRole('alertdialog')).toBeNull()
   })
 
   it('Stop and quit asks main, shows busy, and a failure brings the button back with C-HLP-29; trying again asks again (AC 4a)', async () => {
     const user = userEvent.setup()
-    render(<QuitAndStopHost />)
+    renderHost()
     await command('confirm-quit-and-stop')
     await user.click(screen.getByRole('button', { name: 'Stop and quit' }))
     expect(bridge.quitAndStop).toHaveBeenCalledTimes(1)
@@ -109,7 +116,7 @@ describe('T20.06 QuitAndStopHost', () => {
 
   it('Cancel after a failure tells main, so its crash watcher resumes; a Cancel before any attempt tells it nothing', async () => {
     const user = userEvent.setup()
-    render(<QuitAndStopHost />)
+    renderHost()
     await command('confirm-quit-and-stop')
     await user.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(bridge.cancelQuitAndStop).not.toHaveBeenCalled()
@@ -123,7 +130,7 @@ describe('T20.06 QuitAndStopHost', () => {
   })
 
   it('a failure with no confirm open (an idle quit that failed) opens it with the error', async () => {
-    render(<QuitAndStopHost />)
+    renderHost()
     await command('quit-and-stop-failed')
     expect(screen.getByRole('alertdialog')).toBeInTheDocument()
     expect(screen.getByRole('alert')).toHaveTextContent("Couldn't stop everything. Try again.")
@@ -131,7 +138,7 @@ describe('T20.06 QuitAndStopHost', () => {
 
   it('a second confirm command while the dialog is busy changes nothing', async () => {
     const user = userEvent.setup()
-    render(<QuitAndStopHost />)
+    renderHost()
     await command('confirm-quit-and-stop')
     await user.click(screen.getByRole('button', { name: 'Stop and quit' }))
     await command('confirm-quit-and-stop')
@@ -149,7 +156,7 @@ describe('T20.06 askQuitAndStop (the Settings button)', () => {
   it('with nothing working it still asks, with the idle body, and Stop and quit then quits (DQ-015)', async () => {
     cache.sessions = []
     const user = userEvent.setup()
-    render(<QuitAndStopHost />)
+    renderHost()
     act(() => askQuitAndStop())
     expect(screen.getByRole('alertdialog')).toHaveAccessibleDescription('No Claude sessions are working. Command Center quits and stops the background helper.')
     expect(bridge.quitAndStop).not.toHaveBeenCalled()

@@ -52,10 +52,20 @@ describe('T20.09 notifyOf', () => {
   ])
 
   it('question and finished events become waiting and finished pushes with the title and archived (AC 3)', () => {
-    expect(notifyOf({ kind: 'question', taskId: 'tt', askedAt: 1 }, data)).toEqual({ kind: 'waiting', sessionId: 's-app', taskId: 'tt', title: 'Fix login copy', archived: false })
-    expect(notifyOf({ kind: 'finished', sessionId: 's-free', owner: { kind: 'project', projectId: 'playground' }, at: 1 }, data)).toEqual({ kind: 'finished', sessionId: 's-free', title: 'Tidy notes', archived: false })
+    expect(notifyOf({ kind: 'question', taskId: 'tt', askedAt: 1 }, data)).toEqual({ kind: 'waiting', sessionId: 's-app', taskId: 'tt', title: 'Fix login copy', project: 'playground', archived: false })
+    expect(notifyOf({ kind: 'finished', sessionId: 's-free', owner: { kind: 'project', projectId: 'playground' }, at: 1 }, data)).toEqual({ kind: 'finished', sessionId: 's-free', title: 'Tidy notes', project: 'playground', archived: false })
     const archived = { ...data, projects: [project('playground', { closedAt: 5 })] }
     expect(notifyOf({ kind: 'finished', sessionId: 's-free', owner: { kind: 'project', projectId: 'playground' }, at: 1 }, archived)?.archived).toBe(true)
+  })
+
+  it('a waiting push carries the project name and the question line (the linked session has it, for a task too); a finished push never carries the line (T20.10)', () => {
+    const asking = claudeSession({ id: 's-ask', title: 'Tidy notes', owner: { kind: 'project', projectId: 'playground' }, state: 'waiting', asking: 'permission', question: 'Run `ls`?' })
+    const own = claudeSession({ id: 's-own', owner: { kind: 'task', taskId: 'tq' }, state: 'waiting', asking: 'question', question: 'Which file?' })
+    const withAsk = withSessions(storeOf([project('playground')], [task({ id: 'tq', title: 'Write checklist', projectId: undefined, session: { kind: 'app', appSessionId: 's-own', folder: '/x', prompt: 'p', startedAt: 0 } })]), [asking, own])
+    const owner = { kind: 'project', projectId: 'playground' } as const
+    expect(notifyOf({ kind: 'question', sessionId: 's-ask', owner, askedAt: 1 }, withAsk)).toEqual({ kind: 'waiting', sessionId: 's-ask', title: 'Tidy notes', project: 'playground', line: 'Run `ls`?', archived: false })
+    expect(notifyOf({ kind: 'question', taskId: 'tq', askedAt: 1 }, withAsk)).toEqual({ kind: 'waiting', sessionId: 's-own', taskId: 'tq', title: 'Write checklist', line: 'Which file?', archived: false })
+    expect(notifyOf({ kind: 'finished', sessionId: 's-ask', owner, at: 1 }, withAsk)).toEqual({ kind: 'finished', sessionId: 's-ask', title: 'Tidy notes', project: 'playground', archived: false })
   })
 
   it('an event for a record that is gone pushes nothing', () => {

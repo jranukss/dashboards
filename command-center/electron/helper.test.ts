@@ -566,6 +566,8 @@ describe('T20.09 the subscription on the watch', () => {
     expect(parsePush('{"cmd":"exiting","reason":"idle"}')).toEqual({ cmd: 'exiting', reason: 'idle' })
     expect(parsePush('{"cmd":"notify","kind":"finished","sessionId":"s1","taskId":"t1","title":"Fix","archived":false}')).toEqual({ cmd: 'notify', kind: 'finished', sessionId: 's1', taskId: 't1', title: 'Fix', archived: false })
     expect(parsePush('{"cmd":"notify","kind":"waiting","sessionId":"s1","title":"Fix","archived":true}')).toEqual({ cmd: 'notify', kind: 'waiting', sessionId: 's1', title: 'Fix', archived: true })
+    expect(parsePush('{"cmd":"notify","kind":"waiting","sessionId":"s1","title":"Fix","project":"Site","line":"Run `ls`?","archived":false}')).toEqual({ cmd: 'notify', kind: 'waiting', sessionId: 's1', title: 'Fix', project: 'Site', line: 'Run `ls`?', archived: false })
+    expect(parsePush('{"cmd":"notify","kind":"waiting","sessionId":"s1","title":"Fix","project":5,"archived":false}')).toBeUndefined()
     for (const bad of ['nope', 'null', '5', '{}', '{"cmd":"attention","waiting":-1,"working":0,"notify":true}', '{"cmd":"attention","waiting":1.5,"working":0,"notify":true}', '{"cmd":"attention","waiting":1,"working":0}', '{"cmd":"exiting","reason":"crash"}', '{"cmd":"notify","kind":"other","sessionId":"s","title":"t","archived":false}', '{"error":"Unknown command"}']) {
       expect(parsePush(bad), bad).toBeUndefined()
     }

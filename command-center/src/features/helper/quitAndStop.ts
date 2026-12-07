@@ -2,9 +2,8 @@
  * Quit and stop Claude on the page (T20.06): whether its confirm is open, busy or failed. The state lives in the module so the Settings button and the
  * commands main sends (the app menu, the tray) open the same one confirm, which `QuitAndStopHost` draws.
  */
-import { useEffect, useSyncExternalStore } from 'react'
-import type { AppCommand } from '../../../shared/bridge.ts'
-import { ccBridge, helperBridge } from './bridge.ts'
+import { useSyncExternalStore } from 'react'
+import { helperBridge } from './bridge.ts'
 
 /** The sessions the confirm named when Stop and quit was pressed. */
 export interface Counts {
@@ -73,11 +72,4 @@ export function cancelQuitAndStop() {
 /** The Settings button: the confirm opens whatever is running (DQ-015: Orca always asks); with nothing running its body says so. */
 export function askQuitAndStop() {
   if (helperBridge()) openQuitAndStop()
-}
-
-/** Follows what main asks of the window: the confirm from the tray or the app menu, and the failure of an attempt. */
-export function useQuitAndStopCommands() {
-  useEffect(() => {
-    return ccBridge()?.onCommand?.((command: AppCommand) => (command === 'confirm-quit-and-stop' ? openQuitAndStop() : quitAndStopFailed()))
-  }, [])
 }
