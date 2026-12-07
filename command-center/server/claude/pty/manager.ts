@@ -139,10 +139,23 @@ export function createPtyManager(deps: PtyDeps): PtyManager {
   const opening = new Map<string, Promise<OpenResult>>()
   const logFile = host.env.CC_PTY_LOG
 
+  /**
+   * Closes the pseudo-terminal itself. On Windows ConPTY runs a `conhost.exe --headless` as a child of the helper that
+   * ends only when the pseudoconsole is closed (BUG-118); elsewhere it only frees handles.
+   */
+  function releasePty(t: Terminal) {
+    try {
+      t.pty.kill()
+    } catch {
+      // Already released or never fully started: nothing left to close.
+    }
+  }
+
   /** The terminal ended, by itself or by being closed: everything it held is given back. */
   function finish(t: Terminal, exitCode: number) {
     if (t.exited) return
     t.exited = true
+    releasePty(t)
     if (terminals.get(t.sessionId) === t) terminals.delete(t.sessionId)
     owned.release(t.sessionId)
     lock.release(t.claudeSessionId, 'terminal')
@@ -180,11 +193,6 @@ export function createPtyManager(deps: PtyDeps): PtyManager {
       if (await endedWithin(t, KILL_WAIT_MS)) return
       // The kill was sent but no exit came: stop waiting, so the lock is free for the next open.
       log(`The terminal of session ${t.sessionId} did not report an exit after it was killed`)
-      try {
-        t.pty.kill()
-      } catch {
-        // Nothing left to kill.
-      }
       finish(t, -1)
     })()
     return t.closing

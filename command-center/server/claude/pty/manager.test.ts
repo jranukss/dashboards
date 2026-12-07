@@ -52,6 +52,9 @@ class FakePty implements PtyProcess {
   readonly written: string[] = []
   readonly resized: [number, number][] = []
   killed = false
+  kills = 0
+  /** Makes `kill` throw, as node-pty does on a pty it already released. */
+  killThrows = false
   private dataListeners: ((data: string) => void)[] = []
   private exitListeners: ((event: { exitCode: number }) => void)[] = []
   /** Ends the terminal when this text is written to it. */
@@ -76,6 +79,8 @@ class FakePty implements PtyProcess {
   }
   kill() {
     this.killed = true
+    this.kills++
+    if (this.killThrows) throw new Error('already released')
   }
   print(data: string) {
     for (const listener of this.dataListeners) listener(data)
@@ -390,6 +395,69 @@ describe('terminal session manager', () => {
       expect(h.manager.isOpen('a')).toBe(false)
       expect(h.lock.holder('claude-a')).toBeUndefined()
       expect(logged.join('\n')).toContain('did not report an exit')
+    })
+
+    it('T17.08 close releases the pty once after a successful tree kill (AC 3)', async () => {
+      vi.useFakeTimers()
+      const h = await harness()
+      await h.manager.open('a', 80, 24)
+      const pty = h.spawned[0]!
+      h.killTree.mockImplementationOnce(async () => {
+        pty.exit(1)
+        return true
+      })
+      const closing = h.manager.close('a')
+      await vi.advanceTimersByTimeAsync(CLOSE_GRACE_MS + 200)
+      await closing
+      expect(h.killTree).toHaveBeenCalledTimes(1)
+      expect(pty.kills).toBe(1)
+    })
+
+    it('T17.08 a natural exit releases the pty once (AC 2)', async () => {
+      const h = await harness()
+      await h.manager.open('a', 80, 24)
+      const pty = h.spawned[0]!
+      pty.exit(0)
+      expect(pty.kills).toBe(1)
+      expect(h.killTree).not.toHaveBeenCalled()
+    })
+
+    it('T17.08 a start that fails after the spawn releases the pty once', async () => {
+      const h = await harness()
+      vi.spyOn(h.owned, 'register').mockRejectedValueOnce(new Error('no start time'))
+      await h.manager.open('a', 80, 24)
+      expect(h.spawned[0]!.kills).toBe(1)
+    })
+
+    it('T17.08 releasing twice is harmless: a throwing kill is swallowed and closing again resolves (AC 4)', async () => {
+      const h = await harness()
+      await h.manager.open('a', 80, 24)
+      const pty = h.spawned[0]!
+      pty.killThrows = true
+      pty.exit(0)
+      pty.exit(0)
+      await h.manager.close('a')
+      await h.manager.close('a')
+      expect(pty.kills).toBe(1)
+      expect(h.killTree).not.toHaveBeenCalled()
+      expect(h.manager.isOpen('a')).toBe(false)
+    })
+
+    it('T17.08 closing one terminal leaves another open and running (AC 5)', async () => {
+      vi.useFakeTimers()
+      const h = await harness([session(), session({ id: 'b', claudeSessionId: 'claude-b' })])
+      await h.manager.open('a', 80, 24)
+      await h.manager.open('b', 80, 24)
+      const [first, second] = h.spawned as [FakePty, FakePty]
+      first.exitOn = ''
+      await h.manager.close('a')
+      const got: string[] = []
+      h.manager.onData('b', (data) => got.push(data))
+      second.print('still here')
+      expect(h.manager.isOpen('b')).toBe(true)
+      expect(second.kills).toBe(0)
+      expect(got).toEqual(['still here'])
+      expect(h.manager.write('b', 'x')).toBe(true)
     })
 
     it('T17.01 an open that arrives while the terminal closes waits, then starts a new one', async () => {
