@@ -397,12 +397,13 @@ describe('terminal session manager', () => {
       expect(logged.join('\n')).toContain('did not report an exit')
     })
 
-    it('T17.08 close releases the pty once after a successful tree kill (AC 3)', async () => {
+    it('T17.08 close releases the pty once, before the tree kill (AC 3)', async () => {
       vi.useFakeTimers()
       const h = await harness()
       await h.manager.open('a', 80, 24)
       const pty = h.spawned[0]!
       h.killTree.mockImplementationOnce(async () => {
+        expect(pty.kills).toBe(1)
         pty.exit(1)
         return true
       })

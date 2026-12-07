@@ -119,6 +119,8 @@ interface Terminal {
   data: Set<(data: string) => void>
   exits: Set<(exitCode: number) => void>
   exited: boolean
+  /** The pseudo-terminal was closed (once is enough). */
+  released?: boolean
   /** Resolves when the terminal has ended. */
   gone: Promise<void>
   end: () => void
@@ -141,9 +143,13 @@ export function createPtyManager(deps: PtyDeps): PtyManager {
 
   /**
    * Closes the pseudo-terminal itself. On Windows ConPTY runs a `conhost.exe --headless` as a child of the helper that
-   * ends only when the pseudoconsole is closed (BUG-118); elsewhere it only frees handles.
+   * ends only when the pseudoconsole is closed (BUG-118); elsewhere it only frees handles. node-pty closes it only while
+   * the shell still runs, so a close by the app releases before the tree kill; a natural exit may leave the host until
+   * the helper's orphan sweep (T20.02) or stop removes it.
    */
   function releasePty(t: Terminal) {
+    if (t.released) return
+    t.released = true
     try {
       t.pty.kill()
     } catch {
@@ -189,6 +195,7 @@ export function createPtyManager(deps: PtyDeps): PtyManager {
       const stillRunning = !(await ended)
       clearTimeout(second)
       if (!stillRunning) return
+      releasePty(t)
       await kill(t.pty.pid, host).catch(() => false)
       if (await endedWithin(t, KILL_WAIT_MS)) return
       // The kill was sent but no exit came: stop waiting, so the lock is free for the next open.
