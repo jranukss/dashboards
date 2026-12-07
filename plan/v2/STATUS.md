@@ -29,6 +29,7 @@ Not ready: **T20.15** blocked on TR-047 (ux-designer); **T20.17** waits for T19.
 - (none)
 
 ## In code review (code-reviewer)
+- **T16.28** keyboard drag past a long card (BUG-128) · branch ticket/T16.28
 - **T18.07** one conversation per general task (BUG-119, BUG-120) · branch ticket/T18.07
 
 ## In QA (qa-engineer)
@@ -140,7 +141,7 @@ Assumed answers on record (no action unless Juan wants to change them): Q-074 A,
 | T16.25 | Dropping a card with Space does not open its Move menu (BUG-086) | done | none | 2026-12-06 |
 | T16.26 | The session page has no sideways scrollbar at 360 px (BUG-103) | done | none | 2026-12-06 |
 | T16.27 | v2 polish: confirm buttons at 360 px, Waiting for you header, no desktop gallery states, disabled Choice cursor (BUG-116, BUG-123, BUG-124, BUG-130) | todo | none | 2026-12-06 |
-| T16.28 | A keyboard drag moves the first card down past a long, truncated neighbour (BUG-128) | todo | none | 2026-12-06 |
+| T16.28 | A keyboard drag moves the first card down past a long, truncated neighbour (BUG-128) | in-code-review | none | 2026-12-07 |
 
 ## E17 · Terminal view
 | Ticket | Title | Status | Depends on | Updated |
