@@ -40,6 +40,7 @@ In review (approve, then the main thread merges `ticket/T16.28` into `v2`):
 - **T16.27** v2 polish (BUG-116, BUG-123, BUG-124, BUG-130): QA passed 2026-12-07 (commit 137f0793), branch ticket/T16.27. No bugs logged. Look at: Settings → Machine → Quit and stop Claude at 360 px (buttons side by side, equal), `/sessions/s-t-waiting` header "Waiting for you", `/__ds` without desktop states. Screenshots in `dashboards-wt/T16.27/command-center/test-results/qa/T16.27/`.
 - **T20.16** startup pages cannot be navigated away (BUG-129): QA passed 2026-12-07 (commit af15c522), branch ticket/T20.16. No bugs logged. No UI change, no screenshots. Hand check: launch with `CC_HOST_FAIL_START=1` and a `fail-start` file in the data folder; the couldn't-start page stays put whatever it is told to open, web addresses go to the browser, Try again still works once the file is removed.
 - **T17.08** no conhost.exe left after a terminal (BUG-118, Juan's option 2): QA passed 2026-12-07 (commit 524243aa), branch ticket/T17.08. No bugs logged. No UI change, no screenshots; the process listings are in the ticket's QA section. Hand check: open a terminal on a session, switch Chat/Terminal twice, then `Get-CimInstance Win32_Process -Filter "Name='conhost.exe'"` shows none under the Command Center helper.
+- **T17.09** two switches of one session run in order (BUG-133, Juan ruling: socket open waits for the switch, then needs terminal view): QA passed 2026-12-07 (commit e6ce8b7f), branch ticket/T17.09. No bugs logged. Look at: a session page, click Terminal then Chat quickly (no error, no Stopped by you); reload while in Terminal (pane opens, typing works). Screenshots in dashboards-wt/T17.09/command-center/test-results/qa/T17.09/.
 - **T16.28** keyboard drag past a long card (BUG-128): QA passed 2026-12-07 (commit f45b3062), branch ticket/T16.28. Minor BUG-137 logged. Look at: Playground board, Move the long card and Write to In progress, then keyboard drag Write down with Space, ArrowDown, ArrowDown, Space.
 
 Hand checks
@@ -158,7 +159,7 @@ Assumed answers on record (no action unless Juan wants to change them): Q-074 A,
 | T17.06 | The terminal app tests for links and copy survive a repaint under load (CR17.02-05) | done | T17.02 | 2026-12-06 |
 | T17.07 | After Stop and switch the chat shows no "Stopped by you", and a cancelled request leaves its C-PERM-14 receipt (BUG-117) | done | T17.04 | 2026-12-06 |
 | T17.08 | Closing a terminal leaves no conhost.exe behind on Windows (BUG-118) | done | none | 2026-12-07 |
-| T17.09 | Two switches in a row on one session run one after the other (BUG-133) | in-qa | T17.08 | 2026-12-07 |
+| T17.09 | Two switches in a row on one session run one after the other (BUG-133) | in-review | T17.08 | 2026-12-07 |
 
 ## E18 · Retire the v1 hand-off paths
 | Ticket | Title | Status | Depends on | Updated |
