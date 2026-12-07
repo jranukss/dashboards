@@ -16,7 +16,7 @@ History: rebuilt 2026-11-18, 11-19, 11-20, 11-21, 11-22, 11-23, 11-24, 11-25 (tw
 Suggested build order (agent tickets; up to three at a time where `parallel` allows):
 1. **T20.14** (S, in review: QA passed 2026-12-06) crash.spec kills a restarted helper only after the app adopted it; start failures logged (BUG-122).
 2. **T17.08** (S) no conhost.exe left after a terminal (BUG-118), then **T17.09** (S) switches of one session run in order (BUG-133).
-3. **T18.07** (S, QA passed 2026-12-07) one conversation per general task; stale Talk to Claude page leads to it (BUG-119, BUG-120). Parallel with 2.
+3. **T18.07** (S, done, merged 2026-12-07) one conversation per general task; stale Talk to Claude page leads to it (BUG-119, BUG-120). Parallel with 2.
 4. **T16.28** (S) keyboard drag past a long card (BUG-128). Parallel with 2 and 3.
 5. **T16.27** (M) polish: confirm buttons at 360 px, Waiting for you header, gallery, Choice cursor (BUG-116, BUG-123, BUG-124, BUG-130).
 6. **T20.16** (S) startup pages navigation guard (BUG-129); after T20.14 or rebased on it (both touch electron/main.ts).
@@ -37,11 +37,9 @@ Not ready: **T20.15** blocked on TR-047 (ux-designer); **T20.17** waits for T19.
 ## Waiting for Juan
 
 Hand checks
-- **T18.07** (QA passed, unmerged, branch `ticket/T18.07`): open `/sessions/new?for=<a general task that has a conversation>` and see it land on the conversation; two tabs sending at once leave one with "Open conversation".
 - (none for T20.14: no UI change; QA ran the Electron suites and the logs by hand.)
 
 Screenshots worth a look (all merged; optional)
-- **T18.07** (QA passed, unmerged, branch `ticket/T18.07`) The refused send, light and 360 px dark: `dashboards-wt\T18.07\command-center\test-results\qa\T18.07\` (refused-light, refused-dark-360, otherfail-dark-360).
 - **T20.14** (QA passed, unmerged, branch `ticket/T20.14`) no screenshots (no UI change); read the host.log lines in the ticket's QA section: `dashboards-wt\T20.14\command-center\test-results\qa\T20.14\probe.log`.
 - **T17.07** (merged 0302b9d) No "Stopped by you" after Stop and switch, C-PERM-14 receipt: `dashboards-wt\T17.07\command-center\test-results\qa\T17.07\` (4-terminal-stop-switch-chat-light, 2-permission-receipt-dark, 7-receipt-dark-360; BUG-134 evidence: c-own-stop-within-2s-after-reload-light).
 - **T16.17** (merged 1f25058) Edit a paused or queued message in place: `dashboards-wt\T16.17\command-center\test-results\qa\T16.17\` (01-paused-edit-light, 04-queued-edit-light, 05-queued-edit-dark, 11-toolate-dark-360).
@@ -166,7 +164,7 @@ Assumed answers on record (no action unless Juan wants to change them): Q-074 A,
 | T18.04 | Retire the external terminal | done | T17.04 | 2026-12-06 |
 | T18.05 | Settings and project Context wording for v2 | done | T18.03, T18.04 | 2026-12-06 |
 | T18.06 | The drawer's Session details read the task's app session (BUG-085, BUG-097) | done | T18.01 | 2026-12-06 |
-| T18.07 | A general task gets one conversation even when two tabs send at once; a stale Talk to Claude page leads to it (BUG-119, BUG-120) | in-review | none | 2026-12-07 |
+| T18.07 | A general task gets one conversation even when two tabs send at once; a stale Talk to Claude page leads to it (BUG-119, BUG-120) | done | none | 2026-12-07 |
 
 ## E19 · v2 release
 | Ticket | Title | Status | Depends on | Updated |
