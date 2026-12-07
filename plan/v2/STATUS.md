@@ -15,7 +15,7 @@ History: rebuilt 2026-11-18, 11-19, 11-20, 11-21, 11-22, 11-23, 11-24, 11-25 (tw
 ## Next up (dependencies all done)
 Suggested build order (agent tickets; up to three at a time where `parallel` allows):
 1. **T20.14** (S, in review: QA passed 2026-12-06) crash.spec kills a restarted helper only after the app adopted it; start failures logged (BUG-122).
-2. **T17.08** (M, in code review: Juan ruled option 2, Windows console host cleanup) no conhost.exe left after a terminal (BUG-118), then **T17.09** (S) switches of one session run in order (BUG-133).
+2. **T17.08** (M, in QA, code review passed 2026-12-07: Juan ruled option 2, Windows console host cleanup) no conhost.exe left after a terminal (BUG-118), then **T17.09** (S) switches of one session run in order (BUG-133).
 3. **T18.07** (S, done, merged 2026-12-07) one conversation per general task; stale Talk to Claude page leads to it (BUG-119, BUG-120). Parallel with 2.
 4. **T16.28** (S) keyboard drag past a long card (BUG-128). Parallel with 2 and 3.
 5. **T16.27** (M) polish: confirm buttons at 360 px, Waiting for you header, gallery, Choice cursor (BUG-116, BUG-123, BUG-124, BUG-130).
@@ -152,7 +152,7 @@ Assumed answers on record (no action unless Juan wants to change them): Q-074 A,
 | T17.04 | Switch a session between chat and terminal | done | T17.02, T17.03, T16.02 | 2026-12-06 |
 | T17.06 | The terminal app tests for links and copy survive a repaint under load (CR17.02-05) | done | T17.02 | 2026-12-06 |
 | T17.07 | After Stop and switch the chat shows no "Stopped by you", and a cancelled request leaves its C-PERM-14 receipt (BUG-117) | done | T17.04 | 2026-12-06 |
-| T17.08 | Closing a terminal leaves no conhost.exe behind on Windows (BUG-118) | in-code-review | none | 2026-12-07 |
+| T17.08 | Closing a terminal leaves no conhost.exe behind on Windows (BUG-118) | in-qa | none | 2026-12-07 |
 | T17.09 | Two switches in a row on one session run one after the other (BUG-133) | blocked | T17.08 | 2026-12-07 |
 
 ## E18 · Retire the v1 hand-off paths
