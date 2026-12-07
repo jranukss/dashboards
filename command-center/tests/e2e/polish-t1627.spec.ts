@@ -57,7 +57,11 @@ async function footBox(dialog: Locator) {
       right,
       first: Math.min(...buttons.map((b) => b.left)),
       last: Math.max(...buttons.map((b) => b.right)),
-      wide: buttons.every((b) => Math.abs(b.left - left) <= 1 && Math.abs(b.right - right) <= 1),
+      sideBySide:
+        buttons.length === 2 &&
+        Math.abs(buttons[0]!.top - buttons[1]!.top) <= 1 &&
+        Math.abs(buttons[0]!.width - buttons[1]!.width) <= 1 &&
+        buttons[0]!.right <= buttons[1]!.left,
       shortest: Math.min(...buttons.map((b) => b.height)),
       widest: Math.max(...buttons.map((b) => b.width)),
       content: right - left,
@@ -73,7 +77,7 @@ const confirms = [
 test.describe('narrow', () => {
   test.use({ viewport: { width: 360, height: 800 } })
   for (const [label, which] of confirms) {
-    test(`T16.27 confirm buttons fill the row at 360 px: ${label}`, async ({ page }) => {
+    test(`T16.27 confirm buttons sit side by side at 360 px: ${label}`, async ({ page }) => {
       await withBridge(page)
       const dialog = await openConfirm(page, which)
       await expect(dialog).toBeVisible()
@@ -81,11 +85,10 @@ test.describe('narrow', () => {
       expect(Math.abs(box.first - box.left)).toBeLessThanOrEqual(1)
       expect(Math.abs(box.last - box.right)).toBeLessThanOrEqual(1)
       expect(box.shortest).toBeGreaterThanOrEqual(44)
-      expect(box.wide, 'each button is a full-width row').toBe(true)
-    expect(box.wide, 'each button is a full-width row').toBe(true)
+      expect(box.sideBySide, 'two equal buttons on one row').toBe(true)
     })
   }
-  test('T16.27 confirm buttons fill the row at 360 px: Restart helper', async ({ page }) => {
+  test('T16.27 confirm buttons sit side by side at 360 px: Restart helper', async ({ page }) => {
     await withBridge(page)
     await page.goto(`${run.url}/`)
     await page.getByRole('button', { name: 'Restart now' }).click()
@@ -95,7 +98,7 @@ test.describe('narrow', () => {
     expect(Math.abs(box.first - box.left)).toBeLessThanOrEqual(1)
     expect(Math.abs(box.last - box.right)).toBeLessThanOrEqual(1)
     expect(box.shortest).toBeGreaterThanOrEqual(44)
-    expect(box.wide, 'each button is a full-width row').toBe(true)
+    expect(box.sideBySide, 'two equal buttons on one row').toBe(true)
   })
   for (const scheme of ['light', 'dark'] as const) {
     test(`T16.27 axe: the confirm at 360 px, ${scheme}`, async ({ page }) => {

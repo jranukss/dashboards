@@ -221,7 +221,7 @@ test('T20.06 Cancel after a failed stop leaves the app running: the helper that 
   }
 })
 
-test('T16.27 at 360 px the Quit and stop Claude confirm is a bottom sheet whose buttons fill the row; Cancel keeps everything (BUG-116, AC 1)', async () => {
+test('T16.27 at 360 px the Quit and stop Claude confirm is a bottom sheet whose two buttons sit side by side; Cancel keeps everything (BUG-116, AC 1)', async () => {
   const { app, spare } = await launchWithStub()
   try {
     await app.electron.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.setSize(360, 760))
@@ -239,15 +239,15 @@ test('T16.27 at 360 px the Quit and stop Claude confirm is a bottom sheet whose 
       const right = box.right - parseFloat(style.paddingRight)
       return [...foot.querySelectorAll('.cc-btn')].map((b) => {
         const r = b.getBoundingClientRect()
-        return { label: b.textContent, left: r.left - left, right: right - r.right, height: r.height }
+        return { label: b.textContent, left: r.left - left, right: right - r.right, top: r.top, width: r.width, height: r.height }
       })
     })
     expect(rows.map((r) => r.label)).toEqual(['Cancel', 'Stop and quit'])
-    for (const r of rows) {
-      expect(Math.abs(r.left), r.label ?? '').toBeLessThanOrEqual(1)
-      expect(Math.abs(r.right), r.label ?? '').toBeLessThanOrEqual(1)
-      expect(r.height).toBeGreaterThanOrEqual(44)
-    }
+    expect(Math.abs(rows[0]!.left), 'Cancel starts at the left edge').toBeLessThanOrEqual(1)
+    expect(Math.abs(rows[1]!.right), 'Stop and quit ends at the right edge').toBeLessThanOrEqual(1)
+    expect(Math.abs(rows[0]!.top - rows[1]!.top), 'one row').toBeLessThanOrEqual(1)
+    expect(Math.abs(rows[0]!.width - rows[1]!.width), 'equal widths').toBeLessThanOrEqual(1)
+    for (const r of rows) expect(r.height).toBeGreaterThanOrEqual(44)
     await dialog.getByRole('button', { name: 'Cancel' }).click()
     await expect(dialog).toBeHidden()
     expect((await askHello(pipeOf(app), 2000)).pid, 'the same helper').toBe(app.helperPid)

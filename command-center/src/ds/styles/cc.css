@@ -508,8 +508,8 @@ a.cc-side__statusline:hover { color: var(--ink); text-decoration: underline; }
   .display-xl { font-size: 34px; line-height: 40px; }
   .display { font-size: 26px; line-height: 32px; }
   .cc-dialog-scrim { padding: var(--space-4); align-items: end; }
-  /* BUG-116: a bottom sheet's buttons are full-width rows, not two natural-width buttons that only happen to fit. */
-  .cc-dialog__foot { flex-direction: column; align-items: stretch; }
+  /* BUG-116 (Juan, 2026-12-07): a bottom sheet's buttons are two equal buttons side by side, as in the design bundle; a long label wraps inside its button. */
+  .cc-dialog__foot .cc-btn { flex: 1 1 0; min-width: 0; padding-block: var(--space-2); white-space: normal; text-align: center; line-height: 18px; }
   .cc-drawer { max-width: none; border-radius: 0; }
   .cc-toast-region--drawer { left: 50%; right: auto; transform: translateX(-50%); bottom: 88px; }
 }
