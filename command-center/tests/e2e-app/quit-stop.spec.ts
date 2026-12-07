@@ -220,3 +220,39 @@ test('T20.06 Cancel after a failed stop leaves the app running: the helper that 
     await finish()
   }
 })
+
+test('T16.27 at 360 px the Quit and stop Claude confirm is a bottom sheet whose two buttons sit side by side; Cancel keeps everything (BUG-116, AC 1)', async () => {
+  const { app, spare } = await launchWithStub()
+  try {
+    await app.electron.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.setSize(360, 760))
+    await expect.poll(() => app.page.evaluate(() => window.innerWidth)).toBeLessThanOrEqual(360)
+    await openSettings(app.page)
+    await app.page.getByRole('button', { name: 'Quit and stop Claude' }).click()
+    const dialog = app.page.getByRole('alertdialog', { name: 'Quit and stop Claude?' })
+    await expect(dialog).toBeVisible()
+    // The dialog fades in; measure it at rest.
+    await app.page.waitForTimeout(400)
+    const rows = await dialog.locator('.cc-dialog__foot').evaluate((foot) => {
+      const style = getComputedStyle(foot)
+      const box = foot.getBoundingClientRect()
+      const left = box.left + parseFloat(style.paddingLeft)
+      const right = box.right - parseFloat(style.paddingRight)
+      return [...foot.querySelectorAll('.cc-btn')].map((b) => {
+        const r = b.getBoundingClientRect()
+        return { label: b.textContent, left: r.left - left, right: right - r.right, top: r.top, width: r.width, height: r.height }
+      })
+    })
+    expect(rows.map((r) => r.label)).toEqual(['Cancel', 'Stop and quit'])
+    expect(Math.abs(rows[0]!.left), 'Cancel starts at the left edge').toBeLessThanOrEqual(1)
+    expect(Math.abs(rows[1]!.right), 'Stop and quit ends at the right edge').toBeLessThanOrEqual(1)
+    expect(Math.abs(rows[0]!.top - rows[1]!.top), 'one row').toBeLessThanOrEqual(1)
+    expect(Math.abs(rows[0]!.width - rows[1]!.width), 'equal widths').toBeLessThanOrEqual(1)
+    for (const r of rows) expect(r.height).toBeGreaterThanOrEqual(44)
+    await dialog.getByRole('button', { name: 'Cancel' }).click()
+    await expect(dialog).toBeHidden()
+    expect((await askHello(pipeOf(app), 2000)).pid, 'the same helper').toBe(app.helperPid)
+  } finally {
+    await app.stop()
+    rmSync(spare, { recursive: true, force: true })
+  }
+})

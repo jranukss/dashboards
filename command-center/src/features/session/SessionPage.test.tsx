@@ -267,6 +267,20 @@ describe('T16.02 the page', () => {
     expect(screen.queryByRole('log')).toBeNull()
   })
 
+  test("header uses the record's state when there is no live process, and the live state wins over it (T16.27 AC 4, AC 5)", async () => {
+    const header = () => document.querySelector<HTMLElement>('.cc-shead')!
+    world.session = record({ state: 'waiting' })
+    await open()
+    await screen.findByText('Hi there')
+    expect(within(header()).getByText('Waiting for you')).toBeInTheDocument()
+    expect(document.querySelector('.cc-prompt--docked')).toBeNull()
+    await chat({ live: { state: 'finished', startedAt: at, lastActivityAt: at } })
+    expect(within(header()).getByText('Idle')).toBeInTheDocument()
+    expect(within(header()).queryByText('Waiting for you')).toBeNull()
+    await chat({ live: { state: 'working', startedAt: at, lastActivityAt: at } })
+    expect(within(header()).getByText('Working')).toBeInTheDocument()
+  })
+
   test('the View switch is a radio group named View with Chat checked and both choices open (T17.04 AC 10)', async () => {
     await open()
     const group = await screen.findByRole('radiogroup', { name: 'View' })
