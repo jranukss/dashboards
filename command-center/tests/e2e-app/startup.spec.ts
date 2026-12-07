@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:net'
 import { createRequire } from 'node:module'
 import path from 'node:path'
@@ -67,6 +67,11 @@ test('T20.05 the helper cannot start: the page says so with the reason and the l
     expect(isFilePage(page)).toBe(true)
     // Negative: the failed attempt left no helper behind.
     await expect(hello(app)).rejects.toThrow()
+    // T20.14: host.log says which helper the app started and how it ended, after the helper's own line, and never the token.
+    const log = readFileSync(logPathOf(app), 'utf8')
+    expect(log).toMatch(/cannot start: fail-start is set[\s\S]*\[app\] the app started a helper \(pid \d+\); it exited with code 1 before it answered/)
+    const tokenFile = path.join(app.dataDir, 'helper.token')
+    if (existsSync(tokenFile)) expect(log).not.toContain(readFileSync(tokenFile, 'utf8').trim())
   } finally {
     await stopAndClean(app, root)
   }

@@ -88,6 +88,8 @@ export interface EnsureOptions {
   version?: string
   /** How many sessions the helper is working or waiting on; undefined when that cannot be read. */
   activity?: (hello: Hello) => Promise<number | undefined>
+  /** Called once, before `launch` throws, with how the helper the app started ended (its pid and the reason). Never carries a token, the environment or note text. */
+  log?: (message: string) => void
 }
 
 /** The running helper, adopted, or a new one. Rejects with a HelperError whose message is the reason. */
@@ -169,7 +171,7 @@ async function replace(old: Hello, { pipe, stopWaitMs, stop, ask }: EnsureOption
 }
 
 /** Spawns the detached helper and waits for its `hello`. A helper that never answers is ended: it is ours. */
-async function launch({ execPath, hostEntry, pipe, env, timeoutMs = HELLO_TIMEOUT_MS, start = spawn, ask = askHello }: EnsureOptions): Promise<Hello> {
+async function launch({ execPath, hostEntry, pipe, env, timeoutMs = HELLO_TIMEOUT_MS, start = spawn, ask = askHello, log }: EnsureOptions): Promise<Hello> {
   const child = start(execPath, [hostEntry], { env: { ...env, ELECTRON_RUN_AS_NODE: '1' }, detached: true, stdio: 'ignore', windowsHide: true })
   child.unref()
   const exited = new Promise<HelperExit>((resolve) => {
@@ -180,8 +182,16 @@ async function launch({ execPath, hostEntry, pipe, env, timeoutMs = HELLO_TIMEOU
     return await readHello(pipe, timeoutMs, exited, ask)
   } catch (e) {
     child.kill()
-    throw new HelperError('start-failed', (e as Error).message)
+    const reason = (e as Error).message
+    log?.(`the app started a helper (${child.pid === undefined ? 'no pid' : `pid ${child.pid}`}); ${startFailure(reason)}`)
+    throw new HelperError('start-failed', reason)
   }
+}
+
+/** The log line's ending for a helper the app started and gave up on: a helper that left says it left before answering; one that stayed silent says the app ended it. */
+function startFailure(reason: string): string {
+  if (reason.startsWith('it did not answer')) return `${reason}, so the app ended it`
+  return reason.startsWith('it exited') || reason.startsWith('it stopped') ? `${reason} before it answered` : reason
 }
 
 /** The pipe connection main keeps while the app runs: it closes when the helper's process ends, by a crash or on purpose. */

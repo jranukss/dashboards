@@ -33,6 +33,7 @@ import type { AppCommand, HelperUpdate, StartupInfo } from '../shared/bridge.ts'
 import { helperEnv as dataEnv, loadConfig } from '../server/config.ts'
 import { controlPath } from '../server/host/control.ts'
 import { HOST_LOG_NAME } from '../server/host/hostLog.ts'
+import { logTo } from '../server/host/log.ts'
 import { helperEnv } from '../server/host/shellEnv.ts'
 import { stopHelperCommand, wantsStop } from './cli.ts'
 import { createAttention } from './attention.ts'
@@ -267,7 +268,7 @@ async function prepare() {
   const dataFolderEnv = dataEnv(app.getPath('userData'), appRoot)
   const { dataDir } = loadConfig(appRoot, dataFolderEnv)
   const env = await helperEnv(dataFolderEnv, { packaged: app.isPackaged })
-  const options: EnsureOptions = { execPath: process.execPath, hostEntry: path.join(here, 'host.js'), pipe: controlPath(dataDir), env, version: APP_VERSION }
+  const options: EnsureOptions = { execPath: process.execPath, hostEntry: path.join(here, 'host.js'), pipe: controlPath(dataDir), env, version: APP_VERSION, log: (message) => void logTo(dataDir, HOST_LOG_NAME, 'app', message) }
   return { options, dataDir, logPath: path.join(dataDir, 'logs', HOST_LOG_NAME) }
 }
 
