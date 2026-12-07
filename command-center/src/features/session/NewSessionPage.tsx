@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
+import { sessionsByOwner } from '../../../shared/sessions.ts'
 import { useConnection, useLoaded, useProject, useTask, cache } from '../../data/cache.ts'
 import { openProjectFolder } from '../../data/api.ts'
 import { createSession } from '../../data/sessions.ts'
@@ -37,6 +38,12 @@ function NewTaskConversationPage({ taskId }: { taskId: string }) {
   const navigate = useNavigate()
   const loaded = useLoaded()
   const task = useTask(taskId)
+  // A page opened for a task that already has its conversation goes to it (BUG-120). Decided once, when the data arrives: a conversation that appears while the page is open is the other tab's win and is reported by the send.
+  useEffect(() => {
+    if (!loaded) return
+    const existing = sessionsByOwner(cache.sessions(), { kind: 'task', taskId })[0]
+    if (existing) navigate(`/sessions/${encodeURIComponent(existing.id)}`, { replace: true })
+  }, [loaded, taskId, navigate])
   if (!loaded) return <NewSessionPage key="loading" projectId={null} taskId={taskId} />
   if (!task || task.projectId !== undefined)
     return (
@@ -63,7 +70,7 @@ export function NewSessionPage({ projectId, taskId, initial = '' }: { projectId:
   const task = useTask(taskId)
   const draftKey = `new:${taskId !== undefined ? `task:${taskId}` : general ? 'general' : projectId}`
   const [draft, setDraft] = useState(() => readDraft(draftKey) || initial)
-  const [error, setError] = useState<{ text: string; reason: string }>()
+  const [error, setError] = useState<{ text: string; reason: string; conversation?: string }>()
   const [folderGone, setFolderGone] = useState<string>()
   const sending = useRef(false)
   const archived = project?.closedAt !== undefined
@@ -117,6 +124,13 @@ export function NewSessionPage({ projectId, taskId, initial = '' }: { projectId:
       writeDraft(draftKey, readDraft(draftKey) || text)
       return
     }
+    if (made.status === 409 && made.sessionId) {
+      // Another tab made the conversation first: the words stay for Juan, and the way to it is offered instead of a retry that would be refused again (BUG-119).
+      setDraft((typed) => typed || text)
+      writeDraft(draftKey, readDraft(draftKey) || text)
+      setError({ text, reason: made.error, conversation: made.sessionId })
+      return
+    }
     setError({ text, reason: made.error })
   }
   const onSend = () => {
@@ -154,12 +168,18 @@ export function NewSessionPage({ projectId, taskId, initial = '' }: { projectId:
             <SessionNote
               kind="error"
               action={
-                <Button size="sm" variant="ghost" icon="refresh" onClick={() => void send(error.text)}>
-                  Try again
-                </Button>
+                error.conversation ? (
+                  <Button size="sm" variant="ghost" icon="chat" href={`/sessions/${encodeURIComponent(error.conversation)}`}>
+                    Open conversation
+                  </Button>
+                ) : (
+                  <Button size="sm" variant="ghost" icon="refresh" onClick={() => void send(error.text)}>
+                    Try again
+                  </Button>
+                )
               }
             >
-              {`Couldn't send: ${error.reason}.`}
+              {`Couldn't send: ${error.reason.replace(/\.+$/, '')}.`}
             </SessionNote>
           ) : null}
         </SessionLog>

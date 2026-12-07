@@ -37,6 +37,16 @@ const NOT_HERE = { error: 'That session is not here any more.' }
 const OWNERS = ['task', 'project', 'general']
 const PATCHABLE = ['permissionMode', 'model', 'title'] as const
 const CANT_DELETE_TASK_SESSION = 'Delete the task to delete its session.'
+const HAS_CONVERSATION = 'This task already has a Claude conversation.'
+
+/** A general task's conversation was made by another request while this one waited: the task keeps one (BUG-119). */
+class HasConversation extends Error {
+  sessionId: string
+  constructor(sessionId: string) {
+    super(HAS_CONVERSATION)
+    this.sessionId = sessionId
+  }
+}
 
 export interface SessionRoutesDeps {
   store: Promise<Store>
@@ -93,7 +103,8 @@ export function sessionRoutes({ store, manager, switcher, home, conversations, c
     let readOnly = who.kind === 'general'
     const general = who.kind === 'task' ? data.get().tasks.find((t) => t.id === who.taskId && t.projectId === undefined) : undefined
     if (general) {
-      if (sessionsByOwner(data.get().sessions, { kind: 'task', taskId: general.id }).length) return send(res, 409, { error: 'This task already has a Claude conversation.' })
+      const existing = sessionsByOwner(data.get().sessions, { kind: 'task', taskId: general.id })[0]
+      if (existing) return send(res, 409, { error: HAS_CONVERSATION, sessionId: existing.id })
       readOnly = true
       folder = conversations
       title = general.title
@@ -130,6 +141,9 @@ export function sessionRoutes({ store, manager, switcher, home, conversations, c
     let id: string
     try {
       id = data.apply((draft) => {
+        // Checked again here: the first check ran before the awaits above, and this write is what adds the session (BUG-119).
+        const raced = general && sessionsByOwner(draft.sessions, { kind: 'task', taskId: general.id })[0]
+        if (raced) throw new HasConversation(raced.id)
         const payload = { owner, cwd: resolved.path, title: body.title ?? fromMessage ?? title, view: body.view, permissionMode: body.permissionMode, model: body.model, ...(readOnly && { readOnly }) }
         createSession(draft, payload, {}, now)
         const created = draft.sessions.at(-1)!
@@ -138,6 +152,7 @@ export function sessionRoutes({ store, manager, switcher, home, conversations, c
         return created.id
       })
     } catch (error) {
+      if (error instanceof HasConversation) return send(res, 409, { error: HAS_CONVERSATION, sessionId: error.sessionId })
       if (error instanceof Refused) return send(res, 400, { error: error.message })
       throw error
     }

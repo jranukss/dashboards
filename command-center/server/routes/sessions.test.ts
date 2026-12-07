@@ -205,6 +205,29 @@ Details #scenario:tools` })
     expect((await state()).sessions.filter((s) => s.owner.kind === 'task' && s.owner.taskId === 't-kevin')).toHaveLength(1)
   })
 
+  it('T18.07 concurrent first messages for a general task make one session (AC 1, BUG-119)', async () => {
+    const seen = await watch()
+    const answers = await Promise.all(Array.from({ length: 8 }, (_, i) => post('/api/sessions', { owner: { kind: 'task', taskId: 't-kevin' }, prompt: `First ${i}` })))
+    const won = answers.filter((a) => a.status === 201)
+    expect(won).toHaveLength(1)
+    const winner = won[0]!.body.sessionId as string
+    const lost = answers.filter((a) => a.status === 409)
+    expect(lost).toHaveLength(7)
+    for (const a of lost) expect(a.body).toEqual({ error: 'This task already has a Claude conversation.', sessionId: winner })
+    expect((await state()).sessions.filter((s) => s.owner.kind === 'task' && s.owner.taskId === 't-kevin').map((s) => s.id)).toEqual([winner])
+    // Only the winner's Claude process was started: no other session ever streamed a message.
+    await vi.waitFor(() => expect(youTexts(seen.items(winner))).toHaveLength(1))
+    expect(new Set(seen.events.map((e) => e.sessionId))).toEqual(new Set([winner]))
+  })
+
+  it('T18.07 a sequential second POST for a general task answers 409 with the conversation and creates nothing (AC 5)', async () => {
+    const first = await post('/api/sessions', { owner: { kind: 'task', taskId: 't-kevin' }, prompt: 'First' })
+    const before = (await state()).sessions
+    const second = await post('/api/sessions', { owner: { kind: 'task', taskId: 't-kevin' }, prompt: 'Again' })
+    expect(second).toMatchObject({ status: 409, body: { error: 'This task already has a Claude conversation.', sessionId: first.body.sessionId } })
+    expect((await state()).sessions).toEqual(before)
+  })
+
   it('T18.02 a project task with a conversation session cannot be started in Claude a second time, and one that moved keeps its conversation (AC 4, negative)', async () => {
     const made = await post('/api/sessions', { owner: { kind: 'task', taskId: 't-kevin' }, prompt: 'Any tips?' })
     expect(made.status).toBe(201)
