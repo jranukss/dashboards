@@ -1,8 +1,8 @@
 # v2 status
 
-2026-12-06 · 78 tickets in 7 epics · todo 4 · blocked 0 · in-progress 0 · in-code-review 0 · in-qa 0 · in-review 1 · done 73 (counts from the ticket files)
+2026-12-06 · 78 tickets in 7 epics · todo 4 · blocked 0 · in-progress 0 · in-code-review 0 · in-qa 0 · in-review 0 · done 74 (counts from the ticket files)
 
-Rebuilt 2026-12-06 (tech lead) from the ticket files and `git branch --merged v2`: every ticket whose branch is merged into `v2` is done. 22 ticket files said in-review (or older) though merged; set to done with the merge commit in each progress log. Only `ticket/T14.05` (and the T14.01 spike branch, done by Juan's waiver) is not merged. E15, E16, E17, E18 and E20 are complete.
+Rebuilt 2026-12-06 (tech lead) from the ticket files and `git branch --merged v2`: every ticket whose branch is merged into `v2` is done. 22 ticket files said in-review (or older) though merged; set to done with the merge commit in each progress log. `ticket/T14.05` merged 2026-12-06 after Juan's hand checks; only the T14.01 spike branch (done by Juan's waiver) is not merged. E15, E16, E17, E18 and E20 are complete.
 
 Pipeline and rules: `README.md` (same as v1's `plan/README.md`). Ticket worktrees branch from `v2`; this board and the plan files are committed on `v2` (worktree `dashboards-wt\v2-main`). Up to three agents at a time.
 
@@ -14,7 +14,7 @@ History: rebuilt 2026-11-18, 11-19, 11-20, 11-21, 11-22, 11-23, 11-24, 11-25 (tw
 - Tech-lead rulings left open by reviews: CR19.05-02 (smoke spec exit bound 5 s raised to 20 s vs T14.03 AC 3), CR18.04-02 (R-OS-4, R-OS-30 to R-OS-32 in `REQUIREMENTS.md` still describe the external terminal).
 
 ## Next up (dependencies all done)
-- (none an agent can start) T19.01 waits only on **T14.05**, which waits on Juan's two hand checks. After T14.05 merges: T19.01 (with Juan) → T19.02, T19.03 → T19.04.
+- (none an agent can start) T19.01 (with Juan) has no open dependency now: T19.01 → T19.02, T19.03 → T19.04.
 - v1: T13.05 (v1 release, with Juan) is on v1's board; it does not block v2 (Juan's waiver on T14.01).
 
 ## In progress (senior-engineer)
@@ -29,8 +29,7 @@ History: rebuilt 2026-11-18, 11-19, 11-20, 11-21, 11-22, 11-23, 11-24, 11-25 (tw
 ## Waiting for Juan
 
 Hand checks
-- **T14.05** (in-review, not merged; branch `ticket/T14.05`, commit 93d5680; worktree gone) Native folder dialog, opener and notification click. Two checks in `npm run app`: (1) New project → Browse: the Windows folder picker appears once, a picked folder fills the field with its full path, Cancel leaves typed text unchanged; (2) minimise, let Claude ask a question, click the Windows toast: the window comes back with the drawer open on that task. Merge only after both. Since T18.05 the toast needs notifications On in Settings.
-- **T20.09** (done, merged dc1c84a) Windows tray by hand: the amber attention dot at 100, 150 and 200% scale on a light and a dark taskbar, and clicking the icon. macOS checks stay in T19.02.
+- (none)
 
 Screenshots worth a look (all merged; optional)
 - **T17.07** (merged 0302b9d) No "Stopped by you" after Stop and switch, C-PERM-14 receipt: `dashboards-wt\T17.07\command-center\test-results\qa\T17.07\` (4-terminal-stop-switch-chat-light, 2-permission-receipt-dark, 7-receipt-dark-360; BUG-134 evidence: c-own-stop-within-2s-after-reload-light).
@@ -59,7 +58,7 @@ Assumed answers on record (no action unless Juan wants to change them): Q-074 A,
 | T14.02 | The app opens in an Electron window, served by the v1 server in a helper process | done | T14.01 | 2026-11-19 |
 | T14.03 | Playwright runs the Electron app on fixture data | done | T14.02 | 2026-11-19 |
 | T14.04 | Data in the app's folder, with a one-time copy of v1's store | done | T14.02 | 2026-11-20 |
-| T14.05 | Native folder dialog, opener and notification click | in-review | T14.03 | 2026-11-22 |
+| T14.05 | Native folder dialog, opener and notification click | done | T14.03 | 2026-12-06 |
 | T14.06 | Claude hooks run through the app's executable | done | T14.03 | 2026-11-23 |
 | T14.07 | Windows package builds and the unpacked app starts | done | T14.03 | 2026-11-23 |
 | T14.08 | Host code ready for macOS (PATH, process groups, menu, folders) | done | T14.02 | 2026-11-19 |
