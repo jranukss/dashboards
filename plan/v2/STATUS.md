@@ -20,7 +20,7 @@ Suggested build order (agent tickets; up to three at a time where `parallel` all
 4. **T16.28** (S) keyboard drag past a long card (BUG-128). Parallel with 2 and 3.
 5. **T16.27** (M, in review: QA passed 2026-12-07, commit 137f0793) polish: confirm buttons at 360 px, Waiting for you header, gallery, Choice cursor (BUG-116, BUG-123, BUG-124, BUG-130).
 6. **T20.16** (S) startup pages navigation guard (BUG-129); after T20.14 or rebased on it (both touch electron/main.ts).
-7. **T19.06** (M, test-only, in QA round 2 after code review passed: 2b8eb190) terminal link/copy and crash.spec under load (BUG-125, T17.02 clipboard flake, BUG-114); after T20.14, and best last so it measures the settled suite.
+7. **T19.06** (M, test-only, QA failed round 2 at 2b8eb190: stop guard still exceeded under heavy load) terminal link/copy and crash.spec under load (BUG-125, T17.02 clipboard flake, BUG-114); after T20.14, and best last so it measures the settled suite.
 Then T19.01 (with Juan): its `depends_on` is unchanged, so it can start any time; building 1 to 7 first means Juan installs the fixed app.
 Not ready: **T20.15** blocked on TR-047 (ux-designer); **T20.17** waits for T19.02 (Juan's Mac).
 - v1: T13.05 (v1 release, with Juan) is on v1's board; it does not block v2 (Juan's waiver on T14.01).
@@ -180,4 +180,4 @@ Assumed answers on record (no action unless Juan wants to change them): Q-074 A,
 | T19.03 | Real Claude acceptance with Juan | todo | T19.01 | 2026-11-18 |
 | T19.04 | v2 cleanup, notices and README | todo | T19.02, T19.03 | 2026-11-25 |
 | T19.05 | The e2e tests that fail only under load pass on a busy machine (BUG-092 and the recurring list) | done | none | 2026-12-06 |
-| T19.06 | The terminal link and copy tests and crash.spec "dies 4 times" pass on a busy machine (BUG-125, T17.02 clipboard flake, BUG-114) | in-qa | T20.14 | 2026-12-07 |
+| T19.06 | The terminal link and copy tests and crash.spec "dies 4 times" pass on a busy machine (BUG-125, T17.02 clipboard flake, BUG-114) | in-progress | T20.14 | 2026-12-07 |
