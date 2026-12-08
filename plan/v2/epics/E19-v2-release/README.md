@@ -1,6 +1,6 @@
 # E19 · v2 release
 
-Status: in progress (2026-12-06: T19.05 merged 17ccc3c; T19.01 to T19.04 todo, with Juan; T19.06 todo (load flakes, Juan's bug triage))
+Status: in progress (2026-12-07: T19.05 merged 17ccc3c, T19.06 merged 6b3e8873 (load bar = QA load A, Juan); T19.01 to T19.04 todo, with Juan)
 
 ## Goal
 Juan installs Command Center v2 on Windows with his real data, builds and opens it on his Mac, and has checked the real Claude flows himself.

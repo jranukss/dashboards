@@ -154,6 +154,16 @@ Numbering continues from v1's `plan/open-questions.md` (TQ-001 to TQ-008); numbe
 - Recommendation: A, if the designer can be run this week, because the rows have many states (edit in place, disabled reasons, Paused and Queued switching in place) where a guess is likely to be redone. B if not: the product spec is detailed enough to build from.
 - Status: **resolved 2026-11-25, Juan: A** (run the designer). Result (ux-designer run, 855a25a): no new design was needed. TR-041 and TR-038 had already been designed on 2026-11-21 (5963884: Composer README, `index.d.ts`, bundle, canvas sheet, `handoff/v2/components.md`); the tech-lead runs had not seen it because the designer's answer was never relayed. T16.15 unblocked (todo, built from `index.d.ts`), T16.16 and T16.17 follow it.
 
+### TQ-025 · Schedule T20.18 (the app takes up to 20 s or more to exit on a heavily loaded machine)? [non-blocking]
+- Affects: T20.18 (E20, S, low priority, todo but not scheduled); T14.03 AC 3 (bound amended by the CR19.05-02 ruling, 2026-12-07); nothing in E19.
+- Why it matters: T19.06's evidence shows Electron's exit after the window closes takes 5.7 to 18.3 s under load and hits the test's 20 s cap (`quit-forced`) in 8 of 20 heavy-load runs; on a quiet machine no run was slow. Nothing in our quit code waits (senior engineer); the likely cause is Electron's own shutdown on a starved machine. Juan sees no window during this time, and the helper and its Claude sessions keep running either way. The cost today is slower, noisier test runs under load, not a product fault anyone has seen.
+- Options:
+  A. Schedule it after the agent tickets and before or alongside T19.01: an S ticket that logs each quit stage to `app.log` and removes any delay that is ours; if the delay is Electron's own, it stops at the numbers. Small cost; a slow quit becomes visible in Juan's own logs.
+  B. Leave it unscheduled until a slow quit is seen in daily use (the ticket stays as written, low priority). No cost now; the e2e-app suite keeps its `stop-slow` and `quit-forced` reports under load.
+  C. Close it as won't fix: accept Electron's shutdown latency under heavy load as a known limit (Juan's T19.06 load bar already does). No cost; the ticket is marked won't do.
+- Recommendation: B, because the evidence points at Electron's shutdown under artificial load, nobody waits on the closed window, and T19.01 matters more; A if Juan wants the stage log lines in the installed app for later diagnosis.
+- Status: open
+
 ## Designer's questions assumed in the plan (pending Juan; owner: ux-designer, `design/open-questions.md`)
 Not tech-lead questions; listed so the plan's assumptions are visible in one place. Each is on Juan's morning list (`overnight-report.md`). If Juan answers otherwise, only the named tickets change.
 

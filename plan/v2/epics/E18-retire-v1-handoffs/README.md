@@ -1,6 +1,6 @@
 # E18 · Retire the v1 hand-off paths
 
-Status: in progress (2026-12-06: T18.01 to T18.06 merged into v2; reopened for T18.07 (BUG-119, BUG-120), Juan's bug triage)
+Status: done (2026-12-07: T18.01 to T18.07 merged into v2; T18.07 46df991d)
 
 ## Goal
 Every Claude path in the app goes through in-app sessions. The desktop deep links, desktop-record reader, `claude -p` background runs, the old general-task conversations and the external terminal are gone, or kept only as Juan decides. Existing linked tasks keep their history and continue in the app.

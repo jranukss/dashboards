@@ -1233,6 +1233,7 @@ Format:
 - Actual: each of the 6 runs had 3 to 11 failures. Most frequent: `server/app.test.ts` "T20.02 liveProcesses leaves out a pid that now belongs to an unrelated program" (4 of 6), `server/routes/archiveRuns.test.ts` T07.09 dead stored pids (4), `server/routes/sessions.test.ts` T17.04 (4), `server/claude/hooks/script.test.ts` T12.04 (4), `NewProjectDialog.test.tsx` T05.03, `QuestionCard.test.tsx` T16.08/T16.24, `PromptDock.test.tsx` T16.03, `Combobox.test.tsx` T03.04/T03.15, `server/host/files.test.ts` "fails cleanly when the hold outlasts the budget", `server/store/store.test.ts` 50 ms debounce, `server/store/backups.test.ts`, `tests/fixtures/stub-claude.test.ts`, `fake-sdk.test.ts`, `tests/spike-calendar.test.ts`. None are in `electron/`; the same files re-run alone passed. This is the "one-off unit failure under load" the T20.14 evidence and CR20.14-02 mention.
 - Evidence: `dashboards-wt\T20.14\command-center\test-results\qa\T20.14\load-1-1.log` to `load-6-1.log`.
 - Suggested severity: minor (test robustness; 5 s default timeouts and fixed sleeps; same class as BUG-114 and BUG-125; fits T19.06 or a new test-hardening ticket).
+- Status: open, not triaged (listed for triage 2026-12-07, tech-lead).
 
 
 ## BUG-136 · e2e "T16.21 New session with a quick reply shows the turn once" is flaky: "Worked for" does not show within 20 s on some runs
@@ -1242,6 +1243,7 @@ Format:
 - Actual: about 1 run in 3, one of the two scenarios fails at `session-page.spec.ts:199` (`getByRole('log').getByText(/^Worked for/)` visible, 20 s timeout) and passes on the next run. T18.07 worktree: 1 failed of 4 runs (plus once in the full file run); v2-main: 1 of 3. The engineer also saw it once under load.
 - Evidence: QA of T18.07 (ticket QA section); Playwright traces under `test-results\e2e\session-page-T16-21-...` in each worktree.
 - Suggested severity: minor (test robustness; may hide a real race where the end of the first turn of a brand-new session is missed).
+- Status: open, not triaged (listed for triage 2026-12-07, tech-lead).
 
 ## BUG-137 · Zero-delay bursts of arrow keys during a keyboard drag lose steps and can strand the card
 - Found on T16.28 (QA round 1, 2026-12-07); also seen on the parent code (e4c166c9), so not caused by T16.28 (CR16.28-03 predicted it).
@@ -1250,3 +1252,4 @@ Format:
 - Actual: only one of the four ArrowDown presses takes effect (position 2 of 3); in several runs the card stays at position 1 and a further ArrowDown does nothing (announcement stays "position 1 of 3") until ArrowUp is pressed. Presses 30 to 120 ms apart (auto-repeat speed) always worked.
 - Evidence: QA of T16.28 (ticket QA section); scratch scripts `seq.cjs` runs described there; screenshots in `dashboards-wt\T16.28\command-center\test-results\qa\T16.28\`.
 - Suggested severity: minor (needs presses faster than a person can make; the layout read in the coordinate getter is from the last render).
+- Status: open, not triaged (listed for triage 2026-12-07, tech-lead).
