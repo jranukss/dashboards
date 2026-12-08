@@ -1253,3 +1253,9 @@ Format:
 - Evidence: QA of T16.28 (ticket QA section); scratch scripts `seq.cjs` runs described there; screenshots in `dashboards-wt\T16.28\command-center\test-results\qa\T16.28\`.
 - Suggested severity: minor (needs presses faster than a person can make; the layout read in the coordinate getter is from the last render).
 - Status: open, not triaged (listed for triage 2026-12-07, tech-lead).
+
+## BUG-138 · sessions-status.spec T15.06 "a finished turn moves the task to In review" fails once in a full parallel e2e run
+- Where: `tests/e2e/sessions-status.spec.ts:42` (line 44: the Pending lane did not show "Write onboarding checklist" within 10 s).
+- Found: full `npm run verify` on the v2 tip (6ef612d5), 2026-12-07, machine quiet. Passes alone with `--workers=1` (2.6 s). e2e:app 97 of 97 and vitest 3254 green in the same pass.
+- Suggested severity: minor (flake under the parallel run; same family as BUG-136).
+- Status: open, not triaged.
