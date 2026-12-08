@@ -122,19 +122,29 @@ export async function consoleHostsBelow(pid: number): Promise<string[]> {
   return found.flatMap((process) => (process && /^\d+ \(conhost\.exe/i.test(process.label) ? [process.label] : []))
 }
 
-/** Process id to parent process id, for every running process. */
+/**
+ * Process id to parent process id, for every running process. Windows keeps the parent id of a process whose parent has exited, and hands
+ * that id to a new process later: a process that started before its recorded parent is an orphan of an earlier process with that id,
+ * not its child, so it is left out (a long-running process of another suite, or a shell of the machine's load, was taken for a child of the helper).
+ */
 async function parentTable(): Promise<Map<number, number>> {
   const [command, args] =
     process.platform === 'win32'
-      ? ['powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', 'Get-CimInstance Win32_Process | ForEach-Object { "$($_.ProcessId) $($_.ParentProcessId)" }']]
+      ? ['powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', 'Get-CimInstance Win32_Process | ForEach-Object { "$($_.ProcessId) $($_.ParentProcessId) $($_.CreationDate.Ticks)" }']]
       : ['ps', ['-A', '-o', 'pid=,ppid=']]
   const { stdout } = await run(command, args, { windowsHide: true })
-  const table = new Map<number, number>()
+  const rows: { child: number; parent: number; started: number }[] = []
   for (const line of stdout.split(String.fromCharCode(10))) {
-    const [child, parent] = line.trim().split(/\s+/).map(Number)
-    if (Number.isInteger(child) && Number.isInteger(parent)) table.set(child, parent)
+    const [child, parent, started = 0] = line.trim().split(/\s+/).map(Number)
+    if (Number.isInteger(child) && Number.isInteger(parent)) rows.push({ child: child!, parent: parent!, started })
   }
-  return table
+  return withoutOrphans(rows)
+}
+
+/** The rows whose process started no earlier than its recorded parent (a start of 0 is unknown and is kept), as process id to parent id. */
+export function withoutOrphans(rows: { child: number; parent: number; started: number }[]): Map<number, number> {
+  const startOf = new Map(rows.map((row) => [row.child, row.started]))
+  return new Map(rows.filter((row) => !(row.started > 0 && (startOf.get(row.parent) ?? 0) > row.started)).map((row) => [row.child, row.parent]))
 }
 
 /** A running process for a failure message: its parent, and `pid (image name and the start of its command line)`. Undefined when it is gone. */

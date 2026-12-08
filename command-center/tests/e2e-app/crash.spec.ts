@@ -37,16 +37,21 @@ async function newHelper(app: App, oldPid: number, ms: number) {
 /**
  * Waits for the supervisor's outcome after a helper death: a helper other than `oldPid` answers hello and the window is on that helper's
  * origin (the app has adopted it, so the next kill is a crash the supervisor counts, BUG-122), or the window shows a startup page
- * (a give-up), which fails with the page's text. Bounded by the test's own timeout (BUG-114).
+ * (a give-up), which fails with the page's text. Gives up 3 s before the test's own timeout, and then says what it saw (BUG-114, T19.06).
  */
 async function restarted(app: App, oldPid: number) {
+  const info = test.info()
+  const deadline = Date.now() + info.timeout - info.duration - 3000
+  let seen = 'no hello answered'
   for (;;) {
     const found = await hello(app).catch(() => undefined)
+    if (found) seen = `the helper that answers is ${found.pid} on port ${found.port}`
     if (found && found.pid !== oldPid && app.page.url().startsWith(`http://127.0.0.1:${found.port}/`)) return found
     if (app.page.url().startsWith('file:')) {
       const text = await app.page.locator('body').innerText().catch(() => '')
       throw new Error(`the supervisor gave up: ${text.replace(/\s+/g, ' ').trim()}`)
     }
+    if (Date.now() > deadline) throw new Error(`waited for a helper other than ${oldPid} that the window follows; ${seen}; the window is on ${app.page.url()}`)
     await new Promise((resolve) => setTimeout(resolve, 50))
   }
 }

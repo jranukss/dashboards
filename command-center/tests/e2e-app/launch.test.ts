@@ -3,7 +3,7 @@ import { existsSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { removeSandbox } from '../fixtures/sandbox.ts'
-import { assertIsolated, buildLaunchEnv, descendants, inspectProcess, isAlive, launchTarget, readPtyLog, waitForExit } from './launchEnv.ts'
+import { assertIsolated, buildLaunchEnv, descendants, inspectProcess, isAlive, launchTarget, readPtyLog, waitForExit, withoutOrphans } from './launchEnv.ts'
 import type { LaunchEnv } from './launchEnv.ts'
 import { hasPrompt } from './prompt.ts'
 
@@ -95,6 +95,17 @@ describe('T14.03 app e2e launch helper', () => {
     expect(launchTarget(root, { CC_APP_PATH: exe }, user)).toEqual({ executablePath: exe, args: [`--user-data-dir=${user}`], cwd: root })
     // A relative path is read from the command-center folder, where `npm run e2e:app` runs.
     expect(launchTarget(root, { CC_APP_PATH: 'release/win-unpacked/Command Center.exe' }, user).executablePath).toBe(exe)
+  })
+
+  it('leaves out a process that started before the process its recorded parent id names now (Windows reuses ids, T19.06)', () => {
+    const table = withoutOrphans([
+      { child: 10, parent: 1, started: 100 },
+      { child: 11, parent: 10, started: 200 },
+      { child: 12, parent: 10, started: 50 },
+      { child: 13, parent: 99, started: 300 },
+      { child: 14, parent: 10, started: 0 },
+    ])
+    expect([...table]).toEqual([[10, 1], [11, 10], [13, 99], [14, 10]])
   })
 
   // A look at the process table takes seconds on Windows, so this test waits longer than the default.
