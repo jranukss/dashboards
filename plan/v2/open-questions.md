@@ -162,7 +162,7 @@ Numbering continues from v1's `plan/open-questions.md` (TQ-001 to TQ-008); numbe
   B. Leave it unscheduled until a slow quit is seen in daily use (the ticket stays as written, low priority). No cost now; the e2e-app suite keeps its `stop-slow` and `quit-forced` reports under load.
   C. Close it as won't fix: accept Electron's shutdown latency under heavy load as a known limit (Juan's T19.06 load bar already does). No cost; the ticket is marked won't do.
 - Recommendation: B, because the evidence points at Electron's shutdown under artificial load, nobody waits on the closed window, and T19.01 matters more; A if Juan wants the stage log lines in the installed app for later diagnosis.
-- Status: open
+- Status: answered B by Juan 2026-12-07 (T20.18 stays unscheduled)
 
 ## Designer's questions assumed in the plan (pending Juan; owner: ux-designer, `design/open-questions.md`)
 Not tech-lead questions; listed so the plan's assumptions are visible in one place. Each is on Juan's morning list (`overnight-report.md`). If Juan answers otherwise, only the named tickets change.
