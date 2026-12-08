@@ -51,6 +51,20 @@ const geometry = async (app: App) => {
 }
 
 const clipboard = (app: App) => app.electron.evaluate(({ clipboard: board }) => board.readText())
+/**
+ * The clipboard after a copy. The page writes it asynchronously (`navigator.clipboard.writeText`), so a read right after the key or the click can come
+ * first and see the old, empty clipboard (after the Copy selection click most single reads did on a quiet machine, T19.06 QA19.06-02), and a try then counted as a miss. This
+ * waits up to 3 s for text; an empty answer after that means the copy had nothing to write.
+ */
+async function copied(app: App): Promise<string> {
+  const deadline = Date.now() + 3000
+  let text = await clipboard(app)
+  while (!text && Date.now() < deadline) {
+    await app.page.waitForTimeout(25)
+    text = await clipboard(app)
+  }
+  return text
+}
 const setClipboard = (app: App, text: string) => app.electron.evaluate(({ clipboard: board }, value) => board.writeText(value), text)
 
 /** Selects row `row` from its first cell to the end of the line by dragging (a triple click depends on how fast the clicks arrive). */
@@ -67,7 +81,7 @@ async function selectRow(app: App, row: number) {
  * The text of every row of the screen, one line per row: one drag from the first cell to the last and one Ctrl+Shift+C, so one try is a
  * single trip through the clipboard however many rows there are (walking the rows one by one cost seconds on a busy machine).
  */
-async function screenLines(app: App): Promise<string[]> {
+async function screenText(app: App): Promise<string> {
   const g = await geometry(app)
   await app.electron.evaluate(({ clipboard: board }) => board.clear())
   await app.page.mouse.move(g.x + 1, g.y + 1)
@@ -75,8 +89,10 @@ async function screenLines(app: App): Promise<string[]> {
   await app.page.mouse.move(g.x + g.width - 2, g.y + g.height - 2, { steps: 4 })
   await app.page.mouse.up()
   await app.page.keyboard.press('Control+Shift+C')
-  return (await clipboard(app)).split(/\r?\n/)
+  return copied(app)
 }
+
+const screenLines = async (app: App) => (await screenText(app)).split(/\r?\n/)
 
 /** The row of the screen that holds `text`; undefined when none does. */
 async function rowWith(app: App, text: string): Promise<number | undefined> {
@@ -84,10 +100,27 @@ async function rowWith(app: App, text: string): Promise<number | undefined> {
   return found < 0 ? undefined : found
 }
 
-/** The screen as a failure message shows it: each row with its number, blank rows left out. */
-async function screenReport(app: App): Promise<string> {
-  const lines = await screenLines(app).catch((error: Error) => [`(the screen could not be read: ${error.message})`])
-  return lines.flatMap((line, row) => (line.trim() ? [`  row ${row}: ${line}`] : [])).join('\n') || '  (every row is blank)'
+/**
+ * The screen as a failure message shows it. A blank read can mean three things, so the report tells them apart: the screen is read twice, a
+ * second apart, each with the length of the text the clipboard gave (0 means the selection or the clipboard was empty, not that the rows are
+ * blank), and the PTY log says whether the output ever reached the app (the log holds `text` but the screen does not: the screen was cleared)
+ * while the Copy selection button says whether xterm holds a selection.
+ */
+async function screenReport(app: App, text: string): Promise<string> {
+  const read = async () => {
+    const got = await screenText(app).catch((error: Error) => `(the screen could not be read: ${error.message})`)
+    const rows = got.split(/\r?\n/).flatMap((line, row) => (line.trim() ? [`  row ${row}: ${line}`] : []))
+    return `${rows.join('\n') || '  (every row is blank)'}\n  (the clipboard gave ${got.length} characters)`
+  }
+  const first = await read()
+  await app.page.waitForTimeout(1000)
+  const second = await read()
+  const log = app.ptyLog()
+  const button = await frame(app).getByRole('button', { name: /Copy selection/ }).getAttribute('aria-disabled', { timeout: 2000 }).catch(() => 'not found')
+  return `${first}
+The same read a second later:
+${second}
+The PTY log has ${log.length} characters and ${log.includes(text) ? 'holds' : 'does not hold'} "${text}"; Copy selection is aria-disabled=${button}.`
 }
 
 /** Waits until a row of the screen contains `text`; resolves to its row. A failure shows the rows the screen had. */
@@ -98,7 +131,7 @@ async function screenHas(app: App, text: string): Promise<number> {
   } catch (error) {
     throw new Error(`${(error as Error).message}
 The rows on screen at the end:
-${await screenReport(app)}`)
+${await screenReport(app, text)}`)
   }
   return found!
 }
@@ -125,7 +158,7 @@ async function retryOnRow<T>(app: App, text: string, firstRow: number, attempt: 
     throw new Error(`${what}: waited for ${JSON.stringify(expected)}, the last try gave ${JSON.stringify(last)} on row ${row} after ${misses} misses.
 ${(error as Error).message}
 The rows on screen at the end:
-${await screenReport(app)}`)
+${await screenReport(app, text)}`)
   }
 }
 
@@ -143,10 +176,17 @@ async function settled(app: App) {
     .toBe(true)
 }
 
-/** Stops the app, and fails after 30 s when the close hangs (it does under heavy load), instead of using up the whole test timeout. */
+/**
+ * Stops the app, and fails after STOP_GUARD_MS when the stop hangs, instead of using up the whole test timeout. `stop()` is made of stages that
+ * each have their own bound (the look at the processes, the app's exit up to 20 s, the helper's exit up to 15 s, the folder's removal), and on a
+ * machine under heavy load the stages together took up to 38 s with the app force-ended and 23 s for the look alone (T19.06, 20 runs of the
+ * link and copy tests beside three suites and 14 busy loops). The guard was 30 s, so it failed tests whose body had passed; it now sits above
+ * that. A slow stop is still shown: `stop-slow` (every stage's time) and `quit-forced` are annotations of the test and warnings in the log.
+ */
+const STOP_GUARD_MS = 60_000
 async function stopApp(app: App) {
   let timer: ReturnType<typeof setTimeout> | undefined
-  const hung = new Promise<never>((_, reject) => (timer = setTimeout(() => reject(new Error('the app did not stop within 30 s')), 30_000)))
+  const hung = new Promise<never>((_, reject) => (timer = setTimeout(() => reject(new Error(`the app did not stop within ${STOP_GUARD_MS / 1000} s`)), STOP_GUARD_MS)))
   try {
     await Promise.race([app.stop(), hung])
   } finally {
@@ -382,7 +422,7 @@ test('T17.02 copy and paste: Ctrl+Shift+C and the Copy selection button copy, Ct
       await selectRow(app, current)
       await app.electron.evaluate(({ clipboard: board }) => board.clear())
       await copyButton.click()
-      return clipboard(app)
+      return copied(app)
     }, 'echo: hello', 'Copy selection copies the row')
 
     // Paste: the text lands in Claude's input, and Enter sends it.

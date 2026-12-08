@@ -23,6 +23,8 @@ export const EXIT_WAIT_MS = 5_000
 const HELPER_EXIT_WAIT_MS = 15_000
 /** How long `quit()` waits for the app process to exit after `electron.close()` before it ends that process (BUG-115). */
 export const QUIT_WAIT_MS = 20_000
+/** A `stop()` that takes longer than this is reported with the time each stage took. */
+const SLOW_STOP_MS = 10_000
 
 export interface App {
   electron: ElectronApplication
@@ -103,14 +105,32 @@ export async function launchApp({ store, root, v1, pipe: sharedPipe, env: extra,
       quit,
       ptyLog: () => readPtyLog(ptyLogPath),
       stop: async () => {
-        // One look at the process table costs a few seconds on Windows, so it is taken once, just before the app goes.
+        // One look at the process table costs a few seconds on Windows (2 to 23 s on a machine under heavy load), so it is taken once, just before the app goes.
         // A helper that already exited (the test closed the window) has nothing left to look under.
+        const started = Date.now()
+        const laps: string[] = []
+        const lap = (stage: string, since: number) => laps.push(`${stage} ${((Date.now() - since) / 1000).toFixed(1)} s`)
+        let mark = started
         if (!helperPid) helperPid = (await askHello(pipePath, 1000).catch(() => undefined))?.pid ?? 0
         if (helperPid && isAlive(helperPid)) below = await descendants(helperPid)
+        lap('look at the processes', mark)
+        mark = Date.now()
         await quit()
+        lap('app exit', mark)
+        mark = Date.now()
         const left = helperPid ? await stopHelper(pipePath, helperPid, below) : []
+        lap('helper stop', mark)
+        mark = Date.now()
         await settleClose()
+        lap('close settle', mark)
+        mark = Date.now()
         cleanUp()
+        lap('folder removal', mark)
+        // A stop that takes long is shown by stage, so a slow quit is told from a slow look or a slow clean-up (QA19.06-01).
+        if (Date.now() - started > SLOW_STOP_MS) {
+          test.info().annotations.push({ type: 'stop-slow', description: laps.join(', ') })
+          console.warn(`stop-slow: ${laps.join(', ')}`)
+        }
         if (left.length) throw new Error(`processes left after the test: ${left.join(', ')}`)
       },
     }
