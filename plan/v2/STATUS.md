@@ -180,4 +180,4 @@ Assumed answers on record (no action unless Juan wants to change them): Q-074 A,
 | T19.03 | Real Claude acceptance with Juan | todo | T19.01 | 2026-11-18 |
 | T19.04 | v2 cleanup, notices and README | todo | T19.02, T19.03 | 2026-11-25 |
 | T19.05 | The e2e tests that fail only under load pass on a busy machine (BUG-092 and the recurring list) | done | none | 2026-12-06 |
-| T19.06 | The terminal link and copy tests and crash.spec "dies 4 times" pass on a busy machine (BUG-125, T17.02 clipboard flake, BUG-114) | in-progress | T20.14 | 2026-12-07 |
+| T19.06 | The terminal link and copy tests and crash.spec "dies 4 times" pass on a busy machine (BUG-125, T17.02 clipboard flake, BUG-114) | done | T20.14 | 2026-12-07 |
