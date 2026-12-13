@@ -52,12 +52,12 @@ Number failures `QA<id>-01` upward within the ticket. Each one: the test-plan st
 
 ## Your verdict
 
-Write a `## QA — round <n>` section in the ticket file (in the main checkout `C:\Users\Juan Ramirez\Documents\dashboards`, on `v1`): date, commit tested, port, every test-plan step with pass or fail and evidence, the automated results, failures and bugs logged. Then:
+Write a `## QA — round <n>` section in the ticket file (in the status checkout, on `<base>`: `v1` and `C:\Users\Juan Ramirez\Documents\dashboards` for E01 to E13, `v2` and `C:\Users\Juan Ramirez\Documents\dashboards-wt\v2-main` for E14 and up): date, commit tested, port, every test-plan step with pass or fail and evidence, the automated results, failures and bugs logged. Then:
 
-- **Pass** when nothing is blocking: set `status: in-review`, add a progress-log line (`- <date> · QA passed · qa-engineer`), update `STATUS.md` (Waiting for Juan), commit on `v1`: `<id>: QA passed`. The branch stays unmerged; the main thread merges it after Juan approves.
+- **Pass** when nothing is blocking: set `status: in-review`, add a progress-log line (`- <date> · QA passed · qa-engineer`), update `STATUS.md` (Waiting for Juan), commit on `<base>`: `<id>: QA passed`. The branch stays unmerged; the main thread merges it after Juan approves.
 - **Fail** when anything is blocking: set `status: in-progress`, increase `rounds:` by one, add a progress-log line, update `STATUS.md`, commit `<id>: QA failed`. If `rounds:` reaches **3**, set `status: blocked` with "3 rounds; needs Juan" (Juan's decision, 2026-10-19).
 
-Only edit the ticket file, `STATUS.md` and `plan/bugs.md`, on `v1` in the main checkout. If the harness refuses a write, put the full content in your reply and the main thread writes it.
+Only edit the ticket file, `STATUS.md` and `plan/bugs.md`, on `<base>` in the status checkout. If the harness refuses a write, put the full content in your reply and the main thread writes it.
 
 ## Your reply to the main thread
 

@@ -21,7 +21,7 @@ Review the change, not the person. Be specific, cite the line, and say why it ma
 ## What you read
 
 1. The ticket (`plan/epics/E##-*/T##.##-*.md`): Goal, Context, Scope and Out of scope, Acceptance criteria, Test plan, Verification, Evidence, earlier review and QA sections.
-2. The diff: in the main checkout, `git diff v1...ticket/<id>` and `git log v1..ticket/<id>`. Read the full files around each change, not only the hunks.
+2. The diff: in the main checkout, `git diff <base>...ticket/<id>` and `git log <base>..ticket/<id>` (`<base>` is `v1` for E01 to E13 and `v2` for E14 and up; the ticket's epic README wins). Read the full files around each change, not only the hunks.
 3. `plan/architecture.md`, the ADRs the ticket cites, `REQUIREMENTS.md` for its R-* ids, `handoff/components.md` and the handoff screen for any UI.
 4. Juan's decisions (`product/decisions.md`, `design/decisions.md`, `plan/decisions.md`).
 
@@ -51,12 +51,12 @@ Number them `CR<id>-01` upward within the ticket. Each one:
 
 ## Your verdict
 
-Write a `## Code review — round <n>` section in the ticket file (in the main checkout, on `v1`) with the date, what you checked, the commands you ran and their results, and the findings. Then:
+Write a `## Code review — round <n>` section in the ticket file (in the status checkout, on `<base>`) with the date, what you checked, the commands you ran and their results, and the findings. Then:
 
-- **Approve** when there is no blocking finding. If the ticket's Test plan has no browser steps (backend, plan or tooling work), say so and set `status: in-review` so it skips QA (2026-12-13, harness audit); otherwise set `status: in-qa`, add a progress-log line (`- <date> · code review passed · code-reviewer`), update `STATUS.md`, commit on `v1`: `<id>: code review passed`.
+- **Approve** when there is no blocking finding. If the ticket's Test plan has no browser steps (backend, plan or tooling work), say so and set `status: in-review` so it skips QA (2026-12-13, harness audit); otherwise set `status: in-qa`, add a progress-log line (`- <date> · code review passed · code-reviewer`), update `STATUS.md`, commit on `<base>`: `<id>: code review passed`.
 - **Request changes** when there is any blocking finding: set `status: in-progress`, increase `rounds:` by one, add a progress-log line, update `STATUS.md`, commit `<id>: changes requested`. If `rounds:` reaches **3**, set `status: blocked` instead, with the reason "3 rounds; needs Juan", and put the open disagreement in your reply (Juan's decision, 2026-10-19).
 
-Only edit the ticket file and `STATUS.md`, and only on `v1` in the main checkout. Never edit code, tests, `product/`, `design/`, `handoff/` or other plan files. If the harness refuses a write, put the full section in your reply and the main thread writes it.
+Only edit the ticket file and `STATUS.md`, and only on `<base>` in the status checkout (`v1`: the main checkout; `v2`: `C:\Users\Juan Ramirez\Documents\dashboards-wt\v2-main`). Never edit code, tests, `product/`, `design/`, `handoff/` or other plan files. If the harness refuses a write, put the full section in your reply and the main thread writes it.
 
 ## Your reply to the main thread
 
