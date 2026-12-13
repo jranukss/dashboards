@@ -6,14 +6,14 @@ v2 moves Command Center into an Electron desktop app (Orca's stack) and runs Cla
 
 ## Files
 - `STATUS.md`: where every v2 ticket stands. Read it first.
-- `architecture.md` and `adr/` (ADR-013 to ADR-020): how v2 is built and why. v1's `plan/architecture.md` and ADR-001 to ADR-012 still hold for everything v2 keeps.
-- `epics/E14` to `E20` (E20, the background helper, is built right after E14): one folder per epic with its `README.md` and ticket files. The ticket file is the source of truth for its status.
+- `architecture.md` and `adr/` (ADR-013 to ADR-022; ADR-022 proposed): how v2 is built and why. v1's `plan/architecture.md` and ADR-001 to ADR-012 still hold for everything v2 keeps.
+- `epics/E14` to `E21` (E20, the background helper, is built right after E14; E21, Claude accounts per project, is a post-v2 proposal waiting for TQ-026): one folder per epic with its `README.md` and ticket files. The ticket file is the source of truth for its status.
 - `traceability.md`: which REQUIREMENTS.md lines change, the new requirement IDs and their tickets.
 - `open-questions.md` (TQ-009 onward), `requests.md` (TR-035 onward), `decisions.md`.
 - Bugs found in v2 go to v1's `plan/bugs.md` with the next free BUG number and the v2 ticket id.
 
 ## Numbering
-v2 continues v1's numbers so nothing collides: epics E14 to E20, tickets T14.01 onward, ADR-013 onward, TQ-009 onward, TR-035 onward. Branches are `ticket/T14.01` and so on.
+v2 continues v1's numbers so nothing collides: epics E14 to E21, tickets T14.01 onward, ADR-013 onward, TQ-009 onward, TR-035 onward. Branches are `ticket/T14.01` and so on.
 
 ## Pipeline and rules
 The same as v1 (`plan/README.md`): roles, the status flow `todo → in-progress → in-code-review → in-qa → in-review → done`, rounds (3 = blocked for Juan), Juan approves every merge, one ticket per engineer run, up to three agents at a time, stop only processes you started, fixtures only (R-Q-3), and the STATUS.md single-writer rule. Differences:

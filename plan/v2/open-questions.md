@@ -164,6 +164,89 @@ Numbering continues from v1's `plan/open-questions.md` (TQ-001 to TQ-008); numbe
 - Recommendation: B, because the evidence points at Electron's shutdown under artificial load, nobody waits on the closed window, and T19.01 matters more; A if Juan wants the stage log lines in the installed app for later diagnosis.
 - Status: answered B by Juan 2026-12-07 (T20.18 stays unscheduled)
 
+## E21 · Claude accounts per project (proposed 2026-12-13)
+Juan asked whether the app can sign in several Claude accounts like Orca, then set the rule "a Claude account per project, falling back to a global default". The plan is `epics/E21-claude-accounts/` and ADR-022 (proposed). TQ-026 gates the whole epic; the rest are planned with the recommendation and marked "assumed, pending" in the tickets.
+
+### TQ-026 · Build E21 (Claude accounts per project), and when? [blocking for E21]
+- Affects: all of E21 (10 tickets, ADR-022, R-ACC-1 to R-ACC-9, TR-048, TR-049); ADR-019 ("Not taken: accounts").
+- Why it matters: it is about 8 agent tickets (mostly M) plus 2 with Juan, touches every place the app starts `claude` or reads Claude's files, and needs new copy and design. v2's own release (T19.01 to T19.04) is not done yet.
+- Options:
+  A. Build it after v2 ships (after T19.04), as the first post-v2 epic. v2 ships on the code that has been tested for weeks; E21 starts on a stable base.
+  B. Build it now, in parallel with E19. Sooner, but T19.01's installer and T19.03's acceptance would be re-run once E21 lands, and E21's launch-path changes land while the release is being checked.
+  C. Not now: keep one account; revisit later. No cost.
+- Recommendation: A, because E21 changes every launch path and the hooks installer, which T19.01 and T19.03 are about to sign off; doing it after keeps that sign-off meaningful.
+- Status: open
+
+### TQ-027 · What does an account's Claude home share with Juan's own? [non-blocking]
+- Affects: T21.02 (dropped under B), T21.03, T21.04, ADR-022 item 6.
+- Why it matters: decides whether settings, CLAUDE.md, skills, MCP servers and conversation history are set up once or once per account, and whether a conversation can continue on another account.
+- Options:
+  A. Everything but the login (**Orca's way**): one set of settings, skills and memory; one history, so any session can continue on any account; the app keeps reading one `projects` folder.
+  B. Nothing: each account is a clean, separate Claude setup. Stronger separation between, say, a client account and a personal one; Juan configures each account himself; a session can only continue on its own account; every reader scans every home.
+- Recommendation: A, because Juan uses one machine and one set of tools, and B makes a removed account's conversations impossible to continue.
+- Status: open (assumed A in T21.02 to T21.04)
+
+### TQ-028 · Can a single task use a different account from its project? [non-blocking]
+- Affects: ADR-022 item 2, the resolver (T21.01), an extra ticket T21.11.
+- Why it matters: Juan asked for a per-task override "only if cheap". It costs one S ticket (about 4 files: a `Task.accountId` field, the resolver's first step, a picker in the task drawer, tests), because the resolver and badges already exist. The cost is mostly one more field in every task drawer.
+- Options:
+  A. No: tasks always take their project's account. Simplest; no extra drawer field.
+  B. Yes: an optional "Claude account" field in the task drawer, defaulting to "Project's account (‹name›)"; T21.11 (S) after T21.08.
+- Recommendation: A for the first cut, because a project per client already separates accounts and B can be added later without changing the data already saved.
+- Status: open (assumed A; T21.11 not created)
+
+### TQ-029 · When a project's account changes, what do its existing sessions do? [non-blocking]
+- Affects: T21.03 AC 3 and AC 4, T21.08 (card badge rule).
+- Why it matters: a session might continue on the old account (its history was made there) or on the new one.
+- Options:
+  A. Each session keeps the account it was created on; only new sessions use the project's new account. If its account is removed, it continues on the project's current account. The card shows a badge when they differ.
+  B. Every launch follows the project's current account (**Orca's way**: Orca resolves the account at each launch). Simpler to explain, but a conversation can switch accounts in the middle.
+- Recommendation: A, because it is predictable (a conversation never hops accounts) and the badge makes the difference visible; history sharing (TQ-027 A) still lets a removed account's sessions continue.
+- Status: open (assumed A)
+
+### TQ-030 · If a project's account is signed out, what happens to new sessions there? [non-blocking]
+- Affects: ADR-022 item 3 and 8, T21.03 AC 5, T21.07, T21.08 AC 5 and 6.
+- Why it matters: falling back silently could run client work on a personal account (or the reverse).
+- Options:
+  A. Block: Start is disabled with "Signed out" and **Sign in again**; nothing runs until Juan signs in or picks another account.
+  B. Fall back to the global default with a visible warning on the session.
+  C. Ask each time: a dialog offers Sign in again or Use ‹default› once.
+- Recommendation: A, because the point of per-project accounts is that work runs on the right account; the fix is one click. (Orca has one active account, so it has no per-project fallback to compare.)
+- Status: open (assumed A)
+
+### TQ-031 · Which account do sessions without a project use (general conversations, weekly sync, the agenda, the command bar)? [non-blocking]
+- Affects: T21.03 AC 7, T21.06 (the default choice's wording).
+- Options:
+  A. The global default (Settings → Accounts, "Default for new projects and general sessions"), which is System default unless changed.
+  B. Always System default, whatever the global default is.
+  C. A separate choice for general sessions.
+- Recommendation: A, because one default is easier to reason about, and it is Orca's single active account in effect.
+- Status: open (assumed A)
+
+### TQ-032 · Keep Juan's own login as a fixed "System default" entry? [non-blocking]
+- Affects: ADR-022 item 1, R-ACC-1, T21.06.
+- Options:
+  A. Yes (**Orca's way**): always listed, never removable, the app never moves or rewrites it; his `~/.claude` works as today in any terminal.
+  B. Import it as a managed account in the app's folder and hide System default. Uniform list, but moves his login (and on macOS his Keychain item) under the app.
+- Recommendation: A, because it keeps his own `claude` in any terminal exactly as it is.
+- Status: open (assumed A)
+
+### TQ-033 · macOS in the first cut? [non-blocking]
+- Affects: T21.09 (with Juan on his Mac, after T19.02).
+- Options:
+  A. Yes: the same tickets work on macOS; T21.09 checks the Keychain on his Mac after T19.02.
+  B. Windows first; macOS accounts later (on the Mac, the Accounts card says not available yet).
+- Recommendation: A, because the code is shared and only the Keychain clean-up differs; T21.09 is small.
+- Status: open (assumed A)
+
+### TQ-034 · Show each account's usage limits? [non-blocking]
+- Affects: nothing planned; would be a new ticket.
+- Options:
+  A. Not now: show who is signed in only.
+  B. Yes (**Orca's way**: Orca reads each account's usage): a usage line per account on Settings → Accounts. Needs a reading the CLI does not document; more risk of breaking on CLI updates.
+- Recommendation: A, because the usage reading relies on CLI internals; revisit if Juan switches accounts to stay under limits.
+- Status: open (assumed A)
+
 ## Designer's questions assumed in the plan (pending Juan; owner: ux-designer, `design/open-questions.md`)
 Not tech-lead questions; listed so the plan's assumptions are visible in one place. Each is on Juan's morning list (`overnight-report.md`). If Juan answers otherwise, only the named tickets change.
 

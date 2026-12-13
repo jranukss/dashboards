@@ -464,3 +464,13 @@ Sources: product owner (`product/v2/`, commits 2d58ac9, ed30386), ux-designer (`
 | Still owed (tech lead, no Juan needed): apply the rest of `traceability.md`'s v2 changes to `REQUIREMENTS.md` in one commit; it was planned "when v2 starts" and has not been done | the file should describe what is built before T19.04's docs | STATUS.md Owed |
 | BUG-135, BUG-136 and BUG-137 listed as open, not triaged (BUG-135 was logged by T20.14's QA on 2026-12-06 after that day's triage) | triage waits for Juan's next bug round | bugs.md, STATUS.md |
 - 2026-12-07 · Juan answered TQ-025 = B: T20.18 stays unscheduled until a slow quit shows up in daily use · main thread
+
+## 2026-12-13 · E21 proposed: Claude accounts per project (tech lead)
+| Decision or call | Why (source; expertise) | Where |
+| --- | --- | --- |
+| New epic **E21** (10 tickets, all `todo`, not scheduled) and **ADR-022 (proposed)**: one Claude home per account under the data folder, routed by `CLAUDE_CONFIG_DIR`; System default untouched; the account chosen per project with a global default; sessions bound to their account at creation | Juan's question 2026-12-13 (multiple accounts like Orca) and his rule the same day (account per project, global fallback, tasks and sessions inherit); Orca `src/main/claude-accounts/` read at d44fea39 (AI engineering: CLI config dir; Data) | epics/E21-claude-accounts/, adr/ADR-022 |
+| Nothing starts before **TQ-026** (build it, and when; recommendation: after v2 ships). Other choices planned with the recommendation, "assumed, pending": TQ-027 A, TQ-028 A, TQ-029 A, TQ-030 A, TQ-031 A, TQ-032 A, TQ-033 A, TQ-034 A | only Juan decides scope | open-questions.md |
+| Proposed requirement lines R-ACC-1 to R-ACC-9 are kept in the E21 README and written into `REQUIREMENTS.md` only after TQ-026 = build | REQUIREMENTS.md describes what is built | E21 README |
+| TR-048 (product owner) and TR-049 (ux-designer) written but held until TQ-026 | asking for copy and design of an unapproved scope wastes their runs | requests.md |
+| Orca code adapted in E21 carries the header with commit d44fea39 (newer than the pinned 44cf9c33, which ADR-019 names) | ADR-019's MIT rule; the accounts code was read at the newer commit | ADR-022 item 10 |
+| No existing ticket changed state | Juan's instruction for this run | STATUS.md |
