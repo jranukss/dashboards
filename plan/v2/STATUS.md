@@ -30,7 +30,7 @@ Then with Juan, in order:
 - v1: T13.05 (v1 release, with Juan) is on v1's board; it does not block v2 (Juan's waiver on T14.01).
 
 ## In progress (senior-engineer)
-- (none)
+- T21.01 (branch ticket/T21.01, worktree dashboards-wt/T21.01)
 
 ## In code review (code-reviewer)
 - (none)
