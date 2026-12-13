@@ -36,12 +36,12 @@ Then with Juan, in order:
 - (none)
 
 ## In QA (qa-engineer)
-- T21.01 (branch ticket/T21.01 at 0ce68bcc, worktree dashboards-wt/T21.01)
+- (none)
 
 ## Waiting for Juan
 
 In review:
-- (none; all eight tickets that waited today were approved and merged)
+- T21.01 Accounts model, schema v6 and resolver (QA passed, branch ticket/T21.01 at 0ce68bcc, worktree dashboards-wt/T21.01; no UI, so nothing to look at but the API)
 
 Questions
 - E21: TQ-026 to TQ-038 all answered 2026-12-13 (build now; usage the Orca way with the token in memory, TQ-035 = C; Orca's figures, TQ-037 = C; release waits for E21, TQ-038 = C). **TR-048 and TR-049 are ready for the main thread to relay**; they now gate T21.06 to T21.08, T21.13 and so the release.
@@ -198,7 +198,7 @@ Assumed answers on record (no action unless Juan wants to change them): Q-074 A,
 ## E21 · Claude accounts per project, with usage limits (scheduled 2026-12-13; the v2 release waits for it, TQ-038 = C)
 | Ticket | Title | Status | Depends on | Updated |
 | --- | --- | --- | --- | --- |
-| T21.01 | Accounts, project and session account fields (schema v6), account homes and the resolver | in-qa | none | 2026-12-13 |
+| T21.01 | Accounts, project and session account fields (schema v6), account homes and the resolver | in-review | none | 2026-12-13 |
 | T21.02 | Each account home shares Juan's settings, memory and history (Orca's provisioning) | todo | T21.01 | 2026-12-13 |
 | T21.03 | Chat, terminal and lean calls launch on the session's account | todo | T21.01 | 2026-12-13 |
 | T21.05 | Sign in an account with the real Claude login, and know when it is signed out (helper side) | todo | T21.01 | 2026-12-13 |
