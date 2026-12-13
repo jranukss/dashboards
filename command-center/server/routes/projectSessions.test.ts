@@ -29,6 +29,7 @@ afterEach(async () => {
 const session = (id: string, owner: ClaudeSession['owner'], state: ClaudeSession['state']): ClaudeSession => ({
   id,
   claudeSessionId: `claude-${id}`,
+  accountId: 'system',
   owner,
   cwd: root,
   title: id,

@@ -23,7 +23,8 @@ const THINGS = ['the signup flow', 'the pricing page', 'the export job', 'the we
 /** A timestamp field holds its placeholder until the store is resolved at start. */
 const placeholder = (text: string) => text as unknown as number
 
-export function bigStore(): Store {
+/** A v1 file on purpose: it stays at schema 5 and loads through the migration. */
+export function bigStore(): Omit<Store, 'schemaVersion'> & { schemaVersion: 5 } {
   const projects: Project[] = Array.from({ length: PROJECTS }, (_, i) => {
     const n = String(i + 1).padStart(2, '0')
     return { id: `p-big-${n}`, name: `Big Project ${n}`, color: COLORS[i % COLORS.length], folder: `{{SANDBOX}}/big/Fixture Big Project ${n}`, createdAt: placeholder('{{NOW-40d}}'), rev: 1 }

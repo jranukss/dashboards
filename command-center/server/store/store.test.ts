@@ -42,13 +42,13 @@ const task = (id: string, title = id): Task => ({
 })
 
 describe('first start (T02.02 AC 1)', () => {
-  it('creates an empty schema-5 store with no sample data', async () => {
+  it('creates an empty schema-6 store with no sample data', async () => {
     const dataDir = newDataDir()
     expect(existsSync(path.join(dataDir, STORE_FILE))).toBe(false)
     const store = await open(dataDir)
     const saved = readFile(dataDir)
     expect(saved).toEqual(emptyStore())
-    expect(saved.schemaVersion).toBe(5)
+    expect(saved.schemaVersion).toBe(6)
     expect(saved.projects).toEqual([])
     expect(saved.tasks).toEqual([])
     expect(saved.notebooks).toEqual([])

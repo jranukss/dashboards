@@ -723,6 +723,7 @@ describe('T16.18 Claude sessions live in the cache', () => {
   const session = (id: string, over: Partial<ClaudeSession> = {}): ClaudeSession => ({
     id,
     claudeSessionId: `c-${id}`,
+    accountId: 'system',
     owner: { kind: 'general' },
     cwd: 'C:/fixtures/talk',
     title: `Session ${id}`,

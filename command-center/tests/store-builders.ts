@@ -42,6 +42,7 @@ export const claudeSession = (over: Partial<ClaudeSession> = {}): ClaudeSession 
   return {
     id: `s${sessionSeq}`,
     claudeSessionId: `c${sessionSeq}`,
+    accountId: 'system',
     owner: { kind: 'general' },
     cwd: 'C:/fixtures/x',
     title: `Session ${sessionSeq}`,
@@ -56,7 +57,7 @@ export const claudeSession = (over: Partial<ClaudeSession> = {}): ClaudeSession 
 }
 
 export const store = (projects: Project[], tasks: Task[]): Store => ({
-  schemaVersion: 5,
+  schemaVersion: 6,
   projects,
   tasks,
   sessions: [],

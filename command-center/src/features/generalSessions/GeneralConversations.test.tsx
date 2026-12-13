@@ -30,6 +30,7 @@ vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ store: st
 const talk = (id: string, over: Partial<ClaudeSession> = {}): ClaudeSession => ({
   id,
   claudeSessionId: `c-${id}`,
+  accountId: 'system',
   owner: { kind: 'general' },
   cwd: 'C:/fixtures/conversations',
   title: `Talk ${id}`,

@@ -1,6 +1,6 @@
 /**
- * The named fixture stores (T02.08, R-Q-3): `default`, `empty` and `big` in `stores/`. They are
- * schema-4 stores with placeholders that are resolved once, when a run starts:
+ * The named fixture stores (T02.08, R-Q-3): `default`, `empty`, `big` and `accounts` in `stores/`. They are
+ * old-schema stores (`accounts` is schema 6) with placeholders that are resolved once, when a run starts:
  *
  * - `{{TODAY+n}}`, `{{TODAY-n}}`: the local date n days from today (YYYY-MM-DD)
  * - `{{TODAY+n@HH:MM}}`: that day at that local time, in epoch milliseconds
@@ -17,7 +17,7 @@ import type { Store } from '../../shared/model.ts'
 import { isoDate, weekOf } from '../../shared/dates.ts'
 
 export const STORES_DIR = path.join(import.meta.dirname, 'stores')
-export const STORE_NAMES = ['default', 'empty', 'big'] as const
+export const STORE_NAMES = ['default', 'empty', 'big', 'accounts'] as const
 export type StoreName = (typeof STORE_NAMES)[number]
 export const isStoreName = (name: unknown): name is StoreName => STORE_NAMES.includes(name as StoreName)
 

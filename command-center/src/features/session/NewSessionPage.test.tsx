@@ -27,6 +27,7 @@ const NOW = new Date('2026-11-23T12:00:00').getTime()
 const made: ClaudeSession = {
   id: 's-new',
   claudeSessionId: 'c-new',
+  accountId: 'system',
   owner: { kind: 'project', projectId: 'alpha' },
   cwd: 'C:/fixtures/alpha',
   title: 'What does this folder do?',

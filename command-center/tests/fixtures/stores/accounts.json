@@ -1,0 +1,120 @@
+{
+ "schemaVersion": 6,
+ "projects": [
+  {
+   "id": "p-work",
+   "name": "Work",
+   "color": "cobalt",
+   "folder": "{{SANDBOX}}/Fixture Work",
+   "createdAt": "{{NOW-30d}}",
+   "accountId": "acc-work0001",
+   "rev": 1
+  },
+  {
+   "id": "p-home",
+   "name": "Home",
+   "color": "green",
+   "folder": "{{SANDBOX}}/Fixture Home",
+   "createdAt": "{{NOW-20d}}",
+   "rev": 1
+  },
+  {
+   "id": "p-gone",
+   "name": "Gone",
+   "color": "amber",
+   "folder": "{{SANDBOX}}/Fixture Gone",
+   "createdAt": "{{NOW-10d}}",
+   "accountId": "acc-removed1",
+   "rev": 1
+  }
+ ],
+ "tasks": [],
+ "sessions": [
+  {
+   "id": "s-work",
+   "claudeSessionId": "fx-acc-work",
+   "accountId": "acc-work0001",
+   "owner": {
+    "kind": "project",
+    "projectId": "p-work"
+   },
+   "cwd": "{{SANDBOX}}/Fixture Work",
+   "title": "Work chat",
+   "view": "chat",
+   "permissionMode": "default",
+   "state": "idle",
+   "createdAt": "{{NOW-2d}}",
+   "updatedAt": "{{NOW-2d}}",
+   "rev": 1
+  },
+  {
+   "id": "s-home",
+   "claudeSessionId": "fx-acc-home",
+   "accountId": "system",
+   "owner": {
+    "kind": "project",
+    "projectId": "p-home"
+   },
+   "cwd": "{{SANDBOX}}/Fixture Home",
+   "title": "Home chat",
+   "view": "chat",
+   "permissionMode": "default",
+   "state": "idle",
+   "createdAt": "{{NOW-2d}}",
+   "updatedAt": "{{NOW-2d}}",
+   "rev": 1
+  },
+  {
+   "id": "s-gone",
+   "claudeSessionId": "fx-acc-gone",
+   "accountId": "acc-removed1",
+   "owner": {
+    "kind": "project",
+    "projectId": "p-gone"
+   },
+   "cwd": "{{SANDBOX}}/Fixture Gone",
+   "title": "Gone chat",
+   "view": "chat",
+   "permissionMode": "default",
+   "state": "idle",
+   "createdAt": "{{NOW-2d}}",
+   "updatedAt": "{{NOW-2d}}",
+   "rev": 1
+  }
+ ],
+ "notebooks": [
+  {
+   "id": "weekly-sync",
+   "name": "Weekly sync notes",
+   "dueWeekday": 2,
+   "clients": [],
+   "instructions": "",
+   "entries": []
+  }
+ ],
+ "deletedFolders": [],
+ "pendingDeletes": [],
+ "settings": {
+  "assistantModel": "opus",
+  "theme": "system",
+  "claudeAccounts": [
+   {
+    "id": "acc-work0001",
+    "label": "Work",
+    "email": "work.person@example.test",
+    "orgName": "Example Work Org",
+    "addedAt": "{{NOW-25d}}",
+    "signedIn": "yes"
+   },
+   {
+    "id": "acc-old00001",
+    "label": "Old",
+    "email": "old.person@example.test",
+    "orgName": "Example Old Org",
+    "addedAt": "{{NOW-60d}}",
+    "signedIn": "no"
+   }
+  ]
+ },
+ "meta": {}
+}

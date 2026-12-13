@@ -93,7 +93,7 @@ test('T07.07 a v1 background run shows Folder, Runs in, Model and Started, and t
 
 const appTask = () => task({ session: { kind: 'app', appSessionId: 's1', folder: 'C:/work/playground', prompt: 'p', startedAt: T0 } })
 const record = (over: Partial<ClaudeSession> = {}): ClaudeSession => ({
-  id: 's1', claudeSessionId: 'c', owner: { kind: 'task', taskId: 't1' }, cwd: 'C:/work/record', title: 'Add divide', view: 'chat', permissionMode: 'auto', model: 'Opus 5.5',
+  id: 's1', claudeSessionId: 'c', accountId: 'system', owner: { kind: 'task', taskId: 't1' }, cwd: 'C:/work/record', title: 'Add divide', view: 'chat', permissionMode: 'auto', model: 'Opus 5.5',
   state: 'idle', createdAt: T0, updatedAt: T0, rev: 1, ...over,
 })
 const detail = () => Object.fromEntries(screen.getAllByRole('term').map((t) => [t.textContent, t.nextElementSibling?.textContent]))

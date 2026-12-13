@@ -24,7 +24,7 @@ const NO_CLI = 'Claude Code was not found at C:/nope/claude'
 const project = (over: Partial<Project> = {}): Project => ({ id: 'p', name: 'Playground', color: 'cobalt', folder: FOLDER, createdAt: 1, rev: 1, ...over })
 const task = (over: Partial<Task> = {}): Task => ({ id: 't1', projectId: 'p', title: 'Fix login copy', details: 'The button says Sign on.', status: 'pending', priority: 'none', order: 1, createdAt: 1, updatedAt: 1, history: [], rev: 1, ...over })
 const running = (over: Partial<NonNullable<Task['session']>> = {}) => task({ status: 'progress', session: { kind: 'background', folder: FOLDER, prompt: 'p', startedAt: 1, cliSessionId: 's', pid: 4242, ...over } })
-const made = (): ClaudeSession => ({ id: 's-1', claudeSessionId: 'c-1', owner: { kind: 'task', taskId: 't1' }, cwd: FOLDER, title: 'Fix login copy', view: 'chat', permissionMode: 'plan', state: 'working', createdAt: 1, updatedAt: 1, rev: 1 })
+const made = (): ClaudeSession => ({ id: 's-1', claudeSessionId: 'c-1', accountId: 'system', owner: { kind: 'task', taskId: 't1' }, cwd: FOLDER, title: 'Fix login copy', view: 'chat', permissionMode: 'plan', state: 'working', createdAt: 1, updatedAt: 1, rev: 1 })
 const startButton = () => within(screen.getByRole('dialog')).getByRole('button', { name: 'Start in Claude' })
 const PAGE = { state: { focus: 'composer' } }
 

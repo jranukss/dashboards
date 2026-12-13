@@ -1,11 +1,13 @@
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import fsp from 'node:fs/promises'
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest'
 import { BACKUPS_DIR, fileBackend } from './backend.ts'
 import { KEEP_LAST, backupName, backupsToDelete, pruneBackups, writeBackup } from './backups.ts'
-import { emptyStore } from './store.ts'
+import { logHost } from '../host/hostLog.ts'
+import { logServer } from '../host/log.ts'
+import { emptyStore, openStore } from './store.ts'
 
 const root = mkdtempSync(path.join(os.tmpdir(), 'cc-backups-'))
 afterAll(() => rmSync(root, { recursive: true, force: true }))
@@ -192,5 +194,42 @@ describe('the pre-import backup (T14.04 AC 8)', () => {
     expect(names).toContain(name)
     expect(names.filter((n) => n !== name).length).toBeLessThan(30)
     expect(readFileSync(path.join(dataDir, BACKUPS_DIR, name), 'utf8')).toBe('{"schemaVersion":4}')
+  })
+})
+
+describe('account logins stay out of everything the app writes (T21.01 AC 8)', () => {
+  const SENTINEL = 'CC-SECRET-SENTINEL'
+  const fixtures = path.join(import.meta.dirname, '../../tests/fixtures')
+
+  /** Every file under `dir`, skipping `skip` (the account homes themselves, which are where the logins live). */
+  function filesUnder(dir: string, skip: string): string[] {
+    return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+      const file = path.join(dir, e.name)
+      return file === skip ? [] : e.isDirectory() ? filesUnder(file, skip) : [file]
+    })
+  }
+
+  it('no credential sentinel in backups, logs, the store or the v1 import copy', async () => {
+    const base = path.join(root, 'sentinel')
+    const dataDir = path.join(base, 'data')
+    const v1Dir = path.join(base, 'v1')
+    mkdirSync(path.join(v1Dir, 'conversations'), { recursive: true })
+    writeFileSync(path.join(v1Dir, 'cc-store.json'), readFileSync(path.join(fixtures, 'migrations/store-v4.json')))
+    // The logins sit in the data folder and, as a worse case, in the v1 folder too.
+    for (const dir of [dataDir, v1Dir]) cpSync(path.join(fixtures, 'claude-accounts'), path.join(dir, 'claude-accounts'), { recursive: true })
+    const homes = path.join(dataDir, 'claude-accounts')
+    expect(readFileSync(path.join(homes, 'acc-work0001', 'home', '.credentials.json'), 'utf8')).toContain(SENTINEL)
+
+    const store = await openStore(fileBackend(dataDir, { v1Dir, log: () => undefined }))
+    store.apply((draft) => {
+      draft.meta.lastProjectId = 'saved-once'
+    })
+    await store.close()
+    await logHost(dataDir, 'helper started: version 0, pid 1, port 2')
+    await logServer(dataDir, 'test', 'a job ran')
+
+    const written = filesUnder(dataDir, homes)
+    expect(written.map((f) => path.relative(dataDir, f).split(path.sep)[0]).sort()).toEqual(expect.arrayContaining(['backups', 'cc-store.json', 'logs']))
+    for (const file of written) expect(readFileSync(file, 'utf8'), path.relative(dataDir, file)).not.toContain(SENTINEL)
   })
 })
