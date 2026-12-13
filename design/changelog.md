@@ -86,3 +86,14 @@
 - Canvas (working copy): new artboard "App · Session · docked card in a 1280 × 700 window"; ds/cc refreshed (tokens, bundle).
 - Handoff: v2 components.md, design-spec.md, screens/session-page.md, open-items.md (28 to 30), traceability.md.
 - Checked: bundle parses; 58 of 58 previews server-render under Node with React 19; Chromium measurements (1280 x 700, 1280 x 900, 800 x 600, 360 x 700 and 360 x 600; command, edit, plan and two-question cards): log at least 96 px, card head and foot visible, no sideways scroll; 1280 x 700 no page scroll; 360 x 700 needs about 230 px of page scroll (DQ-020). No new colour pairs. axe and a screen reader were not run; the artboard was not rendered in the canvas tool.
+
+## 2026-12-13 · Orca look (Q-077 C, Q-090 A)
+- Findings F-137 to F-152; CR-V2-11 to CR-V2-13 (not sent); DQ-022 to DQ-024 (assumed, non-blocking). TR-047 answered (accepted).
+- Design system and canvas: **no change, no new version**. They are retired as the source of the look (frozen, see handoff/orca-look/supersession.md). The working copies in `design/system/` and `design/canvas/` stay until the restyle's last ticket merges.
+- New files: handoff/orca-look/{README, design-spec, component-map, screen-map, settings, accessibility, supersession, sizing, traceability, open-items}.md. Banner lines added to handoff/{README, design-spec, components}.md and handoff/v2/{README, design-spec, components}.md.
+- Checked: contrast ratios calculated (Node script, WCAG luminance) for 60 pairs in both themes; Orca classes read in components/ui; no browser, axe or screen reader run.
+
+## 2026-12-13 (later) · DQ-022 to DQ-024 answered, TR-049 answered
+- Findings F-153, F-154. DQ-022 A, DQ-023 A, DQ-024 B recorded in decisions.md and open-questions.md.
+- New: handoff/orca-look/title-bar.md (Orca's own title bar, effects on shell, 360 px, helper pages, tests), handoff/orca-look/accounts.md (answer to TR-049: Settings → Accounts, sign-in dialog, project row, labels and badges, Start disabled, usage). Updated: README, design-spec §5, settings §1 and §6, open-items, supersession, traceability.
+- Design system and canvas: still no new version.

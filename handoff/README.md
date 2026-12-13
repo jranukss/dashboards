@@ -1,3 +1,5 @@
+> **2026-12-13: look superseded.** Juan moved the whole app to Orca's look (Q-077 C, Q-090 A). Colours, type, radii, icons, CC component names and artboard links in this file are replaced by [orca-look/README.md](orca-look/README.md). States, keyboard, copy and responsive rules here still apply.
+
 # Command Center: design handoff for the tech lead
 
 Command Center is a local web dashboard that one person, Juan, uses every day. It shows his projects (each one a folder), the tasks Claude runs for him in those folders, today's meetings from Google Calendar, and his weekly client notes. The interface stays quiet so that the few things that need him stand out: a question from Claude, a meeting about to start, something overdue. It runs on 127.0.0.1 and reads Claude's own files to follow each session's status.

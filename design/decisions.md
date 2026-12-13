@@ -24,3 +24,18 @@ Confirmed by Juan on 2026-10-19 (product owner's Q-050 and Q-051, option A):
 | TQ-022 = B | Windows: closing the window quits; macOS: the app stays | No UI on Windows; macOS keeps the menu bar and Dock | same |
 | Q-062 = A | No "Claude keeps working" notice | The neutral Banner is removed | canvas "App · Background helper", Banner README, handoff/v2 |
 | Q-063 = B | Quit and stop Claude with a confirm | Confirm drawn in our Dialog; button in Settings → Machine | canvas, handoff/v2 |
+
+## 2026-12-13 · Orca look (relayed by the main thread; product decisions Q-077 C, Q-090 A)
+| Question | Answer | What it settles | Applied in |
+| --- | --- | --- | --- |
+| Q-077 C | The whole app takes Orca's look (shadcn new-york-v4, Tailwind 4, Radix, lucide, Orca's tokens and type, light and dark) | The CC design system stops being the source of the look | handoff/orca-look/ |
+| Q-090 A | Our layouts and behaviour stay (board with drag, Home tiles and panels, Due dates, Weekly sync notes) | Look change only; drag must not regress | handoff/orca-look/screen-map.md, F-147 |
+| Juan's rule | Copy Orca's ways, do not design from scratch | No new mockups; Orca's components are the reference | handoff/orca-look/supersession.md |
+
+## 2026-12-13 · DQ-022 to DQ-024 (relayed by the main thread)
+| Question | Answer | What it settles | Applied in |
+| --- | --- | --- | --- |
+| DQ-022 | A | Settings = Orca's layout: left section list, one pane at a time, sheet under 768 px | handoff/orca-look/settings.md §1, accounts.md |
+| DQ-023 | A | Full access has no confirmation; the picker pill stays warning-coloured with a shield icon | settings.md §6 |
+| DQ-024 | B | The app copies Orca's own title bar (hidden native frame, window-controls overlay on Windows, inset traffic lights on macOS) | handoff/orca-look/title-bar.md, design-spec.md §5 |
+| TR-049 | Answered by the designer | Accounts design: Orca's account card, our project row, badges, usage chip | handoff/orca-look/accounts.md |

@@ -112,3 +112,29 @@ Needs Juan? No for the wording; the 360 px trade-off is DQ-020 (assumed A).
 Status: **not sent** (product-owner not reachable, 2026-11-25); the main thread relays it.
 
 **CR-V2-09 resend (still not sent).** F-122: the edit box's accessible name ("Edit paused message") does not contain its visible caption ("Editing message"), WCAG 2.5.3. Proposed in the first message: both "Editing paused message" / "Editing queued message". That does not fix it either (the name must contain the caption text "Editing message"). Better, one of: (a) keep the names and change the visible caption to "Edit paused message" / "Edit queued message" (C-CHAT-28 "label"), or (b) keep the caption and name the box "Editing message: paused" / "Editing message: queued". Recommendation (a): the caption then equals the name and the tag already says the kind, so nothing is read twice. The design ships with the current wording; either is a one-line change in Composer.
+
+## 2026-12-13 · Orca look (Q-077 C, Q-090 A). All three: not sent (product owner not reachable, SendMessage "No agent named 'product-owner' is reachable"); main thread to relay.
+
+### CR-V2-11 · Point the look references in `product/` at the Orca handoff
+Requirement files: product/README.md, screens/*.md, components/**/*.md (every line that names the CC design system or the redesign mockups), v2/changes-to-v1.md last row.
+Finding: the last row of `v2/changes-to-v1.md` already says look references become references to "the designer's Orca-based handoff when it exists". It exists now: `handoff/orca-look/`.
+Proposed change: replace "designer's Orca-based handoff when it exists" with "handoff/orca-look/ (README, design-spec, component-map, screen-map)"; no other requirement changes.
+Why: one place to look; closes the pending reference.
+Needs Juan? no
+Answer: pending
+
+### CR-V2-12 · List the Settings rows each chat-parity item owns
+Requirement files: product/chat-parity/usage-mcp-session.md, composer.md, queue-viewport-media.md, transcript.md
+Finding: Orca's Settings → Chat → Behavior also holds inline visuals, link previews, spellcheck/autocorrect and follow-up (queue) behaviour (`settings/chat/`, en.json `usageLimitContinue…`, `inlineVisuals…`, `linkPreviews…`, `composerSpellcheck…`, `followUpBehaviorCopy`). Only auto-continue (CP-75) names a setting. I designed only that row.
+Proposed change: for each CP item that has a setting in Orca, add one line "Setting: ‹title›, default ‹on/off›, in Settings → Chat → Behavior" (or "none").
+Why: the Chat pane is built from this list; unlisted rows would be missed or invented.
+Needs Juan? no, unless a default is a real choice (then it becomes a question)
+Answer: pending
+
+### CR-V2-13 · CP-46: voice cleanup, vocabulary and words are not in scope
+Requirement files: product/chat-parity/composer.md (CP-46), inventory.md
+Finding: Orca's Settings → Voice also has Voice cleanup (rewrites the transcript through a model, consent dialog), Vocabulary and Words (`settings/voice/VoiceCleanupSettings.tsx`, `VoiceWordsSettings.tsx`, `VoiceVocabularySetting.tsx`). CP-46 does not list them; AC 4 covers audio, not text.
+Proposed change: add to CP-46 Deltas "Not in scope: voice cleanup, vocabulary, words." and AC 5 listing the rows Settings → Voice shows (Dictation mode and shortcut; Input microphone and test; speech model download, language, stop after silence, keep loaded, use GPU; the OpenAI-compatible service).
+Why: keeps to Q-085 A and Q-091 A; no transcript text goes to a model without a decision.
+Needs Juan? no (if rejected, it becomes a question)
+Answer: pending

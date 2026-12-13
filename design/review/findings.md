@@ -107,3 +107,27 @@ Totals: 88 findings. By severity: 23 major, 45 minor, 19 cosmetic, 1 not a probl
 | F-134 | PermissionCard README said the buttons are full width under 480px; they wrap at content width | H4 (docs match the build) | 1 | README corrected | fixed |
 | F-135 | session-view.md item 1 and AC 12 say the dock "scrolls inside when taller" but not that the heading and buttons stay, nor that the log has a floor | Requirement gap | 2 | CR-V2-10 (wording proposed) | waiting on PO (not sent) |
 | F-136 | TR-041 and TR-038 show "not sent" in plan/v2 but were designed on 2026-11-21 (commit 5963884). Re-checked 2026-11-25 against Juan's Q-067 D, Q-068 A, Q-069 C, Q-070 A, Q-071 B, Q-072 A, Q-073 B and session-view AC 17 to AC 41: nothing is missing in the design | Traceability | 1 | No design change; the plan's request log and T16.15 (blocked) need updating by the tech lead | fixed (info) |
+
+## 2026-12-13 · Orca look (Q-077 C, Q-090 A): Orca's tokens and components against WCAG 2.2 AA and our floor
+Full detail with ratios in `handoff/orca-look/accessibility.md`. Columns as above.
+
+| ID | Finding | Heuristic / WCAG | Sev | Fix | Status |
+| --- | --- | --- | --- | --- | --- |
+| F-137 | Orca focus ring: light `--ring #a1a1a1` is 2.58:1; the painted `ring-ring/50` is 1.54:1 light, 1.88:1 dark | 2.4.7, 1.4.11 | 3 | Light `--ring #6b6b6b`; `ring-ring/50` becomes `ring-ring` in our `ui/*` copies | fixed (spec) |
+| F-138 | Edge of inputs, selects, textareas, checkbox, radio: `--input` 1.26:1 light, 1.48 to 1.58:1 dark | 1.4.11 | 3 | New `--control-border` (`#808080` light, `#7a7a7a` dark) | fixed (spec) |
+| F-139 | Switch off-track `muted-foreground/30`: 1.51:1 light, 1.77:1 dark | 1.4.11 | 3 | Border `--control-border` on the unchecked track; no `compact` size | fixed (spec) |
+| F-140 | Checkbox 16 px, switch 36x20: under 24 px | 2.5.8 | 2 | Whole label row is the target; hit area extended; 44 px on coarse | fixed (spec) |
+| F-141 | Orca status tokens `#d4a300` and `#c7a594` are 2.3:1 light; `-500` project swatches 2.2 to 2.8:1 | 1.4.11, 1.4.1 | 3 | Lane tone classes with icon and word; marks `-600` light / `-400` dark; check on selected swatch | fixed (spec) |
+| F-142 | `--agent-working` yellow-500 glyph 1.92:1 on white | 1.4.11 | 2 | Use `--agent-working-text` (amber-700) | fixed (spec) |
+| F-143 | `muted-foreground` on `accent` passes by 0.06 (4.56, 4.57) | 1.4.3 | 1 | Rule: no other surface under muted text; guard in token test | noted |
+| F-144 | `text-3xs` 10 px for hints | readability, 1.4.4 | 2 | 11 px floor for text Juan reads; zoom setting | fixed (spec) |
+| F-145 | Dictation button in Hold mode has no click or key handler; state shown by icon | 2.1.1, 4.1.3 | 3 | Space/Enter keydown and keyup; text state in a status region | fixed (spec) |
+| F-146 | Orca button, tab and toast-close sizes 24 to 36 px; none 44 px | 2.5.8 (pass), house rule | 2 | `pointer-coarse:` 44 px (Orca's own precedent) | fixed (spec) |
+| F-147 | Orca's board: pointer and native drag only, no key handler, no role | 2.1.1, 2.5.7 | 3 | Keep dnd-kit, grip Move menu, announcements; copy look only | fixed (spec) |
+| F-148 | Most Orca motion ignores `prefers-reduced-motion` (19 files guard it) | 2.2.2, house rule | 2 | Global rule; spinners static plus word; OS turns Reduce visual effects on | fixed (spec) |
+| F-149 | No 360 px layout in Orca: sheet `w-3/4` = 270 px, settings list `w-64`, `whitespace-nowrap` buttons | 1.4.10 | 3 | `max-sm:w-full` drawer; Settings list in a Sheet under 768 px; wrapping buttons in cards | fixed (spec), QA to verify |
+| F-150 | sonner region is polite; errors and "Claude needs an answer" not assertive | 4.1.3, 2.2.1 | 2 | `toast.custom` with `role="alert"`; `duration: Infinity` with an action | fixed (spec) |
+| F-151 | Orca virtualises board lanes | 2.1.1, 4.1.2 | 2 | Ours are not virtualised | fixed (spec) |
+| F-152 | "Approve for me" (Orca) vs "Auto" (ours) | H4 | 1 | "Auto" everywhere (Q-089 A) | fixed (spec) |
+| F-153 | Orca usage tone (`account-card-usage.tsx`) changes the percent colour only (warning, urgent) | 1.4.1 | 2 | Add `TriangleAlert` from 80% and the word "Limit reached" at 100%; figures stay text | fixed (accounts.md) |
+| F-154 | With a hidden native frame, any full-window page without the drag strip (helper "couldn't start", quit, update) cannot be moved or closed from the window | 2.1.1, H3 (user control) | 3 | Every whole-window static page carries the 36 px `.titlebar` drag strip and the overlay padding | fixed (title-bar.md) |

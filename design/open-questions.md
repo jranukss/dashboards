@@ -178,3 +178,40 @@ Assumed with the recommendation; Juan can change any of them. Orca's way is opti
 - Recommendation: A, because a page that moves under Juan is worse than a badge he can see, and B needs a timer rule that is easy to get wrong.
 - Mockup: none (behaviour only).
 - Status: open (assumed A)
+
+## 2026-12-13 · Orca look (Q-077 C, Q-090 A)
+All three answered by Juan on 2026-12-13 (DQ-022 A, DQ-023 A, DQ-024 B). None reopens a settled decision.
+
+### DQ-022 · How is the Settings page laid out now that it has nine sections? [non-blocking]
+- Affects: handoff/orca-look/settings.md, screens/settings.md, TR-049 (Settings → Accounts), T21.06
+- Why it matters: v1 Settings is one column of five cards. The Orca look adds Accounts, Chat, Voice (about 10 rows) and Appearance's Chat UI group (7 rows). Q-090 A keeps our layouts, but Settings has an Orca counterpart with a different shape.
+- Options:
+  A. Orca's way: a left list of sections and one pane at a time (Machine, Claude, Accounts, Chat, Voice, Appearance), search box on top; under 768 px the list opens as a sheet. "Auto-continue settings…" from a chat opens the right pane and highlights the row. Short panes, easy to deep-link; one more click to see another section.
+  B. Keep our single scrolling page with a "On this page" list at the top (and the same sections in the same order). Nothing changes for Juan's habit; the page gets long (about 35 rows) and a deep link scrolls instead of switching.
+- Recommendation: A. It is how Orca does it (Juan's rule), and Voice and Accounts need room.
+- Mockup: none; Orca's `SettingsSidebar` is the reference (handoff/orca-look/settings.md §1).
+- Answer: A (Juan, 2026-12-13).
+- Status: closed
+
+### DQ-023 · Does choosing Full access ask first? [non-blocking]
+- Affects: handoff/orca-look/settings.md §6, composer permission picker, CP-48, v2/sessions.md rule 26
+- Why it matters: Q-079 B reversed TQ-016 A (never offer "skip all permissions"). Orca picks Full access with no confirmation; the pill turns warning-coloured. With it, Claude edits files and runs commands in that session without asking.
+- Options:
+  A. Orca's way: no confirmation. The picker shows Full access with its description "Never asks before edits or commands", and the pill stays warning-coloured with a shield icon while it is on. Fastest.
+  B. Confirm each time Juan picks it in a session ("Full access: Claude won't ask before editing files or running commands in this session. Use Full access? [Use Full access] [Keep ‹current mode›]"). One extra press, per session.
+  C. Confirm only the first time ever, then never.
+- Recommendation: A, because Juan chose Orca's way twice (Q-079 B, Q-093 A) and the pill is always visible. B is the safer one if he would not want a mis-click to turn it on.
+- Mockup: none.
+- Answer: A (Juan, 2026-12-13): no confirmation, warning-coloured pill.
+- Status: closed
+
+### DQ-024 · Native window frame or Orca's own title bar? [non-blocking]
+- Affects: handoff/orca-look/design-spec.md §5, Electron shell (T14.02), tray and quit, the 360 px floor
+- Why it matters: Orca draws its own 36 px header row with the window buttons inside the app. Taking it makes the app look closest to Orca. It needs a custom title bar on Windows and macOS (drag regions, window buttons, double-click maximise) and has to work at 360 px.
+- Options:
+  A. Keep the native frame; the page and sidebar take Orca's look inside it. Zero platform work; the top strip of the window looks like the OS, not like Orca.
+  B. Copy Orca's title bar. Most faithful; platform work in the Electron shell and a new set of window-control tests.
+- Recommendation: A for now. The look decision is about the app's surfaces; B can come later without touching the screens.
+- Mockup: none.
+- Answer: B (Juan, 2026-12-13): copy Orca's own title bar. Spec: handoff/orca-look/title-bar.md.
+- Status: closed

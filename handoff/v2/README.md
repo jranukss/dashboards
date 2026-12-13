@@ -1,3 +1,5 @@
+> **2026-12-13: look superseded.** Juan moved the whole app to Orca's look (Q-077 C, Q-090 A). Colours, type, radii, icons, CC component names and artboard links in this file are replaced by [orca-look/README.md](../orca-look/README.md). States, keyboard, copy and responsive rules here still apply.
+
 # Command Center v2: design handoff for Claude in the app
 
 Answer to TR-036 (`plan/v2/requests.md`), 2026-11-19. v2 runs Claude Code inside the app: a chat view and a terminal view of one session, a background helper that keeps sessions running after the app quits, and the entry points to both. This folder adds to `../` (the v1 handoff); everything not named here is unchanged from v1.

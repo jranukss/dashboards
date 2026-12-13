@@ -1,3 +1,5 @@
+> **2026-12-13: look superseded.** Juan moved the whole app to Orca's look (Q-077 C, Q-090 A). Colours, type, radii, icons, CC component names and artboard links in this file are replaced by [orca-look/README.md](orca-look/README.md). States, keyboard, copy and responsive rules here still apply.
+
 # Components
 
 There are 44 components in namespace `CC`. Full props are in `design/system/project/components/index.d.ts`, guidelines in `components/<Name>/README.md`, and live previews on the design-system page. "Name" means the accessible name.

@@ -1,3 +1,5 @@
+> **2026-12-13: look superseded.** Juan moved the whole app to Orca's look (Q-077 C, Q-090 A). Colours, type, radii, icons, CC component names and artboard links in this file are replaced by [orca-look/README.md](../orca-look/README.md). States, keyboard, copy and responsive rules here still apply.
+
 # Components added or changed in v2
 
 Props are in `design/system/project/components/index.d.ts`; each component's README and live preview are in `design/system/project/components/<Name>/`. This file gives the layer, the states and the accessibility contract in one place. Level follows the atomic rule: each layer composes only the layers below.
