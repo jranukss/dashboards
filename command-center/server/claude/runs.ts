@@ -5,6 +5,7 @@
  * transcript, the follower), Stop ends its process tree and leaves the task in Waiting, and once it ends `resume` gives the
  * conversation an app session record so Juan continues it in chat.
  */
+import { SYSTEM_ACCOUNT } from '../../shared/accounts.ts'
 import type { ClaudeSession, Store as StoreData, Task } from '../../shared/model.ts'
 import { topOf } from '../../shared/order.ts'
 import { liveRuns as liveOf } from '../../shared/runs.ts'
@@ -167,6 +168,8 @@ export function createRuns({ store, host = hostEnv(), now = Date.now, pollMs = A
     return {
       id: `s-${task.id}`,
       claudeSessionId: cliSessionId,
+      // A conversation v1 started: it ran on Juan's own login.
+      accountId: SYSTEM_ACCOUNT,
       owner: { kind: 'task', taskId: task.id },
       cwd: session.folder,
       title: task.title,

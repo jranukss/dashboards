@@ -5,6 +5,7 @@
  */
 import { randomUUID } from 'node:crypto'
 import path from 'node:path'
+import { resolveAccount } from '../../../shared/accounts.ts'
 import type { SessionFields } from '../../../shared/commands.ts'
 import type { ClaudeSession, PendingDelete, Store } from '../../../shared/model.ts'
 import { Conflict, Refused } from './errors.ts'
@@ -68,6 +69,16 @@ function owner(draft: Store, value: unknown): ClaudeSession['owner'] {
   throw new Refused('A session belongs to a task, a project or nothing.')
 }
 
+/**
+ * R-ACC-4: the account the session is made on, from its project (a task's session follows the task's project, TQ-028 = A) or the global
+ * default for a general one. It is written once; a signed-out account is recorded as it is, and the launch refuses it (T21.03).
+ */
+function accountOf(draft: Store, owner: ClaudeSession['owner']): string {
+  const projectId = owner.kind === 'project' ? owner.projectId : owner.kind === 'task' ? draft.tasks.find((t) => t.id === owner.taskId)?.projectId : undefined
+  const project = projectId === undefined ? undefined : draft.projects.find((p) => p.id === projectId)
+  return resolveAccount({ project, settings: draft.settings }).accountId
+}
+
 function newId(draft: Store, value: unknown): string {
   if (value === undefined) return randomUUID()
   if (!isText(value) || !value || value.length > ID_MAX) throw new Refused('A new session id must be text.')
@@ -93,10 +104,12 @@ function findSession(draft: Store, id: string): ClaudeSession {
 export const createSession: Handler = (draft, payload, _expect, now) => {
   if (payload.readOnly !== undefined && typeof payload.readOnly !== 'boolean') throw new Refused('Read-only must be on or off.')
   const modelName = model(payload.model)
+  const sessionOwner = owner(draft, payload.owner)
   const session: ClaudeSession = {
     id: newId(draft, payload.id),
     claudeSessionId: claudeSessionId(draft, payload.claudeSessionId),
-    owner: owner(draft, payload.owner),
+    accountId: accountOf(draft, sessionOwner),
+    owner: sessionOwner,
     cwd: cwd(payload.cwd),
     title: title(payload.title),
     view: payload.view === undefined ? 'chat' : view(payload.view),

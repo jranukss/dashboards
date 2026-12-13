@@ -430,6 +430,7 @@ describe('T15.01 sessions follow their task', () => {
   const claude = (id: string, owner: ClaudeSession['owner']): ClaudeSession => ({
     id,
     claudeSessionId: `c-${id}`,
+    accountId: 'system',
     owner,
     cwd: path.resolve('work'),
     title: id,

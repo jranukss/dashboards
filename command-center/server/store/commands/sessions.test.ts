@@ -61,11 +61,35 @@ describe('session.create (AC 3)', () => {
     expect(new Set(store.get().sessions.map((s) => s.claudeSessionId)).size).toBe(3)
   })
 
+  it('records the account from the project of the owner, then the global default, then System default (T21.01)', async () => {
+    const accounts = [{ id: 'acc-work0001', label: 'Work', addedAt: 1, signedIn: 'yes' as const }, { id: 'acc-old00001', label: 'Old', addedAt: 1, signedIn: 'no' as const }]
+    const { store, run } = await setup({
+      projects: [project('p-play', { accountId: 'acc-work0001' }), project('p-bare'), project('p-gone', { accountId: 'acc-removed1' }), project('p-out', { accountId: 'acc-old00001' })],
+      tasks: [task('t-1'), task('t-bare', { projectId: 'p-bare' }), task('t-none', { projectId: undefined })],
+      settings: { assistantModel: 'opus', theme: 'system', claudeAccounts: accounts },
+    })
+    const made = (owner: unknown) => ok(run('session.create', create(owner))).sessions[0].accountId
+    expect(made({ kind: 'project', projectId: 'p-play' })).toBe('acc-work0001')
+    expect(made({ kind: 'task', taskId: 't-1' })).toBe('acc-work0001')
+    expect(made({ kind: 'project', projectId: 'p-bare' })).toBe('system')
+    expect(made({ kind: 'project', projectId: 'p-gone' })).toBe('system')
+    expect(made({ kind: 'general' })).toBe('system')
+    // A signed-out account is recorded as it is; the launch refuses it (T21.03).
+    expect(made({ kind: 'project', projectId: 'p-out' })).toBe('acc-old00001')
+
+    ok(run('settings.setDefaultAccount', { accountId: 'acc-work0001' }))
+    expect(made({ kind: 'project', projectId: 'p-bare' })).toBe('acc-work0001')
+    expect(made({ kind: 'task', taskId: 't-none' })).toBe('acc-work0001')
+    expect(made({ kind: 'general' })).toBe('acc-work0001')
+    // Sessions made before the default changed keep theirs.
+    expect(store.get().sessions.slice(0, 6).map((s) => s.accountId)).toEqual(['acc-work0001', 'acc-work0001', 'system', 'system', 'system', 'acc-old00001'])
+  })
+
   it('keeps the options it is given and drops anything else on the owner', async () => {
     const { store, run } = await setup()
     ok(run('session.create', create({ kind: 'general', junk: 1 }, { id: 's-mine', claudeSessionId: UUID_A, view: 'terminal', permissionMode: 'plan', model: ' sonnet ', readOnly: true })))
     expect(store.get().sessions[0]).toEqual({
-      id: 's-mine', claudeSessionId: UUID_A, owner: { kind: 'general' }, cwd: CWD, title: 'Chat about it', view: 'terminal', permissionMode: 'plan', model: 'sonnet', readOnly: true, state: 'idle', createdAt: NOW, updatedAt: NOW, rev: 1,
+      id: 's-mine', claudeSessionId: UUID_A, accountId: 'system', owner: { kind: 'general' }, cwd: CWD, title: 'Chat about it', view: 'terminal', permissionMode: 'plan', model: 'sonnet', readOnly: true, state: 'idle', createdAt: NOW, updatedAt: NOW, rev: 1,
     })
   })
 
@@ -97,7 +121,7 @@ describe('session.create (AC 3)', () => {
 })
 
 describe('session.patch (AC 4)', () => {
-  const existing = (): ClaudeSession => ({ id: 's-1', claudeSessionId: UUID_A, owner: { kind: 'general' }, cwd: CWD, title: 'Old title', view: 'chat', permissionMode: 'default', state: 'idle', createdAt: 1, updatedAt: 1, rev: 1 })
+  const existing = (): ClaudeSession => ({ id: 's-1', claudeSessionId: UUID_A, accountId: 'system', owner: { kind: 'general' }, cwd: CWD, title: 'Old title', view: 'chat', permissionMode: 'default', state: 'idle', createdAt: 1, updatedAt: 1, rev: 1 })
 
   it('changes the fields it expected and bumps the rev', async () => {
     const { store, run } = await setup({ sessions: [existing()] })
@@ -125,7 +149,7 @@ describe('session.patch (AC 4)', () => {
 })
 
 describe('session.delete and session.undoDelete (T16.13)', () => {
-  const stored = (fields: Partial<ClaudeSession> = {}): ClaudeSession => ({ id: 's-1', claudeSessionId: UUID_A, owner: { kind: 'general' }, cwd: CWD, title: 't', view: 'chat', permissionMode: 'default', state: 'idle', createdAt: 1, updatedAt: 1, rev: 3, ...fields })
+  const stored = (fields: Partial<ClaudeSession> = {}): ClaudeSession => ({ id: 's-1', claudeSessionId: UUID_A, accountId: 'system', owner: { kind: 'general' }, cwd: CWD, title: 't', view: 'chat', permissionMode: 'default', state: 'idle', createdAt: 1, updatedAt: 1, rev: 3, ...fields })
 
   it('deletes at the expected rev into a pending delete, and 409s on a stale one', async () => {
     const { store, run, changes } = await setup({ sessions: [stored()] })
@@ -162,7 +186,7 @@ describe('session.delete and session.undoDelete (T16.13)', () => {
 
 describe('session.patch of a task session (T16.13 AC 2)', () => {
   it('renames the task with it, and an archived project refuses both', async () => {
-    const session = (owner: ClaudeSession['owner']): ClaudeSession => ({ id: 's-1', claudeSessionId: UUID_A, owner, cwd: CWD, title: 'Old', view: 'chat', permissionMode: 'default', state: 'idle', createdAt: 1, updatedAt: 1, rev: 1 })
+    const session = (owner: ClaudeSession['owner']): ClaudeSession => ({ id: 's-1', claudeSessionId: UUID_A, accountId: 'system', owner, cwd: CWD, title: 'Old', view: 'chat', permissionMode: 'default', state: 'idle', createdAt: 1, updatedAt: 1, rev: 1 })
     const { store, run } = await setup({ sessions: [session({ kind: 'task', taskId: 't-1' })] })
     const result = ok(run('session.patch', { id: 's-1', set: { title: '  Fix login copy now ' } }, { title: 'Old' }))
     expect(result.sessions[0]).toMatchObject({ title: 'Fix login copy now' })

@@ -13,9 +13,9 @@ import { Conflict, Refused } from './errors.ts'
 import { isInput } from './input.ts'
 import type { Handler } from './input.ts'
 import { addClient, deleteEntry, patchEntry, removeClient, renameClient, setInstructions, undoDeleteEntry, undoRemoveClient } from './notebook.ts'
-import { archiveProject, changeProjectFolder, createProject, deleteProject, finalizePendingDelete, patchProject, undoDeleteProject, unarchiveProject } from './projects.ts'
+import { archiveProject, changeProjectFolder, createProject, deleteProject, finalizePendingDelete, patchProject, setProjectAccount, undoDeleteProject, unarchiveProject } from './projects.ts'
 import { createSession, deleteSession, patchSession, undoDeleteSession } from './sessions.ts'
-import { closeHooksNotice, patchSettings, setLastProject } from './settings.ts'
+import { closeHooksNotice, patchSettings, setDefaultAccount, setLastProject } from './settings.ts'
 import { createTask, deleteTask, moveTask, patchTask, placeTask, undoDeleteTask } from './tasks.ts'
 
 const HANDLERS: Record<CommandType, Handler> = {
@@ -33,6 +33,7 @@ const HANDLERS: Record<CommandType, Handler> = {
   'project.undoArchive': unarchiveProject,
   'project.delete': deleteProject,
   'project.undoDelete': undoDeleteProject,
+  'project.setAccount': setProjectAccount,
   'notebook.clients.add': addClient,
   'notebook.clients.rename': renameClient,
   'notebook.clients.remove': removeClient,
@@ -44,6 +45,7 @@ const HANDLERS: Record<CommandType, Handler> = {
   'settings.patch': patchSettings,
   'meta.closeHooksNotice': closeHooksNotice,
   'meta.setLastProject': setLastProject,
+  'settings.setDefaultAccount': setDefaultAccount,
   'pendingDelete.finalize': finalizePendingDelete,
   'session.create': createSession,
   'session.patch': patchSession,
