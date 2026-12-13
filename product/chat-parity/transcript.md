@@ -67,17 +67,20 @@ Common deltas for every row:
 - AC 2. When Juan presses Cancel reply, then the strip goes and "Reply cancelled" is announced; the typed text stays.
 - AC 3. Given the quoted message is gone (rewound), then the sent message says "Message unavailable" for the quote.
 
-### CP-10 · Rewind to here · Should · L (Q-081 C; blocked by Q-092 for where snapshots live)
+### CP-10 · Rewind to here · Should · L (Q-081 C, Q-092 A)
 - Match Orca: `messages/actions/NativeChatRewindAction.tsx`, `NativeChatRewindDialog.tsx`, `rewind.*` copy, and Orca's Git checkpoints `src/main/native-chat/checkpoints/` (a snapshot per turn, restore, clean-up).
 - Deltas: none beyond the word substitutions; Orca's Git messages show as Orca wrote them ("This folder is not a Git repository.", "Git is busy in this workspace (.git/index.lock is held)…", "Another chat is active in this workspace. Stop it first to rewind files."). This is the one place the chat shows Git (reverses "no Git details on project surfaces" for this feature, Q-081 C). Another session working in the same folder (a task session and a project session share it) counts as "another chat". A task's status does not change because of a rewind.
-- Needs: Git installed on the computer; the folder a Git repository (otherwise only the chat rewinds).
+- Where snapshots live (Q-092 A, Juan): as hidden refs inside the project's own Git repository, Orca's way, with the namespace named for Command Center instead of `refs/orca/checkpoints/`, and Orca's clean-up. This is the first time Command Center writes into a project's repository; it writes only those refs and their objects.
+- Needs: Git installed on the computer and the folder a Git repository. Otherwise: Rewind to here still works for the chat; "Also rewind workspace files" is unavailable with Orca's reason ("This folder is not a Git repository.", or the snapshot-not-saved reason when Git is missing), and no snapshot is taken for that folder. Command Center never runs `git init` or installs Git.
 - AC 1. Given Claude is idle, when Juan picks Rewind to here on one of his messages and confirms, then that message and everything after it leave the transcript and the message is back in the box to edit.
 - AC 2. Given "Also rewind workspace files" is ticked, then the files return to the turn's snapshot, agent and manual edits alike; the button reads "Rewind chat & files".
 - AC 3. Given Claude is working, then Rewind is disabled with "Available when chat is idle".
 - AC 4. Given the folder is not a Git repository, or no snapshot exists for that message, then the file option is unavailable with Orca's reason and nothing is changed.
 - AC 5. Given another session is working in the same folder, then the file option is refused with Orca's message; the chat-only rewind still works.
 - AC 6. Given the file restore fails after the chat rewound, then "Chat was rewound, but workspace files could not be restored. File changes on disk were kept." shows.
-- Edge: queued and paused messages stay where they are; a rewind never sends. Snapshots never show in `git log`, `git status` or the branch list.
+- AC 7. Given a project folder that is not a Git repository, when Claude finishes turns there, then nothing is written to the folder and no `.git` is created.
+- AC 8. Given snapshots were taken, then Juan's branches, commits, index and `git status` are unchanged, and the snapshots do not show in `git log` or the branch list.
+- Edge: queued and paused messages stay where they are; a rewind never sends. Old snapshots go by Orca's clean-up rules.
 
 ### CP-11 · Fork · Should · L (Q-080 A)
 - Match Orca: `messages/actions/NativeChatForkAction.tsx`, `fork/ForkMarkedName.tsx`, `messages/notices/NativeChatForkedFromRow.tsx`, `fork.*` copy, `/fork`.

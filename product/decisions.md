@@ -300,3 +300,14 @@ New questions Q-076 to Q-089 (blocking: Q-076, Q-077, Q-078, Q-087; the rest wri
 | Q-086 | A: "To-dos" | CP-18 | chat-parity/transcript.md |
 
 New questions: Q-090 and Q-092 (blocking), Q-091 and Q-093 (written with the recommendation, assumed, pending Juan).
+
+## 2026-12-13 · Juan's answers Q-090 to Q-093 (chat parity)
+
+| Question | Answer (Juan) | What it changed | Files |
+| --- | --- | --- | --- |
+| Q-090 | A: keep our layouts and behaviour; every screen redrawn with Orca's components, tokens, icons and type | Q-077 C is a look change only: no screen requirement, layout or navigation reopens; the designer maps screens Orca lacks onto Orca's components | chat-parity/README.md, v2/changes-to-v1.md |
+| Q-091 | A (Orca's way): both speech sources, local by default | "Assumed" removed | chat-parity/composer.md CP-46 |
+| Q-092 | A (Orca's way): rewind snapshots as hidden refs in the project's Git repository, named for Command Center, Orca's clean-up | First time Command Center writes into a project's repository (hidden refs only; never commits, branches, the index or the working tree outside a rewind Juan confirms). Without Git or a Git folder, only the chat rewinds | chat-parity/transcript.md CP-10, v2/changes-to-v1.md |
+| Q-093 | A: Full access only in the chat's permission picker, per session | Not in More options, not a project default | chat-parity/composer.md CP-48, v2/sessions.md rule 26, v2/README.md |
+
+No new questions.

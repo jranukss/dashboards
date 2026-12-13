@@ -44,10 +44,10 @@ Same rules as `transcript.md`. Paths under `native-chat/`. The editor is Tiptap 
 - AC 1. Given Claude offers a next-prompt suggestion and the box is empty, then it shows as ghost text with a clickable Tab key; Tab accepts it into the box (not sent).
 - AC 2. Typing anything hides it.
 
-### CP-46 · Dictation · Could · L (Q-085 A; source: Q-091, assumed A)
+### CP-46 · Dictation · Could · L (Q-085 A, Q-091 A)
 - Match Orca: `composer/controls/NativeChatDictationButton.tsx` (tap toggles, hold mode records while pressed; "Start dictation", "Stop dictation"), `src/renderer/src/components/dictation/`, `src/main/speech/`.
 - Match also Orca's speech back end: `src/main/speech/` (model catalog, download and cache, `transcribe-cpp` local decoding, OpenAI-compatible transcription client and key store, voice activity model) and its Settings.
-- Deltas: both sources, as Orca offers them, local by default *(assumed, pending Q-091)*. Model download sizes and progress as Orca shows them.
+- Deltas: both sources, as Orca offers them, chosen in Settings, local by default (Q-091 A). The cloud source needs Juan's own key and sends audio only when he chose it. Model download sizes and progress as Orca shows them.
 - AC 1. When Juan taps the mic, then dictation starts and the words go into the box at the caret; tapping again stops. In hold mode it records while pressed.
 - AC 2. Nothing is sent by dictation itself.
 - AC 3. Given no speech model is downloaded and no service is set, then the mic offers Orca's set-up instead of recording.
@@ -58,9 +58,9 @@ Same rules as `transcript.md`. Paths under `native-chat/`. The editor is Tiptap 
 - Deltas: "Queue message" (C-CHAT-14) keeps its words (Q-089 A); Steer and Interrupt are CP-59 and CP-60. Keys follow Orca's defaults unless they clash with ours (Ctrl+K command bar, Ctrl+] and Ctrl+[ areas), which win.
 - AC 1. While Claude works, then the round button is Stop and the hint names the keys for queue and steer.
 
-### CP-48 · Permission picker with descriptions and Full access · Must · S (Q-079 B; Q-093 assumed A)
+### CP-48 · Permission picker with descriptions and Full access · Must · S (Q-079 B, Q-093 A)
 - Match Orca: `session/options/controls/NativeChatPermissionModePicker.tsx`, `PermissionChoiceRadioItem.tsx` ("Ask for approval", "Accept edits", "Approve for me", descriptions inline on narrow windows).
-- Deltas: Ask, Accept edits, Auto, Plan and **Full access** ("Never asks before edits or commands"), Orca's order and descriptions. This reverses TQ-016 A (2026-11-18, "never skip all permissions"; Q-079 B, Juan, 2026-12-13). Auto keeps its name (settled, Q-089 A). Full access is offered only in this picker, per session *(assumed, pending Q-093 A)*; not in More options or as a project default. General conversations stay read-only and show no picker (R-CL-41).
+- Deltas: Ask, Accept edits, Auto, Plan and **Full access** ("Never asks before edits or commands"), Orca's order and descriptions. This reverses TQ-016 A (2026-11-18, "never skip all permissions"; Q-079 B, Juan, 2026-12-13). Auto keeps its name (settled, Q-089 A). Full access is offered only in this picker, per session (Q-093 A); not in Start in Claude's More options and not as a project default on the Context tab. General conversations stay read-only and show no picker (R-CL-41).
 - AC 1. When Juan opens the picker, then each mode shows its description and Full access is listed.
 - AC 2. Given Juan picks Full access, then Claude runs that session's next actions without asking and no permission card appears for it.
 - AC 3. Given a general conversation, then no Full access (and no picker) shows.

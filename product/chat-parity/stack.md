@@ -21,10 +21,10 @@ Orca 521097c8 against our v2 at 21cee939. Product view only; the tech lead decid
 
 ## What comes in (Juan's answers, 2026-12-13)
 1. **Store, bridge and transcript model (Q-076 A, wholesale).** Orca's zustand store, a `window.api`-style bridge and Orca's transcript model (`src/shared/native-chat/`, the parts of `src/main/native-chat/` that project the SDK stream) come in, fed from our background helper through one adapter. The helper's normalizer must pass what it drops today (thinking, tool output, diffs, subagents, images, compaction, to-dos, background tasks). The helper stays the owner of sessions (background sessions, TQ-012 B); the bridge reaches it, not Electron main.
-2. **Look (Q-077 C).** shadcn on Tailwind, Radix, lucide and Orca's tokens become the app's look on every screen, replacing the CC design system's look. Screens with no Orca counterpart: Q-090.
+2. **Look (Q-077 C).** shadcn on Tailwind, Radix, lucide and Orca's tokens become the app's look on every screen, replacing the CC design system's look. Our layouts stay; screens Orca lacks are redrawn with Orca's components (Q-090 A).
 3. **Editor (Q-078 A).** Tiptap 3 and Orca's composer.
-4. **Git checkpoints (Q-081 C).** `src/main/native-chat/checkpoints/` (Git snapshots per turn as hidden refs, clean-up, LFS and attribute guards). Needs Git on the computer and the folder to be a Git repository; where they go: Q-092.
-5. **Speech (Q-085 A).** `src/main/speech/` and `src/renderer/src/components/dictation/`: model download and cache, the native `transcribe-cpp` module (built per platform: Windows, Apple Silicon), an OpenAI-compatible transcription client and its key store. Source choice: Q-091.
+4. **Git checkpoints (Q-081 C).** `src/main/native-chat/checkpoints/` (Git snapshots per turn as hidden refs, clean-up, LFS and attribute guards). Snapshots are hidden refs in the project's own repository (Q-092 A), namespace named for Command Center. Needs Git on the computer and a Git folder; otherwise only the chat rewinds.
+5. **Speech (Q-085 A).** `src/main/speech/` and `src/renderer/src/components/dictation/`: model download and cache, the native `transcribe-cpp` module (built per platform: Windows, Apple Silicon), an OpenAI-compatible transcription client and its key store. Both sources, local by default (Q-091 A).
 
 ## For the tech lead (not Juan's call; listed so nothing is lost)
 - Orca's `t()` calls: localization stays out, so a `t()` that returns the English fallback (keeps the wholesale copy unchanged and re-syncs small), with Q-089 A's substitutions.

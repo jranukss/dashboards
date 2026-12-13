@@ -921,7 +921,7 @@ Juan chose full parity with Orca's native chat on 2026-12-13 (decisions.md). Inv
   A. Keep our layouts and behaviour; redraw every screen with Orca's components, tokens, icons and type (shadcn on Tailwind, lucide). Each screen keeps what Juan already settled; only the look changes.
   B. Rebuild our screens on Orca's app patterns too (its sidebar, pane header, settings layout), moving our content into them. Closest to Orca; layouts and navigation change, so v1 screen requirements are reopened.
 - Recommendation: A, because Juan's answer is about the look, and B would reopen screen decisions he has already settled (drag, one next action per card, Home's order).
-- Status: open
+- Status: **answered A** (Juan, 2026-12-13): keep our layouts and behaviour; redraw every screen with Orca's components, tokens, icons and type.
 
 ### Q-091 · Where does dictation turn speech into text? [non-blocking]
 - Affects: chat-parity/composer.md CP-46
@@ -931,7 +931,7 @@ Juan chose full parity with Orca's native chat on 2026-12-13 (decisions.md). Inv
   B. Local models only; no audio leaves the computer, a model download first.
   C. Cloud only; nothing to download, audio goes to the service and needs a key.
 - Recommendation: A, because it is Orca's way and the default keeps audio on the computer.
-- Status: open (written with A, assumed, pending Q-091)
+- Status: **answered A** (Juan, 2026-12-13, Orca's way): both speech sources, chosen in Settings; local by default.
 
 ### Q-092 · May Command Center write rewind snapshots into a project's Git repository? [blocking]
 - Affects: chat-parity/transcript.md CP-10, README.md (projects are folders)
@@ -940,7 +940,7 @@ Juan chose full parity with Orca's native chat on 2026-12-13 (decisions.md). Inv
   A. Orca's way: hidden refs in the project's repository (named for Command Center), with Orca's clean-up.
   B. Snapshots kept in Command Center's data folder, outside the repository; the project's `.git` is only read.
 - Recommendation: A, because it is how Orca's copied code works and nothing appears in Juan's history; B means rewriting Orca's checkpoint code rather than copying it.
-- Status: open
+- Status: **answered A** (Juan, 2026-12-13, Orca's way): hidden refs in the project's Git repository, named for Command Center, with Orca's clean-up. Needs Git and a Git folder; otherwise only the chat rewinds (chat-parity/transcript.md CP-10).
 
 ### Q-093 · Where can Juan choose Full access? [non-blocking]
 - Affects: chat-parity/composer.md CP-48, v2/flows/start-in-claude.md (More options), screens/project-context.md (project default), v2/sessions.md rule 26
@@ -950,4 +950,4 @@ Juan chose full parity with Orca's native chat on 2026-12-13 (decisions.md). Inv
   B. Also in More options when starting a session.
   C. Also as a project default in the Context tab, so every new session there starts in Full access.
 - Recommendation: A, because it is Orca's place and keeps "never asks" a choice made per conversation.
-- Status: open (written with A, assumed, pending Q-093)
+- Status: **answered A** (Juan, 2026-12-13): Full access only in the chat's permission picker, per session.
