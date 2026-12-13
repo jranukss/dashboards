@@ -6,7 +6,7 @@ Rebuilt 2026-12-07 late (tech lead) from the ticket files and `git branch --merg
 
 Pipeline and rules: `README.md` (same as v1's `plan/README.md`). Ticket worktrees branch from `v2`; this board and the plan files are committed on `v2` (worktree `dashboards-wt\v2-main`). Up to three agents at a time.
 
-History: rebuilt 2026-11-18, 11-19, 11-20, 11-21, 11-22, 11-23, 11-24, 11-25 (twice), 12-06 (twice) and 12-07. Details in `decisions.md`.
+History: rebuilt 2026-11-18, 11-19, 11-20, 11-21, 11-22, 11-23, 11-24, 11-25 (twice), 12-06 (twice), 12-07 and 12-13 (E21 added and the release re-sequenced after it). Details in `decisions.md`.
 
 **Owed (agents, no Juan needed):**
 - One full `npm run verify` on the v2 tip (d73b3278 or later) with the machine quiet: every merge was verified on its own branch; eight merges landed today with no full run on the combined tip.
@@ -14,14 +14,19 @@ History: rebuilt 2026-11-18, 11-19, 11-20, 11-21, 11-22, 11-23, 11-24, 11-25 (tw
 - Ruled 2026-12-07 (no longer owed): CR19.05-02 (smoke bound 20 s stands; T14.03 AC 3 amended; the quiet 5 s target moves to T20.18 AC 2) and CR18.04-02 (`REQUIREMENTS.md` terminal lines marked removed for v2). See `decisions.md`.
 
 ## Next up (dependencies all done)
-**E21 (agents, now; Juan TQ-026 = B):** the main thread creates the integration branch `e21` from `v2`, then **T21.01** is ready (worktree from `e21`). Then T21.02, T21.03, T21.05 in parallel; then T21.04 and T21.12 in parallel; then, once TR-048 and TR-049 are answered, T21.06 → T21.07 → T21.08 → T21.13. E21 tickets merge into `e21`, not `v2` (TQ-038 A, assumed).
+**Juan, 2026-12-13: the v2 release waits for all of E21 (TQ-038 = C).** E21 tickets branch from `v2` and merge into `v2` (no separate branch).
 
-Release track (Juan), on the `v2` tip untouched by E21:
-1. **Full `npm run verify` on the v2 tip** (owed, above), before Juan installs.
-2. **T19.01** (with Juan) Windows installer and the move from v1: every dependency is done; it can start when Juan has time.
-3. Then T19.02 (macOS .dmg, Juan's Mac) and T19.03 (real Claude acceptance), then T19.04 (cleanup, notices, README). **T20.17** follows T19.02.
-- Not ready: **T20.15** blocked on TR-047 (ux-designer); **T20.18** waits for Juan's TQ-025 (recommendation: leave unscheduled).
-- After T19.03 is signed off and the E21 agent tickets are done: merge `e21` into `v2` (full `npm run verify`), then **T21.10** (with Juan: install over the release, re-check T19.01 data and T19.03 launch and hooks steps, all of E21) and **T21.09** (with Juan, macOS, after T19.02).
+Agents, now (up to three at a time):
+1. **T21.01** is ready now (the only ticket with every dependency done).
+2. After T21.01: **T21.02, T21.03, T21.05** in parallel.
+3. After T21.03: **T21.12**; after T21.02 and T21.03: **T21.04**.
+4. When TR-048 and TR-049 are answered (ready for the main thread to relay): **T21.06 → T21.07 → T21.08 → T21.13**.
+- Also owed before Juan installs: one full `npm run verify` on the v2 tip (above), and again after the last E21 merge.
+
+Then with Juan, in order:
+1. **T21.10** (Windows, real accounts, unpacked build, fresh data folder) once every E21 agent ticket is done.
+2. **T19.01** (installer and move from v1; now depends on T21.10) → **T19.02** (macOS .dmg) → **T21.09** (macOS accounts and Keychain) and **T19.03** (real Claude acceptance, plus one session on a second account) → **T19.04** (now depends on T21.09). **T20.17** follows T19.02.
+- Not ready: **T20.15** blocked on TR-047 (ux-designer); **T20.18** unscheduled (TQ-025 = B).
 - v1: T13.05 (v1 release, with Juan) is on v1's board; it does not block v2 (Juan's waiver on T14.01).
 
 ## In progress (senior-engineer)
@@ -39,7 +44,7 @@ In review:
 - (none; all eight tickets that waited today were approved and merged)
 
 Questions
-- E21: TQ-026 to TQ-034 answered 2026-12-13 (TQ-026 = B build now; TQ-034 = B usage limits). Open, planned with the recommendation: **TQ-035** (read login tokens for usage? A: never), **TQ-036** (wrap Juan's status line for live terminal usage? A: no), **TQ-037** (which usage figures? A: five-hour and weekly), **TQ-038** (merge `e21` after T19.03, re-check in T21.10? A). TR-048 and TR-049 ready for the main thread to relay.
+- E21: TQ-026 to TQ-038 all answered 2026-12-13 (build now; usage the Orca way with the token in memory, TQ-035 = C; Orca's figures, TQ-037 = C; release waits for E21, TQ-038 = C). **TR-048 and TR-049 are ready for the main thread to relay**; they now gate T21.06 to T21.08, T21.13 and so the release.
 - **TQ-025** (non-blocking): schedule T20.18, the slow app exit under heavy load? Recommendation B (leave unscheduled). `open-questions.md`.
 - Bug triage: BUG-135, BUG-136, BUG-137 (below).
 
@@ -183,25 +188,25 @@ Assumed answers on record (no action unless Juan wants to change them): Q-074 A,
 ## E19 · v2 release
 | Ticket | Title | Status | Depends on | Updated |
 | --- | --- | --- | --- | --- |
-| T19.01 | Windows installer and the move from v1, with Juan | todo | T14.04, T14.05, T14.06, T14.07, T15.08, T15.13, T16.06, T16.13, T16.14, T16.17, T16.22, T16.24, T16.25, T16.26, T18.01, T18.02, T18.03, T18.04, T18.05, T18.06, T19.05, T20.03, T20.04, T20.05, T20.06, T20.07, T20.08, T20.09, T20.10, T20.11 | 2026-11-25 |
+| T19.01 | Windows installer and the move from v1, with Juan | todo | T21.10, T14.04, T14.05, T14.06, T14.07, T15.08, T15.13, T16.06, T16.13, T16.14, T16.17, T16.22, T16.24, T16.25, T16.26, T18.01, T18.02, T18.03, T18.04, T18.05, T18.06, T19.05, T20.03, T20.04, T20.05, T20.06, T20.07, T20.08, T20.09, T20.10, T20.11 | 2026-12-13 |
 | T19.02 | macOS .dmg built and checked on Juan's Mac | todo | T14.08, T19.01 | 2026-11-19 |
-| T19.03 | Real Claude acceptance with Juan | todo | T19.01 | 2026-11-18 |
-| T19.04 | v2 cleanup, notices and README | todo | T19.02, T19.03 | 2026-11-25 |
+| T19.03 | Real Claude acceptance with Juan | todo | T19.01 | 2026-12-13 |
+| T19.04 | v2 cleanup, notices and README | todo | T19.02, T19.03, T21.09 | 2026-12-13 |
 | T19.05 | The e2e tests that fail only under load pass on a busy machine (BUG-092 and the recurring list) | done | none | 2026-12-07 |
 | T19.06 | The terminal link and copy tests and crash.spec "dies 4 times" pass on a busy machine (BUG-125, T17.02 clipboard flake, BUG-114) | done | T20.14 | 2026-12-07 |
 
-## E21 · Claude accounts per project, with usage limits (scheduled 2026-12-13, TQ-026 = B; branch `e21`)
+## E21 · Claude accounts per project, with usage limits (scheduled 2026-12-13; the v2 release waits for it, TQ-038 = C)
 | Ticket | Title | Status | Depends on | Updated |
 | --- | --- | --- | --- | --- |
-| T21.01 | Accounts, project and session account fields (schema v6), account homes and the resolver | todo | none (`e21` created) | 2026-12-13 |
+| T21.01 | Accounts, project and session account fields (schema v6), account homes and the resolver | todo | none | 2026-12-13 |
 | T21.02 | Each account home shares Juan's settings, memory and history (Orca's provisioning) | todo | T21.01 | 2026-12-13 |
 | T21.03 | Chat, terminal and lean calls launch on the session's account | todo | T21.01 | 2026-12-13 |
-| T21.04 | Hooks in every home; hook events and transcripts map back to session, project and account | todo | T21.02, T21.03 | 2026-12-13 |
 | T21.05 | Sign in an account with the real Claude login, and know when it is signed out (helper side) | todo | T21.01 | 2026-12-13 |
-| T21.12 | The helper knows each account's usage limits (live from chat, fetched by the CLI on demand) | todo | T21.03 | 2026-12-13 |
+| T21.04 | Hooks in every home; hook events and transcripts map back to session, project and account | todo | T21.02, T21.03 | 2026-12-13 |
+| T21.12 | The helper reads each account's usage limits the Orca way (OAuth usage endpoint), plus live chat reports | todo | T21.03 | 2026-12-13 |
 | T21.06 | Settings → Accounts: list, add, rename, remove, global default | todo | T21.03, T21.05, TR-048, TR-049 | 2026-12-13 |
 | T21.07 | The project's Claude account on its Context page | todo | T21.06 | 2026-12-13 |
 | T21.08 | Account shown on the board, cards, session header, session lists and the new-session page | todo | T21.07 | 2026-12-13 |
 | T21.13 | Usage limits on Settings → Accounts and next to every account label | todo | T21.12, T21.08, TR-048, TR-049 | 2026-12-13 |
-| T21.09 | macOS, each account's Keychain login, cleared on removal (with Juan) | todo | T21.05, T21.06, T21.13, T19.02, `e21` merged | 2026-12-13 |
-| T21.10 | Real-account acceptance on Windows with Juan, and the re-check of the v2 release sign-off | todo | T21.04, T21.08, T21.13, T19.01, T19.03, `e21` merged | 2026-12-13 |
+| T21.10 | Real-account acceptance on Windows with Juan, before the v2 release tickets | todo | T21.04, T21.08, T21.13 | 2026-12-13 |
+| T21.09 | macOS, each account's Keychain login (read for usage, cleared on removal) (with Juan) | todo | T21.05, T21.06, T21.12, T21.13, T19.02 | 2026-12-13 |

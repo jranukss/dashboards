@@ -7,7 +7,7 @@ v2 moves Command Center into an Electron desktop app (Orca's stack) and runs Cla
 ## Files
 - `STATUS.md`: where every v2 ticket stands. Read it first.
 - `architecture.md` and `adr/` (ADR-013 to ADR-022): how v2 is built and why. v1's `plan/architecture.md` and ADR-001 to ADR-012 still hold for everything v2 keeps.
-- `epics/E14` to `E21` (E20, the background helper, is built right after E14; E21, Claude accounts per project with usage limits, is built now on the integration branch `e21` (TQ-026 = B, TQ-038)): one folder per epic with its `README.md` and ticket files. The ticket file is the source of truth for its status.
+- `epics/E14` to `E21` (E20, the background helper, is built right after E14; E21, Claude accounts per project with usage limits, is built now and the v2 release (T19.01 to T19.04) waits for it (TQ-026 = B, TQ-038 = C)): one folder per epic with its `README.md` and ticket files. The ticket file is the source of truth for its status.
 - `traceability.md`: which REQUIREMENTS.md lines change, the new requirement IDs and their tickets.
 - `open-questions.md` (TQ-009 onward), `requests.md` (TR-035 onward), `decisions.md`.
 - Bugs found in v2 go to v1's `plan/bugs.md` with the next free BUG number and the v2 ticket id.

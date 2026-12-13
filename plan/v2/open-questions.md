@@ -165,7 +165,7 @@ Numbering continues from v1's `plan/open-questions.md` (TQ-001 to TQ-008); numbe
 - Status: answered B by Juan 2026-12-07 (T20.18 stays unscheduled)
 
 ## E21 · Claude accounts per project (2026-12-13)
-Juan asked whether the app can sign in several Claude accounts like Orca, then set the rule "a Claude account per project, falling back to a global default". The plan is `epics/E21-claude-accounts/` and ADR-022 (accepted 2026-12-13). TQ-026 to TQ-034 answered the same day; TQ-035 to TQ-038 are open and planned with the recommendation.
+Juan asked whether the app can sign in several Claude accounts like Orca, then set the rule "a Claude account per project, falling back to a global default". The plan is `epics/E21-claude-accounts/` and ADR-022 (accepted 2026-12-13). TQ-026 to TQ-038 all answered the same day.
 
 ### TQ-026 · Build E21 (Claude accounts per project), and when? [blocking for E21]
 - Affects: all of E21 (10 tickets, ADR-022, R-ACC-1 to R-ACC-9, TR-048, TR-049); ADR-019 ("Not taken: accounts").
@@ -255,7 +255,7 @@ Juan asked whether the app can sign in several Claude accounts like Orca, then s
   B. A, plus Orca's direct fetch as a fallback only when the CLI request fails: the app reads the token in memory for that call, never stores or logs it, 10 s timeout, at most once per 5 minutes per account; on macOS each read may show a Keychain prompt. One M ticket after T21.12.
   C. **Orca's way** only: always the direct fetch with the token.
 - Recommendation: A, because it keeps logins out of our code entirely and today gives the same five-hour and weekly figures; B is the fallback if a CLI update removes the request.
-- Status: open (assumed A in T21.12)
+- Status: answered **C** by Juan 2026-12-13 (Orca's way: the app reads the token in memory per request and calls the usage endpoint; ADR-022 item 10 and R-ACC-9 amended; the SDK experimental request dropped; `rate_limit_event` kept as a live supplement)
 
 ### TQ-036 · Live usage from terminal sessions: wrap Juan's own status line? [non-blocking]
 - Affects: T21.12 (terminal sessions), a new ticket only under B.
@@ -265,7 +265,7 @@ Juan asked whether the app can sign in several Claude accounts like Orca, then s
   B. Wrap it: our command runs his command with the same input, prints exactly its output, and posts `rate_limits` to the helper (at most every 15 s); uninstall puts his original back. His status line looks the same but now runs through ours. One M ticket after T21.12 and T21.04.
   C. Replace it with ours (no output): live usage, but he loses his status line.
 - Recommendation: A, because end-of-turn refresh is close enough and it keeps his status line exactly as he made it; B if he wants live meters while working only in the terminal.
-- Status: open (assumed A)
+- Status: answered A by Juan 2026-12-13 (his status line is left alone)
 
 ### TQ-037 · Which usage figures to show? [non-blocking]
 - Affects: T21.12 (what is kept), T21.13, TR-048, TR-049.
@@ -274,7 +274,7 @@ Juan asked whether the app can sign in several Claude accounts like Orca, then s
   B. A plus the per-model weekly windows (Opus, Sonnet, model-scoped rows) on Settings.
   C. **Orca's way**: five-hour, weekly and extra-usage spend, in its status bar (no per-model rows).
 - Recommendation: A, because it answers "can I keep working on this account" without crowding the headers; B adds rows the CLI marks as varying by plan.
-- Status: open (assumed A)
+- Status: answered **C** by Juan 2026-12-13 (Orca's set and display: `5h`, `wk`, percent used, reset time, extra-usage spend; no per-model rows)
 
 ### TQ-038 · E21 is built now: when does it merge relative to the v2 release (T19.01 to T19.04)? [non-blocking]
 - Affects: E21 order (epic README), T21.09, T21.10, T19.01, T19.03.
@@ -284,7 +284,7 @@ Juan asked whether the app can sign in several Claude accounts like Orca, then s
   B. Merge E21's backend (T21.01 to T21.05, T21.12) into `v2` before T19.01, so the release sign-off covers the new launch paths, hooks and schema; the UI tickets come later as an update. The release waits for about six M tickets; with only System default nothing visible changes.
   C. Hold the v2 release until all of E21 is done, then T19.01 to T19.04 once. One sign-off, but the release waits on TR-048 and TR-049 and ten tickets.
 - Recommendation: A, because it starts E21 now as Juan asked without changing what T19.01 and T19.03 sign off; B if Juan prefers one sign-off for the risky backend parts.
-- Status: open (assumed A; the main thread creates `e21` from `v2` before T21.01 starts)
+- Status: answered **C** by Juan 2026-12-13 (hold the v2 release until E21 is done; no `e21` branch; T21.10 before T19.01; T19.01 depends on T21.10, T19.04 on T21.09)
 
 ## Designer's questions assumed in the plan (pending Juan; owner: ux-designer, `design/open-questions.md`)
 Not tech-lead questions; listed so the plan's assumptions are visible in one place. Each is on Juan's morning list (`overnight-report.md`). If Juan answers otherwise, only the named tickets change.

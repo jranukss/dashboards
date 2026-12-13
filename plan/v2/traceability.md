@@ -156,7 +156,7 @@ New requirement lines (text in `epics/E21-claude-accounts/README.md`; written in
 | R-ACC-6 reads across homes (R-OS-1 amended) | T21.02, T21.04 |
 | R-ACC-7 no duplicates; no removal while working or waiting | T21.05, T21.06 |
 | R-ACC-8 signed out blocks; no silent move | T21.03, T21.07, T21.08 |
-| R-ACC-9 no credential read, copied, logged or sent (TQ-035) | T21.01, T21.05, T21.12 |
-| R-ACC-10 usage per account, no background polling | T21.12, T21.13 |
+| R-ACC-9 a credential read only for the usage request, in memory (TQ-035 = C) | T21.01, T21.05, T21.12, T21.09 |
+| R-ACC-10 usage per account the Orca way (endpoint, cadence, proxy) | T21.12, T21.13, T21.09, T21.10 |
 | R-ACC-11 unavailable or stale usage shown as such | T21.12, T21.13 |
-| Juan's real-account and release re-check | T21.09, T21.10 |
+| Juan's real-account acceptance before the release | T21.10 (Windows), T21.09 (macOS); then T19.01, T19.03 |
