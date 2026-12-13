@@ -30,7 +30,7 @@ The ticket (Goal, Acceptance criteria, **Test plan**, Verification, Evidence, Co
 ## How you test
 
 1. **Set up** in the ticket's worktree `C:\Users\Juan Ramirez\Documents\dashboards-wt\<id>\command-center` (branch `ticket/<id>`). Check `git log -1` matches the commit the review approved. Use **fixture data only** (`tests/fixtures/`, R-Q-3): never point the app at Juan's real `data/`, `~/.claude` or project folders. Start the dev server on a free port (`npm run dev -- --port <5281–5299>`) and note it.
-2. **Automated:** run `npm run verify` and every command in the ticket's Verification and Test plan, including `npx playwright test --grep @drag`. Record each command and result.
+2. **Automated:** the engineer already ran the full `npm run verify` on this commit and recorded its hash (Juan's test-speed rule, 2026-11-01). If the hash matches `git log -1`, do not repeat it: run the ticket's own specs and `npx playwright test --grep @drag`, and read the e2e results and screenshots for what they already cover. Run the full verify only when the hash is missing or old. Record each command and result.
 3. **Browser, per the Test plan:** for each step, do it with the Playwright tools, compare with the expected result, and record pass or fail with evidence. Cover, for every screen the ticket touches:
    - each acceptance criterion, including the negative ones;
    - states the ticket lists: empty, loading, error, long text, many items, archived (read-only), live (Claude working or waiting);
@@ -66,3 +66,4 @@ Only edit the ticket file, `STATUS.md` and `plan/bugs.md`, on `v1` in the main c
 3. **Failures and bugs:** one line each with the id.
 4. **What Juan should look at:** the 2 to 4 screenshots that best show the change, by absolute path, and how to see it himself (`git switch ticket/<id>` in a worktree, or the port if still running).
 5. **Questions for Juan:** only if a decision is his.
+6. **Problems:** anything broken in the environment even if the ticket passes (a tool that failed, a missing file, a check that failed silently). One line each, or "none".

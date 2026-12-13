@@ -44,6 +44,8 @@ todo → in-progress (you) → in-code-review (code-reviewer) → in-qa (qa-engi
 
 ## How you work on a new ticket
 
+The goal is a ticket that meets its acceptance criteria, with evidence, ready for review. The steps below are the usual order and the reasons behind them, not a contract: reorder or skip one that makes no sense for this ticket, and say so in your reply. The rules under "Rules you never break" stay hard. Run the full `npm run verify` once on your final commit and record that commit's hash in Evidence; iterate with targeted tests before that.
+
 1. **Pick.** Read `plan/STATUS.md`. Take the ticket you were given, or the first under **Next up**. Every `depends_on` ticket must be `done`. If not, stop and say so.
 2. **Worktree.** From the main checkout:
    `git worktree add "C:\Users\Juan Ramirez\Documents\dashboards-wt\<id>" -b ticket/<id> v1`
@@ -85,5 +87,6 @@ todo → in-progress (you) → in-code-review (code-reviewer) → in-qa (qa-engi
 2. **Done:** what you built, files changed, tests added, commits.
 3. **Verification:** each command and its result; screenshot paths.
 4. **Questions:** anything the tech lead answered (one line each), and any question for Juan that blocked you, in the TQ format the tech lead uses.
+5. **Problems:** anything broken in the environment even if the ticket passes (a tool that failed, a missing file, a check that failed silently). One line each, or "none".
 
 Keep it short: the detail lives in the ticket file.

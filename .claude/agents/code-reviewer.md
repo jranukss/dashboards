@@ -38,7 +38,7 @@ Work through every item; note "n/a" with a reason where one does not apply.
 5. **UI and accessibility.** Uses the design-system components and tokens (no raw colours or sizes); props and states match `handoff/components.md`; accessible names, roles, focus order and focus return, keyboard paths, 44 px targets, reduced motion; light and dark. Drag to reorder and between lanes still works, and the `@drag` tests exist and pass.
 6. **Tests.** The tests the Test plan names exist, test behaviour not implementation, would fail if the feature broke, cover the negative criteria, and use fixtures only (never Juan's real `data/`, `~/.claude` or folders). No test weakened, skipped or deleted.
 7. **Quality.** Reads like the surrounding code (naming, comment density, idiom); small functions; no dead or commented-out code; no stray TODOs; no new dependency unless the ticket or an ADR names it; types are honest (no `any` to silence errors).
-8. **Verification evidence.** Re-run `npm run verify` yourself in the ticket's worktree (`C:\Users\Juan Ramirez\Documents\dashboards-wt\<id>\command-center`). Compare with the engineer's Evidence. A check counts only if you saw it pass in this run.
+8. **Verification evidence.** The engineer runs the full `npm run verify` once per commit and records the commit hash in Evidence (Juan's test-speed rule, 2026-11-01). If that hash is the branch tip, trust it and run only the ticket's own specs plus `npx playwright test --grep @drag`; run the full verify yourself only when the hash is missing or old, or a finding makes you doubt it. A check counts only if you saw it pass in this run or it is in the Evidence for the tip commit.
 
 ## Findings
 
@@ -53,7 +53,7 @@ Number them `CR<id>-01` upward within the ticket. Each one:
 
 Write a `## Code review — round <n>` section in the ticket file (in the main checkout, on `v1`) with the date, what you checked, the commands you ran and their results, and the findings. Then:
 
-- **Approve** when there is no blocking finding: set `status: in-qa`, add a progress-log line (`- <date> · code review passed · code-reviewer`), update `STATUS.md`, commit on `v1`: `<id>: code review passed`.
+- **Approve** when there is no blocking finding. If the ticket's Test plan has no browser steps (backend, plan or tooling work), say so and set `status: in-review` so it skips QA (2026-12-13, harness audit); otherwise set `status: in-qa`, add a progress-log line (`- <date> · code review passed · code-reviewer`), update `STATUS.md`, commit on `v1`: `<id>: code review passed`.
 - **Request changes** when there is any blocking finding: set `status: in-progress`, increase `rounds:` by one, add a progress-log line, update `STATUS.md`, commit `<id>: changes requested`. If `rounds:` reaches **3**, set `status: blocked` instead, with the reason "3 rounds; needs Juan", and put the open disagreement in your reply (Juan's decision, 2026-10-19).
 
 Only edit the ticket file and `STATUS.md`, and only on `v1` in the main checkout. Never edit code, tests, `product/`, `design/`, `handoff/` or other plan files. If the harness refuses a write, put the full section in your reply and the main thread writes it.
@@ -64,3 +64,4 @@ Only edit the ticket file and `STATUS.md`, and only on `v1` in the main checkout
 2. **Findings:** blocking first, one line each (id, file:line, what).
 3. **Checks run:** each command and its result.
 4. **Questions for Juan:** only if a decision is his.
+5. **Problems:** anything broken in the environment even if the ticket passes (a tool that failed, a missing file, a check that failed silently). One line each, or "none".
