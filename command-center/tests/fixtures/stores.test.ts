@@ -44,6 +44,7 @@ function expectValidStore(store: Store) {
       expect([typeof t.session.folder, typeof t.session.prompt, typeof t.session.startedAt], t.id).toEqual(['string', 'string', 'number'])
     }
   }
+  for (const s of store.sessions) expect(typeof s.accountId, s.id).toBe('string')
   for (const nb of store.notebooks) {
     const clients = ids(nb.clients)
     for (const e of nb.entries) {
@@ -55,9 +56,9 @@ function expectValidStore(store: Store) {
 }
 
 describe('named fixture stores (T02.08)', () => {
-  it('has exactly the stores default, empty and big, each a schema-5 file', () => {
+  it('has exactly the stores default, empty, big and accounts, each a schema-5 file (accounts: schema 6)', () => {
     expect(readdirSync(STORES_DIR).filter((f) => f.endsWith('.json')).sort()).toEqual(STORE_NAMES.map((n) => `${n}.json`).sort())
-    for (const name of STORE_NAMES) expect(readFixtureStore(name), name).toMatchObject({ schemaVersion: 5 })
+    for (const name of STORE_NAMES) expect(readFixtureStore(name), name).toMatchObject({ schemaVersion: name === 'accounts' ? 6 : 5 })
   })
 
   it.each(STORE_NAMES)('%s loads through migrate, once, and validates against the model (AC 1)', (name) => {

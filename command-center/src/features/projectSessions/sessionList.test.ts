@@ -8,6 +8,7 @@ const MIN = 60_000
 const session = (id: string, over: Partial<ClaudeSession> = {}): ClaudeSession => ({
   id,
   claudeSessionId: `c-${id}`,
+  accountId: 'system',
   owner: { kind: 'project', projectId: 'p' },
   cwd: 'C:/fixtures/p',
   title: id,

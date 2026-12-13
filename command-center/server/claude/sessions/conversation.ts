@@ -7,6 +7,7 @@
  */
 import { randomUUID } from 'node:crypto'
 import fs from 'node:fs/promises'
+import { SYSTEM_ACCOUNT } from '../../../shared/accounts.ts'
 import type { ClaudeSession } from '../../../shared/model.ts'
 import { sessionsByOwner } from '../../../shared/sessions.ts'
 import { resolveFolder } from '../../host/folders.ts'
@@ -53,6 +54,8 @@ export async function adoptConversation({ store, home, cwd, now = Date.now }: Ad
     const made: ClaudeSession = {
       id: randomUUID(),
       claudeSessionId: chat.sessionId,
+      // A conversation v1 started: it ran on Juan's own login.
+      accountId: SYSTEM_ACCOUNT,
       owner,
       cwd: folder.ok ? folder.path : cwd,
       title: task.title,

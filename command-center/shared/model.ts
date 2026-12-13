@@ -1,5 +1,5 @@
 /**
- * The stored model, shared by client and server (architecture §3, schemaVersion 5).
+ * The stored model, shared by client and server (architecture §3, schemaVersion 6).
  * Ids and text are strings; timestamps are epoch milliseconds; dates are local YYYY-MM-DD.
  */
 
@@ -8,7 +8,7 @@ export type Priority = 'none' | 'low' | 'medium' | 'high'
 export type ProjectColor = 'cobalt' | 'violet' | 'green' | 'amber' | 'rose' | 'teal'
 
 export interface Store {
-  schemaVersion: 5
+  schemaVersion: 6
   projects: Project[]
   tasks: Task[]
   /** Claude sessions run by the app: a task's, a project's or a general conversation's (ADR-016). */
@@ -39,6 +39,8 @@ export interface Project {
   /** Set while the project is archived. */
   closedAt?: number
   allowCommands?: boolean
+  /** The Claude account its new sessions run on; unset follows `settings.defaultAccountId` (R-ACC-3). */
+  accountId?: string
   rev: number
 }
 
@@ -76,6 +78,8 @@ export interface TaskSession {
   startedAt: number
   /** `kind: 'app'`: the `ClaudeSession` that runs this task's work. */
   appSessionId?: string
+  /** The account this session runs on, written when it is created (R-ACC-4). */
+  accountId?: string
   /** R-CL-12 */
   cliSessionId?: string
   permissionMode?: 'acceptEdits' | 'auto'
@@ -113,6 +117,8 @@ export interface SwitchMark {
 export interface ClaudeSession {
   id: string
   claudeSessionId: string
+  /** The account it runs on, fixed when it is created and used on every launch (R-ACC-4); `system` is Juan's own `~/.claude` login. */
+  accountId: string
   owner: { kind: 'task'; taskId: string } | { kind: 'project'; projectId: string } | { kind: 'general' }
   cwd: string
   title: string
@@ -182,10 +188,27 @@ export interface Notebook {
   chat?: NotebookChat
 }
 
+/** A Claude account Juan added: its home lives under the data folder, and no credential is ever stored here (R-ACC-2, R-ACC-9). */
+export interface ClaudeAccount {
+  /** `[a-z0-9-]{8,40}`; names the account's home folder. */
+  id: string
+  label: string
+  email?: string
+  orgName?: string
+  orgId?: string
+  addedAt: number
+  signedIn: 'yes' | 'no' | 'unknown'
+  checkedAt?: number
+}
+
 export interface Settings {
   assistantModel: 'opus' | 'sonnet' | 'haiku'
   theme: 'system' | 'light' | 'dark'
   notifications?: 'on' | 'off'
+  /** The accounts Juan added; System default is always there and is not listed (R-ACC-1). */
+  claudeAccounts?: ClaudeAccount[]
+  /** The account for projects without one and for general conversations; unset is System default (R-ACC-3). */
+  defaultAccountId?: string
 }
 
 /** A delete whose Undo toast still shows. */

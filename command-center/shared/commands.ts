@@ -45,6 +45,8 @@ export type ProjectCommand =
   | { type: 'project.delete'; payload: { id: string }; expect: { rev: number } }
   /** `id` is the `pendingDeleteId` the delete returned. */
   | { type: 'project.undoDelete'; payload: { id: string } }
+  /** `accountId: null` makes the project follow the global default again (R-ACC-3). Only new sessions use it. */
+  | { type: 'project.setAccount'; payload: { projectId: string; accountId: string | null } }
 
 /** The fields `notebook.patchEntry` can change. */
 export interface EntryFields {
@@ -69,6 +71,8 @@ export type SettingsCommand =
   | { type: 'meta.closeHooksNotice'; payload: Record<string, never> }
   /** `projectId: null` forgets it. */
   | { type: 'meta.setLastProject'; payload: { projectId: string | null } }
+  /** `accountId: null` goes back to System default (R-ACC-3). */
+  | { type: 'settings.setDefaultAccount'; payload: { accountId: string | null } }
 
 /** Finalizes a pending delete of any kind: the Undo toast closed. */
 export type PendingDeleteCommand = { type: 'pendingDelete.finalize'; payload: { id: string } }

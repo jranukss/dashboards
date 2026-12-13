@@ -13,6 +13,7 @@ const task = (id: string, over: Partial<Task> = {}): Task => ({ id, projectId: '
 const conversation = (taskId: string): ClaudeSession => ({
   id: `s-${taskId}`,
   claudeSessionId: 'c',
+  accountId: 'system',
   owner: { kind: 'task', taskId },
   cwd: folder,
   title: taskId,

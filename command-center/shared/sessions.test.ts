@@ -3,7 +3,7 @@ import type { ClaudeSession } from './model.ts'
 import { runningSessions, sessionForTask, sessionsByOwner } from './sessions.ts'
 
 const session = (id: string, owner: ClaudeSession['owner'], createdAt: number): ClaudeSession => ({
-  id, claudeSessionId: `c-${id}`, owner, cwd: '/x', title: id, view: 'chat', permissionMode: 'default', state: 'idle', createdAt, updatedAt: createdAt, rev: 1,
+  id, claudeSessionId: `c-${id}`, accountId: 'system', owner, cwd: '/x', title: id, view: 'chat', permissionMode: 'default', state: 'idle', createdAt, updatedAt: createdAt, rev: 1,
 })
 
 const sessions = [

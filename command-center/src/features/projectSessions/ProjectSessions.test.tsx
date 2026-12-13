@@ -39,6 +39,7 @@ vi.stubGlobal(
 const session = (id: string, over: Partial<ClaudeSession> = {}): ClaudeSession => ({
   id,
   claudeSessionId: `c-${id}`,
+  accountId: 'system',
   owner: { kind: 'project', projectId: 'alpha' },
   cwd: 'C:/fixtures/alpha',
   title: `Session ${id}`,

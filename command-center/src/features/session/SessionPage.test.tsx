@@ -73,6 +73,7 @@ const claude = (id: string, text: string): ChatItem => ({ kind: 'claude', id, at
 const record = (over: Partial<ClaudeSession> = {}): ClaudeSession => ({
   id: 's-1',
   claudeSessionId: 'c-1',
+  accountId: 'system',
   owner: { kind: 'project', projectId: 'p-play' },
   cwd: 'C:/fixtures/play',
   title: 'Explore the calendar',

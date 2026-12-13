@@ -41,7 +41,7 @@ export interface Store {
 /** A first-start store: no records and no sample data (R-DATA-8); settings at their defaults. */
 export function emptyStore(): StoreData {
   return {
-    schemaVersion: 5,
+    schemaVersion: 6,
     projects: [],
     tasks: [],
     sessions: [],

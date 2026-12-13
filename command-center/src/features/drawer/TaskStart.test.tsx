@@ -63,7 +63,7 @@ test('T07.04 Start in Claude is disabled with the reason while the server is unr
 })
 
 const FOLDER_GONE = "Acme Portal's folder isn't on this machine any more"
-const made = (): ClaudeSession => ({ id: 's-1', claudeSessionId: 'c-1', owner: { kind: 'task', taskId: 't1' }, cwd: 'C:/p', title: 'Add divide', view: 'chat', permissionMode: 'acceptEdits', state: 'working', createdAt: 1, updatedAt: 1, rev: 1 })
+const made = (): ClaudeSession => ({ id: 's-1', claudeSessionId: 'c-1', accountId: 'system', owner: { kind: 'task', taskId: 't1' }, cwd: 'C:/p', title: 'Add divide', view: 'chat', permissionMode: 'acceptEdits', state: 'working', createdAt: 1, updatedAt: 1, rev: 1 })
 
 test('T07.07 a start failure is announced once: the line under the banner with Change folder, no toast (AC 7)', async () => {
   vi.useRealTimers()

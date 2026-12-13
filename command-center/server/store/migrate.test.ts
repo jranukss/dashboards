@@ -7,13 +7,13 @@ import { HIST_LAUNCH_CANCELLED, HIST_MOVED_IN, migrate, StoreFormatError } from 
 const fixture = () => JSON.parse(readFileSync(path.join(import.meta.dirname, '../../tests/fixtures/poc-store.json'), 'utf8')) as Record<string, any>
 const NOW = 1_790_000_000_000
 
-describe('POC fixture to schema 5 (T02.03 AC 1, 5)', () => {
+describe('POC fixture to schema 6 (T02.03 AC 1, 5)', () => {
   const poc = fixture()
   const store = migrate(poc, NOW)
   const task = (id: string) => store.tasks.find((t) => t.id === id)!
 
   it('keeps every project and task, with revs', () => {
-    expect(store.schemaVersion).toBe(5)
+    expect(store.schemaVersion).toBe(6)
     expect(store.projects.map((p) => p.id)).toEqual(poc.projects.map((p: { id: string }) => p.id))
     expect(store.tasks.map((t) => t.id)).toEqual(poc.tasks.map((t: { id: string }) => t.id))
     expect([...store.projects, ...store.tasks].every((r) => r.rev === 1)).toBe(true)
@@ -114,7 +114,7 @@ describe('refusals (negative)', () => {
   })
 
   it('refuses a newer version without calling it corrupt', () => {
-    const run = () => migrate({ schemaVersion: 6 })
+    const run = () => migrate({ schemaVersion: 7 })
     expect(run).toThrow(/newer Command Center/)
     expect(run).not.toThrow(StoreFormatError)
   })
@@ -161,11 +161,12 @@ describe('v4 to v5 (T15.01 AC 1, 2)', () => {
 
   it('v4 → v5 turns background sessions into records', () => {
     const store = migrated()
-    expect(store.schemaVersion).toBe(5)
+    expect(store.schemaVersion).toBe(6)
     expect(store.sessions.map((s) => s.id)).toEqual(['s-t-bg-working', 's-t-bg-waiting', 's-t-bg-review', 's-t-desktop'])
     expect(store.sessions[0]).toEqual({
       id: 's-t-bg-working',
       claudeSessionId: 'cli-working',
+      accountId: 'system',
       owner: { kind: 'task', taskId: 't-bg-working' },
       cwd: FOLDER,
       title: 'Task t-bg-working',
@@ -252,6 +253,7 @@ describe('desktop links retired (T18.03 AC 1, 2)', () => {
     expect(store.sessions.find((s) => s.id === 's-t-desktop')).toEqual({
       id: 's-t-desktop',
       claudeSessionId: 'cli-desktop',
+      accountId: 'system',
       owner: { kind: 'task', taskId: 't-desktop' },
       cwd: FOLDER,
       title: 'Task t-desktop',
@@ -302,5 +304,49 @@ describe('desktop links retired (T18.03 AC 1, 2)', () => {
     const loaded = migrate(v5, NOW + 5, () => false)
     expect(loaded.settings).toEqual({ assistantModel: 'opus', theme: 'dark' })
     expect(migrate(structuredClone(loaded), NOW + 9, () => false)).toEqual(loaded)
+  })
+})
+
+describe('v5 to v6 (T21.01 AC 1)', () => {
+  const session = (id: string) => ({ id, claudeSessionId: `c-${id}`, owner: { kind: 'general' }, cwd: '/x', title: id, view: 'chat', permissionMode: 'default', state: 'idle', createdAt: 1, updatedAt: 2, rev: 3 })
+  const v5 = (): Record<string, any> => ({
+    schemaVersion: 5,
+    projects: [{ id: 'p-1', name: 'One', color: 'cobalt', folder: '/p', createdAt: 1, rev: 1 }],
+    tasks: [{ id: 't-1', projectId: 'p-1', title: 'T', details: '', status: 'pending', priority: 'none', order: 1024, createdAt: 1, updatedAt: 1, history: [], rev: 1 }],
+    sessions: [session('s-1'), { ...session('s-2'), owner: { kind: 'project', projectId: 'p-1' }, model: 'sonnet' }],
+    notebooks: [],
+    deletedFolders: ['/gone'],
+    pendingDeletes: [
+      { id: 'd-1', kind: 'session', recordId: 's-3', at: 5, sessions: [session('s-3')] },
+      { id: 'd-2', kind: 'task', recordId: 't-9', at: 6 },
+    ],
+    settings: { assistantModel: 'opus', theme: 'dark', notifications: 'on' },
+    meta: { lastProjectId: 'p-1' },
+  })
+
+  it('T21.01 v5 → v6 adds accountId system to every session and nothing else', () => {
+    const before = v5()
+    const expected = structuredClone(before)
+    expected.schemaVersion = 6
+    for (const s of [...expected.sessions, ...expected.pendingDeletes[0].sessions]) s.accountId = 'system'
+    const after = migrate(structuredClone(before), NOW, () => false)
+    expect(after).toEqual(expected)
+    expect(after.sessions.map((s) => s.accountId)).toEqual(['system', 'system'])
+    expect(after.settings).not.toHaveProperty('claudeAccounts')
+    expect(after.projects[0]).not.toHaveProperty('accountId')
+  })
+
+  it('a store already at v6 comes back as it is, and its sessions keep their account', () => {
+    const six = { ...v5(), schemaVersion: 6, sessions: [{ ...session('s-1'), accountId: 'acc-work0001' }], pendingDeletes: [] }
+    expect(migrate(structuredClone(six), NOW, () => false)).toEqual(six)
+  })
+
+  it('the big fixture loads with every session on system, and loading it again changes nothing', () => {
+    const big = JSON.parse(readFileSync(path.join(import.meta.dirname, '../../tests/fixtures/stores/big.json'), 'utf8'))
+    const loaded = migrate(big, NOW, () => false)
+    expect(loaded.schemaVersion).toBe(6)
+    expect(loaded.sessions.length).toBeGreaterThan(0)
+    expect(loaded.sessions.every((s) => s.accountId === 'system')).toBe(true)
+    expect(migrate(structuredClone(loaded), NOW, () => false)).toEqual(loaded)
   })
 })

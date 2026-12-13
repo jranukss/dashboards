@@ -12,7 +12,7 @@ import type { PendingDelete, Project, Store } from '../../../shared/model.ts'
 import { PROJECT_NAME_MAX, isProjectColor, leastUsedColor } from '../../../shared/projects.ts'
 import { sameFolder } from '../../host/folders.ts'
 import { Conflict, Refused } from './errors.ts'
-import { idOf, isText, setOf } from './input.ts'
+import { accountChoice, idOf, isText, setOf } from './input.ts'
 import type { Handler, Input } from './input.ts'
 
 const FIELDS: readonly string[] = ['name', 'color', 'allowCommands'] satisfies (keyof ProjectFields)[]
@@ -98,6 +98,16 @@ export const patchProject: Handler = (draft, payload, expect) => {
   if (Object.hasOwn(changes, 'name')) project.name = name(changes.name)
   if (Object.hasOwn(changes, 'color')) project.color = color(changes.color)
   if (Object.hasOwn(changes, 'allowCommands')) project.allowCommands = allowCommands(changes.allowCommands)
+}
+
+/** R-ACC-3: the account a project's new sessions run on; `null` follows the global default. Sessions that exist keep theirs (R-ACC-4). */
+export const setProjectAccount: Handler = (draft, payload) => {
+  const project = draft.projects.find((p) => p.id === payload.projectId)
+  if (!project) throw new Refused('That project no longer exists.')
+  if (project.closedAt !== undefined) throw new Refused(`${project.name} is archived. Unarchive it first.`)
+  const accountId = accountChoice(draft, payload.accountId)
+  if (accountId === null) delete project.accountId
+  else project.accountId = accountId
 }
 
 /** Linked conversations keep their old folder: tasks and sessions are not touched (Q-030). */

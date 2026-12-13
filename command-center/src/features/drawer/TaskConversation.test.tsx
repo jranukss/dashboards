@@ -29,6 +29,7 @@ const withChat = () =>
 const session = (over: Partial<ClaudeSession> = {}): ClaudeSession => ({
   id: 's1',
   claudeSessionId: 'fx-chat',
+  accountId: 'system',
   owner: { kind: 'task', taskId: 't-steven' },
   cwd: 'C:/fixtures/conversations',
   title: 'Help Steven',

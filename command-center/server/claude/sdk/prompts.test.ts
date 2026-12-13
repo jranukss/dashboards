@@ -34,6 +34,7 @@ afterEach(async () => {
 const session = (over: Partial<ClaudeSession> = {}): ClaudeSession => ({
   id: 'a',
   claudeSessionId: 'claude-a',
+  accountId: 'system',
   owner: { kind: 'project', projectId: 'p1' },
   cwd: folder,
   title: 'Chat',

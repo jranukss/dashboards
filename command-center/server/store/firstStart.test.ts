@@ -25,7 +25,7 @@ describe('first start with a POC store.json (T02.03 AC 3, 5)', () => {
     const store = await openStore(fileBackend(dir, { now: () => new Date(1_790_000_000_000), log: (m) => logs.push(m) }))
     await store.close()
     const saved = JSON.parse(readFileSync(path.join(dir, STORE_FILE), 'utf8')) as StoreData
-    expect(saved.schemaVersion).toBe(5)
+    expect(saved.schemaVersion).toBe(6)
     expect(saved.meta.importedPocAt).toBe(1_790_000_000_000)
     expect(saved.projects).toHaveLength(2)
     expect(saved.tasks).toHaveLength(5)

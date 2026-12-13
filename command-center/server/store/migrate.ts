@@ -1,14 +1,15 @@
 /**
  * Opening older files (R-DATA-6, ADR-002, architecture §3). `migrate` takes whatever was read from
- * disk and returns a schema-5 store. Each step is a pure `vN → vN+1` function keyed by the version it
+ * disk and returns a schema-6 store. Each step is a pure `vN → vN+1` function keyed by the version it
  * starts from; the POC's `store.json` has no `schemaVersion` and enters at step 3. Seed data never
  * comes along (R-DATA-8), and nothing here touches the disk.
  */
 import type { ClaudeSession, HistoryEntry, Notebook, NotebookChat, NotebookEntry, Priority, Project, ProjectColor, Status, Store, Task, TaskChat, TaskSession } from '../../shared/model.ts'
+import { SYSTEM_ACCOUNT } from '../../shared/accounts.ts'
 import { renumber } from '../../shared/order.ts'
 import { isAlive } from '../host/processes.ts'
 
-export const CURRENT_VERSION = 5
+export const CURRENT_VERSION = 6
 
 /** The file is not a store Command Center can open. Its message never quotes the file's content. */
 export class StoreFormatError extends Error {}
@@ -178,6 +179,7 @@ function sessionRecord(task: Obj, s: Obj, alive: (pid: number) => boolean): Clau
     createdAt: startedAt,
     updatedAt: num(s.lastActivityAt) ?? startedAt,
     rev: 1,
+    accountId: SYSTEM_ACCOUNT,
   }
   if (str(s.model)) rec.model = str(s.model)
   if (str(s.question)) rec.question = str(s.question)
@@ -207,6 +209,17 @@ function v4ToV5(raw: Obj, alive: (pid: number) => boolean): Obj {
     return { ...task, session: linkedSession(rec, s) }
   })
   return { ...raw, schemaVersion: 5, tasks, sessions }
+}
+
+/** 5 → 6 (T21.01): every session, and every one waiting in a pending delete, runs on System default, the only login there was. Nothing else changes. */
+function v5ToV6(raw: Obj): Obj {
+  const onSystem = (rec: unknown) => ({ ...(rec as Obj), accountId: SYSTEM_ACCOUNT })
+  const sessions = Array.isArray(raw.sessions) ? raw.sessions.map(onSystem) : []
+  const pendingDeletes = (Array.isArray(raw.pendingDeletes) ? raw.pendingDeletes : []).map((d: unknown) => {
+    const pending = d as Obj
+    return Array.isArray(pending.sessions) ? { ...pending, sessions: pending.sessions.map(onSystem) } : d
+  })
+  return { ...raw, schemaVersion: 6, sessions, ...(Array.isArray(raw.pendingDeletes) && { pendingDeletes }) }
 }
 
 /** C-HIST-1 and C-HIST-2 (product/v2/copy.md): what a retired Claude desktop link leaves in the task's history. */
@@ -250,6 +263,7 @@ function retireDesktop(raw: Obj, now: number): Obj {
 const STEPS: Record<number, (raw: Obj, now: number, alive: (pid: number) => boolean) => Obj> = {
   3: (raw, now) => fromPoc(raw, now),
   4: (raw, _now, alive) => v4ToV5(raw, alive),
+  5: (raw) => v5ToV6(raw),
 }
 
 /** Whether `raw` is the POC's `data/store.json`: projects and tasks, no `schemaVersion`. */

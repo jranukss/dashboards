@@ -84,3 +84,39 @@ describe('meta commands', () => {
     expect(store.get().meta).toEqual({})
   })
 })
+
+describe('settings.setDefaultAccount (T21.01)', () => {
+  const accounts = [{ id: 'acc-work0001', label: 'Work', addedAt: 1, signedIn: 'yes' as const }]
+  const withAccounts = async () => {
+    const store = await openStore(memory({ ...emptyStore(), settings: { assistantModel: 'opus', theme: 'system', claudeAccounts: accounts } }))
+    opened.push(store)
+    return { store, run: (type: string, payload: unknown) => runCommand(store, { type, payload }, NOW) }
+  }
+
+  it('sets the default to an account, and null or System default goes back to no default', async () => {
+    const { store, run } = await withAccounts()
+    const result = ok(run('settings.setDefaultAccount', { accountId: 'acc-work0001' }))
+    expect(store.get().settings.defaultAccountId).toBe('acc-work0001')
+    expect(result.fields.settings).toEqual(store.get().settings)
+    ok(run('settings.setDefaultAccount', { accountId: null }))
+    expect(store.get().settings).not.toHaveProperty('defaultAccountId')
+    ok(run('settings.setDefaultAccount', { accountId: 'acc-work0001' }))
+    ok(run('settings.setDefaultAccount', { accountId: 'system' }))
+    expect(store.get().settings).not.toHaveProperty('defaultAccountId')
+  })
+
+  it('refuses an unknown id with a reason and leaves the store unchanged (negative)', async () => {
+    const { store, run } = await withAccounts()
+    const before = JSON.stringify(store.get())
+    expect(refused(run('settings.setDefaultAccount', { accountId: 'nope' }))).toMatch(/isn't one of yours/)
+    expect(refused(run('settings.setDefaultAccount', {}))).toMatch(/isn't one of yours/)
+    expect(JSON.stringify(store.get())).toBe(before)
+  })
+
+  it('settings.patch cannot set the accounts or the default (negative)', async () => {
+    const { run, store } = await setup()
+    expect(refused(run('settings.patch', { set: { defaultAccountId: 'acc-work0001' } }, { defaultAccountId: undefined }))).toMatch(/can't be changed/)
+    expect(refused(run('settings.patch', { set: { claudeAccounts: [] } }, { claudeAccounts: undefined }))).toMatch(/can't be changed/)
+    expect(store.get().settings).toEqual({ assistantModel: 'opus', theme: 'system' })
+  })
+})

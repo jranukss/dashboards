@@ -50,7 +50,7 @@ describe('a kill during a save (T02.02 AC 2)', () => {
       await exited
 
       const saved = JSON.parse(readFileSync(path.join(dataDir, STORE_FILE), 'utf8'))
-      expect(saved.schemaVersion).toBe(5)
+      expect(saved.schemaVersion).toBe(6)
       expect(saved.tasks).toHaveLength(2000)
       lastRev = saved.tasks[0].rev
     }

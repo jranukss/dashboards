@@ -56,7 +56,7 @@ describe('T14.04 importV1', () => {
     expect(existsSync(path.join(data, 'hooks'))).toBe(false)
     expect(existsSync(path.join(data, 'logs'))).toBe(false)
     const saved = JSON.parse(readFileSync(path.join(data, STORE_FILE), 'utf8')) as StoreData
-    expect(saved.schemaVersion).toBe(5)
+    expect(saved.schemaVersion).toBe(6)
     expect(saved.meta.importedV1).toMatchObject({ from: v1, at: expect.any(Number), sha256: sha(path.join(data, BACKUPS_DIR, 'cc-store-v4-before-v2-import.json')) })
   })
 
@@ -148,7 +148,7 @@ describe('T14.04 importV1', () => {
     // Nothing has been saved as v5 yet: the data folder's store is still v4, byte for byte, and the backup is too.
     expect(readFileSync(backup).equals(readFileSync(path.join(v1, STORE_FILE)))).toBe(true)
     expect(readFileSync(path.join(data, STORE_FILE)).equals(readFileSync(path.join(v1, STORE_FILE)))).toBe(true)
-    expect(imported?.schemaVersion).toBe(5)
+    expect(imported?.schemaVersion).toBe(6)
     expect(imported?.meta.importedV1?.sha256).toBe(sha(path.join(v1, STORE_FILE)))
   })
 

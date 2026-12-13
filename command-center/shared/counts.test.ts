@@ -225,9 +225,9 @@ describe('Claude sessions never change counts or lanes (T15.01 AC 6, negative)',
     const withSessions: Store = {
       ...plain,
       sessions: [
-        { id: 's-1', claudeSessionId: 'c-1', owner: { kind: 'project', projectId: 'playground' }, cwd: '/x', title: 'A', view: 'chat', permissionMode: 'default', state: 'working', createdAt: NOW, updatedAt: NOW, rev: 1 },
-        { id: 's-2', claudeSessionId: 'c-2', owner: { kind: 'general' }, cwd: '/x', title: 'B', view: 'chat', permissionMode: 'default', state: 'waiting', createdAt: NOW, updatedAt: NOW, rev: 1 },
-        { id: 's-3', claudeSessionId: 'c-3', owner: { kind: 'task', taskId: tasks[0].id }, cwd: '/x', title: 'C', view: 'chat', permissionMode: 'default', state: 'waiting', createdAt: NOW, updatedAt: NOW, rev: 1 },
+        { id: 's-1', claudeSessionId: 'c-1', accountId: 'system', owner: { kind: 'project', projectId: 'playground' }, cwd: '/x', title: 'A', view: 'chat', permissionMode: 'default', state: 'working', createdAt: NOW, updatedAt: NOW, rev: 1 },
+        { id: 's-2', claudeSessionId: 'c-2', accountId: 'system', owner: { kind: 'general' }, cwd: '/x', title: 'B', view: 'chat', permissionMode: 'default', state: 'waiting', createdAt: NOW, updatedAt: NOW, rev: 1 },
+        { id: 's-3', claudeSessionId: 'c-3', accountId: 'system', owner: { kind: 'task', taskId: tasks[0].id }, cwd: '/x', title: 'C', view: 'chat', permissionMode: 'default', state: 'waiting', createdAt: NOW, updatedAt: NOW, rev: 1 },
       ],
     }
     for (const scope of ['all', 'general', { projectId: 'playground' }] as const) expect(statusCounts(withSessions, scope)).toEqual(statusCounts(plain, scope))
@@ -243,6 +243,7 @@ describe('Claude sessions never change counts or lanes (T15.01 AC 6, negative)',
     const asking = (id: string, projectId: string): Store['sessions'][number] => ({
       id,
       claudeSessionId: `c-${id}`,
+      accountId: 'system',
       owner: { kind: 'project', projectId },
       cwd: '/x',
       title: id,

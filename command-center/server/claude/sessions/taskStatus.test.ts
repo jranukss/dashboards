@@ -10,6 +10,7 @@ const NOW = 1_000_000
 const session = (over: Partial<ClaudeSession> = {}): ClaudeSession => ({
   id: 's1',
   claudeSessionId: 'c1',
+  accountId: 'system',
   owner: { kind: 'task', taskId: 't1' },
   cwd: '/work',
   title: 'Fix it',

@@ -92,7 +92,7 @@ describe('SidebarContainer', () => {
   })
 
   it('General conversations sits under General tasks with no count, even while a conversation works (T16.12 AC 1, AC 6)', async () => {
-    const talk = { id: 's1', claudeSessionId: 'c1', owner: { kind: 'general' as const }, cwd: 'C:/fixtures/conversations', title: 'Talk', view: 'chat' as const, permissionMode: 'default' as const, state: 'working' as const, createdAt: 1, updatedAt: 1, rev: 1 }
+    const talk = { id: 's1', claudeSessionId: 'c1', accountId: 'system', owner: { kind: 'general' as const }, cwd: 'C:/fixtures/conversations', title: 'Talk', view: 'chat' as const, permissionMode: 'default' as const, state: 'working' as const, createdAt: 1, updatedAt: 1, rev: 1 }
     await open({ ...makeStore([project('p-a')], []), sessions: [talk] })
     const links = screen.getAllByRole('link').map((a) => a.getAttribute('href'))
     expect(links.indexOf('/conversations')).toBe(links.indexOf('/general') + 1)

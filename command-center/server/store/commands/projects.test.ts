@@ -317,6 +317,7 @@ describe('T15.01 project delete takes the sessions of the project and of its tas
   const claude = (id: string, owner: ClaudeSession['owner']): ClaudeSession => ({
     id,
     claudeSessionId: `c-${id}`,
+    accountId: 'system',
     owner,
     cwd: path.resolve('work'),
     title: id,
@@ -344,5 +345,42 @@ describe('T15.01 project delete takes the sessions of the project and of its tas
     const { pendingDeleteId } = ok(run('project.delete', { id: 'p-play' }, { rev: 1 }))
     ok(run('pendingDelete.finalize', { id: pendingDeleteId }))
     expect(store.get().sessions).toEqual([])
+  })
+})
+
+describe('project.setAccount (T21.01 AC 7)', () => {
+  const accounts = [{ id: 'acc-work0001', label: 'Work', addedAt: 1, signedIn: 'yes' as const }]
+  const withAccounts = () => setup(undefined, [], { settings: { assistantModel: 'opus', theme: 'system', claudeAccounts: accounts } })
+
+  it('sets the project to an account Juan added, to System default, and back to following the default', async () => {
+    const { run, get } = await withAccounts()
+    const result = ok(run('project.setAccount', { projectId: 'p-play', accountId: 'acc-work0001' }))
+    expect(get('p-play')).toMatchObject({ accountId: 'acc-work0001', rev: 2 })
+    expect(result.projects.map((p) => p.id)).toEqual(['p-play'])
+    ok(run('project.setAccount', { projectId: 'p-play', accountId: 'system' }))
+    expect(get('p-play')!.accountId).toBe('system')
+    ok(run('project.setAccount', { projectId: 'p-play', accountId: null }))
+    expect(get('p-play')).not.toHaveProperty('accountId')
+    expect(get('p-other')).not.toHaveProperty('accountId')
+  })
+
+  it('refuses an unknown id with a reason and leaves the store unchanged (negative)', async () => {
+    const { store, run } = await withAccounts()
+    const before = JSON.stringify(store.get())
+    expect(refused(run('project.setAccount', { projectId: 'p-play', accountId: 'nope' }))).toMatch(/isn't one of yours/)
+    expect(refused(run('project.setAccount', { projectId: 'p-play', accountId: 'acc-removed1' }))).toMatch(/isn't one of yours/)
+    expect(refused(run('project.setAccount', { projectId: 'p-play', accountId: 7 }))).toMatch(/isn't one of yours/)
+    expect(refused(run('project.setAccount', { projectId: 'p-play' }))).toMatch(/isn't one of yours/)
+    expect(JSON.stringify(store.get())).toBe(before)
+  })
+
+  it('refuses a project that is gone or archived, and changes no session (negative)', async () => {
+    const existing: ClaudeSession = { id: 's-1', claudeSessionId: 'c-1', accountId: 'system', owner: { kind: 'project', projectId: 'p-play' }, cwd: 'C:\\work\\p-play', title: 'Chat', view: 'chat', permissionMode: 'default', state: 'idle', createdAt: 1, updatedAt: 1, rev: 1 }
+    const { store, run } = await setup([project('p-play'), project('p-old', { closedAt: 5 })], [], { settings: { assistantModel: 'opus', theme: 'system', claudeAccounts: accounts }, sessions: [existing] })
+    expect(refused(run('project.setAccount', { projectId: 'p-nope', accountId: 'acc-work0001' }))).toMatch(/no longer exists/)
+    expect(refused(run('project.setAccount', { projectId: 'p-old', accountId: 'acc-work0001' }))).toMatch(/archived/)
+    ok(run('project.setAccount', { projectId: 'p-play', accountId: 'acc-work0001' }))
+    // A session keeps the account it was made on (R-ACC-4).
+    expect(store.get().sessions[0]).toMatchObject({ id: 's-1', accountId: 'system', rev: 1 })
   })
 })

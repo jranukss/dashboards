@@ -1,3 +1,4 @@
+import { isKnownAccount } from '../../../shared/accounts.ts'
 import type { Store } from '../../../shared/model.ts'
 import { Refused } from './errors.ts'
 
@@ -22,6 +23,13 @@ export const isInput = (value: unknown): value is Input => typeof value === 'obj
 export const idOf = (payload: Input) => {
   if (!isText(payload.id) || !payload.id) throw new Refused('The command needs an id.')
   return payload.id
+}
+
+/** An account of Juan's or System default, or null (follow the default): the choice a project or the default takes. */
+export function accountChoice(draft: Store, value: unknown): string | null {
+  if (value === null) return null
+  if (!isText(value) || !isKnownAccount(value, draft.settings)) throw new Refused("That account isn't one of yours.")
+  return value
 }
 
 /** `payload.set`: a non-empty object naming the fields to change. */
