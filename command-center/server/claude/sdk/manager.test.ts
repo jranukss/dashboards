@@ -83,7 +83,7 @@ async function harness(sessions: ClaudeSession[] = [session()], extra: Partial<M
     }) as unknown as QueryImpl
   const spawner = { spawn: vi.fn(), stop: vi.fn(async () => true), pid: undefined } as unknown as ClaudeSpawner
   const createSpawner = vi.fn(() => spawner)
-  const manager = createChatManager({ store, lock, owned, live, host, onItem: (_id, item) => items.push(item), queryImpl, createSpawner, locate: () => ({ path: '/fake/claude', found: true }), ...extra })
+  const manager = createChatManager({ store, lock, owned, live, host, dataDir: path.join(home, 'data'), onItem: (_id, item) => items.push(item), queryImpl, createSpawner, locate: () => ({ path: '/fake/claude', found: true }), ...extra })
   const record = (id = 'a') => store.get().sessions.find((s) => s.id === id)!
   /** The latest version of each item, in order of first appearance. */
   const shown = () => {
@@ -1678,5 +1678,83 @@ describe('edit hold (T15.11)', () => {
     const without = await open(false)
     vi.clearAllTimers()
     expect(await open(true)).toBe(without)
+  })
+})
+
+describe('chat manager accounts (T21.03)', () => {
+  const WORK = 'acc-work0001'
+  const accountsHome = (id: string) => path.join(home, 'data', 'claude-accounts', id, 'home')
+  const setup = (h: Awaited<ReturnType<typeof harness>>, { signedIn = 'yes' as 'yes' | 'no', project = {} as Partial<Project> } = {}) => {
+    // The fake SDK writes its transcript there; the real CLI makes the folder itself.
+    mkdirSync(accountsHome(WORK), { recursive: true })
+    h.store.apply((draft) => {
+      draft.settings.claudeAccounts = [{ id: WORK, label: 'Work', addedAt: 1, signedIn }]
+      Object.assign(draft.projects[0]!, project)
+    })
+  }
+
+  it('T21.03 the chat spawn carries the session account home and still strips the API keys (AC 1, 9)', async () => {
+    const host = hostEnv({ ...process.env, CC_CLAUDE_HOME: home, ANTHROPIC_API_KEY: 'sk-secret', ANTHROPIC_AUTH_TOKEN: 'tok', CLAUDE_CONFIG_DIR: 'C:\\x' })
+    const h = await harness([session({ accountId: WORK })], { host })
+    setup(h)
+    await h.manager.open('a')
+    const env = h.calls[0]!.env!
+    expect(env.CLAUDE_CONFIG_DIR).toBe(accountsHome(WORK))
+    expect(env).not.toHaveProperty('ANTHROPIC_API_KEY')
+    expect(env).not.toHaveProperty('ANTHROPIC_AUTH_TOKEN')
+    expect(h.record().accountId).toBe(WORK)
+  })
+
+  it('T21.03 System default leaves an inherited CLAUDE_CONFIG_DIR alone and adds none otherwise (AC 8)', async () => {
+    const inherited = await harness([session()], { host: hostEnv({ ...process.env, CC_CLAUDE_HOME: home, CLAUDE_CONFIG_DIR: 'C:\\x' }) })
+    await inherited.manager.open('a')
+    expect(inherited.calls[0]!.env!.CLAUDE_CONFIG_DIR).toBe('C:\\x')
+    const { CLAUDE_CONFIG_DIR: _none, ...clean } = process.env
+    const none = await harness([session()], { host: hostEnv({ ...clean, CC_CLAUDE_HOME: home }) })
+    await none.manager.open('a')
+    expect(none.calls[0]!.env).not.toHaveProperty('CLAUDE_CONFIG_DIR')
+  })
+
+  it('T21.03 continue uses the recorded account, not the project\'s new one (AC 3)', async () => {
+    const h = await harness([session({ accountId: WORK })])
+    setup(h, { project: { accountId: 'system' } })
+    await h.manager.open('a')
+    await h.manager.close('a')
+    await h.manager.open('a')
+    expect(h.calls.map((c) => c.env!.CLAUDE_CONFIG_DIR)).toEqual([accountsHome(WORK), accountsHome(WORK)])
+    expect(h.record().accountId).toBe(WORK)
+  })
+
+  it('T21.03 a removed account re-resolves from the project, rewrites the record and logs one line (AC 4)', async () => {
+    const logged: string[] = []
+    const h = await harness([session({ accountId: 'acc-old00001' })], { log: (m) => void logged.push(m) })
+    setup(h, { project: { accountId: WORK } })
+    await h.manager.open('a')
+    expect(h.calls[0]!.env!.CLAUDE_CONFIG_DIR).toBe(accountsHome(WORK))
+    expect(h.record().accountId).toBe(WORK)
+    expect(logged).toEqual([`Session a was on removed account acc-old00001; now on ${WORK}`])
+  })
+
+  it('T21.03 a signed-out account spawns nothing, takes no lock and answers account-signed-out (AC 5)', async () => {
+    const h = await harness([session({ accountId: WORK })])
+    setup(h, { signedIn: 'no' })
+    const opened = await h.manager.open('a')
+    expect(opened).toMatchObject({ ok: false, status: 409, code: 'account-signed-out', accountId: WORK })
+    const sent = await h.manager.send('a', 'hello')
+    expect(sent).toMatchObject({ ok: false, code: 'account-signed-out', accountId: WORK })
+    expect(h.createSpawner).not.toHaveBeenCalled()
+    expect(h.calls).toHaveLength(0)
+    expect(h.manager.isOpen('a')).toBe(false)
+    expect(h.lock.acquire('claude-a', 'terminal')).toMatchObject({ ok: true })
+  })
+
+  it('T21.03 resume is decided from the account home\'s transcripts, not System default\'s', async () => {
+    const dir = path.join(accountsHome(WORK), 'projects', 'some-project')
+    mkdirSync(dir, { recursive: true })
+    writeFileSync(path.join(dir, 'claude-a.jsonl'), '')
+    const h = await harness([session({ accountId: WORK })])
+    setup(h)
+    await h.manager.open('a')
+    expect(h.calls[0]).toMatchObject({ resume: 'claude-a' })
   })
 })

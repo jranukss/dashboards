@@ -19,7 +19,7 @@ import { inArchivedProject } from '../../../shared/sessions.ts'
 import { resolveFolder } from '../../host/folders.ts'
 import { claudeBin } from '../../host/locate.ts'
 import type { ClaudeBin } from '../../host/locate.ts'
-import { claudeHome, hostEnv } from '../../host/paths.ts'
+import { hostEnv } from '../../host/paths.ts'
 import type { HostEnv } from '../../host/paths.ts'
 import type { Store } from '../../store/store.ts'
 import type { LiveMap } from '../live.ts'
@@ -33,6 +33,7 @@ import type { PendingRequest, TurnEnd } from '../sessions/taskStatus.ts'
 import { asksSomething } from '../status.ts'
 import { writeTransitions } from '../taskWrite.ts'
 import { findTranscript } from '../transcript.ts'
+import { sessionAccount } from '../accounts/launch.ts'
 import { claudeEnv } from './env.ts'
 import { createInbox, userMessage } from './inbox.ts'
 import type { Inbox } from './inbox.ts'
@@ -82,6 +83,8 @@ export interface ManagerDeps {
   /** Live details of task sessions, by task id. Sessions of a project or of no task have none. */
   live?: LiveMap
   host?: HostEnv
+  /** The data folder: where each account's Claude home is (R-ACC-2). */
+  dataDir: string
   /** Every item a session shows, new or replaced (same `id`). */
   onItem?: (sessionId: string, item: ChatItem) => void
   /** What the session is doing changed: a turn started or moved on, or ended (`none`). */
@@ -623,7 +626,7 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
   /** Ids restart with each process; a new one starts above the paused messages' so no row is replaced by another. */
   const idsAfter = (sessionId: string) => Math.max(0, ...(heldBy.get(sessionId) ?? []).map(({ item }) => Number(item.id.split(':').pop()) || 0))
 
-  function optionsFor(session: ClaudeSession, cwd: string, exe: string, spawner: ClaudeSpawner, resume: boolean): Options {
+  function optionsFor(session: ClaudeSession, cwd: string, exe: string, spawner: ClaudeSpawner, resume: boolean, account: (env: NodeJS.ProcessEnv) => NodeJS.ProcessEnv): Options {
     return {
       pathToClaudeCodeExecutable: exe,
       spawnClaudeCodeProcess: (spawnOptions) => spawner.spawn(spawnOptions),
@@ -634,7 +637,7 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
       systemPrompt: { type: 'preset', preset: 'claude_code' },
       settingSources: ['user', 'project', 'local'],
       includePartialMessages: true,
-      env: claudeEnv(host.env, host.platform),
+      env: account(claudeEnv(host.env, host.platform)),
       supportedDialogKinds: [],
       onUserDialog: async () => ({ behavior: 'cancelled' }),
       canUseTool: prompts.canUseTool(session.id, cwd),
@@ -651,6 +654,11 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
       untried.add(refusal)
       return refusal
     }
+    const account = sessionAccount({ store, dataDir: deps.dataDir, host, log }, session)
+    if (!account.ok) {
+      untried.add(account.refusal)
+      return account.refusal
+    }
     const bin = locate(host)
     if (!bin.found) return refused("Claude Code isn't installed on this machine")
     const taken = lock.acquire(session.claudeSessionId, 'chat')
@@ -659,9 +667,9 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
     const spawner = makeSpawner({ exe: bin.path, host })
     let query: Query | undefined
     try {
-      const transcript = await findTranscript(session.claudeSessionId, claudeHome(host).path)
+      const transcript = await findTranscript(session.claudeSessionId, account.home)
       const inbox = createInbox()
-      query = (await queryImpl())({ prompt: inbox, options: optionsFor(session, folder.path, bin.path, spawner, transcript !== undefined) })
+      query = (await queryImpl())({ prompt: inbox, options: optionsFor(session, folder.path, bin.path, spawner, transcript !== undefined, account.env) })
       const rt: Runtime = { session, query, inbox, spawner, normalizer: createNormalizer({ sessionId, now, after: idsAfter(sessionId) }), items: [], turnRunning: false, turnStartedAt: 0, endedTurn: 0, turnIds: new Set(), promptCount: 0, waiting: [] }
       runtimes.set(sessionId, rt)
       patch(sessionId, { view: 'chat', state: 'idle' })

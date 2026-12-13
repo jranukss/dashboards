@@ -63,7 +63,7 @@ export interface SessionRoutesDeps {
 
 type Body = Record<string, unknown>
 const objectOf = (body: unknown): Body => (typeof body === 'object' && body !== null && !Array.isArray(body) ? (body as Body) : {})
-const refusal = (res: Parameters<typeof send>[0], r: Refusal) => send(res, r.status, { error: r.error, ...(r.reason !== undefined && { reason: r.reason }), ...(r.code !== undefined && { code: r.code }) })
+const refusal = (res: Parameters<typeof send>[0], r: Refusal) => send(res, r.status, { error: r.error, ...(r.reason !== undefined && { reason: r.reason }), ...(r.code !== undefined && { code: r.code }), ...(r.accountId !== undefined && { accountId: r.accountId }) })
 const answer = (res: Parameters<typeof send>[0], r: MessageResult) => (r.ok ? send(res, 200, { ok: true }) : refusal(res, r))
 
 /**

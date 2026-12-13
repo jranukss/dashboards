@@ -43,7 +43,9 @@ import { createAgenda } from './calendar/agenda.ts'
 import type { Agenda } from './calendar/agenda.ts'
 import { createAssistant } from './notebook/assistant.ts'
 import type { Assistant } from './notebook/assistant.ts'
+import { defaultAccount } from './claude/accounts/launch.ts'
 import { sweepPromptFiles } from './claude/cli.ts'
+import type { ClaudeContext } from './claude/cli.ts'
 import { createCliVersionCheck, readCliVersion } from './claude/version.ts'
 import { createFollower } from './claude/follower.ts'
 import { hookRoute, hookToken } from './claude/hooks/endpoint.ts'
@@ -101,10 +103,10 @@ const CLAUDE_HOME = path.join(os.homedir(), '.claude')
 /** Tools for general-task conversations: read and search only, never edits. */
 const CHAT_TOOLS = ['Read', 'Glob', 'Grep', 'WebSearch', 'WebFetch']
 
-/** Runs `claude -p` to completion with the prompt on stdin and returns its JSON result. */
-function claudePrint(args: string[], cwd: string, prompt: string): Promise<{ text: string; isError: boolean }> {
+/** Runs `claude -p` to completion with the prompt on stdin and returns its JSON result; `env` is the global default account's (T21.03). */
+function claudePrint(args: string[], cwd: string, prompt: string, env: NodeJS.ProcessEnv): Promise<{ text: string; isError: boolean }> {
   return new Promise((resolve, reject) => {
-    const proc = spawn(CLAUDE, ['-p', '--output-format', 'json', ...args], { cwd, env: childEnv(), windowsHide: true })
+    const proc = spawn(CLAUDE, ['-p', '--output-format', 'json', ...args], { cwd, env, windowsHide: true })
     let out = ''
     let err = ''
     proc.stdout.on('data', (d) => (out += d))
@@ -302,12 +304,15 @@ export function createApp(config: AppConfig): App {
     void sse().then((events) => events.publish(name, data))
   }
   const conversations = path.join(dataDir, 'conversations')
+  // The lean calls (weekly sync, agenda, command bar) run on the global default account (T21.03, TQ-031 = A).
+  const leanClaude = (store: Store): ClaudeContext => ({ bin: claudeBin(hostEnv(config.env)).path, dataDir, ...defaultAccount({ store, dataDir, host }, childEnv(config.env)) })
   // A delete belongs to the tab that made it, if that tab's event stream is still open.
   const ownConnection = async (header: string | string[] | undefined) => (typeof header === 'string' && (await sse()).has(header) ? header : undefined)
   // The chat sessions the app runs write their own tasks' status (T15.06), so the follower below leaves those tasks alone.
   const sessions = wireSessions({
     store: opened,
     env: config.env,
+    dataDir,
     publishLive: publish('live'),
     publishEvent: publish('event'),
     publishChat: (sessionId, change) => void sse().then((events) => events.chat(sessionId, change)),
@@ -336,11 +341,11 @@ export function createApp(config: AppConfig): App {
     () => undefined,
   )
   const assisting: Promise<Assistant> = opened.then((store) =>
-    createAssistant({ store, home: claudeHome(host).path, cwd: path.join(dataDir, 'notebooks', 'weekly-sync'), claude: () => ({ bin: claudeBin(hostEnv(config.env)).path, dataDir, env: childEnv(config.env) }) }),
+    createAssistant({ store, home: claudeHome(host).path, cwd: path.join(dataDir, 'notebooks', 'weekly-sync'), claude: () => leanClaude(store) }),
   )
   assisting.catch(() => {}) // `opened` reported why; the routes answer 500 from it
   const calendarAgenda: Promise<Agenda> = opened.then((store) => {
-    agenda = createAgenda({ store, home: claudeHome(host).path, cwd: conversations, claude: () => ({ bin: claudeBin(hostEnv(config.env)).path, dataDir, env: childEnv(config.env) }) })
+    agenda = createAgenda({ store, home: claudeHome(host).path, cwd: conversations, claude: () => leanClaude(store) })
     return agenda
   })
   calendarAgenda.catch(() => {}) // `opened` reported why; the routes answer 500 from it
@@ -415,7 +420,7 @@ export function createApp(config: AppConfig): App {
         if (currentProjectId !== undefined && typeof currentProjectId !== 'string') return send(res, 400, { error: 'currentProjectId must be text.' })
         // Claude runs in our own conversations folder, which project import skips, never in a project.
         await fs.mkdir(conversations, { recursive: true })
-        const claude = { bin: claudeBin(hostEnv(config.env)).path, dataDir, env: childEnv(config.env) }
+        const claude = leanClaude(await opened)
         return send(res, 200, await parseCommand({ text, currentProjectId }, { store: (await opened).get(), claude, cwd: conversations }))
       },
     },
@@ -448,7 +453,7 @@ export function createApp(config: AppConfig): App {
       handler: async ({ res, body }) => {
         const { sessionId, text, resume } = body as { sessionId: string; text: string; resume: boolean }
         await fs.mkdir(conversations, { recursive: true })
-        const r = await claudePrint([resume ? '--resume' : '--session-id', sessionId, '--allowedTools', ...CHAT_TOOLS], conversations, text)
+        const r = await claudePrint([resume ? '--resume' : '--session-id', sessionId, '--allowedTools', ...CHAT_TOOLS], conversations, text, defaultAccount({ store: await opened, dataDir, host }, childEnv(config.env)).env)
         return send(res, 200, r)
       },
     },

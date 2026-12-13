@@ -24,11 +24,13 @@
  * through `options.spawnClaudeCodeProcess` (a long-running `claude` the app owns: its pid is recorded on the session, so a test can
  * see what happens to a process tree when the helper dies, T20.02). The stub is not talked to; it only has to exist.
  *
- * Every turn is also written as a transcript under `CC_CLAUDE_HOME` (a temp folder, as for the stub), so the history
+ * With `CC_FAKE_SDK_ENV_LOG=<file>` in the helper's environment, each query appends `{configDir}` (the `CLAUDE_CONFIG_DIR` the app gave it, or null) as one JSON line (T21.03).
+ *
+ * Every turn is also written as a transcript under `CLAUDE_CONFIG_DIR` when the app set one (an account, T21.03), else `CC_CLAUDE_HOME` (a temp folder, as for the stub), so the history
  * readers see the session. The message shapes follow the pinned SDK types; the transcript lines follow `claude-lines.mjs`.
  */
 import { randomUUID } from 'node:crypto'
-import { existsSync, mkdirSync } from 'node:fs'
+import { appendFileSync, existsSync, mkdirSync } from 'node:fs'
 import path from 'node:path'
 import type { Options, PermissionResult, Query, SDKAssistantMessage, SDKMessage, SDKPartialAssistantMessage, SDKResultMessage, SDKUserMessage } from '@anthropic-ai/claude-agent-sdk'
 import type { TranscriptLine } from './claude-lines.mjs'
@@ -366,9 +368,9 @@ async function* messagesOf(prompt: FakeQueryParams['prompt']): AsyncGenerator<SD
   yield { type: 'user', message: { role: 'user', content: prompt }, parent_tool_use_id: null }
 }
 
-/** Where this session's transcript goes, under the Claude home the app was started with. */
+/** Where this session's transcript goes: under the account's `CLAUDE_CONFIG_DIR` when the app set one (T21.03), else the Claude home the app was started with. */
 function transcriptFile(sessionId: string, cwd: string, env: Record<string, string | undefined>): string {
-  const home = env.CC_CLAUDE_HOME
+  const home = env.CLAUDE_CONFIG_DIR || env.CC_CLAUDE_HOME
   requireTempFolder(home)
   const dir = path.join(home as string, 'projects', projectDirName(cwd))
   mkdirSync(dir, { recursive: true })
@@ -380,6 +382,7 @@ export function fakeQuery({ prompt, options = {} }: FakeQueryParams): Query {
   const sessionId = options.resume ?? options.sessionId ?? randomUUID()
   const cwd = options.cwd ?? FIXTURE_CWD
   const file = transcriptFile(sessionId, cwd, { ...process.env, ...options.env })
+  if (process.env.CC_FAKE_SDK_ENV_LOG) appendFileSync(process.env.CC_FAKE_SDK_ENV_LOG, JSON.stringify({ configDir: options.env?.CLAUDE_CONFIG_DIR ?? null }) + '\n')
   let mode: string = options.permissionMode ?? 'default'
   let model: string = options.model ?? FAKE_MODEL
   let closed = false

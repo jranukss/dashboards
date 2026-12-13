@@ -201,7 +201,7 @@ export function createAssistant({ store, home, cwd, claude, now = Date.now, time
         const sameWeek = chat?.cycle === cycle
         const sessionId = sameWeek ? chat.sessionId : randomUUID()
         // A session that exists is resumed; one whose first call never reached Claude is started again.
-        const resume = sameWeek && !!(await findTranscript(sessionId, home))
+        const resume = sameWeek && !!(await findTranscript(sessionId, claude().home ?? home))
         store.apply((draft) => {
           const book = notebookOf(draft)
           if (book.chat?.cycle !== cycle) book.chat = { cycle, sessionId, messages: [] }

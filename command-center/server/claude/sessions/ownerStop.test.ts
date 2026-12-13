@@ -76,6 +76,7 @@ async function harness() {
     ((params: { prompt: string | AsyncIterable<SDKUserMessage>; options?: object }) => fakeQuery({ prompt: params.prompt as AsyncIterable<SDKUserMessage>, options: params.options as never })) as unknown as QueryImpl
   const manager = createChatManager({
     store,
+    dataDir: path.join(home, 'data'),
     lock: createSessionLock(),
     owned: createOwned({ store, host, startTime: async () => 1 }),
     live: createLiveMap(() => {}),

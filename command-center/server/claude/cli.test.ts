@@ -3,7 +3,11 @@ import os from 'node:os'
 import path from 'node:path'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 import { STUB_CLAUDE, tempFolder } from '../../tests/fixtures/sandbox.ts'
+import { hostEnv } from '../host/paths.ts'
 import { isAlive } from '../host/processes.ts'
+import { emptyStore } from '../store/store.ts'
+import type { Store } from '../store/store.ts'
+import { defaultAccount } from './accounts/launch.ts'
 import { buildArgs, CliError, describeFailure, printJson, sweepPromptFiles } from './cli.ts'
 import type { ClaudeContext, PrintJsonOptions } from './cli.ts'
 
@@ -168,6 +172,33 @@ ${tail}`,
   it('T10.06 a call without a system prompt writes no file', async () => {
     await printJson(options({ preset: 'chat', systemPrompt: undefined } as Partial<PrintJsonOptions>), context)
     expect(existsSync(path.join(dataDir, 'tmp'))).toBe(false)
+  })
+})
+
+describe('lean calls on the global default account (T21.03 AC 7)', () => {
+  const { CLAUDE_CONFIG_DIR: _inherited, ...base } = process.env
+  const WORK = 'acc-work0001'
+  const lean = (defaultAccountId: string | undefined) => {
+    const data = emptyStore()
+    data.settings.claudeAccounts = [{ id: WORK, label: 'Work', addedAt: 1, signedIn: 'yes' }]
+    if (defaultAccountId) data.settings.defaultAccountId = defaultAccountId
+    return defaultAccount({ store: { get: () => data } as Store, dataDir, host: hostEnv({ ...process.env, CC_CLAUDE_HOME: home }) }, { ...base, CC_CLAUDE_HOME: home, CC_CLAUDE_ARGS_LOG: path.join(dataDir, 'lean.jsonl') })
+  }
+  const recorded = () => readFileSync(path.join(dataDir, 'lean.jsonl'), 'utf8').trim().split('\n').map((line) => JSON.parse(line) as { configDir?: string })
+
+  it('T21.03 a call with the default account env runs claude on that account home', async () => {
+    const { env, home: accountHome } = lean(WORK)
+    mkdirSync(accountHome, { recursive: true })
+    await printJson(options(), { ...context, env })
+    expect(recorded()).toEqual([expect.objectContaining({ configDir: accountHome })])
+    expect(accountHome).toBe(path.join(dataDir, 'claude-accounts', WORK, 'home'))
+  })
+
+  it('T21.03 with no default account the call carries no CLAUDE_CONFIG_DIR of ours', async () => {
+    const { env } = lean(undefined)
+    expect(env).not.toHaveProperty('CLAUDE_CONFIG_DIR')
+    await printJson(options(), { ...context, env })
+    expect(recorded()).toEqual([expect.not.objectContaining({ configDir: expect.anything() })])
   })
 })
 

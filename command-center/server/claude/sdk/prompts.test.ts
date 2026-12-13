@@ -71,6 +71,7 @@ async function harness(over: Partial<ClaudeSession> = {}) {
   const spawner = { spawn: vi.fn(), stop: vi.fn(async () => true), pid: undefined } as unknown as ClaudeSpawner
   const manager = createChatManager({
     store,
+    dataDir: path.join(home, 'data'),
     lock: createSessionLock(),
     owned: createOwned({ store, host, startTime: async () => 1 }),
     host,

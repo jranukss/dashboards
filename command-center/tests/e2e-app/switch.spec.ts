@@ -1,4 +1,4 @@
-import { readFileSync, rmSync } from 'node:fs'
+import { mkdirSync, readFileSync, rmSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import path from 'node:path'
 import { expect, test } from '@playwright/test'
@@ -95,6 +95,38 @@ test('T17.04 chat → terminal → chat keeps one session id and shows terminal 
     await expect.poll(async () => (await sessionOf(app, id)).state).toBe('idle')
     expect(await sessionOf(app, id)).toMatchObject({ view: 'chat', claudeSessionId })
     expect((await store(app)).sessions).toHaveLength(sessionsBefore)
+  } finally {
+    await stopApp(app)
+    rmSync(folder, { recursive: true, force: true })
+  }
+})
+
+test('T21.03 switch keeps the account home: chat, terminal and chat again all launch on the project account (AC 1, 2, 6)', async () => {
+  const folder = tempFolder('cc-switch-account-')
+  const argsLog = path.join(folder, 'args.jsonl')
+  const envLog = path.join(folder, 'chat-env.jsonl')
+  const app = await launchApp({ store: 'accounts', env: { CC_CLAUDE_ARGS_LOG: argsLog, CC_FAKE_SDK_ENV_LOG: envLog } })
+  try {
+    const home = path.join(app.dataDir, 'claude-accounts', 'acc-work0001', 'home')
+    // The sign-in (T21.05) makes this folder; here the fixture does.
+    mkdirSync(home, { recursive: true })
+    const id = await openSession(app, { owner: { kind: 'project', projectId: 'p-work' }, title: 'On the work account', prompt: 'hi there #scenario:reply' })
+    await expect.poll(async () => (await sessionOf(app, id)).state).toBe('idle')
+    expect(await sessionOf(app, id)).toMatchObject({ accountId: 'acc-work0001' })
+
+    await radio(app, 'Terminal').click()
+    await expect(frame(app)).toBeVisible()
+    await expect.poll(() => app.ptyLog()).toContain('Stub Claude Code')
+    await radio(app, 'Chat').click()
+    await expect(box(app)).toBeFocused()
+    await expect.poll(async () => (await sessionOf(app, id)).view).toBe('chat')
+
+    const chat = readFileSync(envLog, 'utf8').trim().split('\n').map((line) => (JSON.parse(line) as { configDir: string | null }).configDir)
+    // The agenda's own calendar call logs here too (it runs on the global default, System default here); only the terminal's start resumes.
+    const terminal = readFileSync(argsLog, 'utf8').trim().split('\n').map((line) => JSON.parse(line) as { args: string[]; configDir?: string }).filter((call) => call.args[0] === '--resume')
+    expect(chat).toEqual([home, home])
+    expect(terminal.map((call) => call.configDir)).toEqual([home])
+    expect(await sessionOf(app, id)).toMatchObject({ accountId: 'acc-work0001' })
   } finally {
     await stopApp(app)
     rmSync(folder, { recursive: true, force: true })

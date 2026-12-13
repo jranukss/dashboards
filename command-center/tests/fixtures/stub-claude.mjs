@@ -32,10 +32,10 @@
  * - `disconnected`: fails saying the Google Calendar connector is not connected, exit code 1.
  *
  * It writes the transcript for `--session-id <id>` (new) or `--resume <id>` (appended) under
- * `CC_CLAUDE_HOME`, which must be inside the OS temp folder, and prints the `--output-format json`
+ * `CLAUDE_CONFIG_DIR`, else `CC_CLAUDE_HOME`, which must be inside the OS temp folder, and prints the `--output-format json`
  * result. With `--json-schema`, `#reply:<json>` in the prompt is echoed as `structured_output`.
  * With `CC_STUB_ENV_LOG=<file>`, each call appends `{runAsNode}` (whether `ELECTRON_RUN_AS_NODE` is set) as one JSON line (T17.05).
- * With `CC_CLAUDE_ARGS_LOG=<file>`, each call appends `{args, cwd}` as one JSON line to that file; a call
+ * With `CC_CLAUDE_ARGS_LOG=<file>`, each call appends `{args, cwd}` (and `configDir` when `CLAUDE_CONFIG_DIR` is set, T21.03) as one JSON line to that file; a call
  * with `--system-prompt-file <path>` also logs `systemPromptFile` (the path) and `systemPrompt` (the file read
  * as UTF-8). A missing file gives the real CLI's error. `CC_STUB_REJECT_PROMPT_FILE=1` makes the stub reject
  * the flag like a Claude Code that predates it. `CC_STUB_RESUME_DELAY_MS=<n>` makes a `--resume` call wait n ms before it
@@ -88,7 +88,7 @@ if (process.argv[2] === '--version') {
 
 const { flags, prompt: argPrompt } = parseArgs(process.argv.slice(2))
 const promptFile = flags['--system-prompt-file']
-const logged = { args: process.argv.slice(2), cwd: process.cwd() }
+const logged = { args: process.argv.slice(2), cwd: process.cwd(), ...(process.env.CLAUDE_CONFIG_DIR ? { configDir: process.env.CLAUDE_CONFIG_DIR } : {}) }
 if (promptFile && process.env.CC_STUB_REJECT_PROMPT_FILE !== '1') {
   try {
     logged.systemPrompt = readFileSync(promptFile, 'utf8')
@@ -104,7 +104,8 @@ if (promptFile && process.env.CC_STUB_REJECT_PROMPT_FILE === '1') {
   process.stderr.write("error: unknown option '--system-prompt-file'\n")
   process.exit(1)
 }
-const home = process.env.CC_CLAUDE_HOME
+// Like the real CLI, the account's `CLAUDE_CONFIG_DIR` wins; `CC_CLAUDE_HOME` is the app's own spelling of System default (T21.03).
+const home = process.env.CLAUDE_CONFIG_DIR || process.env.CC_CLAUDE_HOME
 try {
   requireTempFolder(home)
 } catch (e) {

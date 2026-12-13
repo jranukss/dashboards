@@ -30,6 +30,8 @@ import type { ChatManager } from './manager.ts'
 export interface SessionWiringDeps {
   store: Promise<Store>
   env?: NodeJS.ProcessEnv
+  /** The data folder: where each account's Claude home is (R-ACC-2). */
+  dataDir: string
   publishLive: (message: object) => void
   publishEvent: (event: SessionEvent) => void
   /** Sends what a chat session changed to the open tabs (batched there). */
@@ -62,7 +64,7 @@ export interface SessionWiring {
   upgrades: Record<string, UpgradeRoute>
 }
 
-export function wireSessions({ store, env, publishLive, publishEvent, publishChat, conversations, connectionOf, hooksInstalled = () => false, log }: SessionWiringDeps): SessionWiring {
+export function wireSessions({ store, env, dataDir, publishLive, publishEvent, publishChat, conversations, connectionOf, hooksInstalled = () => false, log }: SessionWiringDeps): SessionWiring {
   const host = hostEnv(env)
   const live = createLiveMap(publishLive)
   let running: ChatManager | undefined
@@ -74,6 +76,7 @@ export function wireSessions({ store, env, publishLive, publishEvent, publishCha
       ...deps,
       live,
       host,
+      dataDir,
       publishEvent,
       onItem: (sessionId, item: ChatItem) => publishChat(sessionId, { items: [item] }),
       onLive: (sessionId, entry: SessionLive) => publishChat(sessionId, { live: entry }),
@@ -86,7 +89,7 @@ export function wireSessions({ store, env, publishLive, publishEvent, publishCha
   const terminalStatus = shared.then((deps) =>
     createTerminalStatus({ store: deps.store, live, home: claudeHome(host).path, terminals: () => terminalsRunning, hooksInstalled, publishEvent, log }),
   )
-  const terminals = Promise.all([shared, terminalStatus]).then(([deps, status]) => (terminalsRunning = createPtyManager({ ...deps, host, log, onStarted: status.started, onEnded: status.ended })))
+  const terminals = Promise.all([shared, terminalStatus]).then(([deps, status]) => (terminalsRunning = createPtyManager({ ...deps, host, dataDir, log, onStarted: status.started, onEnded: status.ended })))
   terminalStatus.catch(() => {}) // the store reported why
   terminals.catch(() => {}) // the store reported why; the upgrade is refused from it
   manager.catch(() => {}) // the store reported why; the routes answer 500 from it
