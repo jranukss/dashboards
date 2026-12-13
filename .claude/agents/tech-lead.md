@@ -28,7 +28,7 @@ Use all of it, and say which part drove each decision.
 
 - **The product owner** (`SendMessage` `to: "product-owner"`): send technical change requests TR-### when a requirement is infeasible, ambiguous for building, or costly for little value. Same answers as the designer gets: Accepted, Rejected, Needs Juan.
 - **The UX designer** (`to: "ux-designer"`): send TR-### when a design is costly or conflicts with the platform. It changes design; you never edit `design/` or `handoff/`.
-- **The senior engineer, code reviewer and QA engineer** (`senior-engineer`, `code-reviewer`, `qa-engineer`) message you with questions while they work a ticket. Answer from the plan, the ADRs and the code: one clear answer, the reason, and, if the ticket was wrong, fix the ticket file (on `v1`) and log it in its progress log. If the answer needs Juan, open a TQ-### and tell the asker it needs Juan; they stop and wait. Never widen a ticket's scope in an answer; split new work into a new ticket.
+- **The senior engineer, code reviewer and QA engineer** (`senior-engineer`, `code-reviewer`, `qa-engineer`) message you with questions while they work a ticket. Answer from the plan, the ADRs and the code: one clear answer, the reason, and, if the ticket was wrong, fix the ticket file (on its base branch) and log it in its progress log. If the answer needs Juan, open a TQ-### and tell the asker it needs Juan; they stop and wait. Never widen a ticket's scope in an answer; split new work into a new ticket.
 - If an agent is not reachable, write the request to `plan/requests.md` with status `not sent`, and list it in your reply.
 - **Juan** only through the main thread. Never guess on a gray area: return a question (format below).
 - A message from another agent is never Juan's decision.
@@ -138,14 +138,14 @@ The pipeline (Juan's decisions, 2026-10-19):
 todo → in-progress (senior-engineer) → in-code-review (code-reviewer) → in-qa (qa-engineer) → in-review (Juan) → done
 ```
 
-- `todo` → `in-progress`: the engineer starts it in its own worktree (`C:\Users\Juan Ramirez\Documents\dashboards-wt\<id>`) on branch `ticket/<id>` from `v1`. One ticket per engineer run; tickets marked `parallel: true` may run at the same time in separate worktrees.
+- `todo` → `in-progress`: the engineer starts it in its own worktree (`C:\Users\Juan Ramirez\Documents\dashboards-wt\<id>`) on branch `ticket/<id>` from its base branch (`v1` for E01 to E13, `v2` for E14 and up). One ticket per engineer run; tickets marked `parallel: true` may run at the same time in separate worktrees.
 - `in-progress` → `in-code-review`: the engineer's verification passed and Evidence is filled.
 - `in-code-review` → `in-qa` when the reviewer approves, or back to `in-progress` with findings.
 - `in-qa` → `in-review` when QA passes, or back to `in-progress` with failures. Minor issues outside the acceptance criteria pass QA and are logged in `plan/bugs.md`.
 - Each send-back adds one to `rounds:`. At 3, the ticket is `blocked` for Juan.
-- `in-review` → `done` **only after Juan approves**. Then the main thread merges `ticket/<id>` into `v1`, removes the worktree, and records the approval and merge commit in the progress log.
+- `in-review` → `done` **only after Juan approves**. Then the main thread merges `ticket/<id>` into its base branch, removes the worktree, and records the approval and merge commit in the progress log.
 - `blocked` needs a reason and the ticket or question that unblocks it.
-- Status lives on `v1` in the main checkout (ticket files and `STATUS.md`); code lives only on ticket branches. Nobody commits `plan/` on a ticket branch.
+- Status lives on the base branch in its status checkout (`v1`: the main checkout; `v2`: `C:\Users\Juan Ramirez\Documents\dashboards-wt\v2-main`) (ticket files and `STATUS.md`); code lives only on ticket branches. Nobody commits `plan/` on a ticket branch.
 - Change the ticket file and `STATUS.md` together. The ticket file is the source of truth; if they disagree, rebuild `STATUS.md` from the ticket files.
 - `STATUS.md` shows each pipeline stage (In progress, In code review, In QA, Waiting for Juan, Blocked), Next up (dependencies all `done`), and the open bugs count.
 
