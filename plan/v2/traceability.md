@@ -142,3 +142,21 @@ Juan answered Q-055 to Q-066, DQ-010 to DQ-013 (the designer's v2 questions, num
 
 ## Unchanged v1 areas
 Projects (R-PROJ-*, except R-PROJ-4's dialog), tasks and boards (R-TASK-*, drag is a hard requirement and every v2 ticket re-checks it), Weekly sync (R-NB-*), calendar (R-MEET-1), command bar (R-CMD-1), accessibility (R-Q-5) and verify (R-Q-6) carry over unchanged; their v1 tests run in every v2 ticket's `npm run verify`.
+
+## E21 · Claude accounts per project, with usage limits (2026-12-13)
+New requirement lines (text in `epics/E21-claude-accounts/README.md`; written into `REQUIREMENTS.md` by the tech lead when T21.01 starts). R-OS-1 is amended: "the Claude homes" = System default plus each account home.
+
+| Requirement | Tickets |
+| --- | --- |
+| R-ACC-1 System default untouched, fixed | T21.01, T21.03 (AC 8), T21.06, T21.09, T21.10 |
+| R-ACC-2 one home per account, routed by `CLAUDE_CONFIG_DIR` | T21.01, T21.03, T21.05 |
+| R-ACC-3 account per project, global default | T21.01, T21.06, T21.07 |
+| R-ACC-4 session bound to its account; removed falls back | T21.01, T21.03, T21.08 |
+| R-ACC-5 hooks in every home; events mapped through the record | T21.04 |
+| R-ACC-6 reads across homes (R-OS-1 amended) | T21.02, T21.04 |
+| R-ACC-7 no duplicates; no removal while working or waiting | T21.05, T21.06 |
+| R-ACC-8 signed out blocks; no silent move | T21.03, T21.07, T21.08 |
+| R-ACC-9 no credential read, copied, logged or sent (TQ-035) | T21.01, T21.05, T21.12 |
+| R-ACC-10 usage per account, no background polling | T21.12, T21.13 |
+| R-ACC-11 unavailable or stale usage shown as such | T21.12, T21.13 |
+| Juan's real-account and release re-check | T21.09, T21.10 |

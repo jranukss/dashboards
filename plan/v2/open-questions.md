@@ -164,8 +164,8 @@ Numbering continues from v1's `plan/open-questions.md` (TQ-001 to TQ-008); numbe
 - Recommendation: B, because the evidence points at Electron's shutdown under artificial load, nobody waits on the closed window, and T19.01 matters more; A if Juan wants the stage log lines in the installed app for later diagnosis.
 - Status: answered B by Juan 2026-12-07 (T20.18 stays unscheduled)
 
-## E21 · Claude accounts per project (proposed 2026-12-13)
-Juan asked whether the app can sign in several Claude accounts like Orca, then set the rule "a Claude account per project, falling back to a global default". The plan is `epics/E21-claude-accounts/` and ADR-022 (proposed). TQ-026 gates the whole epic; the rest are planned with the recommendation and marked "assumed, pending" in the tickets.
+## E21 · Claude accounts per project (2026-12-13)
+Juan asked whether the app can sign in several Claude accounts like Orca, then set the rule "a Claude account per project, falling back to a global default". The plan is `epics/E21-claude-accounts/` and ADR-022 (accepted 2026-12-13). TQ-026 to TQ-034 answered the same day; TQ-035 to TQ-038 are open and planned with the recommendation.
 
 ### TQ-026 · Build E21 (Claude accounts per project), and when? [blocking for E21]
 - Affects: all of E21 (10 tickets, ADR-022, R-ACC-1 to R-ACC-9, TR-048, TR-049); ADR-019 ("Not taken: accounts").
@@ -175,7 +175,7 @@ Juan asked whether the app can sign in several Claude accounts like Orca, then s
   B. Build it now, in parallel with E19. Sooner, but T19.01's installer and T19.03's acceptance would be re-run once E21 lands, and E21's launch-path changes land while the release is being checked.
   C. Not now: keep one account; revisit later. No cost.
 - Recommendation: A, because E21 changes every launch path and the hooks installer, which T19.01 and T19.03 are about to sign off; doing it after keeps that sign-off meaningful.
-- Status: open
+- Status: answered B by Juan 2026-12-13: build E21 now, alongside T19.01 to T19.04 (order: TQ-038)
 
 ### TQ-027 · What does an account's Claude home share with Juan's own? [non-blocking]
 - Affects: T21.02 (dropped under B), T21.03, T21.04, ADR-022 item 6.
@@ -184,7 +184,7 @@ Juan asked whether the app can sign in several Claude accounts like Orca, then s
   A. Everything but the login (**Orca's way**): one set of settings, skills and memory; one history, so any session can continue on any account; the app keeps reading one `projects` folder.
   B. Nothing: each account is a clean, separate Claude setup. Stronger separation between, say, a client account and a personal one; Juan configures each account himself; a session can only continue on its own account; every reader scans every home.
 - Recommendation: A, because Juan uses one machine and one set of tools, and B makes a removed account's conversations impossible to continue.
-- Status: open (assumed A in T21.02 to T21.04)
+- Status: answered A by Juan 2026-12-13
 
 ### TQ-028 · Can a single task use a different account from its project? [non-blocking]
 - Affects: ADR-022 item 2, the resolver (T21.01), an extra ticket T21.11.
@@ -193,7 +193,7 @@ Juan asked whether the app can sign in several Claude accounts like Orca, then s
   A. No: tasks always take their project's account. Simplest; no extra drawer field.
   B. Yes: an optional "Claude account" field in the task drawer, defaulting to "Project's account (‹name›)"; T21.11 (S) after T21.08.
 - Recommendation: A for the first cut, because a project per client already separates accounts and B can be added later without changing the data already saved.
-- Status: open (assumed A; T21.11 not created)
+- Status: answered A by Juan 2026-12-13 (no per-task account; T21.11 not created)
 
 ### TQ-029 · When a project's account changes, what do its existing sessions do? [non-blocking]
 - Affects: T21.03 AC 3 and AC 4, T21.08 (card badge rule).
@@ -202,7 +202,7 @@ Juan asked whether the app can sign in several Claude accounts like Orca, then s
   A. Each session keeps the account it was created on; only new sessions use the project's new account. If its account is removed, it continues on the project's current account. The card shows a badge when they differ.
   B. Every launch follows the project's current account (**Orca's way**: Orca resolves the account at each launch). Simpler to explain, but a conversation can switch accounts in the middle.
 - Recommendation: A, because it is predictable (a conversation never hops accounts) and the badge makes the difference visible; history sharing (TQ-027 A) still lets a removed account's sessions continue.
-- Status: open (assumed A)
+- Status: answered A by Juan 2026-12-13
 
 ### TQ-030 · If a project's account is signed out, what happens to new sessions there? [non-blocking]
 - Affects: ADR-022 item 3 and 8, T21.03 AC 5, T21.07, T21.08 AC 5 and 6.
@@ -212,7 +212,7 @@ Juan asked whether the app can sign in several Claude accounts like Orca, then s
   B. Fall back to the global default with a visible warning on the session.
   C. Ask each time: a dialog offers Sign in again or Use ‹default› once.
 - Recommendation: A, because the point of per-project accounts is that work runs on the right account; the fix is one click. (Orca has one active account, so it has no per-project fallback to compare.)
-- Status: open (assumed A)
+- Status: answered A by Juan 2026-12-13
 
 ### TQ-031 · Which account do sessions without a project use (general conversations, weekly sync, the agenda, the command bar)? [non-blocking]
 - Affects: T21.03 AC 7, T21.06 (the default choice's wording).
@@ -221,7 +221,7 @@ Juan asked whether the app can sign in several Claude accounts like Orca, then s
   B. Always System default, whatever the global default is.
   C. A separate choice for general sessions.
 - Recommendation: A, because one default is easier to reason about, and it is Orca's single active account in effect.
-- Status: open (assumed A)
+- Status: answered A by Juan 2026-12-13
 
 ### TQ-032 · Keep Juan's own login as a fixed "System default" entry? [non-blocking]
 - Affects: ADR-022 item 1, R-ACC-1, T21.06.
@@ -229,7 +229,7 @@ Juan asked whether the app can sign in several Claude accounts like Orca, then s
   A. Yes (**Orca's way**): always listed, never removable, the app never moves or rewrites it; his `~/.claude` works as today in any terminal.
   B. Import it as a managed account in the app's folder and hide System default. Uniform list, but moves his login (and on macOS his Keychain item) under the app.
 - Recommendation: A, because it keeps his own `claude` in any terminal exactly as it is.
-- Status: open (assumed A)
+- Status: answered A (yes) by Juan 2026-12-13
 
 ### TQ-033 · macOS in the first cut? [non-blocking]
 - Affects: T21.09 (with Juan on his Mac, after T19.02).
@@ -237,7 +237,7 @@ Juan asked whether the app can sign in several Claude accounts like Orca, then s
   A. Yes: the same tickets work on macOS; T21.09 checks the Keychain on his Mac after T19.02.
   B. Windows first; macOS accounts later (on the Mac, the Accounts card says not available yet).
 - Recommendation: A, because the code is shared and only the Keychain clean-up differs; T21.09 is small.
-- Status: open (assumed A)
+- Status: answered A (yes) by Juan 2026-12-13
 
 ### TQ-034 · Show each account's usage limits? [non-blocking]
 - Affects: nothing planned; would be a new ticket.
@@ -245,7 +245,46 @@ Juan asked whether the app can sign in several Claude accounts like Orca, then s
   A. Not now: show who is signed in only.
   B. Yes (**Orca's way**: Orca reads each account's usage): a usage line per account on Settings → Accounts. Needs a reading the CLI does not document; more risk of breaking on CLI updates.
 - Recommendation: A, because the usage reading relies on CLI internals; revisit if Juan switches accounts to stay under limits.
+- Status: answered **B** by Juan 2026-12-13 (changed from the recommendation): usage limits per account like Orca. New tickets T21.12 (reading) and T21.13 (UI); ADR-022 item 10; the token question is TQ-035
+
+### TQ-035 · May the app read an account's login token to fetch its usage directly (Orca's active fetch)? [non-blocking]
+- Affects: ADR-022 items 9 and 10, R-ACC-9, T21.12; a new ticket only under B or C.
+- Why it matters: Orca reads each account's OAuth token (from `.credentials.json`, or the macOS Keychain) and calls `GET https://api.anthropic.com/api/oauth/usage` itself. That breaks our rule that the app never reads a credential (R-ACC-9), and the endpoint is undocumented and can change. Our recommended design gets the same figures without it: chat sessions report usage live (`rate_limit_event` in the Agent SDK stream), and on demand the helper asks the CLI's own usage request (the CLI fetches with its own login). That request is marked experimental in the SDK and could be removed in a CLI update.
+- Options:
+  A. Never read tokens: live chat reports plus the CLI-fetched request; if the CLI drops the request, accounts without a recent chat turn show "Usage unavailable".
+  B. A, plus Orca's direct fetch as a fallback only when the CLI request fails: the app reads the token in memory for that call, never stores or logs it, 10 s timeout, at most once per 5 minutes per account; on macOS each read may show a Keychain prompt. One M ticket after T21.12.
+  C. **Orca's way** only: always the direct fetch with the token.
+- Recommendation: A, because it keeps logins out of our code entirely and today gives the same five-hour and weekly figures; B is the fallback if a CLI update removes the request.
+- Status: open (assumed A in T21.12)
+
+### TQ-036 · Live usage from terminal sessions: wrap Juan's own status line? [non-blocking]
+- Affects: T21.12 (terminal sessions), a new ticket only under B.
+- Why it matters: in the terminal view Claude reports usage only to the **status-line command** (CLI 2.1.80 and later). Orca installs its own status line only where none exists and leaves the user's alone. Juan's `~/.claude/settings.json` already has a `statusLine` (checked 2026-12-13), and account homes copy it (TQ-027 = A), so under Orca's rule terminal sessions never report usage live.
+- Options:
+  A. Leave his status line alone (**Orca's rule**): terminal-only use updates usage through the on-demand fetch (Settings open, Refresh, end of a turn), not live.
+  B. Wrap it: our command runs his command with the same input, prints exactly its output, and posts `rate_limits` to the helper (at most every 15 s); uninstall puts his original back. His status line looks the same but now runs through ours. One M ticket after T21.12 and T21.04.
+  C. Replace it with ours (no output): live usage, but he loses his status line.
+- Recommendation: A, because end-of-turn refresh is close enough and it keeps his status line exactly as he made it; B if he wants live meters while working only in the terminal.
 - Status: open (assumed A)
+
+### TQ-037 · Which usage figures to show? [non-blocking]
+- Affects: T21.12 (what is kept), T21.13, TR-048, TR-049.
+- Options:
+  A. Five-hour and weekly windows (percent used, reset time) everywhere the account label shows; the extra-usage spend line on Settings → Accounts only when extra usage is enabled.
+  B. A plus the per-model weekly windows (Opus, Sonnet, model-scoped rows) on Settings.
+  C. **Orca's way**: five-hour, weekly and extra-usage spend, in its status bar (no per-model rows).
+- Recommendation: A, because it answers "can I keep working on this account" without crowding the headers; B adds rows the CLI marks as varying by plan.
+- Status: open (assumed A)
+
+### TQ-038 · E21 is built now: when does it merge relative to the v2 release (T19.01 to T19.04)? [non-blocking]
+- Affects: E21 order (epic README), T21.09, T21.10, T19.01, T19.03.
+- Why it matters (the conflict): T19.01 and T19.03 are Juan's sign-off that the app installs, migrates his data, launches Claude in chat and terminal and tracks it through hooks. E21 changes all three (launch paths, hooks installer, store schema v5 → v6). Anything signed off before E21 lands must be partly re-checked after it; and E21's UI tickets wait on product and design answers.
+- Options:
+  A. Build E21 now on an integration branch `e21` (from `v2`); ship v2 from the current tip through T19.01 to T19.04; merge `e21` into `v2` after T19.03 is signed off; T21.10 installs the merged build over the release and re-checks T19.01's data steps and T19.03's launch and hooks steps. v2 ships as tested; the cost is a second, shorter acceptance.
+  B. Merge E21's backend (T21.01 to T21.05, T21.12) into `v2` before T19.01, so the release sign-off covers the new launch paths, hooks and schema; the UI tickets come later as an update. The release waits for about six M tickets; with only System default nothing visible changes.
+  C. Hold the v2 release until all of E21 is done, then T19.01 to T19.04 once. One sign-off, but the release waits on TR-048 and TR-049 and ten tickets.
+- Recommendation: A, because it starts E21 now as Juan asked without changing what T19.01 and T19.03 sign off; B if Juan prefers one sign-off for the risky backend parts.
+- Status: open (assumed A; the main thread creates `e21` from `v2` before T21.01 starts)
 
 ## Designer's questions assumed in the plan (pending Juan; owner: ux-designer, `design/open-questions.md`)
 Not tech-lead questions; listed so the plan's assumptions are visible in one place. Each is on Juan's morning list (`overnight-report.md`). If Juan answers otherwise, only the named tickets change.

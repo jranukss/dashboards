@@ -349,22 +349,23 @@ Not sent (2026-11-22). Non-blocking.
 - Effect on the plan: T20.15 Scope and AC are written for (a) and are rewritten for (b) or (c); then T20.15 goes to `todo`.
 - Status: not sent (ux-designer not reachable from this run, SendMessage failed 2026-12-06); the main thread relays it with TR-043, TR-045, TR-046, CR-V2-09 and CR-V2-10.
 
-## TR-048 · Copy and rules for Claude accounts per project (to the product owner) · status: not sent (held until Juan answers TQ-026)
+## TR-048 · Copy and rules for Claude accounts per project, with usage limits (to the product owner) · status: not sent, ready for the main thread to relay (2026-12-13)
 - Date: 2026-12-13. Source: Juan's question (multiple Claude accounts like Orca) and his rule the same day: a Claude account per project, set in the project's settings, falling back to a global default; tasks and sessions inherit it. Plan: `epics/E21-claude-accounts/README.md`, ADR-022 (proposed), TQ-026 to TQ-034.
-- Held on purpose: scope is not approved until Juan answers TQ-026; asking for copy before that could waste a product run. The main thread sends it once TQ-026 = A or B.
+- Scope approved by Juan 2026-12-13: TQ-026 = B (build now), TQ-027 to TQ-033 as recommended, TQ-034 = B (usage limits per account, like Orca). Open and assumed: TQ-035 A, TQ-036 A, TQ-037 A, TQ-038 A (`open-questions.md`).
 - Ask (C-ACC-* copy and product rules):
   1. Settings → Accounts card: title, System default row (email; "Signed in" when unreadable), account rows (label, email, organisation, Signed in / Signed out / Can't tell), Add account, Rename, Sign in again, Remove, "Default for new projects and general sessions".
   2. Sign-in dialog: modes (Open browser, Copy link, Paste code) and the states waiting, done, duplicate (names the existing account), failed, timed out (10 minutes), cancelled.
   3. Remove: confirm text; refused while sessions on it work or wait (lists them); result naming the projects that now follow the default.
   4. Project Context: "Claude account" row, "Default (‹name›)", the signed-out warning with Sign in again, "Now follows the default" after a removal.
   5. Board header label, card badge (only when a session's account differs from the project's), session header, session lists, the new-session page's "Runs on ‹account›" with its source, the disabled Start reason, the composer's signed-out message.
-  6. Confirm or change the rules assumed in the plan: TQ-028 A (no per-task account), TQ-029 A (sessions keep their account), TQ-030 A (signed out blocks), TQ-031 A (general sessions use the default), and "nothing shown while only System default exists".
-- Effect: T21.06, T21.07, T21.08 cannot start until this and TR-049 are answered.
-- Status: not sent (held for TQ-026).
+  6. Rules now decided by Juan (no change needed, for the record): no per-task account, sessions keep their account, signed out blocks, general sessions use the default. Still the product owner's call: "nothing shown while only System default exists".
+  7. **Usage limits** (TQ-034 = B): labels for the five-hour and weekly meters, percent text, "resets in ‹time›", "as of ‹time›" for a value older than 15 minutes, "Usage unavailable", Refresh, the extra-usage spend line (Settings only), the compact chip next to an account label ("Work · 42 % 5 h" is the placeholder), and the new-session warning at 100 % (Start stays enabled). The **warning threshold** (plan placeholder 80 %) and whether a limit reached should also show on Home are product calls.
+- Effect: T21.06, T21.07, T21.08 and T21.13 cannot start until this and TR-049 are answered.
+- Status: not sent; ready for the main thread to relay (Juan's scope answers in, 2026-12-13).
 
-## TR-049 · Design for Claude accounts per project (to the ux-designer) · status: not sent (held until Juan answers TQ-026)
+## TR-049 · Design for Claude accounts per project, with usage limits (to the ux-designer) · status: not sent, ready for the main thread to relay (2026-12-13)
 - Date: 2026-12-13. Source and plan as TR-048.
-- Ask: (a) the Settings → Accounts card and its rows at 1280 px and 360 px; (b) the sign-in dialog and its states (built on the DS Dialog, as QuitAndStopDialog); (c) the project Context page's account row and warning (in `ProjectCard`); (d) the account label on the board header, the card badge (a DS Badge or Tag variant; it must not touch the card's drag handle), the session header, session lists and the new-session page; (e) the disabled Start with its reason. Tech lead's proposal: nothing account-related is drawn while only System default exists; the badge is text, never colour alone.
-- Orca's way for reference: Orca has one account picker for the whole app (no per-project badge).
-- Effect: T21.06, T21.07, T21.08 wait on it.
-- Status: not sent (held for TQ-026).
+- Ask: (a) the Settings → Accounts card and its rows at 1280 px and 360 px; (b) the sign-in dialog and its states (built on the DS Dialog, as QuitAndStopDialog); (c) the project Context page's account row and warning (in `ProjectCard`); (d) the account label on the board header, the card badge (a DS Badge or Tag variant; it must not touch the card's drag handle), the session header, session lists and the new-session page; (e) the disabled Start with its reason; (f) **usage meters** (TQ-034 = B): two meters per account row on Settings → Accounts (five-hour, weekly) with percent text and reset time, the warning and limit-reached styles (never colour alone), stale and unavailable states, a Refresh button for the card, and a compact usage chip next to the account label in the board header, session header, session lists and new-session page (not on card badges); `role="meter"` or the DS progress pattern. Tech lead's proposal: nothing account-related is drawn while only System default exists; the badge is text, never colour alone.
+- Orca's way for reference: Orca has one account picker for the whole app (no per-project badge) and shows usage in its status bar.
+- Effect: T21.06, T21.07, T21.08 and T21.13 wait on it.
+- Status: not sent; ready for the main thread to relay (Juan's scope answers in, 2026-12-13).

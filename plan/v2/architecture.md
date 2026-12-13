@@ -24,7 +24,7 @@ A port of the v1 app into an Electron desktop app, plus Claude Code running insi
 
 **Removed:** the Claude desktop hand-off (TQ-009 = A), the external terminal (TQ-014 = A), `npm start` as a way to use the app (the browser build stays only as the test harness, TQ-010 = A), and v1's one-shot background runs (they become unopened in-app sessions, TQ-013 = A).
 
-**Not in v2** (kept lean, ADR-019): Orca's PTY-subprocess-per-terminal design, endpoint-ownership protocol and checkpointing, multi-agent support, worktrees, remote servers, mobile, accounts, telemetry, auto-update, localization. *2026-12-13: Claude accounts per project are proposed for after v2 as E21 (ADR-022, proposed; waits for TQ-026).*
+**Not in v2** (kept lean, ADR-019): Orca's PTY-subprocess-per-terminal design, endpoint-ownership protocol and checkpointing, multi-agent support, worktrees, remote servers, mobile, accounts, telemetry, auto-update, localization. *2026-12-13: Claude accounts per project, with usage limits, are being added as E21 (ADR-022, accepted; built on the integration branch `e21`).*
 
 ## 2. Process shape (ADR-013 amended, ADR-020)
 
