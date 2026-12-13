@@ -14,7 +14,7 @@ Written 2026-11-18 as the answer to the tech lead's TR-035 (`plan/v2/requests.md
 - "In the background" is an in-app session that is not opened (TQ-013 A).
 - External terminal removed (TQ-014 A).
 - Apple Silicon `.dmg` (TQ-015 A).
-- Permission modes Ask, Accept edits, Auto, Plan; never "skip all permissions" (TQ-016 A).
+- Permission modes Ask, Accept edits, Auto, Plan (TQ-016 A); **Full access** added to the chat's permission picker on 2026-12-13 (Q-079 B, Juan), which reverses TQ-016 A's "never skip all permissions" (`../chat-parity/composer.md` CP-48; where else: Q-093).
 - Always Juan's own Claude login (TQ-017 A). v2 branch from v1 after T13.05 (TQ-018 A).
 - A tray icon like Orca's while the app runs, with an attention image when a session waits (TQ-019 = C, 2026-11-19). Windows: closing the window quits the app; macOS: the app stays in the menu bar and the Dock (TQ-022 = B). No one-time "Claude keeps working" notice (Q-062 = A). **Quit and stop Claude** with a confirm (Q-063 = B). Ctrl+] / Ctrl+[ (Cmd on macOS) move between the session page's areas and out of the terminal (DQ-012). Juan, 2026-11-19.
 - Every v1 settled decision still holds unless a line above replaces it (drag must never regress; one next action per card; five statuses; no owner; projects are folders).
@@ -72,3 +72,6 @@ Written 2026-11-18 as the answer to the tech lead's TR-035 (`plan/v2/requests.md
 - Counts on boards, the sidebar, project cards and Due dates count tasks only; sessions without a task never change them.
 - Home's header line and Waiting for you panel count waiting sessions (tasks and sessions without a task, one each); the Waiting tile counts tasks only, like the project cards (Q-065, assumed).
 - Names as drawn: tab **Claude sessions**, sidebar **General conversations**, composer **Queue message** while Claude works.
+
+## Chat parity with Orca (2026-12-13)
+Juan chose full parity with Orca's native chat and answered Q-076 to Q-089 the same day: the v2 release waits for all of parity and E21 (Q-087 A); Orca's store, bridge, transcript model and editor come in (Q-076 A, Q-078 A); **the whole app takes Orca's look** (Q-077 C). The inventory, the stack and the requirements per feature are in `../chat-parity/` (README first, with the list of earlier decisions the answers reverse). Where a parity item and a file here disagree, the parity item wins and names the decision it reverses; the rules it reverses are rewritten here (sessions.md rule 26, session-view.md "Usage limit", copy.md C-CHAT-7).

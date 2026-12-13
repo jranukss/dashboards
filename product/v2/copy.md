@@ -64,7 +64,7 @@ Status: written 2026-11-18 for TR-035; strings added 2026-11-19 for the ux-desig
 | C-CHAT-4 | Divider before earlier history | Earlier in this conversation |
 | C-CHAT-5 | Error row, start or connection failure | Couldn't send: ‹reason›. [Try again] |
 | C-CHAT-6 | Error row, Claude stopped mid-turn | Claude stopped with an error: ‹reason›. Send a message to continue. |
-| C-CHAT-7 | Error row, usage limit (unchanged by Q-069 C: messages still queued turn Paused under C-CHAT-26, and nothing is sent when the limit resets) | Claude stopped: ‹limit text from Claude›. It doesn't retry on its own. |
+| C-CHAT-7 | Usage limit, now on Orca's docked usage-limit card (`../chat-parity/usage-mcp-session.md` CP-74). Messages still queued turn Paused under C-CHAT-26. *Changed 2026-12-13: Q-082 B (auto-continue at the reset) makes "It doesn't retry on its own" untrue, so that sentence is removed; the card's reset line is Orca's ("Command Center will continue this chat at ‹time›" or "You can continue at ‹time›.").* | Claude stopped: ‹limit text from Claude›. |
 | C-CHAT-8 | Stopped by Stop | Stopped by you. Send a message to continue. |
 | C-CHAT-9 | Stopped, helper stopped | Stopped when the background helper was stopped. Send a message to continue. |
 | C-CHAT-10 | Stopped, helper restarted | Stopped because the background helper restarted. Send a message to continue. |

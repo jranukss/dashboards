@@ -772,3 +772,182 @@ Q-067 D, Q-068 A and Q-069 C settle the Paused model (Orca's way). These four ar
   C. Closing the page cancels the edit at once (old text kept, unsaved text dropped) and the queue goes on. Simple; the unsaved text is always lost.
 - Recommendation: A, because the queue never stalls unseen and Juan only loses an unsaved edit when Claude already acted on the old text.
 - Status: open (requirements written with A, assumed, pending Q-075)
+
+## Raised from chat parity with Orca (v2, 2026-12-13)
+
+Juan chose full parity with Orca's native chat on 2026-12-13 (decisions.md). Inventory and requirements: `chat-parity/`. Questions are written with the recommendation (assumed) except the blocking ones.
+
+### Q-076 · How does Orca's chat code come into ours? [blocking]
+- Affects: chat-parity/stack.md, every CP item, the helper's normalizer (`server/claude/sdk/normalize.ts`), `shared/chat.ts`
+- Why it matters: Orca's chat components read its zustand store, call Electron main through `window.api` and expect Orca's transcript model (`src/shared/native-chat/`, 258 files; `src/main/native-chat/`, 1,158 files). Ours reads the background helper over HTTP and SSE with a 9-kind `ChatItem`. Juan's rule is to copy, not reinvent, so how much of Orca's plumbing comes too decides every ticket.
+- Options:
+  A. Orca's way, wholesale: bring Orca's store, bridge and transcript model into the renderer and feed them from our helper through one adapter. Closest to Orca and easiest to re-sync; adds zustand, a `window.api` layer and tens of thousands of lines we must own.
+  B. Copy each component and rewrite its data side onto our `ChatItem`, cache and helper routes. Smallest footprint; every component is touched, so re-syncing with Orca later is manual.
+  C. Mixed: copy Orca's presentational pieces (markdown, code, diffs, tool lines, cards, queue rows, gallery) nearly as they are, and rewrite the stateful ones (composer, dock, find, subagents) on our data; extend our `ChatItem` to carry what Orca's rows show.
+- Recommendation: C, because it keeps Orca's look and behaviour where they live (the components) without moving our helper architecture, which v2's background sessions depend on.
+- Status: **answered A** (Juan, 2026-12-13, Orca's way): Orca's zustand store, a `window.api`-style bridge and Orca's transcript model come in wholesale, fed from our helper through one adapter.
+
+### Q-077 · Whose look does the chat use: Orca's or our design system's? [blocking]
+- Affects: chat-parity/README.md, every CP item, the design system (designer), `src/ds/`
+- Why it matters: Juan wants the chat to "look pretty much the same" as Orca. Orca draws it with shadcn on Tailwind, its own tokens and lucide icons; the rest of Command Center uses the CC design system. Two engineers would build different things.
+- Options:
+  A. Orca's look inside the chat: its components, spacing, icons and tokens; the rest of the app stays CC. Looks most like Orca; the chat looks different from the board and Home.
+  B. Orca's layout, components, states and icons, drawn with CC colour, type and spacing tokens (light and dark). Looks like Orca in shape and behaviour, like Command Center in colour and type; the designer maps Orca's tokens once.
+  C. Move the whole app to Orca's look. One look everywhere; reopens the design system for every screen.
+- Recommendation: B, because the chat then reads as part of Command Center while every layout, state and control is Orca's.
+- Status: **answered C** (Juan, 2026-12-13): the whole app moves to Orca's look, not only the chat. Reopens the design system for every screen; raised Q-090.
+
+### Q-078 · Does the message box move to Orca's Tiptap editor? [blocking]
+- Affects: chat-parity/composer.md CP-39 to CP-45, CP-52; queue-viewport-media.md CP-67; Composer in the design system
+- Why it matters: Orca's file mentions, skill pills, pasted-text and image pills, side chat, reply quotes and the code-language picker are Tiptap nodes. Our box is a plain text area. Copying them needs Tiptap 3 (MIT, about ten packages).
+- Options:
+  A. Orca's way: adopt Tiptap and copy Orca's editor. Every pill and picker comes as Orca built it; a new editor dependency and a rewrite of our box (queued-row edit included).
+  B. Keep the text area; mentions and skills become plain text tokens (`@path`, `/skill`) with Orca's pickers above it. Smaller; no pills, no rich paste, side chat and quotes rewritten.
+- Recommendation: A, because without it seven of Orca's composer features cannot be copied at all, only reinvented, which Juan ruled out.
+- Status: **answered A** (Juan, 2026-12-13): adopt Tiptap 3 and copy Orca's editor.
+
+### Q-079 · Does the permission picker get Orca's "Full access"? [non-blocking]
+- Affects: chat-parity/composer.md CP-48, v2/sessions.md rule 26
+- Why it matters: full parity includes Orca's "Full access" ("Never asks before edits or commands"). TQ-016 A (Juan, 2026-11-18) says skipping all permissions is never offered.
+- Options:
+  A. Keep TQ-016 A: Ask, Accept edits, Auto, Plan; no Full access.
+  B. Orca's way: add Full access, with Orca's description.
+- Recommendation: A, because Juan settled it for safety and Auto already covers "don't ask me" with a review.
+- Status: **answered B** (Juan, 2026-12-13, Orca's way): Full access is added to the permission picker. Reverses TQ-016 A. Raised Q-093.
+
+### Q-080 · Where does a fork or a side chat live? [non-blocking]
+- Affects: chat-parity/transcript.md CP-11, composer.md CP-52, v2/sessions.md rule 1, v2/flows/project-and-general-sessions.md
+- Why it matters: Orca's Fork and `/btw` open a new chat. Our rule 1 says one session per task, so a fork of a task's session cannot be that task's second session.
+- Options:
+  A. A fork is a project session of the same project (no task), or a general conversation when forked from one; titled "Fork · ‹title›".
+  B. A fork of a task session makes a new task "Fork · ‹task title›" in Pending, with the fork as its session.
+  C. No Fork or `/btw` on task sessions; only on project sessions and general conversations.
+- Recommendation: A, because it keeps rule 1 and the board unchanged and is closest to Orca (a new chat in the same workspace).
+- Status: **answered A** (Juan, 2026-12-13): a fork or side chat is its own session (a project session without a task, or a general conversation), titled with Orca's fork mark ("Fork · ‹title›").
+
+### Q-081 · How does "Also rewind workspace files" work? [non-blocking]
+- Affects: chat-parity/transcript.md CP-10
+- Why it matters: Orca restores files from a Git snapshot it takes per turn. ADR-019 left Orca's checkpointing out, and project surfaces show no Git. The Agent SDK we ship has its own file checkpoints (`enableFileCheckpointing`, `rewindFiles`).
+- Options:
+  A. Rewind the chat only; files stay as they are (Orca's base dialog without the box).
+  B. Rewind chat and files through the SDK's file checkpoints; Orca's dialog and words, no Git messages.
+  C. Orca's way: Git snapshots per turn, Orca's Git messages (index locked, not a Git repository).
+- Recommendation: B, because it gives Orca's feature without Git on project surfaces or Orca's checkpoint machinery.
+- Status: **answered C** (Juan, 2026-12-13, Orca's way): Git snapshots per turn and Orca's Git messages. Reverses ADR-019 "not taken: checkpointing" and the "no Git on project surfaces" rule for this feature. Raised Q-092.
+
+### Q-082 · Does a chat continue by itself when a usage limit resets? [non-blocking]
+- Affects: chat-parity/usage-mcp-session.md CP-75, v2/screens/session-view.md ("Usage limit": "Command Center never sends at a time of its own choosing")
+- Why it matters: Orca offers "Orca will continue this chat at ‹time›" with "Don't continue at ‹time›". Our paused-message rules, from Juan's Q-069 C, say nothing is sent when the limit resets.
+- Options:
+  A. No: the card shows when Juan can continue; Juan presses Continue or sends.
+  B. Orca's way: continue at the reset time, on by default, with "Don't continue at ‹time›" on the card and a setting; paused messages stay Paused.
+  C. Orca's mechanism, off by default; Juan turns it on in Settings.
+- Recommendation: B, because Juan picks Orca's way and the card always shows the time and a one-press cancel.
+- Status: **answered B** (Juan, 2026-12-13, Orca's way): auto-continue at the reset time, on by default, with "Don't continue at ‹time›" and a setting. Reverses the "never sends at a time of its own choosing" rule (session-view.md, from Q-069 C).
+
+### Q-083 · Can a chat move to another account when it hits a limit? [non-blocking]
+- Affects: chat-parity/usage-mcp-session.md CP-76, ADR-022 §4, TQ-029
+- Why it matters: Orca offers "Switch account" on a usage limit and shows "Moved to ‹account›". TQ-029 A (Juan, today) binds a session's account at creation; each account keeps its own `sessions/`, so a conversation would have to be copied to the other account's home.
+- Options:
+  A. No: the session keeps its account (TQ-029 A); the card links to Settings → Accounts.
+  B. Orca's way, by hand: Switch account on the card rebinds this one session, copying its conversation to the new account's home.
+  C. Automatic: move to the next signed-in account without asking.
+- Recommendation: A for the first parity release, because it keeps today's decision and avoids moving conversation files between homes; B can follow.
+- Status: **answered B** (Juan, 2026-12-13, Orca's way): Switch account, by hand, moves this one session to another account and copies its conversation to that account's home. Reverses TQ-029 A for that action only.
+
+### Q-084 · Do replies show images and HTML previews? [non-blocking]
+- Affects: chat-parity/transcript.md CP-05, CP-06, CP-07; `command-center/src/features/session/ChatItems.tsx` (today: images show alt text, raw HTML stays text)
+- Why it matters: our chat was built not to fetch images or run HTML from Claude's text. Orca shows local images, gates remote ones behind a click and previews HTML in an inert frame.
+- Options:
+  A. Orca's way: local images shown, remote ones behind Orca's gate, HTML in an inert frame (no scripts, no network).
+  B. Keep ours: alt text and code only.
+- Recommendation: A, because Orca's gate and inert frame keep the safety reason for our rule while giving the feature.
+- Status: **answered A** (Juan, 2026-12-13, Orca's way): local images shown, remote ones behind Orca's gate, HTML in an inert frame.
+
+### Q-085 · Is dictation part of parity? [non-blocking]
+- Affects: chat-parity/composer.md CP-46
+- Why it matters: Orca's mic uses its own speech back end (`src/main/speech/`: downloaded local models or a transcription service). It is the biggest back end any one chat feature needs.
+- Options:
+  A. Orca's way: copy the speech back end and the mic.
+  B. No in-app mic; the operating system's dictation (Win+H, macOS Dictation) already types into the box.
+  C. Later: after the first parity release.
+- Recommendation: C, because the box already accepts the OS's dictation and nothing else waits on it.
+- Status: **answered A** (Juan, 2026-12-13, Orca's way): copy Orca's speech back end and mic. Raised Q-091.
+
+### Q-086 · What is Claude's to-do list called? [non-blocking]
+- Affects: chat-parity/transcript.md CP-18
+- Why it matters: Orca titles Claude's TodoWrite list "Tasks" ("3 of 5 tasks completed"). In Command Center "Tasks" are the board's cards, which Claude's list never becomes.
+- Options:
+  A. "To-dos" ("3 of 5 to-dos completed").
+  B. Orca's word, "Tasks".
+- Recommendation: A, because one word should not name two things on the same screen.
+- Status: **answered A** (Juan, 2026-12-13): "To-dos".
+
+### Q-087 · Does the v2 release wait for chat parity? [blocking]
+- Affects: chat-parity/README.md, plan (release hold, epics)
+- Why it matters: v2 is already held for E21. Parity is 77 features (24 S, 36 M, 17 L) plus the stack change in Q-076 to Q-078: several times E21's size.
+- Options:
+  A. Hold v2 until every parity feature is done.
+  B. Release v2 after E21 as it is; parity is the next epic and ships in v2 updates.
+  C. Hold v2 for a short Must set (paced markdown, code highlighting, thinking, tool lines and diffs, to-dos, the permission and question cards, attachments, `/` commands, Steer, Find, context ring), the rest after.
+- Recommendation: B, because nothing in today's v2 gets worse without parity, and parity tickets cannot start until Q-076 to Q-078 are answered.
+- Status: **answered A** (Juan, 2026-12-13): hold the v2 release until all of chat parity and E21 are done ("I want everything I asked for the next release").
+
+### Q-088 · In a task's chat, what do `/clear` and `/resume` do to the task? [non-blocking]
+- Affects: chat-parity/transcript.md CP-22, usage-mcp-session.md CP-86, v2/sessions.md rules 1 and 2
+- Why it matters: rule 2 says the task follows `/clear` and `/resume` typed in the terminal. Parity brings both commands to the chat view.
+- Options:
+  A. Same as the terminal: the task follows the conversation now in the chat.
+  B. Not offered in a task's chat (they stay in project sessions and general conversations).
+- Recommendation: A, because one rule for both views is simpler and Juan already accepted it for the terminal.
+- Status: **answered A** (Juan, 2026-12-13): the task follows the conversation after `/clear` or `/resume` in the chat, as in the terminal.
+
+### Q-089 · Whose words win where Orca's differ from ours? [non-blocking]
+- Affects: chat-parity/README.md, every CP item, v2/copy.md
+- Why it matters: copying Orca brings 2,000 English strings. Some differ from words Juan settled ("Auto" vs "Approve for me", "Remove" vs "Delete", our stopped and error rows C-CHAT-5 to C-CHAT-11).
+- Options:
+  A. Orca's words everywhere new; our settled words stay where they already exist; "Orca" becomes "Command Center" or is dropped, "the agent" becomes "Claude".
+  B. Orca's words everywhere, settled ones included.
+  C. Our voice: rewrite Orca's strings in the design system's voice.
+- Recommendation: A, because it keeps what Juan settled and copies everything else as Orca wrote it.
+- Status: **answered A** (Juan, 2026-12-13): Orca's words for everything new; settled words stay where they exist; "Orca" becomes "Command Center" or is dropped, "the agent" becomes "Claude".
+
+## Raised from Juan's chat parity answers (v2, 2026-12-13)
+
+### Q-090 · What do screens Orca does not have look like under Orca's look? [blocking]
+- Affects: every screen in screens/ and v2/screens/, every file in components/, chat-parity/README.md, the design system (ux-designer)
+- Why it matters: Q-077 C moves the whole app to Orca's look. Orca has a sidebar, panes, chat, settings and dialogs, but nothing like our board with drag, Home's tiles and panels, Due dates or Weekly sync notes. Two designers would do different things with those.
+- Options:
+  A. Keep our layouts and behaviour; redraw every screen with Orca's components, tokens, icons and type (shadcn on Tailwind, lucide). Each screen keeps what Juan already settled; only the look changes.
+  B. Rebuild our screens on Orca's app patterns too (its sidebar, pane header, settings layout), moving our content into them. Closest to Orca; layouts and navigation change, so v1 screen requirements are reopened.
+- Recommendation: A, because Juan's answer is about the look, and B would reopen screen decisions he has already settled (drag, one next action per card, Home's order).
+- Status: open
+
+### Q-091 · Where does dictation turn speech into text? [non-blocking]
+- Affects: chat-parity/composer.md CP-46
+- Why it matters: Orca's speech back end (Q-085 A) has two sources: speech models downloaded to the computer and run locally (`transcribe-cpp`), or a cloud transcription service that needs an OpenAI-compatible API key and sends the audio there.
+- Options:
+  A. Orca's way: both, chosen in Settings; local by default.
+  B. Local models only; no audio leaves the computer, a model download first.
+  C. Cloud only; nothing to download, audio goes to the service and needs a key.
+- Recommendation: A, because it is Orca's way and the default keeps audio on the computer.
+- Status: open (written with A, assumed, pending Q-091)
+
+### Q-092 · May Command Center write rewind snapshots into a project's Git repository? [blocking]
+- Affects: chat-parity/transcript.md CP-10, README.md (projects are folders)
+- Why it matters: Orca's file rewind (Q-081 C) saves a snapshot per turn as hidden refs inside the folder's own repository (`refs/orca/checkpoints/…`, `src/main/native-chat/checkpoints/`) and cleans them up later. Nothing shows in a normal `git log` or `git status`, but Command Center would be writing into Juan's repositories, which it has never done.
+- Options:
+  A. Orca's way: hidden refs in the project's repository (named for Command Center), with Orca's clean-up.
+  B. Snapshots kept in Command Center's data folder, outside the repository; the project's `.git` is only read.
+- Recommendation: A, because it is how Orca's copied code works and nothing appears in Juan's history; B means rewriting Orca's checkpoint code rather than copying it.
+- Status: open
+
+### Q-093 · Where can Juan choose Full access? [non-blocking]
+- Affects: chat-parity/composer.md CP-48, v2/flows/start-in-claude.md (More options), screens/project-context.md (project default), v2/sessions.md rule 26
+- Why it matters: Q-079 B adds Full access to the permission picker in the chat. Start in Claude's More options and the project's default (Context tab) also list modes, so Full access could appear there too.
+- Options:
+  A. Only in the chat's permission picker (where Orca has it), per session.
+  B. Also in More options when starting a session.
+  C. Also as a project default in the Context tab, so every new session there starts in Full access.
+- Recommendation: A, because it is Orca's place and keeps "never asks" a choice made per conversation.
+- Status: open (written with A, assumed, pending Q-093)

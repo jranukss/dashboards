@@ -270,3 +270,33 @@ Product owner answers; both follow from Juan's answers, so neither needs Juan.
 | 2. Stop and switch with queued messages | Accepted A: Stop and switch pauses them like Stop; they show Paused when Juan is back in the chat. The confirm gets an extra line C-SW-6 when messages are queued | It stops the turn, and Q-069 C (Juan) pauses the queue on Stop; C would be a send Juan did not press; B loses text Juan wrote. The earlier "switching to the terminal is not a pause" line was wrong for a switch that stops Claude and is corrected | v2/screens/session-view.md, v2/flows/switch-view.md, v2/copy.md |
 
 New questions, written with the recommendation (assumed, pending Juan): Q-074 A (a turn typed in the terminal does not lift the pause), Q-075 A (the hold lapses within 2 minutes of the page closing, Orca's way).
+
+## 2026-12-13 · Chat parity with Orca (v2)
+
+| Item | Answer (Juan) | What it changed | Files |
+| --- | --- | --- | --- |
+| Chat parity | **Full parity**: Claude conversations have all the features of Orca's native chat and look pretty much the same (chosen over audit-first and look-only) | Reverses ADR-019's "kept lean" for the chat surface only; multi-agent, worktrees, remote, mobile, telemetry, update channels and localization stay out unless a chat feature depends on them | chat-parity/ (new) |
+| How parity is built (relayed by the main thread) | Copy or adapt Orca's own components, hooks and behaviour (MIT, header `// Adapted from stablyai/orca (MIT), commit 521097c8, <path>`, notices file per ADR-019); follow Orca's look, layout, states and copy; requirements say "match Orca at ‹path›" plus deltas only | Every CP item is written that way | chat-parity/*.md |
+
+New questions Q-076 to Q-089 (blocking: Q-076, Q-077, Q-078, Q-087; the rest written with the recommendation, assumed, pending Juan).
+
+## 2026-12-13 · Juan's answers on chat parity (Q-076 to Q-089)
+
+| Question | Answer (Juan) | What it changed | Files |
+| --- | --- | --- | --- |
+| Q-087 | A: hold the v2 release until all of chat parity and E21 are done | Every CP item is required for the v2 release; Must/Should/Could in chat-parity/ is build order only | chat-parity/README.md |
+| Q-076 | A (Orca's way): Orca's store (zustand), a `window.api`-style bridge and Orca's transcript model come in wholesale, fed from our helper through one adapter | "Nothing reads Orca's store" removed; stack.md names what comes in | chat-parity/README.md, stack.md, transcript.md |
+| Q-077 | C: the whole app moves to Orca's look | **Reverses** the CC design system as the source of the app's look (product owner source 3) and the redesign mockups as the reference for screens; product requirements keep behaviour, the look comes from Orca; ux-designer flagged; raised Q-090 | chat-parity/README.md, v2/changes-to-v1.md, v2/README.md |
+| Q-078 | A: Tiptap 3 and Orca's editor | CP-39 to CP-45, CP-52, CP-67 unblocked | chat-parity/composer.md, queue-viewport-media.md |
+| Q-079 | B (Orca's way): Full access in the permission picker | **Reverses TQ-016 A** (2026-11-18: never "skip all permissions"); raised Q-093 | chat-parity/composer.md, v2/README.md, v2/sessions.md rule 26 |
+| Q-080 | A: a fork or side chat is its own session (project session without a task, or general conversation), with Orca's "Fork ·" mark | sessions.md rule 1 unchanged | chat-parity/transcript.md, composer.md |
+| Q-081 | C (Orca's way): Git snapshots per turn and Orca's Git messages | **Reverses** ADR-019 "not taken: checkpointing" and the "no Git details on project surfaces" rule, for Rewind only; raised Q-092 | chat-parity/transcript.md, v2/changes-to-v1.md |
+| Q-082 | B (Orca's way): auto-continue at the reset, on by default, "Don't continue at ‹time›", a setting | **Reverses** "Command Center never sends at a time of its own choosing" (session-view.md, written from Q-069 C); C-CHAT-7's "It doesn't retry on its own" no longer holds | chat-parity/usage-mcp-session.md, v2/screens/session-view.md, v2/copy.md |
+| Q-083 | B (Orca's way): Switch account by hand moves one session and copies its conversation to the new account's home | **Reverses TQ-029 A** (account fixed at creation) for that action; ADR-022 §4 needs the tech lead's amendment | chat-parity/usage-mcp-session.md |
+| Q-089 | A: Orca's words for new things, settled words stay | C-CHAT-3, C-CHAT-14, C-CHAT-22, C-CHAT-7 and v1 activity wording stay where they exist | chat-parity/*.md |
+| Q-084 | A (Orca's way): images and inert HTML frame | **Reverses** the build choice in `ChatItems.tsx` (images not fetched, raw HTML as text); not a Juan decision before | chat-parity/transcript.md |
+| Q-088 | A: the task follows `/clear` and `/resume` in the chat too | sessions.md rule 2 covers both views | chat-parity/transcript.md, usage-mcp-session.md |
+| Q-085 | A (Orca's way): copy Orca's speech back end and mic | CP-46 in scope; raised Q-091 | chat-parity/composer.md |
+| Q-086 | A: "To-dos" | CP-18 | chat-parity/transcript.md |
+
+New questions: Q-090 and Q-092 (blocking), Q-091 and Q-093 (written with the recommendation, assumed, pending Juan).
