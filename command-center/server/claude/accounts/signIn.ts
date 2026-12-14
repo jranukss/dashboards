@@ -145,6 +145,8 @@ export function createSignIn(deps: SignInDeps): SignIn {
     if (!login) return settle(attempt, { state: 'failed', reason: REASONS.noAccount })
     const accounts = store.get().settings.claudeAccounts ?? []
     const known = [{ id: SYSTEM_ACCOUNT, login: await readAccountLogin(host, dataDir, SYSTEM_ACCOUNT) }, ...accounts.map((a) => ({ id: a.id, login: a.email ? { email: a.email, orgId: a.orgId } : undefined }))]
+    // A cancel, a timeout or an exit settled the attempt while the files were read: its home is gone, so nothing is saved.
+    if (attempt.settled) return
     const same = known.find((k) => k.login && sameLogin(k.login, login))
     if (same) return settle(attempt, { state: 'duplicate', label: accountLabel(same.id, store.get().settings), reason: 'That Claude account is already added.' })
     const at = now()
