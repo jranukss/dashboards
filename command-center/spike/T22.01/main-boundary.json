@@ -1,0 +1,3935 @@
+{
+ "owned": [
+  "src/main/native-chat/agent-session-journal/",
+  "src/main/claude/structured/journal/",
+  "src/shared/agent-session/",
+  "src/shared/native-chat/",
+  "src/main/sqlite/"
+ ],
+ "filesReached": 972,
+ "boundary": [
+  {
+   "to": "src/main/runtime/agent-session/records/agent-session-record-store-test-harness.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 4744,
+   "names": [
+    "closeTestAgentSessionDatabase",
+    "closeTestAgentSessionRecordStores",
+    "openTestAgentSessionDatabase"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/store-lifecycle/journal-host-database-test-support.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/store-lifecycle/journal-host-database-test-support.ts"
+   ]
+  },
+  {
+   "to": "src/main/pi/rpc/launch/rpc-launch-resolution.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 1809,
+   "names": [
+    "samePiDirectory"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/history-import/adopted-source-folder.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/history-import/adopted-source-folder.ts"
+   ]
+  },
+  {
+   "to": "src/main/claude/structured/turns/claude-structured-control-actions.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 1350,
+   "names": [
+    "answerClaudePrompt",
+    "cancelClaudeTurn"
+   ],
+   "importerList": [
+    "src/main/claude/structured/journal/claude-structured-prompt-ownership.ts"
+   ],
+   "sample": [
+    "src/main/claude/structured/journal/claude-structured-prompt-ownership.ts"
+   ]
+  },
+  {
+   "to": "src/main/claude/relay/claude-kept-permission.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 1249,
+   "names": [
+    "askKeptBypassLeavingPlan"
+   ],
+   "importerList": [
+    "src/main/claude/structured/journal/claude-structured-prompt-ownership.ts"
+   ],
+   "sample": [
+    "src/main/claude/structured/journal/claude-structured-prompt-ownership.ts"
+   ]
+  },
+  {
+   "to": "src/main/native-chat/transcript-history/opencode/transcript-opencode.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 610,
+   "names": [
+    "readOpenCodeNativeChatTranscriptFull"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/history-import/journal-legacy-import.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/history-import/journal-legacy-import.ts"
+   ]
+  },
+  {
+   "to": "src/main/runtime/agent-session/records/agent-session-record-store-persistence.test-fixture.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 446,
+   "names": [
+    "withTestAgentSessionDatabase"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/store-lifecycle/journal-host-database-test-support.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/store-lifecycle/journal-host-database-test-support.ts"
+   ]
+  },
+  {
+   "to": "src/main/codex/history/journal-views/codex-history-projection.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 339,
+   "names": [
+    "projectCodexHistoryItem",
+    "projectCodexHistoryTurn"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/history-import/journal-codex-history.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/history-import/journal-codex-history.ts"
+   ]
+  },
+  {
+   "to": "src/main/runtime/agent-session/records/agent-session-store-mutation.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 331,
+   "names": [
+    "AgentSessionStoreMutation",
+    "agentSessionStoreMutationKeys",
+    "applyAgentSessionStoreMutation"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/journal-writer-store-mutation.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/journal-writer-store-mutation.ts"
+   ]
+  },
+  {
+   "to": "src/main/runtime/agent-session/records/agent-session-store-cache.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 325,
+   "names": [
+    "copyAgentSessionStoreCache"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/journal-writer-store-mutation.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/journal-writer-store-mutation.ts"
+   ]
+  },
+  {
+   "to": "src/main/native-chat/transcript-history/codex/codex-local-history.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 305,
+   "names": [
+    "CodexHistoryRecord",
+    "readCodexLocalHistory"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/history-import/journal-legacy-transcript-stream.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/history-import/journal-legacy-transcript-stream.ts"
+   ]
+  },
+  {
+   "to": "src/main/runtime/agent-session/records/agent-session-tab-index-holds.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 303,
+   "names": [
+    "agentSessionTabIndexMayHold"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/journal-writer-store-mutation.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/journal-writer-store-mutation.ts"
+   ]
+  },
+  {
+   "to": "src/main/runtime/agent-session/records/agent-session-record-rows.ts",
+   "importers": 6,
+   "runtime": 6,
+   "typeOnly": 0,
+   "reach": 302,
+   "names": [
+    "AGENT_SESSION_TABS_RECORDED",
+    "installAgentSessionStoreRows",
+    "loadAgentSessionStoreRecordRow",
+    "loadAgentSessionStoreRows",
+    "loadAgentSessionStoreTabs",
+    "writeAgentSessionStoreRows"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/database/journal-legacy-adoption.ts",
+    "src/main/native-chat/agent-session-journal/journal-sql-database-read.ts",
+    "src/main/native-chat/agent-session-journal/journal-sql-maintenance.ts",
+    "src/main/native-chat/agent-session-journal/journal-writer-store-effect.ts",
+    "src/main/native-chat/agent-session-journal/journal-writer-store-mutation.ts",
+    "src/main/native-chat/agent-session-journal/writing/command-receipt-test-support.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/writing/command-receipt-test-support.ts",
+    "src/main/native-chat/agent-session-journal/journal-writer-store-mutation.ts",
+    "src/main/native-chat/agent-session-journal/journal-writer-store-effect.ts"
+   ]
+  },
+  {
+   "to": "src/main/runtime/agent-session/records/agent-session-tab-table.ts",
+   "importers": 3,
+   "runtime": 3,
+   "typeOnly": 0,
+   "reach": 288,
+   "names": [
+    "agentSessionTabTableFromStored",
+    "storedAgentSessionBackground"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/database/journal-sql-database.ts",
+    "src/main/native-chat/agent-session-journal/journal-sql-database-read.ts",
+    "src/main/native-chat/agent-session-journal/journal-sql-maintenance.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/journal-sql-maintenance.ts",
+    "src/main/native-chat/agent-session-journal/journal-sql-database-read.ts",
+    "src/main/native-chat/agent-session-journal/database/journal-sql-database.ts"
+   ]
+  },
+  {
+   "to": "src/main/native-chat/transcript-decoding/transcript-line-decoders-omp.ts",
+   "importers": 2,
+   "runtime": 2,
+   "typeOnly": 0,
+   "reach": 260,
+   "names": [
+    "decodeOmpChatTranscriptLine"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/history-import/journal-legacy-transcript-stream.ts",
+    "src/main/native-chat/agent-session-journal/history-import/journal-pi-active-branch.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/history-import/journal-legacy-transcript-stream.ts",
+    "src/main/native-chat/agent-session-journal/history-import/journal-pi-active-branch.ts"
+   ]
+  },
+  {
+   "to": "src/main/native-chat/transcript-decoding/transcript-line-decoders-claude.ts",
+   "importers": 2,
+   "runtime": 2,
+   "typeOnly": 0,
+   "reach": 258,
+   "names": [
+    "decodeClaudeTranscriptLine",
+    "mayBeClaudeConversationRecord"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/history-import/journal-jsonl-import.ts",
+    "src/main/native-chat/agent-session-journal/history-import/journal-legacy-transcript-stream.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/history-import/journal-legacy-transcript-stream.ts",
+    "src/main/native-chat/agent-session-journal/history-import/journal-jsonl-import.ts"
+   ]
+  },
+  {
+   "to": "src/shared/bots/bot-mention-context.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 241,
+   "names": [
+    "splitBotMentions"
+   ],
+   "importerList": [
+    "src/shared/agent-session/requests/structured-agent-session-first-prompt.ts"
+   ],
+   "sample": [
+    "src/shared/agent-session/requests/structured-agent-session-first-prompt.ts"
+   ]
+  },
+  {
+   "to": "src/main/native-chat/agent-session-wire/termination/structured-agent-session-stale-state-settlement.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 239,
+   "names": [
+    "planStaleStructuredAgentSessionState"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/journal-domain-generation-settlement.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/journal-domain-generation-settlement.ts"
+   ]
+  },
+  {
+   "to": "src/main/native-chat/agent-session-wire/publication/history/agent-session-queued-image-reader.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 237,
+   "names": [
+    "QueuedImageHistoryPolicy",
+    "queuedImageSubmissionPresenter",
+    "unchangedQueuedImageSubmission"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/journal-domain-history-page.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/journal-domain-history-page.ts"
+   ]
+  },
+  {
+   "to": "src/shared/bots/bot-group.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 236,
+   "names": [
+    "isBotGroupMemberSession"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/journal-domain-queue-batch.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/journal-domain-queue-batch.ts"
+   ]
+  },
+  {
+   "to": "src/main/native-chat/agent-session-wire/publication/history/agent-session-bounded-frame-item.ts",
+   "importers": 2,
+   "runtime": 2,
+   "typeOnly": 0,
+   "reach": 225,
+   "names": [
+    "BOUNDED_FRAME_ROW_BYTES",
+    "boundedFrameItem"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/journal-domain-history-page.ts",
+    "src/main/native-chat/agent-session-journal/journal-domain-history-window.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/journal-domain-history-page.ts",
+    "src/main/native-chat/agent-session-journal/journal-domain-history-window.ts"
+   ]
+  },
+  {
+   "to": "src/main/native-chat/agent-session-wire/termination/structured-agent-session-dead-generation-settlement.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 223,
+   "names": [
+    "planStructuredAgentSessionDeadGeneration"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/journal-domain-generation-settlement.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/journal-domain-generation-settlement.ts"
+   ]
+  },
+  {
+   "to": "src/main/native-chat/agent-session-wire/publication/history/agent-session-history-forward-page.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 207,
+   "names": [
+    "readAgentSessionForwardHistory"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/journal-domain-history-after.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/journal-domain-history-after.ts"
+   ]
+  },
+  {
+   "to": "src/main/native-chat/session-file-resolver.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 183,
+   "names": [
+    "ResolveSessionFileOptions",
+    "resolveSessionFilePath"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/history-import/journal-legacy-import.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/history-import/journal-legacy-import.ts"
+   ]
+  },
+  {
+   "to": "src/main/native-chat/transcript-decoding/transcript-line-decoders-codex.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 176,
+   "names": [
+    "decodeCodexTranscriptLine"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/history-import/journal-legacy-transcript-stream.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/history-import/journal-legacy-transcript-stream.ts"
+   ]
+  },
+  {
+   "to": "src/shared/bots/bot-connector-offer.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 169,
+   "names": [
+    "connectorOfferOf"
+   ],
+   "importerList": [
+    "src/shared/agent-session/view/structured-agent-session-status-block.ts"
+   ],
+   "sample": [
+    "src/shared/agent-session/view/structured-agent-session-status-block.ts"
+   ]
+  },
+  {
+   "to": "src/shared/rpc-contract/structured-agent-session/structured-agent-session-params.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 168,
+   "names": [],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/queued-messages/queued-message-published-bytes.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/queued-messages/queued-message-published-bytes.ts"
+   ]
+  },
+  {
+   "to": "src/main/claude/structured/permissions/claude-full-access-refusal-notice.ts",
+   "importers": 2,
+   "runtime": 2,
+   "typeOnly": 0,
+   "reach": 167,
+   "names": [
+    "claimClaudeFullAccessRefusalNotice",
+    "journalClaudeFullAccessRefusal"
+   ],
+   "importerList": [
+    "src/main/claude/structured/journal/claude-root-cycle-observation.ts",
+    "src/main/claude/structured/journal/claude-structured-session-journal-control.ts"
+   ],
+   "sample": [
+    "src/main/claude/structured/journal/claude-structured-session-journal-control.ts",
+    "src/main/claude/structured/journal/claude-root-cycle-observation.ts"
+   ]
+  },
+  {
+   "to": "src/shared/bots/bot-proposal.ts",
+   "importers": 2,
+   "runtime": 2,
+   "typeOnly": 0,
+   "reach": 167,
+   "names": [
+    "BOT_CREATE_OFFER_DESTINATION_FRAME_KIND",
+    "BotCreateOfferRecord",
+    "BotCreateOfferSchema",
+    "botCreateOfferOf"
+   ],
+   "importerList": [
+    "src/shared/agent-session/view/structured-agent-session-status-block.ts",
+    "src/shared/native-chat/bot-cards/native-chat-bot-card-kind.ts"
+   ],
+   "sample": [
+    "src/shared/native-chat/bot-cards/native-chat-bot-card-kind.ts",
+    "src/shared/agent-session/view/structured-agent-session-status-block.ts"
+   ]
+  },
+  {
+   "to": "src/main/claude/structured/turns/claude-turn-activity.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 139,
+   "names": [
+    "createClaudeTurnActivityPublisher"
+   ],
+   "importerList": [
+    "src/main/claude/structured/journal/claude-structured-journal-translation.ts"
+   ],
+   "sample": [
+    "src/main/claude/structured/journal/claude-structured-journal-translation.ts"
+   ]
+  },
+  {
+   "to": "src/main/telemetry/deleted-chats-telemetry.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 135,
+   "names": [
+    "DeletedChatsDiscardPass"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/journal-sql-background-maintenance.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/journal-sql-background-maintenance.ts"
+   ]
+  },
+  {
+   "to": "src/main/claude/structured/turns/claude-command-turn.ts",
+   "importers": 2,
+   "runtime": 2,
+   "typeOnly": 0,
+   "reach": 134,
+   "names": [
+    "absorbClaudeCommandFrame",
+    "claudeCommandCurrentTurn",
+    "claudeCommandEnd"
+   ],
+   "importerList": [
+    "src/main/claude/structured/journal/claude-result-journaling.ts",
+    "src/main/claude/structured/journal/claude-structured-journal-translation.ts"
+   ],
+   "sample": [
+    "src/main/claude/structured/journal/claude-structured-journal-translation.ts",
+    "src/main/claude/structured/journal/claude-result-journaling.ts"
+   ]
+  },
+  {
+   "to": "src/main/telemetry/client.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 134,
+   "names": [
+    "isTelemetryEnabled",
+    "track"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/journal-legacy-retirement-reporting.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/journal-legacy-retirement-reporting.ts"
+   ]
+  },
+  {
+   "to": "src/main/claude/structured/launch/claude-structured-provider-fallback.ts",
+   "importers": 3,
+   "runtime": 3,
+   "typeOnly": 0,
+   "reach": 131,
+   "names": [
+    "ClaudeProviderFrameFallback",
+    "appendUnmodeledContent",
+    "claudeProviderFrameKind",
+    "claudeResultFailure",
+    "createClaudeProviderFrameFallback",
+    "isClaudeProgressFrame",
+    "isSettledClaudeResultKind"
+   ],
+   "importerList": [
+    "src/main/claude/structured/journal/claude-message-journaling.ts",
+    "src/main/claude/structured/journal/claude-result-journaling.ts",
+    "src/main/claude/structured/journal/claude-structured-journal-translation.ts"
+   ],
+   "sample": [
+    "src/main/claude/structured/journal/claude-structured-journal-translation.ts",
+    "src/main/claude/structured/journal/claude-result-journaling.ts",
+    "src/main/claude/structured/journal/claude-message-journaling.ts"
+   ]
+  },
+  {
+   "to": "src/shared/bots/bot-launch.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 130,
+   "names": [
+    "BotLaunchSchema"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/journal-storage-bot-schema.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/journal-storage-bot-schema.ts"
+   ]
+  },
+  {
+   "to": "src/main/native-chat/transcript-discovery/transcript-path-admission.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 103,
+   "names": [
+    "admitTranscriptPath"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/history-import/adopted-transcript-source.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/history-import/adopted-transcript-source.ts"
+   ]
+  },
+  {
+   "to": "src/main/ai-vault/scanners/hermes/session-scanner-hermes-worker.ts",
+   "importers": 2,
+   "runtime": 2,
+   "typeOnly": 0,
+   "reach": 98,
+   "names": [
+    "parseHermesSqliteSessionViaWorker",
+    "readHermesChatTranscriptViaWorker"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/history-import/adopted-transcript-source.ts",
+    "src/main/native-chat/agent-session-journal/history-import/journal-hermes-import.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/history-import/adopted-transcript-source.ts",
+    "src/main/native-chat/agent-session-journal/history-import/journal-hermes-import.ts"
+   ]
+  },
+  {
+   "to": "src/main/ai-vault/scanners/opencode/reader-transport/session-scanner-opencode-sqlite-worker-spawn.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 97,
+   "names": [
+    "readOpenCodeTranscriptSignalViaWorker"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/history-import/adopted-transcript-source.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/history-import/adopted-transcript-source.ts"
+   ]
+  },
+  {
+   "to": "src/main/ai-vault/scanners/kimi/session-scanner-kimi-paths.ts",
+   "importers": 2,
+   "runtime": 2,
+   "typeOnly": 0,
+   "reach": 90,
+   "names": [
+    "kimiSessionDirFromWirePath",
+    "readKimiWireSessionWorkDir"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/history-import/adopted-transcript-source.ts",
+    "src/main/native-chat/agent-session-journal/history-import/journal-kimi-import.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/history-import/adopted-transcript-source.ts",
+    "src/main/native-chat/agent-session-journal/history-import/journal-kimi-import.ts"
+   ]
+  },
+  {
+   "to": "src/main/native-chat/agent-session-timeline/agent-journal-turn-failure-revision.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 83,
+   "names": [
+    "AgentJournalFailureVoice",
+    "mergeAgentJournalTurnFailure",
+    "refineAgentJournalQuotaTurnEnd"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/writing/journal-timeline-resolution.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/writing/journal-timeline-resolution.ts"
+   ]
+  },
+  {
+   "to": "src/main/runtime/agent-session/records/agent-session-store-row-rules.ts",
+   "importers": 6,
+   "runtime": 6,
+   "typeOnly": 0,
+   "reach": 78,
+   "names": [
+    "isReadableAgentSessionStoreOperation",
+    "isReadableAgentSessionStoreRecord",
+    "isReadableAgentSessionStoreTab",
+    "isReadableRetiredAgentSessionClaimKey"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/journal-domain-input-eligibility.ts",
+    "src/main/native-chat/agent-session-journal/journal-domain-rewind-target.ts",
+    "src/main/native-chat/agent-session-journal/journal-sql-rewind-command.ts",
+    "src/main/native-chat/agent-session-journal/journal-writer-operation-expiry.ts",
+    "src/main/native-chat/agent-session-journal/journal-writer-store-mutation.ts",
+    "src/main/native-chat/agent-session-journal/journal-writer-store-row-changes.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/journal-writer-store-row-changes.ts",
+    "src/main/native-chat/agent-session-journal/journal-writer-store-mutation.ts",
+    "src/main/native-chat/agent-session-journal/journal-writer-operation-expiry.ts"
+   ]
+  },
+  {
+   "to": "src/main/native-chat/agent-session-wire/journal-ingress/structured-agent-session-journal-append-options.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 78,
+   "names": [
+    "structuredAgentSessionJournalAppendOptions"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/journal-stop-writer.test-fixture.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/journal-stop-writer.test-fixture.ts"
+   ]
+  },
+  {
+   "to": "src/shared/rpc-contract/structured-agent-session/structured-agent-session-message-params.ts",
+   "importers": 5,
+   "runtime": 5,
+   "typeOnly": 0,
+   "reach": 69,
+   "names": [
+    "MAX_BLOCKS",
+    "MAX_PROMPT_BYTES",
+    "MAX_SKILL_REFS",
+    "SendBody"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/journal-domain-queue-batch.ts",
+    "src/main/native-chat/agent-session-journal/queued-messages/queued-message-published-bytes.ts",
+    "src/shared/agent-session/lifecycle/stopping/agent-session-stopped-history.ts",
+    "src/shared/agent-session/requests/structured-agent-session-send-mutation.ts",
+    "src/shared/native-chat/input/queued-messages/queued-message-edit.ts"
+   ],
+   "sample": [
+    "src/shared/agent-session/lifecycle/stopping/agent-session-stopped-history.ts",
+    "src/shared/agent-session/requests/structured-agent-session-send-mutation.ts",
+    "src/shared/native-chat/input/queued-messages/queued-message-edit.ts"
+   ]
+  },
+  {
+   "to": "src/main/runtime/agent-session/records/agent-session-sender-identity-revision.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 69,
+   "names": [
+    "clearSuccessor"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/journal-writer-store-mutation.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/journal-writer-store-mutation.ts"
+   ]
+  },
+  {
+   "to": "src/main/native-chat/agent-session-wire/observations/structured-agent-session-work-policy.ts",
+   "importers": 2,
+   "runtime": 2,
+   "typeOnly": 0,
+   "reach": 64,
+   "names": [
+    "StructuredAgentSessionWorkPolicy",
+    "structuredAgentSessionLiveFence",
+    "structuredAgentSessionOwnerUnverifiable",
+    "withStructuredAgentSessionDiedTurnVerdict"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/journal-sql-current-work.ts",
+    "src/main/native-chat/agent-session-journal/journal-sql-observer-read.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/journal-sql-current-work.ts",
+    "src/main/native-chat/agent-session-journal/journal-sql-observer-read.ts"
+   ]
+  },
+  {
+   "to": "src/main/native-chat/agent-session-wire/acquisition/structured-agent-session-fork-boundary.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 61,
+   "names": [
+    "structuredAgentSessionForkBoundary"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/journal-fork-source-proof.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/journal-fork-source-proof.ts"
+   ]
+  },
+  {
+   "to": "src/shared/agent-status/contracts/agent-status-types.ts",
+   "importers": 5,
+   "runtime": 5,
+   "typeOnly": 0,
+   "reach": 60,
+   "names": [
+    "AGENT_STATUS_ASSISTANT_MESSAGE_MAX_LENGTH",
+    "AGENT_STATUS_INTERACTIVE_PROMPT_MAX_LENGTH",
+    "AGENT_STATUS_TOOL_NAME_MAX_LENGTH"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/journal-sql-status-state.ts",
+    "src/shared/agent-session/view/structured-agent-session-async-questions.ts",
+    "src/shared/agent-session/view/structured-agent-session-awaited-prompt.ts",
+    "src/shared/agent-session/view/structured-agent-session-projection.ts",
+    "src/shared/native-chat/input/questions/omp-ask-form-input.ts"
+   ],
+   "sample": [
+    "src/shared/agent-session/view/structured-agent-session-projection.ts",
+    "src/shared/agent-session/view/structured-agent-session-awaited-prompt.ts",
+    "src/shared/agent-session/view/structured-agent-session-async-questions.ts"
+   ]
+  },
+  {
+   "to": "src/main/native-chat/agent-session-wire/rewind/structured-rewind-cut.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 60,
+   "names": [
+    "sourceThreadTurnMembership"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/journal-fork-workspace.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/journal-fork-workspace.ts"
+   ]
+  },
+  {
+   "to": "src/main/claude/structured/permissions/claude-plan-approval-mode.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 57,
+   "names": [
+    "leaveClaudePlanModeOnApproval"
+   ],
+   "importerList": [
+    "src/main/claude/structured/journal/claude-structured-prompt-ownership.ts"
+   ],
+   "sample": [
+    "src/main/claude/structured/journal/claude-structured-prompt-ownership.ts"
+   ]
+  },
+  {
+   "to": "src/main/claude/background-tasks/claude-background-task-rows.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 53,
+   "names": [
+    "ClaudeBackgroundTaskRows"
+   ],
+   "importerList": [
+    "src/main/claude/structured/journal/claude-structured-journal-translation.ts"
+   ],
+   "sample": [
+    "src/main/claude/structured/journal/claude-structured-journal-translation.ts"
+   ]
+  },
+  {
+   "to": "src/main/github/pr-watch/pr-watch-storage.ts",
+   "importers": 2,
+   "runtime": 2,
+   "typeOnly": 0,
+   "reach": 46,
+   "names": [
+    "PRWatchEffect",
+    "PRWatchEffectValues",
+    "applyPRWatchStorage",
+    "readPRWatchStorage"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/journal-sql-database-read.ts",
+    "src/main/native-chat/agent-session-journal/journal-writer-effects.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/journal-writer-effects.ts",
+    "src/main/native-chat/agent-session-journal/journal-sql-database-read.ts"
+   ]
+  },
+  {
+   "to": "src/main/claude/subagents/claude-subagent-identities.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 44,
+   "names": [
+    "ClaudeSubagentIdentities"
+   ],
+   "importerList": [
+    "src/main/claude/structured/journal/claude-structured-journal-translation.ts"
+   ],
+   "sample": [
+    "src/main/claude/structured/journal/claude-structured-journal-translation.ts"
+   ]
+  },
+  {
+   "to": "src/main/native-chat/conversation-adoption/agent-conversation-copy-error.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 44,
+   "names": [
+    "agentConversationCopyRefusal"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/journal-fork-source-proof.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/journal-fork-source-proof.ts"
+   ]
+  },
+  {
+   "to": "src/main/orcad/instance-lock/orcad-instance-lock-hold.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 44,
+   "names": [
+    "ownsOrcadProfileDirectory"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/journal-legacy-retirement.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/journal-legacy-retirement.ts"
+   ]
+  },
+  {
+   "to": "src/main/claude/background-tasks/claude-task-invocations.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 40,
+   "names": [
+    "ClaudeTaskInvocations"
+   ],
+   "importerList": [
+    "src/main/claude/structured/journal/claude-structured-journal-translation.ts"
+   ],
+   "sample": [
+    "src/main/claude/structured/journal/claude-structured-journal-translation.ts"
+   ]
+  },
+  {
+   "to": "src/main/github/pr-watch/pr-pending-actions.ts",
+   "importers": 2,
+   "runtime": 2,
+   "typeOnly": 0,
+   "reach": 39,
+   "names": [
+    "capturePRPendingAction"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/journal-domain-item.ts",
+    "src/main/native-chat/agent-session-journal/journal-domain-lifecycle-item.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/journal-domain-lifecycle-item.ts",
+    "src/main/native-chat/agent-session-journal/journal-domain-item.ts"
+   ]
+  },
+  {
+   "to": "src/main/claude/context-usage/claude-context-facts.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 37,
+   "names": [
+    "ClaudeContextFacts"
+   ],
+   "importerList": [
+    "src/main/claude/structured/journal/claude-structured-journal-translation.ts"
+   ],
+   "sample": [
+    "src/main/claude/structured/journal/claude-structured-journal-translation.ts"
+   ]
+  },
+  {
+   "to": "src/main/claude/structured/turns/claude-open-turn.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 35,
+   "names": [
+    "ClaudeOpenTurn",
+    "withClaudePromptSuggestions"
+   ],
+   "importerList": [
+    "src/main/claude/structured/journal/claude-structured-journal-translation.ts"
+   ],
+   "sample": [
+    "src/main/claude/structured/journal/claude-structured-journal-translation.ts"
+   ]
+  },
+  {
+   "to": "src/main/native-chat/transcript-decoding/transcript-line-decoders-antigravity.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 32,
+   "names": [
+    "decodeAntigravityTranscriptLine"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/history-import/journal-antigravity-import.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/history-import/journal-antigravity-import.ts"
+   ]
+  },
+  {
+   "to": "src/main/claude/relay/claude-kept-turn.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 30,
+   "names": [
+    "adoptKeptClaudeWork"
+   ],
+   "importerList": [
+    "src/main/claude/structured/journal/claude-structured-journal-translation.ts"
+   ],
+   "sample": [
+    "src/main/claude/structured/journal/claude-structured-journal-translation.ts"
+   ]
+  },
+  {
+   "to": "src/main/claude/context-usage/claude-prompt-cache-clock.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 30,
+   "names": [
+    "ClaudePromptCacheClock"
+   ],
+   "importerList": [
+    "src/main/claude/structured/journal/claude-structured-journal-translation.ts"
+   ],
+   "sample": [
+    "src/main/claude/structured/journal/claude-structured-journal-translation.ts"
+   ]
+  },
+  {
+   "to": "src/main/native-chat/agent-session-timeline/provider-timeline-writer-resolution.ts",
+   "importers": 2,
+   "runtime": 2,
+   "typeOnly": 0,
+   "reach": 30,
+   "names": [
+    "ProviderTimelineRequest",
+    "resolveProviderTimelineRequestOpen",
+    "resolveProviderTimelineSettlement",
+    "resolveProviderTimelineTurnOpen",
+    "resolveProviderTimelineTurnOpener"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/journal-sql-steps.ts",
+    "src/main/native-chat/agent-session-journal/writing/journal-timeline-resolution.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/writing/journal-timeline-resolution.ts",
+    "src/main/native-chat/agent-session-journal/journal-sql-steps.ts"
+   ]
+  },
+  {
+   "to": "src/main/ai-vault/parsing/session-scanner-accumulator.ts",
+   "importers": 2,
+   "runtime": 2,
+   "typeOnly": 0,
+   "reach": 30,
+   "names": [
+    "sessionIdFromFileName"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/history-import/adopted-transcript-source.ts",
+    "src/main/native-chat/agent-session-journal/history-import/journal-droid-import.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/history-import/adopted-transcript-source.ts",
+    "src/main/native-chat/agent-session-journal/history-import/journal-droid-import.ts"
+   ]
+  },
+  {
+   "to": "src/main/updater/rollout/rollout-flags.ts",
+   "importers": 2,
+   "runtime": 2,
+   "typeOnly": 0,
+   "reach": 28,
+   "names": [
+    "RolloutConfig",
+    "RolloutFlagName",
+    "latestRolloutConfig",
+    "loadCachedRolloutConfig",
+    "onRolloutConfigReceived",
+    "resolveRolloutFlag",
+    "rolloutInstallId"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/journal-legacy-retirement-rollout.ts",
+    "src/main/native-chat/agent-session-journal/journal-rollout-flag.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/journal-rollout-flag.ts",
+    "src/main/native-chat/agent-session-journal/journal-legacy-retirement-rollout.ts"
+   ]
+  },
+  {
+   "to": "src/main/claude/structured/turns/claude-turn-opening.ts",
+   "importers": 7,
+   "runtime": 7,
+   "typeOnly": 0,
+   "reach": 27,
+   "names": [
+    "ClaudeTurnSource",
+    "claudeFrameParentRef",
+    "claudeStreamTurnSource",
+    "claudeStreamTurnStartSource",
+    "claudeTurnOpenedBySendEcho",
+    "isRootClaudeFrame"
+   ],
+   "importerList": [
+    "src/main/claude/structured/journal/claude-assistant-failures.ts",
+    "src/main/claude/structured/journal/claude-journal-compactions.ts",
+    "src/main/claude/structured/journal/claude-message-journaling.ts",
+    "src/main/claude/structured/journal/claude-result-journaling.ts",
+    "src/main/claude/structured/journal/claude-root-cycle-observation.ts",
+    "src/main/claude/structured/journal/claude-structured-journal-translation.ts",
+    "src/main/claude/structured/journal/claude-thread-goal.ts"
+   ],
+   "sample": [
+    "src/main/claude/structured/journal/claude-thread-goal.ts",
+    "src/main/claude/structured/journal/claude-structured-journal-translation.ts",
+    "src/main/claude/structured/journal/claude-root-cycle-observation.ts"
+   ]
+  },
+  {
+   "to": "src/main/claude/subagents/claude-tool-origin-registry.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 27,
+   "names": [
+    "ClaudeToolOriginRegistry"
+   ],
+   "importerList": [
+    "src/main/claude/structured/journal/claude-structured-journal-translation.ts"
+   ],
+   "sample": [
+    "src/main/claude/structured/journal/claude-structured-journal-translation.ts"
+   ]
+  },
+  {
+   "to": "src/main/claude/structured/turns/claude-turn-lifecycle-item.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 26,
+   "names": [
+    "claudeTurnEndForResult"
+   ],
+   "importerList": [
+    "src/main/claude/structured/journal/claude-result-journaling.ts"
+   ],
+   "sample": [
+    "src/main/claude/structured/journal/claude-result-journaling.ts"
+   ]
+  },
+  {
+   "to": "src/shared/cli/orca-cli-invocations.ts",
+   "importers": 2,
+   "runtime": 2,
+   "typeOnly": 0,
+   "reach": 24,
+   "names": [
+    "isOrcaWorkerStartTool"
+   ],
+   "importerList": [
+    "src/main/claude/structured/journal/claude-message-journaling.ts",
+    "src/main/native-chat/agent-session-journal/journal-sql-claude-identities.ts"
+   ],
+   "sample": [
+    "src/main/claude/structured/journal/claude-message-journaling.ts",
+    "src/main/native-chat/agent-session-journal/journal-sql-claude-identities.ts"
+   ]
+  },
+  {
+   "to": "src/shared/native-chat-message-sender-fields.ts",
+   "importers": 2,
+   "runtime": 2,
+   "typeOnly": 0,
+   "reach": 23,
+   "names": [
+    "nativeChatMessageSenderFields"
+   ],
+   "importerList": [
+    "src/shared/agent-session/view/structured-agent-session-projection.ts",
+    "src/shared/agent-session/view/structured-agent-session-waiting-agent-mail.ts"
+   ],
+   "sample": [
+    "src/shared/agent-session/view/structured-agent-session-projection.ts",
+    "src/shared/agent-session/view/structured-agent-session-waiting-agent-mail.ts"
+   ]
+  },
+  {
+   "to": "src/main/native-chat/agent-session-wire/termination/structured-agent-session-stopping.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 18,
+   "names": [
+    "structuredAgentSessionStoppingForMark"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/journal-status-indicators.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/journal-status-indicators.ts"
+   ]
+  },
+  {
+   "to": "src/main/codex/structured/journal/codex-structured-journal-translation-turns.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 18,
+   "names": [
+    "codexTurnLifecycleIdentity"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/history-import/journal-codex-history.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/history-import/journal-codex-history.ts"
+   ]
+  },
+  {
+   "to": "src/main/claude/structured/turns/claude-session-state-turn-over.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 17,
+   "names": [
+    "claudeSessionStateEndsTurn"
+   ],
+   "importerList": [
+    "src/main/claude/structured/journal/claude-structured-journal-translation.ts"
+   ],
+   "sample": [
+    "src/main/claude/structured/journal/claude-structured-journal-translation.ts"
+   ]
+  },
+  {
+   "to": "src/main/claude/structured/turns/claude-result-outcome.ts",
+   "importers": 2,
+   "runtime": 2,
+   "typeOnly": 0,
+   "reach": 17,
+   "names": [
+    "claudeResultEndedStepEarly",
+    "claudeResultOutcome"
+   ],
+   "importerList": [
+    "src/main/claude/structured/journal/claude-journal-compactions.ts",
+    "src/main/claude/structured/journal/claude-result-journaling.ts"
+   ],
+   "sample": [
+    "src/main/claude/structured/journal/claude-result-journaling.ts",
+    "src/main/claude/structured/journal/claude-journal-compactions.ts"
+   ]
+  },
+  {
+   "to": "src/main/native-chat/agent-session-wire/publication/history/agent-session-item-wire-form.ts",
+   "importers": 6,
+   "runtime": 6,
+   "typeOnly": 0,
+   "reach": 17,
+   "names": [
+    "AGENT_SESSION_WIRE_PAYLOAD_HEAD_BYTES",
+    "CLIENT_HISTORY_READER",
+    "agentJournalItemForWire",
+    "agentJournalItemForWireWithJson",
+    "rememberAgentJournalItemWireForm",
+    "shortenedAgentJournalItem"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/journal-domain-history-groups.ts",
+    "src/main/native-chat/agent-session-journal/journal-domain-history-page.ts",
+    "src/main/native-chat/agent-session-journal/journal-domain-history-window.ts",
+    "src/main/native-chat/agent-session-journal/journal-domain-item-presentation.ts",
+    "src/main/native-chat/agent-session-journal/journal-domain-item-wire.ts",
+    "src/main/native-chat/agent-session-journal/journal-sql-command-result.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/journal-domain-item-wire.ts",
+    "src/main/native-chat/agent-session-journal/journal-sql-command-result.ts",
+    "src/main/native-chat/agent-session-journal/journal-domain-history-page.ts"
+   ]
+  },
+  {
+   "to": "src/main/native-chat/agent-session-wire/publication/history/agent-session-history-page-result.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 17,
+   "names": [
+    "buildAgentSessionHistoryPage"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/journal-domain-history-page.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/journal-domain-history-page.ts"
+   ]
+  },
+  {
+   "to": "src/main/native-chat/agent-session-timeline/provider-timeline-history.ts",
+   "importers": 2,
+   "runtime": 2,
+   "typeOnly": 0,
+   "reach": 14,
+   "names": [
+    "isHistoricalProviderTimelineItem"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/journal-domain-generation-reads.ts",
+    "src/main/native-chat/agent-session-journal/journal-sql-work-items.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/journal-sql-work-items.ts",
+    "src/main/native-chat/agent-session-journal/journal-domain-generation-reads.ts"
+   ]
+  },
+  {
+   "to": "src/shared/markdown/chat-markdown-pipeline.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 13,
+   "names": [
+    "chatMarkdownRemarkPlugins",
+    "commentMarkdownRehypePlugins"
+   ],
+   "importerList": [
+    "src/shared/native-chat/find/native-chat-find-text.ts"
+   ],
+   "sample": [
+    "src/shared/native-chat/find/native-chat-find-text.ts"
+   ]
+  },
+  {
+   "to": "src/main/native-chat/agent-session-wire/acquisition/structured-agent-session-fork-snapshot.ts",
+   "importers": 2,
+   "runtime": 2,
+   "typeOnly": 0,
+   "reach": 12,
+   "names": [
+    "forkDependencies",
+    "mapBodyLinks",
+    "omitForkPresentation"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/journal-fork-capture.ts",
+    "src/main/native-chat/agent-session-journal/journal-fork-presentation.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/journal-fork-presentation.ts",
+    "src/main/native-chat/agent-session-journal/journal-fork-capture.ts"
+   ]
+  },
+  {
+   "to": "src/main/native-chat/agent-session-wire/publication/history/agent-session-history-page-bounds.ts",
+   "importers": 7,
+   "runtime": 7,
+   "typeOnly": 0,
+   "reach": 11,
+   "names": [
+    "AGENT_SESSION_HISTORY_MAX_PAGE_BYTES",
+    "BOUNDED_FRAME_CONTENT_BUDGET_BYTES",
+    "HISTORY_PAGE_CONTENT_BUDGET_BYTES",
+    "HistoryItemForm",
+    "HistoryReader",
+    "INITIAL_HISTORY_PAGE_CONTENT_BUDGET_BYTES",
+    "historyContentBytes",
+    "isSubagentRow",
+    "oversizedHistoryItem",
+    "resolveHistoryLimit",
+    "submissionBytesByItemId"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/journal-domain-history-groups.ts",
+    "src/main/native-chat/agent-session-journal/journal-domain-history-image-admission.ts",
+    "src/main/native-chat/agent-session-journal/journal-domain-history-metadata.ts",
+    "src/main/native-chat/agent-session-journal/journal-domain-history-page.ts",
+    "src/main/native-chat/agent-session-journal/journal-domain-history-window.ts",
+    "src/main/native-chat/agent-session-journal/journal-domain-item-wire.ts",
+    "src/main/native-chat/agent-session-journal/queued-messages/queued-message-published-bytes.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/queued-messages/queued-message-published-bytes.ts",
+    "src/main/native-chat/agent-session-journal/journal-domain-item-wire.ts",
+    "src/main/native-chat/agent-session-journal/journal-domain-history-metadata.ts"
+   ]
+  },
+  {
+   "to": "src/main/native-chat/agent-session-wire/termination/structured-agent-session-stale-turn-verdict.ts",
+   "importers": 2,
+   "runtime": 2,
+   "typeOnly": 0,
+   "reach": 11,
+   "names": [
+    "runningTurnLifecycleRevisions"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/journal-domain-generation-settlement.ts",
+    "src/main/native-chat/agent-session-journal/journal-domain-taken-stop.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/journal-domain-taken-stop.ts",
+    "src/main/native-chat/agent-session-journal/journal-domain-generation-settlement.ts"
+   ]
+  },
+  {
+   "to": "src/main/native-chat/transcript-decoding/transcript-line-decoders-droid.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 11,
+   "names": [
+    "decodeDroidTranscriptLine"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/history-import/journal-droid-import.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/history-import/journal-droid-import.ts"
+   ]
+  },
+  {
+   "to": "src/main/claude/subagents/claude-subagent-journaled-identities.ts",
+   "importers": 2,
+   "runtime": 2,
+   "typeOnly": 0,
+   "reach": 10,
+   "names": [
+    "ClaudeJournaledSubagents",
+    "claudeAgentRowFacts"
+   ],
+   "importerList": [
+    "src/main/claude/structured/journal/claude-structured-journal-translation.ts",
+    "src/main/native-chat/agent-session-journal/journal-domain-item-read-columns.ts"
+   ],
+   "sample": [
+    "src/main/claude/structured/journal/claude-structured-journal-translation.ts",
+    "src/main/native-chat/agent-session-journal/journal-domain-item-read-columns.ts"
+   ]
+  },
+  {
+   "to": "src/shared/agent-launch/startup/tui-agent-startup-shell.ts",
+   "importers": 2,
+   "runtime": 2,
+   "typeOnly": 0,
+   "reach": 9,
+   "names": [
+    "AgentStartupShell",
+    "quoteStartupArg"
+   ],
+   "importerList": [
+    "src/shared/agent-session/lifecycle/launch/agent-session-setup-commands.ts",
+    "src/shared/agent-session/lifecycle/launch/agent-session-sign-in-override.ts"
+   ],
+   "sample": [
+    "src/shared/agent-session/lifecycle/launch/agent-session-setup-commands.ts",
+    "src/shared/agent-session/lifecycle/launch/agent-session-sign-in-override.ts"
+   ]
+  },
+  {
+   "to": "src/shared/agent-launch/startup/tui-agent-launch-command-override.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 9,
+   "names": [
+    "structuredAgentCommandPlan"
+   ],
+   "importerList": [
+    "src/shared/agent-session/lifecycle/launch/agent-session-sign-in-override.ts"
+   ],
+   "sample": [
+    "src/shared/agent-session/lifecycle/launch/agent-session-sign-in-override.ts"
+   ]
+  },
+  {
+   "to": "src/main/native-chat/transcript-decoding/transcript-line-decoders-grok.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 9,
+   "names": [
+    "decodeGrokTranscriptLine"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/history-import/journal-legacy-transcript-stream.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/history-import/journal-legacy-transcript-stream.ts"
+   ]
+  },
+  {
+   "to": "src/main/claude/structured/mcp-apps/claude-mcp-apps.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 8,
+   "names": [
+    "ClaudeMcpAppCapture"
+   ],
+   "importerList": [
+    "src/main/claude/structured/journal/claude-structured-session-journal-control.ts"
+   ],
+   "sample": [
+    "src/main/claude/structured/journal/claude-structured-session-journal-control.ts"
+   ]
+  },
+  {
+   "to": "src/main/native-chat/agent-session-attachments/agent-session-attachment-claims.ts",
+   "importers": 7,
+   "runtime": 7,
+   "typeOnly": 0,
+   "reach": 8,
+   "names": [
+    "AgentSessionAttachmentClaim",
+    "AgentSessionAttachmentExpiredError",
+    "claimAgentSessionAttachmentsInTransaction",
+    "ensureAgentSessionAttachmentClaimTables",
+    "finishUploadSweep",
+    "markUnclaimedUploadForSweep",
+    "pruneAgentSessionAttachmentClaims"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/database/journal-database.ts",
+    "src/main/native-chat/agent-session-journal/journal-domain-queue-command.ts",
+    "src/main/native-chat/agent-session-journal/journal-domain-submission-admission.ts",
+    "src/main/native-chat/agent-session-journal/journal-sql-failure.ts",
+    "src/main/native-chat/agent-session-journal/journal-sql-item-claims.ts",
+    "src/main/native-chat/agent-session-journal/journal-stop-writer.test-fixture.ts",
+    "src/main/native-chat/agent-session-journal/journal-writer-effects.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/database/journal-database.ts",
+    "src/main/native-chat/agent-session-journal/journal-sql-failure.ts",
+    "src/main/native-chat/agent-session-journal/journal-writer-effects.ts"
+   ]
+  },
+  {
+   "to": "src/main/bots/bot-typed-in-orca.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 8,
+   "names": [
+    "typedOnAnotherDevice"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/journal-domain-queue-batch.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/journal-domain-queue-batch.ts"
+   ]
+  },
+  {
+   "to": "src/main/native-chat/agent-session-wire/observations/structured-agent-session-prompt-standing.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 8,
+   "names": [
+    "releasedThroughFence",
+    "structuredAgentSessionPromptStanding"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/journal-sql-work-read.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/journal-sql-work-read.ts"
+   ]
+  },
+  {
+   "to": "src/main/native-chat/transcript-decoding/transcript-line-decoders-copilot.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 8,
+   "names": [
+    "decodeCopilotTranscriptLine"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/history-import/journal-legacy-transcript-stream.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/history-import/journal-legacy-transcript-stream.ts"
+   ]
+  },
+  {
+   "to": "src/main/dsh/dsh-session-transcript.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 8,
+   "names": [
+    "DshSessionHeader",
+    "decodeDshTranscriptLine",
+    "isSupportedDshSessionVersion",
+    "parseDshSessionHeader"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/history-import/journal-dsh-import.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/history-import/journal-dsh-import.ts"
+   ]
+  },
+  {
+   "to": "src/shared/agent-hook-listener/providers/claude/transcripts/claude-synthetic-message.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 7,
+   "names": [
+    "claudeMessageWithoutSyntheticText"
+   ],
+   "importerList": [
+    "src/main/claude/structured/journal/claude-internal-message-content.ts"
+   ],
+   "sample": [
+    "src/main/claude/structured/journal/claude-internal-message-content.ts"
+   ]
+  },
+  {
+   "to": "src/main/native-chat/agent-session-wire/recovery/structured-agent-session-usage-limit-chain.ts",
+   "importers": 2,
+   "runtime": 2,
+   "typeOnly": 0,
+   "reach": 7,
+   "names": [
+    "HostUsageLimitCut",
+    "USAGE_LIMIT_CONTINUE_CHAIN_LIMIT",
+    "usageLimitContinueTag"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/journal-sql-signed-out-continue.ts",
+    "src/main/native-chat/agent-session-journal/journal-sql-status-cuts.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/journal-sql-status-cuts.ts",
+    "src/main/native-chat/agent-session-journal/journal-sql-signed-out-continue.ts"
+   ]
+  },
+  {
+   "to": "src/main/native-chat/agent-session-wire/acquisition/structured-agent-session-history-catch-up.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 7,
+   "names": [
+    "continuedOutsideRecordId"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/journal-fork-presentation.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/journal-fork-presentation.ts"
+   ]
+  },
+  {
+   "to": "src/main/native-chat/transcript-decoding/transcript-line-decoders-kimi.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 7,
+   "names": [
+    "decodeKimiWireLine"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/history-import/journal-kimi-import.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/history-import/journal-kimi-import.ts"
+   ]
+  },
+  {
+   "to": "src/shared/agent-launch/catalog/agent-cli-installation-problem.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 6,
+   "names": [
+    "AgentCliInstallationProblem",
+    "readAgentCliInstallationProblem"
+   ],
+   "importerList": [
+    "src/shared/agent-session/failures/agent-session-refusal-details.ts"
+   ],
+   "sample": [
+    "src/shared/agent-session/failures/agent-session-refusal-details.ts"
+   ]
+  },
+  {
+   "to": "src/main/native-chat/agent-session-timeline/agent-journal-turn-row-revision.ts",
+   "importers": 2,
+   "runtime": 2,
+   "typeOnly": 0,
+   "reach": 6,
+   "names": [
+    "AgentJournalTurnRowTarget",
+    "AgentJournalTurnRowWrite",
+    "agentJournalTurnRowReservedBytes",
+    "resolveAgentJournalTurnRowWrite"
+   ],
+   "importerList": [
+    "src/main/claude/structured/journal/claude-terminal-failure.ts",
+    "src/main/native-chat/agent-session-journal/writing/journal-timeline-resolution.ts"
+   ],
+   "sample": [
+    "src/main/claude/structured/journal/claude-terminal-failure.ts",
+    "src/main/native-chat/agent-session-journal/writing/journal-timeline-resolution.ts"
+   ]
+  },
+  {
+   "to": "src/shared/agent-status/child-work/agent-status-child-work-value-guards.ts",
+   "importers": 2,
+   "runtime": 2,
+   "typeOnly": 0,
+   "reach": 6,
+   "names": [
+    "isRecord"
+   ],
+   "importerList": [
+    "src/shared/native-chat/input/task-lists/native-chat-task-list-frames.ts",
+    "src/shared/native-chat/tools/native-chat-diff.ts"
+   ],
+   "sample": [
+    "src/shared/native-chat/tools/native-chat-diff.ts",
+    "src/shared/native-chat/input/task-lists/native-chat-task-list-frames.ts"
+   ]
+  },
+  {
+   "to": "src/shared/bots/bot-memory-updated-note.ts",
+   "importers": 2,
+   "runtime": 2,
+   "typeOnly": 0,
+   "reach": 6,
+   "names": [
+    "BotMemoryUpdatedNoteSchema",
+    "botMemoryUpdatedNoteOf"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/journal-storage-bot-schema.ts",
+    "src/shared/agent-session/view/structured-agent-session-status-block.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/journal-storage-bot-schema.ts",
+    "src/shared/agent-session/view/structured-agent-session-status-block.ts"
+   ]
+  },
+  {
+   "to": "src/shared/bots/bot-automation-result-marks.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 6,
+   "names": [
+    "automationResultMarks",
+    "withAutomationResultMarks"
+   ],
+   "importerList": [
+    "src/shared/agent-session/view/structured-agent-session-message-projection.ts"
+   ],
+   "sample": [
+    "src/shared/agent-session/view/structured-agent-session-message-projection.ts"
+   ]
+  },
+  {
+   "to": "src/main/codex/history/rollouts/codex-rollout-item-projection.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 6,
+   "names": [
+    "codexRolloutItem"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/history-import/journal-codex-history.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/history-import/journal-codex-history.ts"
+   ]
+  },
+  {
+   "to": "src/shared/bots/bot-item-owner.ts",
+   "importers": 5,
+   "runtime": 5,
+   "typeOnly": 0,
+   "reach": 5,
+   "names": [
+    "BotItemOwner",
+    "botItemMailOwner",
+    "botItemOwnerSchema",
+    "isBotItemMailSource",
+    "normalizeBotItemOwner",
+    "readBotItemOwner"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/journal-item-owner-column.ts",
+    "src/main/native-chat/agent-session-journal/queued-messages/queued-message-update.ts",
+    "src/shared/agent-session/journal/agent-session-journal-bot-item-schemas.ts",
+    "src/shared/agent-session/journal/agent-session-message-source.ts",
+    "src/shared/agent-session/view/structured-agent-session-queued-cards.ts"
+   ],
+   "sample": [
+    "src/shared/agent-session/journal/agent-session-journal-bot-item-schemas.ts",
+    "src/shared/agent-session/journal/agent-session-message-source.ts",
+    "src/main/native-chat/agent-session-journal/journal-item-owner-column.ts"
+   ]
+  },
+  {
+   "to": "src/main/native-chat/agent-session-wire/providers/structured-agent-session-option-answer.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 5,
+   "names": [
+    "optionAnswerWithDescription"
+   ],
+   "importerList": [
+    "src/main/claude/structured/journal/claude-structured-prompt-replies.ts"
+   ],
+   "sample": [
+    "src/main/claude/structured/journal/claude-structured-prompt-replies.ts"
+   ]
+  },
+  {
+   "to": "src/main/github/pr-watch/pr-watch-tables.ts",
+   "importers": 2,
+   "runtime": 2,
+   "typeOnly": 0,
+   "reach": 5,
+   "names": [
+    "ensurePRWatchTables"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/database/journal-database.ts",
+    "src/main/native-chat/agent-session-journal/database/journal-domain-database.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/database/journal-database.ts",
+    "src/main/native-chat/agent-session-journal/database/journal-domain-database.ts"
+   ]
+  },
+  {
+   "to": "src/shared/agent-status/contracts/agent-status-field-normalization.ts",
+   "importers": 6,
+   "runtime": 6,
+   "typeOnly": 0,
+   "reach": 5,
+   "names": [
+    "AGENT_STATUS_MAX_FIELD_LENGTH",
+    "AGENT_STATUS_TOOL_INPUT_MAX_LENGTH",
+    "AGENT_TYPE_MAX_LENGTH",
+    "normalizeOptionalField",
+    "normalizeOptionalMultilineField",
+    "normalizePromptField"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/journal-sql-status-requests.ts",
+    "src/main/native-chat/agent-session-journal/journal-sql-status-state.ts",
+    "src/shared/agent-session/journal/agent-session-message-source.ts",
+    "src/shared/agent-session/view/structured-agent-session-async-questions.ts",
+    "src/shared/agent-session/view/structured-agent-session-awaited-prompt.ts",
+    "src/shared/agent-session/view/structured-agent-session-projection.ts"
+   ],
+   "sample": [
+    "src/shared/agent-session/journal/agent-session-message-source.ts",
+    "src/shared/agent-session/view/structured-agent-session-projection.ts",
+    "src/shared/agent-session/view/structured-agent-session-awaited-prompt.ts"
+   ]
+  },
+  {
+   "to": "src/shared/connector-asker-prompt.ts",
+   "importers": 3,
+   "runtime": 3,
+   "typeOnly": 0,
+   "reach": 5,
+   "names": [
+    "connectorMessageShown",
+    "connectorMessageShownBlocks"
+   ],
+   "importerList": [
+    "src/shared/agent-session/requests/structured-agent-session-first-prompt.ts",
+    "src/shared/agent-session/requests/structured-agent-session-latest-request.ts",
+    "src/shared/agent-session/view/structured-agent-session-item-blocks.ts"
+   ],
+   "sample": [
+    "src/shared/agent-session/requests/structured-agent-session-latest-request.ts",
+    "src/shared/agent-session/view/structured-agent-session-item-blocks.ts",
+    "src/shared/agent-session/requests/structured-agent-session-first-prompt.ts"
+   ]
+  },
+  {
+   "to": "src/main/worker-threads/worker-thread-spawn.ts",
+   "importers": 3,
+   "runtime": 3,
+   "typeOnly": 0,
+   "reach": 5,
+   "names": [
+    "spawnWorkerThread"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/database/journal-checkpoint-worker-thread.ts",
+    "src/main/native-chat/agent-session-journal/journal-sql-owner-worker.ts",
+    "src/main/native-chat/agent-session-journal/journal-sql-reader-spawn.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/database/journal-checkpoint-worker-thread.ts",
+    "src/main/native-chat/agent-session-journal/journal-sql-reader-spawn.ts",
+    "src/main/native-chat/agent-session-journal/journal-sql-owner-worker.ts"
+   ]
+  },
+  {
+   "to": "src/main/native-chat/agent-session-wire/publication/history/agent-session-history-subagent-roster.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 5,
+   "names": [
+    "offPageSubagentRoster"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/journal-domain-history-roster.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/journal-domain-history-roster.ts"
+   ]
+  },
+  {
+   "to": "src/main/native-chat/agent-session-timeline/provider-timeline-identity.ts",
+   "importers": 3,
+   "runtime": 3,
+   "typeOnly": 0,
+   "reach": 5,
+   "names": [
+    "providerTimelineKeyPart",
+    "providerTimelineTurnKeyPart"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/journal-domain-acp-history.ts",
+    "src/main/native-chat/agent-session-journal/journal-domain-entity-read.ts",
+    "src/main/native-chat/agent-session-journal/journal-fork-presentation.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/journal-domain-acp-history.ts",
+    "src/main/native-chat/agent-session-journal/journal-domain-entity-read.ts",
+    "src/main/native-chat/agent-session-journal/journal-fork-presentation.ts"
+   ]
+  },
+  {
+   "to": "src/main/native-chat/agent-session-wire/publication/subscribers/agent-session-delta-coalescer.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 4,
+   "names": [
+    "AgentSessionDeltaCoalescerDeps",
+    "createAgentSessionDeltaCoalescer"
+   ],
+   "importerList": [
+    "src/main/claude/structured/journal/claude-streamed-text-checkpoints.ts"
+   ],
+   "sample": [
+    "src/main/claude/structured/journal/claude-streamed-text-checkpoints.ts"
+   ]
+  },
+  {
+   "to": "src/shared/google/google-setup-card.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 4,
+   "names": [
+    "googleSetupCardOf"
+   ],
+   "importerList": [
+    "src/shared/agent-session/view/structured-agent-session-status-block.ts"
+   ],
+   "sample": [
+    "src/shared/agent-session/view/structured-agent-session-status-block.ts"
+   ]
+  },
+  {
+   "to": "src/main/observability/tracer.ts",
+   "importers": 3,
+   "runtime": 3,
+   "typeOnly": 0,
+   "reach": 4,
+   "names": [
+    "hasActiveTraceSink",
+    "startSpan"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/journal-read-snapshot-span.ts",
+    "src/main/native-chat/agent-session-journal/journal-sql-write-volume-report.ts",
+    "src/main/native-chat/agent-session-journal/journal-sql-writer-stall-report.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/journal-sql-writer-stall-report.ts",
+    "src/main/native-chat/agent-session-journal/journal-sql-write-volume-report.ts",
+    "src/main/native-chat/agent-session-journal/journal-read-snapshot-span.ts"
+   ]
+  },
+  {
+   "to": "src/shared/agent-hook-listener/providers/grok/grok-session-paths.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 4,
+   "names": [
+    "grokEncodedCwdDirName"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/history-import/adopted-transcript-source.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/history-import/adopted-transcript-source.ts"
+   ]
+  },
+  {
+   "to": "src/main/kimi/kimi-wire-active-branch.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 4,
+   "names": [
+    "createKimiActiveBranch"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/history-import/journal-kimi-import.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/history-import/journal-kimi-import.ts"
+   ]
+  },
+  {
+   "to": "src/main/claude/context-usage/claude-context-usage.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 3,
+   "names": [
+    "ClaudeContextUsageCaptureOptions",
+    "bindClaudeContextUsageCapture"
+   ],
+   "importerList": [
+    "src/main/claude/structured/journal/claude-structured-session-journal-control.ts"
+   ],
+   "sample": [
+    "src/main/claude/structured/journal/claude-structured-session-journal-control.ts"
+   ]
+  },
+  {
+   "to": "src/main/claude/subagents/claude-provisional-row-corrections.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 3,
+   "names": [
+    "*"
+   ],
+   "importerList": [
+    "src/main/claude/structured/journal/claude-structured-journal-translation.ts"
+   ],
+   "sample": [
+    "src/main/claude/structured/journal/claude-structured-journal-translation.ts"
+   ]
+  },
+  {
+   "to": "src/main/claude/claude-goal-journaling.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 3,
+   "names": [
+    "journalClaudeGoal"
+   ],
+   "importerList": [
+    "src/main/claude/structured/journal/claude-result-journaling.ts"
+   ],
+   "sample": [
+    "src/main/claude/structured/journal/claude-result-journaling.ts"
+   ]
+  },
+  {
+   "to": "src/main/native-chat/agent-session-wire/journal-ingress/structured-agent-session-live-text-rows.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 3,
+   "names": [
+    "StructuredAgentSessionLiveTextRows"
+   ],
+   "importerList": [
+    "src/main/claude/structured/journal/claude-streamed-text-checkpoints.ts"
+   ],
+   "sample": [
+    "src/main/claude/structured/journal/claude-streamed-text-checkpoints.ts"
+   ]
+  },
+  {
+   "to": "src/main/native-chat/agent-session-timeline/provider-timeline-background-tasks.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 3,
+   "names": [
+    "relightsProviderTimelineBackgroundTask"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/writing/journal-timeline-resolution.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/writing/journal-timeline-resolution.ts"
+   ]
+  },
+  {
+   "to": "src/main/claude/background-tasks/claude-background-task-identity.ts",
+   "importers": 2,
+   "runtime": 2,
+   "typeOnly": 0,
+   "reach": 3,
+   "names": [
+    "ClaudeBackgroundTaskIndex",
+    "claudeBackgroundTaskIdentity",
+    "indexClaudeBackgroundTask",
+    "resolveClaudeBackgroundTaskIdentity"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/journal-sql-claude-identities.ts",
+    "src/main/native-chat/agent-session-journal/writing/journal-timeline-resolution.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/writing/journal-timeline-resolution.ts",
+    "src/main/native-chat/agent-session-journal/journal-sql-claude-identities.ts"
+   ]
+  },
+  {
+   "to": "src/shared/markdown/markdown-code-span-scanner.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 3,
+   "names": [
+    "createMarkdownCodeSpanScanner",
+    "skipMarkdownBacktickRun"
+   ],
+   "importerList": [
+    "src/shared/agent-session/view/messages/antigravity-task-notice-inline-code.ts"
+   ],
+   "sample": [
+    "src/shared/agent-session/view/messages/antigravity-task-notice-inline-code.ts"
+   ]
+  },
+  {
+   "to": "src/shared/file-links/file-uri-path.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 3,
+   "names": [
+    "filesystemPathToFileUri"
+   ],
+   "importerList": [
+    "src/shared/native-chat/input/composer/agent-image-paste.ts"
+   ],
+   "sample": [
+    "src/shared/native-chat/input/composer/agent-image-paste.ts"
+   ]
+  },
+  {
+   "to": "src/shared/remote-runtime/remote-runtime-memory-limits.ts",
+   "importers": 2,
+   "runtime": 2,
+   "typeOnly": 0,
+   "reach": 3,
+   "names": [
+    "REMOTE_RUNTIME_MAX_OUTBOUND_JSON_BYTES"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/journal-item-detail-limit.ts",
+    "src/main/native-chat/agent-session-journal/queued-messages/queued-message-published-bytes.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/queued-messages/queued-message-published-bytes.ts",
+    "src/main/native-chat/agent-session-journal/journal-item-detail-limit.ts"
+   ]
+  },
+  {
+   "to": "src/main/worker-threads/worker-send-ledger.ts",
+   "importers": 2,
+   "runtime": 2,
+   "typeOnly": 0,
+   "reach": 3,
+   "names": [
+    "installWorkerSendLedger"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/journal-sql-reader-entry.ts",
+    "src/main/native-chat/agent-session-journal/journal-sql-worker-entry.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/journal-sql-worker-entry.ts",
+    "src/main/native-chat/agent-session-journal/journal-sql-reader-entry.ts"
+   ]
+  },
+  {
+   "to": "src/main/worker-threads/worker-thread-entry-path.ts",
+   "importers": 3,
+   "runtime": 3,
+   "typeOnly": 0,
+   "reach": 3,
+   "names": [
+    "currentWorkerEntryLayout",
+    "resolveDevCheckoutRoot",
+    "resolveWorkerThreadEntryPath"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/journal-legacy-file-lock.ts",
+    "src/main/native-chat/agent-session-journal/journal-sql-owner-worker.ts",
+    "src/main/native-chat/agent-session-journal/journal-sql-reader-pool.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/journal-sql-reader-pool.ts",
+    "src/main/native-chat/agent-session-journal/journal-sql-owner-worker.ts",
+    "src/main/native-chat/agent-session-journal/journal-legacy-file-lock.ts"
+   ]
+  },
+  {
+   "to": "src/main/claude/structured/dispatch/claude-structured-dispatch-waiters.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 3,
+   "names": [
+    "MAX_RETIRED_DISPATCH_WAITERS"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/journal-sql-claude-identities.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/journal-sql-claude-identities.ts"
+   ]
+  },
+  {
+   "to": "src/shared/bots/bot-memory-source.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 3,
+   "names": [
+    "BotMemorySources",
+    "gatherBotMemorySources"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/journal-domain-bot-memory-sources.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/journal-domain-bot-memory-sources.ts"
+   ]
+  },
+  {
+   "to": "src/main/native-chat/transcript-streaming/transcript-stream-lines.ts",
+   "importers": 2,
+   "runtime": 2,
+   "typeOnly": 0,
+   "reach": 3,
+   "names": [
+    "decodeTranscriptStream"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/history-import/adopted-transcript-source.ts",
+    "src/main/native-chat/agent-session-journal/history-import/journal-legacy-transcript-stream.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/history-import/journal-legacy-transcript-stream.ts",
+    "src/main/native-chat/agent-session-journal/history-import/adopted-transcript-source.ts"
+   ]
+  },
+  {
+   "to": "src/main/ai-vault/parsing/session-json-object.ts",
+   "importers": 4,
+   "runtime": 4,
+   "typeOnly": 0,
+   "reach": 3,
+   "names": [
+    "parseJsonObject"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/history-import/adopted-transcript-source.ts",
+    "src/main/native-chat/agent-session-journal/history-import/imported-fork-tip.ts",
+    "src/main/native-chat/agent-session-journal/history-import/journal-dsh-import.ts",
+    "src/main/native-chat/agent-session-journal/history-import/journal-pi-active-branch.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/history-import/journal-pi-active-branch.ts",
+    "src/main/native-chat/agent-session-journal/history-import/imported-fork-tip.ts",
+    "src/main/native-chat/agent-session-journal/history-import/adopted-transcript-source.ts"
+   ]
+  },
+  {
+   "to": "src/main/ai-vault/parsing/session-record-time.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 3,
+   "names": [
+    "timestampMs"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/history-import/journal-pi-active-branch.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/history-import/journal-pi-active-branch.ts"
+   ]
+  },
+  {
+   "to": "src/main/copilot/copilot-session-identity.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 3,
+   "names": [
+    "extractCopilotSessionRecordIdentity"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/history-import/adopted-transcript-source.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/history-import/adopted-transcript-source.ts"
+   ]
+  },
+  {
+   "to": "src/main/ai-vault/scanners/claude/claude-project-dir-encoding.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 3,
+   "names": [
+    "encodeClaudeProjectPaths",
+    "isClaudeProjectOwnBucketName"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/history-import/adopted-transcript-source.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/history-import/adopted-transcript-source.ts"
+   ]
+  },
+  {
+   "to": "src/shared/dsh-session-log.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 3,
+   "names": [
+    "dshSessionIdFromFilePath"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/history-import/journal-dsh-import.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/history-import/journal-dsh-import.ts"
+   ]
+  },
+  {
+   "to": "src/main/ai-vault/parsing/session-record-fields.ts",
+   "importers": 4,
+   "runtime": 4,
+   "typeOnly": 0,
+   "reach": 2,
+   "names": [
+    "asRecord"
+   ],
+   "importerList": [
+    "src/main/claude/structured/journal/claude-internal-message-content.ts",
+    "src/main/native-chat/agent-session-journal/history-import/adopted-transcript-source.ts",
+    "src/main/native-chat/agent-session-journal/history-import/imported-fork-tip.ts",
+    "src/main/native-chat/agent-session-journal/history-import/journal-pi-active-branch.ts"
+   ],
+   "sample": [
+    "src/main/claude/structured/journal/claude-internal-message-content.ts",
+    "src/main/native-chat/agent-session-journal/history-import/journal-pi-active-branch.ts",
+    "src/main/native-chat/agent-session-journal/history-import/imported-fork-tip.ts"
+   ]
+  },
+  {
+   "to": "src/main/native-chat/subagent-entry-id-bounds.ts",
+   "importers": 2,
+   "runtime": 2,
+   "typeOnly": 0,
+   "reach": 2,
+   "names": [
+    "boundSubagentEntryId"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/item-lifecycle/journal-payload-bounds.ts",
+    "src/main/native-chat/agent-session-journal/item-lifecycle/journal-subagent-item.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/item-lifecycle/journal-payload-bounds.ts",
+    "src/main/native-chat/agent-session-journal/item-lifecycle/journal-subagent-item.ts"
+   ]
+  },
+  {
+   "to": "src/shared/agent-launch/startup/codex-cli-installation.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 2,
+   "names": [
+    "CodexInstallationProblem",
+    "readCodexInstallationProblem"
+   ],
+   "importerList": [
+    "src/shared/agent-session/failures/agent-session-refusal-details.ts"
+   ],
+   "sample": [
+    "src/shared/agent-session/failures/agent-session-refusal-details.ts"
+   ]
+  },
+  {
+   "to": "src/shared/file-access/cross-platform-path.ts",
+   "importers": 4,
+   "runtime": 4,
+   "typeOnly": 0,
+   "reach": 2,
+   "names": [
+    "getRuntimePathBasename",
+    "isWindowsAbsolutePathLike",
+    "normalizeRuntimePathForComparison",
+    "relativePathInsideRoot"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/history-import/adopted-source-folder.ts",
+    "src/shared/native-chat/attachments/native-chat-image-label.ts",
+    "src/shared/native-chat/input/composer/agent-image-paste.ts",
+    "src/shared/native-chat/tools/native-chat-edit-model.ts"
+   ],
+   "sample": [
+    "src/shared/native-chat/attachments/native-chat-image-label.ts",
+    "src/shared/native-chat/tools/native-chat-edit-model.ts",
+    "src/shared/native-chat/input/composer/agent-image-paste.ts"
+   ]
+  },
+  {
+   "to": "src/main/native-chat/mcp-apps/mcp-app-row-write.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 2,
+   "names": [
+    "writeMcpAppRow"
+   ],
+   "importerList": [
+    "src/main/claude/structured/journal/claude-message-journaling.ts"
+   ],
+   "sample": [
+    "src/main/claude/structured/journal/claude-message-journaling.ts"
+   ]
+  },
+  {
+   "to": "src/shared/text/own-retained-string.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 2,
+   "names": [
+    "ownRetainedString"
+   ],
+   "importerList": [
+    "src/main/claude/structured/journal/claude-streamed-block-identity.ts"
+   ],
+   "sample": [
+    "src/main/claude/structured/journal/claude-streamed-block-identity.ts"
+   ]
+  },
+  {
+   "to": "src/main/native-chat/agent-session-wire/providers/structured-agent-session-adapter-errors.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 2,
+   "names": [
+    "AgentSessionPromptAnswerRejectedError",
+    "AgentSessionPromptUnavailableError"
+   ],
+   "importerList": [
+    "src/main/claude/structured/journal/claude-structured-prompt-ownership.ts"
+   ],
+   "sample": [
+    "src/main/claude/structured/journal/claude-structured-prompt-ownership.ts"
+   ]
+  },
+  {
+   "to": "src/main/diagnostics/main-sync-calls.ts",
+   "importers": 2,
+   "runtime": 2,
+   "typeOnly": 0,
+   "reach": 2,
+   "names": [
+    "enterSyncCall",
+    "exitSyncCall"
+   ],
+   "importerList": [
+    "src/main/sqlite/node-sqlite-statement.ts",
+    "src/main/sqlite/sync-database.ts"
+   ],
+   "sample": [
+    "src/main/sqlite/sync-database.ts",
+    "src/main/sqlite/node-sqlite-statement.ts"
+   ]
+  },
+  {
+   "to": "src/shared/terminal/terminal-handle-prefix.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 2,
+   "names": [
+    "isTerminalHandle"
+   ],
+   "importerList": [
+    "src/shared/agent-session/identity/orca-session-address.ts"
+   ],
+   "sample": [
+    "src/shared/agent-session/identity/orca-session-address.ts"
+   ]
+  },
+  {
+   "to": "src/main/codex/structured/journal/codex-goal-journal-identity.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 2,
+   "names": [
+    "CodexGoalRowChoice",
+    "resolveCodexGoalIdentity"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/writing/journal-timeline-resolution.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/writing/journal-timeline-resolution.ts"
+   ]
+  },
+  {
+   "to": "src/shared/bot-quiet-result.ts",
+   "importers": 7,
+   "runtime": 7,
+   "typeOnly": 0,
+   "reach": 2,
+   "names": [
+    "isQuietBotMessageBlocks",
+    "isQuietBotResult",
+    "stripQuietBotMarker"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/journal-sql-status-requests.ts",
+    "src/shared/agent-session/journal/journal-connector-reply-turn.ts",
+    "src/shared/agent-session/requests/structured-agent-session-assistant-prose.ts",
+    "src/shared/agent-session/requests/structured-agent-session-latest-request.ts",
+    "src/shared/agent-session/view/messages/antigravity-mail-echo-display-text.ts",
+    "src/shared/agent-session/view/messages/antigravity-task-notice-parser.ts",
+    "src/shared/agent-session/view/messages/antigravity-task-notice-unwrap.ts"
+   ],
+   "sample": [
+    "src/shared/agent-session/requests/structured-agent-session-latest-request.ts",
+    "src/shared/agent-session/requests/structured-agent-session-assistant-prose.ts",
+    "src/shared/agent-session/view/messages/antigravity-task-notice-unwrap.ts"
+   ]
+  },
+  {
+   "to": "src/shared/bots/bot-automation-result-note.ts",
+   "importers": 2,
+   "runtime": 2,
+   "typeOnly": 0,
+   "reach": 2,
+   "names": [
+    "automationResultNoteOf"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/journal-domain-consumer-reads.ts",
+    "src/shared/agent-session/view/structured-agent-session-status-block.ts"
+   ],
+   "sample": [
+    "src/shared/agent-session/view/structured-agent-session-status-block.ts",
+    "src/main/native-chat/agent-session-journal/journal-domain-consumer-reads.ts"
+   ]
+  },
+  {
+   "to": "src/shared/bots/bot-tidy-up.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 2,
+   "names": [
+    "tidyUpNoteOf"
+   ],
+   "importerList": [
+    "src/shared/agent-session/view/structured-agent-session-status-block.ts"
+   ],
+   "sample": [
+    "src/shared/agent-session/view/structured-agent-session-status-block.ts"
+   ]
+  },
+  {
+   "to": "src/shared/bots/bot-look-around-off-note.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 2,
+   "names": [
+    "lookAroundOffNoteOf",
+    "tidyUpOffNoteOf"
+   ],
+   "importerList": [
+    "src/shared/agent-session/view/structured-agent-session-status-block.ts"
+   ],
+   "sample": [
+    "src/shared/agent-session/view/structured-agent-session-status-block.ts"
+   ]
+  },
+  {
+   "to": "src/shared/bots/bot-import-cards.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 2,
+   "names": [
+    "botImportDoneOf",
+    "botImportPlanOf"
+   ],
+   "importerList": [
+    "src/shared/agent-session/view/structured-agent-session-status-block.ts"
+   ],
+   "sample": [
+    "src/shared/agent-session/view/structured-agent-session-status-block.ts"
+   ]
+  },
+  {
+   "to": "src/shared/bots/bot-request-card.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 2,
+   "names": [
+    "botRequestCardOf"
+   ],
+   "importerList": [
+    "src/shared/agent-session/view/structured-agent-session-status-block.ts"
+   ],
+   "sample": [
+    "src/shared/agent-session/view/structured-agent-session-status-block.ts"
+   ]
+  },
+  {
+   "to": "src/shared/composio/composio-setup-card.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 2,
+   "names": [
+    "composioSetupCardOf"
+   ],
+   "importerList": [
+    "src/shared/agent-session/view/structured-agent-session-status-block.ts"
+   ],
+   "sample": [
+    "src/shared/agent-session/view/structured-agent-session-status-block.ts"
+   ]
+  },
+  {
+   "to": "src/shared/automations/automation-run-message.ts",
+   "importers": 2,
+   "runtime": 2,
+   "typeOnly": 0,
+   "reach": 2,
+   "names": [
+    "automationRunCoversWaitEnded",
+    "readAutomationRunMessage"
+   ],
+   "importerList": [
+    "src/shared/agent-session/view/structured-agent-session-queued-cards.ts",
+    "src/shared/native-chat/transcript/native-chat-transcript-projection.ts"
+   ],
+   "sample": [
+    "src/shared/native-chat/transcript/native-chat-transcript-projection.ts",
+    "src/shared/agent-session/view/structured-agent-session-queued-cards.ts"
+   ]
+  },
+  {
+   "to": "src/main/native-chat/agent-session-attachments/agent-session-attachment-references.ts",
+   "importers": 2,
+   "runtime": 2,
+   "typeOnly": 0,
+   "reach": 2,
+   "names": [
+    "agentSessionAttachmentReferences",
+    "agentSessionAttachmentStoreRoot"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/journal-fork-stage-page.ts",
+    "src/main/native-chat/agent-session-journal/journal-writer-effects.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/journal-writer-effects.ts",
+    "src/main/native-chat/agent-session-journal/journal-fork-stage-page.ts"
+   ]
+  },
+  {
+   "to": "src/main/wsl/filesystem/wsl-drive-unc-chat-rekey.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 2,
+   "names": [
+    "rekeyWslDriveUncChats"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/journal-sql-maintenance.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/journal-sql-maintenance.ts"
+   ]
+  },
+  {
+   "to": "src/shared/telemetry/schemas/telemetry-legacy-journal-retirement-schema.ts",
+   "importers": 4,
+   "runtime": 4,
+   "typeOnly": 0,
+   "reach": 2,
+   "names": [
+    "LEGACY_JOURNAL_RETIREMENT_BYTES_BUCKETS",
+    "LEGACY_JOURNAL_RETIREMENT_COUNT_BUCKETS",
+    "LEGACY_JOURNAL_RETIREMENT_DURATION_BUCKETS",
+    "LEGACY_JOURNAL_RETIREMENT_REASONS",
+    "legacyJournalDeleteFailureSchema",
+    "legacyJournalRetirementSchema"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/journal-legacy-file-lock.ts",
+    "src/main/native-chat/agent-session-journal/journal-legacy-retention-error.ts",
+    "src/main/native-chat/agent-session-journal/journal-legacy-retirement-outcome.ts",
+    "src/main/native-chat/agent-session-journal/journal-legacy-retirement-reporting.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/journal-legacy-retention-error.ts",
+    "src/main/native-chat/agent-session-journal/journal-legacy-retirement-outcome.ts",
+    "src/main/native-chat/agent-session-journal/journal-legacy-file-lock.ts"
+   ]
+  },
+  {
+   "to": "src/shared/orchestration/workers/orca-dispatch-status-prompt.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 2,
+   "names": [
+    "orcaDispatchTaskBodyOffset"
+   ],
+   "importerList": [
+    "src/shared/agent-session/view/messages/agent-message-display-text.ts"
+   ],
+   "sample": [
+    "src/shared/agent-session/view/messages/agent-message-display-text.ts"
+   ]
+  },
+  {
+   "to": "src/shared/remote-runtime/ssh/ssh-retained-payload-limits.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 2,
+   "names": [
+    "isNonNegativeSafeInteger"
+   ],
+   "importerList": [
+    "src/shared/agent-session/lifecycle/agent-session-record.ts"
+   ],
+   "sample": [
+    "src/shared/agent-session/lifecycle/agent-session-record.ts"
+   ]
+  },
+  {
+   "to": "src/shared/concurrency/abort-signal-reason.ts",
+   "importers": 4,
+   "runtime": 4,
+   "typeOnly": 0,
+   "reach": 2,
+   "names": [
+    "abortSignalReason",
+    "throwIfSignalAborted",
+    "waitForPromiseWithSignal"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/journal-sql-fork-copy.ts",
+    "src/main/native-chat/agent-session-journal/journal-sql-reader-coalescing.ts",
+    "src/main/native-chat/agent-session-journal/journal-sql-reader-pool.ts",
+    "src/main/native-chat/agent-session-journal/journal-sql-reader-slot.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/journal-sql-reader-slot.ts",
+    "src/main/native-chat/agent-session-journal/journal-sql-reader-pool.ts",
+    "src/main/native-chat/agent-session-journal/journal-sql-reader-coalescing.ts"
+   ]
+  },
+  {
+   "to": "src/shared/file-preview/binary-file-extensions.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 2,
+   "names": [
+    "hasBinaryFileExtension"
+   ],
+   "importerList": [
+    "src/shared/native-chat/attachments/native-chat-text-attachment-references.ts"
+   ],
+   "sample": [
+    "src/shared/native-chat/attachments/native-chat-text-attachment-references.ts"
+   ]
+  },
+  {
+   "to": "src/shared/runtime/install-sibling-require.ts",
+   "importers": 2,
+   "runtime": 2,
+   "typeOnly": 0,
+   "reach": 2,
+   "names": [
+    "installSiblingDir",
+    "installSiblingRequire",
+    "nodeModeEnv"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/history-import/adopted-directory-probe.ts",
+    "src/main/native-chat/agent-session-journal/journal-legacy-file-lock.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/journal-legacy-file-lock.ts",
+    "src/main/native-chat/agent-session-journal/history-import/adopted-directory-probe.ts"
+   ]
+  },
+  {
+   "to": "src/shared/file-content/node-bounded-file-reader.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 2,
+   "names": [
+    "readNodeFileWithinLimit"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/history-import/adopted-transcript-source.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/history-import/adopted-transcript-source.ts"
+   ]
+  },
+  {
+   "to": "src/main/ai-vault/scan-service/session-scanner-service-env.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 2,
+   "names": [
+    "RUNTIME_ENV_ALLOWLIST",
+    "pickAllowedEnv"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/history-import/adopted-directory-probe.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/history-import/adopted-directory-probe.ts"
+   ]
+  },
+  {
+   "to": "src/shared/agent-hook-listener/providers/claude/transcripts/claude-tool-content.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 1,
+   "names": [
+    "claudeToolResultFailed",
+    "claudeToolResultText",
+    "isClaudeToolResultContent",
+    "isClaudeToolUseContent"
+   ],
+   "importerList": [
+    "src/main/claude/structured/journal/claude-structured-item-translation.ts"
+   ],
+   "sample": [
+    "src/main/claude/structured/journal/claude-structured-item-translation.ts"
+   ]
+  },
+  {
+   "to": "src/shared/text/sentence-joining.ts",
+   "importers": 5,
+   "runtime": 5,
+   "typeOnly": 0,
+   "reach": 1,
+   "names": [
+    "joinSentences"
+   ],
+   "importerList": [
+    "src/shared/agent-session/failures/agent-session-availability-sentences.ts",
+    "src/shared/agent-session/failures/agent-session-command-refusal-words.ts",
+    "src/shared/agent-session/failures/agent-session-failure-words.ts",
+    "src/shared/agent-session/failures/agent-session-provider-retry-words.ts",
+    "src/shared/agent-session/failures/agent-session-usage-limit-words.ts"
+   ],
+   "sample": [
+    "src/shared/agent-session/failures/agent-session-failure-words.ts",
+    "src/shared/agent-session/failures/agent-session-command-refusal-words.ts",
+    "src/shared/agent-session/failures/agent-session-usage-limit-words.ts"
+   ]
+  },
+  {
+   "to": "src/shared/collections/structural-value-equality.ts",
+   "importers": 3,
+   "runtime": 3,
+   "typeOnly": 0,
+   "reach": 1,
+   "names": [
+    "structuralValuesEqual",
+    "structuralValuesEqualIgnoringUndefined"
+   ],
+   "importerList": [
+    "src/shared/agent-session/failures/agent-session-failure.ts",
+    "src/shared/agent-session/view/structured-agent-session-queue-batch.ts",
+    "src/shared/agent-session/view/structured-agent-session-waiting-agent-mail.ts"
+   ],
+   "sample": [
+    "src/shared/agent-session/failures/agent-session-failure.ts",
+    "src/shared/agent-session/view/structured-agent-session-waiting-agent-mail.ts",
+    "src/shared/agent-session/view/structured-agent-session-queue-batch.ts"
+   ]
+  },
+  {
+   "to": "src/shared/text/surrogate-safe-text-slice.ts",
+   "importers": 12,
+   "runtime": 12,
+   "typeOnly": 0,
+   "reach": 1,
+   "names": [
+    "*",
+    "sliceAtCodeUnitLimit",
+    "sliceTailAtCodeUnitLimit"
+   ],
+   "importerList": [
+    "src/main/claude/structured/journal/claude-thread-goal.ts",
+    "src/main/native-chat/agent-session-journal/journal-domain-outline-source.ts",
+    "src/main/native-chat/agent-session-journal/journal-sql-continuation-message.ts",
+    "src/main/native-chat/agent-session-journal/journal-stored-output-excerpt.ts",
+    "src/shared/agent-session/conversation-naming/agent-session-conversation-name.ts",
+    "src/shared/agent-session/failures/agent-session-failure-quoted-detail.ts",
+    "src/shared/agent-session/failures/agent-session-failure.ts",
+    "src/shared/agent-session/requests/structured-agent-session-first-prompt.ts",
+    "src/shared/native-chat/tools/native-chat-diff.ts",
+    "src/shared/native-chat/tools/native-chat-edit-model.ts",
+    "src/shared/native-chat/tools/native-chat-tool-summary.ts",
+    "src/shared/native-chat/transcript/row-content/native-chat-prose.ts"
+   ],
+   "sample": [
+    "src/shared/agent-session/failures/agent-session-failure.ts",
+    "src/shared/agent-session/failures/agent-session-failure-quoted-detail.ts",
+    "src/main/claude/structured/journal/claude-thread-goal.ts"
+   ]
+  },
+  {
+   "to": "src/shared/app-lifecycle/identity/app-version.ts",
+   "importers": 2,
+   "runtime": 2,
+   "typeOnly": 0,
+   "reach": 1,
+   "names": [
+    "compareAppVersions",
+    "isValidAppVersion"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/journal-legacy-retirement-held.ts",
+    "src/shared/agent-session/failures/agent-session-failure-details.ts"
+   ],
+   "sample": [
+    "src/shared/agent-session/failures/agent-session-failure-details.ts",
+    "src/main/native-chat/agent-session-journal/journal-legacy-retirement-held.ts"
+   ]
+  },
+  {
+   "to": "src/shared/agent-launch/catalog/tui-agent-display-names.ts",
+   "importers": 8,
+   "runtime": 8,
+   "typeOnly": 0,
+   "reach": 1,
+   "names": [
+    "TUI_AGENT_DISPLAY_NAMES",
+    "tuiAgentDisplayName"
+   ],
+   "importerList": [
+    "src/main/claude/structured/journal/claude-api-retry-row.ts",
+    "src/main/claude/structured/journal/claude-journal-compactions.ts",
+    "src/shared/agent-session/failures/agent-session-failure-copy.ts",
+    "src/shared/agent-session/failures/agent-session-refusal-details.ts",
+    "src/shared/agent-session/failures/agent-session-refusal-reason-words.ts",
+    "src/shared/agent-session/failures/agent-session-setup-refusal-words.ts",
+    "src/shared/agent-session/lifecycle/launch/agent-session-setup-commands.ts",
+    "src/shared/agent-session/lifecycle/records/agent-session-turn-record.ts"
+   ],
+   "sample": [
+    "src/shared/agent-session/failures/agent-session-refusal-details.ts",
+    "src/shared/agent-session/failures/agent-session-setup-refusal-words.ts",
+    "src/shared/agent-session/failures/agent-session-failure-copy.ts"
+   ]
+  },
+  {
+   "to": "src/shared/schema/lazy-zod-schema.ts",
+   "importers": 31,
+   "runtime": 31,
+   "typeOnly": 0,
+   "reach": 1,
+   "names": [
+    "lazyZodSchema"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/context-epochs/journal-history-origin.ts",
+    "src/main/native-chat/agent-session-journal/durable-rows/journal-storage-refusal-schema.ts",
+    "src/main/native-chat/agent-session-journal/durable-rows/journal-storage-row-schema.ts",
+    "src/main/native-chat/agent-session-journal/durable-rows/journal-storage-schema.ts",
+    "src/main/native-chat/agent-session-journal/durable-rows/journal-storage-strict.ts",
+    "src/main/native-chat/agent-session-journal/input-order/journal-input-source-schema.ts",
+    "src/main/native-chat/agent-session-journal/journal-legacy-retirement-state.ts",
+    "src/main/native-chat/agent-session-journal/journal-storage-bot-schema.ts",
+    "src/main/native-chat/agent-session-journal/journal-storage-bot-setup-schema.ts",
+    "src/main/native-chat/agent-session-journal/outcomes/journal-outcome-format-1-decode.ts",
+    "src/main/native-chat/agent-session-journal/outcomes/journal-outcome-format-1.ts",
+    "src/main/native-chat/agent-session-journal/outcomes/journal-outcome-format-2.ts",
+    "src/main/native-chat/agent-session-journal/outcomes/journal-outcome-format-3.ts",
+    "src/main/native-chat/agent-session-journal/writing/command-receipt-schema.ts",
+    "src/shared/agent-session/conversation-context/agent-session-compaction.ts",
+    "src/shared/agent-session/conversation-context/agent-session-context-usage-schema.ts",
+    "src/shared/agent-session/failures/agent-session-failure-fact-schema.ts",
+    "src/shared/agent-session/journal/agent-session-journal-approval-subject-schema.ts",
+    "src/shared/agent-session/journal/agent-session-journal-bot-item-schemas.ts",
+    "src/shared/agent-session/journal/agent-session-journal-bounded-payload-schema.ts",
+    "src/shared/agent-session/journal/agent-session-journal-free-text-input-schema.ts",
+    "src/shared/agent-session/journal/agent-session-journal-mcp-app-schema.ts",
+    "src/shared/agent-session/journal/agent-session-journal-subagent-schema.ts",
+    "src/shared/agent-session/journal/agent-session-journal-submission-schema.ts",
+    "src/shared/agent-session/journal/agent-session-journal-thread-goal-schema.ts",
+    "src/shared/agent-session/journal/agent-session-message-source.ts",
+    "src/shared/agent-session/journal/agent-session-status-row-schemas.ts",
+    "src/shared/agent-session/lifecycle/rewind/agent-session-rewind.ts",
+    "src/shared/agent-session/options/protocol/agent-session-execution-options.ts",
+    "src/shared/agent-session/view/agent-session-answered-turn-schema.ts",
+    "src/shared/native-chat/transcript/events/sent-session-request.ts"
+   ],
+   "sample": [
+    "src/shared/agent-session/journal/agent-session-journal-mcp-app-schema.ts",
+    "src/shared/agent-session/journal/agent-session-journal-free-text-input-schema.ts",
+    "src/shared/agent-session/journal/agent-session-journal-approval-subject-schema.ts"
+   ]
+  },
+  {
+   "to": "src/shared/validation/zod-salvage.ts",
+   "importers": 2,
+   "runtime": 2,
+   "typeOnly": 0,
+   "reach": 1,
+   "names": [
+    "openEnum",
+    "salvagedField",
+    "salvagedOptional",
+    "salvagingArray"
+   ],
+   "importerList": [
+    "src/shared/agent-session/journal/agent-session-journal-bot-item-schemas.ts",
+    "src/shared/agent-session/journal/agent-session-message-source.ts"
+   ],
+   "sample": [
+    "src/shared/agent-session/journal/agent-session-journal-bot-item-schemas.ts",
+    "src/shared/agent-session/journal/agent-session-message-source.ts"
+   ]
+  },
+  {
+   "to": "src/shared/agent-accounts/claude/claude-profile-routing.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 1,
+   "names": [
+    "CLAUDE_PROFILE_MISSING_MESSAGE",
+    "CLAUDE_PROFILE_SETUP_FAILED_MESSAGE"
+   ],
+   "importerList": [
+    "src/shared/agent-session/failures/agent-session-failure-copy.ts"
+   ],
+   "sample": [
+    "src/shared/agent-session/failures/agent-session-failure-copy.ts"
+   ]
+  },
+  {
+   "to": "src/main/native-chat/agent-session-wire/journal-ingress/structured-agent-session-event-sink-estimate.ts",
+   "importers": 3,
+   "runtime": 3,
+   "typeOnly": 0,
+   "reach": 1,
+   "names": [
+    "estimateStructuredAgentSessionItemBytes"
+   ],
+   "importerList": [
+    "src/main/claude/structured/journal/claude-plugin-input-failure-journal.ts",
+    "src/main/claude/structured/journal/claude-result-journaling.ts",
+    "src/main/claude/structured/journal/claude-unseen-tool-result.ts"
+   ],
+   "sample": [
+    "src/main/claude/structured/journal/claude-unseen-tool-result.ts",
+    "src/main/claude/structured/journal/claude-plugin-input-failure-journal.ts",
+    "src/main/claude/structured/journal/claude-result-journaling.ts"
+   ]
+  },
+  {
+   "to": "src/main/claude/claude-stop-readings.ts",
+   "importers": 3,
+   "runtime": 3,
+   "typeOnly": 0,
+   "reach": 1,
+   "names": [
+    "ClaudeStopCheck",
+    "writeClaudeStopReadings"
+   ],
+   "importerList": [
+    "src/main/claude/structured/journal/claude-plugin-input-failure-journal.ts",
+    "src/main/claude/structured/journal/claude-result-journaling.ts",
+    "src/main/claude/structured/journal/claude-terminal-failure.ts"
+   ],
+   "sample": [
+    "src/main/claude/structured/journal/claude-terminal-failure.ts",
+    "src/main/claude/structured/journal/claude-plugin-input-failure-journal.ts",
+    "src/main/claude/structured/journal/claude-result-journaling.ts"
+   ]
+  },
+  {
+   "to": "src/main/claude/subagents/claude-child-tool-queries.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 1,
+   "names": [
+    "claudeChildToolQueries"
+   ],
+   "importerList": [
+    "src/main/claude/structured/journal/claude-structured-journal-translation.ts"
+   ],
+   "sample": [
+    "src/main/claude/structured/journal/claude-structured-journal-translation.ts"
+   ]
+  },
+  {
+   "to": "src/shared/collections/bounded-map.ts",
+   "importers": 2,
+   "runtime": 2,
+   "typeOnly": 0,
+   "reach": 1,
+   "names": [
+    "BoundedMap"
+   ],
+   "importerList": [
+    "src/main/claude/structured/journal/claude-assistant-failures.ts",
+    "src/shared/native-chat/input/questions/omp-ask-form-input.ts"
+   ],
+   "sample": [
+    "src/main/claude/structured/journal/claude-assistant-failures.ts",
+    "src/shared/native-chat/input/questions/omp-ask-form-input.ts"
+   ]
+  },
+  {
+   "to": "src/main/claude/structured/permissions/claude-prompt-registry.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 1,
+   "names": [
+    "ClaudePendingPrompt",
+    "claudePromptQuestions",
+    "isClaudePromptRecord",
+    "readClaudePromptString"
+   ],
+   "importerList": [
+    "src/main/claude/structured/journal/claude-structured-prompt-replies.ts"
+   ],
+   "sample": [
+    "src/main/claude/structured/journal/claude-structured-prompt-replies.ts"
+   ]
+  },
+  {
+   "to": "src/shared/source-control/diff/large-diff-render-limit.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 1,
+   "names": [
+    "countLinesLikeSplit"
+   ],
+   "importerList": [
+    "src/shared/native-chat/tools/native-chat-diff.ts"
+   ],
+   "sample": [
+    "src/shared/native-chat/tools/native-chat-diff.ts"
+   ]
+  },
+  {
+   "to": "src/main/native-chat/agent-session-wire/journal-ingress/streamed-text-checkpoint-gate.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 1,
+   "names": [
+    "StreamedTextCheckpointTracker"
+   ],
+   "importerList": [
+    "src/main/claude/structured/journal/claude-streamed-text-checkpoints.ts"
+   ],
+   "sample": [
+    "src/main/claude/structured/journal/claude-streamed-text-checkpoints.ts"
+   ]
+  },
+  {
+   "to": "src/main/claude/structured/turns/claude-request-end-wait.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 1,
+   "names": [
+    "CLAUDE_STOP_GRACE_MS"
+   ],
+   "importerList": [
+    "src/main/claude/structured/journal/claude-structured-prompt-ownership.ts"
+   ],
+   "sample": [
+    "src/main/claude/structured/journal/claude-structured-prompt-ownership.ts"
+   ]
+  },
+  {
+   "to": "src/shared/errors/storage-capacity-error.ts",
+   "importers": 4,
+   "runtime": 4,
+   "typeOnly": 0,
+   "reach": 1,
+   "names": [
+    "storageCapacityErrorCode"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/journal-sql-batch.ts",
+    "src/main/native-chat/agent-session-journal/journal-sql-conversions.ts",
+    "src/main/native-chat/agent-session-journal/journal-sql-failure.ts",
+    "src/main/native-chat/agent-session-journal/replay/journal-open-failure.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/replay/journal-open-failure.ts",
+    "src/main/native-chat/agent-session-journal/journal-sql-failure.ts",
+    "src/main/native-chat/agent-session-journal/journal-sql-batch.ts"
+   ]
+  },
+  {
+   "to": "src/shared/bots/bot-request-card-view.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 1,
+   "names": [
+    "BOT_REQUEST_CARD_COPY",
+    "sentRequestHeading"
+   ],
+   "importerList": [
+    "src/shared/native-chat/transcript/events/sent-session-request.ts"
+   ],
+   "sample": [
+    "src/shared/native-chat/transcript/events/sent-session-request.ts"
+   ]
+  },
+  {
+   "to": "src/shared/hashing/sha256.ts",
+   "importers": 2,
+   "runtime": 2,
+   "typeOnly": 0,
+   "reach": 1,
+   "names": [
+    "sha256"
+   ],
+   "importerList": [
+    "src/shared/agent-session/lifecycle/operations/structured-agent-session-mutation.ts",
+    "src/shared/agent-session/view/chat-pane-address.ts"
+   ],
+   "sample": [
+    "src/shared/agent-session/lifecycle/operations/structured-agent-session-mutation.ts",
+    "src/shared/agent-session/view/chat-pane-address.ts"
+   ]
+  },
+  {
+   "to": "src/shared/agent-status/lifecycle/agent-turn-outcome.ts",
+   "importers": 9,
+   "runtime": 9,
+   "typeOnly": 0,
+   "reach": 1,
+   "names": [
+    "AGENT_JOURNAL_TURN_OUTCOMES",
+    "AgentJournalTurnOutcome",
+    "AgentTurnOutcome",
+    "agentTurnVerdict",
+    "isAgentTurnOutcome"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/journal-domain-control-command.ts",
+    "src/main/native-chat/agent-session-journal/journal-domain-request-failure.ts",
+    "src/main/native-chat/agent-session-journal/journal-sql-failed-turn-continuation.ts",
+    "src/main/native-chat/agent-session-journal/journal-sql-signed-out-continue.ts",
+    "src/main/native-chat/agent-session-journal/journal-sql-status-cuts.ts",
+    "src/shared/agent-session/failures/agent-session-visible-failures.ts",
+    "src/shared/agent-session/lifecycle/records/agent-session-last-turn.ts",
+    "src/shared/agent-session/lifecycle/records/agent-session-turn-record.ts",
+    "src/shared/native-chat/transcript/continuation/native-chat-orca-stop-cut.ts"
+   ],
+   "sample": [
+    "src/shared/agent-session/lifecycle/records/agent-session-turn-record.ts",
+    "src/shared/native-chat/transcript/continuation/native-chat-orca-stop-cut.ts",
+    "src/shared/agent-session/lifecycle/records/agent-session-last-turn.ts"
+   ]
+  },
+  {
+   "to": "src/shared/agent-status/presentation/agent-turn-lifecycle-text.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 1,
+   "names": [
+    "agentTurnLifecycleText"
+   ],
+   "importerList": [
+    "src/shared/agent-session/lifecycle/records/agent-session-turn-record.ts"
+   ],
+   "sample": [
+    "src/shared/agent-session/lifecycle/records/agent-session-turn-record.ts"
+   ]
+  },
+  {
+   "to": "src/shared/connector-webhook-id-pattern.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 1,
+   "names": [
+    "WEBHOOK_HOOK_ID_PATTERN"
+   ],
+   "importerList": [
+    "src/shared/native-chat/visuals/native-chat-visual-directive.ts"
+   ],
+   "sample": [
+    "src/shared/native-chat/visuals/native-chat-visual-directive.ts"
+   ]
+  },
+  {
+   "to": "src/main/codex/app-server/codex-structured-thread-facts.ts",
+   "importers": 2,
+   "runtime": 2,
+   "typeOnly": 0,
+   "reach": 1,
+   "names": [
+    "readCodexErrorWillRetry"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/input-order/journal-input-obligations.ts",
+    "src/main/native-chat/agent-session-journal/journal-domain-input-ends.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/input-order/journal-input-obligations.ts",
+    "src/main/native-chat/agent-session-journal/journal-domain-input-ends.ts"
+   ]
+  },
+  {
+   "to": "src/main/claude/structured/lifecycle/claude-structured-session-id.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 1,
+   "names": [
+    "claudePromptUuidForSubmission"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/journal-history-items.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/journal-history-items.ts"
+   ]
+  },
+  {
+   "to": "src/shared/bot-created-kickoff.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 1,
+   "names": [
+    "BOT_CREATED_STATUS_LABEL"
+   ],
+   "importerList": [
+    "src/shared/agent-session/requests/structured-agent-session-latest-request.ts"
+   ],
+   "sample": [
+    "src/shared/agent-session/requests/structured-agent-session-latest-request.ts"
+   ]
+  },
+  {
+   "to": "src/shared/orchestration/mailbox/reply-subject.ts",
+   "importers": 2,
+   "runtime": 2,
+   "typeOnly": 0,
+   "reach": 1,
+   "names": [
+    "collapseRepeatedReplyPrefixes"
+   ],
+   "importerList": [
+    "src/shared/agent-session/view/messages/antigravity-mail-echo-display-text.ts",
+    "src/shared/agent-session/view/messages/orchestration-mail-display-text.ts"
+   ],
+   "sample": [
+    "src/shared/agent-session/view/messages/antigravity-mail-echo-display-text.ts",
+    "src/shared/agent-session/view/messages/orchestration-mail-display-text.ts"
+   ]
+  },
+  {
+   "to": "src/shared/terminal/input/image-paste-following-text.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 1,
+   "names": [
+    "imagePasteWritesFollowedByText",
+    "separateImagePasteFromFollowingText"
+   ],
+   "importerList": [
+    "src/shared/native-chat/input/composer/agent-image-paste.ts"
+   ],
+   "sample": [
+    "src/shared/native-chat/input/composer/agent-image-paste.ts"
+   ]
+  },
+  {
+   "to": "src/main/runtime/agent-session/records/agent-session-runtime-attribution.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 1,
+   "names": [
+    "AgentSessionRuntimeFacts",
+    "attributeAgentSessionRuntimeRecord"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/journal-writer-store-mutation.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/journal-writer-store-mutation.ts"
+   ]
+  },
+  {
+   "to": "src/main/native-chat/agent-session-wire/publication/history/agent-session-item-presentation-contract.ts",
+   "importers": 10,
+   "runtime": 10,
+   "typeOnly": 0,
+   "reach": 1,
+   "names": [
+    "AGENT_SESSION_ITEM_WIRE_VERSION"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/journal-derived-json-cleanup.ts",
+    "src/main/native-chat/agent-session-journal/journal-domain-history-window.ts",
+    "src/main/native-chat/agent-session-journal/journal-domain-item-display.ts",
+    "src/main/native-chat/agent-session-journal/journal-domain-item-presentation.ts",
+    "src/main/native-chat/agent-session-journal/journal-domain-item-wire.ts",
+    "src/main/native-chat/agent-session-journal/journal-domain-stop-notes.ts",
+    "src/main/native-chat/agent-session-journal/journal-fork-capture.ts",
+    "src/main/native-chat/agent-session-journal/journal-sql-status-context.ts",
+    "src/main/native-chat/agent-session-journal/journal-sql-status-items.ts",
+    "src/main/native-chat/agent-session-journal/journal-stored-output-rewrite.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/journal-sql-status-context.ts",
+    "src/main/native-chat/agent-session-journal/journal-domain-item-display.ts",
+    "src/main/native-chat/agent-session-journal/journal-domain-item-wire.ts"
+   ]
+  },
+  {
+   "to": "src/shared/bots/bot-context-note.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 1,
+   "names": [
+    "botContextNoteOf"
+   ],
+   "importerList": [
+    "src/shared/agent-session/view/structured-agent-session-status-block.ts"
+   ],
+   "sample": [
+    "src/shared/agent-session/view/structured-agent-session-status-block.ts"
+   ]
+  },
+  {
+   "to": "src/shared/collections/string-result-cache.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 1,
+   "names": [
+    "memoizeStringResult"
+   ],
+   "importerList": [
+    "src/shared/agent-session/view/chat-pane-address.ts"
+   ],
+   "sample": [
+    "src/shared/agent-session/view/chat-pane-address.ts"
+   ]
+  },
+  {
+   "to": "src/shared/process-observation/process-output-field-scanner.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 1,
+   "names": [
+    "iterateProcessOutputLines"
+   ],
+   "importerList": [
+    "src/shared/agent-session/view/messages/agent-session-conversation-outline.ts"
+   ],
+   "sample": [
+    "src/shared/agent-session/view/messages/agent-session-conversation-outline.ts"
+   ]
+  },
+  {
+   "to": "src/shared/markdown/markdown-fence-scanner.ts",
+   "importers": 2,
+   "runtime": 2,
+   "typeOnly": 0,
+   "reach": 1,
+   "names": [
+    "createMarkdownFenceTracker",
+    "getMarkdownFenceRanges"
+   ],
+   "importerList": [
+    "src/shared/agent-session/view/messages/agent-session-conversation-outline.ts",
+    "src/shared/native-chat/attachments/native-chat-text-attachment-references.ts"
+   ],
+   "sample": [
+    "src/shared/agent-session/view/messages/agent-session-conversation-outline.ts",
+    "src/shared/native-chat/attachments/native-chat-text-attachment-references.ts"
+   ]
+  },
+  {
+   "to": "src/shared/text/utf8-byte-limits.ts",
+   "importers": 2,
+   "runtime": 2,
+   "typeOnly": 0,
+   "reach": 1,
+   "names": [
+    "clampUtf8TextPrefix",
+    "clampUtf8TextTail",
+    "isUtf8ByteLengthWithinLimit"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/journal-preview-item-projection.ts",
+    "src/main/native-chat/agent-session-journal/journal-tool-output-cap.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/journal-tool-output-cap.ts",
+    "src/main/native-chat/agent-session-journal/journal-preview-item-projection.ts"
+   ]
+  },
+  {
+   "to": "src/main/runtime/agent-session/agent-session-publication-fence.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 1,
+   "names": [
+    "commitAgentSessionPublicationFence"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/journal-writer-store-effect.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/journal-writer-store-effect.ts"
+   ]
+  },
+  {
+   "to": "src/main/native-chat/checkpoints/rewind-checkpoint-sqlite.ts",
+   "importers": 4,
+   "runtime": 4,
+   "typeOnly": 0,
+   "reach": 1,
+   "names": [
+    "applyRewindCheckpointStorage",
+    "ensureRewindCheckpointsTable",
+    "readRewindCheckpointStorage"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/database/journal-domain-migrations.ts",
+    "src/main/native-chat/agent-session-journal/journal-sql-database-read.ts",
+    "src/main/native-chat/agent-session-journal/journal-sql-maintenance.ts",
+    "src/main/native-chat/agent-session-journal/journal-writer-effects.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/journal-writer-effects.ts",
+    "src/main/native-chat/agent-session-journal/database/journal-domain-migrations.ts",
+    "src/main/native-chat/agent-session-journal/journal-sql-maintenance.ts"
+   ]
+  },
+  {
+   "to": "src/shared/app-lifecycle/app-environment.ts",
+   "importers": 2,
+   "runtime": 2,
+   "typeOnly": 0,
+   "reach": 1,
+   "names": [
+    "getAppEnvironment",
+    "hasAppEnvironment"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/journal-legacy-retirement-rollout.ts",
+    "src/main/native-chat/agent-session-journal/journal-rollout-flag.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/journal-rollout-flag.ts",
+    "src/main/native-chat/agent-session-journal/journal-legacy-retirement-rollout.ts"
+   ]
+  },
+  {
+   "to": "src/main/worker-threads/worker-message-shape.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 1,
+   "names": [
+    "describeWorkerMessage"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/journal-sql-reader-reply-limit.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/journal-sql-reader-reply-limit.ts"
+   ]
+  },
+  {
+   "to": "src/main/native-chat/agent-session-wire/publication/history/json-string-shortening.ts",
+   "importers": 2,
+   "runtime": 2,
+   "typeOnly": 0,
+   "reach": 1,
+   "names": [
+    "jsonBytes"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/journal-sql-continuation-fallback.ts",
+    "src/main/native-chat/agent-session-journal/journal-sql-continuation-message.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/journal-sql-continuation-fallback.ts",
+    "src/main/native-chat/agent-session-journal/journal-sql-continuation-message.ts"
+   ]
+  },
+  {
+   "to": "src/main/runtime/agent-session/records/agent-session-background-meta.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 1,
+   "names": [
+    "ensureAgentSessionBackgroundTable"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/database/journal-domain-migrations.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/database/journal-domain-migrations.ts"
+   ]
+  },
+  {
+   "to": "src/shared/text/html-entities.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 1,
+   "names": [
+    "decodeHtmlEntities"
+   ],
+   "importerList": [
+    "src/shared/native-chat/input/questions/omp-ask-form-markup.ts"
+   ],
+   "sample": [
+    "src/shared/native-chat/input/questions/omp-ask-form-markup.ts"
+   ]
+  },
+  {
+   "to": "src/shared/text/html-start-tag-attributes.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 1,
+   "names": [
+    "readStartTagAttributes"
+   ],
+   "importerList": [
+    "src/shared/native-chat/input/questions/omp-ask-form-markup.ts"
+   ],
+   "sample": [
+    "src/shared/native-chat/input/questions/omp-ask-form-markup.ts"
+   ]
+  },
+  {
+   "to": "src/shared/text/html-start-tag-end.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 1,
+   "names": [
+    "htmlStartTagEnd"
+   ],
+   "importerList": [
+    "src/shared/native-chat/input/questions/omp-ask-form-markup.ts"
+   ],
+   "sample": [
+    "src/shared/native-chat/input/questions/omp-ask-form-markup.ts"
+   ]
+  },
+  {
+   "to": "src/shared/locale-lowercase-index.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 1,
+   "names": [
+    "findFoldedText"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/journal-domain-find-texts.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/journal-domain-find-texts.ts"
+   ]
+  },
+  {
+   "to": "src/shared/markdown/markdown-html-comment-guard.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 1,
+   "names": [
+    "boundUnclosedHtmlComments"
+   ],
+   "importerList": [
+    "src/shared/native-chat/find/native-chat-find-text.ts"
+   ],
+   "sample": [
+    "src/shared/native-chat/find/native-chat-find-text.ts"
+   ]
+  },
+  {
+   "to": "src/main/acp/history/acp-history-turn-content.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 1,
+   "names": [
+    "AcpNativeTurn",
+    "acpHistoryHasOutput",
+    "acpPromptDigest"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/journal-domain-acp-history.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/journal-domain-acp-history.ts"
+   ]
+  },
+  {
+   "to": "src/shared/diagnostics/perf-notice-signals.ts",
+   "importers": 2,
+   "runtime": 2,
+   "typeOnly": 0,
+   "reach": 1,
+   "names": [
+    "isDiskAlmostFull"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/journal-conversion-storage.ts",
+    "src/main/native-chat/agent-session-journal/journal-sql-conversions.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/journal-conversion-storage.ts",
+    "src/main/native-chat/agent-session-journal/journal-sql-conversions.ts"
+   ]
+  },
+  {
+   "to": "src/shared/runtime/bun-compiled-executable.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 1,
+   "names": [
+    "isBunStandaloneRuntime"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/journal-legacy-file-lock.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/journal-legacy-file-lock.ts"
+   ]
+  },
+  {
+   "to": "src/main/native-chat/transcript-streaming/transcript-zstd-decompression.ts",
+   "importers": 3,
+   "runtime": 3,
+   "typeOnly": 0,
+   "reach": 1,
+   "names": [
+    "isZstdTranscriptPath",
+    "zstdTranscriptStream"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/history-import/adopted-transcript-source.ts",
+    "src/main/native-chat/agent-session-journal/history-import/journal-dsh-import.ts",
+    "src/main/native-chat/agent-session-journal/history-import/journal-legacy-transcript-stream.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/history-import/journal-legacy-transcript-stream.ts",
+    "src/main/native-chat/agent-session-journal/history-import/adopted-transcript-source.ts",
+    "src/main/native-chat/agent-session-journal/history-import/journal-dsh-import.ts"
+   ]
+  },
+  {
+   "to": "src/main/codex/app-server/codex-item-field-readers.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 1,
+   "names": [
+    "readRecord",
+    "readString"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/history-import/journal-codex-history.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/history-import/journal-codex-history.ts"
+   ]
+  },
+  {
+   "to": "src/shared/text/trimmed-string.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 1,
+   "names": [
+    "extractString"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/history-import/adopted-transcript-source.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/history-import/adopted-transcript-source.ts"
+   ]
+  },
+  {
+   "to": "src/main/ai-vault/scanners/antigravity/session-scanner-antigravity-paths.ts",
+   "importers": 1,
+   "runtime": 1,
+   "typeOnly": 0,
+   "reach": 1,
+   "names": [
+    "antigravityConversationIdFromTranscriptPath"
+   ],
+   "importerList": [
+    "src/main/native-chat/agent-session-journal/history-import/journal-antigravity-import.ts"
+   ],
+   "sample": [
+    "src/main/native-chat/agent-session-journal/history-import/journal-antigravity-import.ts"
+   ]
+  }
+ ]
+}

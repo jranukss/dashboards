@@ -1,0 +1,60 @@
+accountUsage: components/native-chat/usage/use-native-chat-account-usage.ts
+acknowledgeAttention: runtime/native-chat/attention
+approveAutoReviewDenial: components/native-chat/messages/notices
+backgroundCommand: components/native-chat/tools/tasks
+cancel: components/native-chat/prompts/structured-agent-session-prompt-response.ts, components/native-chat/session/structured
+cancelUsageLimitContinue: components/native-chat/usage/use-native-chat-usage-limit-auto-continue.ts
+close: runtime/native-chat/requests
+commands: components/native-chat/composer/pickers
+continuationContext: components/native-chat/pane/actions, components/native-chat/pane/routing
+continueInterrupted: components/native-chat/usage/NativeChatInterruptedContinue.tsx
+conversationCommand: components/native-chat/session/structured, runtime/native-chat/requests
+conversationOutline: runtime/native-chat/journal
+create: lib/agent-session/launch
+createSupport: components/agent/agent-launch-picker-host-reads.ts, lib/agent-session/launch
+currentRequests: components/native-chat/session/structured
+delete: lib/agent-session/chat-deletion, runtime/native-chat/requests
+earlierOperations: components/bots/bot-group-missing-operations.ts
+find: components/native-chat/viewport/find
+handoffStatus: lib/workspace/activation
+history: components/native-chat/session/structured, components/native-chat/tools/tasks, lib/agent-session/launch, lib/agent-session/structured-agent-session-busy.ts
+hold: components/native-chat/session/structured
+item: runtime/native-chat/journal
+liveTextShown: components/native-chat/session/structured
+mcp: components/native-chat/mcp/NativeChatMcpTray.tsx, runtime/native-chat/requests
+mcpAppCallTool: components/native-chat/mcp-apps/mcp-app-requests.ts, runtime/native-chat/requests
+mcpAppDocument: components/native-chat/mcp-apps/mcp-app-requests.ts
+mcpAppReadResource: components/native-chat/mcp-apps/mcp-app-requests.ts
+mcpAppSetModelContext: components/native-chat/mcp-apps/mcp-app-requests.ts
+modelCatalog: components/agent/agent-launch-picker-host-reads.ts, components/agent/launch-settings, components/native-chat/session/options, components/worktree-creation/use-pending-native-chat-options.ts, runtime/native-chat/model-catalogs, runtime/native-chat/requests
+options: components/native-chat/session/options, components/native-chat/usage/NativeChatUsageLimitActions.tsx
+queuedMessageDelete: components/native-chat/queue/structured-agent-session-sending-queued-cards.ts, components/native-chat/queue/use-structured-agent-session-queued-messages.ts
+queuedMessageEditHold: components/native-chat/queue/editing
+queuedMessageMove: components/native-chat/queue/use-structured-agent-session-queued-reorder.ts
+queuedMessageSend: components/native-chat/queue/structured-agent-session-sending-queued-cards.ts
+queuedMessageUpdate: components/native-chat/queue/editing
+queuedMessagesResume: components/native-chat/queue/use-structured-agent-session-queued-messages.ts
+readVisual: components/native-chat/media/visuals
+readVisualImage: components/native-chat/media/visuals
+regenerateName: runtime/native-chat/naming
+release: components/native-chat/session/structured
+rename: runtime/native-chat/naming
+respondToApproval: components/native-chat/prompts/structured-agent-session-prompt-response.ts
+respondToQuestion: components/native-chat/prompts/structured-agent-session-prompt-response.ts
+restartContinue: components/native-chat-recovery/runs/native-chat-restart-continuation-chunks.ts, runtime/native-chat/requests
+restartLaunchSettled: components/native-chat-recovery/offers/native-chat-restart-host-offer.ts, components/native-chat-recovery/runs/native-chat-restart-continuation-chunks.ts, runtime/native-chat/requests
+restartResumable: components/native-chat-recovery/offers/native-chat-restart-host-offer.ts
+restartResumableDismiss: components/native-chat-recovery/offers/native-chat-restart-host-offer.ts
+resumeUsageLimitContinue: components/native-chat/usage/use-native-chat-usage-limit-auto-continue.ts
+reveal: lib/agent-session/open
+rewind: components/native-chat/messages/actions, runtime/native-chat/requests
+rewindCheckpoint: components/native-chat/messages/actions
+send: components/native-chat/session/structured
+setOption: lib/agent-session/launch
+signInEnv: components/native-chat/host-access/native-chat-terminal-sign-in.ts
+skipAsyncQuestions: components/native-chat/prompts/use-structured-agent-session-async-question-skip.ts
+sleepWorkspace: runtime/native-chat/requests
+subscribe: runtime/native-chat/requests
+subscribeStatus: runtime/native-chat/requests
+subscribeTurnCompletions: runtime/native-chat/requests
+threadGoal: components/native-chat/session/goals, components/native-chat/session/structured

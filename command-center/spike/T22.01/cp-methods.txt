@@ -1,0 +1,100 @@
+CP-01 | Juan's message in a bubble; long ones fold with Show more | files 3 | - | -
+CP-02 | Claude's reply as markdown: GFM, math, headings, tables | files 1 | - | -
+CP-03 | Paced streaming: text reveals smoothly, words already shown  | files 1 | - | -
+CP-04 | Code block: highlighting, language label, Copy code, Wrap li | files 2 | - | -
+CP-05 | HTML code block preview, inert (no scripts, no network), Vie | files 1 | - | -
+CP-06 | Images in replies: local shown, remote behind a gate, loaded | files 3 | - | -
+CP-07 | Inline visuals: an HTML visual Claude writes, drawn in a san | files 10 | readVisual, readVisualImage | -
+CP-08 | Row actions on hover or focus: time, Copy message, Scroll th | files 3 | - | ui.writeClipboardText
+CP-09 | Reply to a message: "Replying to …" strip, quote chip, "Repl | files 6 | - | -
+CP-10 | Rewind to here: drop a message and all after it, message bac | files 2 | - | -
+CP-11 | Fork from this response, `/fork`, "Fork ·" name mark, "Forke | files 3 | - | -
+CP-12 | Thinking as a "Thought for ‹n› s" row, opens to the text, he | files 2 | - | -
+CP-13 | Turn status line: Working for / Worked for / Interrupted aft | files 2 | - | -
+CP-14 | Tool line: icon, verb, file target that opens the file, exit | files 6 | - | -
+CP-15 | Tool runs grouped with call counts, failed and interrupted c | files 3 | - | -
+CP-16 | Diff card for each edit in the transcript, Copy diff, "Diff  | files 3 | - | -
+CP-17 | Turn diff roll-up: "‹n› changed files", Show diff per file,  | files 1 | - | -
+CP-18 | Claude's to-do list (TodoWrite) docked, "‹x› of ‹n› tasks co | files 2 | - | -
+CP-19 | Background commands and monitors: status, output, Stop one o | files 40 | backgroundCommand, history | ui.writeClipboardText
+CP-20 | Subagents: strip with state counts, sheet with the subagent' | files 32 | - | -
+CP-21 | Compaction row "Context compacted" with sizes | files 2 | - | -
+CP-22 | `/clear`: transcript fades, "Context cleared" row | files 32 | approveAutoReviewDenial | -
+CP-23 | Error and notice rows with Copy error, Details, Dismiss | files 1 | - | -
+CP-24 | Delivery state of Juan's message: "Sent to the agent — not c | files 1 | - | -
+CP-25 | Row "‹mode› applies to your next message; currently using ‹m | files 1 | - | -
+CP-26 | Auto mode denial row: what Auto refused; Juan may approve a  | files 1 | approveAutoReviewDenial | -
+CP-27 | File links and file cards open the file; "File not found: …" | files 15 | - | -
+CP-28 | Web link preview on hover or focus: title, description, imag | files 6 | - | -
+CP-29 | GitHub link preview: PR and issue state | files 1 | - | -
+CP-30 | Hide a card kind (for example turn diffs) everywhere; toast  | files 2 | - | -
+CP-31 | Earlier history: load on scroll, with Retry | files 1 | - | -
+CP-32 | Permission card: Allow and Deny, default answer filled and f | files 4 | - | -
+CP-33 | Answered request as one quiet line, details open under it | files 2 | - | -
+CP-34 | Question card: steps "‹n› of ‹m›", Previous and Next, Recomm | files 1 | - | -
+CP-35 | Plan card: approve, "Send and keep planning", "Or tell Claud | files 1 | - | -
+CP-36 | "Trust this folder?" before Claude reads a new folder | files 1 | - | -
+CP-37 | Sign-in requested by a tool: Open sign-in page (system brows | files 1 | - | -
+CP-38 | "Waiting for you" line in the transcript while a card waits | files 1 | - | -
+CP-39 | Rich editor: markdown as you type, pills, code block languag | files 11 | - | -
+CP-40 | `@` file mentions: picker, "File: ‹name›" pills | files 30 | commands | -
+CP-41 | `/` commands menu with descriptions from Claude's own catalo | files 5 | - | -
+CP-42 | Skills in the menu (Project, Personal, Built-in, Plugin) and | files 3 | - | -
+CP-43 | Attach files: + button, drop, paste image, numbered image ch | files 28 | - | fs.abortAgentSessionAttachmentUpload, fs.discardConvertedImages, fs.saveConvertedImage, fs.stat, fs.uploadPathsToAgentSessionAttachments, shell.pickAttachments
+CP-44 | Large paste becomes a "Pasted text" pill; 256 KB per message | files 0 | - | -
+CP-45 | Prompt suggestion as ghost text, Tab to accept | files 1 | - | -
+CP-46 | Dictation: mic button, tap or hold | files 47 | - | -
+CP-47 | Round primary button: Send, Stop, Steer; hints "‹key› to que | files 1 | - | -
+CP-48 | Permission picker with a description per mode | files 1 | - | -
+CP-49 | Plan chip with Exit plan mode | files 1 | - | -
+CP-50 | Model combobox with search; effort; Fast mode; Thinking | files 22 | - | -
+CP-51 | Goal mode: `/goal`, goal chip, banner with Pause, Resume, Cl | files 6 | threadGoal | -
+CP-52 | Side chat: `/btw ‹question›` asks in a fork beside the chat | files 2 | - | -
+CP-53 | Context ring: "Context ‹used› of ‹window› tokens, ‹n›% used" | files 4 | - | -
+CP-54 | Draft kept per chat; "This draft couldn't be saved yet" mark | files 35 | - | -
+CP-55 | Notices above the box, errors first, one live region | files 1 | - | -
+CP-56 | Workspace and branch footer, branch picker | files 2 | - | ui.writeClipboardText
+CP-57 | Queued messages above the box: Edit, Delete, Show full messa | files 33 | queuedMessageDelete, queuedMessageEditHold, queuedMessageMove, queuedMessageSend, queuedMessageUpdate, queuedMessagesResume | -
+CP-58 | Paused after a stop; Send all | files 1 | - | -
+CP-59 | Steer: send a message now while Claude keeps working; "Steer | files 2 | - | -
+CP-60 | Interrupt & send: stop the turn and send this message now | files 1 | - | -
+CP-61 | Reorder queued messages by drag, or Up and Down keys | files 1 | - | -
+CP-62 | Find in chat: matches, Previous, Next, "No results", searche | files 10 | find | runtime.subscribe
+CP-63 | Jump to latest | files 1 | - | -
+CP-64 | "New" marker at the first row Juan has not seen | files 1 | - | -
+CP-65 | Earlier messages load on scroll | files 6 | - | -
+CP-66 | Rail of Juan's messages beside the transcript, filter, jump  | files 10 | - | -
+CP-67 | Select text, "Add to chat" quotes it into the box | files 8 | - | ui.writeClipboardText
+CP-68 | Right-click menu on the transcript (copy, reply, fork, rewin | files 2 | - | ui.markPlainTextContextMenuTarget, ui.writeClipboardText
+CP-69 | Very long chats stay fast (rows drawn near the viewport) | files 1 | - | -
+CP-70 | Image thumbnails (80 px) and a gallery viewer with arrows | files 5 | - | -
+CP-71 | Notes on an image or video: box or pin a spot, numbered note | files 34 | - | nativeChat.captureFrame, ui.writeClipboardImage, ui.writeClipboardText
+CP-72 | Text and file attachment preview: Copy contents, Save file,  | files 10 | - | fs.appendDownloadedFileChunk, fs.cancelDownloadedFile, fs.finishDownloadedFile, fs.startDownloadedFile, ui.writeClipboardText
+CP-73 | Image menu: Copy image, Download | files 1 | - | -
+CP-74 | Usage-limit card docked above the box: reset time, Show deta | files 3 | - | ui.writeClipboardText
+CP-75 | Auto-continue at reset: "Orca will continue this chat at ‹ti | files 1 | options | -
+CP-76 | Switch account on a limit; "Moved to ‹account›" divider | files 2 | options | -
+CP-77 | `/usage`: account usage dialog for this chat's account | files 2 | - | -
+CP-78 | Continue after an interruption: "Continue, and Claude first  | files 1 | continueInterrupted | -
+CP-79 | `/mcp` tray on the box's top edge: servers, state counts, Re | files 9 | mcp | -
+CP-80 | MCP apps: a server's app in a sandboxed frame, asks before i | files 13 | mcpAppCallTool, mcpAppDocument, mcpAppReadResource, mcpAppSetModelContext | -
+CP-81 | Empty, loading and can't-load states | files 3 | - | -
+CP-82 | Not signed in: one line with what's wrong and the button tha | files 1 | - | -
+CP-83 | Claude Code not installed: install card in place of the box, | files 2 | - | -
+CP-84 | Chat settings: text size, width, Reset | files 1 | - | -
+CP-85 | Header menu: Copy session ID, Resume in CLI | files 2 | - | ui.writeTerminalClipboardText
+CP-86 | `/resume [search]` opens Session History; "Replace this chat | files 1 | - | -
+CP-87 | Automatic chat title made by Claude | files 3 | - | -
+CP-88 | Split Right, Split Down | files 1 | - | -
+CP-89 | Typed-by tag and "Answered on ‹device›" | files 2 | - | -
+CP-90 | Bots, bot cards, bot mentions, bot chats | files 6 | - | -
+CP-91 | Automations and webhooks | files 13 | - | ui.writeClipboardText
+CP-92 | Slack mirror | files 3 | - | -
+CP-93 | Connector offers (Google, connectors, sign-in offers), conne | files 4 | - | -
+CP-94 | Paired servers' asks | files 4 | - | -
+CP-95 | Other agents: Antigravity sign-in, harness switch | files 8 | - | -
+CP-96 | Orchestration: worker dock, agent mail, worker approvals, au | files 43 | backgroundCommand, history | ui.writeClipboardText
+CP-97 | Host outage, SSH, WSL lines | files 2 | - | -
+CP-98 | Pull request cards and CI lines | files 3 | - | -
+CP-99 | Memory updated, tidy-up, look around | files 1 | - | -
+CP-100 | Browser page button | files 1 | - | -
