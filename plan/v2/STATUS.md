@@ -1,6 +1,6 @@
 # v2 status
 
-2026-12-13 · 101 tickets in 8 epics · todo 17 · blocked 1 · in-progress 1 · in-code-review 0 · in-qa 0 · in-review 0 · done 82 (counts from the ticket files) · open bugs not triaged: 3
+2026-12-13 · 101 tickets in 8 epics · todo 17 · blocked 1 · in-progress 0 · in-code-review 1 · in-qa 0 · in-review 0 · done 82 (counts from the ticket files) · open bugs not triaged: 3
 
 Rebuilt 2026-12-07 late (tech lead) from the ticket files and `git branch --merged v2` (v2 tip d73b3278). Merged today, all done: T20.14 (68851f8f), T18.07 (46df991d), T16.28 (1c93c9ed), T17.08 (70aa731c), T20.16 (90c4ba94), T16.27 (b73dea23), T17.09 (29858116), T19.06 (6b3e8873). T17.08 and T18.07 files still said in-qa; set to done. Every ticket branch is merged except the T14.01 spike (done by Juan's waiver). **E14 to E18 are complete**; E19 waits on Juan (T19.01 to T19.04); E20 has T20.15 (blocked, TR-047), T20.17 (after T19.02) and the new T20.18 (low priority, not scheduled, TQ-025).
 
@@ -200,7 +200,7 @@ Assumed answers on record (no action unless Juan wants to change them): Q-074 A,
 | --- | --- | --- | --- | --- |
 | T21.01 | Accounts, project and session account fields (schema v6), account homes and the resolver | in-review | none | 2026-12-13 |
 | T21.02 | Each account home shares Juan's settings, memory and history (Orca's provisioning) | todo | T21.01 | 2026-12-13 |
-| T21.03 | Chat, terminal and lean calls launch on the session's account | in-progress | T21.01 | 2026-12-13 |
+| T21.03 | Chat, terminal and lean calls launch on the session's account | in-code-review | T21.01 | 2026-12-13 |
 | T21.05 | Sign in an account with the real Claude login, and know when it is signed out (helper side) | todo | T21.01 | 2026-12-13 |
 | T21.04 | Hooks in every home; hook events and transcripts map back to session, project and account | todo | T21.02, T21.03 | 2026-12-13 |
 | T21.12 | The helper reads each account's usage limits the Orca way (OAuth usage endpoint), plus live chat reports | todo | T21.03 | 2026-12-13 |
