@@ -2,7 +2,7 @@
 
 2026-12-13 · 221 tickets in 13 epics · todo 135 · in-progress 1 · in-code-review 1 · in-qa 0 · in-review 0 · blocked 1 · done 83 (counts from the ticket files) · open bugs not triaged: 4 (BUG-135 to BUG-138)
 
-Rebuilt 2026-12-13 (tech lead, chat parity plan) from the ticket files on `v2` (tip df4353fa). New: **E22 to E26, 120 tickets** for chat parity with Orca and Orca's look (Juan, Q-076 to Q-093; designer's `handoff/orca-look/`; Juan's DQ-022 = A, DQ-023 = A, DQ-024 = B). T21.01 merged (5def1bc6); T21.03 is in code review. E21's UI tickets now build on Orca's pieces after the screen they add to is restyled (TR-049 answered, `handoff/orca-look/accounts.md`; ADR-024 decision 5). T20.15 is absorbed by T23.06.
+Rebuilt 2026-12-13 (tech lead, chat parity plan) from the ticket files on `v2` (tip df4353fa). New: **E22 to E26, 120 tickets** for chat parity with Orca and Orca's look (Juan, Q-076 to Q-093; designer's `handoff/orca-look/`; Juan's DQ-022 = A, DQ-023 = A, DQ-024 = B). T21.01 merged (5def1bc6); T21.03 is in QA. E21's UI tickets now build on Orca's pieces after the screen they add to is restyled (TR-049 answered, `handoff/orca-look/accounts.md`; ADR-024 decision 5). T20.15 is absorbed by T23.06.
 
 Pipeline and rules: `README.md` (same as v1's `plan/README.md`). Ticket worktrees branch from `v2`; this board and the plan files are committed on `v2` (worktree `dashboards-wt\v2-main`). Up to three agents at a time.
 
@@ -18,11 +18,11 @@ History: rebuilt 2026-11-18, 11-19, 11-20, 11-21, 11-22, 11-23, 11-24, 11-25 (tw
 
 | Lane | Now | Next | Then |
 | --- | --- | --- | --- |
-| 1 · E21 backend | **T21.03** (in code review) | T21.12 → T21.04 | T21.06 → T21.07 → T21.08 → T21.13 as their screens are restyled |
+| 1 · E21 backend | **T21.03** (in QA) | T21.12 → T21.04 | T21.06 → T21.07 → T21.08 → T21.13 as their screens are restyled |
 | 2 · chat foundation | **T22.01** spike (ready) | T22.02 → T22.03 → T22.04; T22.06; T22.07 (after T21.12) | T22.05, T22.08 → T22.09 → T22.10 → T22.11 → T22.12 → T22.13 / T22.14 / T22.15 → T22.16 → **T22.17 swap** |
 | 3 · E21 parallel, then look | **T21.02** (in progress), **T21.05**, **T23.01**, **T23.02** (all ready) | after T22.04: T23.03 → T23.04 → T23.05 → T23.06 → T23.07 → T23.08; T23.13 | the E23 screens, then E24 to E26 three at a time after T22.17 |
 
-Ready now (every dependency done): **T21.05, T22.01, T23.01, T23.02** (T21.02 in progress, T21.03 in code review; with two E21 agents running, one lane is free: start T22.01, the critical path). T23.01 and T23.02 only touch e2e specs and run beside anything.
+Ready now (every dependency done): **T21.05, T22.01, T23.01, T23.02** (T21.02 in progress, T21.03 in QA; with two E21 agents running, one lane is free: start T22.01, the critical path). T23.01 and T23.02 only touch e2e specs and run beside anything.
 
 Then with Juan, in order: **T21.10** (Windows, real accounts) and **T26.27** (chat parity side by side with Orca) → **T19.01** (installer and the move from v1) → **T19.02** (macOS .dmg, now also the title bar, speech module and Git checkpoints) → **T21.09** and **T19.03** (real Claude, now with parity checks) → **T19.04**. **T20.17** follows T19.02.
 - Not scheduled: **T20.18** (TQ-025 = B).
@@ -182,7 +182,7 @@ Assumed answers on record (no action unless Juan wants to change them): Q-074 A,
 | --- | --- | --- | --- | --- |
 | T21.01 | Accounts, project and session account fields (schema v6), account homes and the resolver | done | none | 2026-12-13 |
 | T21.02 | Each account home shares Juan's settings, memory and history (Orca's provisioning) | in-progress | T21.01 | 2026-12-13 |
-| T21.03 | Chat, terminal and lean calls launch on the session's account | in-code-review | T21.01 | 2026-12-13 |
+| T21.03 | Chat, terminal and lean calls launch on the session's account | in-qa | T21.01 | 2026-12-13 |
 | T21.04 | Hooks in every home; hook events and transcripts map back to session, project and account | todo | T21.02, T21.03 | 2026-12-13 |
 | T21.05 | Sign in an account with the real Claude login, and know when it is signed out (helper side) | todo | T21.01 | 2026-12-13 |
 | T21.06 | Settings → Accounts: list, add, rename, remove, global default | todo | T21.03, T21.05, T22.04, T23.13 | 2026-12-13 |
