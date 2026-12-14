@@ -21,7 +21,7 @@
     "perf": "vitest run --config vitest.perf.config.ts",
     "e2e": "playwright test",
     "e2e:app": "node scripts/e2e-app.mjs",
-    "verify": "npm run typecheck && npm run lint && npm test && npm run e2e && npm run e2e:app",
+    "verify": "node scripts/verify.mjs",
     "eval:command": "node --experimental-strip-types --no-warnings=ExperimentalWarning tests/eval-command.ts",
     "shots": "node --experimental-strip-types --no-warnings=ExperimentalWarning tests/shots.ts",
     "postinstall": "node node_modules/electron/install.js",
