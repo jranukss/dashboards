@@ -85,6 +85,8 @@ export interface ManagerDeps {
   host?: HostEnv
   /** The data folder: where each account's Claude home is (R-ACC-2). */
   dataDir: string
+  /** Runs before a start, with the session's account (T21.05: the sign-in check of an account not checked for an hour). */
+  beforeLaunch?: (accountId: string) => Promise<void>
   /** Every item a session shows, new or replaced (same `id`). */
   onItem?: (sessionId: string, item: ChatItem) => void
   /** What the session is doing changed: a turn started or moved on, or ended (`none`). */
@@ -654,6 +656,7 @@ export function createChatManager(deps: ManagerDeps): ChatManager {
       untried.add(refusal)
       return refusal
     }
+    await deps.beforeLaunch?.(session.accountId)
     const account = sessionAccount({ store, dataDir: deps.dataDir, host, log }, session)
     if (!account.ok) {
       untried.add(account.refusal)

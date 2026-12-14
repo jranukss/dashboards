@@ -104,6 +104,8 @@ export function withFixtureEnv(root?: string): FixtureEnv {
       CC_CLAUDE_HOME: claudeHome,
       CC_CLAUDE_BIN: STUB_CLAUDE,
       CC_OPENER_LOG: openerLog,
+      // The fixture accounts have no login on disk: a sign-in check at start would turn them signed out (T21.05).
+      CC_ACCOUNT_CHECKS: 'off',
       CLAUDE_CONFIG_DIR: '',
       USERPROFILE: home,
       HOME: home,

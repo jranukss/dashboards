@@ -39,6 +39,8 @@ export interface SpawnOptions {
   cwd?: string
   /** Written to the child's stdin, which is then closed. Without it stdin is closed at once. */
   stdin?: string
+  /** Keep stdin open for the caller to write to (a login that waits for a pasted code, T21.05). Ignored with `stdin`. */
+  openStdin?: boolean
   env?: NodeJS.ProcessEnv
 }
 
@@ -54,16 +56,14 @@ export function spawnChild(exe: string, args: readonly string[], options: SpawnO
   const child = spawn(script ? process.execPath : exe, script ? [exe, ...args] : [...args], {
     cwd: options.cwd,
     env: { ...childEnv(options.env), ...asNode },
-    stdio: [options.stdin === undefined ? 'ignore' : 'pipe', 'pipe', 'pipe'],
+    stdio: [options.stdin === undefined && !options.openStdin ? 'ignore' : 'pipe', 'pipe', 'pipe'],
     windowsHide: true,
     // A POSIX child leads its own process group, which killTree signals as a whole.
     detached: process.platform !== 'win32',
   })
   child.on('error', () => {})
-  if (options.stdin !== undefined) {
-    child.stdin?.on('error', () => {})
-    child.stdin?.end(options.stdin)
-  }
+  child.stdin?.on('error', () => {})
+  if (options.stdin !== undefined) child.stdin?.end(options.stdin)
   return child
 }
 
