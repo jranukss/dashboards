@@ -85,6 +85,7 @@ import { transcriptRoutes } from './routes/transcript.ts'
 import { notebookRoutes } from './routes/notebook.ts'
 import { calendarRoutes } from './routes/calendar.ts'
 import { costsRoutes } from './routes/costs.ts'
+import { accountProvisionRoutes } from './routes/accountProvision.ts'
 import { hooksRoutes } from './routes/hooks.ts'
 import { folderRoutes } from './routes/folders.ts'
 import { openProjectFolder, projectRoutes } from './routes/projects.ts'
@@ -439,6 +440,8 @@ export function createApp(config: AppConfig): App {
     ...notebookRoutes(assisting),
 
     ...calendarRoutes(calendarAgenda),
+
+    ...accountProvisionRoutes(async () => ({ store: await opened, dataDir, host })),
 
     ...hooksRoutes(async () => ({ store: await opened, port: await whenListening(config.port), dataDir, claudeHome: claudeHome(host).path, log: hooksLog })),
 
