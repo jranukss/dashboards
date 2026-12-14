@@ -1,8 +1,8 @@
-import { renameSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
 import { withFixtureEnv } from '../../tests/fixtures/sandbox.ts'
-import { describeTool, findTranscript, firstUserMessage, readConversation, readTranscriptTail, TAIL_BYTES } from './transcript.ts'
+import { describeTool, findTranscript, firstUserMessage, readConversation, readTranscriptTail, TAIL_BYTES, transcriptRoots } from './transcript.ts'
 
 const fixture = withFixtureEnv()
 afterAll(() => rmSync(fixture.root, { recursive: true, force: true }))
@@ -58,6 +58,42 @@ describe('findTranscript', () => {
     expect(await findTranscript('..\\..\\secrets', fixture.claudeHome)).toBeUndefined()
     expect(await findTranscript('../fx-finished', fixture.claudeHome)).toBeUndefined()
     expect(await findTranscript('fx-finished', path.join(fixture.root, 'no-home'))).toBeUndefined()
+  })
+})
+
+describe('findTranscript across homes (T21.04)', () => {
+  const homes = path.join(fixture.root, 't2104-homes')
+  const system = path.join(homes, 'system')
+  const work = path.join(homes, 'work')
+  const old = path.join(homes, 'old')
+  const missing = path.join(homes, 'not-made-yet')
+  const save = (home: string, id: string) => {
+    mkdirSync(path.join(home, 'projects', 'C--p'), { recursive: true })
+    writeFileSync(path.join(home, 'projects', 'C--p', `${id}.jsonl`), '{}\n')
+  }
+  save(system, 't2104-system')
+  save(work, 't2104-work')
+  mkdirSync(old, { recursive: true })
+
+  it('AC 4: finds a transcript that exists only under an account home', async () => {
+    const file = await findTranscript('t2104-work', [system, work, old])
+    expect(file).toBe(path.join(work, 'projects', 'C--p', 't2104-work.jsonl'))
+    expect(await findTranscript('t2104-system', [system, work, old])).toBe(path.join(system, 'projects', 'C--p', 't2104-system.jsonl'))
+    expect(await findTranscript('t2104-work', system)).toBeUndefined()
+  })
+
+  it('AC 4: lists a projects folder once when two homes reach it through a link', async () => {
+    const linked = path.join(homes, 'linked')
+    mkdirSync(linked, { recursive: true })
+    symlinkSync(path.join(system, 'projects'), path.join(linked, 'projects'), 'junction')
+    expect(await transcriptRoots([system, linked, work])).toEqual([path.join(system, 'projects'), path.join(work, 'projects')])
+    expect(await findTranscript('t2104-system', [linked, system])).toBe(path.join(linked, 'projects', 'C--p', 't2104-system.jsonl'))
+  })
+
+  it('CR21.01-02: skips a home that is not made yet, and one without a projects folder', async () => {
+    expect(await transcriptRoots([missing, old, system])).toEqual([path.join(system, 'projects')])
+    expect(await findTranscript('t2104-system', [missing, old, system])).toBe(path.join(system, 'projects', 'C--p', 't2104-system.jsonl'))
+    expect(await findTranscript('t2104-system', [missing, old])).toBeUndefined()
   })
 })
 

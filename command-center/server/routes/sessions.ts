@@ -53,8 +53,8 @@ export interface SessionRoutesDeps {
   manager: Promise<ChatManager>
   /** Moves a session between the chat and the terminal (T17.04). */
   switcher: Promise<Switcher>
-  /** Claude's home, where the transcripts are. */
-  home: () => string
+  /** The Claude homes the transcripts are in: System default's and each account's (T21.04). */
+  homes: () => readonly string[]
   /** The folder general conversations run in (`<data>/conversations`). */
   conversations: string
   /** The event stream connection a request came from (its `x-cc-conn` header), when that stream is still open: a delete it makes is finalized when the stream closes. */
@@ -82,7 +82,7 @@ function heldItems(shown: ChatItem[], paused: ChatItem[]): ChatItem[] {
   return [...byId.values()].sort((a, b) => a.at - b.at)
 }
 
-export function sessionRoutes({ store, manager, switcher, home, conversations, connectionOf }: SessionRoutesDeps): Route[] {
+export function sessionRoutes({ store, manager, switcher, homes, conversations, connectionOf }: SessionRoutesDeps): Route[] {
   const find = async (id: string | undefined) => (await store).get().sessions.find((s) => s.id === id)
 
   /** Makes the record (and, for a task, its link) in one change; a refused input changes nothing. */
@@ -344,7 +344,7 @@ export function sessionRoutes({ store, manager, switcher, home, conversations, c
         if (cursor !== null && !/^\d{1,9}$/.test(cursor)) return send(res, 400, { error: 'before must be a whole number.' })
         // The latest page says which turns had ended: read before the transcript, so a turn that ends during the read is never counted as in the file (T16.21).
         const ended = cursor === null ? { endedTurns: (await manager).endedTurns(record.id) } : {}
-        const file = await findTranscript(record.claudeSessionId, home())
+        const file = await findTranscript(record.claudeSessionId, homes())
         if (file) {
           const page = await readHistory(file, cursor === null ? undefined : Number(cursor))
           // A page that is not the newest ends where the next newer one starts: that line's time bounds the receipts it shows (T17.07).

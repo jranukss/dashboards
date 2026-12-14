@@ -33,18 +33,36 @@ export const CONVERSATION_BYTES = 8 * 1024 * 1024
 const SESSION_ID = /^[\w-]{1,128}$/
 const transcriptPaths = new Map<string, string>()
 
-/** The transcript file for a session id under Claude's home, or undefined until Claude has saved it. Paths are cached. */
-export async function findTranscript(id: string, home: string = claudeHome().path): Promise<string | undefined> {
+/** The `projects/` folders to search in `home` or each of `homes`: each one that exists, once by real path. With shared history (T21.02) an account's `projects` is System default's folder seen through a link. */
+export async function transcriptRoots(home: string | readonly string[]): Promise<string[]> {
+  const roots: string[] = []
+  const seen = new Set<string>()
+  for (const h of typeof home === 'string' ? [home] : home) {
+    const root = path.join(h, 'projects')
+    // A home that is not made yet (an account just added) has no projects folder: nothing to read there.
+    const real = await fs.realpath(root).catch(() => undefined)
+    if (real === undefined) continue
+    const key = process.platform === 'win32' ? real.toLowerCase() : real
+    if (seen.has(key)) continue
+    seen.add(key)
+    roots.push(root)
+  }
+  return roots
+}
+
+/** The transcript file for a session id under Claude's home (or the first of the homes that has it), or undefined until Claude has saved it. Paths are cached. */
+export async function findTranscript(id: string, home: string | readonly string[] = claudeHome().path): Promise<string | undefined> {
   if (!SESSION_ID.test(id)) return undefined
-  const key = path.join(home, id)
+  const key = JSON.stringify([typeof home === 'string' ? [home] : home, id])
   const cached = transcriptPaths.get(key)
   if (cached && existsSync(cached)) return cached
-  const root = path.join(home, 'projects')
-  for (const dir of await fs.readdir(root).catch(() => [] as string[])) {
-    const file = path.join(root, dir, `${id}.jsonl`)
-    if (existsSync(file)) {
-      transcriptPaths.set(key, file)
-      return file
+  for (const root of await transcriptRoots(home)) {
+    for (const dir of await fs.readdir(root).catch(() => [] as string[])) {
+      const file = path.join(root, dir, `${id}.jsonl`)
+      if (existsSync(file)) {
+        transcriptPaths.set(key, file)
+        return file
+      }
     }
   }
   transcriptPaths.delete(key)

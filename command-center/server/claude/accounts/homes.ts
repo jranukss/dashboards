@@ -6,6 +6,7 @@
  */
 import { realpathSync } from 'node:fs'
 import path from 'node:path'
+import { SYSTEM_ACCOUNT } from '../../../shared/accounts.ts'
 import type { Settings } from '../../../shared/model.ts'
 import { claudeHome } from '../../host/paths.ts'
 import type { HostEnv } from '../../host/paths.ts'
@@ -38,14 +39,20 @@ function canonicalPath(file: string): string {
   }
 }
 
+/** One Claude home and whose it is: `system` for System default's, else the account's id. */
+export interface HomeEntry {
+  accountId: string
+  home: string
+}
+
 /**
  * Every Claude home Command Center reads: System default's first, then each account's, each folder once even when two
- * paths lead to it. Folders that are not made yet are listed too; the readers skip what is not there.
+ * paths lead to it. Folders that are not made yet are listed too; the readers skip what is not there (CR21.01-02).
  */
-export function claudeHomes(host: HostEnv, dataDir: string, settings: Pick<Settings, 'claudeAccounts'>): string[] {
-  const homes: string[] = []
+export function claudeHomeEntries(host: HostEnv, dataDir: string, settings: Pick<Settings, 'claudeAccounts'>): HomeEntry[] {
+  const entries: HomeEntry[] = []
   const seen = new Set<string>()
-  const add = (home: string) => {
+  const add = (accountId: string, home: string) => {
     let key: string
     try {
       key = canonicalPath(home)
@@ -55,9 +62,12 @@ export function claudeHomes(host: HostEnv, dataDir: string, settings: Pick<Setti
     if (host.platform === 'win32') key = key.toLowerCase()
     if (seen.has(key)) return
     seen.add(key)
-    homes.push(home)
+    entries.push({ accountId, home })
   }
-  add(claudeHome(host).path)
-  for (const account of settings.claudeAccounts ?? []) if (isAccountId(account.id)) add(accountHome(dataDir, account.id))
-  return homes
+  add(SYSTEM_ACCOUNT, claudeHome(host).path)
+  for (const account of settings.claudeAccounts ?? []) if (isAccountId(account.id)) add(account.id, accountHome(dataDir, account.id))
+  return entries
 }
+
+/** The homes of `claudeHomeEntries`, as paths. */
+export const claudeHomes = (host: HostEnv, dataDir: string, settings: Pick<Settings, 'claudeAccounts'>): string[] => claudeHomeEntries(host, dataDir, settings).map((e) => e.home)

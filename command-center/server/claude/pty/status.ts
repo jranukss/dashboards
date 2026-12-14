@@ -35,8 +35,8 @@ const FOLLOWED_SOURCES = ['clear', 'resume']
 export interface TerminalStatusDeps {
   store: Store
   live: LiveMap
-  /** Claude's home, where transcripts are. */
-  home: string
+  /** The Claude homes, where transcripts are: a session's can be under System default's or under its account's (T21.04). Read each time. */
+  homes: () => readonly string[]
   /** The terminal manager, once it exists. */
   terminals: () => PtyManager | undefined
   /** Whether Command Center's hooks are installed: without them the transcript is polled. */
@@ -77,7 +77,7 @@ interface Change {
 }
 
 export function createTerminalStatus(deps: TerminalStatusDeps): TerminalStatus {
-  const { store, live, home, hooksInstalled, publishEvent, now = Date.now, pollMs = POLL_MS, wait = (ms) => new Promise<void>((resolve) => setTimeout(resolve, ms)), log = () => {} } = deps
+  const { store, live, homes, hooksInstalled, publishEvent, now = Date.now, pollMs = POLL_MS, wait = (ms) => new Promise<void>((resolve) => setTimeout(resolve, ms)), log = () => {} } = deps
   const watched = new Map<string, Watched>()
   /** One event at a time per session: a `Stop` that is waiting for the transcript must not be overtaken. */
   const queues = new Map<string, Promise<void>>()
@@ -156,7 +156,7 @@ export function createTerminalStatus(deps: TerminalStatusDeps): TerminalStatus {
     for (let attempt = 0; attempt <= STOP_RETRIES; attempt++) {
       if (attempt) await wait(STOP_RETRY_MS)
       try {
-        const file = await findTranscript(claudeSessionId, home)
+        const file = await findTranscript(claudeSessionId, homes())
         const info = file ? await readTranscriptTail(file) : undefined
         if (info?.endedTurn && (since === undefined || info.lastActivityAt >= since - CLOCK_SKEW_MS)) return { text: info.lastText ?? '', at: info.lastActivityAt }
       } catch (error) {
@@ -211,7 +211,7 @@ export function createTerminalStatus(deps: TerminalStatusDeps): TerminalStatus {
     const watch = watched.get(sessionId)
     const session = sessionOf(sessionId)
     if (!watch || !session || hooksInstalled()) return
-    const file = await findTranscript(session.claudeSessionId, home)
+    const file = await findTranscript(session.claudeSessionId, homes())
     if (!file) return
     const info = await readTranscriptTail(file)
     // What the transcript held before this terminal opened is not this terminal's doing.

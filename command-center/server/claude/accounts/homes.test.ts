@@ -1,9 +1,9 @@
-import { mkdirSync, symlinkSync } from 'node:fs'
+import { existsSync, mkdirSync, symlinkSync } from 'node:fs'
 import path from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
 import { removeSandbox, tempFolder } from '../../../tests/fixtures/sandbox.ts'
 import { hostEnv } from '../../host/paths.ts'
-import { ACCOUNTS_DIR, accountHome, claudeHomes, isAccountId } from './homes.ts'
+import { ACCOUNTS_DIR, accountHome, claudeHomeEntries, claudeHomes, isAccountId } from './homes.ts'
 
 const root = tempFolder('cc homes ')
 afterAll(() => removeSandbox(root))
@@ -52,5 +52,21 @@ describe('claudeHomes (T21.01 AC 10)', () => {
   it('treats a folder that is not made yet as itself, and skips an id that is not plain (negative)', () => {
     const homes = claudeHomes(host, dataDir, { claudeAccounts: [account('acc-missing01'), account('..\\x')] })
     expect(homes).toEqual([defaultHome, accountHome(dataDir, 'acc-missing01')])
+  })
+})
+
+describe('claudeHomeEntries (T21.04)', () => {
+  it('names whose each home is: system for System default, the id for an account', () => {
+    expect(claudeHomeEntries(host, dataDir, { claudeAccounts: [account('acc-work0001'), account('acc-old00001')] })).toEqual([
+      { accountId: 'system', home: defaultHome },
+      { accountId: 'acc-work0001', home: accountHome(dataDir, 'acc-work0001') },
+      { accountId: 'acc-old00001', home: accountHome(dataDir, 'acc-old00001') },
+    ])
+  })
+
+  it('CR21.01-02: lists an account whose folder is not made yet, so each reader has to skip a home that is not there', () => {
+    const entries = claudeHomeEntries(host, dataDir, { claudeAccounts: [account('acc-notmade01')] })
+    expect(entries.map((e) => e.accountId)).toEqual(['system', 'acc-notmade01'])
+    expect(existsSync(entries[1]!.home)).toBe(false)
   })
 })

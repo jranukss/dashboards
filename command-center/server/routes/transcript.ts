@@ -9,7 +9,7 @@ import { pageOf, readLines } from '../claude/messages.ts'
 import { findTranscript } from '../claude/transcript.ts'
 import type { Store } from '../store/store.ts'
 
-export function transcriptRoutes(store: Promise<Store>, home: () => string): Route[] {
+export function transcriptRoutes(store: Promise<Store>, homes: () => readonly string[]): Route[] {
   return [
     {
       method: 'GET',
@@ -21,7 +21,7 @@ export function transcriptRoutes(store: Promise<Store>, home: () => string): Rou
         if (cursor !== null && !/^\d{1,9}$/.test(cursor)) return send(res, 400, { error: 'before must be a whole number.' })
         const id = task.session?.cliSessionId
         if (!id) return send(res, 200, { lines: [], missing: false })
-        const file = await findTranscript(id, home())
+        const file = await findTranscript(id, homes())
         if (!file) return send(res, 200, { lines: [], missing: true })
         return send(res, 200, { ...pageOf(await readLines(file), cursor === null ? undefined : Number(cursor)), missing: false })
       },

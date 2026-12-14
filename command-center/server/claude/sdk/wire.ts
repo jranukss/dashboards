@@ -5,7 +5,7 @@
  */
 import type { ChatItem, ChatPrompt } from '../../../shared/chat.ts'
 import type { SessionEvent, SessionLive } from '../../../shared/live.ts'
-import { claudeHome, hostEnv } from '../../host/paths.ts'
+import { hostEnv } from '../../host/paths.ts'
 import type { ChatChange } from '../../http/sse.ts'
 import type { Route } from '../../http/router.ts'
 import type { UpgradeRoute } from '../../http/wsGuard.ts'
@@ -14,6 +14,7 @@ import type { SessionRoutesDeps } from '../../routes/sessions.ts'
 import { TERMINAL_PATH, terminalRoute } from '../../routes/terminal.ts'
 import type { ViewGate } from '../../routes/terminal.ts'
 import type { Store } from '../../store/store.ts'
+import { claudeHomes } from '../accounts/homes.ts'
 import { createLiveMap } from '../live.ts'
 import type { LiveMap } from '../live.ts'
 import { createOwned } from '../owned.ts'
@@ -69,8 +70,11 @@ export function wireSessions({ store, env, dataDir, publishLive, publishEvent, p
   const live = createLiveMap(publishLive)
   let running: ChatManager | undefined
   let terminalsRunning: PtyManager | undefined
+  // Where a session's transcript can be: System default's home and each account's, as the settings list them now (T21.04).
+  let current: Store | undefined
+  const homes = () => claudeHomes(host, dataDir, current?.get().settings ?? {})
   // One lock and one owned registry for both managers: a session is open in the chat or in a terminal, never both.
-  const shared = store.then((opened) => ({ store: opened, lock: createSessionLock(), owned: createOwned({ store: opened, host, log }) }))
+  const shared = store.then((opened) => ((current = opened), { store: opened, lock: createSessionLock(), owned: createOwned({ store: opened, host, log }) }))
   const manager = shared.then((deps) => {
     running = createChatManager({
       ...deps,
@@ -87,7 +91,7 @@ export function wireSessions({ store, env, dataDir, publishLive, publishEvent, p
     return running
   })
   const terminalStatus = shared.then((deps) =>
-    createTerminalStatus({ store: deps.store, live, home: claudeHome(host).path, terminals: () => terminalsRunning, hooksInstalled, publishEvent, log }),
+    createTerminalStatus({ store: deps.store, live, homes, terminals: () => terminalsRunning, hooksInstalled, publishEvent, log }),
   )
   const terminals = Promise.all([shared, terminalStatus]).then(([deps, status]) => (terminalsRunning = createPtyManager({ ...deps, host, dataDir, log, onStarted: status.started, onEnded: status.ended })))
   terminalStatus.catch(() => {}) // the store reported why
@@ -100,7 +104,7 @@ export function wireSessions({ store, env, dataDir, publishLive, publishEvent, p
   const viewGate = Promise.all([shared, switcher]).then(([{ store: opened }, switching]): ViewGate => ({ viewOf: (id) => opened.get().sessions.find((s) => s.id === id)?.view, settled: (id) => switching.settled(id) }))
   viewGate.catch(() => {}) // the store reported why; the upgrade is refused from it
 
-  const routes = sessionRoutes({ store, manager, switcher, home: () => claudeHome(host).path, conversations, connectionOf })
+  const routes = sessionRoutes({ store, manager, switcher, homes, conversations, connectionOf })
   const closeAll = () => Promise.all([running?.closeAll(), terminalsRunning?.closeAll()]).then(async () => (await terminalStatus.catch((): TerminalStatus | undefined => undefined))?.stop())
   return { live, manager, manages: (id) => running?.isOpen(id) ?? false, held: () => (running?.heldMessages() ?? 0) + (running?.pendingPrompts() ?? 0), closeAll, routes, terminals, hook: async (payload) => (await terminalStatus.catch((): TerminalStatus | undefined => undefined))?.hook(payload), upgrades: { [TERMINAL_PATH]: terminalRoute(terminals, viewGate) } }
 }

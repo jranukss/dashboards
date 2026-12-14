@@ -21,6 +21,7 @@ let store: Store
 let events: SessionEvent[]
 let follows: [string, string][]
 let hooksInstalled: boolean
+let homes: string[]
 let status: TerminalStatus
 
 const sessions = [claudeSession({ id: 's1', claudeSessionId: CLAUDE, owner: { kind: 'task', taskId: 't1' }, view: 'terminal' })]
@@ -32,11 +33,12 @@ beforeEach(async () => {
   events = []
   follows = []
   hooksInstalled = true
+  homes = [root]
   store = await openStore({ load: async () => ({ ...emptyStore(), tasks: [taskRow()], sessions: structuredClone(sessions) }), save: async () => {}, watch: () => () => {} } as never)
   status = createTerminalStatus({
     store,
     live: createLiveMap(() => {}),
-    home: root,
+    homes: () => homes,
     terminals: () => ({ follow: (id: string, claude: string) => (follows.push([id, claude]), true) }) as unknown as PtyManager,
     hooksInstalled: () => hooksInstalled,
     publishEvent: (event) => events.push(event),
@@ -98,6 +100,23 @@ describe('terminal status from hooks', () => {
     expect(events).toEqual([{ kind: 'finished', taskId: 't1', at: expect.any(Number) }])
   })
 
+  it('T21.04 AC 2: a session on an account goes Waiting and back, reading the transcript from the account home', async () => {
+    const account = path.join(root, 'account home')
+    mkdirSync(path.join(account, 'projects', 'p'), { recursive: true })
+    homes = [root, account]
+    store.apply((d) => void (d.sessions[0]!.accountId = 'acc-work0001'))
+    await hook('UserPromptSubmit')
+    await hook('Notification', { notificationType: 'permission_prompt', tool: 'Bash', transcriptPath: path.join(root, 'projects', 'p', `${CLAUDE}.jsonl`) })
+    expect(taskNow().status).toBe('waiting')
+    await hook('UserPromptSubmit')
+    expect(taskNow().status).toBe('progress')
+    const line = { type: 'assistant', message: { role: 'assistant', content: [text('Done on the second account.')] } }
+    writeFileSync(path.join(account, 'projects', 'p', `${CLAUDE}.jsonl`), JSON.stringify(line) + '\n')
+    await hook('Stop')
+    expect(taskNow()).toMatchObject({ status: 'review' })
+    expect(taskNow().session?.finalText).toBe('Done on the second account.')
+  })
+
   it('AC 4: Stop with a final message that ends in a question moves it to Waiting for you with it', async () => {
     await hook('UserPromptSubmit')
     transcript(CLAUDE, [text('I fixed it. Should I also update the tests?')])
@@ -142,7 +161,7 @@ describe('terminal status from hooks', () => {
     await hook('UserPromptSubmit')
     transcript(CLAUDE, [{ type: 'tool_use', name: 'Bash', input: { command: 'npm test' } }])
     let waits = 0
-    const slow = createTerminalStatus({ store, live: createLiveMap(() => {}), home: root, terminals: () => undefined, hooksInstalled: () => true, publishEvent: (e) => events.push(e), wait: async () => void (++waits === 2 && transcript(CLAUDE, [text('Now it is done.')])) })
+    const slow = createTerminalStatus({ store, live: createLiveMap(() => {}), homes: () => [root], terminals: () => undefined, hooksInstalled: () => true, publishEvent: (e) => events.push(e), wait: async () => void (++waits === 2 && transcript(CLAUDE, [text('Now it is done.')])) })
     slow.started('s1')
     await slow.hook({ event: 'Stop', sessionId: CLAUDE })
     slow.stop()
@@ -200,7 +219,7 @@ describe('terminal status without hooks (the transcript poll)', () => {
 
   it('ignores a transcript last touched before the terminal opened, and acts on one touched after', async () => {
     status.stop()
-    status = createTerminalStatus({ store, live: createLiveMap(() => {}), home: root, terminals: () => undefined, hooksInstalled: () => false, publishEvent: (e) => events.push(e), pollMs: 20 })
+    status = createTerminalStatus({ store, live: createLiveMap(() => {}), homes: () => [root], terminals: () => undefined, hooksInstalled: () => false, publishEvent: (e) => events.push(e), pollMs: 20 })
     transcript(CLAUDE, [text('Finished long ago.')])
     const old = new Date(Date.now() - 3_600_000)
     utimesSync(path.join(root, 'projects', 'p', `${CLAUDE}.jsonl`), old, old)
