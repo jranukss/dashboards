@@ -523,3 +523,16 @@ Inputs: `product/chat-parity/` (Juan's Q-076 to Q-093), the designer's `handoff/
 | R-ACC-1 to R-ACC-11 (owed since T21.01 started), R-ACC-12 and R-CP-1 to R-CP-9 written into `REQUIREMENTS.md` §10 | REQUIREMENTS.md describes what is being built | REQUIREMENTS.md, traceability.md |
 | TR-047 and TR-049 marked answered; TR-050 number unused; **TR-051** (product owner: C-… IDs for parity strings, CP-30 placement, CP-25 record) not sent | | requests.md |
 
+## 2026-12-13 (late) · Batches, flake tickets, bug triage, STATUS rebuilt (tech lead)
+Juan approved the simplified pipeline (`plan/README.md`, bff742ee, 22198c14) and said scope is not cut: the v2 release waits for E21, E22 to E26 and the Orca look.
+
+| Decision or call | Why | Where |
+| --- | --- | --- |
+| **66 batches** for the 132 tickets left (E21 todo and in progress, E22 to E26, the three new E19 tickets): related tickets that share files or form a chain go together, at most about three M; one engineer run per batch, one commit per sub-ticket, every AC kept; a `batch:` field and a Context line on each ticket | fewer handoffs and full verifies without cutting scope; parallel batches still never share files | `batches.md`, ticket files, epic READMEs |
+| Pipeline per batch: QA when any sub-ticket has UI or touches board drag (53), review then merge otherwise (10), with Juan (3) | Juan's rule 1 | `batches.md` |
+| Cross-epic batches where they share files: B24.12 (T24.27 fork UI + T26.25 resume, both after the `/` menu), B26.04 (T24.22 images in replies + gallery), B26.05 (T25.09 pasted text + text preview) | same components | `batches.md` |
+| **T19.07** e2e flake hunt (tray-attention T20.09, session-page T16.21, helper-line T20.07, stop.spec T20.03:170, drag.spec T16.28:1054, hooks-ui T12.05, sessions-status T15.06), **T19.09** unit tests under load (BUG-135), batch B19.01; **T19.08** verify runs every step, the vitest Module.load trace, spawn.ts CRLF → LF with `.gitattributes`, batch B19.02 | main thread's list; Juan's rule 5 | E19 |
+| Bug triage: BUG-135 → T19.09; BUG-136, BUG-138 → T19.07; **BUG-137 won't fix** (zero-delay key bursts only, auto-repeat works) | | `plan/bugs.md` |
+| Review-only tickets' QA section says "Not needed"; Evidence and review sections say the main thread records them from replies | Juan's rules 1 and 2 | ticket files (todo only) |
+| STATUS.md rebuilt from the ticket files with a batch column and the lanes by batch | rule 2 | STATUS.md |
+

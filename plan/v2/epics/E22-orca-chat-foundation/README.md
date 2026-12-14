@@ -35,3 +35,19 @@ ADR-023 (Orca's chat stack: vendored tree, store, bridge, adapter, journal), ADR
 | [T22.15](T22.15-question-card.md) | The question card, Orca's way | T22.12 | agent | M | yes (T22.13, T22.14) |
 | [T22.16](T22.16-plan-card.md) | The plan card: approve, "Send and keep planning", or tell Claude what to change | T22.14 | agent | S | no |
 | [T22.17](T22.17-swap-to-orca-surface.md) | Orca's chat becomes the session page; the old chat view is removed | T22.13, T22.14, T22.15, T22.16 | agent | M | no |
+
+## Batches (2026-12-13)
+Juan approved the simplified pipeline: one engineer run per batch, one commit per sub-ticket, every acceptance criterion kept; QA only for batches with UI or board drag. Scope unchanged. Full table: `../../batches.md`.
+
+| Batch | Sub-tickets | Depends on | Pipeline |
+| --- | --- | --- | --- |
+| B22.01 | T22.01 | none | review → merge (no QA) |
+| B22.02 | T22.02, T22.03 | B22.01 | review → merge (no QA) |
+| B22.03 | T22.04 | B22.02 | review → QA → merge |
+| B22.04 | T22.05, T22.06 | B22.02, T21.01 | review → QA → merge |
+| B22.05 | T22.07, T22.08 | B21.03, B22.01, B22.04 | review → merge (no QA) |
+| B22.06 | T22.09, T22.10 | B22.05 | review → merge (no QA) |
+| B22.07 | T22.11, T22.12 | B22.03, B22.04, B22.06 | review → QA → merge |
+| B22.08 | T22.13 | B22.07 | review → QA → merge |
+| B22.09 | T22.14, T22.15, T22.16 | B22.07 | review → QA → merge |
+| B22.10 | T22.17 | B22.08, B22.09 | review → QA → merge |

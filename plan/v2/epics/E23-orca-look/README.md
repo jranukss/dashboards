@@ -36,3 +36,19 @@ ADR-023 (Orca's chat stack: vendored tree, store, bridge, adapter, journal), ADR
 | [T23.17](T23.17-session-chrome-and-terminal.md) | Session header, new-session page, session lists and the terminal pane frame in Orca's look | T23.06, T22.17 | agent | M | yes (T23.09 to T23.12, T23.16, T23.18) |
 | [T23.18](T23.18-helper-static-pages.md) | Startup and helper pages: Orca's variables inlined and the title-bar drag strip | T23.03, T23.07 | agent | S | yes (any E23 ticket after T23.07) |
 | [T23.19](T23.19-look-sweep.md) | Sweep: delete unused `src/ds`, settle the gallery, contrast audit at 360 and 320 px | T23.07, T23.08, T23.09, T23.10, T23.11, T23.12, T23.14, T23.15, T23.16, T23.17, T23.18 | agent | S | no |
+
+## Batches (2026-12-13)
+Juan approved the simplified pipeline: one engineer run per batch, one commit per sub-ticket, every acceptance criterion kept; QA only for batches with UI or board drag. Scope unchanged. Full table: `../../batches.md`.
+
+| Batch | Sub-tickets | Depends on | Pipeline |
+| --- | --- | --- | --- |
+| B23.01 | T23.01, T23.02 | none | review → QA → merge |
+| B23.02 | T23.03, T23.04 | B22.03 | review → QA → merge (touches board drag) |
+| B23.03 | T23.05 | B23.02 | review → QA → merge (touches board drag) |
+| B23.04 | T23.06, T23.07, T23.08 | B23.03 | review → QA → merge (touches board drag) |
+| B23.05 | T23.09, T23.16 | B23.04 | review → QA → merge |
+| B23.06 | T23.10 | B23.04 | review → QA → merge (touches board drag) |
+| B23.07 | T23.11, T23.12 | B23.04 | review → QA → merge |
+| B23.08 | T23.13, T23.14, T23.15 | B22.04, B23.03 | review → QA → merge |
+| B23.09 | T23.17, T23.18 | B22.10, B23.02, B23.04 | review → QA → merge |
+| B23.10 | T23.19 | B23.04, B23.05, B23.06, B23.07, B23.08, B23.09 | review → QA → merge |

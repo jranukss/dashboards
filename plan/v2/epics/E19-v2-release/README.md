@@ -22,3 +22,14 @@ Juan installs Command Center v2 on Windows with his real data, builds and opens 
 | [T19.04](T19.04-v2-cleanup-and-docs.md) | v2 cleanup, notices and README | T19.02, T19.03, T21.09 | agent | S | no |
 | [T19.05](T19.05-e2e-load-flakes.md) | The e2e tests that fail only under load pass on a busy machine (BUG-092, BUG-096; test-only) | none | agent | M | yes |
 | [T19.06](T19.06-terminal-and-crash-specs-under-load.md) | The terminal link and copy tests and crash.spec "dies 4 times" pass on a busy machine (BUG-125, T17.02 clipboard flake, BUG-114; test-only) | T20.14 | agent | M | yes |
+| [T19.07](T19.07-e2e-flake-hunt.md) | e2e flake hunt (tray-attention, T16.21, helper-line, stop.spec, drag.spec:1054, hooks-ui, sessions-status) | none | agent | M | yes |
+| [T19.08](T19.08-verify-runs-every-step.md) | `npm run verify` runs every step; vitest Module.load trace; spawn.ts LF | none | agent | S | yes |
+| [T19.09](T19.09-unit-tests-under-load.md) | Unit tests that fail only under load (BUG-135) | none | agent | M | yes |
+
+## Batches (2026-12-13)
+Juan approved the simplified pipeline: one engineer run per batch, one commit per sub-ticket, every acceptance criterion kept; QA only for batches with UI or board drag. Scope unchanged. Full table: `../../batches.md`.
+
+| Batch | Sub-tickets | Depends on | Pipeline |
+| --- | --- | --- | --- |
+| B19.01 | T19.07, T19.09 | none | review → merge (no QA) |
+| B19.02 | T19.08 | none | review → merge (no QA) |

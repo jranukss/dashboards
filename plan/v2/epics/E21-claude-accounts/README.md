@@ -133,3 +133,16 @@ Not created: a per-task account (TQ-028 = A); a status-line usage source (TQ-036
 9. **The token (TQ-035 = C).** The app now reads a live credential. Held in memory per request only; code review and T21.12 AC 9 and AC 10 check it never reaches a log, cache, error, event or answer, and that no credential is written. A rejected token is not retried for an hour, so the app never hammers the endpoint. On macOS the Keychain read may prompt (T21.09). Usage from terminal-only work updates on the 15-minute cadence, not live (TQ-036 = A).
 10. **Release waits.** v2 ships after E21 (TQ-038 = C); the release sign-off covers E21 once.
 11. **Background helper.** Changing a project's account never touches running or existing sessions; only new sessions use it.
+
+## Batches (2026-12-13)
+Juan approved the simplified pipeline: one engineer run per batch, one commit per sub-ticket, every acceptance criterion kept; QA only for batches with UI or board drag. Scope unchanged. Full table: `../../batches.md`.
+
+| Batch | Sub-tickets | Depends on | Pipeline |
+| --- | --- | --- | --- |
+| B21.01 | T21.04 | T21.02, T21.03 | review → QA → merge |
+| B21.02 | T21.05 | T21.01 | review → merge (no QA) |
+| B21.03 | T21.12 | T21.03 | review → merge (no QA) |
+| B21.04 | T21.06, T21.07 | B21.02, B22.03, B23.07, B23.08, T21.03 | review → QA → merge |
+| B21.05 | T21.08, T21.13 | B21.03, B21.04, B23.06, B23.07 | review → QA → merge (touches board drag) |
+| B21.06 | T21.10 | B21.01, B21.05 | with Juan |
+| B21.07 | T21.09 | B21.02, B21.03, B21.04, B21.05, T19.02 | with Juan |

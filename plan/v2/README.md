@@ -6,6 +6,7 @@ v2 moves Command Center into an Electron desktop app (Orca's stack) and runs Cla
 
 ## Files
 - `STATUS.md`: where every v2 ticket stands. Read it first.
+- `batches.md` (2026-12-13): the batches each engine run builds (one commit per sub-ticket), their dependencies and pipeline (QA only for UI or board drag). Agents do not edit plan files; the main thread records status in the ticket files from their replies, and the tech lead rebuilds `STATUS.md` and `batches.md` from them.
 - `architecture.md` and `adr/` (ADR-013 to ADR-025; §12 for chat parity): how v2 is built and why. v1's `plan/architecture.md` and ADR-001 to ADR-012 still hold for everything v2 keeps.
 - `epics/E14` to `E21` (E20, the background helper, is built right after E14; E21, Claude accounts per project with usage limits, is built now and the v2 release (T19.01 to T19.04) waits for it (TQ-026 = B, TQ-038 = C)): one folder per epic with its `README.md` and ticket files. **E22 to E26 (2026-12-13): chat parity with Orca and Orca's look for the whole app** (Juan, Q-076 to Q-093, DQ-022 to DQ-024; ADR-023 to ADR-025): E22 the chat foundation and the swap, E23 the look, E24 to E26 the parity features and Juan's acceptance; the release waits for them too (Q-087 A). The ticket file is the source of truth for its status.
 - `traceability.md`: which REQUIREMENTS.md lines change, the new requirement IDs and their tickets.

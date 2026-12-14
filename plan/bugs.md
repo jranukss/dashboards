@@ -1234,6 +1234,7 @@ Format:
 - Evidence: `dashboards-wt\T20.14\command-center\test-results\qa\T20.14\load-1-1.log` to `load-6-1.log`.
 - Suggested severity: minor (test robustness; 5 s default timeouts and fixed sleeps; same class as BUG-114 and BUG-125; fits T19.06 or a new test-hardening ticket).
 - Status: open, not triaged (listed for triage 2026-12-07, tech-lead).
+- Triage (tech lead, 2026-12-13): new ticket **T19.09** (unit tests that fail under load), batch B19.01 with the e2e flake hunt T19.07.
 
 
 ## BUG-136 · e2e "T16.21 New session with a quick reply shows the turn once" is flaky: "Worked for" does not show within 20 s on some runs
@@ -1244,6 +1245,7 @@ Format:
 - Evidence: QA of T18.07 (ticket QA section); Playwright traces under `test-results\e2e\session-page-T16-21-...` in each worktree.
 - Suggested severity: minor (test robustness; may hide a real race where the end of the first turn of a brand-new session is missed).
 - Status: open, not triaged (listed for triage 2026-12-07, tech-lead).
+- Triage (tech lead, 2026-12-13): merged into **T19.07** (e2e flake hunt, batch B19.01); if the cause is the product missing the end of a new session's first turn, T19.07 fixes the product with a unit test.
 
 ## BUG-137 · Zero-delay bursts of arrow keys during a keyboard drag lose steps and can strand the card
 - Found on T16.28 (QA round 1, 2026-12-07); also seen on the parent code (e4c166c9), so not caused by T16.28 (CR16.28-03 predicted it).
@@ -1253,9 +1255,11 @@ Format:
 - Evidence: QA of T16.28 (ticket QA section); scratch scripts `seq.cjs` runs described there; screenshots in `dashboards-wt\T16.28\command-center\test-results\qa\T16.28\`.
 - Suggested severity: minor (needs presses faster than a person can make; the layout read in the coordinate getter is from the last render).
 - Status: open, not triaged (listed for triage 2026-12-07, tech-lead).
+- Triage (tech lead, 2026-12-13): **won't fix for v2.** It needs arrow presses with zero delay, faster than a person or keyboard auto-repeat (30 to 120 ms works every time); the board's keyboard drag is unchanged by the restyle (T23.10 keeps our dnd-kit layer). Reopen if it shows at auto-repeat speed.
 
 ## BUG-138 · sessions-status.spec T15.06 "a finished turn moves the task to In review" fails once in a full parallel e2e run
 - Where: `tests/e2e/sessions-status.spec.ts:42` (line 44: the Pending lane did not show "Write onboarding checklist" within 10 s).
 - Found: full `npm run verify` on the v2 tip (6ef612d5), 2026-12-07, machine quiet. Passes alone with `--workers=1` (2.6 s). e2e:app 97 of 97 and vitest 3254 green in the same pass.
 - Suggested severity: minor (flake under the parallel run; same family as BUG-136).
 - Status: open, not triaged.
+- Triage (tech lead, 2026-12-13): merged into **T19.07** (e2e flake hunt, batch B19.01).

@@ -43,3 +43,21 @@ ADR-023 (Orca's chat stack: vendored tree, store, bridge, adapter, journal), ADR
 | [T26.25](T26.25-resume-and-session-history.md) | `/resume` opens Session History; "Replace this chat?" | T25.05 | agent | M | no |
 | [T26.26](T26.26-automatic-title.md) | Automatic chat title made by Claude | T22.17 | agent | M | yes (other E26 tickets) |
 | [T26.27](T26.27-parity-acceptance-with-juan.md) | Chat parity acceptance with Juan, side by side with Orca | T22.17, T23.19, T24.31, T24.24, T24.22, T24.21, T24.19, T24.18, T24.17, T24.16, T24.14, T24.12, T24.11, T24.08, T24.06, T24.05, T24.04, T24.01, T25.01, T25.06, T25.09, T25.10, T25.11, T25.12, T25.13, T25.15, T25.17, T25.21, T25.22, T25.23, T25.26, T26.03, T26.04, T26.05, T26.06, T26.07, T26.09, T26.12, T26.14, T26.16, T26.17, T26.18, T26.20, T26.22, T26.23, T26.25, T26.26 | with Juan | S | no |
+
+## Batches (2026-12-13)
+Juan approved the simplified pipeline: one engineer run per batch, one commit per sub-ticket, every acceptance criterion kept; QA only for batches with UI or board drag. Scope unchanged. Full table: `../../batches.md`.
+
+| Batch | Sub-tickets | Depends on | Pipeline |
+| --- | --- | --- | --- |
+| B26.01 | T26.01, T26.02, T26.03 | B22.10 | review → QA → merge |
+| B26.02 | T26.04, T26.05, T26.06 | B22.08, B22.10 | review → QA → merge |
+| B26.03 | T26.24, T26.07 | B23.08, B24.09, B24.11, B24.12, B24.14 | review → QA → merge |
+| B26.04 | T26.08, T26.09, T24.22 | B22.10 | review → QA → merge |
+| B26.05 | T26.10, T25.09 | B22.08, B22.10 | review → QA → merge |
+| B26.06 | T26.11, T26.12 | B25.04, B26.04 | review → QA → merge |
+| B26.07 | T26.13, T26.14, T26.18 | B21.03, B22.10, B23.08 | review → QA → merge |
+| B26.08 | T26.15, T26.16, T26.17 | B21.02, B21.03, B21.04, B25.02, B26.07, T21.03 | review → QA → merge |
+| B26.09 | T26.19, T26.20 | B22.10, B25.02 | review → QA → merge |
+| B26.10 | T26.21, T26.22 | B24.01, B26.09 | review → QA → merge |
+| B26.11 | T26.23, T26.26 | B21.02, B22.10 | review → QA → merge |
+| B26.12 | T26.27 | B22.10, B23.10, B24.01, B24.02, B24.03, B24.04, B24.05, B24.06, B24.07, B24.08, B24.09, B24.10, B24.12, B24.14, B25.01, B25.03, B25.05, B25.06, B25.07, B25.09, B25.10, B25.11, B26.01, B26.02, B26.03, B26.04, B26.05, B26.06, B26.07, B26.08, B26.09, B26.10, B26.11 | with Juan |

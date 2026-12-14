@@ -47,3 +47,23 @@ ADR-023 (Orca's chat stack: vendored tree, store, bridge, adapter, journal), ADR
 | [T24.29](T24.29-checkpoints-restore-and-cleanup.md) | Git checkpoints: restore with preflight, the busy fences, clean-up | T24.28 | agent | M | no |
 | [T24.30](T24.30-rewind-chat.md) | Rewind to here (chat): drop a message and all after it, message back in the box | T22.17, T22.13 | agent | M | no |
 | [T24.31](T24.31-rewind-files.md) | "Also rewind workspace files" in the Rewind dialog | T24.29, T24.30 | agent | M | no |
+
+## Batches (2026-12-13)
+Juan approved the simplified pipeline: one engineer run per batch, one commit per sub-ticket, every acceptance criterion kept; QA only for batches with UI or board drag. Scope unchanged. Full table: `../../batches.md`.
+
+| Batch | Sub-tickets | Depends on | Pipeline |
+| --- | --- | --- | --- |
+| B24.01 | T24.01, T24.02, T24.03 | B22.10 | review → QA → merge |
+| B24.02 | T24.04, T24.05, T24.06 | B22.10 | review → QA → merge |
+| B24.03 | T24.07, T24.08 | B22.10 | review → QA → merge |
+| B24.04 | T24.09, T24.10, T24.11 | B22.04, B23.08, B24.03 | review → QA → merge |
+| B24.05 | T24.12, T24.17 | B22.10 | review → QA → merge |
+| B24.06 | T24.13, T24.14 | B22.10 | review → QA → merge |
+| B24.07 | T24.15, T24.16 | B22.10 | review → QA → merge |
+| B24.08 | T24.18, T24.19 | B22.10 | review → QA → merge |
+| B24.09 | T24.20, T24.21 | B22.10, B24.03 | review → QA → merge |
+| B24.10 | T24.23, T24.24 | B22.10, B24.01 | review → QA → merge |
+| B24.11 | T24.25, T24.26 | B22.08, B22.10 | review → QA → merge |
+| B24.12 | T24.27, T26.25 | B24.11, B25.02 | review → QA → merge |
+| B24.13 | T24.28, T24.29 | B22.06 | review → merge (no QA) |
+| B24.14 | T24.30, T24.31 | B22.08, B22.10, B24.13 | review → QA → merge |

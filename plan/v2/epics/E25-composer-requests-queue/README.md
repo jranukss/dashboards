@@ -42,3 +42,20 @@ ADR-023 (Orca's chat stack: vendored tree, store, bridge, adapter, journal), ADR
 | [T25.24](T25.24-steer.md) | Steer: send a message now while Claude keeps working | T22.17, T25.02 | agent | M | no |
 | [T25.25](T25.25-interrupt-and-send.md) | Interrupt & send: stop the turn and send this message now | T25.24 | agent | S | no |
 | [T25.26](T25.26-reorder-queue.md) | Reorder queued messages by drag or Up and Down keys | T25.25 | agent | M | no |
+
+## Batches (2026-12-13)
+Juan approved the simplified pipeline: one engineer run per batch, one commit per sub-ticket, every acceptance criterion kept; QA only for batches with UI or board drag. Scope unchanged. Full table: `../../batches.md`.
+
+| Batch | Sub-tickets | Depends on | Pipeline |
+| --- | --- | --- | --- |
+| B25.01 | T25.01, T25.02 | B22.08 | review → QA → merge |
+| B25.02 | T25.03, T25.04, T25.05 | B22.08, B22.10 | review → QA → merge |
+| B25.03 | T25.06, T25.13 | B22.10, B25.02 | review → QA → merge |
+| B25.04 | T25.07, T25.08 | B22.09, B22.10 | review → QA → merge |
+| B25.05 | T25.10, T25.11, T25.12 | B22.08, B22.10, T21.03 | review → QA → merge |
+| B25.06 | T25.14, T25.15 | B22.10, B25.02 | review → QA → merge |
+| B25.07 | T25.16, T25.17 | B24.11, B25.02 | review → QA → merge |
+| B25.08 | T25.18, T25.19 | B22.04 | review → merge (no QA) |
+| B25.09 | T25.20, T25.21 | B22.08, B23.08, B25.08 | review → QA → merge |
+| B25.10 | T25.22, T25.23 | B22.09 | review → QA → merge |
+| B25.11 | T25.24, T25.25, T25.26 | B22.10, B25.01 | review → QA → merge |

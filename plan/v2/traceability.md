@@ -281,3 +281,7 @@ Source: `product/chat-parity/` (CP-01 to CP-100), Juan's Q-076 to Q-093, the des
 | Settings in Orca's layout (DQ-022 A) | T23.13, T23.14, T23.15 |
 | Switch account rebinds one session and copies its conversation (Q-083 B; ADR-022 item 4 amended) | T26.15, T26.16 |
 | Release waits for parity (Q-087 A) | T26.27 → T19.01 |
+
+## Batches (2026-12-13)
+Tickets keep their IDs and acceptance criteria; each carries `batch:` in its front matter, and `batches.md` maps every ticket to its batch (66 batches). New tickets the same day: **T19.07** (e2e flake hunt: BUG-136, BUG-138 and the E21-run flakes), **T19.08** (`npm run verify` runs every step; vitest Module.load trace; spawn.ts LF), **T19.09** (BUG-135). They map to R-Q-2 (Playwright suites) and R-Q-1 (one command proves the build).
+
