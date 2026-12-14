@@ -29,6 +29,7 @@ Then with Juan, in order: **T21.10** (Windows, real accounts) and **T26.27** (ch
 
 ## In progress (senior-engineer)
 - T21.02 (branch ticket/T21.02)
+- T22.01 (branch ticket/T22.01)
 
 ## In code review (code-reviewer)
 - T21.03 (branch ticket/T21.03)
@@ -195,7 +196,7 @@ Assumed answers on record (no action unless Juan wants to change them): Q-074 A,
 ## E22 · Orca's chat in the app (foundation and the swap)
 | Ticket | Title | Status | Depends on | Updated |
 | --- | --- | --- | --- | --- |
-| T22.01 | Spike: cut Orca's chat out of its app (import walk, stubs, node:sqlite in the helper, SDK pin, a fake conversation on Orca's surface) | todo | none | 2026-12-13 |
+| T22.01 | Spike: cut Orca's chat out of its app (import walk, stubs, node:sqlite in the helper, SDK pin, a fake conversation on Orca's surface) | in-progress | none | 2026-12-13 |
 | T22.02 | The vendored Orca tree, its build settings, the new dependencies and THIRD_PARTY_NOTICES.md | todo | T22.01 | 2026-12-13 |
 | T22.03 | Orca's words: `t()` returns English with Command Center's substitutions and our settled strings | todo | T22.02 | 2026-12-13 |
 | T22.04 | Orca's UI kit (shadcn on Radix, lucide) and its tokens, scoped to Orca's components | todo | T22.02, T22.03 | 2026-12-13 |
