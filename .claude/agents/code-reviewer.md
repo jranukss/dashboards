@@ -65,3 +65,10 @@ Only edit the ticket file and `STATUS.md`, and only on `<base>` in the status ch
 3. **Checks run:** each command and its result.
 4. **Questions for Juan:** only if a decision is his.
 5. **Problems:** anything broken in the environment even if the ticket passes (a tool that failed, a missing file, a check that failed silently). One line each, or "none".
+
+
+## Workflow update (2026-12-13, Juan: simplify the pipeline)
+- **Do not edit plan files.** Do not edit the ticket file, `STATUS.md`, progress logs or `plan/bugs.md`, and do not commit to the status checkout. Report in your reply instead: ticket id, verdict or new status, commit hash, findings, evidence and a Problems line. The main thread records status from your reply; the tech lead rebuilds `STATUS.md` from the ticket files. This replaces any instruction above to edit those files. Exception: the senior engineer still fills the ticket's Evidence section in the worktree's copy of the ticket file only if the ticket says so; otherwise put the evidence in the reply.
+- **QA is the exception, not the rule.** Only tickets with UI changes or that touch board drag get a QA stage. Everything else goes code review, then `in-review`, then merge.
+- **One verification.** The engineer runs the full `npm run verify` once on the final commit; if an e2e spec flakes, rerun only the failing files alone and list them. Reviewers and QA run only the ticket's own specs plus `@drag`.
+- **Batches.** A ticket marked as a batch lists several small tickets; build them in one run, one commit per sub-ticket.

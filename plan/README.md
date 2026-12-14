@@ -149,3 +149,10 @@ Juan asked for an audit of this workflow against Anthropic's guidance on agent h
 - **Say what the limits are.** Agents are told the real constraints: three at a time, the 5-hour usage window, and that a long job may be paused and resumed. They save work in progress to the ticket branch and ticket file so a stop costs nothing.
 - **Unattended problems have a channel.** An agent that finds a broken tool, a missing file or a check that fails silently lists it under "Problems" in its reply (even when the ticket passes). The main thread logs it in the overnight report.
 - Not measured: we have not run an eval of the old against the new workflow. Compare rounds per ticket, wall time per ticket and escaped bugs (BUG-### found after merge) over the next 10 tickets, and revert any change that makes them worse.
+
+## Simplified pipeline (2026-12-13, Juan approved all five suggestions)
+1. QA only for tickets with UI or that touch board drag; everything else is code review, then merge.
+2. Agents do not edit plan files; the main thread records status from their replies and the tech lead rebuilds `STATUS.md` from the ticket files.
+3. Small tickets are grouped into batches, one engineer run per batch.
+4. v2 releases after E21; chat parity (E22 to E26) and the Orca look become post-release updates.
+5. The e2e flakes are ticketed and `npm run verify` no longer stops at the first failing step.
