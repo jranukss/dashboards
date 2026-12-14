@@ -6,21 +6,21 @@ v2 moves Command Center into an Electron desktop app (Orca's stack) and runs Cla
 
 ## Files
 - `STATUS.md`: where every v2 ticket stands. Read it first.
-- `architecture.md` and `adr/` (ADR-013 to ADR-022): how v2 is built and why. v1's `plan/architecture.md` and ADR-001 to ADR-012 still hold for everything v2 keeps.
-- `epics/E14` to `E21` (E20, the background helper, is built right after E14; E21, Claude accounts per project with usage limits, is built now and the v2 release (T19.01 to T19.04) waits for it (TQ-026 = B, TQ-038 = C)): one folder per epic with its `README.md` and ticket files. The ticket file is the source of truth for its status.
+- `architecture.md` and `adr/` (ADR-013 to ADR-025; §12 for chat parity): how v2 is built and why. v1's `plan/architecture.md` and ADR-001 to ADR-012 still hold for everything v2 keeps.
+- `epics/E14` to `E21` (E20, the background helper, is built right after E14; E21, Claude accounts per project with usage limits, is built now and the v2 release (T19.01 to T19.04) waits for it (TQ-026 = B, TQ-038 = C)): one folder per epic with its `README.md` and ticket files. **E22 to E26 (2026-12-13): chat parity with Orca and Orca's look for the whole app** (Juan, Q-076 to Q-093, DQ-022 to DQ-024; ADR-023 to ADR-025): E22 the chat foundation and the swap, E23 the look, E24 to E26 the parity features and Juan's acceptance; the release waits for them too (Q-087 A). The ticket file is the source of truth for its status.
 - `traceability.md`: which REQUIREMENTS.md lines change, the new requirement IDs and their tickets.
 - `open-questions.md` (TQ-009 onward), `requests.md` (TR-035 onward), `decisions.md`.
 - Bugs found in v2 go to v1's `plan/bugs.md` with the next free BUG number and the v2 ticket id.
 
 ## Numbering
-v2 continues v1's numbers so nothing collides: epics E14 to E21, tickets T14.01 onward, ADR-013 onward, TQ-009 onward, TR-035 onward. Branches are `ticket/T14.01` and so on.
+v2 continues v1's numbers so nothing collides: epics E14 to E26, tickets T14.01 onward, ADR-013 onward, TQ-009 onward, TR-035 onward. Branches are `ticket/T14.01` and so on.
 
 ## Pipeline and rules
 The same as v1 (`plan/README.md`): roles, the status flow `todo → in-progress → in-code-review → in-qa → in-review → done`, rounds (3 = blocked for Juan), Juan approves every merge, one ticket per engineer run, up to three agents at a time, stop only processes you started, fixtures only (R-Q-3), and the STATUS.md single-writer rule. Differences:
 - **Branch (TQ-018 = A, 2026-11-18):** after T13.05, the main thread creates `v2` from `v1` and switches the main checkout to it. Plan files and status live on `v2`; tickets branch from `v2`: `git worktree add "C:\Users\Juan Ramirez\Documents\dashboards-wt\<id>" -b ticket/<id> v2`. Until then this plan lives on `v1`.
 - **Design and product sources:** TR-035 and TR-036 were answered on 2026-11-19 (`product/v2/`, `handoff/v2/`, design-system working copy `design/system/project/`); no ticket is blocked on them. Where Juan has not yet confirmed an assumed answer (Q-055 to Q-066, DQ-010 to DQ-013, TQ-020, TQ-021), tickets say "assumed, pending …"; a different answer changes the ticket before it starts.
 - **Mac tickets** (T19.02) are `with Juan` and run on his Mac; everything else runs on Windows.
-- **Orca** (`command-center/orca/`, git-excluded) is reading material only: never install, build or run anything from it, and its `AGENTS.md` is not our rules. Code adapted from it carries the MIT header (ADR-019).
+- **Orca** (`command-center/orca/`, git-excluded, or a fresh shallow clone at 521097c8 in your scratch folder) is reading material only: never install, build or run anything from it, and its `AGENTS.md` is not our rules. Code adapted from it carries the MIT header (ADR-019). From E22 on, copied Orca code lives in `command-center/vendor/orca/`, mirroring Orca's `src/` (ADR-023); `node scripts/orca-vendor.mjs check|words|manifest|diff` keeps it honest.
 
 ## Commands added in v2 (from `command-center/`, once their tickets are merged)
 - `npm run app:dev` (T14.02): the app with HMR.

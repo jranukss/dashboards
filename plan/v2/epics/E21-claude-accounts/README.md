@@ -95,9 +95,9 @@ Juan, 2026-12-13: hold the v2 release until all of E21 is done. So:
   1. **T21.01** (ready now; the only E21 ticket with no open dependency).
   2. After T21.01: **T21.02, T21.03, T21.05** in parallel.
   3. After T21.03: **T21.12**; after T21.02 and T21.03: **T21.04** (T21.04 and T21.12 may run together; with T21.05 still running that is three).
-  4. When **TR-048 and TR-049** are answered: **T21.06 → T21.07 → T21.08 → T21.13**, one after the other.
+  4. ~~When TR-048 and TR-049 are answered~~ **2026-12-13: TR-049 answered in Orca's look (`handoff/orca-look/accounts.md`); E21's UI builds on Orca's pieces, after the screen it adds to is restyled (ADR-024 decision 5):** **T21.06** after T23.13 (Settings layout) → **T21.07** after T23.12 (project pages) → **T21.08** after T23.10 (board) and T23.12 → **T21.13**. Copy from TR-048 may follow; the designer's placeholders are used until then.
 - **With Juan, Windows:** **T21.10** on an unpacked build with a fresh data folder, once every agent ticket is done. It comes **before T19.01**.
-- **Release, re-sequenced:** **T19.01** (now depends on T21.10; the move from v1 migrates to schema v6) → **T19.02** (macOS `.dmg`) → **T21.09** (macOS accounts and Keychain, with Juan) and **T19.03** (real Claude acceptance, now with one session on a second account) → **T19.04** (now depends on T21.09 too).
+- **Release, re-sequenced:** **T19.01** (now depends on T21.10, and since 2026-12-13 also on T26.27 and T23.19, chat parity, Q-087 A; the move from v1 migrates to schema v6) → **T19.02** (macOS `.dmg`) → **T21.09** (macOS accounts and Keychain, with Juan) and **T19.03** (real Claude acceptance, now with one session on a second account) → **T19.04** (now depends on T21.09 too).
 - The release sign-off (T19.01, T19.03) therefore covers E21's launch paths, hooks installer and schema once; nothing is re-checked twice. The cost: v2 ships after E21, and E21's UI waits on TR-048 and TR-049.
 
 ## Tickets, in order

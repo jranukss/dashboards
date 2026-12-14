@@ -286,6 +286,9 @@ Juan asked whether the app can sign in several Claude accounts like Orca, then s
 - Recommendation: A, because it starts E21 now as Juan asked without changing what T19.01 and T19.03 sign off; B if Juan prefers one sign-off for the risky backend parts.
 - Status: answered **C** by Juan 2026-12-13 (hold the v2 release until E21 is done; no `e21` branch; T21.10 before T19.01; T19.01 depends on T21.10, T19.04 on T21.09)
 
+## Chat parity (2026-12-13)
+No tech-lead question is open for chat parity: Juan answered Q-076 to Q-093 (product) and DQ-022 to DQ-024 (design). The calls the tech lead made on the product owner's and designer's open points (t() returns English, the licence list, CP-25 vs T16.06, the durable journal, CP-30 in Settings → Chat) are in `decisions.md` (2026-12-13, chat parity). One may become a question: if `transcribe-cpp` is not under a permissive licence, T25.18 stops and the tech lead asks Juan.
+
 ## Designer's questions assumed in the plan (pending Juan; owner: ux-designer, `design/open-questions.md`)
 Not tech-lead questions; listed so the plan's assumptions are visible in one place. Each is on Juan's morning list (`overnight-report.md`). If Juan answers otherwise, only the named tickets change.
 

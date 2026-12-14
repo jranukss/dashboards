@@ -160,3 +160,124 @@ New requirement lines (text in `epics/E21-claude-accounts/README.md`; written in
 | R-ACC-10 usage per account the Orca way (endpoint, cadence, proxy) | T21.12, T21.13, T21.09, T21.10 |
 | R-ACC-11 unavailable or stale usage shown as such | T21.12, T21.13 |
 | Juan's real-account acceptance before the release | T21.10 (Windows), T21.09 (macOS); then T19.01, T19.03 |
+
+## Chat parity with Orca (2026-12-13; E22 to E26)
+Source: `product/chat-parity/` (CP-01 to CP-100), Juan's Q-076 to Q-093, the designer's `handoff/orca-look/` with DQ-022 = A, DQ-023 = A, DQ-024 = B. Every Partial and Missing item maps to at least one ticket; Have items are kept through the swap (T22.17); Out items are not built (with the decision). Requirement lines R-CP-1 to R-CP-9 (global rules) are in `REQUIREMENTS.md` §10; each CP item is itself a requirement.
+
+| Item | Feature | Ours before | Tickets |
+| --- | --- | --- | --- |
+| CP-01 | Juan's message in a bubble; long ones fold with Show more | Partial | T24.04 |
+| CP-02 | Claude's reply as markdown: GFM, math, headings, tables | Partial | T24.01 |
+| CP-03 | Paced streaming: text reveals smoothly, words already shown stay put | Missing | T24.01 |
+| CP-04 | Code block: highlighting, language label, Copy code, Wrap lines | Partial | T24.02 |
+| CP-05 | HTML code block preview, inert (no scripts, no network), View code / Preview | Missing | T24.03 |
+| CP-06 | Images in replies: local shown, remote behind a gate, loaded near the viewport | Missing | T24.22 |
+| CP-07 | Inline visuals: an HTML visual Claude writes, drawn in a sandboxed frame, source a click away | Missing | T24.23, T24.24 |
+| CP-08 | Row actions on hover or focus: time, Copy message, Scroll this message to top | Partial | T24.04 |
+| CP-09 | Reply to a message: "Replying to …" strip, quote chip, "Replied to …" on the sent message | Missing | T24.25 |
+| CP-10 | Rewind to here: drop a message and all after it, message back in the box; optional "Also rewind workspace files" | Missing | T24.28, T24.29, T24.30, T24.31 |
+| CP-11 | Fork from this response, `/fork`, "Fork ·" name mark, "Forked from" row | Missing | T24.26, T24.27 |
+| CP-12 | Thinking as a "Thought for ‹n› s" row, opens to the text, height bounded | Missing | T24.05 |
+| CP-13 | Turn status line: Working for / Worked for / Interrupted after / Failed after; Compacting context…; Rate limited · retrying in … | Partial | T24.06, T26.16 |
+| CP-14 | Tool line: icon, verb, file target that opens the file, exit code and time, Show full output | Partial | T24.07 |
+| CP-15 | Tool runs grouped with call counts, failed and interrupted counts | Partial | T24.08 |
+| CP-16 | Diff card for each edit in the transcript, Copy diff, "Diff truncated" | Missing | T24.09 |
+| CP-17 | Turn diff roll-up: "‹n› changed files", Show diff per file, Show ‹n› more | Missing | T24.10, T24.11 |
+| CP-18 | Claude's to-do list (TodoWrite) docked, "‹x› of ‹n› tasks completed", change lines in the transcript | Missing | T24.12 |
+| CP-19 | Background commands and monitors: status, output, Stop one or all | Missing | T24.13, T24.14 |
+| CP-20 | Subagents: strip with state counts, sheet with the subagent's own transcript, Result or Failed, Stop | Missing | T24.15, T24.16 |
+| CP-21 | Compaction row "Context compacted" with sizes | Missing | T24.17 |
+| CP-22 | `/clear`: transcript fades, "Context cleared" row | Missing | T24.17 |
+| CP-23 | Error and notice rows with Copy error, Details, Dismiss | Partial | T24.18 |
+| CP-24 | Delivery state of Juan's message: "Sent to the agent — not confirmed", "Message not sent" with Edit and Dismiss | Partial | T24.19 |
+| CP-25 | Row "‹mode› applies to your next message; currently using ‹mode›" | Missing | T25.11 |
+| CP-26 | Auto mode denial row: what Auto refused; Juan may approve a retry | Missing | T24.18 |
+| CP-27 | File links and file cards open the file; "File not found: …" | Missing | T24.20 |
+| CP-28 | Web link preview on hover or focus: title, description, image | Missing | T24.21 |
+| CP-29 | GitHub link preview: PR and issue state | Out | Won't for v2: Out (GitHub integration; no Git details on project surfaces) |
+| CP-30 | Hide a card kind (for example turn diffs) everywhere; toast says where to turn it back on | Missing | T24.11 |
+| CP-31 | Earlier history: load on scroll, with Retry | Have | T22.12, T22.17 (Have: kept on Orca's surface) |
+| CP-32 | Permission card: Allow and Deny, default answer filled and focused, Details row, typing on the card starts a reply ("Or tell Claude what to do instead…"), Deny and send | Partial | T22.14 |
+| CP-33 | Answered request as one quiet line, details open under it | Have | T22.14, T22.17 (Have: kept on Orca's surface) |
+| CP-34 | Question card: steps "‹n› of ‹m›", Previous and Next, Recommended, Skip, Skip and submit, typed answer, files on an answer | Partial | T22.15, T25.08 |
+| CP-35 | Plan card: approve, "Send and keep planning", "Or tell Claude what to change…" | Partial | T22.16 |
+| CP-36 | "Trust this folder?" before Claude reads a new folder | Missing | T25.22 |
+| CP-37 | Sign-in requested by a tool: Open sign-in page (system browser), Decline, Sign-in finished | Missing | T25.23 |
+| CP-38 | "Waiting for you" line in the transcript while a card waits | Have | T22.12, T22.17 (Have: kept on Orca's surface) |
+| CP-39 | Rich editor: markdown as you type, pills, code block language picker, placeholder "Ask anything, @ to mention files, / for commands" | Partial | T22.13, T25.01 |
+| CP-40 | `@` file mentions: picker, "File: ‹name›" pills | Missing | T25.03 |
+| CP-41 | `/` commands menu with descriptions from Claude's own catalog; commands run in the chat | Missing | T25.04, T25.05 |
+| CP-42 | Skills in the menu (Project, Personal, Built-in, Plugin) and as "Skill: ‹name›" pills | Missing | T25.06 |
+| CP-43 | Attach files: + button, drop, paste image, numbered image chips, JPEG conversion, upload ring, limits | Missing | T25.07, T25.08 |
+| CP-44 | Large paste becomes a "Pasted text" pill; 256 KB per message | Missing | T25.09 |
+| CP-45 | Prompt suggestion as ghost text, Tab to accept | Missing | T25.10 |
+| CP-46 | Dictation: mic button, tap or hold | Missing | T25.18, T25.19, T25.20, T25.21 |
+| CP-47 | Round primary button: Send, Stop, Steer; hints "‹key› to queue", "‹key› to steer", "‹key› to interrupt & send" | Partial | T25.02, T25.24 |
+| CP-48 | Permission picker with a description per mode | Partial | T25.11 |
+| CP-49 | Plan chip with Exit plan mode | Partial | T25.11 |
+| CP-50 | Model combobox with search; effort; Fast mode; Thinking | Partial | T25.12 |
+| CP-51 | Goal mode: `/goal`, goal chip, banner with Pause, Resume, Clear, checks count | Missing | T25.14, T25.15 |
+| CP-52 | Side chat: `/btw ‹question›` asks in a fork beside the chat | Missing | T25.16, T25.17 |
+| CP-53 | Context ring: "Context ‹used› of ‹window› tokens, ‹n›% used", card on hover | Missing | T25.13 |
+| CP-54 | Draft kept per chat; "This draft couldn't be saved yet" mark | Partial | T22.13, T25.02 |
+| CP-55 | Notices above the box, errors first, one live region | Partial | T25.02 |
+| CP-56 | Workspace and branch footer, branch picker | Out | Won't for v2: Out (no branch on project surfaces (settled)) |
+| CP-57 | Queued messages above the box: Edit, Delete, Show full message | Have | T22.13, T22.17 (Have: kept on Orca's surface) |
+| CP-58 | Paused after a stop; Send all | Have | T22.11, T22.17 (Have: kept on Orca's surface) |
+| CP-59 | Steer: send a message now while Claude keeps working; "Steer · waiting to be read" | Missing | T25.24 |
+| CP-60 | Interrupt & send: stop the turn and send this message now | Missing | T25.25 |
+| CP-61 | Reorder queued messages by drag, or Up and Down keys | Missing | T25.26 |
+| CP-62 | Find in chat: matches, Previous, Next, "No results", searches folded text | Missing | T26.01, T26.02 |
+| CP-63 | Jump to latest | Have | T22.12, T22.17 (Have: kept on Orca's surface) |
+| CP-64 | "New" marker at the first row Juan has not seen | Partial | T26.04 |
+| CP-65 | Earlier messages load on scroll | Have | T22.12, T22.17 (Have: kept on Orca's surface) |
+| CP-66 | Rail of Juan's messages beside the transcript, filter, jump to one | Missing | T26.05 |
+| CP-67 | Select text, "Add to chat" quotes it into the box | Missing | T26.06 |
+| CP-68 | Right-click menu on the transcript (copy, reply, fork, rewind, open) | Missing | T26.07 |
+| CP-69 | Very long chats stay fast (rows drawn near the viewport) | Partial | T26.03 |
+| CP-70 | Image thumbnails (80 px) and a gallery viewer with arrows | Missing | T26.08 |
+| CP-71 | Notes on an image or video: box or pin a spot, numbered notes sent with the message | Missing | T26.11, T26.12 |
+| CP-72 | Text and file attachment preview: Copy contents, Save file, Open in editor | Missing | T26.10 |
+| CP-73 | Image menu: Copy image, Download | Missing | T26.09 |
+| CP-74 | Usage-limit card docked above the box: reset time, Show details, Copy error | Partial | T26.13 |
+| CP-75 | Auto-continue at reset: "Orca will continue this chat at ‹time›", "Don't continue at ‹time›" | Missing | T26.14 |
+| CP-76 | Switch account on a limit; "Moved to ‹account›" divider | Missing | T26.15, T26.16 |
+| CP-77 | `/usage`: account usage dialog for this chat's account | Missing | T26.17 |
+| CP-78 | Continue after an interruption: "Continue, and Claude first checks whether its last step finished" | Missing | T26.18 |
+| CP-79 | `/mcp` tray on the box's top edge: servers, state counts, Reconnect, sign in, Use ‹name› | Missing | T26.19, T26.20 |
+| CP-80 | MCP apps: a server's app in a sandboxed frame, asks before it runs a tool or sends | Missing | T26.21, T26.22 |
+| CP-81 | Empty, loading and can't-load states | Have | T22.12, T22.17 (Have: kept on Orca's surface) |
+| CP-82 | Not signed in: one line with what's wrong and the button that fixes it | Partial | T26.23 |
+| CP-83 | Claude Code not installed: install card in place of the box, slim strip in a chat with messages | Partial | T26.23 |
+| CP-84 | Chat settings: text size, width, Reset | Missing | T26.24 |
+| CP-85 | Header menu: Copy session ID, Resume in CLI | Partial | T26.24 |
+| CP-86 | `/resume [search]` opens Session History; "Replace this chat?" | Partial | T26.25 |
+| CP-87 | Automatic chat title made by Claude | Partial | T26.26 |
+| CP-88 | Split Right, Split Down | Out | Won't for v2: Out (Orca's pane layout) |
+| CP-89 | Typed-by tag and "Answered on ‹device›" | Out | Won't for v2: Out (devices and Orca accounts) |
+| CP-90 | Bots, bot cards, bot mentions, bot chats | Out | Won't for v2: Out (Orca bots) |
+| CP-91 | Automations and webhooks | Out | Won't for v2: Out (Orca automations) |
+| CP-92 | Slack mirror | Out | Won't for v2: Out (Slack connector) |
+| CP-93 | Connector offers (Google, connectors, sign-in offers), connector asker tag | Out | Won't for v2: Out (Orca connectors) |
+| CP-94 | Paired servers' asks | Out | Won't for v2: Out (Remote hosts) |
+| CP-95 | Other agents: Antigravity sign-in, harness switch | Out | Won't for v2: Out (Multi-agent) |
+| CP-96 | Orchestration: worker dock, agent mail, worker approvals, auto-close banner | Out | Won't for v2: Out (Multi-agent) |
+| CP-97 | Host outage, SSH, WSL lines | Out | Won't for v2: Out (Remote hosts) |
+| CP-98 | Pull request cards and CI lines | Out | Won't for v2: Out (No pull-request detection (settled)) |
+| CP-99 | Memory updated, tidy-up, look around | Out | Won't for v2: Out (Orca memory) |
+
+| Global rule | Tickets |
+| --- | --- |
+| R-CP-1 match Orca at the named path, deltas only; MIT header on every copied file | every E22 to E26 ticket; `scripts/orca-vendor.mjs check` (T22.02) |
+| R-CP-2 Orca's English with Q-089 substitutions; settled C-… strings stay; "Orca" never in the UI | T22.03 (words gate), T26.27 |
+| R-CP-3 Orca's look on every screen, our layouts and behaviour (Q-077 C, Q-090 A) | T22.04, T23.01 to T23.19 |
+| R-CP-4 accessibility: Orca's plus our floor (WCAG 2.2 AA, 44 px touch, reduced motion, 360 and 320 px) | T22.04 (F-137 to F-149 deltas), T23.03, T23.19, every UI ticket's browser steps |
+| R-CP-5 the helper owns sessions; Orca's store, bridge and model fed through one adapter (Q-076 A) | T22.05 to T22.11 |
+| R-CP-6 Git checkpoints only as hidden refs `refs/command-center/checkpoints/*`; never `git init`; nothing else in the repo changes (Q-092 A) | T24.28, T24.29, T24.31, T19.02, T19.03 |
+| R-CP-7 Full access only in a chat's permission picker, never a start mode or project default, not in general conversations, no confirmation (Q-079 B, Q-093 A, DQ-023 A) | T25.11 |
+| R-CP-8 auto-continue on by default, cancellable, never sends paused messages, never on archived projects (Q-082 B) | T26.14 |
+| R-CP-9 dictation local by default; cloud only with Juan's key and choice; no audio leaves the computer on the local source (Q-091 A) | T25.18 to T25.21 |
+| Orca's title bar (DQ-024 B) | T23.07, T23.08, T23.18, T19.02 |
+| Settings in Orca's layout (DQ-022 A) | T23.13, T23.14, T23.15 |
+| Switch account rebinds one session and copies its conversation (Q-083 B; ADR-022 item 4 amended) | T26.15, T26.16 |
+| Release waits for parity (Q-087 A) | T26.27 → T19.01 |

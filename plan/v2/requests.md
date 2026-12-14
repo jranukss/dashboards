@@ -341,7 +341,7 @@ Not sent (2026-11-22). Non-blocking.
 - Effect on the plan: T16.22 already builds this (AC 6, AC 8). The 360 px trade-off is Juan's DQ-020 (assumed A).
 - Status: not sent (product-owner not reachable); the main thread relays it.
 
-## TR-047 · Should the desktop sidebar stick so its footer is always in view? (to the ux-designer) · status: not sent
+## TR-047 · Should the desktop sidebar stick so its footer is always in view? (to the ux-designer) · status: answered 2026-12-13 (accepted; `handoff/orca-look/README.md`; built in T23.06)
 - Date: 2026-12-06. Source: BUG-127 (T20.07 QA); Juan's triage 2026-12-06: fix it, the ux-designer confirms the sticky behaviour first. Ticket T20.15 is `blocked` on this answer.
 - Problem: at 1280 x 800 on a tall page the sidebar is as tall as the page (`.cc-shell__side` in `src/ds/styles/cc.css`, not sticky; nav 1166 px), so Settings, "Claude CLI connected" and "Background helper: n working" are seen only after scrolling the whole page. Evidence: `dashboards-wt\T20.07\command-center\test-results\qa\T20.07\02-two-working-light.png`, `05-two-working-dark.png`.
 - Proposal (tech lead; also Orca's way, its sidebar is full window height with the footer pinned): at 768 px and wider the sidebar is `position: sticky; top: 0; height: 100dvh`; its nav list scrolls inside it when taller than the window; the footer (Settings and the status lines) stays pinned at the bottom under the existing rule; the main column scrolls with the page as today. Under 768 px nothing changes (top bar and overlay sidebar).
@@ -360,12 +360,24 @@ Not sent (2026-11-22). Non-blocking.
   5. Board header label, card badge (only when a session's account differs from the project's), session header, session lists, the new-session page's "Runs on ‹account›" with its source, the disabled Start reason, the composer's signed-out message.
   6. Rules now decided by Juan (no change needed, for the record): no per-task account, sessions keep their account, signed out blocks, general sessions use the default. Still the product owner's call: "nothing shown while only System default exists".
   7. **Usage limits** (TQ-034 = B; TQ-037 = C, Orca's set and display): the `5h` and `wk` labels with percent used, "resets in ‹duration›", "as of ‹time›" for a value older than 30 minutes, "Usage unavailable" with its reasons (no subscription login; login rejected, "run Claude on this account to refresh it"; network), Refresh, the extra-usage spend line (credits used of the monthly limit, in its currency), the compact chip next to an account label (Orca-style headline: the tightest window, "Work · wk 61%" is the placeholder), and the new-session warning at 100 % (Start stays enabled). For the record (TQ-035 = C): usage is fetched with the account's login token held in memory only. The **warning threshold** (plan placeholder 80 %) and whether a limit reached should also show on Home are product calls.
-- Effect: T21.06, T21.07, T21.08 and T21.13 cannot start until this and TR-049 are answered.
+- Effect: T21.06, T21.07, T21.08 and T21.13 cannot start until this and TR-049 are answered. *2026-12-13: TR-049 answered; the tickets may start with the designer's placeholders (marked in `handoff/orca-look/accounts.md`) and swap in C-ACC IDs when this lands.*
 - Status: not sent; ready for the main thread to relay (Juan's scope answers in, 2026-12-13).
 
-## TR-049 · Design for Claude accounts per project, with usage limits (to the ux-designer) · status: not sent, ready for the main thread to relay (2026-12-13)
+## TR-049 · Design for Claude accounts per project, with usage limits (to the ux-designer) · status: answered 2026-12-13 (`handoff/orca-look/accounts.md`, in Orca's look)
 - Date: 2026-12-13. Source and plan as TR-048.
 - Ask: (a) the Settings → Accounts card and its rows at 1280 px and 360 px; (b) the sign-in dialog and its states (built on the DS Dialog, as QuitAndStopDialog); (c) the project Context page's account row and warning (in `ProjectCard`); (d) the account label on the board header, the card badge (a DS Badge or Tag variant; it must not touch the card's drag handle), the session header, session lists and the new-session page; (e) the disabled Start with its reason; (f) **usage meters** (TQ-034 = B; TQ-037 = C: as Orca shows them, `5h` and `wk`, percent used, reset duration, the spend line; Orca references `src/renderer/src/components/settings/accounts/account-card-usage.tsx`, `status-bar/usage/ApiSpendChip.tsx`): two meters per account row on Settings → Accounts with percent text and reset time, the warning and limit-reached styles (never colour alone), stale and unavailable states, a Refresh button for the card, and a compact usage chip next to the account label in the board header, session header, session lists and new-session page (not on card badges); `role="meter"` or the DS progress pattern. Tech lead's proposal: nothing account-related is drawn while only System default exists; the badge is text, never colour alone.
 - Orca's way for reference: Orca has one account picker for the whole app (no per-project badge) and shows usage in its status bar.
 - Effect: T21.06, T21.07, T21.08 and T21.13 wait on it.
 - Status: not sent; ready for the main thread to relay (Juan's scope answers in, 2026-12-13).
+
+## TR-050 · (number reserved; not used: the designer's Orca-look mapping arrived before it was sent)
+
+## TR-051 · Chat parity: C-… IDs for new strings, and two placements (to the product owner) · status: not sent
+- Date: 2026-12-13. Source: chat-parity plan (E22 to E26), `product/chat-parity/README.md` "Rules for every item" ("New strings get a C-… ID in `../v2/copy.md` when the ticket is cut").
+- Ask:
+  1. The tickets name Orca's `en.json` keys as the copy source (after Q-089 substitutions, ADR-023 decision 6). Add C-… IDs in `product/v2/copy.md` for the strings each E22 to E26 ticket shows, at your pace; tickets do not wait for it.
+  2. **CP-30 placement:** product says Settings → Claude; the designer's Settings layout (DQ-022 A) has a Chat section with Behavior rows. T24.11 is planned in Settings → Chat → Behavior (row `chat-hidden-card-kinds`). Confirm or say otherwise (one row moves). This overlaps the designer's CR-V2-12.
+  3. **CP-25 vs T16.06 (settled by the tech lead, for the record):** T16.06 stays (mode changes apply at once); the CP-25 row shows only when the SDK refuses the live change (Full access on a process started without the skip flag, or a folder setting that disables it) and the change applies at the next send.
+- Effect: none blocking; T24.11 moves one row if (2) differs.
+- Status: not sent (product owner not reachable from a tech-lead run); the main thread relays it with CR-V2-11 to CR-V2-13.
+

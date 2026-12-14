@@ -24,7 +24,7 @@ A port of the v1 app into an Electron desktop app, plus Claude Code running insi
 
 **Removed:** the Claude desktop hand-off (TQ-009 = A), the external terminal (TQ-014 = A), `npm start` as a way to use the app (the browser build stays only as the test harness, TQ-010 = A), and v1's one-shot background runs (they become unopened in-app sessions, TQ-013 = A).
 
-**Not in v2** (kept lean, ADR-019): Orca's PTY-subprocess-per-terminal design, endpoint-ownership protocol and checkpointing, multi-agent support, worktrees, remote servers, mobile, accounts, telemetry, auto-update, localization. *2026-12-13: Claude accounts per project, with usage limits, are being added as E21 before the v2 release (ADR-022, accepted; TQ-038 = C).*
+**Not in v2** (kept lean, ADR-019): Orca's PTY-subprocess-per-terminal design, endpoint-ownership protocol and checkpointing, multi-agent support, worktrees, remote servers, mobile, accounts, telemetry, auto-update, localization. *2026-12-13: Claude accounts per project, with usage limits, are being added as E21 before the v2 release (ADR-022, accepted; TQ-038 = C).* *2026-12-13, later: full chat parity with Orca (Juan, Q-076 to Q-093) brings Orca's chat stack, Orca's look for the whole app, Git checkpoints for Rewind and Orca's dictation into v2 before the release (§12; ADR-023, ADR-024, ADR-025; ADR-019 amended).*
 
 ## 2. Process shape (ADR-013 amended, ADR-020)
 
@@ -293,8 +293,8 @@ Juan confirmed (2026-11-19): DQ-010 = A (a full page), DQ-011 = A (docked cards)
 - WebSocket upgrades are stricter than the HTTP guard (CR14.01-01, T20.01): a browser always sends `Origin` on a WebSocket, so an upgrade with an `Origin` other than the helper's own is refused, and an upgrade with no `Origin` (a local client: main, tests) must carry the helper's per-start random token, read from `<data>/helper.token` in the user's profile (moved off the pipe 2026-11-24, ADR-020: the pipe is readable by other local accounts). The window's page is same-origin and needs no token.
 - The control pipe is per user by name only on Windows: Node's default named-pipe DACL gives Everyone read (checked 2026-11-24, ADR-020), so it carries no secret; the macOS socket is in the user-data folder, mode 0600. It accepts only `hello` and `stop`; another local account sending `stop` is an accepted v2 risk (ADR-020).
 - The renderer has no Node. The preload exposes only the calls in §2.3, each checked against its sender frame.
-- Claude's own permission system decides what Claude may do; the app only shows the prompts. Skipping all permissions is not offered (TQ-016 = A).
-- The app never reads, stores or forwards Claude credentials. The CLI signs in through Anthropic's own flow.
+- Claude's own permission system decides what Claude may do; the app only shows the prompts. ~~Skipping all permissions is not offered (TQ-016 = A).~~ Since 2026-12-13 (Q-079 B, Q-093 A): **Full access** (`bypassPermissions`) is offered only in a chat session's permission picker, per session, never as a start mode or project default, never in general conversations; a process started without `allowDangerouslySkipPermissions` takes it at the next send by relaunch (Orca's launch intent), shown by the CP-25 row.
+- The app never reads, stores or forwards Claude credentials, except the usage request's in-memory token read (ADR-022 item 10, TQ-035 = C). The CLI signs in through Anthropic's own flow. Since 2026-12-13 the helper also writes hidden refs into project repositories for Rewind (ADR-025), runs Git with argument arrays, and Orca's frames for HTML previews, inline visuals and MCP apps are sandboxed with an opaque origin and no network (CP-05, CP-07, CP-80). Dictation's cloud source keeps Juan's key with Electron `safeStorage`, as Orca does, and sends audio only when he chose it (Q-091 A).
 
 ## 9. Risks and assumptions
 1. **Terms (checked 2026-11-18).** Anthropic's Claude Code legal page says:
@@ -348,3 +348,31 @@ Juan confirmed (2026-11-19): DQ-010 = A (a full page), DQ-011 = A (docked cards)
 6. E19 release.
 
 TR-035 and TR-036 were answered on 2026-11-19. The design-system port (T16.01, T16.10, then T16.07, T16.08, T16.09, T16.11) touches only `src/ds` and can run beside E14 and E15; the session UI waits on E15's API (T15.07).
+
+## 12. Chat parity with Orca (2026-12-13; ADR-023, ADR-024, ADR-025)
+Juan asked for full parity with Orca's native chat (77 features), built by copying Orca's code, with Orca's look on every screen, and the v2 release held until it and E21 are done (Q-087 A). Requirements: `product/chat-parity/`. Plan: epics E22 to E26.
+
+```
+Renderer (sandboxed)                                   Electron main
+  our pages (src/pages, src/features) on src/ds          preload groups electron/preload/orca/*  (clipboard images,
+    src/ds = our APIs, Orca's shadcn + tokens inside       native paste, attachments picker, capture frame, speech)
+  session page: our header + Orca's chat surface           main/speech (vendored): transcribe-cpp, model cache, cloud client
+    vendor/orca/renderer/src/components/native-chat/**   ▲ window.cc.orca.*
+    vendor/orca/renderer/src/store (zustand, chat slices) │
+    window.api  ← src/orca-bridge (groups, globbed) ───────┘
+       runtime.call ──────── POST /api/orca/rpc ───────────────┐
+       runtime/nativeChat.subscribe ─ WS /api/orca/stream ─────┤
+                                                               ▼
+Helper (owns sessions)   server/orca-adapter/
+  manager.ts ── raw SDK messages ──► journal translation (vendor/orca/main/claude/structured/journal)
+     ▲ withQuery / onTurn / relaunch          │
+     │                                        ▼
+  methods/<group>.ts (agentSession.*)   chat-journal.sqlite (node:sqlite; rows + rewind checkpoints)
+  normalize.ts → ChatItem (task status, final text, question line only)
+  vendor/orca/main/native-chat/checkpoints → refs/command-center/checkpoints/* in the project's repo
+```
+
+- **Kept from §5:** one owner per Claude session id, the inbox, prompts held until answered, the paused queue (Q-067 to Q-075), task status rules, archived read-only, chat ⇄ terminal switch, the terminal view, noise and notifications.
+- **Changed:** §5.1 normalisation (the adapter now carries every SDK message kind into Orca's journal; `ChatItem` keeps only helper-side uses), §5.6 session page body (Orca's surface, T22.17), §5.6 markdown rule (Orca's markdown, KaTeX, Shiki; HTML in an inert frame, Q-084 A), §10 (ADR-019 amended), §8 (Full access, checkpoints, frames).
+- **Build order:** E22 foundation (spike, vendor tree and dependencies, words, UI kit, store, bridge, normalizer, journal, adapter, surface, core cards and composer, then the swap) → E24, E25, E26 features three at a time; E23 restyle beside them (the designer's mapping landed 2026-12-13, `handoff/orca-look/`; e2e selector tickets T23.01, T23.02 can start at once); E21 continues in its own lane. The release (E19) waits for E21, E22 to E26 and the parity acceptance (T26.27).
+

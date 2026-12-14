@@ -1,0 +1,23 @@
+# ADR-025 · Git checkpoints for Rewind: Orca's snapshots as hidden refs in the project's repository, taken by the helper
+Status: **accepted** · 2026-12-13 (Juan's Q-081 C and Q-092 A; product CP-10). Amends ADR-019 ("not taken: checkpointing") and the settled rule "no Git details on project surfaces" for Rewind only. Expertise: backend and local runtime (child processes, Git plumbing), data (safety of Juan's repositories), security.
+
+## Context
+- CP-10: Rewind to here drops a message and everything after it and puts the message back in the box; "Also rewind workspace files" returns files to that turn's snapshot. Juan chose Orca's Git checkpoints (Q-081 C), stored as hidden refs in the project's own repository with a Command Center namespace and Orca's clean-up (Q-092 A). This is the first time Command Center writes into a project's repository; it writes only those refs and their objects.
+- Orca: `src/main/native-chat/checkpoints/` (46 files, about 10,000 lines at 521097c8): capture per turn with a scratch index (`git-checkpoint-capture*.ts`, `GIT_INDEX_FILE`), objects and refs (`refs/orca/checkpoints/<session>/<checkpoint>`), LFS and attribute guards, path containment, restore with preflight and a raw backup, clean-up (`git-checkpoint-cleanup.ts`: idle 14 days, at most 256 scratch indexes), the busy and "another chat is active" fences (`rewind-checkpoint-workspace-fence.ts`), and checkpoint rows in Orca's journal database (`rewind-checkpoint-sqlite.ts`). WSL capture is Orca-only.
+- The chat rewind itself is the Agent SDK's `resumeSessionAt` (0.3.318 has it); the file restore is Git, not the SDK's `enableFileCheckpointing` / `rewindFiles` (Orca uses Git so manual edits are restored too, AC 2).
+
+## Decision
+1. **Vendored, in the helper.** `vendor/orca/main/native-chat/checkpoints/` (ADR-023 rules), without `git-checkpoint-wsl-capture.ts` (stubbed). Checkpoint rows live in the chat journal (`chat-journal.sqlite`, ADR-023), as in Orca.
+2. **Namespace.** `refs/command-center/checkpoints/<claudeSessionId>/<checkpointId>`; nothing under `refs/heads`, `refs/tags` or `refs/remotes`; no commit on any branch; Juan's index, `HEAD`, branches, stash and working tree are untouched except by a restore he confirms (CP-10 AC 8). Our scratch indexes live in the data folder, never in the repository.
+3. **When.** One capture when a chat turn starts (adapter `onTurn('start')`, ADR-023), before Claude acts, only if: Git is found (R-OS-3 style lookup, `git --version`), the session's folder is inside a work tree (`git rev-parse --show-toplevel`), and no `index.lock` is held. Otherwise no capture and no write (AC 7): Command Center never runs `git init` and never installs Git. Turns run in the terminal view get no capture (their rows say why, Orca's "no snapshot" reason).
+4. **Restore.** Only after Juan confirms "Rewind chat & files", only while every session whose folder is in the same work tree is idle (task and project sessions share folders; "Another chat is active in this workspace…"), under the session lock (ADR-016). Orca's preflight, raw backup and messages are kept. A restore failure after the chat rewound shows CP-10 AC 6's message and keeps files on disk.
+5. **Clean-up.** Orca's rules and timings (idle 14 days, caps), run by the helper at start and every 10 minutes while it runs; deleting a session or archiving its project does not delete refs early (Orca's rule). Settings → Machine shows nothing new (no Git details on project surfaces outside Rewind).
+6. **Processes.** Git runs with argument arrays (`execFile`, no shell), `GIT_TERMINAL_PROMPT=0`, `GIT_OPTIONAL_LOCKS=0`, Orca's environment (`git-checkpoint-env.ts`), a timeout per call, from the helper only; output never logged beyond the exit code.
+
+## Options considered
+- A Orca's Git checkpoints in the project's repo (chosen by Juan, Q-081 C, Q-092 A). B the SDK's own file checkpoints (`enableFileCheckpointing`, `rewindFiles`): no Git, but restores only Claude's edits. C a shadow repository in our data folder (keeps the project's repo untouched; Juan chose the project's repo).
+
+## Consequences
+- Command Center now writes into Juan's repositories (hidden refs and objects). `git gc` keeps referenced objects until clean-up deletes the refs; repositories grow by changed files per turn until then.
+- Tests run only against throwaway repositories under the fixture sandbox (R-Q-3); a negative test proves branches, index and `git status` are unchanged after captures (AC 8) and that a non-Git folder stays untouched (AC 7).
+- macOS is proven on Juan's Mac in T19.02 (Git from Xcode's tools or Homebrew).

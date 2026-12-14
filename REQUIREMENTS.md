@@ -9,7 +9,7 @@ design in `handoff/`; where they differ from this file, `product/decisions.md` w
 fixed. Every change is logged in `plan/decisions.md`. Requirement IDs never change: a dropped one is
 marked **LATER** or **Removed (date, reason)**. Last reconciled with `product/` and `handoff/` on 2026-10-19.
 
-**v2 (2026-12-07):** this file still describes v1, except the external-terminal lines (R-RUN-5, R-OS-3, R-OS-4, R-OS-22, R-OS-30 to R-OS-34, R-OS-41, R-OS-42), updated for v2 after CR18.04-02. The rest of the v2 changes are listed in `plan/v2/traceability.md` and are still to be applied here.
+**v2 (2026-12-07, 2026-12-13):** this file still describes v1, except the external-terminal lines (R-RUN-5, R-OS-3, R-OS-4, R-OS-22, R-OS-30 to R-OS-34, R-OS-41, R-OS-42), updated for v2 after CR18.04-02, and [§10](#10-v2-claude-accounts-and-chat-parity-with-orca-2026-12-13) (Claude accounts, R-ACC-1 to R-ACC-12; chat parity, R-CP-1 to R-CP-9), added 2026-12-13. The rest of the v2 changes are listed in `plan/v2/traceability.md` and are still to be applied here.
 
 - **MUST** = required for v1. **SHOULD** = v1 unless it blocks the release. **LATER** = not v1.
 - Every requirement has an ID (`R-AREA-n`) and an **Check** line: how to prove it is done.
@@ -280,6 +280,39 @@ Claude → come back to the project and see the task tracking that session → R
 - Branches, worktrees and pull requests (R-CL-7, R-GIT-*, R-TASK-5(f); Q-002).
 - Linking an existing session, unlinking, and the "Sessions not linked to a task" list (R-CL-13 to R-CL-15; Q-031).
 - Binding to another address (R-OS-70).
+
+---
+
+## 10. v2: Claude accounts and chat parity with Orca (2026-12-13)
+
+Added by the tech lead on 2026-12-13. **Check** for each line: the tickets named in `plan/v2/traceability.md` (E21, and "Chat parity with Orca"). These lines are v2 MUST (Juan: E21 before the release, TQ-038 = C; all of chat parity before the release, Q-087 A).
+
+### 10.1 Claude accounts per project (ADR-022; E21)
+R-OS-1 amended: "the Claude homes" = System default plus each account home, deduplicated by real path.
+- **R-ACC-1** MUST keep System default = R-OS-1's home, always present, not removable, and never set `CLAUDE_CONFIG_DIR` for it.
+- **R-ACC-2** MUST give each added account its own Claude home under the data folder and route every `claude` the app starts for it with `CLAUDE_CONFIG_DIR`.
+- **R-ACC-3** MUST let each project choose an account, defaulting to the global default, which defaults to System default.
+- **R-ACC-4** MUST record on each session the account it was created on and launch it on that account every time; a removed account falls back to the project's current account.
+- **R-ACC-5** MUST install, repair and remove hooks in every account home, and map each hook event to its session, task and project through the session record.
+- **R-ACC-6** MUST read transcripts and live session records from every home (R-OS-1 amended: "the Claude homes" = System default plus each account home, deduplicated by real path).
+- **R-ACC-7** MUST refuse a duplicate account, and refuse to remove an account while a session on it is working or waiting.
+- **R-ACC-8** MUST NOT start a session on a signed-out account, and MUST NOT silently move a project to another account.
+- **R-ACC-9** MUST read a login credential only for the usage request (R-ACC-10): the account's OAuth access token, read per request from its home's `.credentials.json` or its macOS Keychain item, held in memory for that request only, and never stored, cached, logged, copied, backed up, put in an error, or sent anywhere but `api.anthropic.com`. MUST NOT refresh or write any credential. Identity comes only from `.claude.json` `oauthAccount`. (Amended 2026-12-13, Juan TQ-035 = C.)
+- **R-ACC-10** MUST show each account's five-hour and weekly usage (percent used, time to reset) and the extra-usage spend, fetched from the OAuth usage endpoint with a 10 s timeout and Claude's proxy settings, at helper start, every 15 minutes per account only while an app window is connected, on Refresh (at most every 30 s) and after a turn (at most every 5 minutes); chat sessions' live rate-limit events update it between fetches.
+- **R-ACC-11** MUST show "Usage unavailable" with the reason, or the last value with its time when older than 30 minutes, when usage cannot be read; never a made-up 0 %; a rejected token is not retried for 1 hour.
+- **R-ACC-12** (amends R-ACC-4, Juan Q-083 B) MAY move one session to another signed-in account only by Juan's Switch account on the usage-limit card: the conversation is copied to the new account's home (the old copy stays), the session's account is rewritten, and nothing else changes; never automatic. **Check:** T26.15, T26.16.
+
+### 10.2 Chat parity with Orca (`product/chat-parity/`; ADR-023, ADR-024, ADR-025)
+Every Partial or Missing item CP-01 to CP-87 in `product/chat-parity/inventory.md` is a requirement with the ACs in its product file; CP-29, CP-56 and CP-88 to CP-100 are not built (Out, with the reason there). The global rules:
+- **R-CP-1** MUST build each item by copying or adapting Orca's code at the named path (commit 521097c8), each copied file carrying `// Adapted from stablyai/orca (MIT), commit 521097c8, <path>`; `THIRD_PARTY_NOTICES.md` lists Orca and every library the copy brings in. **Check:** `node scripts/orca-vendor.mjs check`; T19.04.
+- **R-CP-2** MUST show Orca's English with "Orca" replaced by "Command Center" (or dropped) and "the agent" by "Claude"; settled C-… strings keep their words; the word "Orca" never shows in the UI. **Check:** `node scripts/orca-vendor.mjs words`; T26.27.
+- **R-CP-3** MUST give every screen Orca's look (tokens, kit, icons, type, Orca's own title bar, Settings in Orca's layout) while keeping our routes, layouts, keys and behaviour; drag and the Move menu never regress. **Check:** E23, `@drag`.
+- **R-CP-4** MUST keep WCAG 2.2 AA, 44 px touch targets, reduced motion and 360 px (320 px reflow) on Orca's look (`handoff/orca-look/accessibility.md` F-137 to F-152). **Check:** T22.04, T23.19.
+- **R-CP-5** MUST keep the background helper as the owner of Claude sessions; Orca's store, `window.api` bridge and transcript model are fed through one adapter in the helper; the chat journal (`chat-journal.sqlite`) is written only by the helper and never backed up or imported. **Check:** T22.05 to T22.11.
+- **R-CP-6** MUST write into a project's Git repository only hidden refs under `refs/command-center/checkpoints/` and their objects, MUST NOT run `git init` or change branches, commits, the index or `git status`, and restores files only after Juan confirms "Rewind chat & files". **Check:** T24.28, T24.29, T24.31.
+- **R-CP-7** MUST offer Full access only in a chat session's permission picker, per session, without a confirmation; never as a start mode, a project default or in general conversations (amends R-CL-40, which said "no bypass"). **Check:** T25.11.
+- **R-CP-8** MUST auto-continue a chat stopped by a usage limit at the reset time when the setting is on (default on), cancellable per chat, sending Orca's continue prompt once, never paused messages, never for an archived project (amends the rule "Command Center never sends at a time of its own choosing"). **Check:** T26.14.
+- **R-CP-9** MUST default dictation to the local model; the OpenAI-compatible source is used only with Juan's own key and choice; on the local source no audio leaves the computer. **Check:** T25.18 to T25.21.
 
 ---
 
