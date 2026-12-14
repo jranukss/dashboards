@@ -29,6 +29,7 @@ Then with Juan, in order: **T21.10** (Windows, real accounts) and **T26.27** (ch
 
 ## In progress (senior-engineer)
 - T21.02 (branch ticket/T21.02)
+- T21.05 (branch ticket/T21.05)
 - T22.01 (branch ticket/T22.01)
 
 ## In code review (code-reviewer)
@@ -184,7 +185,7 @@ Assumed answers on record (no action unless Juan wants to change them): Q-074 A,
 | T21.02 | Each account home shares Juan's settings, memory and history (Orca's provisioning) | in-progress | T21.01 | 2026-12-13 |
 | T21.03 | Chat, terminal and lean calls launch on the session's account | in-review | T21.01 | 2026-12-13 |
 | T21.04 | Hooks in every home; hook events and transcripts map back to session, project and account | todo | T21.02, T21.03 | 2026-12-13 |
-| T21.05 | Sign in an account with the real Claude login, and know when it is signed out (helper side) | todo | T21.01 | 2026-12-13 |
+| T21.05 | Sign in an account with the real Claude login, and know when it is signed out (helper side) | in-progress | T21.01 | 2026-12-13 |
 | T21.06 | Settings → Accounts: list, add, rename, remove, global default | todo | T21.03, T21.05, T22.04, T23.13 | 2026-12-13 |
 | T21.07 | The project's Claude account on its Context page | todo | T21.06, T23.12 | 2026-12-13 |
 | T21.08 | Account shown on the board, cards, session header, session lists and the new-session page | todo | T21.07, T23.10, T23.12 | 2026-12-13 |
