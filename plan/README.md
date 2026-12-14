@@ -154,5 +154,5 @@ Juan asked for an audit of this workflow against Anthropic's guidance on agent h
 1. QA only for tickets with UI or that touch board drag; everything else is code review, then merge.
 2. Agents do not edit plan files; the main thread records status from their replies and the tech lead rebuilds `STATUS.md` from the ticket files.
 3. Small tickets are grouped into batches, one engineer run per batch.
-4. v2 releases after E21; chat parity (E22 to E26) and the Orca look become post-release updates.
+4. Scope is unchanged (Juan, 2026-12-13): the v2 release still waits for E21 and all of chat parity (E22 to E26) and the Orca look. Only the process is simplified.
 5. The e2e flakes are ticketed and `npm run verify` no longer stops at the first failing step.
