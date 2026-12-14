@@ -8,6 +8,8 @@ import { pathToFileURL } from 'node:url'
 
 export const STEPS = ['typecheck', 'lint', 'test', 'e2e', 'e2e:app']
 
+// The escape character is the point: this strips terminal colour codes.
+// oxlint-disable-next-line no-control-regex
 const ANSI = /\u001b\[[0-9;]*m/g
 const FAILING_FILE = /(?:\bFAIL\s+(?:\|[\w-]+\|\s+)?|›\s*)([\w./\\-]+\.(?:test|spec)\.tsx?)/g
 
