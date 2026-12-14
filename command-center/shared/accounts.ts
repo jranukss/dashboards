@@ -45,3 +45,16 @@ export function accountLabel(id: string, settings: AccountSettings): string {
   if (id === SYSTEM_ACCOUNT) return 'System default'
   return findAccount(id, settings)?.label ?? 'Removed account'
 }
+
+/** How Add account hands the sign-in link over (ADR-022 item 9): our opener opens it, the link is only returned, or the page code is pasted back. */
+export type SignInMode = 'open' | 'copy' | 'code'
+
+/** The `account.signIn` event of the event stream (T21.05): where one sign-in attempt is. Every state but `waiting` ends the attempt. */
+export interface AccountSignInEvent {
+  attemptId: string
+  state: 'waiting' | 'done' | 'duplicate' | 'failed' | 'timed-out' | 'cancelled'
+  /** Why it ended without an account, in words for Juan: set for `failed`, `timed-out` and `duplicate`. Never carries output of the CLI. */
+  reason?: string
+  /** For `duplicate`: the label the account already has. */
+  label?: string
+}

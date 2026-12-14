@@ -133,6 +133,7 @@ async function main() {
     port: () => listeningPort(server),
     hooks: true,
     calendar: true,
+    accountChecks: true,
     onConnections: (open) => (clients = open),
     onEvent: (event) => feed?.event(event),
     helper: { version: helperVersion(), pid: process.pid, startedAt },

@@ -12,7 +12,7 @@ const snapshotFile = path.join(import.meta.dirname, 'data', 'claude-projects.jso
 
 // `vite build --mode single` inlines everything into one HTML file (used to share the prototype).
 export default defineConfig(({ mode, isSsrBuild }) => ({
-  plugins: [react(), tailwindcss(), commandCenterApi(import.meta.dirname, undefined, { hooks: true, calendar: true }), ...(mode === 'single' ? [viteSingleFile()] : [])],
+  plugins: [react(), tailwindcss(), commandCenterApi(import.meta.dirname, undefined, { hooks: true, calendar: true, accountChecks: true }), ...(mode === 'single' ? [viteSingleFile()] : [])],
   define: {
     __CLAUDE_PROJECTS__: mode === 'single' && existsSync(snapshotFile) ? readFileSync(snapshotFile, 'utf8') : 'undefined',
   },

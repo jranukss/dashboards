@@ -42,6 +42,8 @@ export interface SessionWiringDeps {
   connectionOf?: SessionRoutesDeps['connectionOf']
   /** Whether Command Center's hooks are installed, which decides if an open terminal's transcript is polled. */
   hooksInstalled?: () => boolean
+  /** Runs before a session starts on an account (T21.05: the sign-in check of an account not checked for an hour). */
+  beforeLaunch?: (accountId: string) => Promise<void>
   log: (message: string) => void
 }
 
@@ -64,7 +66,7 @@ export interface SessionWiring {
   upgrades: Record<string, UpgradeRoute>
 }
 
-export function wireSessions({ store, env, dataDir, publishLive, publishEvent, publishChat, conversations, connectionOf, hooksInstalled = () => false, log }: SessionWiringDeps): SessionWiring {
+export function wireSessions({ store, env, dataDir, publishLive, publishEvent, publishChat, conversations, connectionOf, hooksInstalled = () => false, beforeLaunch, log }: SessionWiringDeps): SessionWiring {
   const host = hostEnv(env)
   const live = createLiveMap(publishLive)
   let running: ChatManager | undefined
@@ -77,6 +79,7 @@ export function wireSessions({ store, env, dataDir, publishLive, publishEvent, p
       live,
       host,
       dataDir,
+      beforeLaunch,
       publishEvent,
       onItem: (sessionId, item: ChatItem) => publishChat(sessionId, { items: [item] }),
       onLive: (sessionId, entry: SessionLive) => publishChat(sessionId, { live: entry }),
@@ -89,7 +92,7 @@ export function wireSessions({ store, env, dataDir, publishLive, publishEvent, p
   const terminalStatus = shared.then((deps) =>
     createTerminalStatus({ store: deps.store, live, home: claudeHome(host).path, terminals: () => terminalsRunning, hooksInstalled, publishEvent, log }),
   )
-  const terminals = Promise.all([shared, terminalStatus]).then(([deps, status]) => (terminalsRunning = createPtyManager({ ...deps, host, dataDir, log, onStarted: status.started, onEnded: status.ended })))
+  const terminals = Promise.all([shared, terminalStatus]).then(([deps, status]) => (terminalsRunning = createPtyManager({ ...deps, host, dataDir, beforeLaunch, log, onStarted: status.started, onEnded: status.ended })))
   terminalStatus.catch(() => {}) // the store reported why
   terminals.catch(() => {}) // the store reported why; the upgrade is refused from it
   manager.catch(() => {}) // the store reported why; the routes answer 500 from it

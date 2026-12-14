@@ -93,7 +93,7 @@ class FakePty implements PtyProcess {
   }
 }
 
-async function harness(sessions: ClaudeSession[] = [session()], extra: { log?: (m: string) => void; env?: NodeJS.ProcessEnv; found?: boolean; platform?: NodeJS.Platform } = {}) {
+async function harness(sessions: ClaudeSession[] = [session()], extra: { log?: (m: string) => void; env?: NodeJS.ProcessEnv; found?: boolean; platform?: NodeJS.Platform; beforeLaunch?: (accountId: string) => Promise<void> } = {}) {
   const project = { id: 'p1', name: 'Playground', folder } as Project
   const backend: StoreBackend = { load: async () => ({ ...emptyStore(), projects: [project], sessions }), save: async () => {}, watch: () => () => {} }
   const store = await openStore(backend)
@@ -117,6 +117,7 @@ async function harness(sessions: ClaudeSession[] = [session()], extra: { log?: (
     host,
     dataDir: path.join(home, 'data'),
     log: extra.log,
+    beforeLaunch: extra.beforeLaunch,
     spawnPty: async () => (file, args, options) => {
       const pty = new FakePty(file, args, options)
       spawned.push(pty)
@@ -611,6 +612,19 @@ describe('terminal accounts (T21.03)', () => {
     const inherited = await harness([session()], { env: { CLAUDE_CONFIG_DIR: 'C:\\x' } })
     await inherited.manager.open('a', 80, 24)
     expect(inherited.spawned[0]!.options.env.CLAUDE_CONFIG_DIR).toBe('C:\\x')
+  })
+
+  it('T21.05 the sign-in check runs with the session account before the account is read, so a check can sign it out', async () => {
+    const seen: string[] = []
+    const check = async (accountId: string) => {
+      seen.push(accountId)
+      h.store.apply((draft) => void (draft.settings.claudeAccounts![0]!.signedIn = 'no'))
+    }
+    const h = await harness([session({ accountId: WORK })], { beforeLaunch: check })
+    setup(h)
+    expect(await h.manager.open('a', 80, 24)).toMatchObject({ ok: false, code: 'account-signed-out', accountId: WORK })
+    expect(seen).toEqual([WORK])
+    expect(h.spawned).toHaveLength(0)
   })
 
   it('T21.03 a session with a transcript in the account home is resumed', async () => {

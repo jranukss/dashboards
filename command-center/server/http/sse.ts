@@ -41,8 +41,8 @@ export interface Sse {
   connect(req: IncomingMessage, res: ServerResponse): void
   /** True while a connection with this id is open or inside its grace period. */
   has(connId: string): boolean
-  /** Sends a `live` or `event` message to every tab. */
-  publish(name: 'live' | 'event', data: object): void
+  /** Sends a `live`, `event` or `account.signIn` message to every tab. */
+  publish(name: 'live' | 'event' | 'account.signIn', data: object): void
   /** Adds what a chat session changed to its batch; the batch goes out as one `chat` event after `CHAT_BATCH_MS`. */
   chat(sessionId: string, change: ChatChange): void
   /** Ends every connection, clears the grace timers and finalizes every pending delete at once. */

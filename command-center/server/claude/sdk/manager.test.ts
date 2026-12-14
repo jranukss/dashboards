@@ -1748,6 +1748,19 @@ describe('chat manager accounts (T21.03)', () => {
     expect(h.lock.acquire('claude-a', 'terminal')).toMatchObject({ ok: true })
   })
 
+  it('T21.05 the sign-in check runs with the session account before the account is read, so a check can sign it out', async () => {
+    const seen: string[] = []
+    const check = async (accountId: string) => {
+      seen.push(accountId)
+      h.store.apply((draft) => void (draft.settings.claudeAccounts![0]!.signedIn = 'no'))
+    }
+    const h = await harness([session({ accountId: WORK })], { beforeLaunch: check })
+    setup(h)
+    expect(await h.manager.open('a')).toMatchObject({ ok: false, code: 'account-signed-out', accountId: WORK })
+    expect(seen).toEqual([WORK])
+    expect(h.calls).toHaveLength(0)
+  })
+
   it('T21.03 resume is decided from the account home\'s transcripts, not System default\'s', async () => {
     const dir = path.join(accountsHome(WORK), 'projects', 'some-project')
     mkdirSync(dir, { recursive: true })

@@ -31,6 +31,14 @@
  * - `error`: fails, exit code 1.
  * - `disconnected`: fails saying the Google Calendar connector is not connected, exit code 1.
  *
+ * `auth login` and `auth status` stand in for the sign-in (T21.05). `auth login` needs `CLAUDE_CONFIG_DIR` (a folder inside the OS temp
+ * folder), prints a fixture link (`CC_STUB_LOGIN_LINK`: `stderr` prints it on stderr, `split` in two chunks, `none` not at all, any
+ * `https://` address as is), and then `CC_STUB_LOGIN` picks the end: `ok` signs in at once, `fail` prints an error and exits 1,
+ * `hang` runs until it is killed (with `CC_STUB_CHILD_PID_FILE=<file>` it also starts a child and writes its pid there, its own to `<file>.parent`); unset,
+ * it waits for one line on stdin, the pasted code, which `CC_STUB_LOGIN_CODE` can make it reject. Signing in writes `.claude.json`
+ * with `oauthAccount` (`CC_STUB_EMAIL`, `CC_STUB_ORG`, `CC_STUB_ORG_NAME`) and a made-up token line on stdout. `auth status` answers
+ * `{loggedIn}` from that file (exit 1 when signed out); `CC_STUB_AUTH_STATUS=hang` never answers and `none` is a CLI without the command.
+ *
  * It writes the transcript for `--session-id <id>` (new) or `--resume <id>` (appended) under
  * `CLAUDE_CONFIG_DIR`, else `CC_CLAUDE_HOME`, which must be inside the OS temp folder, and prints the `--output-format json`
  * result. With `--json-schema`, `#reply:<json>` in the prompt is echoed as `structured_output`.
@@ -85,6 +93,8 @@ if (process.argv[2] === '--version') {
 `)
   process.exit(0)
 }
+
+if (process.argv[2] === 'auth') await auth(process.argv[3])
 
 const { flags, prompt: argPrompt } = parseArgs(process.argv.slice(2))
 const promptFile = flags['--system-prompt-file']
@@ -331,4 +341,80 @@ function defaultEvents() {
     { title: 'Design review', start: at(3), end: at(4), joinUrl: '', meta: 'Room 2' },
     { title: 'Client call', start: at(5), end: at(6), joinUrl: 'https://example.com/join/client', meta: '' },
   ]
+}
+
+
+/** `claude auth login` and `claude auth status`: ends the process. */
+async function auth(command) {
+  const dir = process.env.CLAUDE_CONFIG_DIR || process.env.CC_CLAUDE_HOME
+  try {
+    requireTempFolder(dir, 'CLAUDE_CONFIG_DIR')
+  } catch (e) {
+    fail(e.message)
+  }
+  const stateFile = path.join(dir, '.claude.json')
+  const identity = () => {
+    try {
+      return JSON.parse(readFileSync(stateFile, 'utf8')).oauthAccount
+    } catch {
+      return undefined
+    }
+  }
+  if (command === 'status') {
+    if (process.env.CC_STUB_AUTH_STATUS === 'none') fail("error: unknown command 'status'", 1)
+    if (process.env.CC_STUB_AUTH_STATUS !== 'hang') {
+      const who = identity()
+      process.stdout.write(JSON.stringify(who?.emailAddress ? { loggedIn: true, authMethod: 'claude.ai', email: who.emailAddress } : { loggedIn: false }) + '\n')
+      process.exit(who?.emailAddress ? 0 : 1)
+    }
+    return await new Promise(() => setInterval(() => {}, 60_000))
+  }
+  if (command !== 'login') fail(`unknown auth command ${command}`)
+  const link = process.env.CC_STUB_LOGIN_LINK ?? 'stdout'
+  const url = link.startsWith('https://') ? link : 'https://claude.ai/oauth/authorize?code=true&client_id=fixture-client&state=fixture-state'
+  if (link !== 'none') {
+    const text = `Opening browser to sign in...\nIf the browser did not open, visit: ${url}\n`
+    if (link === 'split') {
+      const cut = text.indexOf('state=') + 3
+      process.stdout.write(text.slice(0, cut))
+      await new Promise((resolve) => setTimeout(resolve, 150))
+      process.stdout.write(text.slice(cut))
+    } else (link === 'stderr' ? process.stderr : process.stdout).write(text)
+  }
+  const signIn = () => {
+    mkdirSync(dir, { recursive: true })
+    writeFileSync(stateFile, JSON.stringify({ numStartups: 1, oauthAccount: { emailAddress: process.env.CC_STUB_EMAIL ?? 'qa.person@example.test', organizationUuid: process.env.CC_STUB_ORG ?? 'org-qa-0001', organizationName: process.env.CC_STUB_ORG_NAME ?? 'QA Org' } }))
+    process.stdout.write('Login successful. Token sk-ant-oat01-FIXTURE-TOKEN\n')
+    process.exit(0)
+  }
+  const mode = process.env.CC_STUB_LOGIN
+  if (mode === 'ok') {
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    signIn()
+  } else if (mode === 'fail') {
+    process.stderr.write('Login failed: fixture error\n')
+    process.exit(1)
+  } else if (mode === 'hang') {
+    if (process.env.CC_STUB_CHILD_PID_FILE) {
+      const tool = spawn(process.execPath, ['-e', 'setInterval(() => {}, 60000)'], { stdio: 'ignore', windowsHide: true })
+      writeFileSync(process.env.CC_STUB_CHILD_PID_FILE, String(tool.pid))
+      writeFileSync(`${process.env.CC_STUB_CHILD_PID_FILE}.parent`, String(process.pid))
+    }
+    setInterval(() => {}, 60_000)
+  } else {
+    let input = ''
+    for await (const chunk of process.stdin) {
+      if (process.env.CC_STUB_INPUT_LOG) appendFileSync(process.env.CC_STUB_INPUT_LOG, `${Buffer.from(chunk).toString('hex')}\n`)
+      input += chunk
+      if (!input.includes('\n')) continue
+      const code = input.split('\n')[0].trim()
+      if (process.env.CC_STUB_LOGIN_CODE && code !== process.env.CC_STUB_LOGIN_CODE) {
+        process.stderr.write('Invalid code\n')
+        process.exit(1)
+      }
+      signIn()
+    }
+    process.exit(1)
+  }
+  await new Promise(() => {})
 }

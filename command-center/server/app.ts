@@ -14,6 +14,7 @@
  * - GET  /api/machine        the machine report (R-OS-5, R-OS-6)
  * - GET  /api/host           the helper: version, pid, start time, log path and the sessions working or waiting (T20.02)
  * - POST /api/machine/check  check again (Settings → Machine)
+ * - POST /api/accounts/sign-in, /api/accounts/sign-in/:attempt/code, /api/accounts/sign-in/:attempt/cancel, /api/accounts/:id/check  adding a Claude account and knowing it is still signed in (server/routes/accounts.ts, T21.05)
  * - POST /api/hooks/install, /api/hooks/remove  Settings → Install hooks and Remove hooks, `{record}` (server/routes/hooks.ts, T12.05)
  * - POST /api/hooks          one Claude Code hook event from the hook script, token instead of Origin (server/claude/hooks/endpoint.ts, T12.04)
  * - POST /api/commands       one typed command on the store, `{type, payload, expect}` (ADR-003, T02.04)
@@ -43,7 +44,9 @@ import { createAgenda } from './calendar/agenda.ts'
 import type { Agenda } from './calendar/agenda.ts'
 import { createAssistant } from './notebook/assistant.ts'
 import type { Assistant } from './notebook/assistant.ts'
+import { checkIfStale, checkSignedIn } from './claude/accounts/identity.ts'
 import { defaultAccount } from './claude/accounts/launch.ts'
+import { createSignIn } from './claude/accounts/signIn.ts'
 import { sweepPromptFiles } from './claude/cli.ts'
 import type { ClaudeContext } from './claude/cli.ts'
 import { createCliVersionCheck, readCliVersion } from './claude/version.ts'
@@ -66,9 +69,9 @@ import { logServer } from './host/log.ts'
 import { childEnv } from './host/processes.ts'
 import { createMachine, importNote } from './host/machine.ts'
 import type { ImportFailure } from './host/machine.ts'
-import { claudeHome, hostEnv } from './host/paths.ts'
+import { claudeHome, envVar, hostEnv } from './host/paths.ts'
 import { APP_VERSION } from '../host/version.ts'
-import { hostLogPath } from './host/hostLog.ts'
+import { hostLogPath, logHost } from './host/hostLog.ts'
 import type { HostInfo } from '../shared/host.ts'
 import type { SessionEvent } from '../shared/live.ts'
 import { isRunning } from '../shared/sessions.ts'
@@ -81,6 +84,7 @@ import { createImporter } from './projects/import.ts'
 import type { Classify } from './projects/import.ts'
 import { appFolders } from './host/folders.ts'
 import { adoptConversation } from './claude/sessions/conversation.ts'
+import { accountRoutes } from './routes/accounts.ts'
 import { claudeRoutes } from './routes/claude.ts'
 import { conversationRoutes } from './routes/conversations.ts'
 import { transcriptRoutes } from './routes/transcript.ts'
@@ -224,6 +228,8 @@ export interface AppConfig {
   classify?: Classify
   /** Install Command Center's Claude hooks when the server starts with no hooks record (T12.03). Only the real entries set it, so a test never writes Claude's settings. */
   hooks?: boolean
+  /** Check each Claude account is still signed in when the server starts and before a launch on one last checked over an hour ago (T21.05). Only the real entries set it, so a test never runs the `claude` it finds; the check route works either way. */
+  accountChecks?: boolean
   /** Refresh today's meetings on a schedule while a tab is open (T09.04). Only the real entries set it, so a test never reaches the real calendar; the refresh route works either way. */
   calendar?: boolean
   /** An event stream opened or closed; `open` is how many are open now. The helper watches it for its idle exit (T20.01). */
@@ -304,6 +310,24 @@ export function createApp(config: AppConfig): App {
     void sse().then((events) => events.publish(name, data))
   }
   const conversations = path.join(dataDir, 'conversations')
+  // Adding a Claude account and knowing it is still signed in (T21.05); its log lines go to host.log and carry no link, code or CLI output.
+  const accounts = opened.then((store) => {
+    const limit = (name: string) => {
+      const ms = Number(envVar(host, name))
+      return Number.isInteger(ms) && ms > 0 ? ms : undefined
+    }
+    const signIn = createSignIn({
+      store,
+      dataDir,
+      host,
+      publish: (event) => void sse().then((events) => events.publish('account.signIn', event)),
+      log: (message) => void logHost(dataDir, 'accounts', message),
+      timeoutMs: limit('CC_SIGNIN_TIMEOUT_MS'),
+      linkWaitMs: limit('CC_SIGNIN_LINK_MS'),
+    })
+    return { signIn, checks: { store, dataDir, host } }
+  })
+  accounts.catch(() => {}) // `opened` reported why; the routes answer 500 from it
   // The lean calls (weekly sync, agenda, command bar) run on the global default account (T21.03, TQ-031 = A).
   const leanClaude = (store: Store): ClaudeContext => ({ bin: claudeBin(hostEnv(config.env)).path, dataDir, ...defaultAccount({ store, dataDir, host }, childEnv(config.env)) })
   // A delete belongs to the tab that made it, if that tab's event stream is still open.
@@ -316,6 +340,7 @@ export function createApp(config: AppConfig): App {
     publishLive: publish('live'),
     publishEvent: publish('event'),
     publishChat: (sessionId, change) => void sse().then((events) => events.chat(sessionId, change)),
+    beforeLaunch: config.accountChecks ? async (accountId) => checkIfStale((await accounts).checks, accountId) : undefined,
     conversations,
     connectionOf: ownConnection,
     hooksInstalled: () => current?.get().meta.hooks?.state === 'installed',
@@ -367,6 +392,14 @@ export function createApp(config: AppConfig): App {
   const hooksLog = (message: string) => void logServer(dataDir, 'hooks', message)
   if (config.hooks) {
     opened.then((store) => whenListening(config.port).then((port) => startHooks({ store, port, dataDir, claudeHome: claudeHome(host).path, log: hooksLog }))).catch(() => undefined)
+  }
+
+  if (config.accountChecks) {
+    accounts
+      .then(async ({ checks }) => {
+        for (const account of checks.store.get().settings.claudeAccounts ?? []) await checkSignedIn(checks, account.id)
+      })
+      .catch(() => undefined)
   }
 
   const helper = config.helper ?? { version: APP_VERSION, pid: process.pid, startedAt: Date.now() }
@@ -437,6 +470,11 @@ export function createApp(config: AppConfig): App {
 
     ...claudeRoutes(runsOnly),
 
+    ...accountRoutes({
+      signIn: accounts.then((a) => a.signIn),
+      check: async (accountId) => checkSignedIn((await accounts).checks, accountId),
+    }),
+
     ...costsRoutes(dataDir),
 
     ...transcriptRoutes(opened, () => claudeHome(host).path),
@@ -479,6 +517,7 @@ export function createApp(config: AppConfig): App {
   const close = () => {
     clearTimeout(sweepAgain)
     agenda?.close()
+    void accounts.then(({ signIn }) => signIn.close(), () => undefined)
     void running.then(({ runs }) => runs.close(), () => undefined)
     // Every chat session's `claude` ends with the server, its queue paused, before the follower and the store stop (CR15.06-01).
     return sessions

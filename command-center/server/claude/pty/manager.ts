@@ -77,6 +77,8 @@ export interface PtyDeps {
   host?: HostEnv
   /** The data folder: where each account's Claude home is (R-ACC-2). */
   dataDir: string
+  /** Runs before a start, with the session's account (T21.05: the sign-in check of an account not checked for an hour). */
+  beforeLaunch?: (accountId: string) => Promise<void>
   log?: (message: string) => void
   /** Replaced in tests. */
   spawnPty?: () => Promise<SpawnPty>
@@ -247,6 +249,7 @@ export function createPtyManager(deps: PtyDeps): PtyManager {
     if (!session) return NOT_HERE
     const folder = await resolveFolder(session.cwd)
     if (!folder.ok) return refused(MISSING_REASON[folder.reason](session.title))
+    await deps.beforeLaunch?.(session.accountId)
     const account = sessionAccount({ store, dataDir: deps.dataDir, host, log }, session)
     if (!account.ok) return account.refusal
     const bin = locate(host)

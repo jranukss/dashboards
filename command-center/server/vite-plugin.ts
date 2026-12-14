@@ -8,7 +8,7 @@ import { setCsp } from './http/csp.ts'
 import { guardUpgrades } from './http/wsGuard.ts'
 import { newToken } from './host/control.ts'
 
-export function commandCenterApi(appRoot: string, makeApp = createApp, options: Pick<AppConfig, 'hooks' | 'calendar'> = {}): Plugin {
+export function commandCenterApi(appRoot: string, makeApp = createApp, options: Pick<AppConfig, 'hooks' | 'calendar' | 'accountChecks'> = {}): Plugin {
   return {
     name: 'command-center-api',
     configureServer(server) {
