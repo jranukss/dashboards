@@ -142,7 +142,7 @@ export function MachineCard({ report }: { report: MachineReport | undefined }) {
         <dl className="m-0 flex flex-col gap-3">
           {host && <HelperRow info={host} />}
           {report.rows.map((row) => (
-            <Row key={row.id} row={row} />
+            <Row key={`${row.id}-${row.account ?? ''}`} row={row} />
           ))}
         </dl>
       ) : (

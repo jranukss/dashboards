@@ -60,6 +60,26 @@ describe('createMachine', () => {
     expect(row(machine.machineReport(), 'hooks').state).toBe('not-installed')
   })
 
+  it('T21.04 one hooks row per Claude home, named for its account, only when there are accounts', () => {
+    let record: HooksRecord | undefined = { state: 'installed', at: 1, path: '/system/settings.json' }
+    let accounts: { accountId: string; label: string; record: HooksRecord | undefined }[] = []
+    const machine = createMachine(folder('data'), hostEnv(env, 'win32'), () => record, undefined, undefined, undefined, () => accounts)
+    expect(machine.machineReport().rows.filter((r) => r.id === 'hooks').map((r) => r.label)).toEqual(['Claude Code hooks'])
+    accounts = [
+      { accountId: 'acc-work0001', label: 'Work', record: { state: 'installed', at: 1, path: '/work/settings.json' } },
+      { accountId: 'acc-old00001', label: 'Old', record: { state: 'failed', at: 1, reason: "settings file isn't valid JSON" } },
+    ]
+    const hooks = machine.machineReport().rows.filter((r) => r.id === 'hooks')
+    expect(hooks.map((r) => [r.label, r.account, r.state, r.path])).toEqual([
+      ['Claude Code hooks · System default', 'system', 'found', '/system/settings.json'],
+      ['Claude Code hooks · Work', 'acc-work0001', 'found', '/work/settings.json'],
+      ['Claude Code hooks · Old', 'acc-old00001', 'cant-read', ''],
+    ])
+    record = undefined
+    accounts = [{ accountId: 'acc-work0001', label: 'Work', record: undefined }]
+    expect(machine.machineReport().rows.filter((r) => r.id === 'hooks').map((r) => r.state)).toEqual(['pending', 'pending'])
+  })
+
   it('T09.04 the calendar row follows the last refresh once there is one', () => {
     let calendar: MachineRow | undefined
     const machine = createMachine(folder('data'), hostEnv(env, 'win32'), undefined, () => calendar)

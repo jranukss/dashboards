@@ -89,6 +89,22 @@ describe('Machine card: the helper row (T20.02)', () => {
   })
 })
 
+describe('Machine card: hooks lines (T21.04)', () => {
+  it('shows one hooks line per Claude home, each naming its account and its state', async () => {
+    const rows: MachineReport['rows'] = [
+      { id: 'hooks', label: 'Claude Code hooks · System default', account: 'system', state: 'found', path: 'C:/Claude/settings.json', reason: 'Installed' },
+      { id: 'hooks', label: 'Claude Code hooks · Work', account: 'acc-work0001', state: 'found', path: 'C:/data/work/settings.json', reason: 'Installed' },
+      { id: 'hooks', label: 'Claude Code hooks · Old', account: 'acc-old00001', state: 'not-installed', path: '', reason: 'Removed; Install hooks adds them back' },
+    ]
+    render(<MachineCard report={{ rows, checkedAt: report.checkedAt }} />)
+    for (const [label, state] of [['System default', 'Installed'], ['Work', 'Installed'], ['Old', 'Not installed']]) {
+      const line = (await screen.findByText(`Claude Code hooks · ${label}`)).closest('div')!
+      expect(line).toHaveTextContent(state!)
+    }
+    expect(screen.getAllByText(/^Claude Code hooks · /)).toHaveLength(3)
+  })
+})
+
 describe('Machine card: Stop background helper (T20.03)', () => {
   const restart = vi.fn(() => new Promise<undefined>(() => {}))
   beforeEach(() => {

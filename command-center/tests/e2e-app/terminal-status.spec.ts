@@ -1,4 +1,5 @@
-import { existsSync, readFileSync } from 'node:fs'
+import { randomUUID } from 'node:crypto'
+import { existsSync, mkdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { expect, test } from '@playwright/test'
 import { connectTerminal } from '../../src/data/terminal.ts'
@@ -26,7 +27,7 @@ async function until(read: () => boolean | Promise<boolean>, what: string, ms = 
 }
 
 const store = async (app: App) => ((await (await call(app, '/api/state')).json()) as { store: Store }).store
-const taskOf = async (app: App): Promise<Task> => (await store(app)).tasks.find((t) => t.id === TASK)!
+const taskOf = async (app: App, id = TASK): Promise<Task> => (await store(app)).tasks.find((t) => t.id === id)!
 
 /** Waits for the helper's first-run hook install and returns the secret the script is given. */
 async function hookToken(app: App): Promise<string> {
@@ -39,8 +40,8 @@ const post = (app: App, token: string, body: object) =>
   fetch(`http://127.0.0.1:${app.helperPort}/api/hooks`, { method: 'POST', headers: { 'content-type': 'application/json', [TOKEN_HEADER]: token }, body: JSON.stringify(body) })
 
 /** A terminal session of the task, open in the stub; resolves with what the test needs to drive it. */
-async function openTerminal(app: App) {
-  const created = await call(app, '/api/sessions', { method: 'POST', body: { owner: { kind: 'task', taskId: TASK }, view: 'terminal', permissionMode: 'acceptEdits' } })
+async function openTerminal(app: App, taskId = TASK) {
+  const created = await call(app, '/api/sessions', { method: 'POST', body: { owner: { kind: 'task', taskId }, view: 'terminal', permissionMode: 'acceptEdits' } })
   expect(created.status).toBe(201)
   const { sessionId, session } = (await created.json()) as { sessionId: string; session: ClaudeSession }
   const terminal = connectTerminal(sessionId, { baseUrl: `ws://127.0.0.1:${app.helperPort}`, token: app.helperToken })
@@ -112,6 +113,47 @@ test('T17.03 the terminal ending marks the session stopped and the card stays (A
     await until(async () => (await store(app)).sessions.find((s) => s.id === sessionId)?.state === 'stopped', 'the session stopped')
     expect((await taskOf(app)).status).toBe('progress')
     expect(hasPrompt(state.text)).toBe(true)
+  } finally {
+    await app.stop()
+  }
+})
+
+test('T21.04 a terminal session on a second account goes Waiting and back through the hooks, and a transcript under another home is logged (AC 1, 2, 3)', async () => {
+  const app = await launchApp({ store: 'accounts' })
+  try {
+    const token = await hookToken(app)
+    // The sign-in (T21.05) makes the account homes; here the test does, then installs in every home as Settings does.
+    for (const id of ['acc-work0001', 'acc-old00001']) mkdirSync(path.join(app.dataDir, 'claude-accounts', id, 'home'), { recursive: true })
+    const installed = await call(app, '/api/hooks/install', { method: 'POST' })
+    expect(((await installed.json()) as { record: { state: string } }).record.state).toBe('installed')
+    const homes = ((await (await call(app, '/api/hooks')).json()) as { homes: { accountId: string; state: string }[] }).homes
+    expect(homes.map((h) => [h.accountId, h.state])).toEqual([['system', 'installed'], ['acc-work0001', 'installed'], ['acc-old00001', 'installed']])
+
+    const taskId = randomUUID()
+    const made = await call(app, '/api/commands', { method: 'POST', body: { type: 'task.create', payload: { id: taskId, title: 'Work task', projectId: 'p-work' } } })
+    expect(made.status).toBe(200)
+    const { terminal, state, sessionId, claudeSessionId } = await openTerminal(app, taskId)
+    expect((await store(app)).sessions.find((s) => s.id === sessionId)?.accountId).toBe('acc-work0001')
+
+    await post(app, token, { hook_event_name: 'UserPromptSubmit', session_id: claudeSessionId, cc_app_session: sessionId })
+    await until(async () => (await taskOf(app, taskId)).status === 'progress', 'In progress')
+    await post(app, token, { hook_event_name: 'Notification', session_id: claudeSessionId, cc_app_session: sessionId, notification_type: 'permission_prompt', tool: 'Bash' })
+    await until(async () => (await taskOf(app, taskId)).status === 'waiting', 'Waiting for you')
+    expect((await taskOf(app, taskId)).session?.question).toBe('Use Bash?')
+
+    // The event names a transcript under System default's home: the status still follows the record, and one line is logged.
+    const elsewhere = path.join(app.env.CC_CLAUDE_HOME!, 'projects', 'C--p', `${claudeSessionId}.jsonl`)
+    await post(app, token, { hook_event_name: 'UserPromptSubmit', session_id: claudeSessionId, cc_app_session: sessionId, transcript_path: elsewhere })
+    await until(async () => (await taskOf(app, taskId)).status === 'progress', 'back to In progress')
+    terminal.send('all done\r')
+    await until(() => state.text.includes('echo: all done'), 'the echo')
+    await post(app, token, { hook_event_name: 'Stop', session_id: claudeSessionId, cc_app_session: sessionId, transcript_path: elsewhere })
+    await until(async () => (await taskOf(app, taskId)).status === 'review', 'In review')
+    expect((await taskOf(app, taskId)).session?.finalText).toBe('echo: all done')
+
+    const log = readFileSync(path.join(app.dataDir, 'logs', 'server.log'), 'utf8')
+    expect(log.split('\n').filter((line) => line.includes('[hooks] account-mismatch'))).toHaveLength(1)
+    terminal.close()
   } finally {
     await app.stop()
   }

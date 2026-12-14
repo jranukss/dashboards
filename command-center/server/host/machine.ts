@@ -13,6 +13,13 @@ import { claudeHome, dataFolder, envVar, hostEnv, probeFolder } from './paths.ts
 import { SHELL_PATH_ERROR } from './shellEnv.ts'
 import type { HostEnv, Located } from './paths.ts'
 
+/** One account's hooks, for the hooks row: the account's name and what the installer last did in its home (T21.04). */
+export interface AccountHooks {
+  accountId: string
+  label: string
+  record: HooksRecord | undefined
+}
+
 export interface Machine {
   /** The report from the last check. */
   machineReport(): MachineReport
@@ -21,7 +28,7 @@ export interface Machine {
 }
 
 /** Resolves the locations now, from `host`'s environment, which is not read again afterwards. */
-export function createMachine(dataDir: string, host: HostEnv = hostEnv(), hooks: () => HooksRecord | undefined = () => undefined, calendar: () => MachineRow | undefined = () => undefined, version: () => CliVersion | undefined = () => undefined, imported: () => string | undefined = () => undefined): Machine {
+export function createMachine(dataDir: string, host: HostEnv = hostEnv(), hooks: () => HooksRecord | undefined = () => undefined, calendar: () => MachineRow | undefined = () => undefined, version: () => CliVersion | undefined = () => undefined, imported: () => string | undefined = () => undefined, accounts: () => AccountHooks[] = () => []): Machine {
   const env = Object.freeze({ ...host.env })
   const frozen: HostEnv = { ...host, env }
   const home = claudeHome(frozen)
@@ -38,10 +45,15 @@ export function createMachine(dataDir: string, host: HostEnv = hostEnv(), hooks:
     const refreshed = calendar()
     const installed = version()
     const note = imported()
+    const homes = accounts()
     const withVersion = installed && report.rows[0]?.state === 'found'
-    if (!record && !refreshed && !withVersion && !note) return report
+    if (!record && !refreshed && !withVersion && !note && !homes.length) return report
     const base = withVersion ? [report.rows[0]!, versionRow(installed), ...report.rows.slice(1)] : report.rows
-    const rows = base.map((row) => (row.id === 'hooks' && record ? hooksRow(row, record) : row.id === 'calendar' && refreshed ? refreshed : row.id === 'data' && note ? { ...row, note } : row))
+    const rows = base.flatMap((row) =>
+      row.id === 'hooks' && homes.length
+        ? hooksRows(row, record, homes)
+        : [row.id === 'hooks' && record ? hooksRow(row, record) : row.id === 'calendar' && refreshed ? refreshed : row.id === 'data' && note ? { ...row, note } : row],
+    )
     return { ...report, rows }
   }
   return {
@@ -113,6 +125,15 @@ function hooksRow(pending: MachineRow, record: HooksRecord): MachineRow {
   if (record.state === 'removed') return { ...row, state: 'not-installed', reason: 'Removed; Install hooks adds them back' }
   const reason = record.reason ?? 'unknown reason'
   return record.reason === REASON.noHome ? { ...row, state: 'not-found', reason: `Not installed: ${reason}` } : { ...row, state: 'cant-read', reason: `Can't install: ${reason}` }
+}
+
+/** One hooks row per Claude home, named for its account, when there are accounts: System default's first (T21.04). */
+function hooksRows(pending: MachineRow, system: HooksRecord | undefined, accounts: AccountHooks[]): MachineRow[] {
+  const homes = [{ accountId: 'system', label: 'System default', record: system }, ...accounts]
+  return homes.map(({ accountId, label, record }) => {
+    const row = { ...pending, label: `${pending.label} · ${label}`, account: accountId }
+    return record ? hooksRow(row, record) : row
+  })
 }
 
 /** Filled by the calendar's last refresh (T09.04) and the hooks installer (T12.03). */

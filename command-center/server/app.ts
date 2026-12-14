@@ -66,6 +66,8 @@ import { logServer } from './host/log.ts'
 import { childEnv } from './host/processes.ts'
 import { createMachine, importNote } from './host/machine.ts'
 import type { ImportFailure } from './host/machine.ts'
+import { accountLabel, SYSTEM_ACCOUNT } from '../shared/accounts.ts'
+import { accountHome, claudeHomeEntries, claudeHomes } from './claude/accounts/homes.ts'
 import { claudeHome, hostEnv } from './host/paths.ts'
 import { APP_VERSION } from '../host/version.ts'
 import { hostLogPath } from './host/hostLog.ts'
@@ -364,17 +366,23 @@ export function createApp(config: AppConfig): App {
   const cliVersion = createCliVersionCheck((exe) => readCliVersion(exe, host.env))
   const checkVersion = () => cliVersion.refresh(claudeBin(host).found ? claudeBin(host).path : undefined)
   checkVersion().catch(() => {})
-  const machine = createMachine(dataDir, host, () => current?.get().meta.hooks, () => agenda?.row(), cliVersion.current, () => importNote(current?.get().meta.importedV1, importFailure))
+  // Every Claude home as the settings list them now: accounts come and go while the server runs (T21.04).
+  const homeEntries = () => claudeHomeEntries(host, dataDir, current?.get().settings ?? {})
+  const accountHooks = () => {
+    const data = current?.get()
+    return homeEntries().flatMap((e) => (e.accountId === SYSTEM_ACCOUNT ? [] : [{ accountId: e.accountId, label: accountLabel(e.accountId, data?.settings ?? {}), record: data?.meta.accountHooks?.[e.accountId] }]))
+  }
+  const machine = createMachine(dataDir, host, () => current?.get().meta.hooks, () => agenda?.row(), cliVersion.current, () => importNote(current?.get().meta.importedV1, importFailure), accountHooks)
   const hooksLog = (message: string) => void logServer(dataDir, 'hooks', message)
   if (config.hooks) {
-    opened.then((store) => whenListening(config.port).then((port) => startHooks({ store, port, dataDir, claudeHome: claudeHome(host).path, log: hooksLog }))).catch(() => undefined)
+    opened.then((store) => whenListening(config.port).then((port) => startHooks({ store, port, dataDir, claudeHome: claudeHome(host).path, homes: homeEntries, log: hooksLog }))).catch(() => undefined)
   }
 
   const helper = config.helper ?? { version: APP_VERSION, pid: process.pid, startedAt: Date.now() }
   const routes: Route[] = [
     { method: 'GET', path: '/api/health', handler: ({ res }) => send(res, 200, { ok: true }) },
 
-    hookRoute({ feed: hookFeed, token: () => hookToken(dataDir), store: opened, follower: following, onEvent: sessions.hook, log: (message) => void logServer(dataDir, 'hooks', message) }),
+    hookRoute({ feed: hookFeed, token: () => hookToken(dataDir), store: opened, follower: following, onEvent: sessions.hook, homeOf: (accountId) => (accountId === SYSTEM_ACCOUNT ? claudeHome(host).path : accountHome(dataDir, accountId)), log: (message) => void logServer(dataDir, 'hooks', message) }),
 
     { method: 'GET', path: '/api/machine', handler: ({ res }) => send(res, 200, machine.machineReport()) },
 
@@ -440,7 +448,7 @@ export function createApp(config: AppConfig): App {
 
     ...costsRoutes(dataDir),
 
-    ...transcriptRoutes(opened, () => claudeHome(host).path),
+    ...transcriptRoutes(opened, () => claudeHomes(host, dataDir, current?.get().settings ?? {})),
 
     ...notebookRoutes(assisting),
 
@@ -448,7 +456,7 @@ export function createApp(config: AppConfig): App {
 
     ...accountProvisionRoutes(async () => ({ store: await opened, dataDir, host })),
 
-    ...hooksRoutes(async () => ({ store: await opened, port: await whenListening(config.port), dataDir, claudeHome: claudeHome(host).path, log: hooksLog })),
+    ...hooksRoutes(async () => ({ store: await opened, port: await whenListening(config.port), dataDir, claudeHome: claudeHome(host).path, homes: homeEntries, log: hooksLog })),
 
     {
       method: 'POST',

@@ -19,6 +19,8 @@ export interface MachineRow {
   reason: string
   /** The environment variable that chose this location (R-OS-4). */
   setBy?: string
+  /** The account a hooks row is for, when there is one row per Claude home (T21.04): `system` or an account id. */
+  account?: string
   /** A fact about this location that is not its state, such as the one-time copy from v1 (C-SET-3, C-SET-4). */
   note?: string
 }

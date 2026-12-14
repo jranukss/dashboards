@@ -8,15 +8,19 @@ import { HooksRow } from './HooksRow.tsx'
 
 let canSave = true
 let record: HooksRecord | undefined
+let accounts: { id: string; label: string }[] = []
+let accountHooks: Record<string, HooksRecord> | undefined
 const calls: string[] = []
 const SETTINGS = 'C:/Users/juan/.claude/settings.json'
 
 vi.mock('../../data/useCanSave.ts', async (original) => ({ ...(await original<typeof import('../../data/useCanSave.ts')>()), useCanSave: () => canSave }))
-vi.mock('../../data/cache.ts', () => ({ useFields: () => ({ meta: { hooks: record } }) }))
+vi.mock('../../data/cache.ts', () => ({ useFields: () => ({ meta: { hooks: record, accountHooks }, settings: { claudeAccounts: accounts } }) }))
 
 beforeEach(() => {
   canSave = true
   record = { state: 'installed', at: 1, path: SETTINGS }
+  accounts = []
+  accountHooks = undefined
   calls.length = 0
   toastStore.reset()
   vi.stubGlobal(
@@ -106,5 +110,42 @@ describe('HooksRow', () => {
       expect(document.body.textContent).not.toMatch(/isn't valid JSON.*format Claude Code uses/)
       unmount()
     }
+  })
+
+  it('T21.04 with System default alone there is one line and the buttons are as before', () => {
+    render(<HooksRow />)
+    expect(screen.getAllByTestId('hooks-state')).toHaveLength(1)
+    expect(screen.getByTestId('hooks-state')).toHaveTextContent(`Installed in ${SETTINGS}`)
+    expect(screen.getByRole('button', { name: 'Remove hooks' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Install hooks' })).toBeNull()
+  })
+
+  it('T21.04 with accounts there is one line per home, each named for its account', () => {
+    accounts = [
+      { id: 'acc-work0001', label: 'Work' },
+      { id: 'acc-old00001', label: 'Old' },
+    ]
+    accountHooks = { 'acc-work0001': { state: 'installed', at: 1, path: 'C:/data/work/settings.json' }, 'acc-old00001': { state: 'failed', at: 1, reason: "settings file isn't valid JSON" } }
+    render(<HooksRow />)
+    const lines = screen.getAllByTestId('hooks-state')
+    expect(lines).toHaveLength(3)
+    expect(lines[0]).toHaveTextContent(`System default · Installed in ${SETTINGS}`)
+    expect(lines[1]).toHaveTextContent('Work · Installed in C:/data/work/settings.json')
+    expect(lines[2]).toHaveTextContent("Old · Can't install: settings file isn't valid JSON")
+    // Some homes have ours and one has not: both buttons are there, and each acts on every home.
+    expect(screen.getByRole('button', { name: 'Remove hooks' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Install hooks' })).toBeInTheDocument()
+  })
+
+  it('T21.04 with every home installed only Remove hooks is offered, and a home with no record yet reads as not installed', async () => {
+    accounts = [{ id: 'acc-work0001', label: 'Work' }]
+    accountHooks = { 'acc-work0001': { state: 'installed', at: 1, path: 'C:/data/work/settings.json' } }
+    const { unmount } = render(<HooksRow />)
+    expect(screen.queryByRole('button', { name: 'Install hooks' })).toBeNull()
+    unmount()
+    accountHooks = undefined
+    render(<HooksRow />)
+    expect(screen.getAllByTestId('hooks-state')[1]).toHaveTextContent('Work · Not installed')
+    expect(screen.getByRole('button', { name: 'Install hooks' })).toBeInTheDocument()
   })
 })
