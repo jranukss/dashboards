@@ -199,7 +199,7 @@ Assumed answers on record (no action unless Juan wants to change them): Q-074 A,
 | Ticket | Title | Status | Depends on | Updated |
 | --- | --- | --- | --- | --- |
 | T21.01 | Accounts, project and session account fields (schema v6), account homes and the resolver | in-review | none | 2026-12-13 |
-| T21.02 | Each account home shares Juan's settings, memory and history (Orca's provisioning) | todo | T21.01 | 2026-12-13 |
+| T21.02 | Each account home shares Juan's settings, memory and history (Orca's provisioning) | in-progress | T21.01 | 2026-12-13 |
 | T21.03 | Chat, terminal and lean calls launch on the session's account | in-code-review | T21.01 | 2026-12-13 |
 | T21.05 | Sign in an account with the real Claude login, and know when it is signed out (helper side) | todo | T21.01 | 2026-12-13 |
 | T21.04 | Hooks in every home; hook events and transcripts map back to session, project and account | todo | T21.02, T21.03 | 2026-12-13 |
