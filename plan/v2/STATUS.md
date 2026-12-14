@@ -191,7 +191,7 @@ See `batches.md` for the full table (sub-tickets, dependencies, pipeline, units,
 | T21.01 | Accounts, project and session account fields (schema v6), account homes and the resolver | done | - | none | 2026-12-13 |
 | T21.02 | Each account home shares Juan's settings, memory and history (Orca's provisioning) | done | - | T21.01 | 2026-12-13 |
 | T21.03 | Chat, terminal and lean calls launch on the session's account | done | - | T21.01 | 2026-12-13 |
-| T21.04 | Hooks in every home; hook events and transcripts map back to session, project and account | in-progress | B21.01 | T21.02, T21.03 | 2026-12-13 |
+| T21.04 | Hooks in every home; hook events and transcripts map back to session, project and account | in-code-review | B21.01 | T21.02, T21.03 | 2026-12-13 |
 | T21.05 | Sign in an account with the real Claude login, and know when it is signed out (helper side) | in-code-review | B21.02 | T21.01 | 2026-12-13 |
 | T21.06 | Settings → Accounts: list, add, rename, remove, global default | todo | B21.04 | T21.03, T21.05, T22.04, T23.13 | 2026-12-13 |
 | T21.07 | The project's Claude account on its Context page | todo | B21.04 | T21.06, T23.12 | 2026-12-13 |
