@@ -5,7 +5,7 @@ import path from 'node:path'
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { rawRequest } from '../../../tests/request.ts'
 import { removeSandbox, tempFolder } from '../../../tests/fixtures/sandbox.ts'
-import { project, task } from '../../../tests/store-builders.ts'
+import { claudeSession, project, task } from '../../../tests/store-builders.ts'
 import { createRouter } from '../../http/router.ts'
 import { fileBackend } from '../../store/backend.ts'
 import { openStore } from '../../store/store.ts'
@@ -21,6 +21,10 @@ afterAll(() => removeSandbox(root))
 
 const fixture = readFileSync(path.join(import.meta.dirname, '../../../tests/fixtures/hooks/stop-with-text.json'), 'utf8')
 const TOKEN = 'a'.repeat(64)
+const SYSTEM_HOME = path.join(root, 'homes', 'system')
+const WORK_HOME = path.join(root, 'homes', 'work')
+const homeOf = (accountId: string) => (accountId === 'system' ? SYSTEM_HOME : WORK_HOME)
+const transcriptIn = (home: string) => path.join(home, 'projects', 'C--p', 'cli-work.jsonl')
 const HEADERS = { 'content-type': 'application/json', 'x-cc-hook-token': TOKEN }
 
 interface Rig {
@@ -44,6 +48,7 @@ async function startRig(): Promise<Rig> {
   store.apply((d) => {
     d.projects.push(project('p'))
     d.tasks.push(task({ id: 'a', projectId: 'p', status: 'progress', session: { kind: 'background', folder: 'C:\\fixtures\\playground', prompt: 'p', startedAt: 1, cliSessionId: 'cli-a' } }))
+    d.sessions.push(claudeSession({ id: 'app-work', claudeSessionId: 'cli-work', accountId: 'acc-work0001' }), claudeSession({ id: 'app-system', claudeSessionId: 'cli-system', accountId: 'system' }))
     d.meta.hooks = { state: 'installed', at: 1000 }
   })
   const feed = createHookFeed(0)
@@ -52,7 +57,7 @@ async function startRig(): Promise<Rig> {
   const heard: HookPayload[] = []
   const clock = { now: 50_000 }
   const follower = { nudge: async () => void nudged++ } as unknown as Follower
-  const handler = createRouter([hookRoute({ feed, token: () => TOKEN, store: Promise.resolve(store), follower: Promise.resolve(follower), onEvent: async (payload) => void heard.push(payload), log: (m) => logs.push(m), now: () => clock.now })], { port: () => port })
+  const handler = createRouter([hookRoute({ feed, token: () => TOKEN, store: Promise.resolve(store), follower: Promise.resolve(follower), onEvent: async (payload) => void heard.push(payload), homeOf, log: (m) => logs.push(m), now: () => clock.now })], { port: () => port })
   const server: Server = createServer((req, res) => void handler(req, res))
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
   const port = (server.address() as { port: number }).port
@@ -167,6 +172,57 @@ describe('POST /api/hooks', () => {
     rig.store.apply((d) => void (d.meta.hooks = { state: 'removed', at: 5 }))
     await rig.post(fixture)
     expect(rig.store.get().meta.hooks).toEqual({ state: 'removed', at: 5 })
+  })
+})
+
+describe('POST /api/hooks across account homes (T21.04)', () => {
+  const event = (over: Record<string, unknown>) => JSON.stringify({ hook_event_name: 'Stop', session_id: 'cli-work', ...over })
+  const mismatches = () => rig.logs.filter((line) => line.startsWith('account-mismatch'))
+
+  it('AC 3: an event whose transcript is under another home keeps the record and logs one account-mismatch line, once per session', async () => {
+    const before = structuredClone(rig.store.get().sessions)
+    for (let n = 0; n < 3; n++) expect((await rig.post(event({ cc_app_session: 'app-work', transcript_path: transcriptIn(SYSTEM_HOME) }))).status).toBe(204)
+    await vi.waitFor(() => expect(mismatches()).toEqual([`account-mismatch session app-work expected ${WORK_HOME} saw ${SYSTEM_HOME}`]))
+    expect(rig.store.get().sessions).toEqual(before)
+    await vi.waitFor(() => expect(rig.heard).toHaveLength(3))
+    expect(rig.heard.every((p) => p.appSession === 'app-work' && p.sessionId === 'cli-work')).toBe(true)
+  })
+
+  it('AC 2: finds the record by CC_APP_SESSION, and by Claude session_id, and logs nothing when the home is the one the record names', async () => {
+    await rig.post(event({ cc_app_session: 'app-work', transcript_path: transcriptIn(WORK_HOME) }))
+    await rig.post(event({ transcript_path: transcriptIn(WORK_HOME) }))
+    await rig.post(event({ session_id: 'cli-system', transcript_path: path.join(SYSTEM_HOME, 'projects', 'C--p', 'cli-system.jsonl') }))
+    await vi.waitFor(() => expect(rig.heard).toHaveLength(3))
+    expect(mismatches()).toEqual([])
+  })
+
+  it('AC 3: the record is found by CC_APP_SESSION when the Claude session id is new, and by the id when no app session is named', async () => {
+    await rig.post(event({ session_id: 'cli-after-clear', cc_app_session: 'app-work', transcript_path: transcriptIn(SYSTEM_HOME) }))
+    await rig.post(event({ session_id: 'cli-system', transcript_path: transcriptIn(WORK_HOME) }))
+    await vi.waitFor(() => expect(mismatches()).toHaveLength(2))
+  })
+
+  it('AC 7: an unknown session_id with no CC_APP_SESSION changes nothing and logs no mismatch, whatever home its transcript is in', async () => {
+    const before = structuredClone(rig.store.get())
+    for (const home of [SYSTEM_HOME, WORK_HOME]) expect((await rig.post(event({ session_id: 'unknown-session', transcript_path: transcriptIn(home) }))).status).toBe(204)
+    await vi.waitFor(() => expect(rig.heard).toHaveLength(2))
+    expect(mismatches()).toEqual([])
+    expect(rig.store.get().sessions).toEqual(before.sessions)
+    expect(rig.store.get().tasks).toEqual(before.tasks)
+  })
+
+  it('AC 8: an event without the token is refused for an account session too, and logs nothing (negative)', async () => {
+    const body = event({ cc_app_session: 'app-work', transcript_path: transcriptIn(SYSTEM_HOME) })
+    expect((await rig.post(body, { 'content-type': 'application/json' })).status).toBe(403)
+    expect((await rig.post(body, { ...HEADERS, 'x-cc-hook-token': 'b'.repeat(64) })).status).toBe(403)
+    expect(rig.logs).toEqual([])
+    expect(rig.heard).toEqual([])
+  })
+
+  it('a transcript path that is not under a projects folder says nothing about a home', async () => {
+    await rig.post(event({ cc_app_session: 'app-work', transcript_path: path.join(root, 'elsewhere', 'cli-work.jsonl') }))
+    await vi.waitFor(() => expect(rig.heard).toHaveLength(1))
+    expect(mismatches()).toEqual([])
   })
 })
 

@@ -20,7 +20,7 @@ export interface Store {
   pendingDeletes: PendingDelete[]
   settings: Settings
   calendar?: CalendarCache
-  meta: { hooks?: HooksRecord; hooksNoticeClosed?: boolean; lastProjectId?: string; importedPocAt?: number; importedV1?: ImportedV1 }
+  meta: { hooks?: HooksRecord; accountHooks?: Record<string, HooksRecord>; hooksNoticeClosed?: boolean; lastProjectId?: string; importedPocAt?: number; importedV1?: ImportedV1 }
 }
 
 /** The one-time copy of v1's data (T14.04): where from, when, and the hash of the v1 file that was copied. */
@@ -248,4 +248,12 @@ export interface HooksRecord {
   noEventsSince?: number
   /** What Command Center created in settings.json, so a removal only deletes containers it made (R-CL-27). */
   created?: { hooks: boolean; events: string[] }
+}
+
+/** One Claude home's hooks, as `GET /api/hooks` lists it (T21.04): System default (`system`) and each account. `not-installed` is a home the installer has no record for yet. */
+export interface HooksHome {
+  accountId: string
+  home: string
+  state: HooksRecord['state'] | 'not-installed'
+  reason?: string
 }

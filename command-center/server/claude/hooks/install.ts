@@ -273,20 +273,36 @@ export async function install(options: InstallOptions): Promise<HooksRecord> {
 }
 
 /**
- * Takes only our entries out, deletes the secret, and gives back the `removed` record. Containers
- * we created are removed once empty; others stay as they were. A failure changes nothing and
- * gives back a `failed` record.
+ * Takes only our entries out of one settings file and gives back the `removed` record. Containers we created
+ * are removed once empty; others stay as they were. A failure changes nothing and gives back a `failed`
+ * record. The secret stays: with several homes it goes when the last one is clean (`removeConfig`).
  */
-export async function remove(options: HooksPlace & { previous?: HooksRecord }): Promise<HooksRecord> {
+export async function removeEntries(options: HooksPlace & { previous?: HooksRecord }): Promise<HooksRecord> {
   const now = options.now ?? Date.now()
   try {
     const file = await edit(options, (settings) => removeOurs(settings, options.previous?.created), false)
-    await fs.rm(configFile(options.dataDir), { force: true }).catch(() => refuse(REASON.unwritable))
     return { state: 'removed', at: now, path: file }
   } catch (e) {
     if (e instanceof Refusal) return failed(e.message, now, options.previous)
     throw e
   }
+}
+
+/** Deletes the secret, which closes the hook endpoint. Gives back the reason when it could not. */
+export async function removeConfig(dataDir: string): Promise<string | undefined> {
+  try {
+    await fs.rm(configFile(dataDir), { force: true })
+  } catch {
+    return REASON.unwritable
+  }
+}
+
+/** `removeEntries` for the one home, then the secret is deleted. */
+export async function remove(options: HooksPlace & { previous?: HooksRecord }): Promise<HooksRecord> {
+  const record = await removeEntries(options)
+  if (record.state !== 'removed') return record
+  const reason = await removeConfig(options.dataDir)
+  return reason ? failed(reason, options.now ?? Date.now(), options.previous) : record
 }
 
 /**
