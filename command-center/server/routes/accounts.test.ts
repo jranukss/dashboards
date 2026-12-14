@@ -16,7 +16,7 @@ let base = ''
 let app: App | undefined
 let close: () => Promise<unknown>
 
-async function boot(env: Record<string, string> = {}) {
+async function boot(env: Record<string, string> = {}, flags: { accountChecks?: boolean; beforeStart?: (dataDir: string) => void } = {}) {
   await app?.close()
   await close?.()
   root = tempFolder('cc-accounts-route-')
@@ -26,8 +26,9 @@ async function boot(env: Record<string, string> = {}) {
   mkdirSync(sandbox)
   claudeHome = tempFolder('cc-accounts-route-home-')
   installFixtureStore('accounts', dataDir, sandbox)
+  flags.beforeStart?.(dataDir)
   const full = { ...process.env, CC_FAKE_SDK: '1', CC_CLAUDE_BIN: STUB_CLAUDE, CC_CLAUDE_HOME: claudeHome, CC_OPENER_LOG: path.join(root, 'opener.log'), ...env }
-  const server = await start({ appRoot: root, dataDir, port: 0 }, (config) => (app = createApp({ ...config, env: full })))
+  const server = await start({ appRoot: root, dataDir, port: 0 }, (config) => (app = createApp({ ...config, accountChecks: flags.accountChecks, env: full })))
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
   close = () => new Promise((resolve) => server.close(resolve))
 }
@@ -118,6 +119,21 @@ describe('account routes (T21.05)', () => {
     expect((await accounts()).find((a) => a.id === 'acc-work0001')).toMatchObject({ signedIn: 'no', checkedAt: expect.any(Number) })
     expect(await post('/api/accounts/acc-nothere1/check')).toMatchObject({ status: 404 })
     expect(await post('/api/accounts/system/check')).toMatchObject({ status: 404 })
+  })
+
+  it('T21.05 the helper checks every account when it starts, unless the fixture environment says off', async () => {
+    const workHome = (dir: string) => path.join(dir, 'claude-accounts', 'acc-work0001', 'home')
+    const beforeStart = (dir: string) => {
+      mkdirSync(workHome(dir), { recursive: true })
+      writeFileSync(path.join(workHome(dir), '.claude.json'), JSON.stringify({ oauthAccount: { emailAddress: 'work.person@example.test' } }))
+    }
+    await boot({ CC_ACCOUNT_CHECKS: '' }, { accountChecks: true, beforeStart })
+    for (let i = 0; i < 100 && (await accounts()).some((a) => a.checkedAt === undefined); i++) await new Promise((resolve) => setTimeout(resolve, 50))
+    expect((await accounts()).map((a) => [a.id, a.signedIn])).toEqual([['acc-work0001', 'yes'], ['acc-old00001', 'no']])
+
+    await boot({ CC_ACCOUNT_CHECKS: 'off' }, { accountChecks: true, beforeStart })
+    await new Promise((resolve) => setTimeout(resolve, 500))
+    expect((await accounts()).map((a) => a.checkedAt)).toEqual([undefined, undefined])
   })
 
   it('T21.05 every route is guarded: no Origin or a foreign one is refused (AC 10)', async () => {

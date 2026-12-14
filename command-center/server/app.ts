@@ -228,7 +228,7 @@ export interface AppConfig {
   classify?: Classify
   /** Install Command Center's Claude hooks when the server starts with no hooks record (T12.03). Only the real entries set it, so a test never writes Claude's settings. */
   hooks?: boolean
-  /** Check each Claude account is still signed in when the server starts and before a launch on one last checked over an hour ago (T21.05). Only the real entries set it, so a test never runs the `claude` it finds; the check route works either way. */
+  /** Check each Claude account is still signed in when the server starts and before a launch on one last checked over an hour ago (T21.05). Only the real entries set it, so a test never runs the `claude` it finds; `CC_ACCOUNT_CHECKS=off` (the fixture environment) turns it off there too, and the check route works either way. */
   accountChecks?: boolean
   /** Refresh today's meetings on a schedule while a tab is open (T09.04). Only the real entries set it, so a test never reaches the real calendar; the refresh route works either way. */
   calendar?: boolean
@@ -280,6 +280,7 @@ export function createApp(config: AppConfig): App {
   })
   opened.catch((e: Error) => console.error(`Command Center could not open its data: ${e.message}`))
   const host = hostEnv(config.env)
+  const accountChecks = config.accountChecks && envVar(host, 'CC_ACCOUNT_CHECKS') !== 'off'
   // A crash mid-call leaves its prompt file (Juan's instructions) behind. A file under a minute old may belong to a call of
   // another server running now, so the sweep runs again a minute later to catch one left just before a quick restart (BUG-055).
   const sweep = () => void sweepPromptFiles(dataDir).catch(() => undefined)
@@ -321,7 +322,7 @@ export function createApp(config: AppConfig): App {
       dataDir,
       host,
       publish: (event) => void sse().then((events) => events.publish('account.signIn', event)),
-      log: (message) => void logHost(dataDir, 'accounts', message),
+      log: (message) => void logHost(dataDir, message),
       timeoutMs: limit('CC_SIGNIN_TIMEOUT_MS'),
       linkWaitMs: limit('CC_SIGNIN_LINK_MS'),
     })
@@ -340,7 +341,7 @@ export function createApp(config: AppConfig): App {
     publishLive: publish('live'),
     publishEvent: publish('event'),
     publishChat: (sessionId, change) => void sse().then((events) => events.chat(sessionId, change)),
-    beforeLaunch: config.accountChecks ? async (accountId) => checkIfStale((await accounts).checks, accountId) : undefined,
+    beforeLaunch: accountChecks ? async (accountId) => checkIfStale((await accounts).checks, accountId) : undefined,
     conversations,
     connectionOf: ownConnection,
     hooksInstalled: () => current?.get().meta.hooks?.state === 'installed',
@@ -394,7 +395,7 @@ export function createApp(config: AppConfig): App {
     opened.then((store) => whenListening(config.port).then((port) => startHooks({ store, port, dataDir, claudeHome: claudeHome(host).path, log: hooksLog }))).catch(() => undefined)
   }
 
-  if (config.accountChecks) {
+  if (accountChecks) {
     accounts
       .then(async ({ checks }) => {
         for (const account of checks.store.get().settings.claudeAccounts ?? []) await checkSignedIn(checks, account.id)
