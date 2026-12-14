@@ -1,6 +1,8 @@
+import childProcess from 'node:child_process'
+import type { ChildProcess } from 'node:child_process'
 import { mkdirSync, readFileSync, readdirSync } from 'node:fs'
 import path from 'node:path'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { removeSandbox, STUB_CLAUDE, tempFolder } from '../../../tests/fixtures/sandbox.ts'
 import { hostEnv } from '../../host/paths.ts'
 import { isAlive } from '../../host/processes.ts'
@@ -16,6 +18,30 @@ const SESSION = '5d3c6a52-2a4b-4f43-9e0e-0a1f1c7c7e01'
 let root = ''
 let store: Store
 let argsLog = ''
+
+// On Windows node-pty's kill forks a helper that lists the console's processes; once the shell has ended it fails with
+// "AttachConsole failed" and its stack trace (Module.load ...) lands in the test output. The helper's stderr is
+// captured here and the expected error asserted, so nothing stray is printed.
+const consoleListAgents: { child: ChildProcess; stderr: string[] }[] = []
+beforeAll(() => {
+  const fork = childProcess.fork
+  vi.spyOn(childProcess, 'fork').mockImplementation(((...args: Parameters<typeof fork>) => {
+    const [modulePath, argv, options] = args
+    const child = fork(modulePath, Array.isArray(argv) ? argv : [], { ...(Array.isArray(argv) ? options : argv), silent: true })
+    const stderr: string[] = []
+    child.stderr?.on('data', (chunk: Buffer) => stderr.push(chunk.toString()))
+    consoleListAgents.push({ child, stderr })
+    return child
+  }) as typeof fork)
+})
+afterAll(async () => {
+  await Promise.all(consoleListAgents.map(({ child }) => (child.exitCode === null && child.signalCode === null ? new Promise((resolve) => child.once('exit', resolve)) : undefined)))
+  vi.restoreAllMocks()
+  for (const { stderr } of consoleListAgents) {
+    const text = stderr.join('')
+    if (text) expect(text).toContain('AttachConsole failed')
+  }
+}, 15_000)
 
 beforeEach(async () => {
   root = tempFolder('cc-pty-real-')
