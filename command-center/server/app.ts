@@ -329,6 +329,8 @@ export function createApp(config: AppConfig): App {
     return { signIn, checks: { store, dataDir, host } }
   })
   accounts.catch(() => {}) // `opened` reported why; the routes answer 500 from it
+  const signInReady = accounts.then((a) => a.signIn)
+  signInReady.catch(() => {})
   // The lean calls (weekly sync, agenda, command bar) run on the global default account (T21.03, TQ-031 = A).
   const leanClaude = (store: Store): ClaudeContext => ({ bin: claudeBin(hostEnv(config.env)).path, dataDir, ...defaultAccount({ store, dataDir, host }, childEnv(config.env)) })
   // A delete belongs to the tab that made it, if that tab's event stream is still open.
@@ -472,7 +474,7 @@ export function createApp(config: AppConfig): App {
     ...claudeRoutes(runsOnly),
 
     ...accountRoutes({
-      signIn: accounts.then((a) => a.signIn),
+      signIn: signInReady,
       check: async (accountId) => checkSignedIn((await accounts).checks, accountId),
     }),
 
