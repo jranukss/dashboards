@@ -51,6 +51,20 @@ const id = (n: number) => `00000000-0000-4000-8000-00000000000${n}`
 const json = (run: Run) => JSON.parse(run.stdout.trim())
 
 describe('stub claude', () => {
+  it("T21.03 CLAUDE_CONFIG_DIR wins over CC_CLAUDE_HOME: the transcript lands in the account home and the args log names it", async () => {
+    const account = tempFolder('cc-stub-account-')
+    const argsLog = path.join(account, 'args.jsonl')
+    try {
+      const run = await stub(['-p', '--output-format', 'json', '--session-id', id(1)], 'hello', { CC_CLAUDE_HOME: home, CLAUDE_CONFIG_DIR: account, CC_CLAUDE_ARGS_LOG: argsLog })
+      expect(run.code).toBe(0)
+      expect(existsSync(path.join(account, 'projects', projectDirName(project), `${id(1)}.jsonl`))).toBe(true)
+      expect(existsSync(transcriptFile(id(1)))).toBe(false)
+      expect(JSON.parse(readFileSync(argsLog, 'utf8').trim())).toMatchObject({ configDir: account })
+    } finally {
+      rmSync(account, { recursive: true, force: true })
+    }
+  })
+
   it('#scenario:ask writes a transcript for --session-id whose last text is a question (AC 2)', async () => {
     const run = await stub(['-p', '--output-format', 'json', '--session-id', id(1)], 'Pick a library #scenario:ask')
     expect(run.code).toBe(0)

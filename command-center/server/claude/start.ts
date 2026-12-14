@@ -9,7 +9,7 @@ import type { FolderReason } from '../host/folders.ts'
 import type { Store } from '../store/store.ts'
 
 /** A refusal: `error` is written for Juan; `reason` is the part after "Couldn't start Claude: " when there is one. */
-export type Refusal = { ok: false; status: 400 | 404 | 409 | 422 | 500; error: string; reason?: string; code?: 'taken' }
+export type Refusal = { ok: false; status: 400 | 404 | 409 | 422 | 500; error: string; reason?: string; code?: 'taken' | 'account-signed-out'; accountId?: string }
 
 export const NOT_HERE: Refusal = { ok: false, status: 404, error: 'That task is not here any more.' }
 export const MISSING_REASON: Record<FolderReason, (project: string) => string> = {

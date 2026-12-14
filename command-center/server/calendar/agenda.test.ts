@@ -228,6 +228,16 @@ describe('agenda: answers', { timeout: 30_000 }, () => {
     expect(await makeAgenda().refresh()).toMatchObject({ state: 'unavailable', lastError: NOT_CHECKED, events: [] })
   })
 
+  it('T21.03 the transcript is looked up in the home the lean call ran on (the global default account)', async () => {
+    const account = path.join(root, 'account home')
+    mkdirSync(account, { recursive: true })
+    const claude = () => ({ bin: STUB_CLAUDE, dataDir: path.join(root, 'data'), home: account, env: { ...process.env, CC_CLAUDE_HOME: home, CLAUDE_CONFIG_DIR: account, CC_CLAUDE_ARGS_LOG: calls, ...stubEnv } })
+    const cache = await makeAgenda({ home: path.join(root, 'elsewhere'), claude }).refresh()
+    expect(cache).toMatchObject({ state: 'ok' })
+    expect(cache.events).toHaveLength(3)
+    expect(recorded()[0]).toMatchObject({ configDir: account })
+  })
+
   it('T09.04 AC 8: a transcript that cannot be found counts as no tool call', async () => {
     const cache = await makeAgenda({ home: path.join(root, 'elsewhere') }).refresh()
     expect(callCount()).toBe(2)

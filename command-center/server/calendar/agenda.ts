@@ -169,7 +169,7 @@ export function createAgenda({ store, home, cwd, claude, now = Date.now, refresh
     )
     const events = readEvents(answer.structuredOutput)
     if (!events) throw new Error(UNREADABLE)
-    return { events, checked: await listedEvents(sessionId, home) }
+    return { events, checked: await listedEvents(sessionId, claude().home ?? home) }
   }
 
   /** The events of a call that read the calendar; the call is made once more when the first did not. */

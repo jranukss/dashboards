@@ -77,6 +77,15 @@ describe('createClaudeSpawner', () => {
     expect(Object.keys(calls[0]!.options.env as NodeJS.ProcessEnv).sort()).toEqual(['KEEP_ME', 'PATH'])
   })
 
+  it('T21.03 the spawn carries the CLAUDE_CONFIG_DIR it was given and still strips the API keys (AC 1, 9)', () => {
+    const HOME = 'C:/data/claude-accounts/acc-work0001/home'
+    const exe = touch('claude.exe')
+    const { calls, spawnProcess } = fakeSpawn()
+    const spawner = createClaudeSpawner({ exe, host: hostEnv({}, 'win32') }, { spawnProcess })
+    spawner.spawn(sdkOptions(exe, { env: { Claude_Config_Dir: HOME, ANTHROPIC_API_KEY: 'k', ANTHROPIC_AUTH_TOKEN: 't', PATH: 'p' } }))
+    expect(calls[0]!.options.env).toEqual({ Claude_Config_Dir: HOME, PATH: 'p' })
+  })
+
   it('T15.02 .cmd shim runs through node; refused without node (AC 2)', async () => {
     const shim = touch('npm', 'claude.cmd')
     const script = touch('npm', 'node_modules', 'claude', 'cli.js')

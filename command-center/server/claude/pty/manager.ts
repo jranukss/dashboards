@@ -12,7 +12,7 @@
 import { appendFileSync } from 'node:fs'
 import { resolveFolder } from '../../host/folders.ts'
 import { claudeBin, findExecutable } from '../../host/locate.ts'
-import { claudeHome, hostEnv } from '../../host/paths.ts'
+import { hostEnv } from '../../host/paths.ts'
 import { childrenNamed } from '../../host/processes.ts'
 import type { ChildInfo } from '../../host/processes.ts'
 import type { ClaudeBin } from '../../host/locate.ts'
@@ -20,6 +20,7 @@ import type { HostEnv } from '../../host/paths.ts'
 import { inArchivedProject } from '../../../shared/sessions.ts'
 import type { Store } from '../../store/store.ts'
 import type { Owned } from '../owned.ts'
+import { sessionAccount } from '../accounts/launch.ts'
 import { claudeEnv } from '../sdk/env.ts'
 import { READ_ONLY_TOOLS } from '../sdk/manager.ts'
 import { killProcessTree, launchFor, NO_NODE } from '../sdk/spawn.ts'
@@ -74,6 +75,8 @@ export interface PtyDeps {
   lock: SessionLock
   owned: Owned
   host?: HostEnv
+  /** The data folder: where each account's Claude home is (R-ACC-2). */
+  dataDir: string
   log?: (message: string) => void
   /** Replaced in tests. */
   spawnPty?: () => Promise<SpawnPty>
@@ -244,6 +247,8 @@ export function createPtyManager(deps: PtyDeps): PtyManager {
     if (!session) return NOT_HERE
     const folder = await resolveFolder(session.cwd)
     if (!folder.ok) return refused(MISSING_REASON[folder.reason](session.title))
+    const account = sessionAccount({ store, dataDir: deps.dataDir, host, log }, session)
+    if (!account.ok) return account.refusal
     const bin = locate(host)
     if (!bin.found) return refused("Claude Code isn't installed on this machine")
     const taken = lock.acquire(session.claudeSessionId, 'terminal')
@@ -251,7 +256,7 @@ export function createPtyManager(deps: PtyDeps): PtyManager {
 
     let t: Terminal | undefined
     try {
-      const transcript = await findTranscript(session.claudeSessionId, claudeHome(host).path)
+      const transcript = await findTranscript(session.claudeSessionId, account.home)
       const args = [transcript !== undefined ? '--resume' : '--session-id', session.claudeSessionId, '--permission-mode', session.permissionMode, ...(session.model ? ['--model', session.model] : []), ...(session.readOnly ? ['--tools', READ_ONLY_TOOLS.join(','), '--allowedTools', READ_ONLY_TOOLS.join(',')] : [])]
       const target = launchTarget(bin.path, args)
       if ('refused' in target) {
@@ -260,7 +265,7 @@ export function createPtyManager(deps: PtyDeps): PtyManager {
       }
       const spawnPty = await loadSpawn()
       const spawnStart = Date.now()
-      const pty = spawnPty(target.command, target.args, { name: 'xterm-256color', cols, rows, cwd: folder.path, env: { ...claudeEnv(host.env, host.platform), TERM: 'xterm-256color', CC_APP_SESSION: sessionId } })
+      const pty = spawnPty(target.command, target.args, { name: 'xterm-256color', cols, rows, cwd: folder.path, env: { ...account.env(claudeEnv(host.env, host.platform)), TERM: 'xterm-256color', CC_APP_SESSION: sessionId } })
       const spawnEnd = Date.now()
       let end = () => {}
       const gone = new Promise<void>((resolve) => (end = resolve))

@@ -71,6 +71,8 @@ export interface ClaudeContext {
   bin: string
   dataDir: string
   env?: NodeJS.ProcessEnv
+  /** The Claude home the call runs on, where its transcript is; the caller's own when absent (T21.03). */
+  home?: string
   now?: () => Date
 }
 

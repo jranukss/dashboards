@@ -115,6 +115,7 @@ async function harness(sessions: ClaudeSession[] = [session()], extra: { log?: (
     lock,
     owned,
     host,
+    dataDir: path.join(home, 'data'),
     log: extra.log,
     spawnPty: async () => (file, args, options) => {
       const pty = new FakePty(file, args, options)
@@ -333,6 +334,7 @@ describe('terminal session manager', () => {
       lock: h.lock,
       owned: h.owned,
       host: hostEnv({ ...process.env, CC_CLAUDE_HOME: home }),
+      dataDir: path.join(home, 'data'),
       log: (m) => logged.push(m),
       spawnPty: async () => () => {
         throw new Error('no conpty')
@@ -587,5 +589,45 @@ describe('terminal session manager', () => {
     h.spawned[0]!.print('one\r\n')
     h.spawned[0]!.print('two\r\n')
     expect(readFileSync(log, 'utf8')).toBe('one\r\ntwo\r\n')
+  })
+})
+
+describe('terminal accounts (T21.03)', () => {
+  const WORK = 'acc-work0001'
+  const accountHome = () => path.join(home, 'data', 'claude-accounts', WORK, 'home')
+  const setup = (h: Awaited<ReturnType<typeof harness>>, signedIn: 'yes' | 'no' = 'yes') => h.store.apply((draft) => void (draft.settings.claudeAccounts = [{ id: WORK, label: 'Work', addedAt: 1, signedIn }]))
+
+  it('T21.03 the terminal env has the account home and CC_APP_SESSION (AC 2)', async () => {
+    const h = await harness([session({ id: 'app-1', accountId: WORK })], { env: { ANTHROPIC_API_KEY: 'sk-secret', CLAUDE_CONFIG_DIR: 'C:\\x' } })
+    setup(h)
+    await h.manager.open('app-1', 80, 24)
+    const env = h.spawned[0]!.options.env
+    expect(env.CLAUDE_CONFIG_DIR).toBe(accountHome())
+    expect(env.CC_APP_SESSION).toBe('app-1')
+    expect(env).not.toHaveProperty('ANTHROPIC_API_KEY')
+  })
+
+  it('T21.03 System default adds no CLAUDE_CONFIG_DIR and keeps an inherited one (AC 8)', async () => {
+    const inherited = await harness([session()], { env: { CLAUDE_CONFIG_DIR: 'C:\\x' } })
+    await inherited.manager.open('a', 80, 24)
+    expect(inherited.spawned[0]!.options.env.CLAUDE_CONFIG_DIR).toBe('C:\\x')
+  })
+
+  it('T21.03 a session with a transcript in the account home is resumed', async () => {
+    const dir = path.join(accountHome(), 'projects', 'some-project')
+    mkdirSync(dir, { recursive: true })
+    writeFileSync(path.join(dir, 'claude-a.jsonl'), '')
+    const h = await harness([session({ accountId: WORK })])
+    setup(h)
+    await h.manager.open('a', 80, 24)
+    expect(h.spawned[0]!.args.slice(0, 2)).toEqual(['--resume', 'claude-a'])
+  })
+
+  it('T21.03 a signed-out account starts no terminal and takes no lock (AC 5)', async () => {
+    const h = await harness([session({ accountId: WORK })])
+    setup(h, 'no')
+    expect(await h.manager.open('a', 80, 24)).toMatchObject({ ok: false, status: 409, code: 'account-signed-out', accountId: WORK })
+    expect(h.spawned).toHaveLength(0)
+    expect(h.lock.acquire('claude-a', 'chat')).toMatchObject({ ok: true })
   })
 })

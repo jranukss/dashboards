@@ -35,7 +35,7 @@ afterEach(async () => {
 const started: PtyManager[] = []
 function terminals() {
   const host = hostEnv({ ...process.env, CC_CLAUDE_HOME: path.join(root, 'home'), CC_CLAUDE_BIN: STUB_CLAUDE, CC_CLAUDE_ARGS_LOG: argsLog })
-  const manager = createPtyManager({ store, lock: createSessionLock(), owned: createOwned({ store, host }), host })
+  const manager = createPtyManager({ store, lock: createSessionLock(), owned: createOwned({ store, host }), host, dataDir: path.join(root, 'data') })
   started.push(manager)
   return manager
 }
